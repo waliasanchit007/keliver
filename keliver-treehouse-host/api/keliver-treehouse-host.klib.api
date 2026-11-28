@@ -189,6 +189,18 @@ abstract interface dev.keliver.treehouse/FoldNode { // dev.keliver.treehouse/Fol
     abstract fun property(kotlin/Int): kotlinx.serialization.json/JsonElement? // dev.keliver.treehouse/FoldNode.property|property(kotlin.Int){}[0]
 }
 
+abstract interface dev.keliver.treehouse/FrameObserver { // dev.keliver.treehouse/FrameObserver|null[0]
+    abstract val finished // dev.keliver.treehouse/FrameObserver.finished|{}finished[0]
+        abstract fun <get-finished>(): kotlin/Boolean // dev.keliver.treehouse/FrameObserver.finished.<get-finished>|<get-finished>(){}[0]
+
+    abstract var layoutWanted // dev.keliver.treehouse/FrameObserver.layoutWanted|{}layoutWanted[0]
+        abstract fun <get-layoutWanted>(): kotlin/Function0<kotlin/Unit>? // dev.keliver.treehouse/FrameObserver.layoutWanted.<get-layoutWanted>|<get-layoutWanted>(){}[0]
+        abstract fun <set-layoutWanted>(kotlin/Function0<kotlin/Unit>?) // dev.keliver.treehouse/FrameObserver.layoutWanted.<set-layoutWanted>|<set-layoutWanted>(kotlin.Function0<kotlin.Unit>?){}[0]
+
+    abstract fun inputSeen() // dev.keliver.treehouse/FrameObserver.inputSeen|inputSeen(){}[0]
+    abstract fun laidOut() // dev.keliver.treehouse/FrameObserver.laidOut|laidOut(){}[0]
+}
+
 abstract interface dev.keliver.treehouse/FrameRecorderListener { // dev.keliver.treehouse/FrameRecorderListener|null[0]
     open fun writeSkipped(kotlin/String) // dev.keliver.treehouse/FrameRecorderListener.writeSkipped|writeSkipped(kotlin.String){}[0]
     open fun written(kotlin/Int) // dev.keliver.treehouse/FrameRecorderListener.written|written(kotlin.Int){}[0]
@@ -416,13 +428,17 @@ final class dev.keliver.treehouse/FrameKey { // dev.keliver.treehouse/FrameKey|n
     final fun toString(): kotlin/String // dev.keliver.treehouse/FrameKey.toString|toString(){}[0]
 }
 
-final class dev.keliver.treehouse/FrameRecorder { // dev.keliver.treehouse/FrameRecorder|null[0]
+final class dev.keliver.treehouse/FrameRecorder : dev.keliver.treehouse/FrameObserver { // dev.keliver.treehouse/FrameRecorder|null[0]
     constructor <init>(dev.keliver.treehouse/RecordingRules, dev.keliver.treehouse/FrameStore, kotlin/String, kotlin/Function0<dev.keliver.treehouse/FrameKey>, dev.keliver.treehouse/HostedWidgets, dev.keliver.treehouse/HiddenEntryPolicy, dev.keliver.treehouse/RetainedNavigation, kotlin/Function0<kotlin/Boolean>, dev.keliver.treehouse/FrameWriteExecutor, kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> = ..., dev.keliver.treehouse/FrameRecorderListener = ...) // dev.keliver.treehouse/FrameRecorder.<init>|<init>(dev.keliver.treehouse.RecordingRules;dev.keliver.treehouse.FrameStore;kotlin.String;kotlin.Function0<dev.keliver.treehouse.FrameKey>;dev.keliver.treehouse.HostedWidgets;dev.keliver.treehouse.HiddenEntryPolicy;dev.keliver.treehouse.RetainedNavigation;kotlin.Function0<kotlin.Boolean>;dev.keliver.treehouse.FrameWriteExecutor;kotlin.collections.Map<kotlin.Int,kotlin.collections.Set<kotlin.Int>>;dev.keliver.treehouse.FrameRecorderListener){}[0]
 
     final val finished // dev.keliver.treehouse/FrameRecorder.finished|{}finished[0]
         final fun <get-finished>(): kotlin/Boolean // dev.keliver.treehouse/FrameRecorder.finished.<get-finished>|<get-finished>(){}[0]
     final val recording // dev.keliver.treehouse/FrameRecorder.recording|{}recording[0]
         final fun <get-recording>(): dev.keliver.treehouse/FrameRecording? // dev.keliver.treehouse/FrameRecorder.recording.<get-recording>|<get-recording>(){}[0]
+
+    final var layoutWanted // dev.keliver.treehouse/FrameRecorder.layoutWanted|{}layoutWanted[0]
+        final fun <get-layoutWanted>(): kotlin/Function0<kotlin/Unit>? // dev.keliver.treehouse/FrameRecorder.layoutWanted.<get-layoutWanted>|<get-layoutWanted>(){}[0]
+        final fun <set-layoutWanted>(kotlin/Function0<kotlin/Unit>?) // dev.keliver.treehouse/FrameRecorder.layoutWanted.<set-layoutWanted>|<set-layoutWanted>(kotlin.Function0<kotlin.Unit>?){}[0]
 
     final fun batchApplied() // dev.keliver.treehouse/FrameRecorder.batchApplied|batchApplied(){}[0]
     final fun batchReceived(kotlin.collections/List<dev.keliver.protocol/Change>) // dev.keliver.treehouse/FrameRecorder.batchReceived|batchReceived(kotlin.collections.List<dev.keliver.protocol.Change>){}[0]

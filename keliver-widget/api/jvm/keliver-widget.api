@@ -51,6 +51,12 @@ public final class dev/keliver/widget/MutableListChildren : dev/keliver/widget/W
 	public fun toArray ([Ljava/lang/Object;)[Ljava/lang/Object;
 }
 
+public final class dev/keliver/widget/PlaceholderText {
+	public static final field INSTANCE Ldev/keliver/widget/PlaceholderText;
+	public final fun getFigureSpace ()C
+	public final fun line (I)Ljava/lang/String;
+}
+
 public abstract interface class dev/keliver/widget/RedwoodView {
 	public abstract fun getChildren ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getOnBackPressedDispatcher ()Ldev/keliver/ui/OnBackPressedDispatcher;

@@ -91,8 +91,22 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenWidth1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenWidth1;)V
 }
 
-public abstract interface class dev/keliver/compose/core/composeui/GeneratedWidget {
+public final class dev/keliver/compose/core/composeui/FrameHooks {
+	public static final field $stable I
+	public fun <init> ()V
+	public final fun drawnLines (Ljava/lang/String;)Ljava/util/List;
+	public final fun getAtOrigin ()Z
+	public final fun getOnTextLayout ()Lkotlin/jvm/functions/Function1;
+	public final fun registerScroll (Landroidx/compose/foundation/gestures/ScrollableState;)V
+	public final fun unregisterScroll (Landroidx/compose/foundation/gestures/ScrollableState;)V
+}
+
+public abstract interface class dev/keliver/compose/core/composeui/GeneratedWidget : dev/keliver/widget/ScrollOrigin, dev/keliver/widget/TextLines {
+	public fun getAtOrigin ()Z
+	public abstract fun getFrameHooks ()Ldev/keliver/compose/core/composeui/FrameHooks;
 	public abstract fun getModifierEventSink ()Lkotlin/jvm/functions/Function1;
+	public fun lines (I)Ljava/util/List;
+	public abstract fun setFrameHooks (Ldev/keliver/compose/core/composeui/FrameHooks;)V
 	public abstract fun setModifierEventSink (Lkotlin/jvm/functions/Function1;)V
 }
 
@@ -124,6 +138,11 @@ public final class dev/keliver/compose/core/composeui/PressSignalTiming {
 public final class dev/keliver/compose/core/composeui/RetainedKt {
 	public static final fun getLocalHostBackDispatcher ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 	public static final fun getLocalRetainedHidden ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
+public final class dev/keliver/compose/core/composeui/RuntimeKt {
+	public static final fun hooks (Ldev/keliver/compose/core/composeui/GeneratedWidget;)Ldev/keliver/compose/core/composeui/FrameHooks;
+	public static final fun plainTextLines (Ljava/lang/String;)Ljava/util/List;
 }
 
 public final class dev/keliver/compose/core/composeui/ScopedChildren : dev/keliver/widget/Widget$Children {

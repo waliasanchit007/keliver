@@ -203,6 +203,14 @@ public final class dev/keliver/treehouse/FrameMiss : java/lang/Enum {
 	public static fun values ()[Ldev/keliver/treehouse/FrameMiss;
 }
 
+public abstract interface class dev/keliver/treehouse/FrameObserver {
+	public abstract fun getFinished ()Z
+	public abstract fun getLayoutWanted ()Lkotlin/jvm/functions/Function0;
+	public abstract fun inputSeen ()V
+	public abstract fun laidOut ()V
+	public abstract fun setLayoutWanted (Lkotlin/jvm/functions/Function0;)V
+}
+
 public abstract interface class dev/keliver/treehouse/FrameRead {
 }
 
@@ -216,17 +224,19 @@ public final class dev/keliver/treehouse/FrameRead$Miss : dev/keliver/treehouse/
 	public final fun getReason ()Ldev/keliver/treehouse/FrameMiss;
 }
 
-public final class dev/keliver/treehouse/FrameRecorder {
+public final class dev/keliver/treehouse/FrameRecorder : dev/keliver/treehouse/FrameObserver {
 	public fun <init> (Ldev/keliver/treehouse/RecordingRules;Ldev/keliver/treehouse/FrameStore;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ldev/keliver/treehouse/HostedWidgets;Ldev/keliver/treehouse/HiddenEntryPolicy;Ldev/keliver/treehouse/RetainedNavigation;Lkotlin/jvm/functions/Function0;Ldev/keliver/treehouse/FrameWriteExecutor;Ljava/util/Map;Ldev/keliver/treehouse/FrameRecorderListener;)V
 	public synthetic fun <init> (Ldev/keliver/treehouse/RecordingRules;Ldev/keliver/treehouse/FrameStore;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ldev/keliver/treehouse/HostedWidgets;Ldev/keliver/treehouse/HiddenEntryPolicy;Ldev/keliver/treehouse/RetainedNavigation;Lkotlin/jvm/functions/Function0;Ldev/keliver/treehouse/FrameWriteExecutor;Ljava/util/Map;Ldev/keliver/treehouse/FrameRecorderListener;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun batchApplied ()V
 	public final fun batchReceived (Ljava/util/List;)V
 	public final fun eventSink (Ldev/keliver/protocol/host/UiEventSink;)Ldev/keliver/protocol/host/UiEventSink;
-	public final fun getFinished ()Z
+	public fun getFinished ()Z
+	public fun getLayoutWanted ()Lkotlin/jvm/functions/Function0;
 	public final fun getRecording ()Ldev/keliver/treehouse/FrameRecording;
-	public final fun inputSeen ()V
-	public final fun laidOut ()V
+	public fun inputSeen ()V
+	public fun laidOut ()V
 	public final fun onBatch (Ljava/util/List;Lkotlin/jvm/functions/Function0;)V
+	public fun setLayoutWanted (Lkotlin/jvm/functions/Function0;)V
 }
 
 public abstract interface class dev/keliver/treehouse/FrameRecorderListener {

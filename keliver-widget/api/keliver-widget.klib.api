@@ -124,6 +124,13 @@ final class dev.keliver.widget/TextLine { // dev.keliver.widget/TextLine|null[0]
     final fun toString(): kotlin/String // dev.keliver.widget/TextLine.toString|toString(){}[0]
 }
 
+final object dev.keliver.widget/PlaceholderText { // dev.keliver.widget/PlaceholderText|null[0]
+    final val FigureSpace // dev.keliver.widget/PlaceholderText.FigureSpace|{}FigureSpace[0]
+        final fun <get-FigureSpace>(): kotlin/Char // dev.keliver.widget/PlaceholderText.FigureSpace.<get-FigureSpace>|<get-FigureSpace>(){}[0]
+
+    final fun line(kotlin/Int): kotlin/String // dev.keliver.widget/PlaceholderText.line|line(kotlin.Int){}[0]
+}
+
 // Targets: [ios]
 abstract interface <#A: kotlin/Any> dev.keliver.widget/ResizableWidget : dev.keliver.widget/Widget<#A> { // dev.keliver.widget/ResizableWidget|null[0]
     abstract var sizeListener // dev.keliver.widget/ResizableWidget.sizeListener|{}sizeListener[0]
