@@ -58,7 +58,9 @@ import kotlinx.serialization.json.JsonPrimitive
  * - **`@NeverCached`** values are never written, in either level.
  * - **Position keys:** lazy item keys are replaced by the node's position, in both levels.
  * - **[FrameFoldContent.Shell]:** every string of a text- or URL-bearing property is replaced by a
- *   placeholder with the same line count (URLs are omitted), unless its node is `cached()`. For a
+ *   placeholder with the same line count (a URL is written as null, not left out: a widget without
+ *   a required value draws nothing), unless its node is `cached()`. A modifier whose value is not an
+ *   object, but whose tag the rules name properties of, blocks (`nonObjectModifier:<tag>`). For a
  *   structured value (a `RichText`'s spans) each string inside is replaced and the rest kept, so the
  *   widget keeps its height. Every property the lists do not name is kept as it is, `@StyleToken`
  *   ones included.
@@ -76,8 +78,8 @@ import kotlinx.serialization.json.JsonPrimitive
 @OptIn(KeliverFrameMarksApi::class)
 public class ChangeFolder(
   private val rules: FrameFoldRules,
-  private val entryPolicy: HiddenEntryPolicy = HiddenEntryPolicy.NothingHidden,
-  private val textShapes: TextLineShapes? = null,
+  private val entryPolicy: HiddenEntryPolicy,
+  private val textShapes: TextLineShapes,
 ) {
   private val nodes = mutableMapOf<Int, Node>()
   private val root = Node(Id.Root, WidgetTag(-1), attached = true)
@@ -297,12 +299,15 @@ public class ChangeFolder(
         if (propertyTag in never) continue
         var value = node.properties.getValue(propertyTag)
         if (propertyTag in keys) {
-          value = positionKey(value, position)
+          value = positionKey(value, position) ?: throw BlockedException("unsupportedKey:widget:$tag:$propertyTag")
+        } else if (shell && !cached && propertyTag in urls) {
+          // Null, not omitted: a generated widget leaves a left-out required parameter Unset and draws
+          // nothing, which would move what is below it at the swap (the review of #341, M1).
+          value = JsonNull
         } else if (shell && !cached && propertyTag in text) {
-          if (propertyTag in urls) continue
           var stringIndex = 0
           value = replaceStrings(value) { string ->
-            placeholder(string, textShapes?.lineLengths(node.id, propertyTag, stringIndex++, string))
+            placeholder(string, textShapes.lineLengths(node.id, propertyTag, stringIndex++, string))
           }
         }
         out += PropertyChange(node.id, node.widgetTag, PropertyTag(propertyTag), value)
@@ -327,23 +332,26 @@ public class ChangeFolder(
         if (FrameCacheTags.isReserved(tag) || tag == REUSE_MODIFIER_TAG) continue
         if (tag !in rules.replayableModifiers) throw BlockedException("notReplayable:modifier:$tag")
         val value = element.value
-        if (value !is JsonObject) {
-          kept += element
-          continue
-        }
         val never = rules.neverCachedModifierProperties[tag].orEmpty()
         val text = rules.textModifierProperties[tag].orEmpty()
         val urls = rules.urlModifierProperties[tag].orEmpty()
         val keys = rules.positionKeyModifierProperties[tag].orEmpty()
+        if (value !is JsonObject) {
+          // The rules name properties of this modifier, but the value has none to look at: it could
+          // hold text the lists never get to replace, so nothing is stored.
+          if (never.isNotEmpty() || text.isNotEmpty() || urls.isNotEmpty() || keys.isNotEmpty()) {
+            throw BlockedException("nonObjectModifier:$tag")
+          }
+          kept += element
+          continue
+        }
         val entries = LinkedHashMap<String, JsonElement>()
         for ((name, v) in value) {
           if (name in never) continue
           entries[name] = when {
-            name in keys -> positionKey(v, position)
-            shell && !cached && name in text -> {
-              if (name in urls) continue
-              replaceStrings(v) { string -> placeholder(string, null) }
-            }
+            name in keys -> positionKey(v, position) ?: throw BlockedException("unsupportedKey:modifier:$tag:$name")
+            shell && !cached && name in urls -> JsonNull
+            shell && !cached && name in text -> replaceStrings(v) { string -> placeholder(string, null) }
             else -> v
           }
         }
@@ -381,10 +389,12 @@ private fun replaceStrings(value: JsonElement, replace: (String) -> String): Jso
   is JsonObject -> JsonObject(value.mapValues { (_, v) -> replaceStrings(v, replace) })
 }
 
-private fun positionKey(value: JsonElement, position: Int): JsonElement = when {
+/** The key as its position, in the kind it had (an integer or a string); null for any other kind. */
+private fun positionKey(value: JsonElement, position: Int): JsonElement? = when {
   value is JsonNull -> value
-  value is JsonPrimitive && !value.isString && value.content.toLongOrNull() != null -> JsonPrimitive(position)
-  else -> JsonPrimitive(position.toString())
+  value is JsonPrimitive && value.isString -> JsonPrimitive(position.toString())
+  value is JsonPrimitive && value.content.toLongOrNull() != null -> JsonPrimitive(position)
+  else -> null // A Double, a boolean, an object or an array: stringifying it would not decode.
 }
 
 /**

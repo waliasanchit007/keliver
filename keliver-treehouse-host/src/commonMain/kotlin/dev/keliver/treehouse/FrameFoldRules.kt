@@ -42,9 +42,10 @@ public class FrameFoldRules(
   public val neverCachedWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
   public val neverCachedModifierProperties: Map<Int, Set<String>> = emptyMap(),
   /**
-   * Per widget, the URL-bearing properties. In `Shell` they are omitted instead of replaced (the
-   * widget then uses its default: an image's placeholder). Omitting needs no placeholder because a
-   * URL has no line count to keep. Each is also expected in [textWidgetProperties].
+   * Per widget, the URL-bearing properties. In `Shell` they are written as null instead of replaced
+   * (the property must be a nullable `String`; the widget draws its placeholder). They are not
+   * omitted: a generated widget leaves a left-out required parameter Unset and draws nothing. A URL
+   * has no line count to keep. A URL listed here but not in [textWidgetProperties] is still replaced.
    */
   public val urlWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
   public val urlModifierProperties: Map<Int, Set<String>> = emptyMap(),
@@ -107,6 +108,14 @@ public fun interface TextLineShapes {
    * string's own lines).
    */
   public fun lineLengths(nodeId: Id, propertyTag: Int, stringIndex: Int, text: String): List<Int>?
+
+  public companion object {
+    /**
+     * No measurement: each string keeps the lines it has. A caller that takes this says so; the
+     * recorder measures instead (the review of #341, L: no silent open default).
+     */
+    public val OwnLines: TextLineShapes = TextLineShapes { _, _, _, _ -> null }
+  }
 }
 
 /** A node that carries the `cachedFrame` marker, as [ChangeFolder.marks] reports it. */
@@ -146,7 +155,8 @@ public sealed interface FoldResult {
   /**
    * Nothing may be recorded, for [reason]: `inconsistent` (a batch the fold could not follow),
    * `noMark`, `multipleMarks`, `notRootChild`, `notCachedRoot`, `notReplayable:widget:<tag>` or
-   * `notReplayable:modifier:<tag>`.
+   * `notReplayable:modifier:<tag>`, `nonObjectModifier:<tag>` or `unsupportedKey:<widget|modifier>:...`
+   * (a position key that is neither a string nor an integer).
    */
   public class Blocked(public val reason: String) : FoldResult
 }

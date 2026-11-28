@@ -424,6 +424,24 @@ class FrameStoreTest {
     assertThat(framesOnDisk()).hasSize(0)
   }
 
+  @Test fun theSameSessionReportedWhileAWriteIsInFlightKeepsTheWrite() {
+    lateinit var store: FrameStore
+    var fired = false
+    val racing = object : ForwardingFileSystem(FileSystem.SYSTEM) {
+      override fun atomicMove(source: Path, target: Path) {
+        super.atomicMove(source, target)
+        if (!fired && target.name.endsWith(".klvf")) {
+          fired = true
+          store.session("user-1") // the record already says so: no new generation
+        }
+      }
+    }
+    store = opened(fileSystem = racing)
+    assertThat(store.put()).isInstanceOf(FrameWrite.Stored::class)
+    assertThat(framesOnDisk()).hasSize(1)
+    assertThat(textOf(store.get().hit())).isEqualTo("Hello")
+  }
+
   @Test fun aStoreThatCannotRecordTheSessionStaysClosed() {
     val broken = object : ForwardingFileSystem(FileSystem.SYSTEM) {
       override fun atomicMove(source: Path, target: Path) {
@@ -548,8 +566,17 @@ class FrameStoreTest {
     assertThat(tighter.get().miss()).isEqualTo(FrameMiss.Expired)
     val looser = store()
     looser.session("user-1")
-    // The frame was deleted by the tighter host, so a fresh write shows the cap is per host.
+    // The tighter host deleted the expired file when it read it, so the looser host finds none.
     assertThat(looser.get().miss()).isEqualTo(FrameMiss.Absent)
+  }
+
+  @Test fun theWriteClampWorksOnItsOwn() {
+    // Written under the default 24 h cap, read by a host that allows a year: only the write clamp
+    // can have brought the header down to a day.
+    opened().put(maxAge = 365 * day)
+    val wide = store(limits = FrameStoreLimits(maxAgeCapMillis = 365 * day))
+    wide.session("user-1")
+    assertThat(wide.get().hit().maxAgeMillis).isEqualTo(day)
   }
 
   @Test fun aFileWrittenWithALongerMaxAgeIsReadAgainstTheCap() {

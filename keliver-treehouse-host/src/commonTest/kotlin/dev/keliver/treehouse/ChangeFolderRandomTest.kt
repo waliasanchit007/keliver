@@ -65,7 +65,7 @@ class ChangeFolderRandomTest {
     var nextId = 2
     val secrets = mutableListOf<String>()
     val raw = TestHost()
-    val folder = ChangeFolder(TestSchema.rules, TestSchema.hiddenWhenFlagged)
+    val folder = testFolder(TestSchema.rules, TestSchema.hiddenWhenFlagged)
 
     fun send(batch: List<Change>) {
       raw.apply(batch)

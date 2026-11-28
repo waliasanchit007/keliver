@@ -71,7 +71,7 @@ class FrameRulesGenerationTest {
     @Property(6) val tone: Tone,
     @Property(7) val badge: Badge,
     @Property(8) @NotData val shade: Shade,
-    @Property(9) @NeverCached val secret: Long,
+    @Property(9) @NeverCached val secret: Long?,
     @Property(10) val onClick: () -> Unit,
     @Property(11) val outline: Outline,
     @Property(12) val url: String?,

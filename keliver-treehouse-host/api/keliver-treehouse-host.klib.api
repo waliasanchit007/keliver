@@ -104,6 +104,11 @@ abstract fun interface dev.keliver.treehouse/RetainedNavigation { // dev.keliver
 
 abstract fun interface dev.keliver.treehouse/TextLineShapes { // dev.keliver.treehouse/TextLineShapes|null[0]
     abstract fun lineLengths(dev.keliver.protocol/Id, kotlin/Int, kotlin/Int, kotlin/String): kotlin.collections/List<kotlin/Int>? // dev.keliver.treehouse/TextLineShapes.lineLengths|lineLengths(dev.keliver.protocol.Id;kotlin.Int;kotlin.Int;kotlin.String){}[0]
+
+    final object Companion { // dev.keliver.treehouse/TextLineShapes.Companion|null[0]
+        final val OwnLines // dev.keliver.treehouse/TextLineShapes.Companion.OwnLines|{}OwnLines[0]
+            final fun <get-OwnLines>(): dev.keliver.treehouse/TextLineShapes // dev.keliver.treehouse/TextLineShapes.Companion.OwnLines.<get-OwnLines>|<get-OwnLines>(){}[0]
+    }
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.treehouse/Crashed : dev.keliver.widget/Widget<#A> { // dev.keliver.treehouse/Crashed|null[0]
@@ -360,7 +365,7 @@ final class <#A: kotlin/Any> dev.keliver.treehouse/ChangeListRenderer { // dev.k
 }
 
 final class dev.keliver.treehouse/ChangeFolder { // dev.keliver.treehouse/ChangeFolder|null[0]
-    constructor <init>(dev.keliver.treehouse/FrameFoldRules, dev.keliver.treehouse/HiddenEntryPolicy = ..., dev.keliver.treehouse/TextLineShapes? = ...) // dev.keliver.treehouse/ChangeFolder.<init>|<init>(dev.keliver.treehouse.FrameFoldRules;dev.keliver.treehouse.HiddenEntryPolicy;dev.keliver.treehouse.TextLineShapes?){}[0]
+    constructor <init>(dev.keliver.treehouse/FrameFoldRules, dev.keliver.treehouse/HiddenEntryPolicy, dev.keliver.treehouse/TextLineShapes) // dev.keliver.treehouse/ChangeFolder.<init>|<init>(dev.keliver.treehouse.FrameFoldRules;dev.keliver.treehouse.HiddenEntryPolicy;dev.keliver.treehouse.TextLineShapes){}[0]
 
     final val isInconsistent // dev.keliver.treehouse/ChangeFolder.isInconsistent|{}isInconsistent[0]
         final fun <get-isInconsistent>(): kotlin/Boolean // dev.keliver.treehouse/ChangeFolder.isInconsistent.<get-isInconsistent>|<get-isInconsistent>(){}[0]
