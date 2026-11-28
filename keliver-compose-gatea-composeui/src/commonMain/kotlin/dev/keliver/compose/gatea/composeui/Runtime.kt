@@ -72,6 +72,7 @@ public class FrameHooks {
   private var scrolls: ArrayList<ScrollableState>? = null
   private var layout: TextLayoutResult? = null
   private var layoutLines: List<TextLine>? = null
+  private var linesComputed = false
 
   /** A scroller attached: its position is part of [atOrigin] until [unregisterScroll]. */
   public fun registerScroll(state: ScrollableState) {
@@ -93,18 +94,23 @@ public class FrameHooks {
     if (result !== layout) {
       layout = result
       layoutLines = null
+      linesComputed = false
     }
   }
 
   /**
-   * The lines of the drawn string [text], as one entry; null when it has not been laid out, or the
-   * layout is of another string than the property now holds.
+   * The lines of the drawn string [text], as one entry; null when it has not been laid out, when the
+   * layout is of another string than the property now holds, or when a placeholder of these lines
+   * would not have this text's height (see [toTextLines]).
    */
   public fun drawnLines(text: String?): List<List<TextLine>>? {
     val result = layout ?: return null
     if (text == null || result.layoutInput.text.text != text) return null
-    val lines = layoutLines ?: result.toTextLines().also { layoutLines = it }
-    return listOf(lines)
+    if (!linesComputed) {
+      layoutLines = result.toTextLines()
+      linesComputed = true
+    }
+    return layoutLines?.let(::listOf)
   }
 }
 
@@ -124,9 +130,15 @@ private const val FILL = 0.95f
 /**
  * The laid-out lines of this result, each with the placeholder characters that fit it in the text's
  * own style (`PlaceholderText.line`, measured by this result's own font resolver, density and style).
+ *
+ * Then the placeholder these lines make is laid out under the same constraints, and null is returned
+ * unless it comes out as tall as this text (I4: nothing changes height at the swap). A line of a
+ * script whose font has taller metrics than the placeholder's (Devanagari under Material's line
+ * height is one pixel taller per line) cannot be matched by a placeholder of figure spaces, so a text
+ * like that blocks the write instead of moving what is below it.
  */
 @OptIn(KeliverFrameWidgetApi::class)
-internal fun TextLayoutResult.toTextLines(): List<TextLine> {
+internal fun TextLayoutResult.toTextLines(): List<TextLine>? {
   val input = layoutInput
   val measurer = TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection)
   fun width(characters: Int): Float {
@@ -142,7 +154,7 @@ internal fun TextLayoutResult.toTextLines(): List<TextLine> {
   // One measure of a long placeholder gives the average width of a character in this style; two or
   // three more settle the exact count, which is monotone in the width.
   val average = width(PROBE_CHARACTERS) / PROBE_CHARACTERS
-  return List(lineCount) { line ->
+  val lines = List(lineCount) { line ->
     val lineWidth = getLineRight(line) - getLineLeft(line)
     var characters = getLineEnd(line) - getLineStart(line)
     if (input.text.text.getOrNull(getLineEnd(line) - 1) == '\n') characters--
@@ -154,6 +166,15 @@ internal fun TextLayoutResult.toTextLines(): List<TextLine> {
     if (fit == 0 && characters > 0 && lineWidth > 0f) fit = 1
     TextLine(lineWidth, characters, fit)
   }
+  val placeholder = measurer.measure(
+    AnnotatedString(lines.joinToString("\n") { PlaceholderText.line(it.placeholderChars) }),
+    style = input.style,
+    overflow = input.overflow,
+    softWrap = input.softWrap,
+    maxLines = input.maxLines,
+    constraints = input.constraints,
+  )
+  return if (placeholder.size.height == size.height) lines else null
 }
 
 private const val PROBE_CHARACTERS = 50
