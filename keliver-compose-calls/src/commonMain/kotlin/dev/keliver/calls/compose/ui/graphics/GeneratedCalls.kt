@@ -9,73 +9,73 @@ import dev.keliver.calls.runtime.readValues
 /** Guest mirror of `androidx.compose.ui.graphics.BlendMode`: a recorded call the host replays (MS4-42, call records). */
 public class BlendMode @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Clear`, recorded: the host makes the same call (lock tag 398). */
-    public val Clear: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(398))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Color`, recorded: the host makes the same call (lock tag 399). */
-    public val Color: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(399))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#ColorBurn`, recorded: the host makes the same call (lock tag 400). */
-    public val ColorBurn: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(400))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#ColorDodge`, recorded: the host makes the same call (lock tag 401). */
-    public val ColorDodge: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(401))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Darken`, recorded: the host makes the same call (lock tag 402). */
-    public val Darken: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(402))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Difference`, recorded: the host makes the same call (lock tag 403). */
-    public val Difference: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(403))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Dst`, recorded: the host makes the same call (lock tag 404). */
-    public val Dst: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(404))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#DstAtop`, recorded: the host makes the same call (lock tag 405). */
-    public val DstAtop: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(405))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#DstIn`, recorded: the host makes the same call (lock tag 406). */
-    public val DstIn: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(406))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#DstOut`, recorded: the host makes the same call (lock tag 407). */
-    public val DstOut: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(407))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#DstOver`, recorded: the host makes the same call (lock tag 408). */
-    public val DstOver: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(408))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Exclusion`, recorded: the host makes the same call (lock tag 409). */
-    public val Exclusion: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(409))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Hardlight`, recorded: the host makes the same call (lock tag 410). */
-    public val Hardlight: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(410))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Hue`, recorded: the host makes the same call (lock tag 411). */
-    public val Hue: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(411))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Lighten`, recorded: the host makes the same call (lock tag 412). */
-    public val Lighten: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(412))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Luminosity`, recorded: the host makes the same call (lock tag 413). */
-    public val Luminosity: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(413))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Modulate`, recorded: the host makes the same call (lock tag 414). */
-    public val Modulate: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(414))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Multiply`, recorded: the host makes the same call (lock tag 415). */
-    public val Multiply: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(415))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Overlay`, recorded: the host makes the same call (lock tag 416). */
-    public val Overlay: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(416))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Plus`, recorded: the host makes the same call (lock tag 417). */
-    public val Plus: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(417))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Saturation`, recorded: the host makes the same call (lock tag 418). */
-    public val Saturation: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(418))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Screen`, recorded: the host makes the same call (lock tag 419). */
-    public val Screen: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(419))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Softlight`, recorded: the host makes the same call (lock tag 420). */
-    public val Softlight: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(420))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Src`, recorded: the host makes the same call (lock tag 421). */
-    public val Src: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(421))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#SrcAtop`, recorded: the host makes the same call (lock tag 422). */
-    public val SrcAtop: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(422))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#SrcIn`, recorded: the host makes the same call (lock tag 423). */
-    public val SrcIn: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(423))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#SrcOut`, recorded: the host makes the same call (lock tag 424). */
-    public val SrcOut: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(424))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#SrcOver`, recorded: the host makes the same call (lock tag 425). */
-    public val SrcOver: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(425))
-    /** `androidx.compose.ui.graphics.BlendMode.Companion#Xor`, recorded: the host makes the same call (lock tag 426). */
-    public val Xor: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(426))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Clear`, recorded: the host makes the same call (lock tag 354). */
+    public val Clear: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(354))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Color`, recorded: the host makes the same call (lock tag 355). */
+    public val Color: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(355))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#ColorBurn`, recorded: the host makes the same call (lock tag 356). */
+    public val ColorBurn: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(356))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#ColorDodge`, recorded: the host makes the same call (lock tag 357). */
+    public val ColorDodge: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(357))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Darken`, recorded: the host makes the same call (lock tag 358). */
+    public val Darken: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(358))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Difference`, recorded: the host makes the same call (lock tag 359). */
+    public val Difference: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(359))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Dst`, recorded: the host makes the same call (lock tag 360). */
+    public val Dst: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(360))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#DstAtop`, recorded: the host makes the same call (lock tag 361). */
+    public val DstAtop: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(361))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#DstIn`, recorded: the host makes the same call (lock tag 362). */
+    public val DstIn: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(362))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#DstOut`, recorded: the host makes the same call (lock tag 363). */
+    public val DstOut: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(363))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#DstOver`, recorded: the host makes the same call (lock tag 364). */
+    public val DstOver: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(364))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Exclusion`, recorded: the host makes the same call (lock tag 365). */
+    public val Exclusion: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(365))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Hardlight`, recorded: the host makes the same call (lock tag 366). */
+    public val Hardlight: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(366))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Hue`, recorded: the host makes the same call (lock tag 367). */
+    public val Hue: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(367))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Lighten`, recorded: the host makes the same call (lock tag 368). */
+    public val Lighten: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(368))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Luminosity`, recorded: the host makes the same call (lock tag 369). */
+    public val Luminosity: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(369))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Modulate`, recorded: the host makes the same call (lock tag 370). */
+    public val Modulate: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(370))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Multiply`, recorded: the host makes the same call (lock tag 371). */
+    public val Multiply: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(371))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Overlay`, recorded: the host makes the same call (lock tag 372). */
+    public val Overlay: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(372))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Plus`, recorded: the host makes the same call (lock tag 373). */
+    public val Plus: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(373))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Saturation`, recorded: the host makes the same call (lock tag 374). */
+    public val Saturation: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(374))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Screen`, recorded: the host makes the same call (lock tag 375). */
+    public val Screen: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(375))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Softlight`, recorded: the host makes the same call (lock tag 376). */
+    public val Softlight: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(376))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Src`, recorded: the host makes the same call (lock tag 377). */
+    public val Src: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(377))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#SrcAtop`, recorded: the host makes the same call (lock tag 378). */
+    public val SrcAtop: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(378))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#SrcIn`, recorded: the host makes the same call (lock tag 379). */
+    public val SrcIn: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(379))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#SrcOut`, recorded: the host makes the same call (lock tag 380). */
+    public val SrcOut: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(380))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#SrcOver`, recorded: the host makes the same call (lock tag 381). */
+    public val SrcOver: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(381))
+    /** `androidx.compose.ui.graphics.BlendMode.Companion#Xor`, recorded: the host makes the same call (lock tag 382). */
+    public val Xor: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(382))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.BlendModeColorFilter`: a recorded call the host replays (MS4-42, call records). */
 public class BlendModeColorFilter @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.graphics.ColorFilter {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val color: dev.keliver.compose.ui.graphics.Color get() = (readValues("BlendModeColorFilter.color")["color"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val color: dev.keliver.compose.ui.graphics.Color get() = (readValues("BlendModeColorFilter.color")["color"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode get() = (readValues("BlendModeColorFilter.blendMode")["blendMode"] as dev.keliver.calls.compose.ui.graphics.BlendMode?)!!
+  public val blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode get() = (readValues("BlendModeColorFilter.blendMode")["blendMode"] as dev.keliver.calls.compose.ui.graphics.BlendMode)
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.BlurEffect`: a recorded call the host replays (MS4-42, call records). */
@@ -87,14 +87,14 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
   @Deprecated("Keliver: `Brush.intrinsicSize` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val intrinsicSize: Nothing get() = error("call-recorded")
   public companion object {
-    /** `androidx.compose.ui.graphics.Brush.Companion#composite(dstBrush:Brush,srcBrush:Brush,blendMode:BlendMode)`, recorded: the host makes the same call (lock tag 430). */
+    /** `androidx.compose.ui.graphics.Brush.Companion#composite(dstBrush:Brush,srcBrush:Brush,blendMode:BlendMode)`, recorded: the host makes the same call (lock tag 386). */
     public fun composite(
       dstBrush: dev.keliver.calls.compose.ui.graphics.Brush,
       srcBrush: dev.keliver.calls.compose.ui.graphics.Brush,
       blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
       dev.keliver.calls.runtime.CallRecord(
-        430,
+        386,
         kotlinx.serialization.json.buildJsonObject {
           put("dstBrush", dstBrush.call.toJson())
           put("srcBrush", srcBrush.call.toJson())
@@ -102,7 +102,7 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
         },
       ),
     )
-    /** `androidx.compose.ui.graphics.Brush.Companion#horizontalGradient(colorStops:Pair<Float,Color>...,startX:Float,endX:Float,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 431). */
+    /** `androidx.compose.ui.graphics.Brush.Companion#horizontalGradient(colorStops:Pair<Float,Color>...,startX:Float,endX:Float,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 387). */
     public fun horizontalGradient(
       vararg colorStops: kotlin.Pair<kotlin.Float, dev.keliver.compose.ui.graphics.Color>,
       startX: kotlin.Float? = null,
@@ -110,16 +110,16 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
       tileMode: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
       dev.keliver.calls.runtime.CallRecord(
-        431,
+        387,
         kotlinx.serialization.json.buildJsonObject {
-          put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { kotlinx.serialization.json.JsonArray(listOf(kotlinx.serialization.json.JsonPrimitive(it.first), dev.keliver.compose.ui.graphics.ColorCodec.toJson(it.second))) }))
-          if (startX != null) put("startX", kotlinx.serialization.json.JsonPrimitive(startX))
-          if (endX != null) put("endX", kotlinx.serialization.json.JsonPrimitive(endX))
+          put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { kotlinx.serialization.json.JsonArray(listOf(dev.keliver.calls.runtime.floatWire(it.first), dev.keliver.compose.ui.graphics.ColorCodec.toJson(it.second))) }))
+          if (startX != null) put("startX", dev.keliver.calls.runtime.floatWire(startX))
+          if (endX != null) put("endX", dev.keliver.calls.runtime.floatWire(endX))
           if (tileMode != null) put("tileMode", tileMode.call.toJson())
         },
       ),
     )
-    /** `androidx.compose.ui.graphics.Brush.Companion#horizontalGradient(colors:List<Color>,startX:Float,endX:Float,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 432). */
+    /** `androidx.compose.ui.graphics.Brush.Companion#horizontalGradient(colors:List<Color>,startX:Float,endX:Float,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 388). */
     public fun horizontalGradient(
       colors: kotlin.collections.List<dev.keliver.compose.ui.graphics.Color>,
       startX: kotlin.Float? = null,
@@ -127,16 +127,16 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
       tileMode: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
       dev.keliver.calls.runtime.CallRecord(
-        432,
+        388,
         kotlinx.serialization.json.buildJsonObject {
           put("colors", kotlinx.serialization.json.JsonArray(colors.map { dev.keliver.compose.ui.graphics.ColorCodec.toJson(it) }))
-          if (startX != null) put("startX", kotlinx.serialization.json.JsonPrimitive(startX))
-          if (endX != null) put("endX", kotlinx.serialization.json.JsonPrimitive(endX))
+          if (startX != null) put("startX", dev.keliver.calls.runtime.floatWire(startX))
+          if (endX != null) put("endX", dev.keliver.calls.runtime.floatWire(endX))
           if (tileMode != null) put("tileMode", tileMode.call.toJson())
         },
       ),
     )
-    /** `androidx.compose.ui.graphics.Brush.Companion#linearGradient(colorStops:Pair<Float,Color>...,start:Offset,end:Offset,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 433). */
+    /** `androidx.compose.ui.graphics.Brush.Companion#linearGradient(colorStops:Pair<Float,Color>...,start:Offset,end:Offset,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 389). */
     public fun linearGradient(
       vararg colorStops: kotlin.Pair<kotlin.Float, dev.keliver.compose.ui.graphics.Color>,
       start: dev.keliver.calls.compose.ui.geometry.Offset? = null,
@@ -144,16 +144,16 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
       tileMode: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
       dev.keliver.calls.runtime.CallRecord(
-        433,
+        389,
         kotlinx.serialization.json.buildJsonObject {
-          put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { kotlinx.serialization.json.JsonArray(listOf(kotlinx.serialization.json.JsonPrimitive(it.first), dev.keliver.compose.ui.graphics.ColorCodec.toJson(it.second))) }))
+          put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { kotlinx.serialization.json.JsonArray(listOf(dev.keliver.calls.runtime.floatWire(it.first), dev.keliver.compose.ui.graphics.ColorCodec.toJson(it.second))) }))
           if (start != null) put("start", start.toJson())
           if (end != null) put("end", end.toJson())
           if (tileMode != null) put("tileMode", tileMode.call.toJson())
         },
       ),
     )
-    /** `androidx.compose.ui.graphics.Brush.Companion#linearGradient(colors:List<Color>,start:Offset,end:Offset,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 434). */
+    /** `androidx.compose.ui.graphics.Brush.Companion#linearGradient(colors:List<Color>,start:Offset,end:Offset,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 390). */
     public fun linearGradient(
       colors: kotlin.collections.List<dev.keliver.compose.ui.graphics.Color>,
       start: dev.keliver.calls.compose.ui.geometry.Offset? = null,
@@ -161,7 +161,7 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
       tileMode: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
       dev.keliver.calls.runtime.CallRecord(
-        434,
+        390,
         kotlinx.serialization.json.buildJsonObject {
           put("colors", kotlinx.serialization.json.JsonArray(colors.map { dev.keliver.compose.ui.graphics.ColorCodec.toJson(it) }))
           if (start != null) put("start", start.toJson())
@@ -170,7 +170,7 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
         },
       ),
     )
-    /** `androidx.compose.ui.graphics.Brush.Companion#radialGradient(colorStops:Pair<Float,Color>...,center:Offset,radius:Float,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 435). */
+    /** `androidx.compose.ui.graphics.Brush.Companion#radialGradient(colorStops:Pair<Float,Color>...,center:Offset,radius:Float,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 391). */
     public fun radialGradient(
       vararg colorStops: kotlin.Pair<kotlin.Float, dev.keliver.compose.ui.graphics.Color>,
       center: dev.keliver.calls.compose.ui.geometry.Offset? = null,
@@ -178,16 +178,16 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
       tileMode: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
       dev.keliver.calls.runtime.CallRecord(
-        435,
+        391,
         kotlinx.serialization.json.buildJsonObject {
-          put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { kotlinx.serialization.json.JsonArray(listOf(kotlinx.serialization.json.JsonPrimitive(it.first), dev.keliver.compose.ui.graphics.ColorCodec.toJson(it.second))) }))
+          put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { kotlinx.serialization.json.JsonArray(listOf(dev.keliver.calls.runtime.floatWire(it.first), dev.keliver.compose.ui.graphics.ColorCodec.toJson(it.second))) }))
           if (center != null) put("center", center.toJson())
-          if (radius != null) put("radius", kotlinx.serialization.json.JsonPrimitive(radius))
+          if (radius != null) put("radius", dev.keliver.calls.runtime.floatWire(radius))
           if (tileMode != null) put("tileMode", tileMode.call.toJson())
         },
       ),
     )
-    /** `androidx.compose.ui.graphics.Brush.Companion#radialGradient(colors:List<Color>,center:Offset,radius:Float,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 436). */
+    /** `androidx.compose.ui.graphics.Brush.Companion#radialGradient(colors:List<Color>,center:Offset,radius:Float,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 392). */
     public fun radialGradient(
       colors: kotlin.collections.List<dev.keliver.compose.ui.graphics.Color>,
       center: dev.keliver.calls.compose.ui.geometry.Offset? = null,
@@ -195,42 +195,42 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
       tileMode: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
       dev.keliver.calls.runtime.CallRecord(
-        436,
+        392,
         kotlinx.serialization.json.buildJsonObject {
           put("colors", kotlinx.serialization.json.JsonArray(colors.map { dev.keliver.compose.ui.graphics.ColorCodec.toJson(it) }))
           if (center != null) put("center", center.toJson())
-          if (radius != null) put("radius", kotlinx.serialization.json.JsonPrimitive(radius))
+          if (radius != null) put("radius", dev.keliver.calls.runtime.floatWire(radius))
           if (tileMode != null) put("tileMode", tileMode.call.toJson())
         },
       ),
     )
-    /** `androidx.compose.ui.graphics.Brush.Companion#sweepGradient(colorStops:Pair<Float,Color>...,center:Offset)`, recorded: the host makes the same call (lock tag 437). */
+    /** `androidx.compose.ui.graphics.Brush.Companion#sweepGradient(colorStops:Pair<Float,Color>...,center:Offset)`, recorded: the host makes the same call (lock tag 393). */
     public fun sweepGradient(
       vararg colorStops: kotlin.Pair<kotlin.Float, dev.keliver.compose.ui.graphics.Color>,
       center: dev.keliver.calls.compose.ui.geometry.Offset? = null,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
       dev.keliver.calls.runtime.CallRecord(
-        437,
+        393,
         kotlinx.serialization.json.buildJsonObject {
-          put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { kotlinx.serialization.json.JsonArray(listOf(kotlinx.serialization.json.JsonPrimitive(it.first), dev.keliver.compose.ui.graphics.ColorCodec.toJson(it.second))) }))
+          put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { kotlinx.serialization.json.JsonArray(listOf(dev.keliver.calls.runtime.floatWire(it.first), dev.keliver.compose.ui.graphics.ColorCodec.toJson(it.second))) }))
           if (center != null) put("center", center.toJson())
         },
       ),
     )
-    /** `androidx.compose.ui.graphics.Brush.Companion#sweepGradient(colors:List<Color>,center:Offset)`, recorded: the host makes the same call (lock tag 438). */
+    /** `androidx.compose.ui.graphics.Brush.Companion#sweepGradient(colors:List<Color>,center:Offset)`, recorded: the host makes the same call (lock tag 394). */
     public fun sweepGradient(
       colors: kotlin.collections.List<dev.keliver.compose.ui.graphics.Color>,
       center: dev.keliver.calls.compose.ui.geometry.Offset? = null,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
       dev.keliver.calls.runtime.CallRecord(
-        438,
+        394,
         kotlinx.serialization.json.buildJsonObject {
           put("colors", kotlinx.serialization.json.JsonArray(colors.map { dev.keliver.compose.ui.graphics.ColorCodec.toJson(it) }))
           if (center != null) put("center", center.toJson())
         },
       ),
     )
-    /** `androidx.compose.ui.graphics.Brush.Companion#verticalGradient(colorStops:Pair<Float,Color>...,startY:Float,endY:Float,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 439). */
+    /** `androidx.compose.ui.graphics.Brush.Companion#verticalGradient(colorStops:Pair<Float,Color>...,startY:Float,endY:Float,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 395). */
     public fun verticalGradient(
       vararg colorStops: kotlin.Pair<kotlin.Float, dev.keliver.compose.ui.graphics.Color>,
       startY: kotlin.Float? = null,
@@ -238,16 +238,16 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
       tileMode: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
       dev.keliver.calls.runtime.CallRecord(
-        439,
+        395,
         kotlinx.serialization.json.buildJsonObject {
-          put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { kotlinx.serialization.json.JsonArray(listOf(kotlinx.serialization.json.JsonPrimitive(it.first), dev.keliver.compose.ui.graphics.ColorCodec.toJson(it.second))) }))
-          if (startY != null) put("startY", kotlinx.serialization.json.JsonPrimitive(startY))
-          if (endY != null) put("endY", kotlinx.serialization.json.JsonPrimitive(endY))
+          put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { kotlinx.serialization.json.JsonArray(listOf(dev.keliver.calls.runtime.floatWire(it.first), dev.keliver.compose.ui.graphics.ColorCodec.toJson(it.second))) }))
+          if (startY != null) put("startY", dev.keliver.calls.runtime.floatWire(startY))
+          if (endY != null) put("endY", dev.keliver.calls.runtime.floatWire(endY))
           if (tileMode != null) put("tileMode", tileMode.call.toJson())
         },
       ),
     )
-    /** `androidx.compose.ui.graphics.Brush.Companion#verticalGradient(colors:List<Color>,startY:Float,endY:Float,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 440). */
+    /** `androidx.compose.ui.graphics.Brush.Companion#verticalGradient(colors:List<Color>,startY:Float,endY:Float,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 396). */
     public fun verticalGradient(
       colors: kotlin.collections.List<dev.keliver.compose.ui.graphics.Color>,
       startY: kotlin.Float? = null,
@@ -255,11 +255,11 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
       tileMode: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
       dev.keliver.calls.runtime.CallRecord(
-        440,
+        396,
         kotlinx.serialization.json.buildJsonObject {
           put("colors", kotlinx.serialization.json.JsonArray(colors.map { dev.keliver.compose.ui.graphics.ColorCodec.toJson(it) }))
-          if (startY != null) put("startY", kotlinx.serialization.json.JsonPrimitive(startY))
-          if (endY != null) put("endY", kotlinx.serialization.json.JsonPrimitive(endY))
+          if (startY != null) put("startY", dev.keliver.calls.runtime.floatWire(startY))
+          if (endY != null) put("endY", dev.keliver.calls.runtime.floatWire(endY))
           if (tileMode != null) put("tileMode", tileMode.call.toJson())
         },
       ),
@@ -268,6 +268,9 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
 }
 @dev.keliver.calls.runtime.InternalCallApi
 internal class BrushCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), Brush
+/** "Not passed", for a nullable parameter whose default is not null: compared by identity, never sent (M3). */
+@dev.keliver.calls.runtime.InternalCallApi
+internal val NotPassedBrush: Brush = BrushCall(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** Guest mirror of `androidx.compose.ui.graphics.Canvas`: a recorded call the host replays (MS4-42, call records). */
 public interface Canvas : dev.keliver.calls.runtime.CallRecorded {
@@ -278,47 +281,47 @@ internal class CanvasCall(call: dev.keliver.calls.runtime.CallRecord, fieldValue
 /** Guest mirror of `androidx.compose.ui.graphics.ClipOp`: a recorded call the host replays (MS4-42, call records). */
 public class ClipOp @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.graphics.ClipOp.Companion#Difference`, recorded: the host makes the same call (lock tag 442). */
-    public val Difference: dev.keliver.calls.compose.ui.graphics.ClipOp get() = dev.keliver.calls.compose.ui.graphics.ClipOp(dev.keliver.calls.runtime.CallRecord(442))
-    /** `androidx.compose.ui.graphics.ClipOp.Companion#Intersect`, recorded: the host makes the same call (lock tag 443). */
-    public val Intersect: dev.keliver.calls.compose.ui.graphics.ClipOp get() = dev.keliver.calls.compose.ui.graphics.ClipOp(dev.keliver.calls.runtime.CallRecord(443))
+    /** `androidx.compose.ui.graphics.ClipOp.Companion#Difference`, recorded: the host makes the same call (lock tag 398). */
+    public val Difference: dev.keliver.calls.compose.ui.graphics.ClipOp get() = dev.keliver.calls.compose.ui.graphics.ClipOp(dev.keliver.calls.runtime.CallRecord(398))
+    /** `androidx.compose.ui.graphics.ClipOp.Companion#Intersect`, recorded: the host makes the same call (lock tag 399). */
+    public val Intersect: dev.keliver.calls.compose.ui.graphics.ClipOp get() = dev.keliver.calls.compose.ui.graphics.ClipOp(dev.keliver.calls.runtime.CallRecord(399))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.ColorFilter`: a recorded call the host replays (MS4-42, call records). */
 public interface ColorFilter : dev.keliver.calls.runtime.CallRecorded {
   public companion object {
-    /** `androidx.compose.ui.graphics.ColorFilter.Companion#colorMatrix(colorMatrix:ColorMatrix)`, recorded: the host makes the same call (lock tag 445). */
+    /** `androidx.compose.ui.graphics.ColorFilter.Companion#colorMatrix(colorMatrix:ColorMatrix)`, recorded: the host makes the same call (lock tag 401). */
     public fun colorMatrix(
       colorMatrix: dev.keliver.calls.compose.ui.graphics.ColorMatrix,
     ): dev.keliver.calls.compose.ui.graphics.ColorFilter = dev.keliver.calls.compose.ui.graphics.ColorFilterCall(
       dev.keliver.calls.runtime.CallRecord(
-        445,
+        401,
         kotlinx.serialization.json.buildJsonObject {
           put("colorMatrix", colorMatrix.call.toJson())
         },
       ),
     )
-    /** `androidx.compose.ui.graphics.ColorFilter.Companion#lighting(multiply:Color,add:Color)`, recorded: the host makes the same call (lock tag 446). */
+    /** `androidx.compose.ui.graphics.ColorFilter.Companion#lighting(multiply:Color,add:Color)`, recorded: the host makes the same call (lock tag 402). */
     public fun lighting(
       multiply: dev.keliver.compose.ui.graphics.Color,
       add: dev.keliver.compose.ui.graphics.Color,
     ): dev.keliver.calls.compose.ui.graphics.ColorFilter = dev.keliver.calls.compose.ui.graphics.ColorFilterCall(
       dev.keliver.calls.runtime.CallRecord(
-        446,
+        402,
         kotlinx.serialization.json.buildJsonObject {
           put("multiply", dev.keliver.compose.ui.graphics.ColorCodec.toJson(multiply))
           put("add", dev.keliver.compose.ui.graphics.ColorCodec.toJson(add))
         },
       ),
     )
-    /** `androidx.compose.ui.graphics.ColorFilter.Companion#tint(color:Color,blendMode:BlendMode)`, recorded: the host makes the same call (lock tag 447). */
+    /** `androidx.compose.ui.graphics.ColorFilter.Companion#tint(color:Color,blendMode:BlendMode)`, recorded: the host makes the same call (lock tag 403). */
     public fun tint(
       color: dev.keliver.compose.ui.graphics.Color,
       blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null,
     ): dev.keliver.calls.compose.ui.graphics.ColorFilter = dev.keliver.calls.compose.ui.graphics.ColorFilterCall(
       dev.keliver.calls.runtime.CallRecord(
-        447,
+        403,
         kotlinx.serialization.json.buildJsonObject {
           put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
           if (blendMode != null) put("blendMode", blendMode.call.toJson())
@@ -338,12 +341,12 @@ public class ColorMatrix @dev.keliver.calls.runtime.InternalCallApi constructor(
 
 /** Guest mirror of `androidx.compose.ui.graphics.ColorMatrixColorFilter`: a recorded call the host replays (MS4-42, call records). */
 public class ColorMatrixColorFilter @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.graphics.ColorFilter {
-  /** `androidx.compose.ui.graphics.ColorMatrixColorFilter#copyColorMatrix(targetColorMatrix:ColorMatrix)` on a recorded value: the call carries the receiver (lock tag 450). */
+  /** `androidx.compose.ui.graphics.ColorMatrixColorFilter#copyColorMatrix(targetColorMatrix:ColorMatrix)` on a recorded value: the call carries the receiver (lock tag 406). */
   public fun copyColorMatrix(
     targetColorMatrix: dev.keliver.calls.compose.ui.graphics.ColorMatrix? = null,
   ): dev.keliver.calls.compose.ui.graphics.ColorMatrix = dev.keliver.calls.compose.ui.graphics.ColorMatrix(
     dev.keliver.calls.runtime.CallRecord(
-      450,
+      406,
       kotlinx.serialization.json.buildJsonObject {
         if (targetColorMatrix != null) put("targetColorMatrix", targetColorMatrix.call.toJson())
       },
@@ -355,12 +358,12 @@ public class ColorMatrixColorFilter @dev.keliver.calls.runtime.InternalCallApi c
 /** Guest mirror of `androidx.compose.ui.graphics.CompositingStrategy`: a recorded call the host replays (MS4-42, call records). */
 public class CompositingStrategy @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.graphics.CompositingStrategy.Companion#Auto`, recorded: the host makes the same call (lock tag 452). */
-    public val Auto: dev.keliver.calls.compose.ui.graphics.CompositingStrategy get() = dev.keliver.calls.compose.ui.graphics.CompositingStrategy(dev.keliver.calls.runtime.CallRecord(452))
-    /** `androidx.compose.ui.graphics.CompositingStrategy.Companion#ModulateAlpha`, recorded: the host makes the same call (lock tag 453). */
-    public val ModulateAlpha: dev.keliver.calls.compose.ui.graphics.CompositingStrategy get() = dev.keliver.calls.compose.ui.graphics.CompositingStrategy(dev.keliver.calls.runtime.CallRecord(453))
-    /** `androidx.compose.ui.graphics.CompositingStrategy.Companion#Offscreen`, recorded: the host makes the same call (lock tag 454). */
-    public val Offscreen: dev.keliver.calls.compose.ui.graphics.CompositingStrategy get() = dev.keliver.calls.compose.ui.graphics.CompositingStrategy(dev.keliver.calls.runtime.CallRecord(454))
+    /** `androidx.compose.ui.graphics.CompositingStrategy.Companion#Auto`, recorded: the host makes the same call (lock tag 408). */
+    public val Auto: dev.keliver.calls.compose.ui.graphics.CompositingStrategy get() = dev.keliver.calls.compose.ui.graphics.CompositingStrategy(dev.keliver.calls.runtime.CallRecord(408))
+    /** `androidx.compose.ui.graphics.CompositingStrategy.Companion#ModulateAlpha`, recorded: the host makes the same call (lock tag 409). */
+    public val ModulateAlpha: dev.keliver.calls.compose.ui.graphics.CompositingStrategy get() = dev.keliver.calls.compose.ui.graphics.CompositingStrategy(dev.keliver.calls.runtime.CallRecord(409))
+    /** `androidx.compose.ui.graphics.CompositingStrategy.Companion#Offscreen`, recorded: the host makes the same call (lock tag 410). */
+    public val Offscreen: dev.keliver.calls.compose.ui.graphics.CompositingStrategy get() = dev.keliver.calls.compose.ui.graphics.CompositingStrategy(dev.keliver.calls.runtime.CallRecord(410))
   }
 }
 
@@ -369,70 +372,16 @@ public class FilterQuality @dev.keliver.calls.runtime.InternalCallApi constructo
   @Deprecated("Keliver: `FilterQuality.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("call-recorded")
   public companion object {
-    /** `androidx.compose.ui.graphics.FilterQuality.Companion#High`, recorded: the host makes the same call (lock tag 456). */
-    public val High: dev.keliver.calls.compose.ui.graphics.FilterQuality get() = dev.keliver.calls.compose.ui.graphics.FilterQuality(dev.keliver.calls.runtime.CallRecord(456))
-    /** `androidx.compose.ui.graphics.FilterQuality.Companion#Low`, recorded: the host makes the same call (lock tag 457). */
-    public val Low: dev.keliver.calls.compose.ui.graphics.FilterQuality get() = dev.keliver.calls.compose.ui.graphics.FilterQuality(dev.keliver.calls.runtime.CallRecord(457))
-    /** `androidx.compose.ui.graphics.FilterQuality.Companion#Medium`, recorded: the host makes the same call (lock tag 458). */
-    public val Medium: dev.keliver.calls.compose.ui.graphics.FilterQuality get() = dev.keliver.calls.compose.ui.graphics.FilterQuality(dev.keliver.calls.runtime.CallRecord(458))
-    /** `androidx.compose.ui.graphics.FilterQuality.Companion#None`, recorded: the host makes the same call (lock tag 459). */
-    public val None: dev.keliver.calls.compose.ui.graphics.FilterQuality get() = dev.keliver.calls.compose.ui.graphics.FilterQuality(dev.keliver.calls.runtime.CallRecord(459))
+    /** `androidx.compose.ui.graphics.FilterQuality.Companion#High`, recorded: the host makes the same call (lock tag 412). */
+    public val High: dev.keliver.calls.compose.ui.graphics.FilterQuality get() = dev.keliver.calls.compose.ui.graphics.FilterQuality(dev.keliver.calls.runtime.CallRecord(412))
+    /** `androidx.compose.ui.graphics.FilterQuality.Companion#Low`, recorded: the host makes the same call (lock tag 413). */
+    public val Low: dev.keliver.calls.compose.ui.graphics.FilterQuality get() = dev.keliver.calls.compose.ui.graphics.FilterQuality(dev.keliver.calls.runtime.CallRecord(413))
+    /** `androidx.compose.ui.graphics.FilterQuality.Companion#Medium`, recorded: the host makes the same call (lock tag 414). */
+    public val Medium: dev.keliver.calls.compose.ui.graphics.FilterQuality get() = dev.keliver.calls.compose.ui.graphics.FilterQuality(dev.keliver.calls.runtime.CallRecord(414))
+    /** `androidx.compose.ui.graphics.FilterQuality.Companion#None`, recorded: the host makes the same call (lock tag 415). */
+    public val None: dev.keliver.calls.compose.ui.graphics.FilterQuality get() = dev.keliver.calls.compose.ui.graphics.FilterQuality(dev.keliver.calls.runtime.CallRecord(415))
   }
 }
-
-/** Guest mirror of `androidx.compose.ui.graphics.GraphicsContext`: a recorded call the host replays (MS4-42, call records). */
-public interface GraphicsContext : dev.keliver.calls.runtime.CallRecorded {
-  @Deprecated("Keliver: `GraphicsContext.shadowContext` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val shadowContext: Nothing get() = error("call-recorded")
-}
-
-/** Guest mirror of `androidx.compose.ui.graphics.GraphicsLayerScope`: a recorded call the host replays (MS4-42, call records). */
-public interface GraphicsLayerScope : dev.keliver.calls.runtime.CallRecorded, dev.keliver.calls.compose.ui.unit.Density, dev.keliver.calls.compose.ui.unit.FontScalingLinear {
-  @Deprecated("Keliver: `GraphicsLayerScope.scaleX` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val scaleX: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.scaleY` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val scaleY: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.alpha` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val alpha: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.translationX` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val translationX: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.translationY` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val translationY: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.shadowElevation` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val shadowElevation: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.ambientShadowColor` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val ambientShadowColor: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.spotShadowColor` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val spotShadowColor: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.rotationX` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val rotationX: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.rotationY` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val rotationY: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.rotationZ` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val rotationZ: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.cameraDistance` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val cameraDistance: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.transformOrigin` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val transformOrigin: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.shape` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val shape: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.clip` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val clip: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.renderEffect` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val renderEffect: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.blendMode` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val blendMode: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.colorFilter` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val colorFilter: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.compositingStrategy` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val compositingStrategy: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.size` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val size: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `GraphicsLayerScope.outsets` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val outsets: Nothing get() = error("call-recorded")
-}
-@dev.keliver.calls.runtime.InternalCallApi
-internal class GraphicsLayerScopeCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), GraphicsLayerScope
 
 /** Guest mirror of `androidx.compose.ui.graphics.ImageBitmap`: a recorded call the host replays (MS4-42, call records). */
 public interface ImageBitmap : dev.keliver.calls.runtime.CallRecorded {
@@ -455,16 +404,16 @@ public class ImageBitmapConfig @dev.keliver.calls.runtime.InternalCallApi constr
   @Deprecated("Keliver: `ImageBitmapConfig.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("call-recorded")
   public companion object {
-    /** `androidx.compose.ui.graphics.ImageBitmapConfig.Companion#Alpha8`, recorded: the host makes the same call (lock tag 462). */
-    public val Alpha8: dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig get() = dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig(dev.keliver.calls.runtime.CallRecord(462))
-    /** `androidx.compose.ui.graphics.ImageBitmapConfig.Companion#Argb8888`, recorded: the host makes the same call (lock tag 463). */
-    public val Argb8888: dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig get() = dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig(dev.keliver.calls.runtime.CallRecord(463))
-    /** `androidx.compose.ui.graphics.ImageBitmapConfig.Companion#F16`, recorded: the host makes the same call (lock tag 464). */
-    public val F16: dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig get() = dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig(dev.keliver.calls.runtime.CallRecord(464))
-    /** `androidx.compose.ui.graphics.ImageBitmapConfig.Companion#Gpu`, recorded: the host makes the same call (lock tag 465). */
-    public val Gpu: dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig get() = dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig(dev.keliver.calls.runtime.CallRecord(465))
-    /** `androidx.compose.ui.graphics.ImageBitmapConfig.Companion#Rgb565`, recorded: the host makes the same call (lock tag 466). */
-    public val Rgb565: dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig get() = dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig(dev.keliver.calls.runtime.CallRecord(466))
+    /** `androidx.compose.ui.graphics.ImageBitmapConfig.Companion#Alpha8`, recorded: the host makes the same call (lock tag 417). */
+    public val Alpha8: dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig get() = dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig(dev.keliver.calls.runtime.CallRecord(417))
+    /** `androidx.compose.ui.graphics.ImageBitmapConfig.Companion#Argb8888`, recorded: the host makes the same call (lock tag 418). */
+    public val Argb8888: dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig get() = dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig(dev.keliver.calls.runtime.CallRecord(418))
+    /** `androidx.compose.ui.graphics.ImageBitmapConfig.Companion#F16`, recorded: the host makes the same call (lock tag 419). */
+    public val F16: dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig get() = dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig(dev.keliver.calls.runtime.CallRecord(419))
+    /** `androidx.compose.ui.graphics.ImageBitmapConfig.Companion#Gpu`, recorded: the host makes the same call (lock tag 420). */
+    public val Gpu: dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig get() = dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig(dev.keliver.calls.runtime.CallRecord(420))
+    /** `androidx.compose.ui.graphics.ImageBitmapConfig.Companion#Rgb565`, recorded: the host makes the same call (lock tag 421). */
+    public val Rgb565: dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig get() = dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig(dev.keliver.calls.runtime.CallRecord(421))
   }
 }
 
@@ -483,29 +432,29 @@ public class LayerOutsets @dev.keliver.calls.runtime.InternalCallApi constructor
   @Deprecated("Keliver: `LayerOutsets.bottom` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val bottom: Nothing get() = error("call-recorded")
   public companion object {
-    /** `androidx.compose.ui.graphics.LayerOutsets.Companion#Zero`, recorded: the host makes the same call (lock tag 471). */
-    public val Zero: dev.keliver.calls.compose.ui.graphics.LayerOutsets get() = dev.keliver.calls.compose.ui.graphics.LayerOutsets(dev.keliver.calls.runtime.CallRecord(471))
+    /** `androidx.compose.ui.graphics.LayerOutsets.Companion#Zero`, recorded: the host makes the same call (lock tag 426). */
+    public val Zero: dev.keliver.calls.compose.ui.graphics.LayerOutsets get() = dev.keliver.calls.compose.ui.graphics.LayerOutsets(dev.keliver.calls.runtime.CallRecord(426))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.LightingColorFilter`: a recorded call the host replays (MS4-42, call records). */
 public class LightingColorFilter @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.graphics.ColorFilter {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val multiply: dev.keliver.compose.ui.graphics.Color get() = (readValues("LightingColorFilter.multiply")["multiply"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val multiply: dev.keliver.compose.ui.graphics.Color get() = (readValues("LightingColorFilter.multiply")["multiply"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val add: dev.keliver.compose.ui.graphics.Color get() = (readValues("LightingColorFilter.add")["add"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val add: dev.keliver.compose.ui.graphics.Color get() = (readValues("LightingColorFilter.add")["add"] as dev.keliver.compose.ui.graphics.Color)
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.Matrix`: a recorded call the host replays (MS4-42, call records). */
 public class Matrix @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @Deprecated("Keliver: `Matrix.values` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val values: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.graphics.Matrix#map(rect:Rect)` on a recorded value: the call carries the receiver (lock tag 475). */
+  /** `androidx.compose.ui.graphics.Matrix#map(rect:Rect)` on a recorded value: the call carries the receiver (lock tag 430). */
   public fun map(
     rect: dev.keliver.calls.compose.ui.geometry.Rect,
   ): dev.keliver.calls.compose.ui.geometry.Rect = dev.keliver.calls.compose.ui.geometry.Rect(
     dev.keliver.calls.runtime.CallRecord(
-      475,
+      430,
       kotlinx.serialization.json.buildJsonObject {
         put("rect", rect.call.toJson())
       },
@@ -518,198 +467,40 @@ public class Matrix @dev.keliver.calls.runtime.InternalCallApi constructor(call:
 public class OffsetEffect @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.graphics.RenderEffect {
 }
 
-/** Guest mirror of `androidx.compose.ui.graphics.Paint`: a recorded call the host replays (MS4-42, call records). */
-public interface Paint : dev.keliver.calls.runtime.CallRecorded {
-  @Deprecated("Keliver: `Paint.alpha` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val alpha: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `Paint.isAntiAlias` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val isAntiAlias: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `Paint.color` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val color: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `Paint.blendMode` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val blendMode: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `Paint.style` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val style: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `Paint.strokeWidth` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val strokeWidth: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `Paint.strokeCap` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val strokeCap: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `Paint.strokeJoin` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val strokeJoin: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `Paint.strokeMiterLimit` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val strokeMiterLimit: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `Paint.filterQuality` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val filterQuality: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `Paint.shader` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val shader: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `Paint.colorFilter` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val colorFilter: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `Paint.pathEffect` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val pathEffect: Nothing get() = error("call-recorded")
-}
-@dev.keliver.calls.runtime.InternalCallApi
-internal class PaintCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), Paint
-
 /** Guest mirror of `androidx.compose.ui.graphics.PaintingStyle`: a recorded call the host replays (MS4-42, call records). */
 public class PaintingStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.graphics.PaintingStyle.Companion#Fill`, recorded: the host makes the same call (lock tag 479). */
-    public val Fill: dev.keliver.calls.compose.ui.graphics.PaintingStyle get() = dev.keliver.calls.compose.ui.graphics.PaintingStyle(dev.keliver.calls.runtime.CallRecord(479))
-    /** `androidx.compose.ui.graphics.PaintingStyle.Companion#Stroke`, recorded: the host makes the same call (lock tag 480). */
-    public val Stroke: dev.keliver.calls.compose.ui.graphics.PaintingStyle get() = dev.keliver.calls.compose.ui.graphics.PaintingStyle(dev.keliver.calls.runtime.CallRecord(480))
+    /** `androidx.compose.ui.graphics.PaintingStyle.Companion#Fill`, recorded: the host makes the same call (lock tag 433). */
+    public val Fill: dev.keliver.calls.compose.ui.graphics.PaintingStyle get() = dev.keliver.calls.compose.ui.graphics.PaintingStyle(dev.keliver.calls.runtime.CallRecord(433))
+    /** `androidx.compose.ui.graphics.PaintingStyle.Companion#Stroke`, recorded: the host makes the same call (lock tag 434). */
+    public val Stroke: dev.keliver.calls.compose.ui.graphics.PaintingStyle get() = dev.keliver.calls.compose.ui.graphics.PaintingStyle(dev.keliver.calls.runtime.CallRecord(434))
   }
 }
-
-/** Guest mirror of `androidx.compose.ui.graphics.Path`: a recorded call the host replays (MS4-42, call records). */
-public interface Path : dev.keliver.calls.runtime.CallRecorded {
-  @Deprecated("Keliver: `Path.fillType` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val fillType: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `Path.isConvex` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val isConvex: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `Path.isEmpty` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val isEmpty: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.graphics.Path#and(path:Path)` on a recorded value: the call carries the receiver (lock tag 481). */
-  public fun and(
-    path: dev.keliver.calls.compose.ui.graphics.Path,
-  ): dev.keliver.calls.compose.ui.graphics.Path = dev.keliver.calls.compose.ui.graphics.PathCall(
-    dev.keliver.calls.runtime.CallRecord(
-      481,
-      kotlinx.serialization.json.buildJsonObject {
-        put("path", path.call.toJson())
-      },
-      on = call,
-    ),
-  )
-  /** `androidx.compose.ui.graphics.Path#getBounds()` on a recorded value: the call carries the receiver (lock tag 482). */
-  public fun getBounds(
-  ): dev.keliver.calls.compose.ui.geometry.Rect = dev.keliver.calls.compose.ui.geometry.Rect(
-    dev.keliver.calls.runtime.CallRecord(
-      482,
-      kotlinx.serialization.json.buildJsonObject {
-      },
-      on = call,
-    ),
-  )
-  /** `androidx.compose.ui.graphics.Path#iterator()` on a recorded value: the call carries the receiver (lock tag 483). */
-  public operator fun iterator(
-  ): dev.keliver.calls.compose.ui.graphics.PathIterator = dev.keliver.calls.compose.ui.graphics.PathIteratorCall(
-    dev.keliver.calls.runtime.CallRecord(
-      483,
-      kotlinx.serialization.json.buildJsonObject {
-      },
-      on = call,
-    ),
-  )
-  /** `androidx.compose.ui.graphics.Path#minus(path:Path)` on a recorded value: the call carries the receiver (lock tag 484). */
-  public operator fun minus(
-    path: dev.keliver.calls.compose.ui.graphics.Path,
-  ): dev.keliver.calls.compose.ui.graphics.Path = dev.keliver.calls.compose.ui.graphics.PathCall(
-    dev.keliver.calls.runtime.CallRecord(
-      484,
-      kotlinx.serialization.json.buildJsonObject {
-        put("path", path.call.toJson())
-      },
-      on = call,
-    ),
-  )
-  /** `androidx.compose.ui.graphics.Path#or(path:Path)` on a recorded value: the call carries the receiver (lock tag 485). */
-  public fun or(
-    path: dev.keliver.calls.compose.ui.graphics.Path,
-  ): dev.keliver.calls.compose.ui.graphics.Path = dev.keliver.calls.compose.ui.graphics.PathCall(
-    dev.keliver.calls.runtime.CallRecord(
-      485,
-      kotlinx.serialization.json.buildJsonObject {
-        put("path", path.call.toJson())
-      },
-      on = call,
-    ),
-  )
-  /** `androidx.compose.ui.graphics.Path#plus(path:Path)` on a recorded value: the call carries the receiver (lock tag 486). */
-  public operator fun plus(
-    path: dev.keliver.calls.compose.ui.graphics.Path,
-  ): dev.keliver.calls.compose.ui.graphics.Path = dev.keliver.calls.compose.ui.graphics.PathCall(
-    dev.keliver.calls.runtime.CallRecord(
-      486,
-      kotlinx.serialization.json.buildJsonObject {
-        put("path", path.call.toJson())
-      },
-      on = call,
-    ),
-  )
-  /** `androidx.compose.ui.graphics.Path#xor(path:Path)` on a recorded value: the call carries the receiver (lock tag 487). */
-  public fun xor(
-    path: dev.keliver.calls.compose.ui.graphics.Path,
-  ): dev.keliver.calls.compose.ui.graphics.Path = dev.keliver.calls.compose.ui.graphics.PathCall(
-    dev.keliver.calls.runtime.CallRecord(
-      487,
-      kotlinx.serialization.json.buildJsonObject {
-        put("path", path.call.toJson())
-      },
-      on = call,
-    ),
-  )
-  public companion object {
-    /** `androidx.compose.ui.graphics.Path.Companion#combine(operation:PathOperation,path1:Path,path2:Path)`, recorded: the host makes the same call (lock tag 489). */
-    public fun combine(
-      operation: dev.keliver.calls.compose.ui.graphics.PathOperation,
-      path1: dev.keliver.calls.compose.ui.graphics.Path,
-      path2: dev.keliver.calls.compose.ui.graphics.Path,
-    ): dev.keliver.calls.compose.ui.graphics.Path = dev.keliver.calls.compose.ui.graphics.PathCall(
-      dev.keliver.calls.runtime.CallRecord(
-        489,
-        kotlinx.serialization.json.buildJsonObject {
-          put("operation", operation.call.toJson())
-          put("path1", path1.call.toJson())
-          put("path2", path2.call.toJson())
-        },
-      ),
-    )
-  }
-}
-@dev.keliver.calls.runtime.InternalCallApi
-internal class PathCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), Path
 
 /** Guest mirror of `androidx.compose.ui.graphics.PathEffect`: a recorded call the host replays (MS4-42, call records). */
 public interface PathEffect : dev.keliver.calls.runtime.CallRecorded {
   public companion object {
-    /** `androidx.compose.ui.graphics.PathEffect.Companion#chainPathEffect(outer:PathEffect,inner:PathEffect)`, recorded: the host makes the same call (lock tag 490). */
+    /** `androidx.compose.ui.graphics.PathEffect.Companion#chainPathEffect(outer:PathEffect,inner:PathEffect)`, recorded: the host makes the same call (lock tag 435). */
     public fun chainPathEffect(
       outer: dev.keliver.calls.compose.ui.graphics.PathEffect,
       inner: dev.keliver.calls.compose.ui.graphics.PathEffect,
     ): dev.keliver.calls.compose.ui.graphics.PathEffect = dev.keliver.calls.compose.ui.graphics.PathEffectCall(
       dev.keliver.calls.runtime.CallRecord(
-        490,
+        435,
         kotlinx.serialization.json.buildJsonObject {
           put("outer", outer.call.toJson())
           put("inner", inner.call.toJson())
         },
       ),
     )
-    /** `androidx.compose.ui.graphics.PathEffect.Companion#cornerPathEffect(radius:Float)`, recorded: the host makes the same call (lock tag 491). */
+    /** `androidx.compose.ui.graphics.PathEffect.Companion#cornerPathEffect(radius:Float)`, recorded: the host makes the same call (lock tag 436). */
     public fun cornerPathEffect(
       radius: kotlin.Float,
     ): dev.keliver.calls.compose.ui.graphics.PathEffect = dev.keliver.calls.compose.ui.graphics.PathEffectCall(
       dev.keliver.calls.runtime.CallRecord(
-        491,
+        436,
         kotlinx.serialization.json.buildJsonObject {
-          put("radius", kotlinx.serialization.json.JsonPrimitive(radius))
-        },
-      ),
-    )
-    /** `androidx.compose.ui.graphics.PathEffect.Companion#stampedPathEffect(shape:Path,advance:Float,phase:Float,style:StampedPathEffectStyle)`, recorded: the host makes the same call (lock tag 492). */
-    public fun stampedPathEffect(
-      shape: dev.keliver.calls.compose.ui.graphics.Path,
-      advance: kotlin.Float,
-      phase: kotlin.Float,
-      style: dev.keliver.calls.compose.ui.graphics.StampedPathEffectStyle,
-    ): dev.keliver.calls.compose.ui.graphics.PathEffect = dev.keliver.calls.compose.ui.graphics.PathEffectCall(
-      dev.keliver.calls.runtime.CallRecord(
-        492,
-        kotlinx.serialization.json.buildJsonObject {
-          put("shape", shape.call.toJson())
-          put("advance", kotlinx.serialization.json.JsonPrimitive(advance))
-          put("phase", kotlinx.serialization.json.JsonPrimitive(phase))
-          put("style", style.call.toJson())
+          put("radius", dev.keliver.calls.runtime.floatWire(radius))
         },
       ),
     )
@@ -721,38 +512,16 @@ internal class PathEffectCall(call: dev.keliver.calls.runtime.CallRecord, fieldV
 /** Guest mirror of `androidx.compose.ui.graphics.PathFillType`: a recorded call the host replays (MS4-42, call records). */
 public class PathFillType @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.graphics.PathFillType.Companion#EvenOdd`, recorded: the host makes the same call (lock tag 493). */
-    public val EvenOdd: dev.keliver.calls.compose.ui.graphics.PathFillType get() = dev.keliver.calls.compose.ui.graphics.PathFillType(dev.keliver.calls.runtime.CallRecord(493))
-    /** `androidx.compose.ui.graphics.PathFillType.Companion#NonZero`, recorded: the host makes the same call (lock tag 494). */
-    public val NonZero: dev.keliver.calls.compose.ui.graphics.PathFillType get() = dev.keliver.calls.compose.ui.graphics.PathFillType(dev.keliver.calls.runtime.CallRecord(494))
+    /** `androidx.compose.ui.graphics.PathFillType.Companion#EvenOdd`, recorded: the host makes the same call (lock tag 437). */
+    public val EvenOdd: dev.keliver.calls.compose.ui.graphics.PathFillType get() = dev.keliver.calls.compose.ui.graphics.PathFillType(dev.keliver.calls.runtime.CallRecord(437))
+    /** `androidx.compose.ui.graphics.PathFillType.Companion#NonZero`, recorded: the host makes the same call (lock tag 438). */
+    public val NonZero: dev.keliver.calls.compose.ui.graphics.PathFillType get() = dev.keliver.calls.compose.ui.graphics.PathFillType(dev.keliver.calls.runtime.CallRecord(438))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.PathHitTester`: a recorded call the host replays (MS4-42, call records). */
 public class PathHitTester @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
 }
-
-/** Guest mirror of `androidx.compose.ui.graphics.PathIterator`: a recorded call the host replays (MS4-42, call records). */
-public interface PathIterator : dev.keliver.calls.runtime.CallRecorded {
-  @Deprecated("Keliver: `PathIterator.path` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val path: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `PathIterator.conicEvaluation` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val conicEvaluation: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `PathIterator.tolerance` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val tolerance: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.graphics.PathIterator#next()` on a recorded value: the call carries the receiver (lock tag 497). */
-  public operator fun next(
-  ): dev.keliver.calls.compose.ui.graphics.PathSegment = dev.keliver.calls.compose.ui.graphics.PathSegment(
-    dev.keliver.calls.runtime.CallRecord(
-      497,
-      kotlinx.serialization.json.buildJsonObject {
-      },
-      on = call,
-    ),
-  )
-}
-@dev.keliver.calls.runtime.InternalCallApi
-internal class PathIteratorCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), PathIterator
 
 /** Guest mirror of `androidx.compose.ui.graphics.PathMeasure`: a recorded call the host replays (MS4-42, call records). */
 public interface PathMeasure : dev.keliver.calls.runtime.CallRecorded {
@@ -765,16 +534,16 @@ internal class PathMeasureCall(call: dev.keliver.calls.runtime.CallRecord, field
 /** Guest mirror of `androidx.compose.ui.graphics.PathOperation`: a recorded call the host replays (MS4-42, call records). */
 public class PathOperation @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.graphics.PathOperation.Companion#Difference`, recorded: the host makes the same call (lock tag 500). */
-    public val Difference: dev.keliver.calls.compose.ui.graphics.PathOperation get() = dev.keliver.calls.compose.ui.graphics.PathOperation(dev.keliver.calls.runtime.CallRecord(500))
-    /** `androidx.compose.ui.graphics.PathOperation.Companion#Intersect`, recorded: the host makes the same call (lock tag 501). */
-    public val Intersect: dev.keliver.calls.compose.ui.graphics.PathOperation get() = dev.keliver.calls.compose.ui.graphics.PathOperation(dev.keliver.calls.runtime.CallRecord(501))
-    /** `androidx.compose.ui.graphics.PathOperation.Companion#ReverseDifference`, recorded: the host makes the same call (lock tag 502). */
-    public val ReverseDifference: dev.keliver.calls.compose.ui.graphics.PathOperation get() = dev.keliver.calls.compose.ui.graphics.PathOperation(dev.keliver.calls.runtime.CallRecord(502))
-    /** `androidx.compose.ui.graphics.PathOperation.Companion#Union`, recorded: the host makes the same call (lock tag 503). */
-    public val Union: dev.keliver.calls.compose.ui.graphics.PathOperation get() = dev.keliver.calls.compose.ui.graphics.PathOperation(dev.keliver.calls.runtime.CallRecord(503))
-    /** `androidx.compose.ui.graphics.PathOperation.Companion#Xor`, recorded: the host makes the same call (lock tag 504). */
-    public val Xor: dev.keliver.calls.compose.ui.graphics.PathOperation get() = dev.keliver.calls.compose.ui.graphics.PathOperation(dev.keliver.calls.runtime.CallRecord(504))
+    /** `androidx.compose.ui.graphics.PathOperation.Companion#Difference`, recorded: the host makes the same call (lock tag 441). */
+    public val Difference: dev.keliver.calls.compose.ui.graphics.PathOperation get() = dev.keliver.calls.compose.ui.graphics.PathOperation(dev.keliver.calls.runtime.CallRecord(441))
+    /** `androidx.compose.ui.graphics.PathOperation.Companion#Intersect`, recorded: the host makes the same call (lock tag 442). */
+    public val Intersect: dev.keliver.calls.compose.ui.graphics.PathOperation get() = dev.keliver.calls.compose.ui.graphics.PathOperation(dev.keliver.calls.runtime.CallRecord(442))
+    /** `androidx.compose.ui.graphics.PathOperation.Companion#ReverseDifference`, recorded: the host makes the same call (lock tag 443). */
+    public val ReverseDifference: dev.keliver.calls.compose.ui.graphics.PathOperation get() = dev.keliver.calls.compose.ui.graphics.PathOperation(dev.keliver.calls.runtime.CallRecord(443))
+    /** `androidx.compose.ui.graphics.PathOperation.Companion#Union`, recorded: the host makes the same call (lock tag 444). */
+    public val Union: dev.keliver.calls.compose.ui.graphics.PathOperation get() = dev.keliver.calls.compose.ui.graphics.PathOperation(dev.keliver.calls.runtime.CallRecord(444))
+    /** `androidx.compose.ui.graphics.PathOperation.Companion#Xor`, recorded: the host makes the same call (lock tag 445). */
+    public val Xor: dev.keliver.calls.compose.ui.graphics.PathOperation get() = dev.keliver.calls.compose.ui.graphics.PathOperation(dev.keliver.calls.runtime.CallRecord(445))
   }
 }
 
@@ -791,12 +560,12 @@ public class PathSegment @dev.keliver.calls.runtime.InternalCallApi constructor(
 /** Guest mirror of `androidx.compose.ui.graphics.PointMode`: a recorded call the host replays (MS4-42, call records). */
 public class PointMode @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.graphics.PointMode.Companion#Lines`, recorded: the host makes the same call (lock tag 505). */
-    public val Lines: dev.keliver.calls.compose.ui.graphics.PointMode get() = dev.keliver.calls.compose.ui.graphics.PointMode(dev.keliver.calls.runtime.CallRecord(505))
-    /** `androidx.compose.ui.graphics.PointMode.Companion#Points`, recorded: the host makes the same call (lock tag 506). */
-    public val Points: dev.keliver.calls.compose.ui.graphics.PointMode get() = dev.keliver.calls.compose.ui.graphics.PointMode(dev.keliver.calls.runtime.CallRecord(506))
-    /** `androidx.compose.ui.graphics.PointMode.Companion#Polygon`, recorded: the host makes the same call (lock tag 507). */
-    public val Polygon: dev.keliver.calls.compose.ui.graphics.PointMode get() = dev.keliver.calls.compose.ui.graphics.PointMode(dev.keliver.calls.runtime.CallRecord(507))
+    /** `androidx.compose.ui.graphics.PointMode.Companion#Lines`, recorded: the host makes the same call (lock tag 446). */
+    public val Lines: dev.keliver.calls.compose.ui.graphics.PointMode get() = dev.keliver.calls.compose.ui.graphics.PointMode(dev.keliver.calls.runtime.CallRecord(446))
+    /** `androidx.compose.ui.graphics.PointMode.Companion#Points`, recorded: the host makes the same call (lock tag 447). */
+    public val Points: dev.keliver.calls.compose.ui.graphics.PointMode get() = dev.keliver.calls.compose.ui.graphics.PointMode(dev.keliver.calls.runtime.CallRecord(447))
+    /** `androidx.compose.ui.graphics.PointMode.Companion#Polygon`, recorded: the host makes the same call (lock tag 448). */
+    public val Polygon: dev.keliver.calls.compose.ui.graphics.PointMode get() = dev.keliver.calls.compose.ui.graphics.PointMode(dev.keliver.calls.runtime.CallRecord(448))
   }
 }
 
@@ -808,56 +577,39 @@ public interface RenderEffect : dev.keliver.calls.runtime.CallRecorded {
 public class Shader @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
 }
 
-/** Guest mirror of `androidx.compose.ui.graphics.ShaderBrush`: a recorded call the host replays (MS4-42, call records). */
-public interface ShaderBrush : dev.keliver.calls.runtime.CallRecorded, dev.keliver.calls.compose.ui.graphics.Brush {
-  @Deprecated("Keliver: `ShaderBrush.transform` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val transform: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.graphics.ShaderBrush#createShader(size:Size)` on a recorded value: the call carries the receiver (lock tag 510). */
-  public fun createShader(
-    size: dev.keliver.calls.compose.ui.geometry.Size,
-  ): dev.keliver.calls.compose.ui.graphics.Shader = dev.keliver.calls.compose.ui.graphics.Shader(
-    dev.keliver.calls.runtime.CallRecord(
-      510,
-      kotlinx.serialization.json.buildJsonObject {
-        put("size", size.toJson())
-      },
-      on = call,
-    ),
-  )
-}
-@dev.keliver.calls.runtime.InternalCallApi
-internal class ShaderBrushCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), ShaderBrush
-
 /** Guest mirror of `androidx.compose.ui.graphics.Shadow`: a recorded call the host replays (MS4-42, call records). */
 public class Shadow @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @Deprecated("Keliver: `Shadow.color` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val color: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val offset: dev.keliver.calls.compose.ui.geometry.Offset get() = (readValues("Shadow.offset")["offset"] as dev.keliver.calls.compose.ui.geometry.Offset?) ?: dev.keliver.calls.compose.ui.geometry.Offset.Zero
+  public val offset: dev.keliver.calls.compose.ui.geometry.Offset get() = readValues("Shadow.offset").let { v -> if (v.containsKey("offset")) v["offset"] as dev.keliver.calls.compose.ui.geometry.Offset else dev.keliver.calls.compose.ui.geometry.Offset.Zero }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val blurRadius: kotlin.Float get() = (readValues("Shadow.blurRadius")["blurRadius"] as kotlin.Float?) ?: 0.0f
-  /** `androidx.compose.ui.graphics.Shadow#copy(color:Color,offset:Offset,blurRadius:Float)` on a recorded value: the call carries the receiver (lock tag 513). */
+  public val blurRadius: kotlin.Float get() = readValues("Shadow.blurRadius").let { v -> if (v.containsKey("blurRadius")) v["blurRadius"] as kotlin.Float else 0.0f }
+  /** `androidx.compose.ui.graphics.Shadow#copy(color:Color,offset:Offset,blurRadius:Float)` on a recorded value: the call carries the receiver (lock tag 452). */
   public fun copy(
     color: dev.keliver.compose.ui.graphics.Color? = null,
     offset: dev.keliver.calls.compose.ui.geometry.Offset? = null,
     blurRadius: kotlin.Float? = null,
   ): dev.keliver.calls.compose.ui.graphics.Shadow = dev.keliver.calls.compose.ui.graphics.Shadow(
     dev.keliver.calls.runtime.CallRecord(
-      513,
+      452,
       kotlinx.serialization.json.buildJsonObject {
         if (color != null) put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
         if (offset != null) put("offset", offset.toJson())
-        if (blurRadius != null) put("blurRadius", kotlinx.serialization.json.JsonPrimitive(blurRadius))
+        if (blurRadius != null) put("blurRadius", dev.keliver.calls.runtime.floatWire(blurRadius))
       },
       on = call,
     ),
     fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (offset != null) put("offset", offset); if (blurRadius != null) put("blurRadius", blurRadius) } },
   )
   public companion object {
-    /** `androidx.compose.ui.graphics.Shadow.Companion#None`, recorded: the host makes the same call (lock tag 514). */
-    public val None: dev.keliver.calls.compose.ui.graphics.Shadow get() = dev.keliver.calls.compose.ui.graphics.Shadow(dev.keliver.calls.runtime.CallRecord(514))
+    /** `androidx.compose.ui.graphics.Shadow.Companion#None`, recorded: the host makes the same call (lock tag 453). */
+    public val None: dev.keliver.calls.compose.ui.graphics.Shadow get() = dev.keliver.calls.compose.ui.graphics.Shadow(dev.keliver.calls.runtime.CallRecord(453))
   }
 }
+/** "Not passed", for a nullable parameter whose default is not null: compared by identity, never sent (M3). */
+@dev.keliver.calls.runtime.InternalCallApi
+internal val NotPassedShadow: Shadow = Shadow(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** Guest mirror of `androidx.compose.ui.graphics.Shape`: a recorded call the host replays (MS4-42, call records). */
 public interface Shape : dev.keliver.calls.runtime.CallRecorded {
@@ -865,65 +617,59 @@ public interface Shape : dev.keliver.calls.runtime.CallRecorded {
 @dev.keliver.calls.runtime.InternalCallApi
 internal class ShapeCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), Shape
 
-/** Guest mirror of `androidx.compose.ui.graphics.SkiaGraphicsContext`: a recorded call the host replays (MS4-42, call records). */
-public class SkiaGraphicsContext @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.graphics.GraphicsContext {
-  @Deprecated("Keliver: `SkiaGraphicsContext.activeGraphicsLayersCount` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val activeGraphicsLayersCount: Nothing get() = error("call-recorded")
-}
-
 /** Guest mirror of `androidx.compose.ui.graphics.SolidColor`: a recorded call the host replays (MS4-42, call records). */
 public class SolidColor @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.graphics.Brush, dev.keliver.calls.compose.ui.graphics.Interpolatable {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val value: dev.keliver.compose.ui.graphics.Color get() = (readValues("SolidColor.value")["value"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val value: dev.keliver.compose.ui.graphics.Color get() = (readValues("SolidColor.value")["value"] as dev.keliver.compose.ui.graphics.Color)
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.StampedPathEffectStyle`: a recorded call the host replays (MS4-42, call records). */
 public class StampedPathEffectStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.graphics.StampedPathEffectStyle.Companion#Morph`, recorded: the host makes the same call (lock tag 517). */
-    public val Morph: dev.keliver.calls.compose.ui.graphics.StampedPathEffectStyle get() = dev.keliver.calls.compose.ui.graphics.StampedPathEffectStyle(dev.keliver.calls.runtime.CallRecord(517))
-    /** `androidx.compose.ui.graphics.StampedPathEffectStyle.Companion#Rotate`, recorded: the host makes the same call (lock tag 518). */
-    public val Rotate: dev.keliver.calls.compose.ui.graphics.StampedPathEffectStyle get() = dev.keliver.calls.compose.ui.graphics.StampedPathEffectStyle(dev.keliver.calls.runtime.CallRecord(518))
-    /** `androidx.compose.ui.graphics.StampedPathEffectStyle.Companion#Translate`, recorded: the host makes the same call (lock tag 519). */
-    public val Translate: dev.keliver.calls.compose.ui.graphics.StampedPathEffectStyle get() = dev.keliver.calls.compose.ui.graphics.StampedPathEffectStyle(dev.keliver.calls.runtime.CallRecord(519))
+    /** `androidx.compose.ui.graphics.StampedPathEffectStyle.Companion#Morph`, recorded: the host makes the same call (lock tag 455). */
+    public val Morph: dev.keliver.calls.compose.ui.graphics.StampedPathEffectStyle get() = dev.keliver.calls.compose.ui.graphics.StampedPathEffectStyle(dev.keliver.calls.runtime.CallRecord(455))
+    /** `androidx.compose.ui.graphics.StampedPathEffectStyle.Companion#Rotate`, recorded: the host makes the same call (lock tag 456). */
+    public val Rotate: dev.keliver.calls.compose.ui.graphics.StampedPathEffectStyle get() = dev.keliver.calls.compose.ui.graphics.StampedPathEffectStyle(dev.keliver.calls.runtime.CallRecord(456))
+    /** `androidx.compose.ui.graphics.StampedPathEffectStyle.Companion#Translate`, recorded: the host makes the same call (lock tag 457). */
+    public val Translate: dev.keliver.calls.compose.ui.graphics.StampedPathEffectStyle get() = dev.keliver.calls.compose.ui.graphics.StampedPathEffectStyle(dev.keliver.calls.runtime.CallRecord(457))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.StrokeCap`: a recorded call the host replays (MS4-42, call records). */
 public class StrokeCap @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.graphics.StrokeCap.Companion#Butt`, recorded: the host makes the same call (lock tag 520). */
-    public val Butt: dev.keliver.calls.compose.ui.graphics.StrokeCap get() = dev.keliver.calls.compose.ui.graphics.StrokeCap(dev.keliver.calls.runtime.CallRecord(520))
-    /** `androidx.compose.ui.graphics.StrokeCap.Companion#Round`, recorded: the host makes the same call (lock tag 521). */
-    public val Round: dev.keliver.calls.compose.ui.graphics.StrokeCap get() = dev.keliver.calls.compose.ui.graphics.StrokeCap(dev.keliver.calls.runtime.CallRecord(521))
-    /** `androidx.compose.ui.graphics.StrokeCap.Companion#Square`, recorded: the host makes the same call (lock tag 522). */
-    public val Square: dev.keliver.calls.compose.ui.graphics.StrokeCap get() = dev.keliver.calls.compose.ui.graphics.StrokeCap(dev.keliver.calls.runtime.CallRecord(522))
+    /** `androidx.compose.ui.graphics.StrokeCap.Companion#Butt`, recorded: the host makes the same call (lock tag 458). */
+    public val Butt: dev.keliver.calls.compose.ui.graphics.StrokeCap get() = dev.keliver.calls.compose.ui.graphics.StrokeCap(dev.keliver.calls.runtime.CallRecord(458))
+    /** `androidx.compose.ui.graphics.StrokeCap.Companion#Round`, recorded: the host makes the same call (lock tag 459). */
+    public val Round: dev.keliver.calls.compose.ui.graphics.StrokeCap get() = dev.keliver.calls.compose.ui.graphics.StrokeCap(dev.keliver.calls.runtime.CallRecord(459))
+    /** `androidx.compose.ui.graphics.StrokeCap.Companion#Square`, recorded: the host makes the same call (lock tag 460). */
+    public val Square: dev.keliver.calls.compose.ui.graphics.StrokeCap get() = dev.keliver.calls.compose.ui.graphics.StrokeCap(dev.keliver.calls.runtime.CallRecord(460))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.StrokeJoin`: a recorded call the host replays (MS4-42, call records). */
 public class StrokeJoin @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.graphics.StrokeJoin.Companion#Bevel`, recorded: the host makes the same call (lock tag 523). */
-    public val Bevel: dev.keliver.calls.compose.ui.graphics.StrokeJoin get() = dev.keliver.calls.compose.ui.graphics.StrokeJoin(dev.keliver.calls.runtime.CallRecord(523))
-    /** `androidx.compose.ui.graphics.StrokeJoin.Companion#Miter`, recorded: the host makes the same call (lock tag 524). */
-    public val Miter: dev.keliver.calls.compose.ui.graphics.StrokeJoin get() = dev.keliver.calls.compose.ui.graphics.StrokeJoin(dev.keliver.calls.runtime.CallRecord(524))
-    /** `androidx.compose.ui.graphics.StrokeJoin.Companion#Round`, recorded: the host makes the same call (lock tag 525). */
-    public val Round: dev.keliver.calls.compose.ui.graphics.StrokeJoin get() = dev.keliver.calls.compose.ui.graphics.StrokeJoin(dev.keliver.calls.runtime.CallRecord(525))
+    /** `androidx.compose.ui.graphics.StrokeJoin.Companion#Bevel`, recorded: the host makes the same call (lock tag 461). */
+    public val Bevel: dev.keliver.calls.compose.ui.graphics.StrokeJoin get() = dev.keliver.calls.compose.ui.graphics.StrokeJoin(dev.keliver.calls.runtime.CallRecord(461))
+    /** `androidx.compose.ui.graphics.StrokeJoin.Companion#Miter`, recorded: the host makes the same call (lock tag 462). */
+    public val Miter: dev.keliver.calls.compose.ui.graphics.StrokeJoin get() = dev.keliver.calls.compose.ui.graphics.StrokeJoin(dev.keliver.calls.runtime.CallRecord(462))
+    /** `androidx.compose.ui.graphics.StrokeJoin.Companion#Round`, recorded: the host makes the same call (lock tag 463). */
+    public val Round: dev.keliver.calls.compose.ui.graphics.StrokeJoin get() = dev.keliver.calls.compose.ui.graphics.StrokeJoin(dev.keliver.calls.runtime.CallRecord(463))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.TileMode`: a recorded call the host replays (MS4-42, call records). */
 public class TileMode @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.graphics.TileMode.Companion#Clamp`, recorded: the host makes the same call (lock tag 527). */
-    public val Clamp: dev.keliver.calls.compose.ui.graphics.TileMode get() = dev.keliver.calls.compose.ui.graphics.TileMode(dev.keliver.calls.runtime.CallRecord(527))
-    /** `androidx.compose.ui.graphics.TileMode.Companion#Decal`, recorded: the host makes the same call (lock tag 528). */
-    public val Decal: dev.keliver.calls.compose.ui.graphics.TileMode get() = dev.keliver.calls.compose.ui.graphics.TileMode(dev.keliver.calls.runtime.CallRecord(528))
-    /** `androidx.compose.ui.graphics.TileMode.Companion#Mirror`, recorded: the host makes the same call (lock tag 529). */
-    public val Mirror: dev.keliver.calls.compose.ui.graphics.TileMode get() = dev.keliver.calls.compose.ui.graphics.TileMode(dev.keliver.calls.runtime.CallRecord(529))
-    /** `androidx.compose.ui.graphics.TileMode.Companion#Repeated`, recorded: the host makes the same call (lock tag 530). */
-    public val Repeated: dev.keliver.calls.compose.ui.graphics.TileMode get() = dev.keliver.calls.compose.ui.graphics.TileMode(dev.keliver.calls.runtime.CallRecord(530))
+    /** `androidx.compose.ui.graphics.TileMode.Companion#Clamp`, recorded: the host makes the same call (lock tag 465). */
+    public val Clamp: dev.keliver.calls.compose.ui.graphics.TileMode get() = dev.keliver.calls.compose.ui.graphics.TileMode(dev.keliver.calls.runtime.CallRecord(465))
+    /** `androidx.compose.ui.graphics.TileMode.Companion#Decal`, recorded: the host makes the same call (lock tag 466). */
+    public val Decal: dev.keliver.calls.compose.ui.graphics.TileMode get() = dev.keliver.calls.compose.ui.graphics.TileMode(dev.keliver.calls.runtime.CallRecord(466))
+    /** `androidx.compose.ui.graphics.TileMode.Companion#Mirror`, recorded: the host makes the same call (lock tag 467). */
+    public val Mirror: dev.keliver.calls.compose.ui.graphics.TileMode get() = dev.keliver.calls.compose.ui.graphics.TileMode(dev.keliver.calls.runtime.CallRecord(467))
+    /** `androidx.compose.ui.graphics.TileMode.Companion#Repeated`, recorded: the host makes the same call (lock tag 468). */
+    public val Repeated: dev.keliver.calls.compose.ui.graphics.TileMode get() = dev.keliver.calls.compose.ui.graphics.TileMode(dev.keliver.calls.runtime.CallRecord(468))
   }
 }
 
@@ -933,42 +679,42 @@ public class TransformOrigin @dev.keliver.calls.runtime.InternalCallApi construc
   public val pivotFractionX: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `TransformOrigin.pivotFractionY` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val pivotFractionY: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.graphics.TransformOrigin#copy(pivotFractionX:Float,pivotFractionY:Float)` on a recorded value: the call carries the receiver (lock tag 531). */
+  /** `androidx.compose.ui.graphics.TransformOrigin#copy(pivotFractionX:Float,pivotFractionY:Float)` on a recorded value: the call carries the receiver (lock tag 469). */
   public fun copy(
     pivotFractionX: kotlin.Float? = null,
     pivotFractionY: kotlin.Float? = null,
   ): dev.keliver.calls.compose.ui.graphics.TransformOrigin = dev.keliver.calls.compose.ui.graphics.TransformOrigin(
     dev.keliver.calls.runtime.CallRecord(
-      531,
+      469,
       kotlinx.serialization.json.buildJsonObject {
-        if (pivotFractionX != null) put("pivotFractionX", kotlinx.serialization.json.JsonPrimitive(pivotFractionX))
-        if (pivotFractionY != null) put("pivotFractionY", kotlinx.serialization.json.JsonPrimitive(pivotFractionY))
+        if (pivotFractionX != null) put("pivotFractionX", dev.keliver.calls.runtime.floatWire(pivotFractionX))
+        if (pivotFractionY != null) put("pivotFractionY", dev.keliver.calls.runtime.floatWire(pivotFractionY))
       },
       on = call,
     ),
   )
   public companion object {
-    /** `androidx.compose.ui.graphics.TransformOrigin.Companion#Center`, recorded: the host makes the same call (lock tag 533). */
-    public val Center: dev.keliver.calls.compose.ui.graphics.TransformOrigin get() = dev.keliver.calls.compose.ui.graphics.TransformOrigin(dev.keliver.calls.runtime.CallRecord(533))
+    /** `androidx.compose.ui.graphics.TransformOrigin.Companion#Center`, recorded: the host makes the same call (lock tag 471). */
+    public val Center: dev.keliver.calls.compose.ui.graphics.TransformOrigin get() = dev.keliver.calls.compose.ui.graphics.TransformOrigin(dev.keliver.calls.runtime.CallRecord(471))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.VertexMode`: a recorded call the host replays (MS4-42, call records). */
 public class VertexMode @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.graphics.VertexMode.Companion#TriangleFan`, recorded: the host makes the same call (lock tag 534). */
-    public val TriangleFan: dev.keliver.calls.compose.ui.graphics.VertexMode get() = dev.keliver.calls.compose.ui.graphics.VertexMode(dev.keliver.calls.runtime.CallRecord(534))
-    /** `androidx.compose.ui.graphics.VertexMode.Companion#TriangleStrip`, recorded: the host makes the same call (lock tag 535). */
-    public val TriangleStrip: dev.keliver.calls.compose.ui.graphics.VertexMode get() = dev.keliver.calls.compose.ui.graphics.VertexMode(dev.keliver.calls.runtime.CallRecord(535))
-    /** `androidx.compose.ui.graphics.VertexMode.Companion#Triangles`, recorded: the host makes the same call (lock tag 536). */
-    public val Triangles: dev.keliver.calls.compose.ui.graphics.VertexMode get() = dev.keliver.calls.compose.ui.graphics.VertexMode(dev.keliver.calls.runtime.CallRecord(536))
+    /** `androidx.compose.ui.graphics.VertexMode.Companion#TriangleFan`, recorded: the host makes the same call (lock tag 472). */
+    public val TriangleFan: dev.keliver.calls.compose.ui.graphics.VertexMode get() = dev.keliver.calls.compose.ui.graphics.VertexMode(dev.keliver.calls.runtime.CallRecord(472))
+    /** `androidx.compose.ui.graphics.VertexMode.Companion#TriangleStrip`, recorded: the host makes the same call (lock tag 473). */
+    public val TriangleStrip: dev.keliver.calls.compose.ui.graphics.VertexMode get() = dev.keliver.calls.compose.ui.graphics.VertexMode(dev.keliver.calls.runtime.CallRecord(473))
+    /** `androidx.compose.ui.graphics.VertexMode.Companion#Triangles`, recorded: the host makes the same call (lock tag 474). */
+    public val Triangles: dev.keliver.calls.compose.ui.graphics.VertexMode get() = dev.keliver.calls.compose.ui.graphics.VertexMode(dev.keliver.calls.runtime.CallRecord(474))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.Vertices`: a recorded call the host replays (MS4-42, call records). */
 public class Vertices @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val vertexMode: dev.keliver.calls.compose.ui.graphics.VertexMode get() = (readValues("Vertices.vertexMode")["vertexMode"] as dev.keliver.calls.compose.ui.graphics.VertexMode?)!!
+  public val vertexMode: dev.keliver.calls.compose.ui.graphics.VertexMode get() = (readValues("Vertices.vertexMode")["vertexMode"] as dev.keliver.calls.compose.ui.graphics.VertexMode)
   @Deprecated("Keliver: `Vertices.positions` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val positions: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `Vertices.textureCoordinates` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
@@ -979,13 +725,13 @@ public class Vertices @dev.keliver.calls.runtime.InternalCallApi constructor(cal
   public val indices: Nothing get() = error("call-recorded")
 }
 
-/** `androidx.compose.ui.graphics.BlendModeColorFilter#<init>(color:Color,blendMode:BlendMode)`, recorded: the host makes the same call (lock tag 427). */
+/** `androidx.compose.ui.graphics.BlendModeColorFilter#<init>(color:Color,blendMode:BlendMode)`, recorded: the host makes the same call (lock tag 383). */
 public fun BlendModeColorFilter(
   color: dev.keliver.compose.ui.graphics.Color,
   blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode,
 ): dev.keliver.calls.compose.ui.graphics.BlendModeColorFilter = dev.keliver.calls.compose.ui.graphics.BlendModeColorFilter(
   dev.keliver.calls.runtime.CallRecord(
-    427,
+    383,
     kotlinx.serialization.json.buildJsonObject {
       put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
       put("blendMode", blendMode.call.toJson())
@@ -994,7 +740,7 @@ public fun BlendModeColorFilter(
   fieldValues = buildMap<String, Any?> { put("color", color); put("blendMode", blendMode) },
 )
 
-/** `androidx.compose.ui.graphics.BlurEffect#<init>(renderEffect:RenderEffect?,radiusX:Float,radiusY:Float,edgeTreatment:TileMode)`, recorded: the host makes the same call (lock tag 428). */
+/** `androidx.compose.ui.graphics.BlurEffect#<init>(renderEffect:RenderEffect?,radiusX:Float,radiusY:Float,edgeTreatment:TileMode)`, recorded: the host makes the same call (lock tag 384). */
 public fun BlurEffect(
   renderEffect: dev.keliver.calls.compose.ui.graphics.RenderEffect?,
   radiusX: kotlin.Float,
@@ -1002,77 +748,77 @@ public fun BlurEffect(
   edgeTreatment: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
 ): dev.keliver.calls.compose.ui.graphics.BlurEffect = dev.keliver.calls.compose.ui.graphics.BlurEffect(
   dev.keliver.calls.runtime.CallRecord(
-    428,
+    384,
     kotlinx.serialization.json.buildJsonObject {
       put("renderEffect", renderEffect?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
-      put("radiusX", kotlinx.serialization.json.JsonPrimitive(radiusX))
-      if (radiusY != null) put("radiusY", kotlinx.serialization.json.JsonPrimitive(radiusY))
+      put("radiusX", dev.keliver.calls.runtime.floatWire(radiusX))
+      if (radiusY != null) put("radiusY", dev.keliver.calls.runtime.floatWire(radiusY))
       if (edgeTreatment != null) put("edgeTreatment", edgeTreatment.call.toJson())
     },
   ),
 )
 
-/** `androidx.compose.ui.graphics.BlurEffect(radiusX:Float,radiusY:Float,edgeTreatment:TileMode)`, recorded: the host makes the same call (lock tag 429). */
+/** `androidx.compose.ui.graphics.BlurEffect(radiusX:Float,radiusY:Float,edgeTreatment:TileMode)`, recorded: the host makes the same call (lock tag 385). */
 public fun BlurEffect(
   radiusX: kotlin.Float,
   radiusY: kotlin.Float,
   edgeTreatment: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
 ): dev.keliver.calls.compose.ui.graphics.BlurEffect = dev.keliver.calls.compose.ui.graphics.BlurEffect(
   dev.keliver.calls.runtime.CallRecord(
-    429,
+    385,
     kotlinx.serialization.json.buildJsonObject {
-      put("radiusX", kotlinx.serialization.json.JsonPrimitive(radiusX))
-      put("radiusY", kotlinx.serialization.json.JsonPrimitive(radiusY))
+      put("radiusX", dev.keliver.calls.runtime.floatWire(radiusX))
+      put("radiusY", dev.keliver.calls.runtime.floatWire(radiusY))
       if (edgeTreatment != null) put("edgeTreatment", edgeTreatment.call.toJson())
     },
   ),
 )
 
-/** `androidx.compose.ui.graphics.Canvas(image:ImageBitmap)`, recorded: the host makes the same call (lock tag 441). */
+/** `androidx.compose.ui.graphics.Canvas(image:ImageBitmap)`, recorded: the host makes the same call (lock tag 397). */
 public fun Canvas(
   image: dev.keliver.calls.compose.ui.graphics.ImageBitmap,
 ): dev.keliver.calls.compose.ui.graphics.Canvas = dev.keliver.calls.compose.ui.graphics.CanvasCall(
   dev.keliver.calls.runtime.CallRecord(
-    441,
+    397,
     kotlinx.serialization.json.buildJsonObject {
       put("image", image.call.toJson())
     },
   ),
 )
 
-/** `androidx.compose.ui.graphics.CloseSegment`, recorded: the host makes the same call (lock tag 444). */
-public val CloseSegment: dev.keliver.calls.compose.ui.graphics.PathSegment get() = dev.keliver.calls.compose.ui.graphics.PathSegment(dev.keliver.calls.runtime.CallRecord(444))
+/** `androidx.compose.ui.graphics.CloseSegment`, recorded: the host makes the same call (lock tag 400). */
+public val CloseSegment: dev.keliver.calls.compose.ui.graphics.PathSegment get() = dev.keliver.calls.compose.ui.graphics.PathSegment(dev.keliver.calls.runtime.CallRecord(400))
 
-/** `androidx.compose.ui.graphics.ColorMatrix#<init>(values:FloatArray)`, recorded: the host makes the same call (lock tag 448). */
+/** `androidx.compose.ui.graphics.ColorMatrix#<init>(values:FloatArray)`, recorded: the host makes the same call (lock tag 404). */
 public fun ColorMatrix(
 ): dev.keliver.calls.compose.ui.graphics.ColorMatrix = dev.keliver.calls.compose.ui.graphics.ColorMatrix(
   dev.keliver.calls.runtime.CallRecord(
-    448,
+    404,
     kotlinx.serialization.json.buildJsonObject {
     },
   ),
 )
 
-/** `androidx.compose.ui.graphics.ColorMatrixColorFilter#<init>(colorMatrix:ColorMatrix)`, recorded: the host makes the same call (lock tag 449). */
+/** `androidx.compose.ui.graphics.ColorMatrixColorFilter#<init>(colorMatrix:ColorMatrix)`, recorded: the host makes the same call (lock tag 405). */
 public fun ColorMatrixColorFilter(
   colorMatrix: dev.keliver.calls.compose.ui.graphics.ColorMatrix,
 ): dev.keliver.calls.compose.ui.graphics.ColorMatrixColorFilter = dev.keliver.calls.compose.ui.graphics.ColorMatrixColorFilter(
   dev.keliver.calls.runtime.CallRecord(
-    449,
+    405,
     kotlinx.serialization.json.buildJsonObject {
       put("colorMatrix", colorMatrix.call.toJson())
     },
   ),
 )
 
-/** `androidx.compose.ui.graphics.CompositeShader(dst:Shader,src:Shader,blendMode:BlendMode)`, recorded: the host makes the same call (lock tag 451). */
+/** `androidx.compose.ui.graphics.CompositeShader(dst:Shader,src:Shader,blendMode:BlendMode)`, recorded: the host makes the same call (lock tag 407). */
 public fun CompositeShader(
   dst: dev.keliver.calls.compose.ui.graphics.Shader,
   src: dev.keliver.calls.compose.ui.graphics.Shader,
   blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode,
 ): dev.keliver.calls.compose.ui.graphics.Shader = dev.keliver.calls.compose.ui.graphics.Shader(
   dev.keliver.calls.runtime.CallRecord(
-    451,
+    407,
     kotlinx.serialization.json.buildJsonObject {
       put("dst", dst.call.toJson())
       put("src", src.call.toJson())
@@ -1081,20 +827,10 @@ public fun CompositeShader(
   ),
 )
 
-/** `androidx.compose.ui.graphics.DoneSegment`, recorded: the host makes the same call (lock tag 455). */
-public val DoneSegment: dev.keliver.calls.compose.ui.graphics.PathSegment get() = dev.keliver.calls.compose.ui.graphics.PathSegment(dev.keliver.calls.runtime.CallRecord(455))
+/** `androidx.compose.ui.graphics.DoneSegment`, recorded: the host makes the same call (lock tag 411). */
+public val DoneSegment: dev.keliver.calls.compose.ui.graphics.PathSegment get() = dev.keliver.calls.compose.ui.graphics.PathSegment(dev.keliver.calls.runtime.CallRecord(411))
 
-/** `androidx.compose.ui.graphics.GraphicsLayerScope()`, recorded: the host makes the same call (lock tag 460). */
-public fun GraphicsLayerScope(
-): dev.keliver.calls.compose.ui.graphics.GraphicsLayerScope = dev.keliver.calls.compose.ui.graphics.GraphicsLayerScopeCall(
-  dev.keliver.calls.runtime.CallRecord(
-    460,
-    kotlinx.serialization.json.buildJsonObject {
-    },
-  ),
-)
-
-/** `androidx.compose.ui.graphics.ImageBitmap(width:Int,height:Int,config:ImageBitmapConfig,hasAlpha:Boolean,colorSpace:ColorSpace)`, recorded: the host makes the same call (lock tag 461). */
+/** `androidx.compose.ui.graphics.ImageBitmap(width:Int,height:Int,config:ImageBitmapConfig,hasAlpha:Boolean,colorSpace:ColorSpace)`, recorded: the host makes the same call (lock tag 416). */
 public fun ImageBitmap(
   width: kotlin.Int,
   height: kotlin.Int,
@@ -1102,7 +838,7 @@ public fun ImageBitmap(
   hasAlpha: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.ui.graphics.ImageBitmap = dev.keliver.calls.compose.ui.graphics.ImageBitmapCall(
   dev.keliver.calls.runtime.CallRecord(
-    461,
+    416,
     kotlinx.serialization.json.buildJsonObject {
       put("width", kotlinx.serialization.json.JsonPrimitive(width))
       put("height", kotlinx.serialization.json.JsonPrimitive(height))
@@ -1112,14 +848,14 @@ public fun ImageBitmap(
   ),
 )
 
-/** `androidx.compose.ui.graphics.ImageShader(image:ImageBitmap,tileModeX:TileMode,tileModeY:TileMode)`, recorded: the host makes the same call (lock tag 467). */
+/** `androidx.compose.ui.graphics.ImageShader(image:ImageBitmap,tileModeX:TileMode,tileModeY:TileMode)`, recorded: the host makes the same call (lock tag 422). */
 public fun ImageShader(
   image: dev.keliver.calls.compose.ui.graphics.ImageBitmap,
   tileModeX: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
   tileModeY: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
 ): dev.keliver.calls.compose.ui.graphics.Shader = dev.keliver.calls.compose.ui.graphics.Shader(
   dev.keliver.calls.runtime.CallRecord(
-    467,
+    422,
     kotlinx.serialization.json.buildJsonObject {
       put("image", image.call.toJson())
       if (tileModeX != null) put("tileModeX", tileModeX.call.toJson())
@@ -1128,7 +864,7 @@ public fun ImageShader(
   ),
 )
 
-/** `androidx.compose.ui.graphics.LayerOutsets#<init>(left:Dp,top:Dp,right:Dp,bottom:Dp)`, recorded: the host makes the same call (lock tag 468). */
+/** `androidx.compose.ui.graphics.LayerOutsets#<init>(left:Dp,top:Dp,right:Dp,bottom:Dp)`, recorded: the host makes the same call (lock tag 423). */
 public fun LayerOutsets(
   left: dev.keliver.compose.ui.unit.Dp? = null,
   top: dev.keliver.compose.ui.unit.Dp? = null,
@@ -1136,7 +872,7 @@ public fun LayerOutsets(
   bottom: dev.keliver.compose.ui.unit.Dp? = null,
 ): dev.keliver.calls.compose.ui.graphics.LayerOutsets = dev.keliver.calls.compose.ui.graphics.LayerOutsets(
   dev.keliver.calls.runtime.CallRecord(
-    468,
+    423,
     kotlinx.serialization.json.buildJsonObject {
       if (left != null) put("left", dev.keliver.compose.ui.unit.DpCodec.toJson(left))
       if (top != null) put("top", dev.keliver.compose.ui.unit.DpCodec.toJson(top))
@@ -1146,25 +882,25 @@ public fun LayerOutsets(
   ),
 )
 
-/** `androidx.compose.ui.graphics.LayerOutsets(all:Dp)`, recorded: the host makes the same call (lock tag 469). */
+/** `androidx.compose.ui.graphics.LayerOutsets(all:Dp)`, recorded: the host makes the same call (lock tag 424). */
 public fun LayerOutsets(
   all: dev.keliver.compose.ui.unit.Dp,
 ): dev.keliver.calls.compose.ui.graphics.LayerOutsets = dev.keliver.calls.compose.ui.graphics.LayerOutsets(
   dev.keliver.calls.runtime.CallRecord(
-    469,
+    424,
     kotlinx.serialization.json.buildJsonObject {
       put("all", dev.keliver.compose.ui.unit.DpCodec.toJson(all))
     },
   ),
 )
 
-/** `androidx.compose.ui.graphics.LayerOutsets(vertical:Dp,horizontal:Dp)`, recorded: the host makes the same call (lock tag 470). */
+/** `androidx.compose.ui.graphics.LayerOutsets(vertical:Dp,horizontal:Dp)`, recorded: the host makes the same call (lock tag 425). */
 public fun LayerOutsets(
   vertical: dev.keliver.compose.ui.unit.Dp,
   horizontal: dev.keliver.compose.ui.unit.Dp,
 ): dev.keliver.calls.compose.ui.graphics.LayerOutsets = dev.keliver.calls.compose.ui.graphics.LayerOutsets(
   dev.keliver.calls.runtime.CallRecord(
-    470,
+    425,
     kotlinx.serialization.json.buildJsonObject {
       put("vertical", dev.keliver.compose.ui.unit.DpCodec.toJson(vertical))
       put("horizontal", dev.keliver.compose.ui.unit.DpCodec.toJson(horizontal))
@@ -1172,13 +908,13 @@ public fun LayerOutsets(
   ),
 )
 
-/** `androidx.compose.ui.graphics.LightingColorFilter#<init>(multiply:Color,add:Color)`, recorded: the host makes the same call (lock tag 472). */
+/** `androidx.compose.ui.graphics.LightingColorFilter#<init>(multiply:Color,add:Color)`, recorded: the host makes the same call (lock tag 427). */
 public fun LightingColorFilter(
   multiply: dev.keliver.compose.ui.graphics.Color,
   add: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.ui.graphics.LightingColorFilter = dev.keliver.calls.compose.ui.graphics.LightingColorFilter(
   dev.keliver.calls.runtime.CallRecord(
-    472,
+    427,
     kotlinx.serialization.json.buildJsonObject {
       put("multiply", dev.keliver.compose.ui.graphics.ColorCodec.toJson(multiply))
       put("add", dev.keliver.compose.ui.graphics.ColorCodec.toJson(add))
@@ -1187,7 +923,7 @@ public fun LightingColorFilter(
   fieldValues = buildMap<String, Any?> { put("multiply", multiply); put("add", add) },
 )
 
-/** `androidx.compose.ui.graphics.LinearGradientShader(from:Offset,to:Offset,colors:List<Color>,colorStops:List<Float>?,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 473). */
+/** `androidx.compose.ui.graphics.LinearGradientShader(from:Offset,to:Offset,colors:List<Color>,colorStops:List<Float>?,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 428). */
 public fun LinearGradientShader(
   from: dev.keliver.calls.compose.ui.geometry.Offset,
   to: dev.keliver.calls.compose.ui.geometry.Offset,
@@ -1196,34 +932,34 @@ public fun LinearGradientShader(
   tileMode: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
 ): dev.keliver.calls.compose.ui.graphics.Shader = dev.keliver.calls.compose.ui.graphics.Shader(
   dev.keliver.calls.runtime.CallRecord(
-    473,
+    428,
     kotlinx.serialization.json.buildJsonObject {
       put("from", from.toJson())
       put("to", to.toJson())
       put("colors", kotlinx.serialization.json.JsonArray(colors.map { dev.keliver.compose.ui.graphics.ColorCodec.toJson(it) }))
-      if (colorStops != null) put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+      if (colorStops != null) put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { dev.keliver.calls.runtime.floatWire(it) }))
       if (tileMode != null) put("tileMode", tileMode.call.toJson())
     },
   ),
 )
 
-/** `androidx.compose.ui.graphics.Matrix#<init>(values:FloatArray)`, recorded: the host makes the same call (lock tag 474). */
+/** `androidx.compose.ui.graphics.Matrix#<init>(values:FloatArray)`, recorded: the host makes the same call (lock tag 429). */
 public fun Matrix(
 ): dev.keliver.calls.compose.ui.graphics.Matrix = dev.keliver.calls.compose.ui.graphics.Matrix(
   dev.keliver.calls.runtime.CallRecord(
-    474,
+    429,
     kotlinx.serialization.json.buildJsonObject {
     },
   ),
 )
 
-/** `androidx.compose.ui.graphics.OffsetEffect#<init>(renderEffect:RenderEffect?,offset:Offset)`, recorded: the host makes the same call (lock tag 476). */
+/** `androidx.compose.ui.graphics.OffsetEffect#<init>(renderEffect:RenderEffect?,offset:Offset)`, recorded: the host makes the same call (lock tag 431). */
 public fun OffsetEffect(
   renderEffect: dev.keliver.calls.compose.ui.graphics.RenderEffect?,
   offset: dev.keliver.calls.compose.ui.geometry.Offset,
 ): dev.keliver.calls.compose.ui.graphics.OffsetEffect = dev.keliver.calls.compose.ui.graphics.OffsetEffect(
   dev.keliver.calls.runtime.CallRecord(
-    476,
+    431,
     kotlinx.serialization.json.buildJsonObject {
       put("renderEffect", renderEffect?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
       put("offset", offset.toJson())
@@ -1231,89 +967,41 @@ public fun OffsetEffect(
   ),
 )
 
-/** `androidx.compose.ui.graphics.OffsetEffect(offsetX:Float,offsetY:Float)`, recorded: the host makes the same call (lock tag 477). */
+/** `androidx.compose.ui.graphics.OffsetEffect(offsetX:Float,offsetY:Float)`, recorded: the host makes the same call (lock tag 432). */
 public fun OffsetEffect(
   offsetX: kotlin.Float,
   offsetY: kotlin.Float,
 ): dev.keliver.calls.compose.ui.graphics.OffsetEffect = dev.keliver.calls.compose.ui.graphics.OffsetEffect(
   dev.keliver.calls.runtime.CallRecord(
-    477,
+    432,
     kotlinx.serialization.json.buildJsonObject {
-      put("offsetX", kotlinx.serialization.json.JsonPrimitive(offsetX))
-      put("offsetY", kotlinx.serialization.json.JsonPrimitive(offsetY))
+      put("offsetX", dev.keliver.calls.runtime.floatWire(offsetX))
+      put("offsetY", dev.keliver.calls.runtime.floatWire(offsetY))
     },
   ),
 )
 
-/** `androidx.compose.ui.graphics.Paint()`, recorded: the host makes the same call (lock tag 478). */
-public fun Paint(
-): dev.keliver.calls.compose.ui.graphics.Paint = dev.keliver.calls.compose.ui.graphics.PaintCall(
-  dev.keliver.calls.runtime.CallRecord(
-    478,
-    kotlinx.serialization.json.buildJsonObject {
-    },
-  ),
-)
-
-/** `androidx.compose.ui.graphics.Path()`, recorded: the host makes the same call (lock tag 488). */
-public fun Path(
-): dev.keliver.calls.compose.ui.graphics.Path = dev.keliver.calls.compose.ui.graphics.PathCall(
-  dev.keliver.calls.runtime.CallRecord(
-    488,
-    kotlinx.serialization.json.buildJsonObject {
-    },
-  ),
-)
-
-/** `androidx.compose.ui.graphics.PathHitTester#<init>()`, recorded: the host makes the same call (lock tag 495). */
+/** `androidx.compose.ui.graphics.PathHitTester#<init>()`, recorded: the host makes the same call (lock tag 439). */
 public fun PathHitTester(
 ): dev.keliver.calls.compose.ui.graphics.PathHitTester = dev.keliver.calls.compose.ui.graphics.PathHitTester(
   dev.keliver.calls.runtime.CallRecord(
-    495,
+    439,
     kotlinx.serialization.json.buildJsonObject {
     },
   ),
 )
 
-/** `androidx.compose.ui.graphics.PathHitTester(path:Path,tolerance:Float)`, recorded: the host makes the same call (lock tag 496). */
-public fun PathHitTester(
-  path: dev.keliver.calls.compose.ui.graphics.Path,
-  tolerance: kotlin.Float? = null,
-): dev.keliver.calls.compose.ui.graphics.PathHitTester = dev.keliver.calls.compose.ui.graphics.PathHitTester(
-  dev.keliver.calls.runtime.CallRecord(
-    496,
-    kotlinx.serialization.json.buildJsonObject {
-      put("path", path.call.toJson())
-      if (tolerance != null) put("tolerance", kotlinx.serialization.json.JsonPrimitive(tolerance))
-    },
-  ),
-)
-
-/** `androidx.compose.ui.graphics.PathIterator(path:Path,conicEvaluation:PathIterator.ConicEvaluation,tolerance:Float)`, recorded: the host makes the same call (lock tag 498). */
-public fun PathIterator(
-  path: dev.keliver.calls.compose.ui.graphics.Path,
-  tolerance: kotlin.Float? = null,
-): dev.keliver.calls.compose.ui.graphics.PathIterator = dev.keliver.calls.compose.ui.graphics.PathIteratorCall(
-  dev.keliver.calls.runtime.CallRecord(
-    498,
-    kotlinx.serialization.json.buildJsonObject {
-      put("path", path.call.toJson())
-      if (tolerance != null) put("tolerance", kotlinx.serialization.json.JsonPrimitive(tolerance))
-    },
-  ),
-)
-
-/** `androidx.compose.ui.graphics.PathMeasure()`, recorded: the host makes the same call (lock tag 499). */
+/** `androidx.compose.ui.graphics.PathMeasure()`, recorded: the host makes the same call (lock tag 440). */
 public fun PathMeasure(
 ): dev.keliver.calls.compose.ui.graphics.PathMeasure = dev.keliver.calls.compose.ui.graphics.PathMeasureCall(
   dev.keliver.calls.runtime.CallRecord(
-    499,
+    440,
     kotlinx.serialization.json.buildJsonObject {
     },
   ),
 )
 
-/** `androidx.compose.ui.graphics.RadialGradientShader(center:Offset,radius:Float,colors:List<Color>,colorStops:List<Float>?,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 508). */
+/** `androidx.compose.ui.graphics.RadialGradientShader(center:Offset,radius:Float,colors:List<Color>,colorStops:List<Float>?,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 449). */
 public fun RadialGradientShader(
   center: dev.keliver.calls.compose.ui.geometry.Offset,
   radius: kotlin.Float,
@@ -1322,67 +1010,43 @@ public fun RadialGradientShader(
   tileMode: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
 ): dev.keliver.calls.compose.ui.graphics.Shader = dev.keliver.calls.compose.ui.graphics.Shader(
   dev.keliver.calls.runtime.CallRecord(
-    508,
+    449,
     kotlinx.serialization.json.buildJsonObject {
       put("center", center.toJson())
-      put("radius", kotlinx.serialization.json.JsonPrimitive(radius))
+      put("radius", dev.keliver.calls.runtime.floatWire(radius))
       put("colors", kotlinx.serialization.json.JsonArray(colors.map { dev.keliver.compose.ui.graphics.ColorCodec.toJson(it) }))
-      if (colorStops != null) put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+      if (colorStops != null) put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { dev.keliver.calls.runtime.floatWire(it) }))
       if (tileMode != null) put("tileMode", tileMode.call.toJson())
     },
   ),
 )
 
-/** `androidx.compose.ui.graphics.RectangleShape`, recorded: the host makes the same call (lock tag 509). */
-public val RectangleShape: dev.keliver.calls.compose.ui.graphics.Shape get() = dev.keliver.calls.compose.ui.graphics.ShapeCall(dev.keliver.calls.runtime.CallRecord(509))
+/** `androidx.compose.ui.graphics.RectangleShape`, recorded: the host makes the same call (lock tag 450). */
+public val RectangleShape: dev.keliver.calls.compose.ui.graphics.Shape get() = dev.keliver.calls.compose.ui.graphics.ShapeCall(dev.keliver.calls.runtime.CallRecord(450))
 
-/** `androidx.compose.ui.graphics.ShaderBrush(shader:Shader)`, recorded: the host makes the same call (lock tag 511). */
-public fun ShaderBrush(
-  shader: dev.keliver.calls.compose.ui.graphics.Shader,
-): dev.keliver.calls.compose.ui.graphics.ShaderBrush = dev.keliver.calls.compose.ui.graphics.ShaderBrushCall(
-  dev.keliver.calls.runtime.CallRecord(
-    511,
-    kotlinx.serialization.json.buildJsonObject {
-      put("shader", shader.call.toJson())
-    },
-  ),
-)
-
-/** `androidx.compose.ui.graphics.Shadow#<init>(color:Color,offset:Offset,blurRadius:Float)`, recorded: the host makes the same call (lock tag 512). */
+/** `androidx.compose.ui.graphics.Shadow#<init>(color:Color,offset:Offset,blurRadius:Float)`, recorded: the host makes the same call (lock tag 451). */
 public fun Shadow(
   color: dev.keliver.compose.ui.graphics.Color? = null,
   offset: dev.keliver.calls.compose.ui.geometry.Offset? = null,
   blurRadius: kotlin.Float? = null,
 ): dev.keliver.calls.compose.ui.graphics.Shadow = dev.keliver.calls.compose.ui.graphics.Shadow(
   dev.keliver.calls.runtime.CallRecord(
-    512,
+    451,
     kotlinx.serialization.json.buildJsonObject {
       if (color != null) put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
       if (offset != null) put("offset", offset.toJson())
-      if (blurRadius != null) put("blurRadius", kotlinx.serialization.json.JsonPrimitive(blurRadius))
+      if (blurRadius != null) put("blurRadius", dev.keliver.calls.runtime.floatWire(blurRadius))
     },
   ),
   fieldValues = buildMap<String, Any?> { if (offset != null) put("offset", offset); if (blurRadius != null) put("blurRadius", blurRadius) },
 )
 
-/** `androidx.compose.ui.graphics.SkiaGraphicsContext#<init>(measureDrawBounds:Boolean)`, recorded: the host makes the same call (lock tag 515). */
-public fun SkiaGraphicsContext(
-  measureDrawBounds: kotlin.Boolean? = null,
-): dev.keliver.calls.compose.ui.graphics.SkiaGraphicsContext = dev.keliver.calls.compose.ui.graphics.SkiaGraphicsContext(
-  dev.keliver.calls.runtime.CallRecord(
-    515,
-    kotlinx.serialization.json.buildJsonObject {
-      if (measureDrawBounds != null) put("measureDrawBounds", kotlinx.serialization.json.JsonPrimitive(measureDrawBounds))
-    },
-  ),
-)
-
-/** `androidx.compose.ui.graphics.SolidColor#<init>(value:Color)`, recorded: the host makes the same call (lock tag 516). */
+/** `androidx.compose.ui.graphics.SolidColor#<init>(value:Color)`, recorded: the host makes the same call (lock tag 454). */
 public fun SolidColor(
   value: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.ui.graphics.SolidColor = dev.keliver.calls.compose.ui.graphics.SolidColor(
   dev.keliver.calls.runtime.CallRecord(
-    516,
+    454,
     kotlinx.serialization.json.buildJsonObject {
       put("value", dev.keliver.compose.ui.graphics.ColorCodec.toJson(value))
     },
@@ -1390,37 +1054,37 @@ public fun SolidColor(
   fieldValues = buildMap<String, Any?> { put("value", value) },
 )
 
-/** `androidx.compose.ui.graphics.SweepGradientShader(center:Offset,colors:List<Color>,colorStops:List<Float>?)`, recorded: the host makes the same call (lock tag 526). */
+/** `androidx.compose.ui.graphics.SweepGradientShader(center:Offset,colors:List<Color>,colorStops:List<Float>?)`, recorded: the host makes the same call (lock tag 464). */
 public fun SweepGradientShader(
   center: dev.keliver.calls.compose.ui.geometry.Offset,
   colors: kotlin.collections.List<dev.keliver.compose.ui.graphics.Color>,
   colorStops: kotlin.collections.List<kotlin.Float>? = null,
 ): dev.keliver.calls.compose.ui.graphics.Shader = dev.keliver.calls.compose.ui.graphics.Shader(
   dev.keliver.calls.runtime.CallRecord(
-    526,
+    464,
     kotlinx.serialization.json.buildJsonObject {
       put("center", center.toJson())
       put("colors", kotlinx.serialization.json.JsonArray(colors.map { dev.keliver.compose.ui.graphics.ColorCodec.toJson(it) }))
-      if (colorStops != null) put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+      if (colorStops != null) put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { dev.keliver.calls.runtime.floatWire(it) }))
     },
   ),
 )
 
-/** `androidx.compose.ui.graphics.TransformOrigin(pivotFractionX:Float,pivotFractionY:Float)`, recorded: the host makes the same call (lock tag 532). */
+/** `androidx.compose.ui.graphics.TransformOrigin(pivotFractionX:Float,pivotFractionY:Float)`, recorded: the host makes the same call (lock tag 470). */
 public fun TransformOrigin(
   pivotFractionX: kotlin.Float,
   pivotFractionY: kotlin.Float,
 ): dev.keliver.calls.compose.ui.graphics.TransformOrigin = dev.keliver.calls.compose.ui.graphics.TransformOrigin(
   dev.keliver.calls.runtime.CallRecord(
-    532,
+    470,
     kotlinx.serialization.json.buildJsonObject {
-      put("pivotFractionX", kotlinx.serialization.json.JsonPrimitive(pivotFractionX))
-      put("pivotFractionY", kotlinx.serialization.json.JsonPrimitive(pivotFractionY))
+      put("pivotFractionX", dev.keliver.calls.runtime.floatWire(pivotFractionX))
+      put("pivotFractionY", dev.keliver.calls.runtime.floatWire(pivotFractionY))
     },
   ),
 )
 
-/** `androidx.compose.ui.graphics.Vertices#<init>(vertexMode:VertexMode,positions:List<Offset>,textureCoordinates:List<Offset>,colors:List<Color>,indices:List<Int>)`, recorded: the host makes the same call (lock tag 537). */
+/** `androidx.compose.ui.graphics.Vertices#<init>(vertexMode:VertexMode,positions:List<Offset>,textureCoordinates:List<Offset>,colors:List<Color>,indices:List<Int>)`, recorded: the host makes the same call (lock tag 475). */
 public fun Vertices(
   vertexMode: dev.keliver.calls.compose.ui.graphics.VertexMode,
   positions: kotlin.collections.List<dev.keliver.calls.compose.ui.geometry.Offset>,
@@ -1429,7 +1093,7 @@ public fun Vertices(
   indices: kotlin.collections.List<kotlin.Int>,
 ): dev.keliver.calls.compose.ui.graphics.Vertices = dev.keliver.calls.compose.ui.graphics.Vertices(
   dev.keliver.calls.runtime.CallRecord(
-    537,
+    475,
     kotlinx.serialization.json.buildJsonObject {
       put("vertexMode", vertexMode.call.toJson())
       put("positions", kotlinx.serialization.json.JsonArray(positions.map { it.toJson() }))
@@ -1441,18 +1105,18 @@ public fun Vertices(
   fieldValues = buildMap<String, Any?> { put("vertexMode", vertexMode) },
 )
 
-/** `androidx.compose.ui.graphics.lerp(start:Shadow,stop:Shadow,fraction:Float)`, recorded: the host makes the same call (lock tag 544). */
+/** `androidx.compose.ui.graphics.lerp(start:Shadow,stop:Shadow,fraction:Float)`, recorded: the host makes the same call (lock tag 479). */
 public fun lerp(
   start: dev.keliver.calls.compose.ui.graphics.Shadow,
   stop: dev.keliver.calls.compose.ui.graphics.Shadow,
   fraction: kotlin.Float,
 ): dev.keliver.calls.compose.ui.graphics.Shadow = dev.keliver.calls.compose.ui.graphics.Shadow(
   dev.keliver.calls.runtime.CallRecord(
-    544,
+    479,
     kotlinx.serialization.json.buildJsonObject {
       put("start", start.call.toJson())
       put("stop", stop.call.toJson())
-      put("fraction", kotlinx.serialization.json.JsonPrimitive(fraction))
+      put("fraction", dev.keliver.calls.runtime.floatWire(fraction))
     },
   ),
 )

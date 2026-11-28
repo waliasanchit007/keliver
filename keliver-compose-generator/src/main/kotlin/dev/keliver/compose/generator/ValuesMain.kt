@@ -36,6 +36,7 @@ fun loadValuesConfig(file: File): ValuesConfig {
     packages = strings("packages"),
     excludeTypes = strings("excludeTypes").toSet(),
     excludeKeys = o["excludeKeys"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+    allowMutable = strings("allowMutable").toSet(),
   )
 }
 

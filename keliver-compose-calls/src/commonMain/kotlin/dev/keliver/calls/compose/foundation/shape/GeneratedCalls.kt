@@ -24,19 +24,19 @@ public interface CornerBasedShape : dev.keliver.calls.runtime.CallRecorded, dev.
   public val bottomEnd: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `CornerBasedShape.bottomStart` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val bottomStart: Nothing get() = error("call-recorded")
-  /** `androidx.compose.foundation.shape.CornerBasedShape#copy(all:CornerSize)` on a recorded value: the call carries the receiver (lock tag 200). */
+  /** `androidx.compose.foundation.shape.CornerBasedShape#copy(all:CornerSize)` on a recorded value: the call carries the receiver (lock tag 176). */
   public fun copy(
     all: dev.keliver.calls.compose.foundation.shape.CornerSize,
   ): dev.keliver.calls.compose.foundation.shape.CornerBasedShape = dev.keliver.calls.compose.foundation.shape.CornerBasedShapeCall(
     dev.keliver.calls.runtime.CallRecord(
-      200,
+      176,
       kotlinx.serialization.json.buildJsonObject {
         put("all", all.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.foundation.shape.CornerBasedShape#copy(topStart:CornerSize,topEnd:CornerSize,bottomEnd:CornerSize,bottomStart:CornerSize)` on a recorded value: the call carries the receiver (lock tag 201). */
+  /** `androidx.compose.foundation.shape.CornerBasedShape#copy(topStart:CornerSize,topEnd:CornerSize,bottomEnd:CornerSize,bottomStart:CornerSize)` on a recorded value: the call carries the receiver (lock tag 177). */
   public fun copy(
     topStart: dev.keliver.calls.compose.foundation.shape.CornerSize? = null,
     topEnd: dev.keliver.calls.compose.foundation.shape.CornerSize? = null,
@@ -44,7 +44,7 @@ public interface CornerBasedShape : dev.keliver.calls.runtime.CallRecorded, dev.
     bottomStart: dev.keliver.calls.compose.foundation.shape.CornerSize? = null,
   ): dev.keliver.calls.compose.foundation.shape.CornerBasedShape = dev.keliver.calls.compose.foundation.shape.CornerBasedShapeCall(
     dev.keliver.calls.runtime.CallRecord(
-      201,
+      177,
       kotlinx.serialization.json.buildJsonObject {
         if (topStart != null) put("topStart", topStart.call.toJson())
         if (topEnd != null) put("topEnd", topEnd.call.toJson())
@@ -72,397 +72,517 @@ public class CutCornerShape @dev.keliver.calls.runtime.InternalCallApi construct
 public class RoundedCornerShape @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.shape.CornerBasedShape, dev.keliver.calls.compose.ui.graphics.Shape, dev.keliver.calls.compose.ui.graphics.Interpolatable {
 }
 
-/** `androidx.compose.foundation.shape.AbsoluteCutCornerShape#<init>(topLeft:CornerSize,topRight:CornerSize,bottomRight:CornerSize,bottomLeft:CornerSize)`, recorded: the host makes the same call (lock tag 183). */
+/** `androidx.compose.foundation.shape.AbsoluteCutCornerShape#<init>(topLeft:CornerSize,topRight:CornerSize,bottomRight:CornerSize,bottomLeft:CornerSize)`, recorded: the host makes the same call (lock tag 159). */
 public fun AbsoluteCutCornerShape(
   topLeft: dev.keliver.calls.compose.foundation.shape.CornerSize,
   topRight: dev.keliver.calls.compose.foundation.shape.CornerSize,
   bottomRight: dev.keliver.calls.compose.foundation.shape.CornerSize,
   bottomLeft: dev.keliver.calls.compose.foundation.shape.CornerSize,
 ): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    159,
+    kotlinx.serialization.json.buildJsonObject {
+      put("topLeft", topLeft.call.toJson())
+      put("topRight", topRight.call.toJson())
+      put("bottomRight", bottomRight.call.toJson())
+      put("bottomLeft", bottomLeft.call.toJson())
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(corner:CornerSize)`, recorded: the host makes the same call (lock tag 160). */
+public fun AbsoluteCutCornerShape(
+  corner: dev.keliver.calls.compose.foundation.shape.CornerSize,
+): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    160,
+    kotlinx.serialization.json.buildJsonObject {
+      put("corner", corner.call.toJson())
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(percent:Int)`, recorded: the host makes the same call (lock tag 161). */
+public fun AbsoluteCutCornerShape(
+  percent: kotlin.Int,
+): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    161,
+    kotlinx.serialization.json.buildJsonObject {
+      put("percent", kotlinx.serialization.json.JsonPrimitive(percent))
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(size:Dp)`, recorded: the host makes the same call (lock tag 162). */
+public fun AbsoluteCutCornerShape(
+  size: dev.keliver.compose.ui.unit.Dp,
+): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    162,
+    kotlinx.serialization.json.buildJsonObject {
+      put("size", dev.keliver.compose.ui.unit.DpCodec.toJson(size))
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(size:Float)`, recorded: the host makes the same call (lock tag 163). */
+public fun AbsoluteCutCornerShape(
+  size: kotlin.Float,
+): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    163,
+    kotlinx.serialization.json.buildJsonObject {
+      put("size", dev.keliver.calls.runtime.floatWire(size))
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(topLeft:Dp,topRight:Dp,bottomRight:Dp,bottomLeft:Dp)`, recorded: the host makes the same call (lock tag 164). */
+public fun AbsoluteCutCornerShape(
+  topLeft: dev.keliver.compose.ui.unit.Dp? = null,
+  topRight: dev.keliver.compose.ui.unit.Dp? = null,
+  bottomRight: dev.keliver.compose.ui.unit.Dp? = null,
+  bottomLeft: dev.keliver.compose.ui.unit.Dp? = null,
+): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    164,
+    kotlinx.serialization.json.buildJsonObject {
+      if (topLeft != null) put("topLeft", dev.keliver.compose.ui.unit.DpCodec.toJson(topLeft))
+      if (topRight != null) put("topRight", dev.keliver.compose.ui.unit.DpCodec.toJson(topRight))
+      if (bottomRight != null) put("bottomRight", dev.keliver.compose.ui.unit.DpCodec.toJson(bottomRight))
+      if (bottomLeft != null) put("bottomLeft", dev.keliver.compose.ui.unit.DpCodec.toJson(bottomLeft))
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(topLeft:Float,topRight:Float,bottomRight:Float,bottomLeft:Float)`, recorded: the host makes the same call (lock tag 165). */
+public fun AbsoluteCutCornerShape(
+  topLeft: kotlin.Float? = null,
+  topRight: kotlin.Float? = null,
+  bottomRight: kotlin.Float? = null,
+  bottomLeft: kotlin.Float? = null,
+): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    165,
+    kotlinx.serialization.json.buildJsonObject {
+      if (topLeft != null) put("topLeft", dev.keliver.calls.runtime.floatWire(topLeft))
+      if (topRight != null) put("topRight", dev.keliver.calls.runtime.floatWire(topRight))
+      if (bottomRight != null) put("bottomRight", dev.keliver.calls.runtime.floatWire(bottomRight))
+      if (bottomLeft != null) put("bottomLeft", dev.keliver.calls.runtime.floatWire(bottomLeft))
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(topLeftPercent:Int,topRightPercent:Int,bottomRightPercent:Int,bottomLeftPercent:Int)`, recorded: the host makes the same call (lock tag 166). */
+public fun AbsoluteCutCornerShape(
+  topLeftPercent: kotlin.Int? = null,
+  topRightPercent: kotlin.Int? = null,
+  bottomRightPercent: kotlin.Int? = null,
+  bottomLeftPercent: kotlin.Int? = null,
+): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    166,
+    kotlinx.serialization.json.buildJsonObject {
+      if (topLeftPercent != null) put("topLeftPercent", kotlinx.serialization.json.JsonPrimitive(topLeftPercent))
+      if (topRightPercent != null) put("topRightPercent", kotlinx.serialization.json.JsonPrimitive(topRightPercent))
+      if (bottomRightPercent != null) put("bottomRightPercent", kotlinx.serialization.json.JsonPrimitive(bottomRightPercent))
+      if (bottomLeftPercent != null) put("bottomLeftPercent", kotlinx.serialization.json.JsonPrimitive(bottomLeftPercent))
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape#<init>(topLeft:CornerSize,topRight:CornerSize,bottomRight:CornerSize,bottomLeft:CornerSize)`, recorded: the host makes the same call (lock tag 167). */
+public fun AbsoluteRoundedCornerShape(
+  topLeft: dev.keliver.calls.compose.foundation.shape.CornerSize,
+  topRight: dev.keliver.calls.compose.foundation.shape.CornerSize,
+  bottomRight: dev.keliver.calls.compose.foundation.shape.CornerSize,
+  bottomLeft: dev.keliver.calls.compose.foundation.shape.CornerSize,
+): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    167,
+    kotlinx.serialization.json.buildJsonObject {
+      put("topLeft", topLeft.call.toJson())
+      put("topRight", topRight.call.toJson())
+      put("bottomRight", bottomRight.call.toJson())
+      put("bottomLeft", bottomLeft.call.toJson())
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(corner:CornerSize)`, recorded: the host makes the same call (lock tag 168). */
+public fun AbsoluteRoundedCornerShape(
+  corner: dev.keliver.calls.compose.foundation.shape.CornerSize,
+): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    168,
+    kotlinx.serialization.json.buildJsonObject {
+      put("corner", corner.call.toJson())
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(percent:Int)`, recorded: the host makes the same call (lock tag 169). */
+public fun AbsoluteRoundedCornerShape(
+  percent: kotlin.Int,
+): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    169,
+    kotlinx.serialization.json.buildJsonObject {
+      put("percent", kotlinx.serialization.json.JsonPrimitive(percent))
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(size:Dp)`, recorded: the host makes the same call (lock tag 170). */
+public fun AbsoluteRoundedCornerShape(
+  size: dev.keliver.compose.ui.unit.Dp,
+): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    170,
+    kotlinx.serialization.json.buildJsonObject {
+      put("size", dev.keliver.compose.ui.unit.DpCodec.toJson(size))
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(size:Float)`, recorded: the host makes the same call (lock tag 171). */
+public fun AbsoluteRoundedCornerShape(
+  size: kotlin.Float,
+): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    171,
+    kotlinx.serialization.json.buildJsonObject {
+      put("size", dev.keliver.calls.runtime.floatWire(size))
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(topLeft:Dp,topRight:Dp,bottomRight:Dp,bottomLeft:Dp)`, recorded: the host makes the same call (lock tag 172). */
+public fun AbsoluteRoundedCornerShape(
+  topLeft: dev.keliver.compose.ui.unit.Dp? = null,
+  topRight: dev.keliver.compose.ui.unit.Dp? = null,
+  bottomRight: dev.keliver.compose.ui.unit.Dp? = null,
+  bottomLeft: dev.keliver.compose.ui.unit.Dp? = null,
+): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    172,
+    kotlinx.serialization.json.buildJsonObject {
+      if (topLeft != null) put("topLeft", dev.keliver.compose.ui.unit.DpCodec.toJson(topLeft))
+      if (topRight != null) put("topRight", dev.keliver.compose.ui.unit.DpCodec.toJson(topRight))
+      if (bottomRight != null) put("bottomRight", dev.keliver.compose.ui.unit.DpCodec.toJson(bottomRight))
+      if (bottomLeft != null) put("bottomLeft", dev.keliver.compose.ui.unit.DpCodec.toJson(bottomLeft))
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(topLeft:Float,topRight:Float,bottomRight:Float,bottomLeft:Float)`, recorded: the host makes the same call (lock tag 173). */
+public fun AbsoluteRoundedCornerShape(
+  topLeft: kotlin.Float? = null,
+  topRight: kotlin.Float? = null,
+  bottomRight: kotlin.Float? = null,
+  bottomLeft: kotlin.Float? = null,
+): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    173,
+    kotlinx.serialization.json.buildJsonObject {
+      if (topLeft != null) put("topLeft", dev.keliver.calls.runtime.floatWire(topLeft))
+      if (topRight != null) put("topRight", dev.keliver.calls.runtime.floatWire(topRight))
+      if (bottomRight != null) put("bottomRight", dev.keliver.calls.runtime.floatWire(bottomRight))
+      if (bottomLeft != null) put("bottomLeft", dev.keliver.calls.runtime.floatWire(bottomLeft))
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(topLeftPercent:Int,topRightPercent:Int,bottomRightPercent:Int,bottomLeftPercent:Int)`, recorded: the host makes the same call (lock tag 174). */
+public fun AbsoluteRoundedCornerShape(
+  topLeftPercent: kotlin.Int? = null,
+  topRightPercent: kotlin.Int? = null,
+  bottomRightPercent: kotlin.Int? = null,
+  bottomLeftPercent: kotlin.Int? = null,
+): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    174,
+    kotlinx.serialization.json.buildJsonObject {
+      if (topLeftPercent != null) put("topLeftPercent", kotlinx.serialization.json.JsonPrimitive(topLeftPercent))
+      if (topRightPercent != null) put("topRightPercent", kotlinx.serialization.json.JsonPrimitive(topRightPercent))
+      if (bottomRightPercent != null) put("bottomRightPercent", kotlinx.serialization.json.JsonPrimitive(bottomRightPercent))
+      if (bottomLeftPercent != null) put("bottomLeftPercent", kotlinx.serialization.json.JsonPrimitive(bottomLeftPercent))
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.CircleShape`, recorded: the host makes the same call (lock tag 175). */
+public val CircleShape: dev.keliver.calls.compose.foundation.shape.RoundedCornerShape get() = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(dev.keliver.calls.runtime.CallRecord(175))
+
+/** `androidx.compose.foundation.shape.CornerSize(percent:Int)`, recorded: the host makes the same call (lock tag 178). */
+public fun CornerSize(
+  percent: kotlin.Int,
+): dev.keliver.calls.compose.foundation.shape.CornerSize = dev.keliver.calls.compose.foundation.shape.CornerSizeCall(
+  dev.keliver.calls.runtime.CallRecord(
+    178,
+    kotlinx.serialization.json.buildJsonObject {
+      put("percent", kotlinx.serialization.json.JsonPrimitive(percent))
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.CornerSize(size:Dp)`, recorded: the host makes the same call (lock tag 179). */
+public fun CornerSize(
+  size: dev.keliver.compose.ui.unit.Dp,
+): dev.keliver.calls.compose.foundation.shape.CornerSize = dev.keliver.calls.compose.foundation.shape.CornerSizeCall(
+  dev.keliver.calls.runtime.CallRecord(
+    179,
+    kotlinx.serialization.json.buildJsonObject {
+      put("size", dev.keliver.compose.ui.unit.DpCodec.toJson(size))
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.CornerSize(size:Float)`, recorded: the host makes the same call (lock tag 180). */
+public fun CornerSize(
+  size: kotlin.Float,
+): dev.keliver.calls.compose.foundation.shape.CornerSize = dev.keliver.calls.compose.foundation.shape.CornerSizeCall(
+  dev.keliver.calls.runtime.CallRecord(
+    180,
+    kotlinx.serialization.json.buildJsonObject {
+      put("size", dev.keliver.calls.runtime.floatWire(size))
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.CutCornerShape#<init>(topStart:CornerSize,topEnd:CornerSize,bottomEnd:CornerSize,bottomStart:CornerSize)`, recorded: the host makes the same call (lock tag 181). */
+public fun CutCornerShape(
+  topStart: dev.keliver.calls.compose.foundation.shape.CornerSize,
+  topEnd: dev.keliver.calls.compose.foundation.shape.CornerSize,
+  bottomEnd: dev.keliver.calls.compose.foundation.shape.CornerSize,
+  bottomStart: dev.keliver.calls.compose.foundation.shape.CornerSize,
+): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    181,
+    kotlinx.serialization.json.buildJsonObject {
+      put("topStart", topStart.call.toJson())
+      put("topEnd", topEnd.call.toJson())
+      put("bottomEnd", bottomEnd.call.toJson())
+      put("bottomStart", bottomStart.call.toJson())
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.CutCornerShape(corner:CornerSize)`, recorded: the host makes the same call (lock tag 182). */
+public fun CutCornerShape(
+  corner: dev.keliver.calls.compose.foundation.shape.CornerSize,
+): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
+  dev.keliver.calls.runtime.CallRecord(
+    182,
+    kotlinx.serialization.json.buildJsonObject {
+      put("corner", corner.call.toJson())
+    },
+  ),
+)
+
+/** `androidx.compose.foundation.shape.CutCornerShape(percent:Int)`, recorded: the host makes the same call (lock tag 183). */
+public fun CutCornerShape(
+  percent: kotlin.Int,
+): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
   dev.keliver.calls.runtime.CallRecord(
     183,
     kotlinx.serialization.json.buildJsonObject {
-      put("topLeft", topLeft.call.toJson())
-      put("topRight", topRight.call.toJson())
-      put("bottomRight", bottomRight.call.toJson())
-      put("bottomLeft", bottomLeft.call.toJson())
+      put("percent", kotlinx.serialization.json.JsonPrimitive(percent))
     },
   ),
 )
 
-/** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(corner:CornerSize)`, recorded: the host makes the same call (lock tag 184). */
-public fun AbsoluteCutCornerShape(
-  corner: dev.keliver.calls.compose.foundation.shape.CornerSize,
-): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
+/** `androidx.compose.foundation.shape.CutCornerShape(size:Dp)`, recorded: the host makes the same call (lock tag 184). */
+public fun CutCornerShape(
+  size: dev.keliver.compose.ui.unit.Dp,
+): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
   dev.keliver.calls.runtime.CallRecord(
     184,
     kotlinx.serialization.json.buildJsonObject {
-      put("corner", corner.call.toJson())
+      put("size", dev.keliver.compose.ui.unit.DpCodec.toJson(size))
     },
   ),
 )
 
-/** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(percent:Int)`, recorded: the host makes the same call (lock tag 185). */
-public fun AbsoluteCutCornerShape(
-  percent: kotlin.Int,
-): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
+/** `androidx.compose.foundation.shape.CutCornerShape(size:Float)`, recorded: the host makes the same call (lock tag 185). */
+public fun CutCornerShape(
+  size: kotlin.Float,
+): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
   dev.keliver.calls.runtime.CallRecord(
     185,
     kotlinx.serialization.json.buildJsonObject {
-      put("percent", kotlinx.serialization.json.JsonPrimitive(percent))
+      put("size", dev.keliver.calls.runtime.floatWire(size))
     },
   ),
 )
 
-/** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(size:Dp)`, recorded: the host makes the same call (lock tag 186). */
-public fun AbsoluteCutCornerShape(
-  size: dev.keliver.compose.ui.unit.Dp,
-): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
+/** `androidx.compose.foundation.shape.CutCornerShape(topStart:Dp,topEnd:Dp,bottomEnd:Dp,bottomStart:Dp)`, recorded: the host makes the same call (lock tag 186). */
+public fun CutCornerShape(
+  topStart: dev.keliver.compose.ui.unit.Dp? = null,
+  topEnd: dev.keliver.compose.ui.unit.Dp? = null,
+  bottomEnd: dev.keliver.compose.ui.unit.Dp? = null,
+  bottomStart: dev.keliver.compose.ui.unit.Dp? = null,
+): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
   dev.keliver.calls.runtime.CallRecord(
     186,
     kotlinx.serialization.json.buildJsonObject {
-      put("size", dev.keliver.compose.ui.unit.DpCodec.toJson(size))
+      if (topStart != null) put("topStart", dev.keliver.compose.ui.unit.DpCodec.toJson(topStart))
+      if (topEnd != null) put("topEnd", dev.keliver.compose.ui.unit.DpCodec.toJson(topEnd))
+      if (bottomEnd != null) put("bottomEnd", dev.keliver.compose.ui.unit.DpCodec.toJson(bottomEnd))
+      if (bottomStart != null) put("bottomStart", dev.keliver.compose.ui.unit.DpCodec.toJson(bottomStart))
     },
   ),
 )
 
-/** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(size:Float)`, recorded: the host makes the same call (lock tag 187). */
-public fun AbsoluteCutCornerShape(
-  size: kotlin.Float,
-): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
+/** `androidx.compose.foundation.shape.CutCornerShape(topStart:Float,topEnd:Float,bottomEnd:Float,bottomStart:Float)`, recorded: the host makes the same call (lock tag 187). */
+public fun CutCornerShape(
+  topStart: kotlin.Float? = null,
+  topEnd: kotlin.Float? = null,
+  bottomEnd: kotlin.Float? = null,
+  bottomStart: kotlin.Float? = null,
+): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
   dev.keliver.calls.runtime.CallRecord(
     187,
     kotlinx.serialization.json.buildJsonObject {
-      put("size", kotlinx.serialization.json.JsonPrimitive(size))
+      if (topStart != null) put("topStart", dev.keliver.calls.runtime.floatWire(topStart))
+      if (topEnd != null) put("topEnd", dev.keliver.calls.runtime.floatWire(topEnd))
+      if (bottomEnd != null) put("bottomEnd", dev.keliver.calls.runtime.floatWire(bottomEnd))
+      if (bottomStart != null) put("bottomStart", dev.keliver.calls.runtime.floatWire(bottomStart))
     },
   ),
 )
 
-/** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(topLeft:Dp,topRight:Dp,bottomRight:Dp,bottomLeft:Dp)`, recorded: the host makes the same call (lock tag 188). */
-public fun AbsoluteCutCornerShape(
-  topLeft: dev.keliver.compose.ui.unit.Dp? = null,
-  topRight: dev.keliver.compose.ui.unit.Dp? = null,
-  bottomRight: dev.keliver.compose.ui.unit.Dp? = null,
-  bottomLeft: dev.keliver.compose.ui.unit.Dp? = null,
-): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
+/** `androidx.compose.foundation.shape.CutCornerShape(topStartPercent:Int,topEndPercent:Int,bottomEndPercent:Int,bottomStartPercent:Int)`, recorded: the host makes the same call (lock tag 188). */
+public fun CutCornerShape(
+  topStartPercent: kotlin.Int? = null,
+  topEndPercent: kotlin.Int? = null,
+  bottomEndPercent: kotlin.Int? = null,
+  bottomStartPercent: kotlin.Int? = null,
+): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
   dev.keliver.calls.runtime.CallRecord(
     188,
     kotlinx.serialization.json.buildJsonObject {
-      if (topLeft != null) put("topLeft", dev.keliver.compose.ui.unit.DpCodec.toJson(topLeft))
-      if (topRight != null) put("topRight", dev.keliver.compose.ui.unit.DpCodec.toJson(topRight))
-      if (bottomRight != null) put("bottomRight", dev.keliver.compose.ui.unit.DpCodec.toJson(bottomRight))
-      if (bottomLeft != null) put("bottomLeft", dev.keliver.compose.ui.unit.DpCodec.toJson(bottomLeft))
+      if (topStartPercent != null) put("topStartPercent", kotlinx.serialization.json.JsonPrimitive(topStartPercent))
+      if (topEndPercent != null) put("topEndPercent", kotlinx.serialization.json.JsonPrimitive(topEndPercent))
+      if (bottomEndPercent != null) put("bottomEndPercent", kotlinx.serialization.json.JsonPrimitive(bottomEndPercent))
+      if (bottomStartPercent != null) put("bottomStartPercent", kotlinx.serialization.json.JsonPrimitive(bottomStartPercent))
     },
   ),
 )
 
-/** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(topLeft:Float,topRight:Float,bottomRight:Float,bottomLeft:Float)`, recorded: the host makes the same call (lock tag 189). */
-public fun AbsoluteCutCornerShape(
-  topLeft: kotlin.Float? = null,
-  topRight: kotlin.Float? = null,
-  bottomRight: kotlin.Float? = null,
-  bottomLeft: kotlin.Float? = null,
-): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
+/** `androidx.compose.foundation.shape.RoundedCornerShape#<init>(topStart:CornerSize,topEnd:CornerSize,bottomEnd:CornerSize,bottomStart:CornerSize)`, recorded: the host makes the same call (lock tag 189). */
+public fun RoundedCornerShape(
+  topStart: dev.keliver.calls.compose.foundation.shape.CornerSize,
+  topEnd: dev.keliver.calls.compose.foundation.shape.CornerSize,
+  bottomEnd: dev.keliver.calls.compose.foundation.shape.CornerSize,
+  bottomStart: dev.keliver.calls.compose.foundation.shape.CornerSize,
+): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
   dev.keliver.calls.runtime.CallRecord(
     189,
     kotlinx.serialization.json.buildJsonObject {
-      if (topLeft != null) put("topLeft", kotlinx.serialization.json.JsonPrimitive(topLeft))
-      if (topRight != null) put("topRight", kotlinx.serialization.json.JsonPrimitive(topRight))
-      if (bottomRight != null) put("bottomRight", kotlinx.serialization.json.JsonPrimitive(bottomRight))
-      if (bottomLeft != null) put("bottomLeft", kotlinx.serialization.json.JsonPrimitive(bottomLeft))
+      put("topStart", topStart.call.toJson())
+      put("topEnd", topEnd.call.toJson())
+      put("bottomEnd", bottomEnd.call.toJson())
+      put("bottomStart", bottomStart.call.toJson())
     },
   ),
 )
 
-/** `androidx.compose.foundation.shape.AbsoluteCutCornerShape(topLeftPercent:Int,topRightPercent:Int,bottomRightPercent:Int,bottomLeftPercent:Int)`, recorded: the host makes the same call (lock tag 190). */
-public fun AbsoluteCutCornerShape(
-  topLeftPercent: kotlin.Int? = null,
-  topRightPercent: kotlin.Int? = null,
-  bottomRightPercent: kotlin.Int? = null,
-  bottomLeftPercent: kotlin.Int? = null,
-): dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteCutCornerShape(
+/** `androidx.compose.foundation.shape.RoundedCornerShape(corner:CornerSize)`, recorded: the host makes the same call (lock tag 190). */
+public fun RoundedCornerShape(
+  corner: dev.keliver.calls.compose.foundation.shape.CornerSize,
+): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
   dev.keliver.calls.runtime.CallRecord(
     190,
     kotlinx.serialization.json.buildJsonObject {
-      if (topLeftPercent != null) put("topLeftPercent", kotlinx.serialization.json.JsonPrimitive(topLeftPercent))
-      if (topRightPercent != null) put("topRightPercent", kotlinx.serialization.json.JsonPrimitive(topRightPercent))
-      if (bottomRightPercent != null) put("bottomRightPercent", kotlinx.serialization.json.JsonPrimitive(bottomRightPercent))
-      if (bottomLeftPercent != null) put("bottomLeftPercent", kotlinx.serialization.json.JsonPrimitive(bottomLeftPercent))
+      put("corner", corner.call.toJson())
     },
   ),
 )
 
-/** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape#<init>(topLeft:CornerSize,topRight:CornerSize,bottomRight:CornerSize,bottomLeft:CornerSize)`, recorded: the host makes the same call (lock tag 191). */
-public fun AbsoluteRoundedCornerShape(
-  topLeft: dev.keliver.calls.compose.foundation.shape.CornerSize,
-  topRight: dev.keliver.calls.compose.foundation.shape.CornerSize,
-  bottomRight: dev.keliver.calls.compose.foundation.shape.CornerSize,
-  bottomLeft: dev.keliver.calls.compose.foundation.shape.CornerSize,
-): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
+/** `androidx.compose.foundation.shape.RoundedCornerShape(percent:Int)`, recorded: the host makes the same call (lock tag 191). */
+public fun RoundedCornerShape(
+  percent: kotlin.Int,
+): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
   dev.keliver.calls.runtime.CallRecord(
     191,
     kotlinx.serialization.json.buildJsonObject {
-      put("topLeft", topLeft.call.toJson())
-      put("topRight", topRight.call.toJson())
-      put("bottomRight", bottomRight.call.toJson())
-      put("bottomLeft", bottomLeft.call.toJson())
+      put("percent", kotlinx.serialization.json.JsonPrimitive(percent))
     },
   ),
 )
 
-/** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(corner:CornerSize)`, recorded: the host makes the same call (lock tag 192). */
-public fun AbsoluteRoundedCornerShape(
-  corner: dev.keliver.calls.compose.foundation.shape.CornerSize,
-): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
+/** `androidx.compose.foundation.shape.RoundedCornerShape(size:Dp)`, recorded: the host makes the same call (lock tag 192). */
+public fun RoundedCornerShape(
+  size: dev.keliver.compose.ui.unit.Dp,
+): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
   dev.keliver.calls.runtime.CallRecord(
     192,
     kotlinx.serialization.json.buildJsonObject {
-      put("corner", corner.call.toJson())
+      put("size", dev.keliver.compose.ui.unit.DpCodec.toJson(size))
     },
   ),
 )
 
-/** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(percent:Int)`, recorded: the host makes the same call (lock tag 193). */
-public fun AbsoluteRoundedCornerShape(
-  percent: kotlin.Int,
-): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
+/** `androidx.compose.foundation.shape.RoundedCornerShape(size:Float)`, recorded: the host makes the same call (lock tag 193). */
+public fun RoundedCornerShape(
+  size: kotlin.Float,
+): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
   dev.keliver.calls.runtime.CallRecord(
     193,
     kotlinx.serialization.json.buildJsonObject {
-      put("percent", kotlinx.serialization.json.JsonPrimitive(percent))
+      put("size", dev.keliver.calls.runtime.floatWire(size))
     },
   ),
 )
 
-/** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(size:Dp)`, recorded: the host makes the same call (lock tag 194). */
-public fun AbsoluteRoundedCornerShape(
-  size: dev.keliver.compose.ui.unit.Dp,
-): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
+/** `androidx.compose.foundation.shape.RoundedCornerShape(topStart:Dp,topEnd:Dp,bottomEnd:Dp,bottomStart:Dp)`, recorded: the host makes the same call (lock tag 194). */
+public fun RoundedCornerShape(
+  topStart: dev.keliver.compose.ui.unit.Dp? = null,
+  topEnd: dev.keliver.compose.ui.unit.Dp? = null,
+  bottomEnd: dev.keliver.compose.ui.unit.Dp? = null,
+  bottomStart: dev.keliver.compose.ui.unit.Dp? = null,
+): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
   dev.keliver.calls.runtime.CallRecord(
     194,
     kotlinx.serialization.json.buildJsonObject {
-      put("size", dev.keliver.compose.ui.unit.DpCodec.toJson(size))
+      if (topStart != null) put("topStart", dev.keliver.compose.ui.unit.DpCodec.toJson(topStart))
+      if (topEnd != null) put("topEnd", dev.keliver.compose.ui.unit.DpCodec.toJson(topEnd))
+      if (bottomEnd != null) put("bottomEnd", dev.keliver.compose.ui.unit.DpCodec.toJson(bottomEnd))
+      if (bottomStart != null) put("bottomStart", dev.keliver.compose.ui.unit.DpCodec.toJson(bottomStart))
     },
   ),
 )
 
-/** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(size:Float)`, recorded: the host makes the same call (lock tag 195). */
-public fun AbsoluteRoundedCornerShape(
-  size: kotlin.Float,
-): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
+/** `androidx.compose.foundation.shape.RoundedCornerShape(topStart:Float,topEnd:Float,bottomEnd:Float,bottomStart:Float)`, recorded: the host makes the same call (lock tag 195). */
+public fun RoundedCornerShape(
+  topStart: kotlin.Float? = null,
+  topEnd: kotlin.Float? = null,
+  bottomEnd: kotlin.Float? = null,
+  bottomStart: kotlin.Float? = null,
+): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
   dev.keliver.calls.runtime.CallRecord(
     195,
     kotlinx.serialization.json.buildJsonObject {
-      put("size", kotlinx.serialization.json.JsonPrimitive(size))
+      if (topStart != null) put("topStart", dev.keliver.calls.runtime.floatWire(topStart))
+      if (topEnd != null) put("topEnd", dev.keliver.calls.runtime.floatWire(topEnd))
+      if (bottomEnd != null) put("bottomEnd", dev.keliver.calls.runtime.floatWire(bottomEnd))
+      if (bottomStart != null) put("bottomStart", dev.keliver.calls.runtime.floatWire(bottomStart))
     },
   ),
 )
 
-/** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(topLeft:Dp,topRight:Dp,bottomRight:Dp,bottomLeft:Dp)`, recorded: the host makes the same call (lock tag 196). */
-public fun AbsoluteRoundedCornerShape(
-  topLeft: dev.keliver.compose.ui.unit.Dp? = null,
-  topRight: dev.keliver.compose.ui.unit.Dp? = null,
-  bottomRight: dev.keliver.compose.ui.unit.Dp? = null,
-  bottomLeft: dev.keliver.compose.ui.unit.Dp? = null,
-): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
+/** `androidx.compose.foundation.shape.RoundedCornerShape(topStartPercent:Int,topEndPercent:Int,bottomEndPercent:Int,bottomStartPercent:Int)`, recorded: the host makes the same call (lock tag 196). */
+public fun RoundedCornerShape(
+  topStartPercent: kotlin.Int? = null,
+  topEndPercent: kotlin.Int? = null,
+  bottomEndPercent: kotlin.Int? = null,
+  bottomStartPercent: kotlin.Int? = null,
+): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
   dev.keliver.calls.runtime.CallRecord(
     196,
     kotlinx.serialization.json.buildJsonObject {
-      if (topLeft != null) put("topLeft", dev.keliver.compose.ui.unit.DpCodec.toJson(topLeft))
-      if (topRight != null) put("topRight", dev.keliver.compose.ui.unit.DpCodec.toJson(topRight))
-      if (bottomRight != null) put("bottomRight", dev.keliver.compose.ui.unit.DpCodec.toJson(bottomRight))
-      if (bottomLeft != null) put("bottomLeft", dev.keliver.compose.ui.unit.DpCodec.toJson(bottomLeft))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(topLeft:Float,topRight:Float,bottomRight:Float,bottomLeft:Float)`, recorded: the host makes the same call (lock tag 197). */
-public fun AbsoluteRoundedCornerShape(
-  topLeft: kotlin.Float? = null,
-  topRight: kotlin.Float? = null,
-  bottomRight: kotlin.Float? = null,
-  bottomLeft: kotlin.Float? = null,
-): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    197,
-    kotlinx.serialization.json.buildJsonObject {
-      if (topLeft != null) put("topLeft", kotlinx.serialization.json.JsonPrimitive(topLeft))
-      if (topRight != null) put("topRight", kotlinx.serialization.json.JsonPrimitive(topRight))
-      if (bottomRight != null) put("bottomRight", kotlinx.serialization.json.JsonPrimitive(bottomRight))
-      if (bottomLeft != null) put("bottomLeft", kotlinx.serialization.json.JsonPrimitive(bottomLeft))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(topLeftPercent:Int,topRightPercent:Int,bottomRightPercent:Int,bottomLeftPercent:Int)`, recorded: the host makes the same call (lock tag 198). */
-public fun AbsoluteRoundedCornerShape(
-  topLeftPercent: kotlin.Int? = null,
-  topRightPercent: kotlin.Int? = null,
-  bottomRightPercent: kotlin.Int? = null,
-  bottomLeftPercent: kotlin.Int? = null,
-): dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape = dev.keliver.calls.compose.foundation.shape.AbsoluteRoundedCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    198,
-    kotlinx.serialization.json.buildJsonObject {
-      if (topLeftPercent != null) put("topLeftPercent", kotlinx.serialization.json.JsonPrimitive(topLeftPercent))
-      if (topRightPercent != null) put("topRightPercent", kotlinx.serialization.json.JsonPrimitive(topRightPercent))
-      if (bottomRightPercent != null) put("bottomRightPercent", kotlinx.serialization.json.JsonPrimitive(bottomRightPercent))
-      if (bottomLeftPercent != null) put("bottomLeftPercent", kotlinx.serialization.json.JsonPrimitive(bottomLeftPercent))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.CircleShape`, recorded: the host makes the same call (lock tag 199). */
-public val CircleShape: dev.keliver.calls.compose.foundation.shape.RoundedCornerShape get() = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(dev.keliver.calls.runtime.CallRecord(199))
-
-/** `androidx.compose.foundation.shape.CornerSize(percent:Int)`, recorded: the host makes the same call (lock tag 202). */
-public fun CornerSize(
-  percent: kotlin.Int,
-): dev.keliver.calls.compose.foundation.shape.CornerSize = dev.keliver.calls.compose.foundation.shape.CornerSizeCall(
-  dev.keliver.calls.runtime.CallRecord(
-    202,
-    kotlinx.serialization.json.buildJsonObject {
-      put("percent", kotlinx.serialization.json.JsonPrimitive(percent))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.CornerSize(size:Dp)`, recorded: the host makes the same call (lock tag 203). */
-public fun CornerSize(
-  size: dev.keliver.compose.ui.unit.Dp,
-): dev.keliver.calls.compose.foundation.shape.CornerSize = dev.keliver.calls.compose.foundation.shape.CornerSizeCall(
-  dev.keliver.calls.runtime.CallRecord(
-    203,
-    kotlinx.serialization.json.buildJsonObject {
-      put("size", dev.keliver.compose.ui.unit.DpCodec.toJson(size))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.CornerSize(size:Float)`, recorded: the host makes the same call (lock tag 204). */
-public fun CornerSize(
-  size: kotlin.Float,
-): dev.keliver.calls.compose.foundation.shape.CornerSize = dev.keliver.calls.compose.foundation.shape.CornerSizeCall(
-  dev.keliver.calls.runtime.CallRecord(
-    204,
-    kotlinx.serialization.json.buildJsonObject {
-      put("size", kotlinx.serialization.json.JsonPrimitive(size))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.CutCornerShape#<init>(topStart:CornerSize,topEnd:CornerSize,bottomEnd:CornerSize,bottomStart:CornerSize)`, recorded: the host makes the same call (lock tag 205). */
-public fun CutCornerShape(
-  topStart: dev.keliver.calls.compose.foundation.shape.CornerSize,
-  topEnd: dev.keliver.calls.compose.foundation.shape.CornerSize,
-  bottomEnd: dev.keliver.calls.compose.foundation.shape.CornerSize,
-  bottomStart: dev.keliver.calls.compose.foundation.shape.CornerSize,
-): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    205,
-    kotlinx.serialization.json.buildJsonObject {
-      put("topStart", topStart.call.toJson())
-      put("topEnd", topEnd.call.toJson())
-      put("bottomEnd", bottomEnd.call.toJson())
-      put("bottomStart", bottomStart.call.toJson())
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.CutCornerShape(corner:CornerSize)`, recorded: the host makes the same call (lock tag 206). */
-public fun CutCornerShape(
-  corner: dev.keliver.calls.compose.foundation.shape.CornerSize,
-): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    206,
-    kotlinx.serialization.json.buildJsonObject {
-      put("corner", corner.call.toJson())
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.CutCornerShape(percent:Int)`, recorded: the host makes the same call (lock tag 207). */
-public fun CutCornerShape(
-  percent: kotlin.Int,
-): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    207,
-    kotlinx.serialization.json.buildJsonObject {
-      put("percent", kotlinx.serialization.json.JsonPrimitive(percent))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.CutCornerShape(size:Dp)`, recorded: the host makes the same call (lock tag 208). */
-public fun CutCornerShape(
-  size: dev.keliver.compose.ui.unit.Dp,
-): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    208,
-    kotlinx.serialization.json.buildJsonObject {
-      put("size", dev.keliver.compose.ui.unit.DpCodec.toJson(size))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.CutCornerShape(size:Float)`, recorded: the host makes the same call (lock tag 209). */
-public fun CutCornerShape(
-  size: kotlin.Float,
-): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    209,
-    kotlinx.serialization.json.buildJsonObject {
-      put("size", kotlinx.serialization.json.JsonPrimitive(size))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.CutCornerShape(topStart:Dp,topEnd:Dp,bottomEnd:Dp,bottomStart:Dp)`, recorded: the host makes the same call (lock tag 210). */
-public fun CutCornerShape(
-  topStart: dev.keliver.compose.ui.unit.Dp? = null,
-  topEnd: dev.keliver.compose.ui.unit.Dp? = null,
-  bottomEnd: dev.keliver.compose.ui.unit.Dp? = null,
-  bottomStart: dev.keliver.compose.ui.unit.Dp? = null,
-): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    210,
-    kotlinx.serialization.json.buildJsonObject {
-      if (topStart != null) put("topStart", dev.keliver.compose.ui.unit.DpCodec.toJson(topStart))
-      if (topEnd != null) put("topEnd", dev.keliver.compose.ui.unit.DpCodec.toJson(topEnd))
-      if (bottomEnd != null) put("bottomEnd", dev.keliver.compose.ui.unit.DpCodec.toJson(bottomEnd))
-      if (bottomStart != null) put("bottomStart", dev.keliver.compose.ui.unit.DpCodec.toJson(bottomStart))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.CutCornerShape(topStart:Float,topEnd:Float,bottomEnd:Float,bottomStart:Float)`, recorded: the host makes the same call (lock tag 211). */
-public fun CutCornerShape(
-  topStart: kotlin.Float? = null,
-  topEnd: kotlin.Float? = null,
-  bottomEnd: kotlin.Float? = null,
-  bottomStart: kotlin.Float? = null,
-): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    211,
-    kotlinx.serialization.json.buildJsonObject {
-      if (topStart != null) put("topStart", kotlinx.serialization.json.JsonPrimitive(topStart))
-      if (topEnd != null) put("topEnd", kotlinx.serialization.json.JsonPrimitive(topEnd))
-      if (bottomEnd != null) put("bottomEnd", kotlinx.serialization.json.JsonPrimitive(bottomEnd))
-      if (bottomStart != null) put("bottomStart", kotlinx.serialization.json.JsonPrimitive(bottomStart))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.CutCornerShape(topStartPercent:Int,topEndPercent:Int,bottomEndPercent:Int,bottomStartPercent:Int)`, recorded: the host makes the same call (lock tag 212). */
-public fun CutCornerShape(
-  topStartPercent: kotlin.Int? = null,
-  topEndPercent: kotlin.Int? = null,
-  bottomEndPercent: kotlin.Int? = null,
-  bottomStartPercent: kotlin.Int? = null,
-): dev.keliver.calls.compose.foundation.shape.CutCornerShape = dev.keliver.calls.compose.foundation.shape.CutCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    212,
-    kotlinx.serialization.json.buildJsonObject {
       if (topStartPercent != null) put("topStartPercent", kotlinx.serialization.json.JsonPrimitive(topStartPercent))
       if (topEndPercent != null) put("topEndPercent", kotlinx.serialization.json.JsonPrimitive(topEndPercent))
       if (bottomEndPercent != null) put("bottomEndPercent", kotlinx.serialization.json.JsonPrimitive(bottomEndPercent))
@@ -471,125 +591,5 @@ public fun CutCornerShape(
   ),
 )
 
-/** `androidx.compose.foundation.shape.RoundedCornerShape#<init>(topStart:CornerSize,topEnd:CornerSize,bottomEnd:CornerSize,bottomStart:CornerSize)`, recorded: the host makes the same call (lock tag 213). */
-public fun RoundedCornerShape(
-  topStart: dev.keliver.calls.compose.foundation.shape.CornerSize,
-  topEnd: dev.keliver.calls.compose.foundation.shape.CornerSize,
-  bottomEnd: dev.keliver.calls.compose.foundation.shape.CornerSize,
-  bottomStart: dev.keliver.calls.compose.foundation.shape.CornerSize,
-): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    213,
-    kotlinx.serialization.json.buildJsonObject {
-      put("topStart", topStart.call.toJson())
-      put("topEnd", topEnd.call.toJson())
-      put("bottomEnd", bottomEnd.call.toJson())
-      put("bottomStart", bottomStart.call.toJson())
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.RoundedCornerShape(corner:CornerSize)`, recorded: the host makes the same call (lock tag 214). */
-public fun RoundedCornerShape(
-  corner: dev.keliver.calls.compose.foundation.shape.CornerSize,
-): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    214,
-    kotlinx.serialization.json.buildJsonObject {
-      put("corner", corner.call.toJson())
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.RoundedCornerShape(percent:Int)`, recorded: the host makes the same call (lock tag 215). */
-public fun RoundedCornerShape(
-  percent: kotlin.Int,
-): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    215,
-    kotlinx.serialization.json.buildJsonObject {
-      put("percent", kotlinx.serialization.json.JsonPrimitive(percent))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.RoundedCornerShape(size:Dp)`, recorded: the host makes the same call (lock tag 216). */
-public fun RoundedCornerShape(
-  size: dev.keliver.compose.ui.unit.Dp,
-): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    216,
-    kotlinx.serialization.json.buildJsonObject {
-      put("size", dev.keliver.compose.ui.unit.DpCodec.toJson(size))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.RoundedCornerShape(size:Float)`, recorded: the host makes the same call (lock tag 217). */
-public fun RoundedCornerShape(
-  size: kotlin.Float,
-): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    217,
-    kotlinx.serialization.json.buildJsonObject {
-      put("size", kotlinx.serialization.json.JsonPrimitive(size))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.RoundedCornerShape(topStart:Dp,topEnd:Dp,bottomEnd:Dp,bottomStart:Dp)`, recorded: the host makes the same call (lock tag 218). */
-public fun RoundedCornerShape(
-  topStart: dev.keliver.compose.ui.unit.Dp? = null,
-  topEnd: dev.keliver.compose.ui.unit.Dp? = null,
-  bottomEnd: dev.keliver.compose.ui.unit.Dp? = null,
-  bottomStart: dev.keliver.compose.ui.unit.Dp? = null,
-): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    218,
-    kotlinx.serialization.json.buildJsonObject {
-      if (topStart != null) put("topStart", dev.keliver.compose.ui.unit.DpCodec.toJson(topStart))
-      if (topEnd != null) put("topEnd", dev.keliver.compose.ui.unit.DpCodec.toJson(topEnd))
-      if (bottomEnd != null) put("bottomEnd", dev.keliver.compose.ui.unit.DpCodec.toJson(bottomEnd))
-      if (bottomStart != null) put("bottomStart", dev.keliver.compose.ui.unit.DpCodec.toJson(bottomStart))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.RoundedCornerShape(topStart:Float,topEnd:Float,bottomEnd:Float,bottomStart:Float)`, recorded: the host makes the same call (lock tag 219). */
-public fun RoundedCornerShape(
-  topStart: kotlin.Float? = null,
-  topEnd: kotlin.Float? = null,
-  bottomEnd: kotlin.Float? = null,
-  bottomStart: kotlin.Float? = null,
-): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    219,
-    kotlinx.serialization.json.buildJsonObject {
-      if (topStart != null) put("topStart", kotlinx.serialization.json.JsonPrimitive(topStart))
-      if (topEnd != null) put("topEnd", kotlinx.serialization.json.JsonPrimitive(topEnd))
-      if (bottomEnd != null) put("bottomEnd", kotlinx.serialization.json.JsonPrimitive(bottomEnd))
-      if (bottomStart != null) put("bottomStart", kotlinx.serialization.json.JsonPrimitive(bottomStart))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.RoundedCornerShape(topStartPercent:Int,topEndPercent:Int,bottomEndPercent:Int,bottomStartPercent:Int)`, recorded: the host makes the same call (lock tag 220). */
-public fun RoundedCornerShape(
-  topStartPercent: kotlin.Int? = null,
-  topEndPercent: kotlin.Int? = null,
-  bottomEndPercent: kotlin.Int? = null,
-  bottomStartPercent: kotlin.Int? = null,
-): dev.keliver.calls.compose.foundation.shape.RoundedCornerShape = dev.keliver.calls.compose.foundation.shape.RoundedCornerShape(
-  dev.keliver.calls.runtime.CallRecord(
-    220,
-    kotlinx.serialization.json.buildJsonObject {
-      if (topStartPercent != null) put("topStartPercent", kotlinx.serialization.json.JsonPrimitive(topStartPercent))
-      if (topEndPercent != null) put("topEndPercent", kotlinx.serialization.json.JsonPrimitive(topEndPercent))
-      if (bottomEndPercent != null) put("bottomEndPercent", kotlinx.serialization.json.JsonPrimitive(bottomEndPercent))
-      if (bottomStartPercent != null) put("bottomStartPercent", kotlinx.serialization.json.JsonPrimitive(bottomStartPercent))
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.shape.ZeroCornerSize`, recorded: the host makes the same call (lock tag 221). */
-public val ZeroCornerSize: dev.keliver.calls.compose.foundation.shape.CornerSize get() = dev.keliver.calls.compose.foundation.shape.CornerSizeCall(dev.keliver.calls.runtime.CallRecord(221))
+/** `androidx.compose.foundation.shape.ZeroCornerSize`, recorded: the host makes the same call (lock tag 197). */
+public val ZeroCornerSize: dev.keliver.calls.compose.foundation.shape.CornerSize get() = dev.keliver.calls.compose.foundation.shape.CornerSizeCall(dev.keliver.calls.runtime.CallRecord(197))

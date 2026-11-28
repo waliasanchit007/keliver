@@ -56,6 +56,31 @@ public class CallRecord(
   override fun toString(): String = toJson().toString()
 }
 
+/**
+ * "Not passed" for a nullable `String` parameter whose default is not null (an explicit `null` is
+ * different from leaving it out, M3). Compared by value: a string no guest writes.
+ */
+@InternalCallApi
+public const val NOT_PASSED_STRING: String = "\u0000keliver:not-passed"
+
+/** A primitive Float on the wire: JSON has no NaN or infinity, so those travel as the strings "NaN", "inf" and "-inf". */
+@InternalCallApi
+public fun floatWire(f: Float): JsonElement = when {
+  f.isNaN() -> JsonPrimitive("NaN")
+  f == Float.POSITIVE_INFINITY -> JsonPrimitive("inf")
+  f == Float.NEGATIVE_INFINITY -> JsonPrimitive("-inf")
+  else -> JsonPrimitive(f)
+}
+
+/** A primitive Double on the wire, as [floatWire]. */
+@InternalCallApi
+public fun doubleWire(d: Double): JsonElement = when {
+  d.isNaN() -> JsonPrimitive("NaN")
+  d == Double.POSITIVE_INFINITY -> JsonPrimitive("inf")
+  d == Double.NEGATIVE_INFINITY -> JsonPrimitive("-inf")
+  else -> JsonPrimitive(d)
+}
+
 /** A guest value that is a recorded call. */
 public interface CallRecorded {
   @InternalCallApi public val call: CallRecord

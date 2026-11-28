@@ -48,23 +48,35 @@ data class ValuesEntry(
   val wire: Map<String, Int> = emptyMap(),
 )
 
+/**
+ * Builds the new lock from what the generator emitted. It is NOT seeded from the old lock: a key the
+ * generator did not emit is absent from the result, so [checkValuesAppendOnly] reports it as removed
+ * (review of #339, M1: a builder that started from the old entries could only add, and the check could
+ * never fail). An emitted key takes the old entry's tag and level, and a parameter that no longer
+ * travels is dropped from its wire, which the check reports too.
+ */
 class ValuesLockBuilder(private val old: ValuesLock) {
-  private val producers = old.producers.toMutableMap()
+  private val producers = mutableMapOf<String, ValuesEntry>()
   private var nextTag = old.nextTag
   private var appended = false
   private val newLevel = old.level + 1
 
-  /** The entry for [key] travelling [wire] parameters: the existing one (plus any newly travelling parameter), or a new one. */
+  /** The entry for [key] travelling [wire] parameters: the existing one (a newly travelling parameter appended at the new level), or a new one. */
   fun producer(key: String, wire: List<String>): ValuesEntry {
-    producers[key]?.let { existing ->
-      val added = wire.filter { it !in existing.wire }
-      if (added.isEmpty()) return existing
+    val existing = old.producers[key]
+    val entry = if (existing == null) {
       appended = true
-      return existing.copy(wire = existing.wire + added.associateWith { newLevel }).also { producers[key] = it }
+      ValuesEntry(nextTag++, newLevel, wire.associateWith { newLevel })
+    } else {
+      if (wire.any { it !in existing.wire }) appended = true
+      existing.copy(wire = wire.associateWith { existing.wire[it] ?: newLevel })
     }
-    appended = true
-    return ValuesEntry(nextTag++, newLevel, wire.associateWith { newLevel }).also { producers[key] = it }
+    producers[key] = entry
+    return entry
   }
+
+  /** Keeps [key]'s old entry unchanged (a hidden overload whose replay goes through its successor); null when the lock has no such key. */
+  fun keep(key: String): ValuesEntry? = old.producers[key]?.also { producers[key] = it }
 
   fun build(): ValuesLock = ValuesLock(
     level = if (appended) newLevel else old.level,

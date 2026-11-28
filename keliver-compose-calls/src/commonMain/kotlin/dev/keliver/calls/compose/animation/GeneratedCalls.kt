@@ -9,9 +9,9 @@ import dev.keliver.calls.runtime.readValues
 /** Guest mirror of `androidx.compose.animation.ContentTransform`: a recorded call the host replays (MS4-42, call records). */
 public class ContentTransform @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val targetContentEnter: dev.keliver.calls.compose.animation.EnterTransition get() = (readValues("ContentTransform.targetContentEnter")["targetContentEnter"] as dev.keliver.calls.compose.animation.EnterTransition?)!!
+  public val targetContentEnter: dev.keliver.calls.compose.animation.EnterTransition get() = (readValues("ContentTransform.targetContentEnter")["targetContentEnter"] as dev.keliver.calls.compose.animation.EnterTransition)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val initialContentExit: dev.keliver.calls.compose.animation.ExitTransition get() = (readValues("ContentTransform.initialContentExit")["initialContentExit"] as dev.keliver.calls.compose.animation.ExitTransition?)!!
+  public val initialContentExit: dev.keliver.calls.compose.animation.ExitTransition get() = (readValues("ContentTransform.initialContentExit")["initialContentExit"] as dev.keliver.calls.compose.animation.ExitTransition)
   @Deprecated("Keliver: `ContentTransform.targetContentZIndex` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val targetContentZIndex: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `ContentTransform.sizeTransform` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
@@ -89,25 +89,24 @@ public interface SizeTransform : dev.keliver.calls.runtime.CallRecorded {
 }
 @dev.keliver.calls.runtime.InternalCallApi
 internal class SizeTransformCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), SizeTransform
-
-/** Guest mirror of `androidx.compose.animation.SplineBasedFloatDecayAnimationSpec`: a recorded call the host replays (MS4-42, call records). */
-public class SplineBasedFloatDecayAnimationSpec @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.animation.core.FloatDecayAnimationSpec {
-}
+/** "Not passed", for a nullable parameter whose default is not null: compared by identity, never sent (M3). */
+@dev.keliver.calls.runtime.InternalCallApi
+internal val NotPassedSizeTransform: SizeTransform = SizeTransformCall(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** `androidx.compose.animation.ContentTransform#<init>(targetContentEnter:EnterTransition,initialContentExit:ExitTransition,targetContentZIndex:Float,sizeTransform:SizeTransform?)`, recorded: the host makes the same call (lock tag 1). */
 public fun ContentTransform(
   targetContentEnter: dev.keliver.calls.compose.animation.EnterTransition,
   initialContentExit: dev.keliver.calls.compose.animation.ExitTransition,
   targetContentZIndex: kotlin.Float? = null,
-  sizeTransform: dev.keliver.calls.compose.animation.SizeTransform? = null,
+  sizeTransform: dev.keliver.calls.compose.animation.SizeTransform? = dev.keliver.calls.compose.animation.NotPassedSizeTransform,
 ): dev.keliver.calls.compose.animation.ContentTransform = dev.keliver.calls.compose.animation.ContentTransform(
   dev.keliver.calls.runtime.CallRecord(
     1,
     kotlinx.serialization.json.buildJsonObject {
       put("targetContentEnter", targetContentEnter.call.toJson())
       put("initialContentExit", initialContentExit.call.toJson())
-      if (targetContentZIndex != null) put("targetContentZIndex", kotlinx.serialization.json.JsonPrimitive(targetContentZIndex))
-      if (sizeTransform != null) put("sizeTransform", sizeTransform.call.toJson())
+      if (targetContentZIndex != null) put("targetContentZIndex", dev.keliver.calls.runtime.floatWire(targetContentZIndex))
+      if (sizeTransform !== dev.keliver.calls.compose.animation.NotPassedSizeTransform) put("sizeTransform", sizeTransform?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
     },
   ),
   fieldValues = buildMap<String, Any?> { put("targetContentEnter", targetContentEnter); put("initialContentExit", initialContentExit) },
@@ -151,37 +150,25 @@ public fun SizeTransform(
   ),
 )
 
-/** `androidx.compose.animation.SplineBasedFloatDecayAnimationSpec#<init>(density:Density)`, recorded: the host makes the same call (lock tag 12). */
-public fun SplineBasedFloatDecayAnimationSpec(
-  density: dev.keliver.calls.compose.ui.unit.Density,
-): dev.keliver.calls.compose.animation.SplineBasedFloatDecayAnimationSpec = dev.keliver.calls.compose.animation.SplineBasedFloatDecayAnimationSpec(
-  dev.keliver.calls.runtime.CallRecord(
-    12,
-    kotlinx.serialization.json.buildJsonObject {
-      put("density", density.call.toJson())
-    },
-  ),
-)
-
-/** `androidx.compose.animation.expandHorizontally(animationSpec:FiniteAnimationSpec<IntSize>,expandFrom:Alignment.Horizontal,clip:Boolean,initialWidth:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 74). */
+/** `androidx.compose.animation.expandHorizontally(animationSpec:FiniteAnimationSpec<IntSize>,expandFrom:Alignment.Horizontal,clip:Boolean,initialWidth:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 64). */
 public fun expandHorizontally(
   clip: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.animation.EnterTransition = dev.keliver.calls.compose.animation.EnterTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
-    74,
+    64,
     kotlinx.serialization.json.buildJsonObject {
       if (clip != null) put("clip", kotlinx.serialization.json.JsonPrimitive(clip))
     },
   ),
 )
 
-/** `androidx.compose.animation.expandIn(animationSpec:FiniteAnimationSpec<IntSize>,expandFrom:Alignment,clip:Boolean,initialSize:Function1<IntSize,IntSize>)`, recorded: the host makes the same call (lock tag 75). */
+/** `androidx.compose.animation.expandIn(animationSpec:FiniteAnimationSpec<IntSize>,expandFrom:Alignment,clip:Boolean,initialSize:Function1<IntSize,IntSize>)`, recorded: the host makes the same call (lock tag 65). */
 public fun expandIn(
   expandFrom: dev.keliver.calls.compose.ui.Alignment? = null,
   clip: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.animation.EnterTransition = dev.keliver.calls.compose.animation.EnterTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
-    75,
+    65,
     kotlinx.serialization.json.buildJsonObject {
       if (expandFrom != null) put("expandFrom", expandFrom.call.toJson())
       if (clip != null) put("clip", kotlinx.serialization.json.JsonPrimitive(clip))
@@ -189,89 +176,89 @@ public fun expandIn(
   ),
 )
 
-/** `androidx.compose.animation.expandVertically(animationSpec:FiniteAnimationSpec<IntSize>,expandFrom:Alignment.Vertical,clip:Boolean,initialHeight:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 76). */
+/** `androidx.compose.animation.expandVertically(animationSpec:FiniteAnimationSpec<IntSize>,expandFrom:Alignment.Vertical,clip:Boolean,initialHeight:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 66). */
 public fun expandVertically(
   clip: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.animation.EnterTransition = dev.keliver.calls.compose.animation.EnterTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
-    76,
+    66,
     kotlinx.serialization.json.buildJsonObject {
       if (clip != null) put("clip", kotlinx.serialization.json.JsonPrimitive(clip))
     },
   ),
 )
 
-/** `androidx.compose.animation.fadeIn(animationSpec:FiniteAnimationSpec<Float>,initialAlpha:Float)`, recorded: the host makes the same call (lock tag 77). */
+/** `androidx.compose.animation.fadeIn(animationSpec:FiniteAnimationSpec<Float>,initialAlpha:Float)`, recorded: the host makes the same call (lock tag 67). */
 public fun fadeIn(
   initialAlpha: kotlin.Float? = null,
 ): dev.keliver.calls.compose.animation.EnterTransition = dev.keliver.calls.compose.animation.EnterTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
-    77,
+    67,
     kotlinx.serialization.json.buildJsonObject {
-      if (initialAlpha != null) put("initialAlpha", kotlinx.serialization.json.JsonPrimitive(initialAlpha))
+      if (initialAlpha != null) put("initialAlpha", dev.keliver.calls.runtime.floatWire(initialAlpha))
     },
   ),
 )
 
-/** `androidx.compose.animation.fadeOut(animationSpec:FiniteAnimationSpec<Float>,targetAlpha:Float)`, recorded: the host makes the same call (lock tag 78). */
+/** `androidx.compose.animation.fadeOut(animationSpec:FiniteAnimationSpec<Float>,targetAlpha:Float)`, recorded: the host makes the same call (lock tag 68). */
 public fun fadeOut(
   targetAlpha: kotlin.Float? = null,
 ): dev.keliver.calls.compose.animation.ExitTransition = dev.keliver.calls.compose.animation.ExitTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
-    78,
+    68,
     kotlinx.serialization.json.buildJsonObject {
-      if (targetAlpha != null) put("targetAlpha", kotlinx.serialization.json.JsonPrimitive(targetAlpha))
+      if (targetAlpha != null) put("targetAlpha", dev.keliver.calls.runtime.floatWire(targetAlpha))
     },
   ),
 )
 
-/** `androidx.compose.animation.scaleIn(animationSpec:FiniteAnimationSpec<Float>,initialScale:Float,transformOrigin:TransformOrigin)`, recorded: the host makes the same call (lock tag 79). */
+/** `androidx.compose.animation.scaleIn(animationSpec:FiniteAnimationSpec<Float>,initialScale:Float,transformOrigin:TransformOrigin)`, recorded: the host makes the same call (lock tag 69). */
 public fun scaleIn(
   initialScale: kotlin.Float? = null,
   transformOrigin: dev.keliver.calls.compose.ui.graphics.TransformOrigin? = null,
 ): dev.keliver.calls.compose.animation.EnterTransition = dev.keliver.calls.compose.animation.EnterTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
-    79,
+    69,
     kotlinx.serialization.json.buildJsonObject {
-      if (initialScale != null) put("initialScale", kotlinx.serialization.json.JsonPrimitive(initialScale))
+      if (initialScale != null) put("initialScale", dev.keliver.calls.runtime.floatWire(initialScale))
       if (transformOrigin != null) put("transformOrigin", transformOrigin.call.toJson())
     },
   ),
 )
 
-/** `androidx.compose.animation.scaleOut(animationSpec:FiniteAnimationSpec<Float>,targetScale:Float,transformOrigin:TransformOrigin)`, recorded: the host makes the same call (lock tag 80). */
+/** `androidx.compose.animation.scaleOut(animationSpec:FiniteAnimationSpec<Float>,targetScale:Float,transformOrigin:TransformOrigin)`, recorded: the host makes the same call (lock tag 70). */
 public fun scaleOut(
   targetScale: kotlin.Float? = null,
   transformOrigin: dev.keliver.calls.compose.ui.graphics.TransformOrigin? = null,
 ): dev.keliver.calls.compose.animation.ExitTransition = dev.keliver.calls.compose.animation.ExitTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
-    80,
+    70,
     kotlinx.serialization.json.buildJsonObject {
-      if (targetScale != null) put("targetScale", kotlinx.serialization.json.JsonPrimitive(targetScale))
+      if (targetScale != null) put("targetScale", dev.keliver.calls.runtime.floatWire(targetScale))
       if (transformOrigin != null) put("transformOrigin", transformOrigin.call.toJson())
     },
   ),
 )
 
-/** `androidx.compose.animation.shrinkHorizontally(animationSpec:FiniteAnimationSpec<IntSize>,shrinkTowards:Alignment.Horizontal,clip:Boolean,targetWidth:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 81). */
+/** `androidx.compose.animation.shrinkHorizontally(animationSpec:FiniteAnimationSpec<IntSize>,shrinkTowards:Alignment.Horizontal,clip:Boolean,targetWidth:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 71). */
 public fun shrinkHorizontally(
   clip: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.animation.ExitTransition = dev.keliver.calls.compose.animation.ExitTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
-    81,
+    71,
     kotlinx.serialization.json.buildJsonObject {
       if (clip != null) put("clip", kotlinx.serialization.json.JsonPrimitive(clip))
     },
   ),
 )
 
-/** `androidx.compose.animation.shrinkOut(animationSpec:FiniteAnimationSpec<IntSize>,shrinkTowards:Alignment,clip:Boolean,targetSize:Function1<IntSize,IntSize>)`, recorded: the host makes the same call (lock tag 82). */
+/** `androidx.compose.animation.shrinkOut(animationSpec:FiniteAnimationSpec<IntSize>,shrinkTowards:Alignment,clip:Boolean,targetSize:Function1<IntSize,IntSize>)`, recorded: the host makes the same call (lock tag 72). */
 public fun shrinkOut(
   shrinkTowards: dev.keliver.calls.compose.ui.Alignment? = null,
   clip: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.animation.ExitTransition = dev.keliver.calls.compose.animation.ExitTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
-    82,
+    72,
     kotlinx.serialization.json.buildJsonObject {
       if (shrinkTowards != null) put("shrinkTowards", shrinkTowards.call.toJson())
       if (clip != null) put("clip", kotlinx.serialization.json.JsonPrimitive(clip))
@@ -279,65 +266,65 @@ public fun shrinkOut(
   ),
 )
 
-/** `androidx.compose.animation.shrinkVertically(animationSpec:FiniteAnimationSpec<IntSize>,shrinkTowards:Alignment.Vertical,clip:Boolean,targetHeight:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 83). */
+/** `androidx.compose.animation.shrinkVertically(animationSpec:FiniteAnimationSpec<IntSize>,shrinkTowards:Alignment.Vertical,clip:Boolean,targetHeight:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 73). */
 public fun shrinkVertically(
   clip: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.animation.ExitTransition = dev.keliver.calls.compose.animation.ExitTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
-    83,
+    73,
     kotlinx.serialization.json.buildJsonObject {
       if (clip != null) put("clip", kotlinx.serialization.json.JsonPrimitive(clip))
     },
   ),
 )
 
-/** `androidx.compose.animation.slideInHorizontally(animationSpec:FiniteAnimationSpec<IntOffset>,initialOffsetX:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 84). */
+/** `androidx.compose.animation.slideInHorizontally(animationSpec:FiniteAnimationSpec<IntOffset>,initialOffsetX:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 74). */
 public fun slideInHorizontally(
 ): dev.keliver.calls.compose.animation.EnterTransition = dev.keliver.calls.compose.animation.EnterTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
-    84,
+    74,
     kotlinx.serialization.json.buildJsonObject {
     },
   ),
 )
 
-/** `androidx.compose.animation.slideInVertically(animationSpec:FiniteAnimationSpec<IntOffset>,initialOffsetY:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 85). */
+/** `androidx.compose.animation.slideInVertically(animationSpec:FiniteAnimationSpec<IntOffset>,initialOffsetY:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 75). */
 public fun slideInVertically(
 ): dev.keliver.calls.compose.animation.EnterTransition = dev.keliver.calls.compose.animation.EnterTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
-    85,
+    75,
     kotlinx.serialization.json.buildJsonObject {
     },
   ),
 )
 
-/** `androidx.compose.animation.slideOutHorizontally(animationSpec:FiniteAnimationSpec<IntOffset>,targetOffsetX:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 86). */
+/** `androidx.compose.animation.slideOutHorizontally(animationSpec:FiniteAnimationSpec<IntOffset>,targetOffsetX:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 76). */
 public fun slideOutHorizontally(
 ): dev.keliver.calls.compose.animation.ExitTransition = dev.keliver.calls.compose.animation.ExitTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
-    86,
+    76,
     kotlinx.serialization.json.buildJsonObject {
     },
   ),
 )
 
-/** `androidx.compose.animation.slideOutVertically(animationSpec:FiniteAnimationSpec<IntOffset>,targetOffsetY:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 87). */
+/** `androidx.compose.animation.slideOutVertically(animationSpec:FiniteAnimationSpec<IntOffset>,targetOffsetY:Function1<Int,Int>)`, recorded: the host makes the same call (lock tag 77). */
 public fun slideOutVertically(
 ): dev.keliver.calls.compose.animation.ExitTransition = dev.keliver.calls.compose.animation.ExitTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
-    87,
+    77,
     kotlinx.serialization.json.buildJsonObject {
     },
   ),
 )
 
-/** `androidx.compose.animation.unveilIn(animationSpec:FiniteAnimationSpec<Color>,initialColor:Color,matchParentSize:Boolean)`, recorded: the host makes the same call (lock tag 88). */
+/** `androidx.compose.animation.unveilIn(animationSpec:FiniteAnimationSpec<Color>,initialColor:Color,matchParentSize:Boolean)`, recorded: the host makes the same call (lock tag 78). */
 public fun unveilIn(
   initialColor: dev.keliver.compose.ui.graphics.Color? = null,
   matchParentSize: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.animation.EnterTransition = dev.keliver.calls.compose.animation.EnterTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
-    88,
+    78,
     kotlinx.serialization.json.buildJsonObject {
       if (initialColor != null) put("initialColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(initialColor))
       if (matchParentSize != null) put("matchParentSize", kotlinx.serialization.json.JsonPrimitive(matchParentSize))
@@ -345,13 +332,13 @@ public fun unveilIn(
   ),
 )
 
-/** `androidx.compose.animation.veilOut(animationSpec:FiniteAnimationSpec<Color>,targetColor:Color,matchParentSize:Boolean)`, recorded: the host makes the same call (lock tag 89). */
+/** `androidx.compose.animation.veilOut(animationSpec:FiniteAnimationSpec<Color>,targetColor:Color,matchParentSize:Boolean)`, recorded: the host makes the same call (lock tag 79). */
 public fun veilOut(
   targetColor: dev.keliver.compose.ui.graphics.Color? = null,
   matchParentSize: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.animation.ExitTransition = dev.keliver.calls.compose.animation.ExitTransitionCall(
   dev.keliver.calls.runtime.CallRecord(
-    89,
+    79,
     kotlinx.serialization.json.buildJsonObject {
       if (targetColor != null) put("targetColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(targetColor))
       if (matchParentSize != null) put("matchParentSize", kotlinx.serialization.json.JsonPrimitive(matchParentSize))

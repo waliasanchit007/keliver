@@ -9,44 +9,44 @@ import dev.keliver.calls.runtime.readValues
 /** Guest mirror of `androidx.compose.ui.text.AnnotatedString`: a recorded call the host replays (MS4-42, call records). */
 public class AnnotatedString @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val text: kotlin.String get() = (readValues("AnnotatedString.text")["text"] as kotlin.String?)!!
+  public val text: kotlin.String get() = (readValues("AnnotatedString.text")["text"] as kotlin.String)
   @Deprecated("Keliver: `AnnotatedString.spanStyles` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val spanStyles: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `AnnotatedString.paragraphStyles` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val paragraphStyles: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `AnnotatedString.length` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val length: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.text.AnnotatedString#plus(other:AnnotatedString)` on a recorded value: the call carries the receiver (lock tag 591). */
+  /** `androidx.compose.ui.text.AnnotatedString#plus(other:AnnotatedString)` on a recorded value: the call carries the receiver (lock tag 522). */
   public operator fun plus(
     other: dev.keliver.calls.compose.ui.text.AnnotatedString,
   ): dev.keliver.calls.compose.ui.text.AnnotatedString = dev.keliver.calls.compose.ui.text.AnnotatedString(
     dev.keliver.calls.runtime.CallRecord(
-      591,
+      522,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.text.AnnotatedString#subSequence(range:TextRange)` on a recorded value: the call carries the receiver (lock tag 592). */
+  /** `androidx.compose.ui.text.AnnotatedString#subSequence(range:TextRange)` on a recorded value: the call carries the receiver (lock tag 523). */
   public fun subSequence(
     range: dev.keliver.calls.compose.ui.text.TextRange,
   ): dev.keliver.calls.compose.ui.text.AnnotatedString = dev.keliver.calls.compose.ui.text.AnnotatedString(
     dev.keliver.calls.runtime.CallRecord(
-      592,
+      523,
       kotlinx.serialization.json.buildJsonObject {
         put("range", range.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.text.AnnotatedString#subSequence(startIndex:Int,endIndex:Int)` on a recorded value: the call carries the receiver (lock tag 593). */
+  /** `androidx.compose.ui.text.AnnotatedString#subSequence(startIndex:Int,endIndex:Int)` on a recorded value: the call carries the receiver (lock tag 524). */
   public fun subSequence(
     startIndex: kotlin.Int,
     endIndex: kotlin.Int,
   ): dev.keliver.calls.compose.ui.text.AnnotatedString = dev.keliver.calls.compose.ui.text.AnnotatedString(
     dev.keliver.calls.runtime.CallRecord(
-      593,
+      524,
       kotlinx.serialization.json.buildJsonObject {
         put("startIndex", kotlinx.serialization.json.JsonPrimitive(startIndex))
         put("endIndex", kotlinx.serialization.json.JsonPrimitive(endIndex))
@@ -59,112 +59,70 @@ public class AnnotatedString @dev.keliver.calls.runtime.InternalCallApi construc
 /** Guest mirror of `androidx.compose.ui.text.Bullet`: a recorded call the host replays (MS4-42, call records). */
 public class Bullet @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val shape: dev.keliver.calls.compose.ui.graphics.Shape get() = (readValues("Bullet.shape")["shape"] as dev.keliver.calls.compose.ui.graphics.Shape?)!!
+  public val shape: dev.keliver.calls.compose.ui.graphics.Shape get() = (readValues("Bullet.shape")["shape"] as dev.keliver.calls.compose.ui.graphics.Shape)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val width: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("Bullet.width")["width"] as dev.keliver.compose.ui.unit.TextUnit?)!!
+  public val width: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("Bullet.width")["width"] as dev.keliver.compose.ui.unit.TextUnit)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val height: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("Bullet.height")["height"] as dev.keliver.compose.ui.unit.TextUnit?)!!
+  public val height: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("Bullet.height")["height"] as dev.keliver.compose.ui.unit.TextUnit)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val padding: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("Bullet.padding")["padding"] as dev.keliver.compose.ui.unit.TextUnit?)!!
+  public val padding: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("Bullet.padding")["padding"] as dev.keliver.compose.ui.unit.TextUnit)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val brush: dev.keliver.calls.compose.ui.graphics.Brush? get() = (readValues("Bullet.brush")["brush"] as dev.keliver.calls.compose.ui.graphics.Brush?) ?: null
+  public val brush: dev.keliver.calls.compose.ui.graphics.Brush? get() = readValues("Bullet.brush").let { v -> if (v.containsKey("brush")) v["brush"] as dev.keliver.calls.compose.ui.graphics.Brush? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val alpha: kotlin.Float get() = (readValues("Bullet.alpha")["alpha"] as kotlin.Float?) ?: Float.NaN
+  public val alpha: kotlin.Float get() = readValues("Bullet.alpha").let { v -> if (v.containsKey("alpha")) v["alpha"] as kotlin.Float else Float.NaN }
   @Deprecated("Keliver: `Bullet.drawStyle` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val drawStyle: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.text.Bullet#copy(shape:Shape,width:TextUnit,height:TextUnit,padding:TextUnit,brush:Brush?,alpha:Float,drawStyle:DrawStyle)` on a recorded value: the call carries the receiver (lock tag 597). */
+  /** `androidx.compose.ui.text.Bullet#copy(shape:Shape,width:TextUnit,height:TextUnit,padding:TextUnit,brush:Brush?,alpha:Float,drawStyle:DrawStyle)` on a recorded value: the call carries the receiver (lock tag 528). */
   public fun copy(
     shape: dev.keliver.calls.compose.ui.graphics.Shape? = null,
     width: dev.keliver.compose.ui.unit.TextUnit? = null,
     height: dev.keliver.compose.ui.unit.TextUnit? = null,
     padding: dev.keliver.compose.ui.unit.TextUnit? = null,
-    brush: dev.keliver.calls.compose.ui.graphics.Brush? = null,
+    brush: dev.keliver.calls.compose.ui.graphics.Brush? = dev.keliver.calls.compose.ui.graphics.NotPassedBrush,
     alpha: kotlin.Float? = null,
     drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null,
   ): dev.keliver.calls.compose.ui.text.Bullet = dev.keliver.calls.compose.ui.text.Bullet(
     dev.keliver.calls.runtime.CallRecord(
-      597,
+      528,
       kotlinx.serialization.json.buildJsonObject {
         if (shape != null) put("shape", shape.call.toJson())
         if (width != null) put("width", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(width))
         if (height != null) put("height", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(height))
         if (padding != null) put("padding", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(padding))
-        if (brush != null) put("brush", brush.call.toJson())
-        if (alpha != null) put("alpha", kotlinx.serialization.json.JsonPrimitive(alpha))
+        if (brush !== dev.keliver.calls.compose.ui.graphics.NotPassedBrush) put("brush", brush?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
         if (drawStyle != null) put("drawStyle", drawStyle.call.toJson())
       },
       on = call,
     ),
-    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (shape != null) put("shape", shape); if (width != null) put("width", width); if (height != null) put("height", height); if (padding != null) put("padding", padding); if (brush != null) put("brush", brush); if (alpha != null) put("alpha", alpha) } },
+    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (shape != null) put("shape", shape); if (width != null) put("width", width); if (height != null) put("height", height); if (padding != null) put("padding", padding); if (brush !== dev.keliver.calls.compose.ui.graphics.NotPassedBrush) put("brush", brush); if (alpha != null) put("alpha", alpha) } },
   )
   public companion object {
-    /** `androidx.compose.ui.text.Bullet.Companion#Default`, recorded: the host makes the same call (lock tag 598). */
-    public val Default: dev.keliver.calls.compose.ui.text.Bullet get() = dev.keliver.calls.compose.ui.text.Bullet(dev.keliver.calls.runtime.CallRecord(598))
-  }
-}
-
-/** Guest mirror of `androidx.compose.ui.text.FontHinting`: a recorded call the host replays (MS4-42, call records). */
-public class FontHinting @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  public companion object {
-    /** `androidx.compose.ui.text.FontHinting#Full`, recorded: the host makes the same call (lock tag 599). */
-    public val Full: dev.keliver.calls.compose.ui.text.FontHinting get() = dev.keliver.calls.compose.ui.text.FontHinting(dev.keliver.calls.runtime.CallRecord(599))
-    /** `androidx.compose.ui.text.FontHinting#None`, recorded: the host makes the same call (lock tag 600). */
-    public val None: dev.keliver.calls.compose.ui.text.FontHinting get() = dev.keliver.calls.compose.ui.text.FontHinting(dev.keliver.calls.runtime.CallRecord(600))
-    /** `androidx.compose.ui.text.FontHinting#Normal`, recorded: the host makes the same call (lock tag 601). */
-    public val Normal: dev.keliver.calls.compose.ui.text.FontHinting get() = dev.keliver.calls.compose.ui.text.FontHinting(dev.keliver.calls.runtime.CallRecord(601))
-    /** `androidx.compose.ui.text.FontHinting#Slight`, recorded: the host makes the same call (lock tag 602). */
-    public val Slight: dev.keliver.calls.compose.ui.text.FontHinting get() = dev.keliver.calls.compose.ui.text.FontHinting(dev.keliver.calls.runtime.CallRecord(602))
-  }
-}
-
-/** Guest mirror of `androidx.compose.ui.text.FontRasterizationSettings`: a recorded call the host replays (MS4-42, call records). */
-public class FontRasterizationSettings @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val smoothing: dev.keliver.calls.compose.ui.text.FontSmoothing get() = (readValues("FontRasterizationSettings.smoothing")["smoothing"] as dev.keliver.calls.compose.ui.text.FontSmoothing?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val hinting: dev.keliver.calls.compose.ui.text.FontHinting get() = (readValues("FontRasterizationSettings.hinting")["hinting"] as dev.keliver.calls.compose.ui.text.FontHinting?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val subpixelPositioning: kotlin.Boolean get() = (readValues("FontRasterizationSettings.subpixelPositioning")["subpixelPositioning"] as kotlin.Boolean?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val autoHintingForced: kotlin.Boolean get() = (readValues("FontRasterizationSettings.autoHintingForced")["autoHintingForced"] as kotlin.Boolean?)!!
-  public companion object {
-    /** `androidx.compose.ui.text.FontRasterizationSettings.Companion#PlatformDefault`, recorded: the host makes the same call (lock tag 604). */
-    public val PlatformDefault: dev.keliver.calls.compose.ui.text.FontRasterizationSettings get() = dev.keliver.calls.compose.ui.text.FontRasterizationSettings(dev.keliver.calls.runtime.CallRecord(604))
-  }
-}
-
-/** Guest mirror of `androidx.compose.ui.text.FontSmoothing`: a recorded call the host replays (MS4-42, call records). */
-public class FontSmoothing @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  public companion object {
-    /** `androidx.compose.ui.text.FontSmoothing#AntiAlias`, recorded: the host makes the same call (lock tag 605). */
-    public val AntiAlias: dev.keliver.calls.compose.ui.text.FontSmoothing get() = dev.keliver.calls.compose.ui.text.FontSmoothing(dev.keliver.calls.runtime.CallRecord(605))
-    /** `androidx.compose.ui.text.FontSmoothing#None`, recorded: the host makes the same call (lock tag 606). */
-    public val None: dev.keliver.calls.compose.ui.text.FontSmoothing get() = dev.keliver.calls.compose.ui.text.FontSmoothing(dev.keliver.calls.runtime.CallRecord(606))
-    /** `androidx.compose.ui.text.FontSmoothing#SubpixelAntiAlias`, recorded: the host makes the same call (lock tag 607). */
-    public val SubpixelAntiAlias: dev.keliver.calls.compose.ui.text.FontSmoothing get() = dev.keliver.calls.compose.ui.text.FontSmoothing(dev.keliver.calls.runtime.CallRecord(607))
+    /** `androidx.compose.ui.text.Bullet.Companion#Default`, recorded: the host makes the same call (lock tag 529). */
+    public val Default: dev.keliver.calls.compose.ui.text.Bullet get() = dev.keliver.calls.compose.ui.text.Bullet(dev.keliver.calls.runtime.CallRecord(529))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.text.ParagraphStyle`: a recorded call the host replays (MS4-42, call records). */
 public class ParagraphStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val textAlign: dev.keliver.calls.compose.ui.text.style.TextAlign get() = (readValues("ParagraphStyle.textAlign")["textAlign"] as dev.keliver.calls.compose.ui.text.style.TextAlign?) ?: dev.keliver.calls.compose.ui.text.style.TextAlign.Unspecified
+  public val textAlign: dev.keliver.calls.compose.ui.text.style.TextAlign get() = readValues("ParagraphStyle.textAlign").let { v -> if (v.containsKey("textAlign")) v["textAlign"] as dev.keliver.calls.compose.ui.text.style.TextAlign else dev.keliver.calls.compose.ui.text.style.TextAlign.Unspecified }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val textDirection: dev.keliver.calls.compose.ui.text.style.TextDirection get() = (readValues("ParagraphStyle.textDirection")["textDirection"] as dev.keliver.calls.compose.ui.text.style.TextDirection?) ?: dev.keliver.calls.compose.ui.text.style.TextDirection.Unspecified
+  public val textDirection: dev.keliver.calls.compose.ui.text.style.TextDirection get() = readValues("ParagraphStyle.textDirection").let { v -> if (v.containsKey("textDirection")) v["textDirection"] as dev.keliver.calls.compose.ui.text.style.TextDirection else dev.keliver.calls.compose.ui.text.style.TextDirection.Unspecified }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val lineHeight: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("ParagraphStyle.lineHeight")["lineHeight"] as dev.keliver.compose.ui.unit.TextUnit?) ?: dev.keliver.compose.ui.unit.TextUnit.Unspecified
+  public val lineHeight: dev.keliver.compose.ui.unit.TextUnit get() = readValues("ParagraphStyle.lineHeight").let { v -> if (v.containsKey("lineHeight")) v["lineHeight"] as dev.keliver.compose.ui.unit.TextUnit else dev.keliver.compose.ui.unit.TextUnit.Unspecified }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val textIndent: dev.keliver.calls.compose.ui.text.style.TextIndent? get() = (readValues("ParagraphStyle.textIndent")["textIndent"] as dev.keliver.calls.compose.ui.text.style.TextIndent?) ?: null
+  public val textIndent: dev.keliver.calls.compose.ui.text.style.TextIndent? get() = readValues("ParagraphStyle.textIndent").let { v -> if (v.containsKey("textIndent")) v["textIndent"] as dev.keliver.calls.compose.ui.text.style.TextIndent? else null }
+  @Deprecated("Keliver: `ParagraphStyle.platformStyle` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val platformStyle: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val platformStyle: dev.keliver.calls.compose.ui.text.PlatformParagraphStyle? get() = (readValues("ParagraphStyle.platformStyle")["platformStyle"] as dev.keliver.calls.compose.ui.text.PlatformParagraphStyle?) ?: null
+  public val lineHeightStyle: dev.keliver.calls.compose.ui.text.style.LineHeightStyle? get() = readValues("ParagraphStyle.lineHeightStyle").let { v -> if (v.containsKey("lineHeightStyle")) v["lineHeightStyle"] as dev.keliver.calls.compose.ui.text.style.LineHeightStyle? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val lineHeightStyle: dev.keliver.calls.compose.ui.text.style.LineHeightStyle? get() = (readValues("ParagraphStyle.lineHeightStyle")["lineHeightStyle"] as dev.keliver.calls.compose.ui.text.style.LineHeightStyle?) ?: null
+  public val lineBreak: dev.keliver.calls.compose.ui.text.style.LineBreak get() = readValues("ParagraphStyle.lineBreak").let { v -> if (v.containsKey("lineBreak")) v["lineBreak"] as dev.keliver.calls.compose.ui.text.style.LineBreak else dev.keliver.calls.compose.ui.text.style.LineBreak.Unspecified }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val lineBreak: dev.keliver.calls.compose.ui.text.style.LineBreak get() = (readValues("ParagraphStyle.lineBreak")["lineBreak"] as dev.keliver.calls.compose.ui.text.style.LineBreak?) ?: dev.keliver.calls.compose.ui.text.style.LineBreak.Unspecified
+  public val hyphens: dev.keliver.calls.compose.ui.text.style.Hyphens get() = readValues("ParagraphStyle.hyphens").let { v -> if (v.containsKey("hyphens")) v["hyphens"] as dev.keliver.calls.compose.ui.text.style.Hyphens else dev.keliver.calls.compose.ui.text.style.Hyphens.Unspecified }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val hyphens: dev.keliver.calls.compose.ui.text.style.Hyphens get() = (readValues("ParagraphStyle.hyphens")["hyphens"] as dev.keliver.calls.compose.ui.text.style.Hyphens?) ?: dev.keliver.calls.compose.ui.text.style.Hyphens.Unspecified
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val textMotion: dev.keliver.calls.compose.ui.text.style.TextMotion? get() = (readValues("ParagraphStyle.textMotion")["textMotion"] as dev.keliver.calls.compose.ui.text.style.TextMotion?) ?: null
+  public val textMotion: dev.keliver.calls.compose.ui.text.style.TextMotion? get() = readValues("ParagraphStyle.textMotion").let { v -> if (v.containsKey("textMotion")) v["textMotion"] as dev.keliver.calls.compose.ui.text.style.TextMotion? else null }
   @Deprecated("Keliver: `ParagraphStyle.deprecated_boxing_textAlign` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val deprecated_boxing_textAlign: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `ParagraphStyle.deprecated_boxing_textDirection` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -173,53 +131,51 @@ public class ParagraphStyle @dev.keliver.calls.runtime.InternalCallApi construct
   public val deprecated_boxing_hyphens: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `ParagraphStyle.deprecated_boxing_lineBreak` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val deprecated_boxing_lineBreak: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.text.ParagraphStyle#copy(textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformParagraphStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)` on a recorded value: the call carries the receiver (lock tag 609). */
+  /** `androidx.compose.ui.text.ParagraphStyle#copy(textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformParagraphStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)` on a recorded value: the call carries the receiver (lock tag 531). */
   public fun copy(
     textAlign: dev.keliver.calls.compose.ui.text.style.TextAlign? = null,
     textDirection: dev.keliver.calls.compose.ui.text.style.TextDirection? = null,
     lineHeight: dev.keliver.compose.ui.unit.TextUnit? = null,
-    textIndent: dev.keliver.calls.compose.ui.text.style.TextIndent? = null,
-    platformStyle: dev.keliver.calls.compose.ui.text.PlatformParagraphStyle? = null,
-    lineHeightStyle: dev.keliver.calls.compose.ui.text.style.LineHeightStyle? = null,
+    textIndent: dev.keliver.calls.compose.ui.text.style.TextIndent? = dev.keliver.calls.compose.ui.text.style.NotPassedTextIndent,
+    lineHeightStyle: dev.keliver.calls.compose.ui.text.style.LineHeightStyle? = dev.keliver.calls.compose.ui.text.style.NotPassedLineHeightStyle,
     lineBreak: dev.keliver.calls.compose.ui.text.style.LineBreak? = null,
     hyphens: dev.keliver.calls.compose.ui.text.style.Hyphens? = null,
-    textMotion: dev.keliver.calls.compose.ui.text.style.TextMotion? = null,
+    textMotion: dev.keliver.calls.compose.ui.text.style.TextMotion? = dev.keliver.calls.compose.ui.text.style.NotPassedTextMotion,
   ): dev.keliver.calls.compose.ui.text.ParagraphStyle = dev.keliver.calls.compose.ui.text.ParagraphStyle(
     dev.keliver.calls.runtime.CallRecord(
-      609,
+      531,
       kotlinx.serialization.json.buildJsonObject {
         if (textAlign != null) put("textAlign", textAlign.call.toJson())
         if (textDirection != null) put("textDirection", textDirection.call.toJson())
         if (lineHeight != null) put("lineHeight", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(lineHeight))
-        if (textIndent != null) put("textIndent", textIndent.call.toJson())
-        if (platformStyle != null) put("platformStyle", platformStyle.call.toJson())
-        if (lineHeightStyle != null) put("lineHeightStyle", lineHeightStyle.call.toJson())
+        if (textIndent !== dev.keliver.calls.compose.ui.text.style.NotPassedTextIndent) put("textIndent", textIndent?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (lineHeightStyle !== dev.keliver.calls.compose.ui.text.style.NotPassedLineHeightStyle) put("lineHeightStyle", lineHeightStyle?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
         if (lineBreak != null) put("lineBreak", lineBreak.call.toJson())
         if (hyphens != null) put("hyphens", hyphens.call.toJson())
-        if (textMotion != null) put("textMotion", textMotion.call.toJson())
+        if (textMotion !== dev.keliver.calls.compose.ui.text.style.NotPassedTextMotion) put("textMotion", textMotion?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
       },
       on = call,
     ),
-    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (textAlign != null) put("textAlign", textAlign); if (textDirection != null) put("textDirection", textDirection); if (lineHeight != null) put("lineHeight", lineHeight); if (textIndent != null) put("textIndent", textIndent); if (platformStyle != null) put("platformStyle", platformStyle); if (lineHeightStyle != null) put("lineHeightStyle", lineHeightStyle); if (lineBreak != null) put("lineBreak", lineBreak); if (hyphens != null) put("hyphens", hyphens); if (textMotion != null) put("textMotion", textMotion) } },
+    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (textAlign != null) put("textAlign", textAlign); if (textDirection != null) put("textDirection", textDirection); if (lineHeight != null) put("lineHeight", lineHeight); if (textIndent !== dev.keliver.calls.compose.ui.text.style.NotPassedTextIndent) put("textIndent", textIndent); if (lineHeightStyle !== dev.keliver.calls.compose.ui.text.style.NotPassedLineHeightStyle) put("lineHeightStyle", lineHeightStyle); if (lineBreak != null) put("lineBreak", lineBreak); if (hyphens != null) put("hyphens", hyphens); if (textMotion !== dev.keliver.calls.compose.ui.text.style.NotPassedTextMotion) put("textMotion", textMotion) } },
   )
-  /** `androidx.compose.ui.text.ParagraphStyle#merge(other:ParagraphStyle?)` on a recorded value: the call carries the receiver (lock tag 610). */
+  /** `androidx.compose.ui.text.ParagraphStyle#merge(other:ParagraphStyle?)` on a recorded value: the call carries the receiver (lock tag 532). */
   public fun merge(
     other: dev.keliver.calls.compose.ui.text.ParagraphStyle? = null,
   ): dev.keliver.calls.compose.ui.text.ParagraphStyle = dev.keliver.calls.compose.ui.text.ParagraphStyle(
     dev.keliver.calls.runtime.CallRecord(
-      610,
+      532,
       kotlinx.serialization.json.buildJsonObject {
         if (other != null) put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.text.ParagraphStyle#plus(other:ParagraphStyle)` on a recorded value: the call carries the receiver (lock tag 611). */
+  /** `androidx.compose.ui.text.ParagraphStyle#plus(other:ParagraphStyle)` on a recorded value: the call carries the receiver (lock tag 533). */
   public operator fun plus(
     other: dev.keliver.calls.compose.ui.text.ParagraphStyle,
   ): dev.keliver.calls.compose.ui.text.ParagraphStyle = dev.keliver.calls.compose.ui.text.ParagraphStyle(
     dev.keliver.calls.runtime.CallRecord(
-      611,
+      533,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
@@ -231,19 +187,19 @@ public class ParagraphStyle @dev.keliver.calls.runtime.InternalCallApi construct
 /** Guest mirror of `androidx.compose.ui.text.Placeholder`: a recorded call the host replays (MS4-42, call records). */
 public class Placeholder @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val width: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("Placeholder.width")["width"] as dev.keliver.compose.ui.unit.TextUnit?)!!
+  public val width: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("Placeholder.width")["width"] as dev.keliver.compose.ui.unit.TextUnit)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val height: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("Placeholder.height")["height"] as dev.keliver.compose.ui.unit.TextUnit?)!!
+  public val height: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("Placeholder.height")["height"] as dev.keliver.compose.ui.unit.TextUnit)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val placeholderVerticalAlign: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign get() = (readValues("Placeholder.placeholderVerticalAlign")["placeholderVerticalAlign"] as dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign?)!!
-  /** `androidx.compose.ui.text.Placeholder#copy(width:TextUnit,height:TextUnit,placeholderVerticalAlign:PlaceholderVerticalAlign)` on a recorded value: the call carries the receiver (lock tag 613). */
+  public val placeholderVerticalAlign: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign get() = (readValues("Placeholder.placeholderVerticalAlign")["placeholderVerticalAlign"] as dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign)
+  /** `androidx.compose.ui.text.Placeholder#copy(width:TextUnit,height:TextUnit,placeholderVerticalAlign:PlaceholderVerticalAlign)` on a recorded value: the call carries the receiver (lock tag 535). */
   public fun copy(
     width: dev.keliver.compose.ui.unit.TextUnit? = null,
     height: dev.keliver.compose.ui.unit.TextUnit? = null,
     placeholderVerticalAlign: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign? = null,
   ): dev.keliver.calls.compose.ui.text.Placeholder = dev.keliver.calls.compose.ui.text.Placeholder(
     dev.keliver.calls.runtime.CallRecord(
-      613,
+      535,
       kotlinx.serialization.json.buildJsonObject {
         if (width != null) put("width", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(width))
         if (height != null) put("height", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(height))
@@ -258,215 +214,159 @@ public class Placeholder @dev.keliver.calls.runtime.InternalCallApi constructor(
 /** Guest mirror of `androidx.compose.ui.text.PlaceholderVerticalAlign`: a recorded call the host replays (MS4-42, call records). */
 public class PlaceholderVerticalAlign @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.text.PlaceholderVerticalAlign.Companion#AboveBaseline`, recorded: the host makes the same call (lock tag 614). */
-    public val AboveBaseline: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign get() = dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign(dev.keliver.calls.runtime.CallRecord(614))
-    /** `androidx.compose.ui.text.PlaceholderVerticalAlign.Companion#Bottom`, recorded: the host makes the same call (lock tag 615). */
-    public val Bottom: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign get() = dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign(dev.keliver.calls.runtime.CallRecord(615))
-    /** `androidx.compose.ui.text.PlaceholderVerticalAlign.Companion#Center`, recorded: the host makes the same call (lock tag 616). */
-    public val Center: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign get() = dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign(dev.keliver.calls.runtime.CallRecord(616))
-    /** `androidx.compose.ui.text.PlaceholderVerticalAlign.Companion#TextBottom`, recorded: the host makes the same call (lock tag 617). */
-    public val TextBottom: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign get() = dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign(dev.keliver.calls.runtime.CallRecord(617))
-    /** `androidx.compose.ui.text.PlaceholderVerticalAlign.Companion#TextCenter`, recorded: the host makes the same call (lock tag 618). */
-    public val TextCenter: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign get() = dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign(dev.keliver.calls.runtime.CallRecord(618))
-    /** `androidx.compose.ui.text.PlaceholderVerticalAlign.Companion#TextTop`, recorded: the host makes the same call (lock tag 619). */
-    public val TextTop: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign get() = dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign(dev.keliver.calls.runtime.CallRecord(619))
-    /** `androidx.compose.ui.text.PlaceholderVerticalAlign.Companion#Top`, recorded: the host makes the same call (lock tag 620). */
-    public val Top: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign get() = dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign(dev.keliver.calls.runtime.CallRecord(620))
+    /** `androidx.compose.ui.text.PlaceholderVerticalAlign.Companion#AboveBaseline`, recorded: the host makes the same call (lock tag 536). */
+    public val AboveBaseline: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign get() = dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign(dev.keliver.calls.runtime.CallRecord(536))
+    /** `androidx.compose.ui.text.PlaceholderVerticalAlign.Companion#Bottom`, recorded: the host makes the same call (lock tag 537). */
+    public val Bottom: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign get() = dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign(dev.keliver.calls.runtime.CallRecord(537))
+    /** `androidx.compose.ui.text.PlaceholderVerticalAlign.Companion#Center`, recorded: the host makes the same call (lock tag 538). */
+    public val Center: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign get() = dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign(dev.keliver.calls.runtime.CallRecord(538))
+    /** `androidx.compose.ui.text.PlaceholderVerticalAlign.Companion#TextBottom`, recorded: the host makes the same call (lock tag 539). */
+    public val TextBottom: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign get() = dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign(dev.keliver.calls.runtime.CallRecord(539))
+    /** `androidx.compose.ui.text.PlaceholderVerticalAlign.Companion#TextCenter`, recorded: the host makes the same call (lock tag 540). */
+    public val TextCenter: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign get() = dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign(dev.keliver.calls.runtime.CallRecord(540))
+    /** `androidx.compose.ui.text.PlaceholderVerticalAlign.Companion#TextTop`, recorded: the host makes the same call (lock tag 541). */
+    public val TextTop: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign get() = dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign(dev.keliver.calls.runtime.CallRecord(541))
+    /** `androidx.compose.ui.text.PlaceholderVerticalAlign.Companion#Top`, recorded: the host makes the same call (lock tag 542). */
+    public val Top: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign get() = dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign(dev.keliver.calls.runtime.CallRecord(542))
   }
-}
-
-/** Guest mirror of `androidx.compose.ui.text.PlatformParagraphStyle`: a recorded call the host replays (MS4-42, call records). */
-public class PlatformParagraphStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val fontRasterizationSettings: dev.keliver.calls.compose.ui.text.FontRasterizationSettings get() = (readValues("PlatformParagraphStyle.fontRasterizationSettings")["fontRasterizationSettings"] as dev.keliver.calls.compose.ui.text.FontRasterizationSettings?) ?: dev.keliver.calls.compose.ui.text.FontRasterizationSettings.PlatformDefault
-  /** `androidx.compose.ui.text.PlatformParagraphStyle#merge(other:PlatformParagraphStyle?)` on a recorded value: the call carries the receiver (lock tag 623). */
-  public fun merge(
-    other: dev.keliver.calls.compose.ui.text.PlatformParagraphStyle?,
-  ): dev.keliver.calls.compose.ui.text.PlatformParagraphStyle = dev.keliver.calls.compose.ui.text.PlatformParagraphStyle(
-    dev.keliver.calls.runtime.CallRecord(
-      623,
-      kotlinx.serialization.json.buildJsonObject {
-        put("other", other?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
-      },
-      on = call,
-    ),
-  )
-  public companion object {
-    /** `androidx.compose.ui.text.PlatformParagraphStyle.Companion#Default`, recorded: the host makes the same call (lock tag 624). */
-    public val Default: dev.keliver.calls.compose.ui.text.PlatformParagraphStyle get() = dev.keliver.calls.compose.ui.text.PlatformParagraphStyle(dev.keliver.calls.runtime.CallRecord(624))
-  }
-}
-
-/** Guest mirror of `androidx.compose.ui.text.PlatformSpanStyle`: a recorded call the host replays (MS4-42, call records). */
-public class PlatformSpanStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val textDecorationLineStyle: dev.keliver.calls.compose.ui.text.TextDecorationLineStyle? get() = (readValues("PlatformSpanStyle.textDecorationLineStyle")["textDecorationLineStyle"] as dev.keliver.calls.compose.ui.text.TextDecorationLineStyle?)!!
-  /** `androidx.compose.ui.text.PlatformSpanStyle#merge(other:PlatformSpanStyle?)` on a recorded value: the call carries the receiver (lock tag 627). */
-  public fun merge(
-    other: dev.keliver.calls.compose.ui.text.PlatformSpanStyle?,
-  ): dev.keliver.calls.compose.ui.text.PlatformSpanStyle = dev.keliver.calls.compose.ui.text.PlatformSpanStyle(
-    dev.keliver.calls.runtime.CallRecord(
-      627,
-      kotlinx.serialization.json.buildJsonObject {
-        put("other", other?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
-      },
-      on = call,
-    ),
-  )
-  public companion object {
-    /** `androidx.compose.ui.text.PlatformSpanStyle.Companion#Default`, recorded: the host makes the same call (lock tag 628). */
-    public val Default: dev.keliver.calls.compose.ui.text.PlatformSpanStyle get() = dev.keliver.calls.compose.ui.text.PlatformSpanStyle(dev.keliver.calls.runtime.CallRecord(628))
-  }
-}
-
-/** Guest mirror of `androidx.compose.ui.text.PlatformTextStyle`: a recorded call the host replays (MS4-42, call records). */
-public class PlatformTextStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val spanStyle: dev.keliver.calls.compose.ui.text.PlatformSpanStyle? get() = (readValues("PlatformTextStyle.spanStyle")["spanStyle"] as dev.keliver.calls.compose.ui.text.PlatformSpanStyle?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val paragraphStyle: dev.keliver.calls.compose.ui.text.PlatformParagraphStyle? get() = (readValues("PlatformTextStyle.paragraphStyle")["paragraphStyle"] as dev.keliver.calls.compose.ui.text.PlatformParagraphStyle?)!!
 }
 
 /** Guest mirror of `androidx.compose.ui.text.SpanStyle`: a recorded call the host replays (MS4-42, call records). */
 public class SpanStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val fontSize: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("SpanStyle.fontSize")["fontSize"] as dev.keliver.compose.ui.unit.TextUnit?) ?: dev.keliver.compose.ui.unit.TextUnit.Unspecified
+  public val fontSize: dev.keliver.compose.ui.unit.TextUnit get() = readValues("SpanStyle.fontSize").let { v -> if (v.containsKey("fontSize")) v["fontSize"] as dev.keliver.compose.ui.unit.TextUnit else dev.keliver.compose.ui.unit.TextUnit.Unspecified }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val fontWeight: dev.keliver.calls.compose.ui.text.font.FontWeight? get() = (readValues("SpanStyle.fontWeight")["fontWeight"] as dev.keliver.calls.compose.ui.text.font.FontWeight?) ?: null
+  public val fontWeight: dev.keliver.calls.compose.ui.text.font.FontWeight? get() = readValues("SpanStyle.fontWeight").let { v -> if (v.containsKey("fontWeight")) v["fontWeight"] as dev.keliver.calls.compose.ui.text.font.FontWeight? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val fontStyle: dev.keliver.calls.compose.ui.text.font.FontStyle? get() = (readValues("SpanStyle.fontStyle")["fontStyle"] as dev.keliver.calls.compose.ui.text.font.FontStyle?) ?: null
+  public val fontStyle: dev.keliver.calls.compose.ui.text.font.FontStyle? get() = readValues("SpanStyle.fontStyle").let { v -> if (v.containsKey("fontStyle")) v["fontStyle"] as dev.keliver.calls.compose.ui.text.font.FontStyle? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val fontSynthesis: dev.keliver.calls.compose.ui.text.font.FontSynthesis? get() = (readValues("SpanStyle.fontSynthesis")["fontSynthesis"] as dev.keliver.calls.compose.ui.text.font.FontSynthesis?) ?: null
+  public val fontSynthesis: dev.keliver.calls.compose.ui.text.font.FontSynthesis? get() = readValues("SpanStyle.fontSynthesis").let { v -> if (v.containsKey("fontSynthesis")) v["fontSynthesis"] as dev.keliver.calls.compose.ui.text.font.FontSynthesis? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val fontFamily: dev.keliver.calls.compose.ui.text.font.FontFamily? get() = (readValues("SpanStyle.fontFamily")["fontFamily"] as dev.keliver.calls.compose.ui.text.font.FontFamily?) ?: null
+  public val fontFamily: dev.keliver.calls.compose.ui.text.font.FontFamily? get() = readValues("SpanStyle.fontFamily").let { v -> if (v.containsKey("fontFamily")) v["fontFamily"] as dev.keliver.calls.compose.ui.text.font.FontFamily? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val fontFeatureSettings: kotlin.String? get() = (readValues("SpanStyle.fontFeatureSettings")["fontFeatureSettings"] as kotlin.String?) ?: null
+  public val fontFeatureSettings: kotlin.String? get() = readValues("SpanStyle.fontFeatureSettings").let { v -> if (v.containsKey("fontFeatureSettings")) v["fontFeatureSettings"] as kotlin.String? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val letterSpacing: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("SpanStyle.letterSpacing")["letterSpacing"] as dev.keliver.compose.ui.unit.TextUnit?) ?: dev.keliver.compose.ui.unit.TextUnit.Unspecified
+  public val letterSpacing: dev.keliver.compose.ui.unit.TextUnit get() = readValues("SpanStyle.letterSpacing").let { v -> if (v.containsKey("letterSpacing")) v["letterSpacing"] as dev.keliver.compose.ui.unit.TextUnit else dev.keliver.compose.ui.unit.TextUnit.Unspecified }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val baselineShift: dev.keliver.calls.compose.ui.text.style.BaselineShift? get() = (readValues("SpanStyle.baselineShift")["baselineShift"] as dev.keliver.calls.compose.ui.text.style.BaselineShift?) ?: null
+  public val baselineShift: dev.keliver.calls.compose.ui.text.style.BaselineShift? get() = readValues("SpanStyle.baselineShift").let { v -> if (v.containsKey("baselineShift")) v["baselineShift"] as dev.keliver.calls.compose.ui.text.style.BaselineShift? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val textGeometricTransform: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? get() = (readValues("SpanStyle.textGeometricTransform")["textGeometricTransform"] as dev.keliver.calls.compose.ui.text.style.TextGeometricTransform?) ?: null
+  public val textGeometricTransform: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? get() = readValues("SpanStyle.textGeometricTransform").let { v -> if (v.containsKey("textGeometricTransform")) v["textGeometricTransform"] as dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? else null }
   @Deprecated("Keliver: `SpanStyle.localeList` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val localeList: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val background: dev.keliver.compose.ui.graphics.Color get() = (readValues("SpanStyle.background")["background"] as dev.keliver.compose.ui.graphics.Color?) ?: dev.keliver.compose.ui.graphics.Color.Unspecified
+  public val background: dev.keliver.compose.ui.graphics.Color get() = readValues("SpanStyle.background").let { v -> if (v.containsKey("background")) v["background"] as dev.keliver.compose.ui.graphics.Color else dev.keliver.compose.ui.graphics.Color.Unspecified }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val textDecoration: dev.keliver.calls.compose.ui.text.style.TextDecoration? get() = (readValues("SpanStyle.textDecoration")["textDecoration"] as dev.keliver.calls.compose.ui.text.style.TextDecoration?) ?: null
+  public val textDecoration: dev.keliver.calls.compose.ui.text.style.TextDecoration? get() = readValues("SpanStyle.textDecoration").let { v -> if (v.containsKey("textDecoration")) v["textDecoration"] as dev.keliver.calls.compose.ui.text.style.TextDecoration? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val shadow: dev.keliver.calls.compose.ui.graphics.Shadow? get() = (readValues("SpanStyle.shadow")["shadow"] as dev.keliver.calls.compose.ui.graphics.Shadow?) ?: null
+  public val shadow: dev.keliver.calls.compose.ui.graphics.Shadow? get() = readValues("SpanStyle.shadow").let { v -> if (v.containsKey("shadow")) v["shadow"] as dev.keliver.calls.compose.ui.graphics.Shadow? else null }
+  @Deprecated("Keliver: `SpanStyle.platformStyle` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val platformStyle: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val platformStyle: dev.keliver.calls.compose.ui.text.PlatformSpanStyle? get() = (readValues("SpanStyle.platformStyle")["platformStyle"] as dev.keliver.calls.compose.ui.text.PlatformSpanStyle?) ?: null
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? get() = (readValues("SpanStyle.drawStyle")["drawStyle"] as dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle?) ?: null
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val color: dev.keliver.compose.ui.graphics.Color get() = (readValues("SpanStyle.color")["color"] as dev.keliver.compose.ui.graphics.Color?) ?: dev.keliver.compose.ui.graphics.Color.Unspecified
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val brush: dev.keliver.calls.compose.ui.graphics.Brush? get() = (readValues("SpanStyle.brush")["brush"] as dev.keliver.calls.compose.ui.graphics.Brush?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val alpha: kotlin.Float get() = (readValues("SpanStyle.alpha")["alpha"] as kotlin.Float?) ?: Float.NaN
-  /** `androidx.compose.ui.text.SpanStyle#copy(brush:Brush?,alpha:Float,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,platformStyle:PlatformSpanStyle?,drawStyle:DrawStyle?)` on a recorded value: the call carries the receiver (lock tag 633). */
+  public val drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? get() = readValues("SpanStyle.drawStyle").let { v -> if (v.containsKey("drawStyle")) v["drawStyle"] as dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? else null }
+  @Deprecated("Keliver: `SpanStyle.color` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val color: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `SpanStyle.brush` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val brush: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `SpanStyle.alpha` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val alpha: Nothing get() = error("call-recorded")
+  /** `androidx.compose.ui.text.SpanStyle#copy(brush:Brush?,alpha:Float,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,platformStyle:PlatformSpanStyle?,drawStyle:DrawStyle?)` on a recorded value: the call carries the receiver (lock tag 545). */
   public fun copy(
     brush: dev.keliver.calls.compose.ui.graphics.Brush?,
     alpha: kotlin.Float? = null,
     fontSize: dev.keliver.compose.ui.unit.TextUnit? = null,
-    fontWeight: dev.keliver.calls.compose.ui.text.font.FontWeight? = null,
-    fontStyle: dev.keliver.calls.compose.ui.text.font.FontStyle? = null,
-    fontSynthesis: dev.keliver.calls.compose.ui.text.font.FontSynthesis? = null,
-    fontFamily: dev.keliver.calls.compose.ui.text.font.FontFamily? = null,
-    fontFeatureSettings: kotlin.String? = null,
+    fontWeight: dev.keliver.calls.compose.ui.text.font.FontWeight? = dev.keliver.calls.compose.ui.text.font.NotPassedFontWeight,
+    fontStyle: dev.keliver.calls.compose.ui.text.font.FontStyle? = dev.keliver.calls.compose.ui.text.font.NotPassedFontStyle,
+    fontSynthesis: dev.keliver.calls.compose.ui.text.font.FontSynthesis? = dev.keliver.calls.compose.ui.text.font.NotPassedFontSynthesis,
+    fontFamily: dev.keliver.calls.compose.ui.text.font.FontFamily? = dev.keliver.calls.compose.ui.text.font.NotPassedFontFamily,
+    fontFeatureSettings: kotlin.String? = dev.keliver.calls.runtime.NOT_PASSED_STRING,
     letterSpacing: dev.keliver.compose.ui.unit.TextUnit? = null,
-    baselineShift: dev.keliver.calls.compose.ui.text.style.BaselineShift? = null,
-    textGeometricTransform: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? = null,
+    baselineShift: dev.keliver.calls.compose.ui.text.style.BaselineShift? = dev.keliver.calls.compose.ui.text.style.NotPassedBaselineShift,
+    textGeometricTransform: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? = dev.keliver.calls.compose.ui.text.style.NotPassedTextGeometricTransform,
     background: dev.keliver.compose.ui.graphics.Color? = null,
-    textDecoration: dev.keliver.calls.compose.ui.text.style.TextDecoration? = null,
-    shadow: dev.keliver.calls.compose.ui.graphics.Shadow? = null,
-    platformStyle: dev.keliver.calls.compose.ui.text.PlatformSpanStyle? = null,
-    drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null,
+    textDecoration: dev.keliver.calls.compose.ui.text.style.TextDecoration? = dev.keliver.calls.compose.ui.text.style.NotPassedTextDecoration,
+    shadow: dev.keliver.calls.compose.ui.graphics.Shadow? = dev.keliver.calls.compose.ui.graphics.NotPassedShadow,
+    drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = dev.keliver.calls.compose.ui.graphics.drawscope.NotPassedDrawStyle,
   ): dev.keliver.calls.compose.ui.text.SpanStyle = dev.keliver.calls.compose.ui.text.SpanStyle(
     dev.keliver.calls.runtime.CallRecord(
-      633,
+      545,
       kotlinx.serialization.json.buildJsonObject {
         put("brush", brush?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
-        if (alpha != null) put("alpha", kotlinx.serialization.json.JsonPrimitive(alpha))
+        if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
         if (fontSize != null) put("fontSize", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(fontSize))
-        if (fontWeight != null) put("fontWeight", fontWeight.call.toJson())
-        if (fontStyle != null) put("fontStyle", fontStyle.call.toJson())
-        if (fontSynthesis != null) put("fontSynthesis", fontSynthesis.call.toJson())
-        if (fontFamily != null) put("fontFamily", fontFamily.call.toJson())
-        if (fontFeatureSettings != null) put("fontFeatureSettings", kotlinx.serialization.json.JsonPrimitive(fontFeatureSettings))
+        if (fontWeight !== dev.keliver.calls.compose.ui.text.font.NotPassedFontWeight) put("fontWeight", fontWeight?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (fontStyle !== dev.keliver.calls.compose.ui.text.font.NotPassedFontStyle) put("fontStyle", fontStyle?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (fontSynthesis !== dev.keliver.calls.compose.ui.text.font.NotPassedFontSynthesis) put("fontSynthesis", fontSynthesis?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (fontFamily !== dev.keliver.calls.compose.ui.text.font.NotPassedFontFamily) put("fontFamily", fontFamily?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (fontFeatureSettings != dev.keliver.calls.runtime.NOT_PASSED_STRING) put("fontFeatureSettings", fontFeatureSettings?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
         if (letterSpacing != null) put("letterSpacing", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(letterSpacing))
-        if (baselineShift != null) put("baselineShift", baselineShift.call.toJson())
-        if (textGeometricTransform != null) put("textGeometricTransform", textGeometricTransform.call.toJson())
+        if (baselineShift !== dev.keliver.calls.compose.ui.text.style.NotPassedBaselineShift) put("baselineShift", baselineShift?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (textGeometricTransform !== dev.keliver.calls.compose.ui.text.style.NotPassedTextGeometricTransform) put("textGeometricTransform", textGeometricTransform?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
         if (background != null) put("background", dev.keliver.compose.ui.graphics.ColorCodec.toJson(background))
-        if (textDecoration != null) put("textDecoration", textDecoration.call.toJson())
-        if (shadow != null) put("shadow", shadow.call.toJson())
-        if (platformStyle != null) put("platformStyle", platformStyle.call.toJson())
-        if (drawStyle != null) put("drawStyle", drawStyle.call.toJson())
+        if (textDecoration !== dev.keliver.calls.compose.ui.text.style.NotPassedTextDecoration) put("textDecoration", textDecoration?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (shadow !== dev.keliver.calls.compose.ui.graphics.NotPassedShadow) put("shadow", shadow?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (drawStyle !== dev.keliver.calls.compose.ui.graphics.drawscope.NotPassedDrawStyle) put("drawStyle", drawStyle?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
       },
       on = call,
     ),
-    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { put("brush", brush); if (alpha != null) put("alpha", alpha); if (fontSize != null) put("fontSize", fontSize); if (fontWeight != null) put("fontWeight", fontWeight); if (fontStyle != null) put("fontStyle", fontStyle); if (fontSynthesis != null) put("fontSynthesis", fontSynthesis); if (fontFamily != null) put("fontFamily", fontFamily); if (fontFeatureSettings != null) put("fontFeatureSettings", fontFeatureSettings); if (letterSpacing != null) put("letterSpacing", letterSpacing); if (baselineShift != null) put("baselineShift", baselineShift); if (textGeometricTransform != null) put("textGeometricTransform", textGeometricTransform); if (background != null) put("background", background); if (textDecoration != null) put("textDecoration", textDecoration); if (shadow != null) put("shadow", shadow); if (platformStyle != null) put("platformStyle", platformStyle); if (drawStyle != null) put("drawStyle", drawStyle) } },
+    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (fontSize != null) put("fontSize", fontSize); if (fontWeight !== dev.keliver.calls.compose.ui.text.font.NotPassedFontWeight) put("fontWeight", fontWeight); if (fontStyle !== dev.keliver.calls.compose.ui.text.font.NotPassedFontStyle) put("fontStyle", fontStyle); if (fontSynthesis !== dev.keliver.calls.compose.ui.text.font.NotPassedFontSynthesis) put("fontSynthesis", fontSynthesis); if (fontFamily !== dev.keliver.calls.compose.ui.text.font.NotPassedFontFamily) put("fontFamily", fontFamily); if (fontFeatureSettings != dev.keliver.calls.runtime.NOT_PASSED_STRING) put("fontFeatureSettings", fontFeatureSettings); if (letterSpacing != null) put("letterSpacing", letterSpacing); if (baselineShift !== dev.keliver.calls.compose.ui.text.style.NotPassedBaselineShift) put("baselineShift", baselineShift); if (textGeometricTransform !== dev.keliver.calls.compose.ui.text.style.NotPassedTextGeometricTransform) put("textGeometricTransform", textGeometricTransform); if (background != null) put("background", background); if (textDecoration !== dev.keliver.calls.compose.ui.text.style.NotPassedTextDecoration) put("textDecoration", textDecoration); if (shadow !== dev.keliver.calls.compose.ui.graphics.NotPassedShadow) put("shadow", shadow); if (drawStyle !== dev.keliver.calls.compose.ui.graphics.drawscope.NotPassedDrawStyle) put("drawStyle", drawStyle) } },
   )
-  /** `androidx.compose.ui.text.SpanStyle#copy(color:Color,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,platformStyle:PlatformSpanStyle?,drawStyle:DrawStyle?)` on a recorded value: the call carries the receiver (lock tag 634). */
+  /** `androidx.compose.ui.text.SpanStyle#copy(color:Color,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,platformStyle:PlatformSpanStyle?,drawStyle:DrawStyle?)` on a recorded value: the call carries the receiver (lock tag 546). */
   public fun copy(
     color: dev.keliver.compose.ui.graphics.Color? = null,
     fontSize: dev.keliver.compose.ui.unit.TextUnit? = null,
-    fontWeight: dev.keliver.calls.compose.ui.text.font.FontWeight? = null,
-    fontStyle: dev.keliver.calls.compose.ui.text.font.FontStyle? = null,
-    fontSynthesis: dev.keliver.calls.compose.ui.text.font.FontSynthesis? = null,
-    fontFamily: dev.keliver.calls.compose.ui.text.font.FontFamily? = null,
-    fontFeatureSettings: kotlin.String? = null,
+    fontWeight: dev.keliver.calls.compose.ui.text.font.FontWeight? = dev.keliver.calls.compose.ui.text.font.NotPassedFontWeight,
+    fontStyle: dev.keliver.calls.compose.ui.text.font.FontStyle? = dev.keliver.calls.compose.ui.text.font.NotPassedFontStyle,
+    fontSynthesis: dev.keliver.calls.compose.ui.text.font.FontSynthesis? = dev.keliver.calls.compose.ui.text.font.NotPassedFontSynthesis,
+    fontFamily: dev.keliver.calls.compose.ui.text.font.FontFamily? = dev.keliver.calls.compose.ui.text.font.NotPassedFontFamily,
+    fontFeatureSettings: kotlin.String? = dev.keliver.calls.runtime.NOT_PASSED_STRING,
     letterSpacing: dev.keliver.compose.ui.unit.TextUnit? = null,
-    baselineShift: dev.keliver.calls.compose.ui.text.style.BaselineShift? = null,
-    textGeometricTransform: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? = null,
+    baselineShift: dev.keliver.calls.compose.ui.text.style.BaselineShift? = dev.keliver.calls.compose.ui.text.style.NotPassedBaselineShift,
+    textGeometricTransform: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? = dev.keliver.calls.compose.ui.text.style.NotPassedTextGeometricTransform,
     background: dev.keliver.compose.ui.graphics.Color? = null,
-    textDecoration: dev.keliver.calls.compose.ui.text.style.TextDecoration? = null,
-    shadow: dev.keliver.calls.compose.ui.graphics.Shadow? = null,
-    platformStyle: dev.keliver.calls.compose.ui.text.PlatformSpanStyle? = null,
-    drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null,
+    textDecoration: dev.keliver.calls.compose.ui.text.style.TextDecoration? = dev.keliver.calls.compose.ui.text.style.NotPassedTextDecoration,
+    shadow: dev.keliver.calls.compose.ui.graphics.Shadow? = dev.keliver.calls.compose.ui.graphics.NotPassedShadow,
+    drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = dev.keliver.calls.compose.ui.graphics.drawscope.NotPassedDrawStyle,
   ): dev.keliver.calls.compose.ui.text.SpanStyle = dev.keliver.calls.compose.ui.text.SpanStyle(
     dev.keliver.calls.runtime.CallRecord(
-      634,
+      546,
       kotlinx.serialization.json.buildJsonObject {
         if (color != null) put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
         if (fontSize != null) put("fontSize", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(fontSize))
-        if (fontWeight != null) put("fontWeight", fontWeight.call.toJson())
-        if (fontStyle != null) put("fontStyle", fontStyle.call.toJson())
-        if (fontSynthesis != null) put("fontSynthesis", fontSynthesis.call.toJson())
-        if (fontFamily != null) put("fontFamily", fontFamily.call.toJson())
-        if (fontFeatureSettings != null) put("fontFeatureSettings", kotlinx.serialization.json.JsonPrimitive(fontFeatureSettings))
+        if (fontWeight !== dev.keliver.calls.compose.ui.text.font.NotPassedFontWeight) put("fontWeight", fontWeight?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (fontStyle !== dev.keliver.calls.compose.ui.text.font.NotPassedFontStyle) put("fontStyle", fontStyle?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (fontSynthesis !== dev.keliver.calls.compose.ui.text.font.NotPassedFontSynthesis) put("fontSynthesis", fontSynthesis?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (fontFamily !== dev.keliver.calls.compose.ui.text.font.NotPassedFontFamily) put("fontFamily", fontFamily?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (fontFeatureSettings != dev.keliver.calls.runtime.NOT_PASSED_STRING) put("fontFeatureSettings", fontFeatureSettings?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
         if (letterSpacing != null) put("letterSpacing", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(letterSpacing))
-        if (baselineShift != null) put("baselineShift", baselineShift.call.toJson())
-        if (textGeometricTransform != null) put("textGeometricTransform", textGeometricTransform.call.toJson())
+        if (baselineShift !== dev.keliver.calls.compose.ui.text.style.NotPassedBaselineShift) put("baselineShift", baselineShift?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (textGeometricTransform !== dev.keliver.calls.compose.ui.text.style.NotPassedTextGeometricTransform) put("textGeometricTransform", textGeometricTransform?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
         if (background != null) put("background", dev.keliver.compose.ui.graphics.ColorCodec.toJson(background))
-        if (textDecoration != null) put("textDecoration", textDecoration.call.toJson())
-        if (shadow != null) put("shadow", shadow.call.toJson())
-        if (platformStyle != null) put("platformStyle", platformStyle.call.toJson())
-        if (drawStyle != null) put("drawStyle", drawStyle.call.toJson())
+        if (textDecoration !== dev.keliver.calls.compose.ui.text.style.NotPassedTextDecoration) put("textDecoration", textDecoration?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (shadow !== dev.keliver.calls.compose.ui.graphics.NotPassedShadow) put("shadow", shadow?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (drawStyle !== dev.keliver.calls.compose.ui.graphics.drawscope.NotPassedDrawStyle) put("drawStyle", drawStyle?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
       },
       on = call,
     ),
-    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (color != null) put("color", color); if (fontSize != null) put("fontSize", fontSize); if (fontWeight != null) put("fontWeight", fontWeight); if (fontStyle != null) put("fontStyle", fontStyle); if (fontSynthesis != null) put("fontSynthesis", fontSynthesis); if (fontFamily != null) put("fontFamily", fontFamily); if (fontFeatureSettings != null) put("fontFeatureSettings", fontFeatureSettings); if (letterSpacing != null) put("letterSpacing", letterSpacing); if (baselineShift != null) put("baselineShift", baselineShift); if (textGeometricTransform != null) put("textGeometricTransform", textGeometricTransform); if (background != null) put("background", background); if (textDecoration != null) put("textDecoration", textDecoration); if (shadow != null) put("shadow", shadow); if (platformStyle != null) put("platformStyle", platformStyle); if (drawStyle != null) put("drawStyle", drawStyle) } },
+    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (fontSize != null) put("fontSize", fontSize); if (fontWeight !== dev.keliver.calls.compose.ui.text.font.NotPassedFontWeight) put("fontWeight", fontWeight); if (fontStyle !== dev.keliver.calls.compose.ui.text.font.NotPassedFontStyle) put("fontStyle", fontStyle); if (fontSynthesis !== dev.keliver.calls.compose.ui.text.font.NotPassedFontSynthesis) put("fontSynthesis", fontSynthesis); if (fontFamily !== dev.keliver.calls.compose.ui.text.font.NotPassedFontFamily) put("fontFamily", fontFamily); if (fontFeatureSettings != dev.keliver.calls.runtime.NOT_PASSED_STRING) put("fontFeatureSettings", fontFeatureSettings); if (letterSpacing != null) put("letterSpacing", letterSpacing); if (baselineShift !== dev.keliver.calls.compose.ui.text.style.NotPassedBaselineShift) put("baselineShift", baselineShift); if (textGeometricTransform !== dev.keliver.calls.compose.ui.text.style.NotPassedTextGeometricTransform) put("textGeometricTransform", textGeometricTransform); if (background != null) put("background", background); if (textDecoration !== dev.keliver.calls.compose.ui.text.style.NotPassedTextDecoration) put("textDecoration", textDecoration); if (shadow !== dev.keliver.calls.compose.ui.graphics.NotPassedShadow) put("shadow", shadow); if (drawStyle !== dev.keliver.calls.compose.ui.graphics.drawscope.NotPassedDrawStyle) put("drawStyle", drawStyle) } },
   )
-  /** `androidx.compose.ui.text.SpanStyle#merge(other:SpanStyle?)` on a recorded value: the call carries the receiver (lock tag 635). */
+  /** `androidx.compose.ui.text.SpanStyle#merge(other:SpanStyle?)` on a recorded value: the call carries the receiver (lock tag 547). */
   public fun merge(
     other: dev.keliver.calls.compose.ui.text.SpanStyle? = null,
   ): dev.keliver.calls.compose.ui.text.SpanStyle = dev.keliver.calls.compose.ui.text.SpanStyle(
     dev.keliver.calls.runtime.CallRecord(
-      635,
+      547,
       kotlinx.serialization.json.buildJsonObject {
         if (other != null) put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.text.SpanStyle#plus(other:SpanStyle)` on a recorded value: the call carries the receiver (lock tag 636). */
+  /** `androidx.compose.ui.text.SpanStyle#plus(other:SpanStyle)` on a recorded value: the call carries the receiver (lock tag 548). */
   public operator fun plus(
     other: dev.keliver.calls.compose.ui.text.SpanStyle,
   ): dev.keliver.calls.compose.ui.text.SpanStyle = dev.keliver.calls.compose.ui.text.SpanStyle(
     dev.keliver.calls.runtime.CallRecord(
-      636,
+      548,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
@@ -478,46 +378,28 @@ public class SpanStyle @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 /** Guest mirror of `androidx.compose.ui.text.StringAnnotation`: a recorded call the host replays (MS4-42, call records). */
 public class StringAnnotation @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val value: kotlin.String get() = (readValues("StringAnnotation.value")["value"] as kotlin.String?)!!
-}
-
-/** Guest mirror of `androidx.compose.ui.text.TextDecorationLineStyle`: a recorded call the host replays (MS4-42, call records). */
-public class TextDecorationLineStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  @Deprecated("Keliver: `TextDecorationLineStyle.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val value: Nothing get() = error("call-recorded")
-  public companion object {
-    /** `androidx.compose.ui.text.TextDecorationLineStyle.Companion#Dashed`, recorded: the host makes the same call (lock tag 638). */
-    public val Dashed: dev.keliver.calls.compose.ui.text.TextDecorationLineStyle get() = dev.keliver.calls.compose.ui.text.TextDecorationLineStyle(dev.keliver.calls.runtime.CallRecord(638))
-    /** `androidx.compose.ui.text.TextDecorationLineStyle.Companion#Dotted`, recorded: the host makes the same call (lock tag 639). */
-    public val Dotted: dev.keliver.calls.compose.ui.text.TextDecorationLineStyle get() = dev.keliver.calls.compose.ui.text.TextDecorationLineStyle(dev.keliver.calls.runtime.CallRecord(639))
-    /** `androidx.compose.ui.text.TextDecorationLineStyle.Companion#Double`, recorded: the host makes the same call (lock tag 640). */
-    public val Double: dev.keliver.calls.compose.ui.text.TextDecorationLineStyle get() = dev.keliver.calls.compose.ui.text.TextDecorationLineStyle(dev.keliver.calls.runtime.CallRecord(640))
-    /** `androidx.compose.ui.text.TextDecorationLineStyle.Companion#Solid`, recorded: the host makes the same call (lock tag 641). */
-    public val Solid: dev.keliver.calls.compose.ui.text.TextDecorationLineStyle get() = dev.keliver.calls.compose.ui.text.TextDecorationLineStyle(dev.keliver.calls.runtime.CallRecord(641))
-    /** `androidx.compose.ui.text.TextDecorationLineStyle.Companion#Wavy`, recorded: the host makes the same call (lock tag 642). */
-    public val Wavy: dev.keliver.calls.compose.ui.text.TextDecorationLineStyle get() = dev.keliver.calls.compose.ui.text.TextDecorationLineStyle(dev.keliver.calls.runtime.CallRecord(642))
-  }
+  public val value: kotlin.String get() = (readValues("StringAnnotation.value")["value"] as kotlin.String)
 }
 
 /** Guest mirror of `androidx.compose.ui.text.TextGranularity`: a recorded call the host replays (MS4-42, call records). */
 public class TextGranularity @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.text.TextGranularity.Companion#Character`, recorded: the host makes the same call (lock tag 643). */
-    public val Character: dev.keliver.calls.compose.ui.text.TextGranularity get() = dev.keliver.calls.compose.ui.text.TextGranularity(dev.keliver.calls.runtime.CallRecord(643))
-    /** `androidx.compose.ui.text.TextGranularity.Companion#Word`, recorded: the host makes the same call (lock tag 644). */
-    public val Word: dev.keliver.calls.compose.ui.text.TextGranularity get() = dev.keliver.calls.compose.ui.text.TextGranularity(dev.keliver.calls.runtime.CallRecord(644))
+    /** `androidx.compose.ui.text.TextGranularity.Companion#Character`, recorded: the host makes the same call (lock tag 550). */
+    public val Character: dev.keliver.calls.compose.ui.text.TextGranularity get() = dev.keliver.calls.compose.ui.text.TextGranularity(dev.keliver.calls.runtime.CallRecord(550))
+    /** `androidx.compose.ui.text.TextGranularity.Companion#Word`, recorded: the host makes the same call (lock tag 551). */
+    public val Word: dev.keliver.calls.compose.ui.text.TextGranularity get() = dev.keliver.calls.compose.ui.text.TextGranularity(dev.keliver.calls.runtime.CallRecord(551))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.text.TextInclusionStrategy`: a recorded call the host replays (MS4-42, call records). */
 public interface TextInclusionStrategy : dev.keliver.calls.runtime.CallRecorded {
   public companion object {
-    /** `androidx.compose.ui.text.TextInclusionStrategy.Companion#AnyOverlap`, recorded: the host makes the same call (lock tag 645). */
-    public val AnyOverlap: dev.keliver.calls.compose.ui.text.TextInclusionStrategy get() = dev.keliver.calls.compose.ui.text.TextInclusionStrategyCall(dev.keliver.calls.runtime.CallRecord(645))
-    /** `androidx.compose.ui.text.TextInclusionStrategy.Companion#ContainsAll`, recorded: the host makes the same call (lock tag 646). */
-    public val ContainsAll: dev.keliver.calls.compose.ui.text.TextInclusionStrategy get() = dev.keliver.calls.compose.ui.text.TextInclusionStrategyCall(dev.keliver.calls.runtime.CallRecord(646))
-    /** `androidx.compose.ui.text.TextInclusionStrategy.Companion#ContainsCenter`, recorded: the host makes the same call (lock tag 647). */
-    public val ContainsCenter: dev.keliver.calls.compose.ui.text.TextInclusionStrategy get() = dev.keliver.calls.compose.ui.text.TextInclusionStrategyCall(dev.keliver.calls.runtime.CallRecord(647))
+    /** `androidx.compose.ui.text.TextInclusionStrategy.Companion#AnyOverlap`, recorded: the host makes the same call (lock tag 552). */
+    public val AnyOverlap: dev.keliver.calls.compose.ui.text.TextInclusionStrategy get() = dev.keliver.calls.compose.ui.text.TextInclusionStrategyCall(dev.keliver.calls.runtime.CallRecord(552))
+    /** `androidx.compose.ui.text.TextInclusionStrategy.Companion#ContainsAll`, recorded: the host makes the same call (lock tag 553). */
+    public val ContainsAll: dev.keliver.calls.compose.ui.text.TextInclusionStrategy get() = dev.keliver.calls.compose.ui.text.TextInclusionStrategyCall(dev.keliver.calls.runtime.CallRecord(553))
+    /** `androidx.compose.ui.text.TextInclusionStrategy.Companion#ContainsCenter`, recorded: the host makes the same call (lock tag 554). */
+    public val ContainsCenter: dev.keliver.calls.compose.ui.text.TextInclusionStrategy get() = dev.keliver.calls.compose.ui.text.TextInclusionStrategyCall(dev.keliver.calls.runtime.CallRecord(554))
   }
 }
 @dev.keliver.calls.runtime.InternalCallApi
@@ -526,13 +408,13 @@ internal class TextInclusionStrategyCall(call: dev.keliver.calls.runtime.CallRec
 /** Guest mirror of `androidx.compose.ui.text.TextLinkStyles`: a recorded call the host replays (MS4-42, call records). */
 public class TextLinkStyles @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val style: dev.keliver.calls.compose.ui.text.SpanStyle? get() = (readValues("TextLinkStyles.style")["style"] as dev.keliver.calls.compose.ui.text.SpanStyle?) ?: null
+  public val style: dev.keliver.calls.compose.ui.text.SpanStyle? get() = readValues("TextLinkStyles.style").let { v -> if (v.containsKey("style")) v["style"] as dev.keliver.calls.compose.ui.text.SpanStyle? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val focusedStyle: dev.keliver.calls.compose.ui.text.SpanStyle? get() = (readValues("TextLinkStyles.focusedStyle")["focusedStyle"] as dev.keliver.calls.compose.ui.text.SpanStyle?) ?: null
+  public val focusedStyle: dev.keliver.calls.compose.ui.text.SpanStyle? get() = readValues("TextLinkStyles.focusedStyle").let { v -> if (v.containsKey("focusedStyle")) v["focusedStyle"] as dev.keliver.calls.compose.ui.text.SpanStyle? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val hoveredStyle: dev.keliver.calls.compose.ui.text.SpanStyle? get() = (readValues("TextLinkStyles.hoveredStyle")["hoveredStyle"] as dev.keliver.calls.compose.ui.text.SpanStyle?) ?: null
+  public val hoveredStyle: dev.keliver.calls.compose.ui.text.SpanStyle? get() = readValues("TextLinkStyles.hoveredStyle").let { v -> if (v.containsKey("hoveredStyle")) v["hoveredStyle"] as dev.keliver.calls.compose.ui.text.SpanStyle? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val pressedStyle: dev.keliver.calls.compose.ui.text.SpanStyle? get() = (readValues("TextLinkStyles.pressedStyle")["pressedStyle"] as dev.keliver.calls.compose.ui.text.SpanStyle?) ?: null
+  public val pressedStyle: dev.keliver.calls.compose.ui.text.SpanStyle? get() = readValues("TextLinkStyles.pressedStyle").let { v -> if (v.containsKey("pressedStyle")) v["pressedStyle"] as dev.keliver.calls.compose.ui.text.SpanStyle? else null }
 }
 
 /** Guest mirror of `androidx.compose.ui.text.TextRange`: a recorded call the host replays (MS4-42, call records). */
@@ -552,190 +434,189 @@ public class TextRange @dev.keliver.calls.runtime.InternalCallApi constructor(ca
   @Deprecated("Keliver: `TextRange.length` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val length: Nothing get() = error("call-recorded")
   public companion object {
-    /** `androidx.compose.ui.text.TextRange.Companion#Zero`, recorded: the host makes the same call (lock tag 651). */
-    public val Zero: dev.keliver.calls.compose.ui.text.TextRange get() = dev.keliver.calls.compose.ui.text.TextRange(dev.keliver.calls.runtime.CallRecord(651))
+    /** `androidx.compose.ui.text.TextRange.Companion#Zero`, recorded: the host makes the same call (lock tag 558). */
+    public val Zero: dev.keliver.calls.compose.ui.text.TextRange get() = dev.keliver.calls.compose.ui.text.TextRange(dev.keliver.calls.runtime.CallRecord(558))
   }
 }
+/** "Not passed", for a nullable parameter whose default is not null: compared by identity, never sent (M3). */
+@dev.keliver.calls.runtime.InternalCallApi
+internal val NotPassedTextRange: TextRange = TextRange(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** Guest mirror of `androidx.compose.ui.text.TextStyle`: a recorded call the host replays (MS4-42, call records). */
 public class TextStyle @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
+  @Deprecated("Keliver: `TextStyle.platformStyle` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val platformStyle: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `TextStyle.brush` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val brush: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `TextStyle.color` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val color: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `TextStyle.alpha` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val alpha: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val platformStyle: dev.keliver.calls.compose.ui.text.PlatformTextStyle? get() = (readValues("TextStyle.platformStyle")["platformStyle"] as dev.keliver.calls.compose.ui.text.PlatformTextStyle?) ?: null
+  public val fontSize: dev.keliver.compose.ui.unit.TextUnit get() = readValues("TextStyle.fontSize").let { v -> if (v.containsKey("fontSize")) v["fontSize"] as dev.keliver.compose.ui.unit.TextUnit else dev.keliver.compose.ui.unit.TextUnit.Unspecified }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val brush: dev.keliver.calls.compose.ui.graphics.Brush? get() = (readValues("TextStyle.brush")["brush"] as dev.keliver.calls.compose.ui.graphics.Brush?)!!
+  public val fontWeight: dev.keliver.calls.compose.ui.text.font.FontWeight? get() = readValues("TextStyle.fontWeight").let { v -> if (v.containsKey("fontWeight")) v["fontWeight"] as dev.keliver.calls.compose.ui.text.font.FontWeight? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val color: dev.keliver.compose.ui.graphics.Color get() = (readValues("TextStyle.color")["color"] as dev.keliver.compose.ui.graphics.Color?) ?: dev.keliver.compose.ui.graphics.Color.Unspecified
+  public val fontStyle: dev.keliver.calls.compose.ui.text.font.FontStyle? get() = readValues("TextStyle.fontStyle").let { v -> if (v.containsKey("fontStyle")) v["fontStyle"] as dev.keliver.calls.compose.ui.text.font.FontStyle? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val alpha: kotlin.Float get() = (readValues("TextStyle.alpha")["alpha"] as kotlin.Float?) ?: Float.NaN
+  public val fontSynthesis: dev.keliver.calls.compose.ui.text.font.FontSynthesis? get() = readValues("TextStyle.fontSynthesis").let { v -> if (v.containsKey("fontSynthesis")) v["fontSynthesis"] as dev.keliver.calls.compose.ui.text.font.FontSynthesis? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val fontSize: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("TextStyle.fontSize")["fontSize"] as dev.keliver.compose.ui.unit.TextUnit?) ?: dev.keliver.compose.ui.unit.TextUnit.Unspecified
+  public val fontFamily: dev.keliver.calls.compose.ui.text.font.FontFamily? get() = readValues("TextStyle.fontFamily").let { v -> if (v.containsKey("fontFamily")) v["fontFamily"] as dev.keliver.calls.compose.ui.text.font.FontFamily? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val fontWeight: dev.keliver.calls.compose.ui.text.font.FontWeight? get() = (readValues("TextStyle.fontWeight")["fontWeight"] as dev.keliver.calls.compose.ui.text.font.FontWeight?) ?: null
+  public val fontFeatureSettings: kotlin.String? get() = readValues("TextStyle.fontFeatureSettings").let { v -> if (v.containsKey("fontFeatureSettings")) v["fontFeatureSettings"] as kotlin.String? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val fontStyle: dev.keliver.calls.compose.ui.text.font.FontStyle? get() = (readValues("TextStyle.fontStyle")["fontStyle"] as dev.keliver.calls.compose.ui.text.font.FontStyle?) ?: null
+  public val letterSpacing: dev.keliver.compose.ui.unit.TextUnit get() = readValues("TextStyle.letterSpacing").let { v -> if (v.containsKey("letterSpacing")) v["letterSpacing"] as dev.keliver.compose.ui.unit.TextUnit else dev.keliver.compose.ui.unit.TextUnit.Unspecified }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val fontSynthesis: dev.keliver.calls.compose.ui.text.font.FontSynthesis? get() = (readValues("TextStyle.fontSynthesis")["fontSynthesis"] as dev.keliver.calls.compose.ui.text.font.FontSynthesis?) ?: null
+  public val baselineShift: dev.keliver.calls.compose.ui.text.style.BaselineShift? get() = readValues("TextStyle.baselineShift").let { v -> if (v.containsKey("baselineShift")) v["baselineShift"] as dev.keliver.calls.compose.ui.text.style.BaselineShift? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val fontFamily: dev.keliver.calls.compose.ui.text.font.FontFamily? get() = (readValues("TextStyle.fontFamily")["fontFamily"] as dev.keliver.calls.compose.ui.text.font.FontFamily?) ?: null
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val fontFeatureSettings: kotlin.String? get() = (readValues("TextStyle.fontFeatureSettings")["fontFeatureSettings"] as kotlin.String?) ?: null
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val letterSpacing: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("TextStyle.letterSpacing")["letterSpacing"] as dev.keliver.compose.ui.unit.TextUnit?) ?: dev.keliver.compose.ui.unit.TextUnit.Unspecified
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val baselineShift: dev.keliver.calls.compose.ui.text.style.BaselineShift? get() = (readValues("TextStyle.baselineShift")["baselineShift"] as dev.keliver.calls.compose.ui.text.style.BaselineShift?) ?: null
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val textGeometricTransform: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? get() = (readValues("TextStyle.textGeometricTransform")["textGeometricTransform"] as dev.keliver.calls.compose.ui.text.style.TextGeometricTransform?) ?: null
+  public val textGeometricTransform: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? get() = readValues("TextStyle.textGeometricTransform").let { v -> if (v.containsKey("textGeometricTransform")) v["textGeometricTransform"] as dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? else null }
   @Deprecated("Keliver: `TextStyle.localeList` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val localeList: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val background: dev.keliver.compose.ui.graphics.Color get() = (readValues("TextStyle.background")["background"] as dev.keliver.compose.ui.graphics.Color?) ?: dev.keliver.compose.ui.graphics.Color.Unspecified
+  public val background: dev.keliver.compose.ui.graphics.Color get() = readValues("TextStyle.background").let { v -> if (v.containsKey("background")) v["background"] as dev.keliver.compose.ui.graphics.Color else dev.keliver.compose.ui.graphics.Color.Unspecified }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val textDecoration: dev.keliver.calls.compose.ui.text.style.TextDecoration? get() = (readValues("TextStyle.textDecoration")["textDecoration"] as dev.keliver.calls.compose.ui.text.style.TextDecoration?) ?: null
+  public val textDecoration: dev.keliver.calls.compose.ui.text.style.TextDecoration? get() = readValues("TextStyle.textDecoration").let { v -> if (v.containsKey("textDecoration")) v["textDecoration"] as dev.keliver.calls.compose.ui.text.style.TextDecoration? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val shadow: dev.keliver.calls.compose.ui.graphics.Shadow? get() = (readValues("TextStyle.shadow")["shadow"] as dev.keliver.calls.compose.ui.graphics.Shadow?) ?: null
+  public val shadow: dev.keliver.calls.compose.ui.graphics.Shadow? get() = readValues("TextStyle.shadow").let { v -> if (v.containsKey("shadow")) v["shadow"] as dev.keliver.calls.compose.ui.graphics.Shadow? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? get() = (readValues("TextStyle.drawStyle")["drawStyle"] as dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle?) ?: null
+  public val drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? get() = readValues("TextStyle.drawStyle").let { v -> if (v.containsKey("drawStyle")) v["drawStyle"] as dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val textAlign: dev.keliver.calls.compose.ui.text.style.TextAlign get() = (readValues("TextStyle.textAlign")["textAlign"] as dev.keliver.calls.compose.ui.text.style.TextAlign?) ?: dev.keliver.calls.compose.ui.text.style.TextAlign.Unspecified
+  public val textAlign: dev.keliver.calls.compose.ui.text.style.TextAlign get() = readValues("TextStyle.textAlign").let { v -> if (v.containsKey("textAlign")) v["textAlign"] as dev.keliver.calls.compose.ui.text.style.TextAlign else dev.keliver.calls.compose.ui.text.style.TextAlign.Unspecified }
   @Deprecated("Keliver: `TextStyle.deprecated_boxing_textAlign` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val deprecated_boxing_textAlign: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val textDirection: dev.keliver.calls.compose.ui.text.style.TextDirection get() = (readValues("TextStyle.textDirection")["textDirection"] as dev.keliver.calls.compose.ui.text.style.TextDirection?) ?: dev.keliver.calls.compose.ui.text.style.TextDirection.Unspecified
+  public val textDirection: dev.keliver.calls.compose.ui.text.style.TextDirection get() = readValues("TextStyle.textDirection").let { v -> if (v.containsKey("textDirection")) v["textDirection"] as dev.keliver.calls.compose.ui.text.style.TextDirection else dev.keliver.calls.compose.ui.text.style.TextDirection.Unspecified }
   @Deprecated("Keliver: `TextStyle.deprecated_boxing_textDirection` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val deprecated_boxing_textDirection: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val lineHeight: dev.keliver.compose.ui.unit.TextUnit get() = (readValues("TextStyle.lineHeight")["lineHeight"] as dev.keliver.compose.ui.unit.TextUnit?) ?: dev.keliver.compose.ui.unit.TextUnit.Unspecified
+  public val lineHeight: dev.keliver.compose.ui.unit.TextUnit get() = readValues("TextStyle.lineHeight").let { v -> if (v.containsKey("lineHeight")) v["lineHeight"] as dev.keliver.compose.ui.unit.TextUnit else dev.keliver.compose.ui.unit.TextUnit.Unspecified }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val textIndent: dev.keliver.calls.compose.ui.text.style.TextIndent? get() = (readValues("TextStyle.textIndent")["textIndent"] as dev.keliver.calls.compose.ui.text.style.TextIndent?) ?: null
+  public val textIndent: dev.keliver.calls.compose.ui.text.style.TextIndent? get() = readValues("TextStyle.textIndent").let { v -> if (v.containsKey("textIndent")) v["textIndent"] as dev.keliver.calls.compose.ui.text.style.TextIndent? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val lineHeightStyle: dev.keliver.calls.compose.ui.text.style.LineHeightStyle? get() = (readValues("TextStyle.lineHeightStyle")["lineHeightStyle"] as dev.keliver.calls.compose.ui.text.style.LineHeightStyle?) ?: null
+  public val lineHeightStyle: dev.keliver.calls.compose.ui.text.style.LineHeightStyle? get() = readValues("TextStyle.lineHeightStyle").let { v -> if (v.containsKey("lineHeightStyle")) v["lineHeightStyle"] as dev.keliver.calls.compose.ui.text.style.LineHeightStyle? else null }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val hyphens: dev.keliver.calls.compose.ui.text.style.Hyphens get() = (readValues("TextStyle.hyphens")["hyphens"] as dev.keliver.calls.compose.ui.text.style.Hyphens?) ?: dev.keliver.calls.compose.ui.text.style.Hyphens.Unspecified
+  public val hyphens: dev.keliver.calls.compose.ui.text.style.Hyphens get() = readValues("TextStyle.hyphens").let { v -> if (v.containsKey("hyphens")) v["hyphens"] as dev.keliver.calls.compose.ui.text.style.Hyphens else dev.keliver.calls.compose.ui.text.style.Hyphens.Unspecified }
   @Deprecated("Keliver: `TextStyle.deprecated_boxing_hyphens` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val deprecated_boxing_hyphens: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val lineBreak: dev.keliver.calls.compose.ui.text.style.LineBreak get() = (readValues("TextStyle.lineBreak")["lineBreak"] as dev.keliver.calls.compose.ui.text.style.LineBreak?) ?: dev.keliver.calls.compose.ui.text.style.LineBreak.Unspecified
+  public val lineBreak: dev.keliver.calls.compose.ui.text.style.LineBreak get() = readValues("TextStyle.lineBreak").let { v -> if (v.containsKey("lineBreak")) v["lineBreak"] as dev.keliver.calls.compose.ui.text.style.LineBreak else dev.keliver.calls.compose.ui.text.style.LineBreak.Unspecified }
   @Deprecated("Keliver: `TextStyle.deprecated_boxing_lineBreak` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val deprecated_boxing_lineBreak: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val textMotion: dev.keliver.calls.compose.ui.text.style.TextMotion? get() = (readValues("TextStyle.textMotion")["textMotion"] as dev.keliver.calls.compose.ui.text.style.TextMotion?) ?: null
-  /** `androidx.compose.ui.text.TextStyle#copy(brush:Brush?,alpha:Float,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,drawStyle:DrawStyle?,textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformTextStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)` on a recorded value: the call carries the receiver (lock tag 654). */
+  public val textMotion: dev.keliver.calls.compose.ui.text.style.TextMotion? get() = readValues("TextStyle.textMotion").let { v -> if (v.containsKey("textMotion")) v["textMotion"] as dev.keliver.calls.compose.ui.text.style.TextMotion? else null }
+  /** `androidx.compose.ui.text.TextStyle#copy(brush:Brush?,alpha:Float,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,drawStyle:DrawStyle?,textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformTextStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)` on a recorded value: the call carries the receiver (lock tag 561). */
   public fun copy(
     brush: dev.keliver.calls.compose.ui.graphics.Brush?,
     alpha: kotlin.Float? = null,
     fontSize: dev.keliver.compose.ui.unit.TextUnit? = null,
-    fontWeight: dev.keliver.calls.compose.ui.text.font.FontWeight? = null,
-    fontStyle: dev.keliver.calls.compose.ui.text.font.FontStyle? = null,
-    fontSynthesis: dev.keliver.calls.compose.ui.text.font.FontSynthesis? = null,
-    fontFamily: dev.keliver.calls.compose.ui.text.font.FontFamily? = null,
-    fontFeatureSettings: kotlin.String? = null,
+    fontWeight: dev.keliver.calls.compose.ui.text.font.FontWeight? = dev.keliver.calls.compose.ui.text.font.NotPassedFontWeight,
+    fontStyle: dev.keliver.calls.compose.ui.text.font.FontStyle? = dev.keliver.calls.compose.ui.text.font.NotPassedFontStyle,
+    fontSynthesis: dev.keliver.calls.compose.ui.text.font.FontSynthesis? = dev.keliver.calls.compose.ui.text.font.NotPassedFontSynthesis,
+    fontFamily: dev.keliver.calls.compose.ui.text.font.FontFamily? = dev.keliver.calls.compose.ui.text.font.NotPassedFontFamily,
+    fontFeatureSettings: kotlin.String? = dev.keliver.calls.runtime.NOT_PASSED_STRING,
     letterSpacing: dev.keliver.compose.ui.unit.TextUnit? = null,
-    baselineShift: dev.keliver.calls.compose.ui.text.style.BaselineShift? = null,
-    textGeometricTransform: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? = null,
+    baselineShift: dev.keliver.calls.compose.ui.text.style.BaselineShift? = dev.keliver.calls.compose.ui.text.style.NotPassedBaselineShift,
+    textGeometricTransform: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? = dev.keliver.calls.compose.ui.text.style.NotPassedTextGeometricTransform,
     background: dev.keliver.compose.ui.graphics.Color? = null,
-    textDecoration: dev.keliver.calls.compose.ui.text.style.TextDecoration? = null,
-    shadow: dev.keliver.calls.compose.ui.graphics.Shadow? = null,
-    drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null,
+    textDecoration: dev.keliver.calls.compose.ui.text.style.TextDecoration? = dev.keliver.calls.compose.ui.text.style.NotPassedTextDecoration,
+    shadow: dev.keliver.calls.compose.ui.graphics.Shadow? = dev.keliver.calls.compose.ui.graphics.NotPassedShadow,
+    drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = dev.keliver.calls.compose.ui.graphics.drawscope.NotPassedDrawStyle,
     textAlign: dev.keliver.calls.compose.ui.text.style.TextAlign? = null,
     textDirection: dev.keliver.calls.compose.ui.text.style.TextDirection? = null,
     lineHeight: dev.keliver.compose.ui.unit.TextUnit? = null,
-    textIndent: dev.keliver.calls.compose.ui.text.style.TextIndent? = null,
-    platformStyle: dev.keliver.calls.compose.ui.text.PlatformTextStyle? = null,
-    lineHeightStyle: dev.keliver.calls.compose.ui.text.style.LineHeightStyle? = null,
+    textIndent: dev.keliver.calls.compose.ui.text.style.TextIndent? = dev.keliver.calls.compose.ui.text.style.NotPassedTextIndent,
+    lineHeightStyle: dev.keliver.calls.compose.ui.text.style.LineHeightStyle? = dev.keliver.calls.compose.ui.text.style.NotPassedLineHeightStyle,
     lineBreak: dev.keliver.calls.compose.ui.text.style.LineBreak? = null,
     hyphens: dev.keliver.calls.compose.ui.text.style.Hyphens? = null,
-    textMotion: dev.keliver.calls.compose.ui.text.style.TextMotion? = null,
+    textMotion: dev.keliver.calls.compose.ui.text.style.TextMotion? = dev.keliver.calls.compose.ui.text.style.NotPassedTextMotion,
   ): dev.keliver.calls.compose.ui.text.TextStyle = dev.keliver.calls.compose.ui.text.TextStyle(
     dev.keliver.calls.runtime.CallRecord(
-      654,
+      561,
       kotlinx.serialization.json.buildJsonObject {
         put("brush", brush?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
-        if (alpha != null) put("alpha", kotlinx.serialization.json.JsonPrimitive(alpha))
+        if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
         if (fontSize != null) put("fontSize", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(fontSize))
-        if (fontWeight != null) put("fontWeight", fontWeight.call.toJson())
-        if (fontStyle != null) put("fontStyle", fontStyle.call.toJson())
-        if (fontSynthesis != null) put("fontSynthesis", fontSynthesis.call.toJson())
-        if (fontFamily != null) put("fontFamily", fontFamily.call.toJson())
-        if (fontFeatureSettings != null) put("fontFeatureSettings", kotlinx.serialization.json.JsonPrimitive(fontFeatureSettings))
+        if (fontWeight !== dev.keliver.calls.compose.ui.text.font.NotPassedFontWeight) put("fontWeight", fontWeight?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (fontStyle !== dev.keliver.calls.compose.ui.text.font.NotPassedFontStyle) put("fontStyle", fontStyle?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (fontSynthesis !== dev.keliver.calls.compose.ui.text.font.NotPassedFontSynthesis) put("fontSynthesis", fontSynthesis?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (fontFamily !== dev.keliver.calls.compose.ui.text.font.NotPassedFontFamily) put("fontFamily", fontFamily?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (fontFeatureSettings != dev.keliver.calls.runtime.NOT_PASSED_STRING) put("fontFeatureSettings", fontFeatureSettings?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
         if (letterSpacing != null) put("letterSpacing", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(letterSpacing))
-        if (baselineShift != null) put("baselineShift", baselineShift.call.toJson())
-        if (textGeometricTransform != null) put("textGeometricTransform", textGeometricTransform.call.toJson())
+        if (baselineShift !== dev.keliver.calls.compose.ui.text.style.NotPassedBaselineShift) put("baselineShift", baselineShift?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (textGeometricTransform !== dev.keliver.calls.compose.ui.text.style.NotPassedTextGeometricTransform) put("textGeometricTransform", textGeometricTransform?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
         if (background != null) put("background", dev.keliver.compose.ui.graphics.ColorCodec.toJson(background))
-        if (textDecoration != null) put("textDecoration", textDecoration.call.toJson())
-        if (shadow != null) put("shadow", shadow.call.toJson())
-        if (drawStyle != null) put("drawStyle", drawStyle.call.toJson())
+        if (textDecoration !== dev.keliver.calls.compose.ui.text.style.NotPassedTextDecoration) put("textDecoration", textDecoration?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (shadow !== dev.keliver.calls.compose.ui.graphics.NotPassedShadow) put("shadow", shadow?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (drawStyle !== dev.keliver.calls.compose.ui.graphics.drawscope.NotPassedDrawStyle) put("drawStyle", drawStyle?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
         if (textAlign != null) put("textAlign", textAlign.call.toJson())
         if (textDirection != null) put("textDirection", textDirection.call.toJson())
         if (lineHeight != null) put("lineHeight", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(lineHeight))
-        if (textIndent != null) put("textIndent", textIndent.call.toJson())
-        if (platformStyle != null) put("platformStyle", platformStyle.call.toJson())
-        if (lineHeightStyle != null) put("lineHeightStyle", lineHeightStyle.call.toJson())
+        if (textIndent !== dev.keliver.calls.compose.ui.text.style.NotPassedTextIndent) put("textIndent", textIndent?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (lineHeightStyle !== dev.keliver.calls.compose.ui.text.style.NotPassedLineHeightStyle) put("lineHeightStyle", lineHeightStyle?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
         if (lineBreak != null) put("lineBreak", lineBreak.call.toJson())
         if (hyphens != null) put("hyphens", hyphens.call.toJson())
-        if (textMotion != null) put("textMotion", textMotion.call.toJson())
+        if (textMotion !== dev.keliver.calls.compose.ui.text.style.NotPassedTextMotion) put("textMotion", textMotion?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
       },
       on = call,
     ),
-    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { put("brush", brush); if (alpha != null) put("alpha", alpha); if (fontSize != null) put("fontSize", fontSize); if (fontWeight != null) put("fontWeight", fontWeight); if (fontStyle != null) put("fontStyle", fontStyle); if (fontSynthesis != null) put("fontSynthesis", fontSynthesis); if (fontFamily != null) put("fontFamily", fontFamily); if (fontFeatureSettings != null) put("fontFeatureSettings", fontFeatureSettings); if (letterSpacing != null) put("letterSpacing", letterSpacing); if (baselineShift != null) put("baselineShift", baselineShift); if (textGeometricTransform != null) put("textGeometricTransform", textGeometricTransform); if (background != null) put("background", background); if (textDecoration != null) put("textDecoration", textDecoration); if (shadow != null) put("shadow", shadow); if (drawStyle != null) put("drawStyle", drawStyle); if (textAlign != null) put("textAlign", textAlign); if (textDirection != null) put("textDirection", textDirection); if (lineHeight != null) put("lineHeight", lineHeight); if (textIndent != null) put("textIndent", textIndent); if (platformStyle != null) put("platformStyle", platformStyle); if (lineHeightStyle != null) put("lineHeightStyle", lineHeightStyle); if (lineBreak != null) put("lineBreak", lineBreak); if (hyphens != null) put("hyphens", hyphens); if (textMotion != null) put("textMotion", textMotion) } },
+    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (fontSize != null) put("fontSize", fontSize); if (fontWeight !== dev.keliver.calls.compose.ui.text.font.NotPassedFontWeight) put("fontWeight", fontWeight); if (fontStyle !== dev.keliver.calls.compose.ui.text.font.NotPassedFontStyle) put("fontStyle", fontStyle); if (fontSynthesis !== dev.keliver.calls.compose.ui.text.font.NotPassedFontSynthesis) put("fontSynthesis", fontSynthesis); if (fontFamily !== dev.keliver.calls.compose.ui.text.font.NotPassedFontFamily) put("fontFamily", fontFamily); if (fontFeatureSettings != dev.keliver.calls.runtime.NOT_PASSED_STRING) put("fontFeatureSettings", fontFeatureSettings); if (letterSpacing != null) put("letterSpacing", letterSpacing); if (baselineShift !== dev.keliver.calls.compose.ui.text.style.NotPassedBaselineShift) put("baselineShift", baselineShift); if (textGeometricTransform !== dev.keliver.calls.compose.ui.text.style.NotPassedTextGeometricTransform) put("textGeometricTransform", textGeometricTransform); if (background != null) put("background", background); if (textDecoration !== dev.keliver.calls.compose.ui.text.style.NotPassedTextDecoration) put("textDecoration", textDecoration); if (shadow !== dev.keliver.calls.compose.ui.graphics.NotPassedShadow) put("shadow", shadow); if (drawStyle !== dev.keliver.calls.compose.ui.graphics.drawscope.NotPassedDrawStyle) put("drawStyle", drawStyle); if (textAlign != null) put("textAlign", textAlign); if (textDirection != null) put("textDirection", textDirection); if (lineHeight != null) put("lineHeight", lineHeight); if (textIndent !== dev.keliver.calls.compose.ui.text.style.NotPassedTextIndent) put("textIndent", textIndent); if (lineHeightStyle !== dev.keliver.calls.compose.ui.text.style.NotPassedLineHeightStyle) put("lineHeightStyle", lineHeightStyle); if (lineBreak != null) put("lineBreak", lineBreak); if (hyphens != null) put("hyphens", hyphens); if (textMotion !== dev.keliver.calls.compose.ui.text.style.NotPassedTextMotion) put("textMotion", textMotion) } },
   )
-  /** `androidx.compose.ui.text.TextStyle#copy(color:Color,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,drawStyle:DrawStyle?,textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformTextStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)` on a recorded value: the call carries the receiver (lock tag 655). */
+  /** `androidx.compose.ui.text.TextStyle#copy(color:Color,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,drawStyle:DrawStyle?,textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformTextStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)` on a recorded value: the call carries the receiver (lock tag 562). */
   public fun copy(
     color: dev.keliver.compose.ui.graphics.Color? = null,
     fontSize: dev.keliver.compose.ui.unit.TextUnit? = null,
-    fontWeight: dev.keliver.calls.compose.ui.text.font.FontWeight? = null,
-    fontStyle: dev.keliver.calls.compose.ui.text.font.FontStyle? = null,
-    fontSynthesis: dev.keliver.calls.compose.ui.text.font.FontSynthesis? = null,
-    fontFamily: dev.keliver.calls.compose.ui.text.font.FontFamily? = null,
-    fontFeatureSettings: kotlin.String? = null,
+    fontWeight: dev.keliver.calls.compose.ui.text.font.FontWeight? = dev.keliver.calls.compose.ui.text.font.NotPassedFontWeight,
+    fontStyle: dev.keliver.calls.compose.ui.text.font.FontStyle? = dev.keliver.calls.compose.ui.text.font.NotPassedFontStyle,
+    fontSynthesis: dev.keliver.calls.compose.ui.text.font.FontSynthesis? = dev.keliver.calls.compose.ui.text.font.NotPassedFontSynthesis,
+    fontFamily: dev.keliver.calls.compose.ui.text.font.FontFamily? = dev.keliver.calls.compose.ui.text.font.NotPassedFontFamily,
+    fontFeatureSettings: kotlin.String? = dev.keliver.calls.runtime.NOT_PASSED_STRING,
     letterSpacing: dev.keliver.compose.ui.unit.TextUnit? = null,
-    baselineShift: dev.keliver.calls.compose.ui.text.style.BaselineShift? = null,
-    textGeometricTransform: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? = null,
+    baselineShift: dev.keliver.calls.compose.ui.text.style.BaselineShift? = dev.keliver.calls.compose.ui.text.style.NotPassedBaselineShift,
+    textGeometricTransform: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform? = dev.keliver.calls.compose.ui.text.style.NotPassedTextGeometricTransform,
     background: dev.keliver.compose.ui.graphics.Color? = null,
-    textDecoration: dev.keliver.calls.compose.ui.text.style.TextDecoration? = null,
-    shadow: dev.keliver.calls.compose.ui.graphics.Shadow? = null,
-    drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null,
+    textDecoration: dev.keliver.calls.compose.ui.text.style.TextDecoration? = dev.keliver.calls.compose.ui.text.style.NotPassedTextDecoration,
+    shadow: dev.keliver.calls.compose.ui.graphics.Shadow? = dev.keliver.calls.compose.ui.graphics.NotPassedShadow,
+    drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = dev.keliver.calls.compose.ui.graphics.drawscope.NotPassedDrawStyle,
     textAlign: dev.keliver.calls.compose.ui.text.style.TextAlign? = null,
     textDirection: dev.keliver.calls.compose.ui.text.style.TextDirection? = null,
     lineHeight: dev.keliver.compose.ui.unit.TextUnit? = null,
-    textIndent: dev.keliver.calls.compose.ui.text.style.TextIndent? = null,
-    platformStyle: dev.keliver.calls.compose.ui.text.PlatformTextStyle? = null,
-    lineHeightStyle: dev.keliver.calls.compose.ui.text.style.LineHeightStyle? = null,
+    textIndent: dev.keliver.calls.compose.ui.text.style.TextIndent? = dev.keliver.calls.compose.ui.text.style.NotPassedTextIndent,
+    lineHeightStyle: dev.keliver.calls.compose.ui.text.style.LineHeightStyle? = dev.keliver.calls.compose.ui.text.style.NotPassedLineHeightStyle,
     lineBreak: dev.keliver.calls.compose.ui.text.style.LineBreak? = null,
     hyphens: dev.keliver.calls.compose.ui.text.style.Hyphens? = null,
-    textMotion: dev.keliver.calls.compose.ui.text.style.TextMotion? = null,
+    textMotion: dev.keliver.calls.compose.ui.text.style.TextMotion? = dev.keliver.calls.compose.ui.text.style.NotPassedTextMotion,
   ): dev.keliver.calls.compose.ui.text.TextStyle = dev.keliver.calls.compose.ui.text.TextStyle(
     dev.keliver.calls.runtime.CallRecord(
-      655,
+      562,
       kotlinx.serialization.json.buildJsonObject {
         if (color != null) put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
         if (fontSize != null) put("fontSize", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(fontSize))
-        if (fontWeight != null) put("fontWeight", fontWeight.call.toJson())
-        if (fontStyle != null) put("fontStyle", fontStyle.call.toJson())
-        if (fontSynthesis != null) put("fontSynthesis", fontSynthesis.call.toJson())
-        if (fontFamily != null) put("fontFamily", fontFamily.call.toJson())
-        if (fontFeatureSettings != null) put("fontFeatureSettings", kotlinx.serialization.json.JsonPrimitive(fontFeatureSettings))
+        if (fontWeight !== dev.keliver.calls.compose.ui.text.font.NotPassedFontWeight) put("fontWeight", fontWeight?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (fontStyle !== dev.keliver.calls.compose.ui.text.font.NotPassedFontStyle) put("fontStyle", fontStyle?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (fontSynthesis !== dev.keliver.calls.compose.ui.text.font.NotPassedFontSynthesis) put("fontSynthesis", fontSynthesis?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (fontFamily !== dev.keliver.calls.compose.ui.text.font.NotPassedFontFamily) put("fontFamily", fontFamily?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (fontFeatureSettings != dev.keliver.calls.runtime.NOT_PASSED_STRING) put("fontFeatureSettings", fontFeatureSettings?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
         if (letterSpacing != null) put("letterSpacing", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(letterSpacing))
-        if (baselineShift != null) put("baselineShift", baselineShift.call.toJson())
-        if (textGeometricTransform != null) put("textGeometricTransform", textGeometricTransform.call.toJson())
+        if (baselineShift !== dev.keliver.calls.compose.ui.text.style.NotPassedBaselineShift) put("baselineShift", baselineShift?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (textGeometricTransform !== dev.keliver.calls.compose.ui.text.style.NotPassedTextGeometricTransform) put("textGeometricTransform", textGeometricTransform?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
         if (background != null) put("background", dev.keliver.compose.ui.graphics.ColorCodec.toJson(background))
-        if (textDecoration != null) put("textDecoration", textDecoration.call.toJson())
-        if (shadow != null) put("shadow", shadow.call.toJson())
-        if (drawStyle != null) put("drawStyle", drawStyle.call.toJson())
+        if (textDecoration !== dev.keliver.calls.compose.ui.text.style.NotPassedTextDecoration) put("textDecoration", textDecoration?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (shadow !== dev.keliver.calls.compose.ui.graphics.NotPassedShadow) put("shadow", shadow?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (drawStyle !== dev.keliver.calls.compose.ui.graphics.drawscope.NotPassedDrawStyle) put("drawStyle", drawStyle?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
         if (textAlign != null) put("textAlign", textAlign.call.toJson())
         if (textDirection != null) put("textDirection", textDirection.call.toJson())
         if (lineHeight != null) put("lineHeight", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(lineHeight))
-        if (textIndent != null) put("textIndent", textIndent.call.toJson())
-        if (platformStyle != null) put("platformStyle", platformStyle.call.toJson())
-        if (lineHeightStyle != null) put("lineHeightStyle", lineHeightStyle.call.toJson())
+        if (textIndent !== dev.keliver.calls.compose.ui.text.style.NotPassedTextIndent) put("textIndent", textIndent?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
+        if (lineHeightStyle !== dev.keliver.calls.compose.ui.text.style.NotPassedLineHeightStyle) put("lineHeightStyle", lineHeightStyle?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
         if (lineBreak != null) put("lineBreak", lineBreak.call.toJson())
         if (hyphens != null) put("hyphens", hyphens.call.toJson())
-        if (textMotion != null) put("textMotion", textMotion.call.toJson())
+        if (textMotion !== dev.keliver.calls.compose.ui.text.style.NotPassedTextMotion) put("textMotion", textMotion?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
       },
       on = call,
     ),
-    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (color != null) put("color", color); if (fontSize != null) put("fontSize", fontSize); if (fontWeight != null) put("fontWeight", fontWeight); if (fontStyle != null) put("fontStyle", fontStyle); if (fontSynthesis != null) put("fontSynthesis", fontSynthesis); if (fontFamily != null) put("fontFamily", fontFamily); if (fontFeatureSettings != null) put("fontFeatureSettings", fontFeatureSettings); if (letterSpacing != null) put("letterSpacing", letterSpacing); if (baselineShift != null) put("baselineShift", baselineShift); if (textGeometricTransform != null) put("textGeometricTransform", textGeometricTransform); if (background != null) put("background", background); if (textDecoration != null) put("textDecoration", textDecoration); if (shadow != null) put("shadow", shadow); if (drawStyle != null) put("drawStyle", drawStyle); if (textAlign != null) put("textAlign", textAlign); if (textDirection != null) put("textDirection", textDirection); if (lineHeight != null) put("lineHeight", lineHeight); if (textIndent != null) put("textIndent", textIndent); if (platformStyle != null) put("platformStyle", platformStyle); if (lineHeightStyle != null) put("lineHeightStyle", lineHeightStyle); if (lineBreak != null) put("lineBreak", lineBreak); if (hyphens != null) put("hyphens", hyphens); if (textMotion != null) put("textMotion", textMotion) } },
+    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (fontSize != null) put("fontSize", fontSize); if (fontWeight !== dev.keliver.calls.compose.ui.text.font.NotPassedFontWeight) put("fontWeight", fontWeight); if (fontStyle !== dev.keliver.calls.compose.ui.text.font.NotPassedFontStyle) put("fontStyle", fontStyle); if (fontSynthesis !== dev.keliver.calls.compose.ui.text.font.NotPassedFontSynthesis) put("fontSynthesis", fontSynthesis); if (fontFamily !== dev.keliver.calls.compose.ui.text.font.NotPassedFontFamily) put("fontFamily", fontFamily); if (fontFeatureSettings != dev.keliver.calls.runtime.NOT_PASSED_STRING) put("fontFeatureSettings", fontFeatureSettings); if (letterSpacing != null) put("letterSpacing", letterSpacing); if (baselineShift !== dev.keliver.calls.compose.ui.text.style.NotPassedBaselineShift) put("baselineShift", baselineShift); if (textGeometricTransform !== dev.keliver.calls.compose.ui.text.style.NotPassedTextGeometricTransform) put("textGeometricTransform", textGeometricTransform); if (background != null) put("background", background); if (textDecoration !== dev.keliver.calls.compose.ui.text.style.NotPassedTextDecoration) put("textDecoration", textDecoration); if (shadow !== dev.keliver.calls.compose.ui.graphics.NotPassedShadow) put("shadow", shadow); if (drawStyle !== dev.keliver.calls.compose.ui.graphics.drawscope.NotPassedDrawStyle) put("drawStyle", drawStyle); if (textAlign != null) put("textAlign", textAlign); if (textDirection != null) put("textDirection", textDirection); if (lineHeight != null) put("lineHeight", lineHeight); if (textIndent !== dev.keliver.calls.compose.ui.text.style.NotPassedTextIndent) put("textIndent", textIndent); if (lineHeightStyle !== dev.keliver.calls.compose.ui.text.style.NotPassedLineHeightStyle) put("lineHeightStyle", lineHeightStyle); if (lineBreak != null) put("lineBreak", lineBreak); if (hyphens != null) put("hyphens", hyphens); if (textMotion !== dev.keliver.calls.compose.ui.text.style.NotPassedTextMotion) put("textMotion", textMotion) } },
   )
-  /** `androidx.compose.ui.text.TextStyle#merge(color:Color,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,drawStyle:DrawStyle?,textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,platformStyle:PlatformTextStyle?,textMotion:TextMotion?)` on a recorded value: the call carries the receiver (lock tag 656). */
+  /** `androidx.compose.ui.text.TextStyle#merge(color:Color,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,drawStyle:DrawStyle?,textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,platformStyle:PlatformTextStyle?,textMotion:TextMotion?)` on a recorded value: the call carries the receiver (lock tag 563). */
   public fun merge(
     color: dev.keliver.compose.ui.graphics.Color? = null,
     fontSize: dev.keliver.compose.ui.unit.TextUnit? = null,
@@ -758,11 +639,10 @@ public class TextStyle @dev.keliver.calls.runtime.InternalCallApi constructor(ca
     lineHeightStyle: dev.keliver.calls.compose.ui.text.style.LineHeightStyle? = null,
     lineBreak: dev.keliver.calls.compose.ui.text.style.LineBreak? = null,
     hyphens: dev.keliver.calls.compose.ui.text.style.Hyphens? = null,
-    platformStyle: dev.keliver.calls.compose.ui.text.PlatformTextStyle? = null,
     textMotion: dev.keliver.calls.compose.ui.text.style.TextMotion? = null,
   ): dev.keliver.calls.compose.ui.text.TextStyle = dev.keliver.calls.compose.ui.text.TextStyle(
     dev.keliver.calls.runtime.CallRecord(
-      656,
+      563,
       kotlinx.serialization.json.buildJsonObject {
         if (color != null) put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
         if (fontSize != null) put("fontSize", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(fontSize))
@@ -785,107 +665,106 @@ public class TextStyle @dev.keliver.calls.runtime.InternalCallApi constructor(ca
         if (lineHeightStyle != null) put("lineHeightStyle", lineHeightStyle.call.toJson())
         if (lineBreak != null) put("lineBreak", lineBreak.call.toJson())
         if (hyphens != null) put("hyphens", hyphens.call.toJson())
-        if (platformStyle != null) put("platformStyle", platformStyle.call.toJson())
         if (textMotion != null) put("textMotion", textMotion.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.text.TextStyle#merge(other:ParagraphStyle)` on a recorded value: the call carries the receiver (lock tag 657). */
+  /** `androidx.compose.ui.text.TextStyle#merge(other:ParagraphStyle)` on a recorded value: the call carries the receiver (lock tag 564). */
   public fun merge(
     other: dev.keliver.calls.compose.ui.text.ParagraphStyle,
   ): dev.keliver.calls.compose.ui.text.TextStyle = dev.keliver.calls.compose.ui.text.TextStyle(
     dev.keliver.calls.runtime.CallRecord(
-      657,
+      564,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.text.TextStyle#merge(other:SpanStyle)` on a recorded value: the call carries the receiver (lock tag 658). */
+  /** `androidx.compose.ui.text.TextStyle#merge(other:SpanStyle)` on a recorded value: the call carries the receiver (lock tag 565). */
   public fun merge(
     other: dev.keliver.calls.compose.ui.text.SpanStyle,
   ): dev.keliver.calls.compose.ui.text.TextStyle = dev.keliver.calls.compose.ui.text.TextStyle(
     dev.keliver.calls.runtime.CallRecord(
-      658,
+      565,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.text.TextStyle#merge(other:TextStyle?)` on a recorded value: the call carries the receiver (lock tag 659). */
+  /** `androidx.compose.ui.text.TextStyle#merge(other:TextStyle?)` on a recorded value: the call carries the receiver (lock tag 566). */
   public fun merge(
     other: dev.keliver.calls.compose.ui.text.TextStyle? = null,
   ): dev.keliver.calls.compose.ui.text.TextStyle = dev.keliver.calls.compose.ui.text.TextStyle(
     dev.keliver.calls.runtime.CallRecord(
-      659,
+      566,
       kotlinx.serialization.json.buildJsonObject {
         if (other != null) put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.text.TextStyle#plus(other:ParagraphStyle)` on a recorded value: the call carries the receiver (lock tag 660). */
+  /** `androidx.compose.ui.text.TextStyle#plus(other:ParagraphStyle)` on a recorded value: the call carries the receiver (lock tag 567). */
   public operator fun plus(
     other: dev.keliver.calls.compose.ui.text.ParagraphStyle,
   ): dev.keliver.calls.compose.ui.text.TextStyle = dev.keliver.calls.compose.ui.text.TextStyle(
     dev.keliver.calls.runtime.CallRecord(
-      660,
+      567,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.text.TextStyle#plus(other:SpanStyle)` on a recorded value: the call carries the receiver (lock tag 661). */
+  /** `androidx.compose.ui.text.TextStyle#plus(other:SpanStyle)` on a recorded value: the call carries the receiver (lock tag 568). */
   public operator fun plus(
     other: dev.keliver.calls.compose.ui.text.SpanStyle,
   ): dev.keliver.calls.compose.ui.text.TextStyle = dev.keliver.calls.compose.ui.text.TextStyle(
     dev.keliver.calls.runtime.CallRecord(
-      661,
+      568,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.text.TextStyle#plus(other:TextStyle)` on a recorded value: the call carries the receiver (lock tag 662). */
+  /** `androidx.compose.ui.text.TextStyle#plus(other:TextStyle)` on a recorded value: the call carries the receiver (lock tag 569). */
   public operator fun plus(
     other: dev.keliver.calls.compose.ui.text.TextStyle,
   ): dev.keliver.calls.compose.ui.text.TextStyle = dev.keliver.calls.compose.ui.text.TextStyle(
     dev.keliver.calls.runtime.CallRecord(
-      662,
+      569,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.text.TextStyle#toParagraphStyle()` on a recorded value: the call carries the receiver (lock tag 663). */
+  /** `androidx.compose.ui.text.TextStyle#toParagraphStyle()` on a recorded value: the call carries the receiver (lock tag 570). */
   public fun toParagraphStyle(
   ): dev.keliver.calls.compose.ui.text.ParagraphStyle = dev.keliver.calls.compose.ui.text.ParagraphStyle(
     dev.keliver.calls.runtime.CallRecord(
-      663,
+      570,
       kotlinx.serialization.json.buildJsonObject {
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.text.TextStyle#toSpanStyle()` on a recorded value: the call carries the receiver (lock tag 664). */
+  /** `androidx.compose.ui.text.TextStyle#toSpanStyle()` on a recorded value: the call carries the receiver (lock tag 571). */
   public fun toSpanStyle(
   ): dev.keliver.calls.compose.ui.text.SpanStyle = dev.keliver.calls.compose.ui.text.SpanStyle(
     dev.keliver.calls.runtime.CallRecord(
-      664,
+      571,
       kotlinx.serialization.json.buildJsonObject {
       },
       on = call,
     ),
   )
   public companion object {
-    /** `androidx.compose.ui.text.TextStyle.Companion#Default`, recorded: the host makes the same call (lock tag 665). */
-    public val Default: dev.keliver.calls.compose.ui.text.TextStyle get() = dev.keliver.calls.compose.ui.text.TextStyle(dev.keliver.calls.runtime.CallRecord(665))
+    /** `androidx.compose.ui.text.TextStyle.Companion#Default`, recorded: the host makes the same call (lock tag 572). */
+    public val Default: dev.keliver.calls.compose.ui.text.TextStyle get() = dev.keliver.calls.compose.ui.text.TextStyle(dev.keliver.calls.runtime.CallRecord(572))
   }
 }
 
@@ -893,28 +772,24 @@ public class TextStyle @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 public interface TtsAnnotation : dev.keliver.calls.runtime.CallRecorded {
 }
 
-/** Guest mirror of `androidx.compose.ui.text.UnresolvedSymbolsRegistry`: a recorded call the host replays (MS4-42, call records). */
-public class UnresolvedSymbolsRegistry @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-}
-
 /** Guest mirror of `androidx.compose.ui.text.UrlAnnotation`: a recorded call the host replays (MS4-42, call records). */
 public class UrlAnnotation @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val url: kotlin.String get() = (readValues("UrlAnnotation.url")["url"] as kotlin.String?)!!
+  public val url: kotlin.String get() = (readValues("UrlAnnotation.url")["url"] as kotlin.String)
 }
 
 /** Guest mirror of `androidx.compose.ui.text.VerbatimTtsAnnotation`: a recorded call the host replays (MS4-42, call records). */
 public class VerbatimTtsAnnotation @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.text.TtsAnnotation {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val verbatim: kotlin.String get() = (readValues("VerbatimTtsAnnotation.verbatim")["verbatim"] as kotlin.String?)!!
+  public val verbatim: kotlin.String get() = (readValues("VerbatimTtsAnnotation.verbatim")["verbatim"] as kotlin.String)
 }
 
-/** `androidx.compose.ui.text.AnnotatedString#<init>(text:String,annotations:List<AnnotatedString.Range<AnnotatedString.Annotation>>)`, recorded: the host makes the same call (lock tag 590). */
+/** `androidx.compose.ui.text.AnnotatedString#<init>(text:String,annotations:List<AnnotatedString.Range<AnnotatedString.Annotation>>)`, recorded: the host makes the same call (lock tag 521). */
 public fun AnnotatedString(
   text: kotlin.String,
 ): dev.keliver.calls.compose.ui.text.AnnotatedString = dev.keliver.calls.compose.ui.text.AnnotatedString(
   dev.keliver.calls.runtime.CallRecord(
-    590,
+    521,
     kotlinx.serialization.json.buildJsonObject {
       put("text", kotlinx.serialization.json.JsonPrimitive(text))
     },
@@ -922,13 +797,13 @@ public fun AnnotatedString(
   fieldValues = buildMap<String, Any?> { put("text", text) },
 )
 
-/** `androidx.compose.ui.text.AnnotatedString(text:String,paragraphStyle:ParagraphStyle)`, recorded: the host makes the same call (lock tag 594). */
+/** `androidx.compose.ui.text.AnnotatedString(text:String,paragraphStyle:ParagraphStyle)`, recorded: the host makes the same call (lock tag 525). */
 public fun AnnotatedString(
   text: kotlin.String,
   paragraphStyle: dev.keliver.calls.compose.ui.text.ParagraphStyle,
 ): dev.keliver.calls.compose.ui.text.AnnotatedString = dev.keliver.calls.compose.ui.text.AnnotatedString(
   dev.keliver.calls.runtime.CallRecord(
-    594,
+    525,
     kotlinx.serialization.json.buildJsonObject {
       put("text", kotlinx.serialization.json.JsonPrimitive(text))
       put("paragraphStyle", paragraphStyle.call.toJson())
@@ -936,14 +811,14 @@ public fun AnnotatedString(
   ),
 )
 
-/** `androidx.compose.ui.text.AnnotatedString(text:String,spanStyle:SpanStyle,paragraphStyle:ParagraphStyle?)`, recorded: the host makes the same call (lock tag 595). */
+/** `androidx.compose.ui.text.AnnotatedString(text:String,spanStyle:SpanStyle,paragraphStyle:ParagraphStyle?)`, recorded: the host makes the same call (lock tag 526). */
 public fun AnnotatedString(
   text: kotlin.String,
   spanStyle: dev.keliver.calls.compose.ui.text.SpanStyle,
   paragraphStyle: dev.keliver.calls.compose.ui.text.ParagraphStyle? = null,
 ): dev.keliver.calls.compose.ui.text.AnnotatedString = dev.keliver.calls.compose.ui.text.AnnotatedString(
   dev.keliver.calls.runtime.CallRecord(
-    595,
+    526,
     kotlinx.serialization.json.buildJsonObject {
       put("text", kotlinx.serialization.json.JsonPrimitive(text))
       put("spanStyle", spanStyle.call.toJson())
@@ -952,7 +827,7 @@ public fun AnnotatedString(
   ),
 )
 
-/** `androidx.compose.ui.text.Bullet#<init>(shape:Shape,width:TextUnit,height:TextUnit,padding:TextUnit,brush:Brush?,alpha:Float,drawStyle:DrawStyle)`, recorded: the host makes the same call (lock tag 596). */
+/** `androidx.compose.ui.text.Bullet#<init>(shape:Shape,width:TextUnit,height:TextUnit,padding:TextUnit,brush:Brush?,alpha:Float,drawStyle:DrawStyle)`, recorded: the host makes the same call (lock tag 527). */
 public fun Bullet(
   shape: dev.keliver.calls.compose.ui.graphics.Shape,
   width: dev.keliver.compose.ui.unit.TextUnit,
@@ -963,76 +838,55 @@ public fun Bullet(
   drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null,
 ): dev.keliver.calls.compose.ui.text.Bullet = dev.keliver.calls.compose.ui.text.Bullet(
   dev.keliver.calls.runtime.CallRecord(
-    596,
+    527,
     kotlinx.serialization.json.buildJsonObject {
       put("shape", shape.call.toJson())
       put("width", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(width))
       put("height", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(height))
       put("padding", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(padding))
       if (brush != null) put("brush", brush.call.toJson())
-      if (alpha != null) put("alpha", kotlinx.serialization.json.JsonPrimitive(alpha))
+      if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
       if (drawStyle != null) put("drawStyle", drawStyle.call.toJson())
     },
   ),
   fieldValues = buildMap<String, Any?> { put("shape", shape); put("width", width); put("height", height); put("padding", padding); if (brush != null) put("brush", brush); if (alpha != null) put("alpha", alpha) },
 )
 
-/** `androidx.compose.ui.text.FontRasterizationSettings#<init>(smoothing:FontSmoothing,hinting:FontHinting,subpixelPositioning:Boolean,autoHintingForced:Boolean)`, recorded: the host makes the same call (lock tag 603). */
-public fun FontRasterizationSettings(
-  smoothing: dev.keliver.calls.compose.ui.text.FontSmoothing,
-  hinting: dev.keliver.calls.compose.ui.text.FontHinting,
-  subpixelPositioning: kotlin.Boolean,
-  autoHintingForced: kotlin.Boolean,
-): dev.keliver.calls.compose.ui.text.FontRasterizationSettings = dev.keliver.calls.compose.ui.text.FontRasterizationSettings(
-  dev.keliver.calls.runtime.CallRecord(
-    603,
-    kotlinx.serialization.json.buildJsonObject {
-      put("smoothing", smoothing.call.toJson())
-      put("hinting", hinting.call.toJson())
-      put("subpixelPositioning", kotlinx.serialization.json.JsonPrimitive(subpixelPositioning))
-      put("autoHintingForced", kotlinx.serialization.json.JsonPrimitive(autoHintingForced))
-    },
-  ),
-  fieldValues = buildMap<String, Any?> { put("smoothing", smoothing); put("hinting", hinting); put("subpixelPositioning", subpixelPositioning); put("autoHintingForced", autoHintingForced) },
-)
-
-/** `androidx.compose.ui.text.ParagraphStyle#<init>(textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformParagraphStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)`, recorded: the host makes the same call (lock tag 608). */
+/** `androidx.compose.ui.text.ParagraphStyle#<init>(textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformParagraphStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)`, recorded: the host makes the same call (lock tag 530). */
 public fun ParagraphStyle(
   textAlign: dev.keliver.calls.compose.ui.text.style.TextAlign? = null,
   textDirection: dev.keliver.calls.compose.ui.text.style.TextDirection? = null,
   lineHeight: dev.keliver.compose.ui.unit.TextUnit? = null,
   textIndent: dev.keliver.calls.compose.ui.text.style.TextIndent? = null,
-  platformStyle: dev.keliver.calls.compose.ui.text.PlatformParagraphStyle? = null,
   lineHeightStyle: dev.keliver.calls.compose.ui.text.style.LineHeightStyle? = null,
   lineBreak: dev.keliver.calls.compose.ui.text.style.LineBreak? = null,
   hyphens: dev.keliver.calls.compose.ui.text.style.Hyphens? = null,
   textMotion: dev.keliver.calls.compose.ui.text.style.TextMotion? = null,
 ): dev.keliver.calls.compose.ui.text.ParagraphStyle = dev.keliver.calls.compose.ui.text.ParagraphStyle(
   dev.keliver.calls.runtime.CallRecord(
-    608,
+    530,
     kotlinx.serialization.json.buildJsonObject {
       if (textAlign != null) put("textAlign", textAlign.call.toJson())
       if (textDirection != null) put("textDirection", textDirection.call.toJson())
       if (lineHeight != null) put("lineHeight", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(lineHeight))
       if (textIndent != null) put("textIndent", textIndent.call.toJson())
-      if (platformStyle != null) put("platformStyle", platformStyle.call.toJson())
       if (lineHeightStyle != null) put("lineHeightStyle", lineHeightStyle.call.toJson())
       if (lineBreak != null) put("lineBreak", lineBreak.call.toJson())
       if (hyphens != null) put("hyphens", hyphens.call.toJson())
       if (textMotion != null) put("textMotion", textMotion.call.toJson())
     },
   ),
-  fieldValues = buildMap<String, Any?> { if (textAlign != null) put("textAlign", textAlign); if (textDirection != null) put("textDirection", textDirection); if (lineHeight != null) put("lineHeight", lineHeight); if (textIndent != null) put("textIndent", textIndent); if (platformStyle != null) put("platformStyle", platformStyle); if (lineHeightStyle != null) put("lineHeightStyle", lineHeightStyle); if (lineBreak != null) put("lineBreak", lineBreak); if (hyphens != null) put("hyphens", hyphens); if (textMotion != null) put("textMotion", textMotion) },
+  fieldValues = buildMap<String, Any?> { if (textAlign != null) put("textAlign", textAlign); if (textDirection != null) put("textDirection", textDirection); if (lineHeight != null) put("lineHeight", lineHeight); if (textIndent != null) put("textIndent", textIndent); if (lineHeightStyle != null) put("lineHeightStyle", lineHeightStyle); if (lineBreak != null) put("lineBreak", lineBreak); if (hyphens != null) put("hyphens", hyphens); if (textMotion != null) put("textMotion", textMotion) },
 )
 
-/** `androidx.compose.ui.text.Placeholder#<init>(width:TextUnit,height:TextUnit,placeholderVerticalAlign:PlaceholderVerticalAlign)`, recorded: the host makes the same call (lock tag 612). */
+/** `androidx.compose.ui.text.Placeholder#<init>(width:TextUnit,height:TextUnit,placeholderVerticalAlign:PlaceholderVerticalAlign)`, recorded: the host makes the same call (lock tag 534). */
 public fun Placeholder(
   width: dev.keliver.compose.ui.unit.TextUnit,
   height: dev.keliver.compose.ui.unit.TextUnit,
   placeholderVerticalAlign: dev.keliver.calls.compose.ui.text.PlaceholderVerticalAlign,
 ): dev.keliver.calls.compose.ui.text.Placeholder = dev.keliver.calls.compose.ui.text.Placeholder(
   dev.keliver.calls.runtime.CallRecord(
-    612,
+    534,
     kotlinx.serialization.json.buildJsonObject {
       put("width", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(width))
       put("height", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(height))
@@ -1042,83 +896,7 @@ public fun Placeholder(
   fieldValues = buildMap<String, Any?> { put("width", width); put("height", height); put("placeholderVerticalAlign", placeholderVerticalAlign) },
 )
 
-/** `androidx.compose.ui.text.PlatformParagraphStyle#<init>()`, recorded: the host makes the same call (lock tag 621). */
-public fun PlatformParagraphStyle(
-): dev.keliver.calls.compose.ui.text.PlatformParagraphStyle = dev.keliver.calls.compose.ui.text.PlatformParagraphStyle(
-  dev.keliver.calls.runtime.CallRecord(
-    621,
-    kotlinx.serialization.json.buildJsonObject {
-    },
-  ),
-  fieldValues = buildMap<String, Any?> {  },
-)
-
-/** `androidx.compose.ui.text.PlatformParagraphStyle#<init>(fontRasterizationSettings:FontRasterizationSettings)`, recorded: the host makes the same call (lock tag 622). */
-public fun PlatformParagraphStyle(
-  fontRasterizationSettings: dev.keliver.calls.compose.ui.text.FontRasterizationSettings? = null,
-): dev.keliver.calls.compose.ui.text.PlatformParagraphStyle = dev.keliver.calls.compose.ui.text.PlatformParagraphStyle(
-  dev.keliver.calls.runtime.CallRecord(
-    622,
-    kotlinx.serialization.json.buildJsonObject {
-      if (fontRasterizationSettings != null) put("fontRasterizationSettings", fontRasterizationSettings.call.toJson())
-    },
-  ),
-  fieldValues = buildMap<String, Any?> { if (fontRasterizationSettings != null) put("fontRasterizationSettings", fontRasterizationSettings) },
-)
-
-/** `androidx.compose.ui.text.PlatformSpanStyle#<init>()`, recorded: the host makes the same call (lock tag 625). */
-public fun PlatformSpanStyle(
-): dev.keliver.calls.compose.ui.text.PlatformSpanStyle = dev.keliver.calls.compose.ui.text.PlatformSpanStyle(
-  dev.keliver.calls.runtime.CallRecord(
-    625,
-    kotlinx.serialization.json.buildJsonObject {
-    },
-  ),
-  fieldValues = buildMap<String, Any?> {  },
-)
-
-/** `androidx.compose.ui.text.PlatformSpanStyle#<init>(textDecorationLineStyle:TextDecorationLineStyle?)`, recorded: the host makes the same call (lock tag 626). */
-public fun PlatformSpanStyle(
-  textDecorationLineStyle: dev.keliver.calls.compose.ui.text.TextDecorationLineStyle?,
-): dev.keliver.calls.compose.ui.text.PlatformSpanStyle = dev.keliver.calls.compose.ui.text.PlatformSpanStyle(
-  dev.keliver.calls.runtime.CallRecord(
-    626,
-    kotlinx.serialization.json.buildJsonObject {
-      put("textDecorationLineStyle", textDecorationLineStyle?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
-    },
-  ),
-  fieldValues = buildMap<String, Any?> { put("textDecorationLineStyle", textDecorationLineStyle) },
-)
-
-/** `androidx.compose.ui.text.PlatformTextStyle#<init>(spanStyle:PlatformSpanStyle?,paragraphStyle:PlatformParagraphStyle?)`, recorded: the host makes the same call (lock tag 629). */
-public fun PlatformTextStyle(
-  spanStyle: dev.keliver.calls.compose.ui.text.PlatformSpanStyle?,
-  paragraphStyle: dev.keliver.calls.compose.ui.text.PlatformParagraphStyle?,
-): dev.keliver.calls.compose.ui.text.PlatformTextStyle = dev.keliver.calls.compose.ui.text.PlatformTextStyle(
-  dev.keliver.calls.runtime.CallRecord(
-    629,
-    kotlinx.serialization.json.buildJsonObject {
-      put("spanStyle", spanStyle?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
-      put("paragraphStyle", paragraphStyle?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
-    },
-  ),
-  fieldValues = buildMap<String, Any?> { put("spanStyle", spanStyle); put("paragraphStyle", paragraphStyle) },
-)
-
-/** `androidx.compose.ui.text.PlatformTextStyle#<init>(textDecorationLineStyle:TextDecorationLineStyle?)`, recorded: the host makes the same call (lock tag 630). */
-public fun PlatformTextStyle(
-  textDecorationLineStyle: dev.keliver.calls.compose.ui.text.TextDecorationLineStyle?,
-): dev.keliver.calls.compose.ui.text.PlatformTextStyle = dev.keliver.calls.compose.ui.text.PlatformTextStyle(
-  dev.keliver.calls.runtime.CallRecord(
-    630,
-    kotlinx.serialization.json.buildJsonObject {
-      put("textDecorationLineStyle", textDecorationLineStyle?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
-    },
-  ),
-  fieldValues = buildMap<String, Any?> {  },
-)
-
-/** `androidx.compose.ui.text.SpanStyle#<init>(brush:Brush?,alpha:Float,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,platformStyle:PlatformSpanStyle?,drawStyle:DrawStyle?)`, recorded: the host makes the same call (lock tag 631). */
+/** `androidx.compose.ui.text.SpanStyle#<init>(brush:Brush?,alpha:Float,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,platformStyle:PlatformSpanStyle?,drawStyle:DrawStyle?)`, recorded: the host makes the same call (lock tag 543). */
 public fun SpanStyle(
   brush: dev.keliver.calls.compose.ui.graphics.Brush?,
   alpha: kotlin.Float? = null,
@@ -1134,14 +912,13 @@ public fun SpanStyle(
   background: dev.keliver.compose.ui.graphics.Color? = null,
   textDecoration: dev.keliver.calls.compose.ui.text.style.TextDecoration? = null,
   shadow: dev.keliver.calls.compose.ui.graphics.Shadow? = null,
-  platformStyle: dev.keliver.calls.compose.ui.text.PlatformSpanStyle? = null,
   drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null,
 ): dev.keliver.calls.compose.ui.text.SpanStyle = dev.keliver.calls.compose.ui.text.SpanStyle(
   dev.keliver.calls.runtime.CallRecord(
-    631,
+    543,
     kotlinx.serialization.json.buildJsonObject {
       put("brush", brush?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
-      if (alpha != null) put("alpha", kotlinx.serialization.json.JsonPrimitive(alpha))
+      if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
       if (fontSize != null) put("fontSize", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(fontSize))
       if (fontWeight != null) put("fontWeight", fontWeight.call.toJson())
       if (fontStyle != null) put("fontStyle", fontStyle.call.toJson())
@@ -1154,14 +931,13 @@ public fun SpanStyle(
       if (background != null) put("background", dev.keliver.compose.ui.graphics.ColorCodec.toJson(background))
       if (textDecoration != null) put("textDecoration", textDecoration.call.toJson())
       if (shadow != null) put("shadow", shadow.call.toJson())
-      if (platformStyle != null) put("platformStyle", platformStyle.call.toJson())
       if (drawStyle != null) put("drawStyle", drawStyle.call.toJson())
     },
   ),
-  fieldValues = buildMap<String, Any?> { put("brush", brush); if (alpha != null) put("alpha", alpha); if (fontSize != null) put("fontSize", fontSize); if (fontWeight != null) put("fontWeight", fontWeight); if (fontStyle != null) put("fontStyle", fontStyle); if (fontSynthesis != null) put("fontSynthesis", fontSynthesis); if (fontFamily != null) put("fontFamily", fontFamily); if (fontFeatureSettings != null) put("fontFeatureSettings", fontFeatureSettings); if (letterSpacing != null) put("letterSpacing", letterSpacing); if (baselineShift != null) put("baselineShift", baselineShift); if (textGeometricTransform != null) put("textGeometricTransform", textGeometricTransform); if (background != null) put("background", background); if (textDecoration != null) put("textDecoration", textDecoration); if (shadow != null) put("shadow", shadow); if (platformStyle != null) put("platformStyle", platformStyle); if (drawStyle != null) put("drawStyle", drawStyle) },
+  fieldValues = buildMap<String, Any?> { if (fontSize != null) put("fontSize", fontSize); if (fontWeight != null) put("fontWeight", fontWeight); if (fontStyle != null) put("fontStyle", fontStyle); if (fontSynthesis != null) put("fontSynthesis", fontSynthesis); if (fontFamily != null) put("fontFamily", fontFamily); if (fontFeatureSettings != null) put("fontFeatureSettings", fontFeatureSettings); if (letterSpacing != null) put("letterSpacing", letterSpacing); if (baselineShift != null) put("baselineShift", baselineShift); if (textGeometricTransform != null) put("textGeometricTransform", textGeometricTransform); if (background != null) put("background", background); if (textDecoration != null) put("textDecoration", textDecoration); if (shadow != null) put("shadow", shadow); if (drawStyle != null) put("drawStyle", drawStyle) },
 )
 
-/** `androidx.compose.ui.text.SpanStyle#<init>(color:Color,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,platformStyle:PlatformSpanStyle?,drawStyle:DrawStyle?)`, recorded: the host makes the same call (lock tag 632). */
+/** `androidx.compose.ui.text.SpanStyle#<init>(color:Color,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,platformStyle:PlatformSpanStyle?,drawStyle:DrawStyle?)`, recorded: the host makes the same call (lock tag 544). */
 public fun SpanStyle(
   color: dev.keliver.compose.ui.graphics.Color? = null,
   fontSize: dev.keliver.compose.ui.unit.TextUnit? = null,
@@ -1176,11 +952,10 @@ public fun SpanStyle(
   background: dev.keliver.compose.ui.graphics.Color? = null,
   textDecoration: dev.keliver.calls.compose.ui.text.style.TextDecoration? = null,
   shadow: dev.keliver.calls.compose.ui.graphics.Shadow? = null,
-  platformStyle: dev.keliver.calls.compose.ui.text.PlatformSpanStyle? = null,
   drawStyle: dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle? = null,
 ): dev.keliver.calls.compose.ui.text.SpanStyle = dev.keliver.calls.compose.ui.text.SpanStyle(
   dev.keliver.calls.runtime.CallRecord(
-    632,
+    544,
     kotlinx.serialization.json.buildJsonObject {
       if (color != null) put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
       if (fontSize != null) put("fontSize", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(fontSize))
@@ -1195,19 +970,18 @@ public fun SpanStyle(
       if (background != null) put("background", dev.keliver.compose.ui.graphics.ColorCodec.toJson(background))
       if (textDecoration != null) put("textDecoration", textDecoration.call.toJson())
       if (shadow != null) put("shadow", shadow.call.toJson())
-      if (platformStyle != null) put("platformStyle", platformStyle.call.toJson())
       if (drawStyle != null) put("drawStyle", drawStyle.call.toJson())
     },
   ),
-  fieldValues = buildMap<String, Any?> { if (color != null) put("color", color); if (fontSize != null) put("fontSize", fontSize); if (fontWeight != null) put("fontWeight", fontWeight); if (fontStyle != null) put("fontStyle", fontStyle); if (fontSynthesis != null) put("fontSynthesis", fontSynthesis); if (fontFamily != null) put("fontFamily", fontFamily); if (fontFeatureSettings != null) put("fontFeatureSettings", fontFeatureSettings); if (letterSpacing != null) put("letterSpacing", letterSpacing); if (baselineShift != null) put("baselineShift", baselineShift); if (textGeometricTransform != null) put("textGeometricTransform", textGeometricTransform); if (background != null) put("background", background); if (textDecoration != null) put("textDecoration", textDecoration); if (shadow != null) put("shadow", shadow); if (platformStyle != null) put("platformStyle", platformStyle); if (drawStyle != null) put("drawStyle", drawStyle) },
+  fieldValues = buildMap<String, Any?> { if (fontSize != null) put("fontSize", fontSize); if (fontWeight != null) put("fontWeight", fontWeight); if (fontStyle != null) put("fontStyle", fontStyle); if (fontSynthesis != null) put("fontSynthesis", fontSynthesis); if (fontFamily != null) put("fontFamily", fontFamily); if (fontFeatureSettings != null) put("fontFeatureSettings", fontFeatureSettings); if (letterSpacing != null) put("letterSpacing", letterSpacing); if (baselineShift != null) put("baselineShift", baselineShift); if (textGeometricTransform != null) put("textGeometricTransform", textGeometricTransform); if (background != null) put("background", background); if (textDecoration != null) put("textDecoration", textDecoration); if (shadow != null) put("shadow", shadow); if (drawStyle != null) put("drawStyle", drawStyle) },
 )
 
-/** `androidx.compose.ui.text.StringAnnotation#<init>(value:String)`, recorded: the host makes the same call (lock tag 637). */
+/** `androidx.compose.ui.text.StringAnnotation#<init>(value:String)`, recorded: the host makes the same call (lock tag 549). */
 public fun StringAnnotation(
   value: kotlin.String,
 ): dev.keliver.calls.compose.ui.text.StringAnnotation = dev.keliver.calls.compose.ui.text.StringAnnotation(
   dev.keliver.calls.runtime.CallRecord(
-    637,
+    549,
     kotlinx.serialization.json.buildJsonObject {
       put("value", kotlinx.serialization.json.JsonPrimitive(value))
     },
@@ -1215,7 +989,7 @@ public fun StringAnnotation(
   fieldValues = buildMap<String, Any?> { put("value", value) },
 )
 
-/** `androidx.compose.ui.text.TextLinkStyles#<init>(style:SpanStyle?,focusedStyle:SpanStyle?,hoveredStyle:SpanStyle?,pressedStyle:SpanStyle?)`, recorded: the host makes the same call (lock tag 648). */
+/** `androidx.compose.ui.text.TextLinkStyles#<init>(style:SpanStyle?,focusedStyle:SpanStyle?,hoveredStyle:SpanStyle?,pressedStyle:SpanStyle?)`, recorded: the host makes the same call (lock tag 555). */
 public fun TextLinkStyles(
   style: dev.keliver.calls.compose.ui.text.SpanStyle? = null,
   focusedStyle: dev.keliver.calls.compose.ui.text.SpanStyle? = null,
@@ -1223,7 +997,7 @@ public fun TextLinkStyles(
   pressedStyle: dev.keliver.calls.compose.ui.text.SpanStyle? = null,
 ): dev.keliver.calls.compose.ui.text.TextLinkStyles = dev.keliver.calls.compose.ui.text.TextLinkStyles(
   dev.keliver.calls.runtime.CallRecord(
-    648,
+    555,
     kotlinx.serialization.json.buildJsonObject {
       if (style != null) put("style", style.call.toJson())
       if (focusedStyle != null) put("focusedStyle", focusedStyle.call.toJson())
@@ -1234,25 +1008,25 @@ public fun TextLinkStyles(
   fieldValues = buildMap<String, Any?> { if (style != null) put("style", style); if (focusedStyle != null) put("focusedStyle", focusedStyle); if (hoveredStyle != null) put("hoveredStyle", hoveredStyle); if (pressedStyle != null) put("pressedStyle", pressedStyle) },
 )
 
-/** `androidx.compose.ui.text.TextRange(index:Int)`, recorded: the host makes the same call (lock tag 649). */
+/** `androidx.compose.ui.text.TextRange(index:Int)`, recorded: the host makes the same call (lock tag 556). */
 public fun TextRange(
   index: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.TextRange = dev.keliver.calls.compose.ui.text.TextRange(
   dev.keliver.calls.runtime.CallRecord(
-    649,
+    556,
     kotlinx.serialization.json.buildJsonObject {
       put("index", kotlinx.serialization.json.JsonPrimitive(index))
     },
   ),
 )
 
-/** `androidx.compose.ui.text.TextRange(start:Int,end:Int)`, recorded: the host makes the same call (lock tag 650). */
+/** `androidx.compose.ui.text.TextRange(start:Int,end:Int)`, recorded: the host makes the same call (lock tag 557). */
 public fun TextRange(
   start: kotlin.Int,
   end: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.TextRange = dev.keliver.calls.compose.ui.text.TextRange(
   dev.keliver.calls.runtime.CallRecord(
-    650,
+    557,
     kotlinx.serialization.json.buildJsonObject {
       put("start", kotlinx.serialization.json.JsonPrimitive(start))
       put("end", kotlinx.serialization.json.JsonPrimitive(end))
@@ -1260,7 +1034,7 @@ public fun TextRange(
   ),
 )
 
-/** `androidx.compose.ui.text.TextStyle#<init>(brush:Brush?,alpha:Float,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,drawStyle:DrawStyle?,textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformTextStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)`, recorded: the host makes the same call (lock tag 652). */
+/** `androidx.compose.ui.text.TextStyle#<init>(brush:Brush?,alpha:Float,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,drawStyle:DrawStyle?,textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformTextStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)`, recorded: the host makes the same call (lock tag 559). */
 public fun TextStyle(
   brush: dev.keliver.calls.compose.ui.graphics.Brush?,
   alpha: kotlin.Float? = null,
@@ -1281,17 +1055,16 @@ public fun TextStyle(
   textDirection: dev.keliver.calls.compose.ui.text.style.TextDirection? = null,
   lineHeight: dev.keliver.compose.ui.unit.TextUnit? = null,
   textIndent: dev.keliver.calls.compose.ui.text.style.TextIndent? = null,
-  platformStyle: dev.keliver.calls.compose.ui.text.PlatformTextStyle? = null,
   lineHeightStyle: dev.keliver.calls.compose.ui.text.style.LineHeightStyle? = null,
   lineBreak: dev.keliver.calls.compose.ui.text.style.LineBreak? = null,
   hyphens: dev.keliver.calls.compose.ui.text.style.Hyphens? = null,
   textMotion: dev.keliver.calls.compose.ui.text.style.TextMotion? = null,
 ): dev.keliver.calls.compose.ui.text.TextStyle = dev.keliver.calls.compose.ui.text.TextStyle(
   dev.keliver.calls.runtime.CallRecord(
-    652,
+    559,
     kotlinx.serialization.json.buildJsonObject {
       put("brush", brush?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
-      if (alpha != null) put("alpha", kotlinx.serialization.json.JsonPrimitive(alpha))
+      if (alpha != null) put("alpha", dev.keliver.calls.runtime.floatWire(alpha))
       if (fontSize != null) put("fontSize", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(fontSize))
       if (fontWeight != null) put("fontWeight", fontWeight.call.toJson())
       if (fontStyle != null) put("fontStyle", fontStyle.call.toJson())
@@ -1309,17 +1082,16 @@ public fun TextStyle(
       if (textDirection != null) put("textDirection", textDirection.call.toJson())
       if (lineHeight != null) put("lineHeight", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(lineHeight))
       if (textIndent != null) put("textIndent", textIndent.call.toJson())
-      if (platformStyle != null) put("platformStyle", platformStyle.call.toJson())
       if (lineHeightStyle != null) put("lineHeightStyle", lineHeightStyle.call.toJson())
       if (lineBreak != null) put("lineBreak", lineBreak.call.toJson())
       if (hyphens != null) put("hyphens", hyphens.call.toJson())
       if (textMotion != null) put("textMotion", textMotion.call.toJson())
     },
   ),
-  fieldValues = buildMap<String, Any?> { put("brush", brush); if (alpha != null) put("alpha", alpha); if (fontSize != null) put("fontSize", fontSize); if (fontWeight != null) put("fontWeight", fontWeight); if (fontStyle != null) put("fontStyle", fontStyle); if (fontSynthesis != null) put("fontSynthesis", fontSynthesis); if (fontFamily != null) put("fontFamily", fontFamily); if (fontFeatureSettings != null) put("fontFeatureSettings", fontFeatureSettings); if (letterSpacing != null) put("letterSpacing", letterSpacing); if (baselineShift != null) put("baselineShift", baselineShift); if (textGeometricTransform != null) put("textGeometricTransform", textGeometricTransform); if (background != null) put("background", background); if (textDecoration != null) put("textDecoration", textDecoration); if (shadow != null) put("shadow", shadow); if (drawStyle != null) put("drawStyle", drawStyle); if (textAlign != null) put("textAlign", textAlign); if (textDirection != null) put("textDirection", textDirection); if (lineHeight != null) put("lineHeight", lineHeight); if (textIndent != null) put("textIndent", textIndent); if (platformStyle != null) put("platformStyle", platformStyle); if (lineHeightStyle != null) put("lineHeightStyle", lineHeightStyle); if (lineBreak != null) put("lineBreak", lineBreak); if (hyphens != null) put("hyphens", hyphens); if (textMotion != null) put("textMotion", textMotion) },
+  fieldValues = buildMap<String, Any?> { if (fontSize != null) put("fontSize", fontSize); if (fontWeight != null) put("fontWeight", fontWeight); if (fontStyle != null) put("fontStyle", fontStyle); if (fontSynthesis != null) put("fontSynthesis", fontSynthesis); if (fontFamily != null) put("fontFamily", fontFamily); if (fontFeatureSettings != null) put("fontFeatureSettings", fontFeatureSettings); if (letterSpacing != null) put("letterSpacing", letterSpacing); if (baselineShift != null) put("baselineShift", baselineShift); if (textGeometricTransform != null) put("textGeometricTransform", textGeometricTransform); if (background != null) put("background", background); if (textDecoration != null) put("textDecoration", textDecoration); if (shadow != null) put("shadow", shadow); if (drawStyle != null) put("drawStyle", drawStyle); if (textAlign != null) put("textAlign", textAlign); if (textDirection != null) put("textDirection", textDirection); if (lineHeight != null) put("lineHeight", lineHeight); if (textIndent != null) put("textIndent", textIndent); if (lineHeightStyle != null) put("lineHeightStyle", lineHeightStyle); if (lineBreak != null) put("lineBreak", lineBreak); if (hyphens != null) put("hyphens", hyphens); if (textMotion != null) put("textMotion", textMotion) },
 )
 
-/** `androidx.compose.ui.text.TextStyle#<init>(color:Color,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,drawStyle:DrawStyle?,textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformTextStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)`, recorded: the host makes the same call (lock tag 653). */
+/** `androidx.compose.ui.text.TextStyle#<init>(color:Color,fontSize:TextUnit,fontWeight:FontWeight?,fontStyle:FontStyle?,fontSynthesis:FontSynthesis?,fontFamily:FontFamily?,fontFeatureSettings:String?,letterSpacing:TextUnit,baselineShift:BaselineShift?,textGeometricTransform:TextGeometricTransform?,localeList:LocaleList?,background:Color,textDecoration:TextDecoration?,shadow:Shadow?,drawStyle:DrawStyle?,textAlign:TextAlign,textDirection:TextDirection,lineHeight:TextUnit,textIndent:TextIndent?,platformStyle:PlatformTextStyle?,lineHeightStyle:LineHeightStyle?,lineBreak:LineBreak,hyphens:Hyphens,textMotion:TextMotion?)`, recorded: the host makes the same call (lock tag 560). */
 public fun TextStyle(
   color: dev.keliver.compose.ui.graphics.Color? = null,
   fontSize: dev.keliver.compose.ui.unit.TextUnit? = null,
@@ -1339,14 +1111,13 @@ public fun TextStyle(
   textDirection: dev.keliver.calls.compose.ui.text.style.TextDirection? = null,
   lineHeight: dev.keliver.compose.ui.unit.TextUnit? = null,
   textIndent: dev.keliver.calls.compose.ui.text.style.TextIndent? = null,
-  platformStyle: dev.keliver.calls.compose.ui.text.PlatformTextStyle? = null,
   lineHeightStyle: dev.keliver.calls.compose.ui.text.style.LineHeightStyle? = null,
   lineBreak: dev.keliver.calls.compose.ui.text.style.LineBreak? = null,
   hyphens: dev.keliver.calls.compose.ui.text.style.Hyphens? = null,
   textMotion: dev.keliver.calls.compose.ui.text.style.TextMotion? = null,
 ): dev.keliver.calls.compose.ui.text.TextStyle = dev.keliver.calls.compose.ui.text.TextStyle(
   dev.keliver.calls.runtime.CallRecord(
-    653,
+    560,
     kotlinx.serialization.json.buildJsonObject {
       if (color != null) put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
       if (fontSize != null) put("fontSize", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(fontSize))
@@ -1366,32 +1137,21 @@ public fun TextStyle(
       if (textDirection != null) put("textDirection", textDirection.call.toJson())
       if (lineHeight != null) put("lineHeight", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(lineHeight))
       if (textIndent != null) put("textIndent", textIndent.call.toJson())
-      if (platformStyle != null) put("platformStyle", platformStyle.call.toJson())
       if (lineHeightStyle != null) put("lineHeightStyle", lineHeightStyle.call.toJson())
       if (lineBreak != null) put("lineBreak", lineBreak.call.toJson())
       if (hyphens != null) put("hyphens", hyphens.call.toJson())
       if (textMotion != null) put("textMotion", textMotion.call.toJson())
     },
   ),
-  fieldValues = buildMap<String, Any?> { if (color != null) put("color", color); if (fontSize != null) put("fontSize", fontSize); if (fontWeight != null) put("fontWeight", fontWeight); if (fontStyle != null) put("fontStyle", fontStyle); if (fontSynthesis != null) put("fontSynthesis", fontSynthesis); if (fontFamily != null) put("fontFamily", fontFamily); if (fontFeatureSettings != null) put("fontFeatureSettings", fontFeatureSettings); if (letterSpacing != null) put("letterSpacing", letterSpacing); if (baselineShift != null) put("baselineShift", baselineShift); if (textGeometricTransform != null) put("textGeometricTransform", textGeometricTransform); if (background != null) put("background", background); if (textDecoration != null) put("textDecoration", textDecoration); if (shadow != null) put("shadow", shadow); if (drawStyle != null) put("drawStyle", drawStyle); if (textAlign != null) put("textAlign", textAlign); if (textDirection != null) put("textDirection", textDirection); if (lineHeight != null) put("lineHeight", lineHeight); if (textIndent != null) put("textIndent", textIndent); if (platformStyle != null) put("platformStyle", platformStyle); if (lineHeightStyle != null) put("lineHeightStyle", lineHeightStyle); if (lineBreak != null) put("lineBreak", lineBreak); if (hyphens != null) put("hyphens", hyphens); if (textMotion != null) put("textMotion", textMotion) },
+  fieldValues = buildMap<String, Any?> { if (fontSize != null) put("fontSize", fontSize); if (fontWeight != null) put("fontWeight", fontWeight); if (fontStyle != null) put("fontStyle", fontStyle); if (fontSynthesis != null) put("fontSynthesis", fontSynthesis); if (fontFamily != null) put("fontFamily", fontFamily); if (fontFeatureSettings != null) put("fontFeatureSettings", fontFeatureSettings); if (letterSpacing != null) put("letterSpacing", letterSpacing); if (baselineShift != null) put("baselineShift", baselineShift); if (textGeometricTransform != null) put("textGeometricTransform", textGeometricTransform); if (background != null) put("background", background); if (textDecoration != null) put("textDecoration", textDecoration); if (shadow != null) put("shadow", shadow); if (drawStyle != null) put("drawStyle", drawStyle); if (textAlign != null) put("textAlign", textAlign); if (textDirection != null) put("textDirection", textDirection); if (lineHeight != null) put("lineHeight", lineHeight); if (textIndent != null) put("textIndent", textIndent); if (lineHeightStyle != null) put("lineHeightStyle", lineHeightStyle); if (lineBreak != null) put("lineBreak", lineBreak); if (hyphens != null) put("hyphens", hyphens); if (textMotion != null) put("textMotion", textMotion) },
 )
 
-/** `androidx.compose.ui.text.UnresolvedSymbolsRegistry#<init>()`, recorded: the host makes the same call (lock tag 666). */
-public fun UnresolvedSymbolsRegistry(
-): dev.keliver.calls.compose.ui.text.UnresolvedSymbolsRegistry = dev.keliver.calls.compose.ui.text.UnresolvedSymbolsRegistry(
-  dev.keliver.calls.runtime.CallRecord(
-    666,
-    kotlinx.serialization.json.buildJsonObject {
-    },
-  ),
-)
-
-/** `androidx.compose.ui.text.UrlAnnotation#<init>(url:String)`, recorded: the host makes the same call (lock tag 667). */
+/** `androidx.compose.ui.text.UrlAnnotation#<init>(url:String)`, recorded: the host makes the same call (lock tag 573). */
 public fun UrlAnnotation(
   url: kotlin.String,
 ): dev.keliver.calls.compose.ui.text.UrlAnnotation = dev.keliver.calls.compose.ui.text.UrlAnnotation(
   dev.keliver.calls.runtime.CallRecord(
-    667,
+    573,
     kotlinx.serialization.json.buildJsonObject {
       put("url", kotlinx.serialization.json.JsonPrimitive(url))
     },
@@ -1399,12 +1159,12 @@ public fun UrlAnnotation(
   fieldValues = buildMap<String, Any?> { put("url", url) },
 )
 
-/** `androidx.compose.ui.text.VerbatimTtsAnnotation#<init>(verbatim:String)`, recorded: the host makes the same call (lock tag 668). */
+/** `androidx.compose.ui.text.VerbatimTtsAnnotation#<init>(verbatim:String)`, recorded: the host makes the same call (lock tag 574). */
 public fun VerbatimTtsAnnotation(
   verbatim: kotlin.String,
 ): dev.keliver.calls.compose.ui.text.VerbatimTtsAnnotation = dev.keliver.calls.compose.ui.text.VerbatimTtsAnnotation(
   dev.keliver.calls.runtime.CallRecord(
-    668,
+    574,
     kotlinx.serialization.json.buildJsonObject {
       put("verbatim", kotlinx.serialization.json.JsonPrimitive(verbatim))
     },
@@ -1412,93 +1172,61 @@ public fun VerbatimTtsAnnotation(
   fieldValues = buildMap<String, Any?> { put("verbatim", verbatim) },
 )
 
-/** `androidx.compose.ui.text.lerp(start:ParagraphStyle,stop:ParagraphStyle,fraction:Float)`, recorded: the host makes the same call (lock tag 778). */
+/** `androidx.compose.ui.text.lerp(start:ParagraphStyle,stop:ParagraphStyle,fraction:Float)`, recorded: the host makes the same call (lock tag 682). */
 public fun lerp(
   start: dev.keliver.calls.compose.ui.text.ParagraphStyle,
   stop: dev.keliver.calls.compose.ui.text.ParagraphStyle,
   fraction: kotlin.Float,
 ): dev.keliver.calls.compose.ui.text.ParagraphStyle = dev.keliver.calls.compose.ui.text.ParagraphStyle(
   dev.keliver.calls.runtime.CallRecord(
-    778,
+    682,
     kotlinx.serialization.json.buildJsonObject {
       put("start", start.call.toJson())
       put("stop", stop.call.toJson())
-      put("fraction", kotlinx.serialization.json.JsonPrimitive(fraction))
+      put("fraction", dev.keliver.calls.runtime.floatWire(fraction))
     },
   ),
 )
 
-/** `androidx.compose.ui.text.lerp(start:PlatformParagraphStyle,stop:PlatformParagraphStyle,fraction:Float)`, recorded: the host makes the same call (lock tag 779). */
-public fun lerp(
-  start: dev.keliver.calls.compose.ui.text.PlatformParagraphStyle,
-  stop: dev.keliver.calls.compose.ui.text.PlatformParagraphStyle,
-  fraction: kotlin.Float,
-): dev.keliver.calls.compose.ui.text.PlatformParagraphStyle = dev.keliver.calls.compose.ui.text.PlatformParagraphStyle(
-  dev.keliver.calls.runtime.CallRecord(
-    779,
-    kotlinx.serialization.json.buildJsonObject {
-      put("start", start.call.toJson())
-      put("stop", stop.call.toJson())
-      put("fraction", kotlinx.serialization.json.JsonPrimitive(fraction))
-    },
-  ),
-)
-
-/** `androidx.compose.ui.text.lerp(start:PlatformSpanStyle,stop:PlatformSpanStyle,fraction:Float)`, recorded: the host makes the same call (lock tag 780). */
-public fun lerp(
-  start: dev.keliver.calls.compose.ui.text.PlatformSpanStyle,
-  stop: dev.keliver.calls.compose.ui.text.PlatformSpanStyle,
-  fraction: kotlin.Float,
-): dev.keliver.calls.compose.ui.text.PlatformSpanStyle = dev.keliver.calls.compose.ui.text.PlatformSpanStyle(
-  dev.keliver.calls.runtime.CallRecord(
-    780,
-    kotlinx.serialization.json.buildJsonObject {
-      put("start", start.call.toJson())
-      put("stop", stop.call.toJson())
-      put("fraction", kotlinx.serialization.json.JsonPrimitive(fraction))
-    },
-  ),
-)
-
-/** `androidx.compose.ui.text.lerp(start:SpanStyle,stop:SpanStyle,fraction:Float)`, recorded: the host makes the same call (lock tag 781). */
+/** `androidx.compose.ui.text.lerp(start:SpanStyle,stop:SpanStyle,fraction:Float)`, recorded: the host makes the same call (lock tag 683). */
 public fun lerp(
   start: dev.keliver.calls.compose.ui.text.SpanStyle,
   stop: dev.keliver.calls.compose.ui.text.SpanStyle,
   fraction: kotlin.Float,
 ): dev.keliver.calls.compose.ui.text.SpanStyle = dev.keliver.calls.compose.ui.text.SpanStyle(
   dev.keliver.calls.runtime.CallRecord(
-    781,
+    683,
     kotlinx.serialization.json.buildJsonObject {
       put("start", start.call.toJson())
       put("stop", stop.call.toJson())
-      put("fraction", kotlinx.serialization.json.JsonPrimitive(fraction))
+      put("fraction", dev.keliver.calls.runtime.floatWire(fraction))
     },
   ),
 )
 
-/** `androidx.compose.ui.text.lerp(start:TextStyle,stop:TextStyle,fraction:Float)`, recorded: the host makes the same call (lock tag 782). */
+/** `androidx.compose.ui.text.lerp(start:TextStyle,stop:TextStyle,fraction:Float)`, recorded: the host makes the same call (lock tag 684). */
 public fun lerp(
   start: dev.keliver.calls.compose.ui.text.TextStyle,
   stop: dev.keliver.calls.compose.ui.text.TextStyle,
   fraction: kotlin.Float,
 ): dev.keliver.calls.compose.ui.text.TextStyle = dev.keliver.calls.compose.ui.text.TextStyle(
   dev.keliver.calls.runtime.CallRecord(
-    782,
+    684,
     kotlinx.serialization.json.buildJsonObject {
       put("start", start.call.toJson())
       put("stop", stop.call.toJson())
-      put("fraction", kotlinx.serialization.json.JsonPrimitive(fraction))
+      put("fraction", dev.keliver.calls.runtime.floatWire(fraction))
     },
   ),
 )
 
-/** `androidx.compose.ui.text.resolveDefaults(style:TextStyle,direction:LayoutDirection)`, recorded: the host makes the same call (lock tag 783). */
+/** `androidx.compose.ui.text.resolveDefaults(style:TextStyle,direction:LayoutDirection)`, recorded: the host makes the same call (lock tag 685). */
 public fun resolveDefaults(
   style: dev.keliver.calls.compose.ui.text.TextStyle,
   direction: dev.keliver.calls.compose.ui.unit.LayoutDirection,
 ): dev.keliver.calls.compose.ui.text.TextStyle = dev.keliver.calls.compose.ui.text.TextStyle(
   dev.keliver.calls.runtime.CallRecord(
-    783,
+    685,
     kotlinx.serialization.json.buildJsonObject {
       put("style", style.call.toJson())
       put("direction", direction.call.toJson())

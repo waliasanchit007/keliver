@@ -27,7 +27,7 @@ import dev.keliver.compose.ui.unit.DpCodec
 import dev.keliver.compose.ui.unit.TextUnitCodec
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
@@ -62,9 +62,23 @@ private fun JsonElement.finiteOrNot(): Float = when {
   else -> jsonPrimitive.float
 }
 
+/** A primitive Float: a number, or the strings the guest's `floatWire` uses for what JSON cannot say ("NaN", "inf", "-inf"). */
+internal fun decodeFloat(j: JsonElement): Float = when {
+  j is JsonNull -> Float.NaN
+  j.jsonPrimitive.isString && j.jsonPrimitive.content == "NaN" -> Float.NaN
+  j.jsonPrimitive.isString && j.jsonPrimitive.content == "inf" -> Float.POSITIVE_INFINITY
+  j.jsonPrimitive.isString && j.jsonPrimitive.content == "-inf" -> Float.NEGATIVE_INFINITY
+  else -> j.jsonPrimitive.float
+}
+
+internal fun decodeDouble(j: JsonElement): Double = when {
+  j is JsonNull -> Double.NaN
+  j.jsonPrimitive.isString && j.jsonPrimitive.content == "NaN" -> Double.NaN
+  j.jsonPrimitive.isString && j.jsonPrimitive.content == "inf" -> Double.POSITIVE_INFINITY
+  j.jsonPrimitive.isString && j.jsonPrimitive.content == "-inf" -> Double.NEGATIVE_INFINITY
+  else -> j.jsonPrimitive.double
+}
+
 internal fun decodeOffset(j: JsonElement): Offset = j.jsonArray.let { Offset(it[0].finiteOrNot(), it[1].finiteOrNot()) }
 
 internal fun decodeSize(j: JsonElement): Size = j.jsonArray.let { Size(it[0].finiteOrNot(), it[1].finiteOrNot()) }
-
-@Suppress("unused")
-private val keepImport: JsonPrimitive? = null

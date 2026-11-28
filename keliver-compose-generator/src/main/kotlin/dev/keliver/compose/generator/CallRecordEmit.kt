@@ -49,6 +49,8 @@ class ValuesConfig(
   val excludeTypes: Set<String>,
   /** Producers left out by their key, each with the reason (so the record shows why a type does not cross). */
   val excludeKeys: Map<String, String>,
+  /** Types with a plain public `var` that are values anyway (see [CallRecordEmitter.hostOwned]). */
+  val allowMutable: Set<String> = emptySet(),
 )
 
 /** What one generation produced and what it left out, for the PR body and the tests. */
@@ -60,14 +62,16 @@ class ValuesReport(
   val propertyStubs: Int,
   /** Why a candidate does not cross, by reason, with a few examples each. */
   val rejected: Map<String, List<String>>,
+  /** Lock entries Compose hid whose replay goes through the visible successor. */
+  val aliases: Int = 0,
 ) {
   /** The report as a checked-in file (values.report.md): what crosses, and why the rest does not. */
   fun text(): String = buildString {
     appendLine("# Call records: what crosses (generated; do not edit)")
     appendLine()
-    appendLine("Written by `:keliver-compose-generator:generateComposeApiValues` from `values.json`. The tests assert its counts do not shrink.")
+    appendLine("Written by `:keliver-compose-generator:generateComposeApiValues` from `values.json`. Every key of the values lock has a replay case (a producer, a member, or a hidden overload's alias), and the lock only appends, so the producer and member counts below never shrink (ValuesLockTest).")
     appendLine()
-    appendLine("- $types mirrored types, $producers producers (constructors, factories, constants), $members receiver members")
+    appendLine("- $types mirrored types, $producers producers (constructors, factories, constants), $members receiver members, $aliases hidden overloads kept through their successors")
     appendLine("- $readableProperties readable constructor-backed properties; $propertyStubs property error stubs (computed by Compose on the host)")
     appendLine()
     appendLine("## Does not cross")
@@ -218,6 +222,9 @@ class CallRecordEmitter(
     return when {
       fq == "kotlin.collections.List" -> "kotlinx.serialization.json.JsonArray($v.map { ${enc(t.arguments.single().type!!, "it")} })"
       fq == "kotlin.Pair" -> "kotlinx.serialization.json.JsonArray(listOf(${enc(t.arguments[0].type!!, "$v.first")}, ${enc(t.arguments[1].type!!, "$v.second")}))"
+      // A float that is not finite is not a JSON number: "NaN", "inf" and "-inf" travel as strings (Offset and Size do the same).
+      fq == "kotlin.Float" -> "dev.keliver.calls.runtime.floatWire($v)"
+      fq == "kotlin.Double" -> "dev.keliver.calls.runtime.doubleWire($v)"
       fq in primitives -> "kotlinx.serialization.json.JsonPrimitive($v)"
       fq in hand -> hand.getValue(fq).enc(v)
       else -> "$v.call.toJson()"
@@ -230,6 +237,8 @@ class CallRecordEmitter(
     val v = when {
       fq == "kotlin.collections.List" -> "$j.jsonArray.map { ${dec(t.arguments.single().type!!, "it")} }"
       fq == "kotlin.Pair" -> "$j.jsonArray.let { Pair(${dec(t.arguments[0].type!!, "it[0]")}, ${dec(t.arguments[1].type!!, "it[1]")}) }"
+      fq == "kotlin.Float" -> "decodeFloat($j)"
+      fq == "kotlin.Double" -> "decodeDouble($j)"
       fq in primitives -> "$j.jsonPrimitive.${primitives.getValue(fq)}"
       fq in hand -> hand.getValue(fq).dec(j)
       else -> "(GeneratedReplay.replay($j) as ${hostType(t).removeSuffix("?")})"
@@ -254,10 +263,52 @@ class CallRecordEmitter(
   private fun typeOk(fq: String): Boolean {
     if (fq in cfg.excludeTypes || fq in hand) return false
     val k = index.classes[fq] ?: return false
-    return k.visibility == Visibility.PUBLIC && k.typeParameters.isEmpty() && fq.removePrefix(packageOf(fq) + ".").none { it == '.' }
+    if (!(k.visibility == Visibility.PUBLIC && k.typeParameters.isEmpty() && fq.removePrefix(packageOf(fq) + ".").none { it == '.' })) return false
+    // H3: `Platform*Style` are `expect`/`actual` classes whose constructors differ per platform
+    // (Android's take `includeFontPadding`, desktop's `textDecorationLineStyle`): not common API.
+    if (simpleOf(fq).startsWith("Platform")) return false
+    return !hostOwned(fq)
+  }
+
+  private val hostOwnedCache = HashMap<String, Boolean>()
+
+  /**
+   * H2 (review of #339): a class whose instances hold state the host owns is not a value. A call
+   * record builds a fresh instance each time it is replayed, so scroll position and drawer state
+   * would reset, one guest `ScrollState` passed to two widgets would become two host objects, and
+   * the guest would call two of them equal. Those are remote objects (G2, MS4-43), not call records.
+   *
+   * The rule, structural so a Compose bump that adds such a class is caught without a list:
+   * the class, or a supertype of it, has a public `var` property (`SliderState.value`), a public
+   * `suspend` member (`ScrollState.scrollTo`, `SnackbarHostState.showSnackbar`), or is a Compose
+   * runtime `State`. [ValuesConfig.allowMutable] names the few that have a plain `var` and are
+   * values anyway (`ContentTransform.targetContentZIndex`). #337 (G2) holds the classification of
+   * remote types for the widget side; when it lands this should read from it (one source of truth).
+   */
+  private fun hostOwned(fq: String): Boolean = hostOwnedCache.getOrPut(fq) {
+    if (fq in cfg.allowMutable) return@getOrPut false
+    val why = (listOf(fq) + index.allSupertypes(fq)).firstNotNullOfOrNull { t ->
+      val k = index.classes[t]
+      when {
+        t == "androidx.compose.runtime.State" -> "is a Compose runtime State"
+        k == null -> null
+        k.properties.any { it.visibility == Visibility.PUBLIC && it.isVar } -> "public var property ${k.properties.first { it.visibility == Visibility.PUBLIC && it.isVar }.name}"
+        k.functions.any { it.visibility == Visibility.PUBLIC && it.isSuspend } -> "public suspend function ${k.functions.first { it.visibility == Visibility.PUBLIC && it.isSuspend }.name}"
+        else -> null
+      }
+    }
+    if (why != null && index.classes[fq]?.visibility == Visibility.PUBLIC) reject("host-owned state (a remote object, G2), not a value", "$fq ($why)")
+    why != null
   }
 
   private val memberNameDenylist = setOf("equals", "hashCode", "toString", "component1", "component2", "component3", "component4", "component5", "component6")
+
+  /**
+   * Producers Compose hid (`@Deprecated(level = HIDDEN)`, kept for binary compatibility). One that
+   * the lock already has keeps its tag, and the replay maps it to its visible successor (the widget
+   * groups' keep-plus-successor path, Plan.kt): a guest built against the old Compose still works.
+   */
+  private val hiddenCands = mutableListOf<Cand>()
 
   private fun candidates(): List<Cand> {
     val out = mutableListOf<Cand>()
@@ -272,9 +323,10 @@ class CallRecordEmitter(
         k.kind == ClassKind.COMPANION_OBJECT && simple.endsWith(".Companion") && simple.removeSuffix(".Companion").none { it == '.' } -> {
           for (f in k.functions) {
             if (f.visibility != Visibility.PUBLIC || f.receiverParameterType != null || f.isSuspend || f.typeParameters.isNotEmpty()) continue
-            if (index.isHidden(jvm, f) || isComposable(f.signature?.descriptor)) continue
+            if (isComposable(f.signature?.descriptor)) continue
             val r = returnOf(f.returnType) ?: continue
-            out += Cand(Kind.STATIC, pkg, fq, f.name, r, f.valueParameters)
+            val cand = Cand(Kind.STATIC, pkg, fq, f.name, r, f.valueParameters)
+            if (index.isHidden(jvm, f)) hiddenCands += cand else out += cand
           }
           for (p in k.properties) {
             if (p.visibility != Visibility.PUBLIC || p.receiverParameterType != null || isComposable(p.getterSignature?.descriptor)) continue
@@ -285,8 +337,9 @@ class CallRecordEmitter(
         simple.any { it == '.' } -> {}
         k.kind == ClassKind.CLASS && k.modality != Modality.ABSTRACT && k.modality != Modality.SEALED -> {
           for (c in k.constructors) {
-            if (c.visibility != Visibility.PUBLIC || index.isHidden(jvm, c)) continue
-            out += Cand(Kind.CTOR, pkg, fq, "<init>", fq, c.valueParameters)
+            if (c.visibility != Visibility.PUBLIC) continue
+            val cand = Cand(Kind.CTOR, pkg, fq, "<init>", fq, c.valueParameters)
+            if (index.isHidden(jvm, c)) hiddenCands += cand else out += cand
           }
         }
         k.kind == ClassKind.ENUM_CLASS -> for (e in k.kmEnumEntries) out += Cand(Kind.STATIC_PROP, pkg, fq, e.name, fq, emptyList())
@@ -296,9 +349,10 @@ class CallRecordEmitter(
       for (pf in index.packageFunctions[pkg].orEmpty()) {
         val f = pf.fn
         if (f.receiverParameterType != null || f.isSuspend || f.typeParameters.isNotEmpty()) continue
-        if (index.isHidden(pf.facade, f) || isComposable(f.signature?.descriptor)) continue
+        if (isComposable(f.signature?.descriptor)) continue
         val r = returnOf(f.returnType) ?: continue
-        out += Cand(Kind.PACKAGE_FN, pkg, null, f.name, r, f.valueParameters)
+        val cand = Cand(Kind.PACKAGE_FN, pkg, null, f.name, r, f.valueParameters)
+        if (index.isHidden(pf.facade, f)) hiddenCands += cand else out += cand
       }
       for (p in index.packageProperties[pkg].orEmpty()) {
         if (p.receiverParameterType != null || isComposable(p.getterSignature?.descriptor)) continue
@@ -396,8 +450,12 @@ class CallRecordEmitter(
       val jvm = index.jvmName(fq)
       for (f in k.functions) {
         if (f.visibility != Visibility.PUBLIC || f.receiverParameterType != null || f.isSuspend || f.typeParameters.isNotEmpty()) continue
-        if (f.name in memberNameDenylist || index.isHidden(jvm, f) || isComposable(f.signature?.descriptor)) continue
+        if (f.name in memberNameDenylist || isComposable(f.signature?.descriptor)) continue
         val r = fqOf(f.returnType)?.takeIf { it in set && f.returnType.arguments.isEmpty() && !f.returnType.isNullable } ?: continue
+        if (index.isHidden(jvm, f)) {
+          hiddenCands += Cand(Kind.MEMBER, pkg, fq, f.name, r, f.valueParameters, f.isOperator)
+          continue
+        }
         // An override is the supertype mirror's member already (the host's call dispatches virtually).
         val sig = f.valueParameters.map { typeText(it.type) }
         val overrides = index.allSupertypes(fq).any { s ->
@@ -425,15 +483,59 @@ class CallRecordEmitter(
         else -> true
       }
     }
-    return emit(final, set)
+    // A lock key Compose no longer offers but hid (kept for binary compatibility) keeps its tag and
+    // replays through its visible successor. Any other missing key is left out of the new lock, so the
+    // append-only check reports it as removed.
+    val finalKeys = final.map { it.key }.toSet()
+    val aliases = linkedMapOf<String, Cand>()
+    for (key in oldLock.producers.keys - finalKeys) {
+      val h = hiddenCands.firstOrNull { it.key == key } ?: continue
+      val successor = final.firstOrNull { v ->
+        v.kind == h.kind && v.pkg == h.pkg && v.ownerFq == h.ownerFq && v.name == h.name && v.returns == h.returns &&
+          h.params.all { hp -> v.params.any { it.name == hp.name && typeText(it.type) == typeText(hp.type) && (it.varargElementType != null) == (hp.varargElementType != null) } } &&
+          v.params.filter { vp -> h.params.none { it.name == vp.name } }.all { it.declaresDefaultValue }
+      } ?: continue
+      aliases[key] = successor
+    }
+    return emit(final, set, aliases)
   }
 
   // ---------------------------------------------------------------- 3. emission
 
   private class Guest(val decl: List<String>, val body: List<String>, val carried: List<KmValueParameter>)
 
+  /**
+   * M3 (review of #339): a nullable parameter whose default is not `null` (`TextStyle.copy(fontWeight)`
+   * keeps the receiver's, `ContentTransform(sizeTransform)` defaults to a real one) has two guest
+   * values that mean different things: "not passed" and an explicit `null`. The guest's default for
+   * such a parameter is a per-type sentinel (`NotPassed<Type>`, compared by identity), the wire carries
+   * an explicit `null` as JSON null and "not passed" as absence, and the host tells them apart.
+   */
+  private fun nullableWithDefault(c: Cand, p: KmValueParameter): Boolean =
+    p.declaresDefaultValue && p.varargElementType == null && p.type.isNullable && supported(p.type) &&
+      (copyRead(c, p) != null || (c.defaults[p.name]?.trim() ?: "?") != "null")
+
+  /** The guest's sentinel expression for [p], or null when [p] has no explicit-null/not-passed ambiguity (or its type has no sentinel, see [unreachableNull]). */
+  private fun sentinelOf(c: Cand, p: KmValueParameter): String? {
+    if (!nullableWithDefault(c, p)) return null
+    val fq = fqOf(p.type) ?: return null
+    return when {
+      fq in mirrored -> "${guestPkg(packageOf(fq))}.NotPassed${simpleOf(fq)}"
+      // JS strings have no identity: the sentinel is a string no guest writes, compared by value.
+      fq == "kotlin.String" -> "dev.keliver.calls.runtime.NOT_PASSED_STRING"
+      else -> null
+    }
+  }
+
+  /** The nullable-with-default parameters of a type that has no sentinel here: an explicit `null` cannot be told from "not passed" (reported). */
+  private val unreachableNull = linkedSetOf<String>()
+
+  /** "p is passed" in the guest. */
+  private fun passed(c: Cand, p: KmValueParameter): String = sentinelOf(c, p)?.let { "${p.name} ${if (fqOf(p.type) == "kotlin.String") "!=" else "!=="} $it" } ?: "${p.name} != null"
+
   /** The guest's parameters (supported types only) and the statements that record them. */
-  private fun guestParams(params: List<KmValueParameter>): Guest {
+  private fun guestParams(c: Cand): Guest {
+    val params = c.params
     val decl = mutableListOf<String>()
     val body = mutableListOf<String>()
     val carried = mutableListOf<KmValueParameter>()
@@ -441,9 +543,14 @@ class CallRecordEmitter(
       val t = p.valueType
       if (!supported(t)) continue
       carried += p
+      val sentinel = sentinelOf(c, p)
+      if (nullableWithDefault(c, p) && sentinel == null) unreachableNull += "${c.key} · ${p.name}: ${typeText(p.type)}"
       if (p.varargElementType != null) {
         decl += "vararg ${p.name}: ${guestType(t)}"
         body += "put(\"${p.name}\", kotlinx.serialization.json.JsonArray(${p.name}.map { ${enc(t, "it")} }))"
+      } else if (sentinel != null) {
+        decl += "${p.name}: ${guestType(t, forceNullable = true)} = $sentinel"
+        body += "if (${passed(c, p)}) put(\"${p.name}\", ${p.name}?.let { ${enc(t, "it")} } ?: kotlinx.serialization.json.JsonNull)"
       } else if (p.declaresDefaultValue) {
         decl += "${p.name}: ${guestType(t, forceNullable = true)} = null"
         body += "if (${p.name} != null) put(\"${p.name}\", ${enc(t, p.name)})"
@@ -496,7 +603,7 @@ class CallRecordEmitter(
   /** Mirrored type → its constant companion producers' names (set in [emit]). */
   private var mirroredCompanionConstants: Map<String, Set<String>> = emptyMap()
 
-  private fun emit(admitted: List<Cand>, types: Set<String>): ValuesOutput {
+  private fun emit(admitted: List<Cand>, types: Set<String>, aliases: Map<String, Cand>): ValuesOutput {
     val lockBuilder = ValuesLockBuilder(oldLock)
     // Sorted so a regeneration with the same inputs is byte-identical.
     val order = admitted.sortedBy { it.key }
@@ -504,6 +611,7 @@ class CallRecordEmitter(
       // The wire of a call: the carried parameters (the lock records when each started to travel).
       lockBuilder.producer(c.key, c.params.filter { supported(it.valueType) }.map { it.name })
     }
+    val aliasTags = aliases.mapValues { (key, _) -> lockBuilder.keep(key)!!.tag }
     mirroredCompanionConstants = order.filter { it.kind == Kind.STATIC_PROP }.groupBy { it.typeFq!! }.mapValues { (_, v) -> v.map { it.name }.toSet() }
 
     // A type is an interface in the guest when it is abstract, open, or a supertype of another
@@ -527,8 +635,11 @@ class CallRecordEmitter(
       val props = mutableMapOf<String, String>()
       for (prop in k.properties.filter { it.visibility == Visibility.PUBLIC && it.receiverParameterType == null && !it.isVar }) {
         if (!supported(prop.returnType)) continue
-        val declared = ctors.mapNotNull { c -> c.params.firstOrNull { it.name == prop.name && typeText(it.type) == typeText(prop.returnType) } }
-        if (declared.isEmpty() || declared.size != ctors.count { c -> c.params.any { it.name == prop.name } }) continue
+        // M2 (review of #339): readable only when EVERY constructor the guest can call takes a parameter
+        // of this name and type, so the property is what that parameter set. A property one overload
+        // lacks (`TextStyle.brush`, `.alpha`, and `.color`, which the brush overload does not take) can
+        // hold Compose's value from something other than the argument, so a read hits its stub.
+        if (ctors.any { c -> c.params.none { it.name == prop.name && typeText(it.type) == typeText(prop.returnType) } }) continue
         val texts = ctors.mapNotNull { c ->
           val p = c.params.firstOrNull { it.name == prop.name } ?: return@mapNotNull null
           if (p.declaresDefaultValue) guestDefault(c.defaults[p.name] ?: return@mapNotNull "?", prop.returnType) ?: "?" else null
@@ -540,6 +651,8 @@ class CallRecordEmitter(
     }
     var readableCount = 0
     var stubCount = 0
+    // The types some producer takes as a nullable parameter with a non-null default (M3): each gets a sentinel.
+    val sentinelTypes = order.flatMap { c -> c.params.filter { sentinelOf(c, it) != null }.map { fqOf(it.type)!! } }.toSet()
 
     val guest = linkedMapOf<String, StringBuilder>()
     fun file(pkg: String) = guest.getOrPut(pkg) { StringBuilder() }
@@ -565,9 +678,13 @@ class CallRecordEmitter(
         if (prop.name in props) {
           val default = props.getValue(prop.name)
           val pt = guestType(prop.returnType)
-          val read = "(readValues(\"$name.${prop.name}\")[\"${prop.name}\"] as $pt${if (pt.endsWith("?")) "" else "?"})"
+          // A key in the fields is a passed argument, an explicit null included (M3); no key is Compose's default.
+          val rv = "readValues(\"$name.${prop.name}\")"
           out.appendLine("  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */")
-          out.appendLine("  public val ${prop.name}: $pt get() = " + (if (default.isEmpty()) "$read!!" else "$read ?: $default"))
+          out.appendLine(
+            "  public val ${prop.name}: $pt get() = " +
+              (if (default.isEmpty()) "($rv[\"${prop.name}\"] as $pt)" else "$rv.let { v -> if (v.containsKey(\"${prop.name}\")) v[\"${prop.name}\"] as $pt else $default }"),
+          )
           readableCount++
         } else {
           val ctorBacked = order.any { it.kind == Kind.CTOR && it.returns == fq && it.params.any { p -> p.name == prop.name } }
@@ -586,9 +703,14 @@ class CallRecordEmitter(
         out.appendLine("  }")
       }
       out.appendLine("}")
-      if (abstract && order.any { it.returns == fq }) {
+      if (abstract && (order.any { it.returns == fq } || fq in sentinelTypes)) {
         out.appendLine("@dev.keliver.calls.runtime.InternalCallApi")
         out.appendLine("internal class ${name}Call(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), $name")
+      }
+      if (fq in sentinelTypes) {
+        out.appendLine("/** \"Not passed\", for a nullable parameter whose default is not null: compared by identity, never sent (M3). */")
+        out.appendLine("@dev.keliver.calls.runtime.InternalCallApi")
+        out.appendLine("internal val NotPassed$name: $name = ${if (abstract) "${name}Call" else name}(dev.keliver.calls.runtime.CallRecord(-1))")
       }
       out.appendLine()
     }
@@ -612,6 +734,7 @@ class CallRecordEmitter(
     host.appendLine("    val on = o[\"on\"]?.let(::replay)")
     host.appendLine("    return when (val tag = o.getValue(\"call\").jsonPrimitive.int) {")
     for (c in order) host.appendLine("      ${entries.getValue(c).tag} -> c${entries.getValue(c).tag}(a, on) // ${c.key}")
+    for ((key, successor) in aliases) host.appendLine("      ${aliasTags.getValue(key)} -> c${entries.getValue(successor).tag}(a, on) // $key (hidden by Compose; its successor makes the call)")
     host.appendLine("      else -> error(\"unknown call \$tag\")")
     host.appendLine("    }")
     host.appendLine("  }")
@@ -643,7 +766,8 @@ class CallRecordEmitter(
       members = order.count { it.kind == Kind.MEMBER },
       readableProperties = readableCount,
       propertyStubs = stubCount,
-      rejected = rejected,
+      rejected = rejected + (if (unreachableNull.isEmpty()) emptyMap() else mapOf("crosses, but an explicit null cannot be told from not passed (no per-type sentinel)" to unreachableNull.toList())),
+      aliases = aliases.size,
     )
     val hostPath = cfg.hostPackage.replace('.', '/') + "/GeneratedReplay.kt"
     return ValuesOutput(guestFiles, mapOf(hostPath to hostFile.toString()), editor(order, entries, types, ::abstractMirror), lockBuilder.build(), report)
@@ -657,11 +781,11 @@ class CallRecordEmitter(
     val kdoc = "$indent/** `${c.key}`, recorded: the host makes the same call (lock tag $tag). */\n"
     if (c.isProperty) return kdoc + "${indent}public val ${c.name}: $type get() = $carrier(dev.keliver.calls.runtime.CallRecord($tag))\n"
     val name = if (c.kind == Kind.CTOR) simpleReturn else c.name
-    val g = guestParams(c.params)
+    val g = guestParams(c)
     val keep = readable[c.returns].orEmpty().keys
     val values = if (c.kind == Kind.CTOR && keep.isNotEmpty()) {
       ", fieldValues = buildMap<String, Any?> { " + g.carried.filter { it.name in keep }.joinToString("; ") { p ->
-        if (p.declaresDefaultValue) "if (${p.name} != null) put(\"${p.name}\", ${p.name})" else "put(\"${p.name}\", ${p.name})"
+        if (p.declaresDefaultValue) "if (${passed(c, p)}) put(\"${p.name}\", ${p.name})" else "put(\"${p.name}\", ${p.name})"
       } + " }"
     } else {
       ""
@@ -685,7 +809,7 @@ class CallRecordEmitter(
   /** A receiver call record: a member of a mirrored type that returns a mirrored value. */
   private fun memberFun(c: Cand, readableProps: Map<String, String>, tag: Int, abstractMirror: (String) -> Boolean): String {
     val type = guestFq(c.returns)
-    val g = guestParams(c.params)
+    val g = guestParams(c)
     val carrier = if (abstractMirror(c.returns)) "${guestPkg(packageOf(c.returns))}.${simpleOf(c.returns)}Call" else type
     // `copy` of a type whose fields are readable keeps them readable: the new value is the old one's fields plus the passed.
     // Every parameter is a property of the type (a `brush`/`alpha` overload that is not is unknown): the
@@ -693,7 +817,7 @@ class CallRecordEmitter(
     val propNames = index.classes.getValue(c.returns).properties.filter { it.visibility == Visibility.PUBLIC }.map { it.name }.toSet()
     val keepValues = c.name == "copy" && c.returns == c.typeFq && readableProps.isNotEmpty() && c.params.all { it.name in propNames }
     val values = if (keepValues) {
-      "fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { " + g.carried.filter { it.name in readableProps }.joinToString("; ") { p -> if (p.declaresDefaultValue) "if (${p.name} != null) put(\"${p.name}\", ${p.name})" else "put(\"${p.name}\", ${p.name})" } + " } }"
+      "fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { " + g.carried.filter { it.name in readableProps }.joinToString("; ") { p -> if (p.declaresDefaultValue) "if (${passed(c, p)}) put(\"${p.name}\", ${p.name})" else "put(\"${p.name}\", ${p.name})" } + " } }"
     } else {
       null
     }
@@ -782,10 +906,13 @@ class CallRecordEmitter(
         return "${p.name} = *a.getValue(\"${p.name}\").jsonArray.map { ${dec(t, "it")} }.$arr"
       }
       val decoded = dec(t, "it")
+      // Absent is "not passed" (Compose's default); a JSON null is an explicit null, which a nullable
+      // type's decoder turns into null (M3), so the default applies only when the key is absent.
+      fun orDefault(default: String) = if (t.isNullable) "${p.name} = a[\"${p.name}\"].let { if (it == null) $default else $decoded }" else "${p.name} = a[\"${p.name}\"]?.let { $decoded } ?: $default"
       return when {
         !p.declaresDefaultValue || p.name in present -> "${p.name} = a.getValue(\"${p.name}\").let { $decoded }"
-        copyRead(c, p) != null -> "${p.name} = a[\"${p.name}\"]?.let { $decoded } ?: ${copyRead(c, p)}"
-        else -> "${p.name} = a[\"${p.name}\"]?.let { $decoded } ?: (${qualify(c.defaults.getValue(p.name) ?: error("${c.key}: no default text for ${p.name}"), c.imports, pkg, ownerForDefaults, if (c.kind == Kind.MEMBER) "on as ${c.typeFq}" else null)})"
+        copyRead(c, p) != null -> orDefault(copyRead(c, p)!!)
+        else -> orDefault("(${qualify(c.defaults.getValue(p.name) ?: error("${c.key}: no default text for ${p.name}"), c.imports, pkg, ownerForDefaults, if (c.kind == Kind.MEMBER) "on as ${c.typeFq}" else null)})")
       }
     }
     fun call(present: Set<String>): String = "$target(\n" + carried.filter { it !in split || it.name in present }.joinToString(",\n") { "      ${arg(it, present)}" } + "\n    )"

@@ -9,99 +9,99 @@ import dev.keliver.calls.runtime.readValues
 /** Guest mirror of `androidx.compose.foundation.layout.ContextualFlowColumnOverflow`: a recorded call the host replays (MS4-42, call records). */
 public class ContextualFlowColumnOverflow @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.layout.FlowLayoutOverflow {
   public companion object {
-    /** `androidx.compose.foundation.layout.ContextualFlowColumnOverflow.Companion#Clip`, recorded: the host makes the same call (lock tag 113). */
-    public val Clip: dev.keliver.calls.compose.foundation.layout.ContextualFlowColumnOverflow get() = dev.keliver.calls.compose.foundation.layout.ContextualFlowColumnOverflow(dev.keliver.calls.runtime.CallRecord(113))
-    /** `androidx.compose.foundation.layout.ContextualFlowColumnOverflow.Companion#Visible`, recorded: the host makes the same call (lock tag 114). */
-    public val Visible: dev.keliver.calls.compose.foundation.layout.ContextualFlowColumnOverflow get() = dev.keliver.calls.compose.foundation.layout.ContextualFlowColumnOverflow(dev.keliver.calls.runtime.CallRecord(114))
+    /** `androidx.compose.foundation.layout.ContextualFlowColumnOverflow.Companion#Clip`, recorded: the host makes the same call (lock tag 90). */
+    public val Clip: dev.keliver.calls.compose.foundation.layout.ContextualFlowColumnOverflow get() = dev.keliver.calls.compose.foundation.layout.ContextualFlowColumnOverflow(dev.keliver.calls.runtime.CallRecord(90))
+    /** `androidx.compose.foundation.layout.ContextualFlowColumnOverflow.Companion#Visible`, recorded: the host makes the same call (lock tag 91). */
+    public val Visible: dev.keliver.calls.compose.foundation.layout.ContextualFlowColumnOverflow get() = dev.keliver.calls.compose.foundation.layout.ContextualFlowColumnOverflow(dev.keliver.calls.runtime.CallRecord(91))
   }
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.ContextualFlowRowOverflow`: a recorded call the host replays (MS4-42, call records). */
 public class ContextualFlowRowOverflow @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.layout.FlowLayoutOverflow {
   public companion object {
-    /** `androidx.compose.foundation.layout.ContextualFlowRowOverflow.Companion#Clip`, recorded: the host makes the same call (lock tag 115). */
-    public val Clip: dev.keliver.calls.compose.foundation.layout.ContextualFlowRowOverflow get() = dev.keliver.calls.compose.foundation.layout.ContextualFlowRowOverflow(dev.keliver.calls.runtime.CallRecord(115))
-    /** `androidx.compose.foundation.layout.ContextualFlowRowOverflow.Companion#Visible`, recorded: the host makes the same call (lock tag 116). */
-    public val Visible: dev.keliver.calls.compose.foundation.layout.ContextualFlowRowOverflow get() = dev.keliver.calls.compose.foundation.layout.ContextualFlowRowOverflow(dev.keliver.calls.runtime.CallRecord(116))
+    /** `androidx.compose.foundation.layout.ContextualFlowRowOverflow.Companion#Clip`, recorded: the host makes the same call (lock tag 92). */
+    public val Clip: dev.keliver.calls.compose.foundation.layout.ContextualFlowRowOverflow get() = dev.keliver.calls.compose.foundation.layout.ContextualFlowRowOverflow(dev.keliver.calls.runtime.CallRecord(92))
+    /** `androidx.compose.foundation.layout.ContextualFlowRowOverflow.Companion#Visible`, recorded: the host makes the same call (lock tag 93). */
+    public val Visible: dev.keliver.calls.compose.foundation.layout.ContextualFlowRowOverflow get() = dev.keliver.calls.compose.foundation.layout.ContextualFlowRowOverflow(dev.keliver.calls.runtime.CallRecord(93))
   }
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlexAlignContent`: a recorded call the host replays (MS4-42, call records). */
 public class FlexAlignContent @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.foundation.layout.FlexAlignContent.Companion#Center`, recorded: the host makes the same call (lock tag 117). */
-    public val Center: dev.keliver.calls.compose.foundation.layout.FlexAlignContent get() = dev.keliver.calls.compose.foundation.layout.FlexAlignContent(dev.keliver.calls.runtime.CallRecord(117))
-    /** `androidx.compose.foundation.layout.FlexAlignContent.Companion#End`, recorded: the host makes the same call (lock tag 118). */
-    public val End: dev.keliver.calls.compose.foundation.layout.FlexAlignContent get() = dev.keliver.calls.compose.foundation.layout.FlexAlignContent(dev.keliver.calls.runtime.CallRecord(118))
-    /** `androidx.compose.foundation.layout.FlexAlignContent.Companion#SpaceAround`, recorded: the host makes the same call (lock tag 119). */
-    public val SpaceAround: dev.keliver.calls.compose.foundation.layout.FlexAlignContent get() = dev.keliver.calls.compose.foundation.layout.FlexAlignContent(dev.keliver.calls.runtime.CallRecord(119))
-    /** `androidx.compose.foundation.layout.FlexAlignContent.Companion#SpaceBetween`, recorded: the host makes the same call (lock tag 120). */
-    public val SpaceBetween: dev.keliver.calls.compose.foundation.layout.FlexAlignContent get() = dev.keliver.calls.compose.foundation.layout.FlexAlignContent(dev.keliver.calls.runtime.CallRecord(120))
-    /** `androidx.compose.foundation.layout.FlexAlignContent.Companion#Start`, recorded: the host makes the same call (lock tag 121). */
-    public val Start: dev.keliver.calls.compose.foundation.layout.FlexAlignContent get() = dev.keliver.calls.compose.foundation.layout.FlexAlignContent(dev.keliver.calls.runtime.CallRecord(121))
-    /** `androidx.compose.foundation.layout.FlexAlignContent.Companion#Stretch`, recorded: the host makes the same call (lock tag 122). */
-    public val Stretch: dev.keliver.calls.compose.foundation.layout.FlexAlignContent get() = dev.keliver.calls.compose.foundation.layout.FlexAlignContent(dev.keliver.calls.runtime.CallRecord(122))
+    /** `androidx.compose.foundation.layout.FlexAlignContent.Companion#Center`, recorded: the host makes the same call (lock tag 94). */
+    public val Center: dev.keliver.calls.compose.foundation.layout.FlexAlignContent get() = dev.keliver.calls.compose.foundation.layout.FlexAlignContent(dev.keliver.calls.runtime.CallRecord(94))
+    /** `androidx.compose.foundation.layout.FlexAlignContent.Companion#End`, recorded: the host makes the same call (lock tag 95). */
+    public val End: dev.keliver.calls.compose.foundation.layout.FlexAlignContent get() = dev.keliver.calls.compose.foundation.layout.FlexAlignContent(dev.keliver.calls.runtime.CallRecord(95))
+    /** `androidx.compose.foundation.layout.FlexAlignContent.Companion#SpaceAround`, recorded: the host makes the same call (lock tag 96). */
+    public val SpaceAround: dev.keliver.calls.compose.foundation.layout.FlexAlignContent get() = dev.keliver.calls.compose.foundation.layout.FlexAlignContent(dev.keliver.calls.runtime.CallRecord(96))
+    /** `androidx.compose.foundation.layout.FlexAlignContent.Companion#SpaceBetween`, recorded: the host makes the same call (lock tag 97). */
+    public val SpaceBetween: dev.keliver.calls.compose.foundation.layout.FlexAlignContent get() = dev.keliver.calls.compose.foundation.layout.FlexAlignContent(dev.keliver.calls.runtime.CallRecord(97))
+    /** `androidx.compose.foundation.layout.FlexAlignContent.Companion#Start`, recorded: the host makes the same call (lock tag 98). */
+    public val Start: dev.keliver.calls.compose.foundation.layout.FlexAlignContent get() = dev.keliver.calls.compose.foundation.layout.FlexAlignContent(dev.keliver.calls.runtime.CallRecord(98))
+    /** `androidx.compose.foundation.layout.FlexAlignContent.Companion#Stretch`, recorded: the host makes the same call (lock tag 99). */
+    public val Stretch: dev.keliver.calls.compose.foundation.layout.FlexAlignContent get() = dev.keliver.calls.compose.foundation.layout.FlexAlignContent(dev.keliver.calls.runtime.CallRecord(99))
   }
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlexAlignItems`: a recorded call the host replays (MS4-42, call records). */
 public class FlexAlignItems @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.foundation.layout.FlexAlignItems.Companion#Baseline`, recorded: the host makes the same call (lock tag 123). */
-    public val Baseline: dev.keliver.calls.compose.foundation.layout.FlexAlignItems get() = dev.keliver.calls.compose.foundation.layout.FlexAlignItems(dev.keliver.calls.runtime.CallRecord(123))
-    /** `androidx.compose.foundation.layout.FlexAlignItems.Companion#Center`, recorded: the host makes the same call (lock tag 124). */
-    public val Center: dev.keliver.calls.compose.foundation.layout.FlexAlignItems get() = dev.keliver.calls.compose.foundation.layout.FlexAlignItems(dev.keliver.calls.runtime.CallRecord(124))
-    /** `androidx.compose.foundation.layout.FlexAlignItems.Companion#End`, recorded: the host makes the same call (lock tag 125). */
-    public val End: dev.keliver.calls.compose.foundation.layout.FlexAlignItems get() = dev.keliver.calls.compose.foundation.layout.FlexAlignItems(dev.keliver.calls.runtime.CallRecord(125))
-    /** `androidx.compose.foundation.layout.FlexAlignItems.Companion#Start`, recorded: the host makes the same call (lock tag 126). */
-    public val Start: dev.keliver.calls.compose.foundation.layout.FlexAlignItems get() = dev.keliver.calls.compose.foundation.layout.FlexAlignItems(dev.keliver.calls.runtime.CallRecord(126))
-    /** `androidx.compose.foundation.layout.FlexAlignItems.Companion#Stretch`, recorded: the host makes the same call (lock tag 127). */
-    public val Stretch: dev.keliver.calls.compose.foundation.layout.FlexAlignItems get() = dev.keliver.calls.compose.foundation.layout.FlexAlignItems(dev.keliver.calls.runtime.CallRecord(127))
+    /** `androidx.compose.foundation.layout.FlexAlignItems.Companion#Baseline`, recorded: the host makes the same call (lock tag 100). */
+    public val Baseline: dev.keliver.calls.compose.foundation.layout.FlexAlignItems get() = dev.keliver.calls.compose.foundation.layout.FlexAlignItems(dev.keliver.calls.runtime.CallRecord(100))
+    /** `androidx.compose.foundation.layout.FlexAlignItems.Companion#Center`, recorded: the host makes the same call (lock tag 101). */
+    public val Center: dev.keliver.calls.compose.foundation.layout.FlexAlignItems get() = dev.keliver.calls.compose.foundation.layout.FlexAlignItems(dev.keliver.calls.runtime.CallRecord(101))
+    /** `androidx.compose.foundation.layout.FlexAlignItems.Companion#End`, recorded: the host makes the same call (lock tag 102). */
+    public val End: dev.keliver.calls.compose.foundation.layout.FlexAlignItems get() = dev.keliver.calls.compose.foundation.layout.FlexAlignItems(dev.keliver.calls.runtime.CallRecord(102))
+    /** `androidx.compose.foundation.layout.FlexAlignItems.Companion#Start`, recorded: the host makes the same call (lock tag 103). */
+    public val Start: dev.keliver.calls.compose.foundation.layout.FlexAlignItems get() = dev.keliver.calls.compose.foundation.layout.FlexAlignItems(dev.keliver.calls.runtime.CallRecord(103))
+    /** `androidx.compose.foundation.layout.FlexAlignItems.Companion#Stretch`, recorded: the host makes the same call (lock tag 104). */
+    public val Stretch: dev.keliver.calls.compose.foundation.layout.FlexAlignItems get() = dev.keliver.calls.compose.foundation.layout.FlexAlignItems(dev.keliver.calls.runtime.CallRecord(104))
   }
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlexAlignSelf`: a recorded call the host replays (MS4-42, call records). */
 public class FlexAlignSelf @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.foundation.layout.FlexAlignSelf.Companion#Auto`, recorded: the host makes the same call (lock tag 128). */
-    public val Auto: dev.keliver.calls.compose.foundation.layout.FlexAlignSelf get() = dev.keliver.calls.compose.foundation.layout.FlexAlignSelf(dev.keliver.calls.runtime.CallRecord(128))
-    /** `androidx.compose.foundation.layout.FlexAlignSelf.Companion#Baseline`, recorded: the host makes the same call (lock tag 129). */
-    public val Baseline: dev.keliver.calls.compose.foundation.layout.FlexAlignSelf get() = dev.keliver.calls.compose.foundation.layout.FlexAlignSelf(dev.keliver.calls.runtime.CallRecord(129))
-    /** `androidx.compose.foundation.layout.FlexAlignSelf.Companion#Center`, recorded: the host makes the same call (lock tag 130). */
-    public val Center: dev.keliver.calls.compose.foundation.layout.FlexAlignSelf get() = dev.keliver.calls.compose.foundation.layout.FlexAlignSelf(dev.keliver.calls.runtime.CallRecord(130))
-    /** `androidx.compose.foundation.layout.FlexAlignSelf.Companion#End`, recorded: the host makes the same call (lock tag 131). */
-    public val End: dev.keliver.calls.compose.foundation.layout.FlexAlignSelf get() = dev.keliver.calls.compose.foundation.layout.FlexAlignSelf(dev.keliver.calls.runtime.CallRecord(131))
-    /** `androidx.compose.foundation.layout.FlexAlignSelf.Companion#Start`, recorded: the host makes the same call (lock tag 132). */
-    public val Start: dev.keliver.calls.compose.foundation.layout.FlexAlignSelf get() = dev.keliver.calls.compose.foundation.layout.FlexAlignSelf(dev.keliver.calls.runtime.CallRecord(132))
-    /** `androidx.compose.foundation.layout.FlexAlignSelf.Companion#Stretch`, recorded: the host makes the same call (lock tag 133). */
-    public val Stretch: dev.keliver.calls.compose.foundation.layout.FlexAlignSelf get() = dev.keliver.calls.compose.foundation.layout.FlexAlignSelf(dev.keliver.calls.runtime.CallRecord(133))
+    /** `androidx.compose.foundation.layout.FlexAlignSelf.Companion#Auto`, recorded: the host makes the same call (lock tag 105). */
+    public val Auto: dev.keliver.calls.compose.foundation.layout.FlexAlignSelf get() = dev.keliver.calls.compose.foundation.layout.FlexAlignSelf(dev.keliver.calls.runtime.CallRecord(105))
+    /** `androidx.compose.foundation.layout.FlexAlignSelf.Companion#Baseline`, recorded: the host makes the same call (lock tag 106). */
+    public val Baseline: dev.keliver.calls.compose.foundation.layout.FlexAlignSelf get() = dev.keliver.calls.compose.foundation.layout.FlexAlignSelf(dev.keliver.calls.runtime.CallRecord(106))
+    /** `androidx.compose.foundation.layout.FlexAlignSelf.Companion#Center`, recorded: the host makes the same call (lock tag 107). */
+    public val Center: dev.keliver.calls.compose.foundation.layout.FlexAlignSelf get() = dev.keliver.calls.compose.foundation.layout.FlexAlignSelf(dev.keliver.calls.runtime.CallRecord(107))
+    /** `androidx.compose.foundation.layout.FlexAlignSelf.Companion#End`, recorded: the host makes the same call (lock tag 108). */
+    public val End: dev.keliver.calls.compose.foundation.layout.FlexAlignSelf get() = dev.keliver.calls.compose.foundation.layout.FlexAlignSelf(dev.keliver.calls.runtime.CallRecord(108))
+    /** `androidx.compose.foundation.layout.FlexAlignSelf.Companion#Start`, recorded: the host makes the same call (lock tag 109). */
+    public val Start: dev.keliver.calls.compose.foundation.layout.FlexAlignSelf get() = dev.keliver.calls.compose.foundation.layout.FlexAlignSelf(dev.keliver.calls.runtime.CallRecord(109))
+    /** `androidx.compose.foundation.layout.FlexAlignSelf.Companion#Stretch`, recorded: the host makes the same call (lock tag 110). */
+    public val Stretch: dev.keliver.calls.compose.foundation.layout.FlexAlignSelf get() = dev.keliver.calls.compose.foundation.layout.FlexAlignSelf(dev.keliver.calls.runtime.CallRecord(110))
   }
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlexBasis`: a recorded call the host replays (MS4-42, call records). */
 public class FlexBasis @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.foundation.layout.FlexBasis.Companion#Auto`, recorded: the host makes the same call (lock tag 134). */
-    public val Auto: dev.keliver.calls.compose.foundation.layout.FlexBasis get() = dev.keliver.calls.compose.foundation.layout.FlexBasis(dev.keliver.calls.runtime.CallRecord(134))
-    /** `androidx.compose.foundation.layout.FlexBasis.Companion#Dp(value:Dp)`, recorded: the host makes the same call (lock tag 135). */
+    /** `androidx.compose.foundation.layout.FlexBasis.Companion#Auto`, recorded: the host makes the same call (lock tag 111). */
+    public val Auto: dev.keliver.calls.compose.foundation.layout.FlexBasis get() = dev.keliver.calls.compose.foundation.layout.FlexBasis(dev.keliver.calls.runtime.CallRecord(111))
+    /** `androidx.compose.foundation.layout.FlexBasis.Companion#Dp(value:Dp)`, recorded: the host makes the same call (lock tag 112). */
     public fun Dp(
       value: dev.keliver.compose.ui.unit.Dp,
     ): dev.keliver.calls.compose.foundation.layout.FlexBasis = dev.keliver.calls.compose.foundation.layout.FlexBasis(
       dev.keliver.calls.runtime.CallRecord(
-        135,
+        112,
         kotlinx.serialization.json.buildJsonObject {
           put("value", dev.keliver.compose.ui.unit.DpCodec.toJson(value))
         },
       ),
     )
-    /** `androidx.compose.foundation.layout.FlexBasis.Companion#Percent(value:Float)`, recorded: the host makes the same call (lock tag 136). */
+    /** `androidx.compose.foundation.layout.FlexBasis.Companion#Percent(value:Float)`, recorded: the host makes the same call (lock tag 113). */
     public fun Percent(
       value: kotlin.Float,
     ): dev.keliver.calls.compose.foundation.layout.FlexBasis = dev.keliver.calls.compose.foundation.layout.FlexBasis(
       dev.keliver.calls.runtime.CallRecord(
-        136,
+        113,
         kotlinx.serialization.json.buildJsonObject {
-          put("value", kotlinx.serialization.json.JsonPrimitive(value))
+          put("value", dev.keliver.calls.runtime.floatWire(value))
         },
       ),
     )
@@ -111,54 +111,54 @@ public class FlexBasis @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 /** Guest mirror of `androidx.compose.foundation.layout.FlexDirection`: a recorded call the host replays (MS4-42, call records). */
 public class FlexDirection @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.foundation.layout.FlexDirection.Companion#Column`, recorded: the host makes the same call (lock tag 137). */
-    public val Column: dev.keliver.calls.compose.foundation.layout.FlexDirection get() = dev.keliver.calls.compose.foundation.layout.FlexDirection(dev.keliver.calls.runtime.CallRecord(137))
-    /** `androidx.compose.foundation.layout.FlexDirection.Companion#ColumnReverse`, recorded: the host makes the same call (lock tag 138). */
-    public val ColumnReverse: dev.keliver.calls.compose.foundation.layout.FlexDirection get() = dev.keliver.calls.compose.foundation.layout.FlexDirection(dev.keliver.calls.runtime.CallRecord(138))
-    /** `androidx.compose.foundation.layout.FlexDirection.Companion#Row`, recorded: the host makes the same call (lock tag 139). */
-    public val Row: dev.keliver.calls.compose.foundation.layout.FlexDirection get() = dev.keliver.calls.compose.foundation.layout.FlexDirection(dev.keliver.calls.runtime.CallRecord(139))
-    /** `androidx.compose.foundation.layout.FlexDirection.Companion#RowReverse`, recorded: the host makes the same call (lock tag 140). */
-    public val RowReverse: dev.keliver.calls.compose.foundation.layout.FlexDirection get() = dev.keliver.calls.compose.foundation.layout.FlexDirection(dev.keliver.calls.runtime.CallRecord(140))
+    /** `androidx.compose.foundation.layout.FlexDirection.Companion#Column`, recorded: the host makes the same call (lock tag 114). */
+    public val Column: dev.keliver.calls.compose.foundation.layout.FlexDirection get() = dev.keliver.calls.compose.foundation.layout.FlexDirection(dev.keliver.calls.runtime.CallRecord(114))
+    /** `androidx.compose.foundation.layout.FlexDirection.Companion#ColumnReverse`, recorded: the host makes the same call (lock tag 115). */
+    public val ColumnReverse: dev.keliver.calls.compose.foundation.layout.FlexDirection get() = dev.keliver.calls.compose.foundation.layout.FlexDirection(dev.keliver.calls.runtime.CallRecord(115))
+    /** `androidx.compose.foundation.layout.FlexDirection.Companion#Row`, recorded: the host makes the same call (lock tag 116). */
+    public val Row: dev.keliver.calls.compose.foundation.layout.FlexDirection get() = dev.keliver.calls.compose.foundation.layout.FlexDirection(dev.keliver.calls.runtime.CallRecord(116))
+    /** `androidx.compose.foundation.layout.FlexDirection.Companion#RowReverse`, recorded: the host makes the same call (lock tag 117). */
+    public val RowReverse: dev.keliver.calls.compose.foundation.layout.FlexDirection get() = dev.keliver.calls.compose.foundation.layout.FlexDirection(dev.keliver.calls.runtime.CallRecord(117))
   }
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlexJustifyContent`: a recorded call the host replays (MS4-42, call records). */
 public class FlexJustifyContent @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.foundation.layout.FlexJustifyContent.Companion#Center`, recorded: the host makes the same call (lock tag 141). */
-    public val Center: dev.keliver.calls.compose.foundation.layout.FlexJustifyContent get() = dev.keliver.calls.compose.foundation.layout.FlexJustifyContent(dev.keliver.calls.runtime.CallRecord(141))
-    /** `androidx.compose.foundation.layout.FlexJustifyContent.Companion#End`, recorded: the host makes the same call (lock tag 142). */
-    public val End: dev.keliver.calls.compose.foundation.layout.FlexJustifyContent get() = dev.keliver.calls.compose.foundation.layout.FlexJustifyContent(dev.keliver.calls.runtime.CallRecord(142))
-    /** `androidx.compose.foundation.layout.FlexJustifyContent.Companion#SpaceAround`, recorded: the host makes the same call (lock tag 143). */
-    public val SpaceAround: dev.keliver.calls.compose.foundation.layout.FlexJustifyContent get() = dev.keliver.calls.compose.foundation.layout.FlexJustifyContent(dev.keliver.calls.runtime.CallRecord(143))
-    /** `androidx.compose.foundation.layout.FlexJustifyContent.Companion#SpaceBetween`, recorded: the host makes the same call (lock tag 144). */
-    public val SpaceBetween: dev.keliver.calls.compose.foundation.layout.FlexJustifyContent get() = dev.keliver.calls.compose.foundation.layout.FlexJustifyContent(dev.keliver.calls.runtime.CallRecord(144))
-    /** `androidx.compose.foundation.layout.FlexJustifyContent.Companion#SpaceEvenly`, recorded: the host makes the same call (lock tag 145). */
-    public val SpaceEvenly: dev.keliver.calls.compose.foundation.layout.FlexJustifyContent get() = dev.keliver.calls.compose.foundation.layout.FlexJustifyContent(dev.keliver.calls.runtime.CallRecord(145))
-    /** `androidx.compose.foundation.layout.FlexJustifyContent.Companion#Start`, recorded: the host makes the same call (lock tag 146). */
-    public val Start: dev.keliver.calls.compose.foundation.layout.FlexJustifyContent get() = dev.keliver.calls.compose.foundation.layout.FlexJustifyContent(dev.keliver.calls.runtime.CallRecord(146))
+    /** `androidx.compose.foundation.layout.FlexJustifyContent.Companion#Center`, recorded: the host makes the same call (lock tag 118). */
+    public val Center: dev.keliver.calls.compose.foundation.layout.FlexJustifyContent get() = dev.keliver.calls.compose.foundation.layout.FlexJustifyContent(dev.keliver.calls.runtime.CallRecord(118))
+    /** `androidx.compose.foundation.layout.FlexJustifyContent.Companion#End`, recorded: the host makes the same call (lock tag 119). */
+    public val End: dev.keliver.calls.compose.foundation.layout.FlexJustifyContent get() = dev.keliver.calls.compose.foundation.layout.FlexJustifyContent(dev.keliver.calls.runtime.CallRecord(119))
+    /** `androidx.compose.foundation.layout.FlexJustifyContent.Companion#SpaceAround`, recorded: the host makes the same call (lock tag 120). */
+    public val SpaceAround: dev.keliver.calls.compose.foundation.layout.FlexJustifyContent get() = dev.keliver.calls.compose.foundation.layout.FlexJustifyContent(dev.keliver.calls.runtime.CallRecord(120))
+    /** `androidx.compose.foundation.layout.FlexJustifyContent.Companion#SpaceBetween`, recorded: the host makes the same call (lock tag 121). */
+    public val SpaceBetween: dev.keliver.calls.compose.foundation.layout.FlexJustifyContent get() = dev.keliver.calls.compose.foundation.layout.FlexJustifyContent(dev.keliver.calls.runtime.CallRecord(121))
+    /** `androidx.compose.foundation.layout.FlexJustifyContent.Companion#SpaceEvenly`, recorded: the host makes the same call (lock tag 122). */
+    public val SpaceEvenly: dev.keliver.calls.compose.foundation.layout.FlexJustifyContent get() = dev.keliver.calls.compose.foundation.layout.FlexJustifyContent(dev.keliver.calls.runtime.CallRecord(122))
+    /** `androidx.compose.foundation.layout.FlexJustifyContent.Companion#Start`, recorded: the host makes the same call (lock tag 123). */
+    public val Start: dev.keliver.calls.compose.foundation.layout.FlexJustifyContent get() = dev.keliver.calls.compose.foundation.layout.FlexJustifyContent(dev.keliver.calls.runtime.CallRecord(123))
   }
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlexWrap`: a recorded call the host replays (MS4-42, call records). */
 public class FlexWrap @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.foundation.layout.FlexWrap.Companion#NoWrap`, recorded: the host makes the same call (lock tag 147). */
-    public val NoWrap: dev.keliver.calls.compose.foundation.layout.FlexWrap get() = dev.keliver.calls.compose.foundation.layout.FlexWrap(dev.keliver.calls.runtime.CallRecord(147))
-    /** `androidx.compose.foundation.layout.FlexWrap.Companion#Wrap`, recorded: the host makes the same call (lock tag 148). */
-    public val Wrap: dev.keliver.calls.compose.foundation.layout.FlexWrap get() = dev.keliver.calls.compose.foundation.layout.FlexWrap(dev.keliver.calls.runtime.CallRecord(148))
-    /** `androidx.compose.foundation.layout.FlexWrap.Companion#WrapReverse`, recorded: the host makes the same call (lock tag 149). */
-    public val WrapReverse: dev.keliver.calls.compose.foundation.layout.FlexWrap get() = dev.keliver.calls.compose.foundation.layout.FlexWrap(dev.keliver.calls.runtime.CallRecord(149))
+    /** `androidx.compose.foundation.layout.FlexWrap.Companion#NoWrap`, recorded: the host makes the same call (lock tag 124). */
+    public val NoWrap: dev.keliver.calls.compose.foundation.layout.FlexWrap get() = dev.keliver.calls.compose.foundation.layout.FlexWrap(dev.keliver.calls.runtime.CallRecord(124))
+    /** `androidx.compose.foundation.layout.FlexWrap.Companion#Wrap`, recorded: the host makes the same call (lock tag 125). */
+    public val Wrap: dev.keliver.calls.compose.foundation.layout.FlexWrap get() = dev.keliver.calls.compose.foundation.layout.FlexWrap(dev.keliver.calls.runtime.CallRecord(125))
+    /** `androidx.compose.foundation.layout.FlexWrap.Companion#WrapReverse`, recorded: the host makes the same call (lock tag 126). */
+    public val WrapReverse: dev.keliver.calls.compose.foundation.layout.FlexWrap get() = dev.keliver.calls.compose.foundation.layout.FlexWrap(dev.keliver.calls.runtime.CallRecord(126))
   }
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.FlowColumnOverflow`: a recorded call the host replays (MS4-42, call records). */
 public class FlowColumnOverflow @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.layout.FlowLayoutOverflow {
   public companion object {
-    /** `androidx.compose.foundation.layout.FlowColumnOverflow.Companion#Clip`, recorded: the host makes the same call (lock tag 150). */
-    public val Clip: dev.keliver.calls.compose.foundation.layout.FlowColumnOverflow get() = dev.keliver.calls.compose.foundation.layout.FlowColumnOverflow(dev.keliver.calls.runtime.CallRecord(150))
-    /** `androidx.compose.foundation.layout.FlowColumnOverflow.Companion#Visible`, recorded: the host makes the same call (lock tag 151). */
-    public val Visible: dev.keliver.calls.compose.foundation.layout.FlowColumnOverflow get() = dev.keliver.calls.compose.foundation.layout.FlowColumnOverflow(dev.keliver.calls.runtime.CallRecord(151))
+    /** `androidx.compose.foundation.layout.FlowColumnOverflow.Companion#Clip`, recorded: the host makes the same call (lock tag 127). */
+    public val Clip: dev.keliver.calls.compose.foundation.layout.FlowColumnOverflow get() = dev.keliver.calls.compose.foundation.layout.FlowColumnOverflow(dev.keliver.calls.runtime.CallRecord(127))
+    /** `androidx.compose.foundation.layout.FlowColumnOverflow.Companion#Visible`, recorded: the host makes the same call (lock tag 128). */
+    public val Visible: dev.keliver.calls.compose.foundation.layout.FlowColumnOverflow get() = dev.keliver.calls.compose.foundation.layout.FlowColumnOverflow(dev.keliver.calls.runtime.CallRecord(128))
   }
 }
 
@@ -169,81 +169,81 @@ public interface FlowLayoutOverflow : dev.keliver.calls.runtime.CallRecorded {
 /** Guest mirror of `androidx.compose.foundation.layout.FlowRowOverflow`: a recorded call the host replays (MS4-42, call records). */
 public class FlowRowOverflow @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.layout.FlowLayoutOverflow {
   public companion object {
-    /** `androidx.compose.foundation.layout.FlowRowOverflow.Companion#Clip`, recorded: the host makes the same call (lock tag 152). */
-    public val Clip: dev.keliver.calls.compose.foundation.layout.FlowRowOverflow get() = dev.keliver.calls.compose.foundation.layout.FlowRowOverflow(dev.keliver.calls.runtime.CallRecord(152))
-    /** `androidx.compose.foundation.layout.FlowRowOverflow.Companion#Visible`, recorded: the host makes the same call (lock tag 153). */
-    public val Visible: dev.keliver.calls.compose.foundation.layout.FlowRowOverflow get() = dev.keliver.calls.compose.foundation.layout.FlowRowOverflow(dev.keliver.calls.runtime.CallRecord(153))
+    /** `androidx.compose.foundation.layout.FlowRowOverflow.Companion#Clip`, recorded: the host makes the same call (lock tag 129). */
+    public val Clip: dev.keliver.calls.compose.foundation.layout.FlowRowOverflow get() = dev.keliver.calls.compose.foundation.layout.FlowRowOverflow(dev.keliver.calls.runtime.CallRecord(129))
+    /** `androidx.compose.foundation.layout.FlowRowOverflow.Companion#Visible`, recorded: the host makes the same call (lock tag 130). */
+    public val Visible: dev.keliver.calls.compose.foundation.layout.FlowRowOverflow get() = dev.keliver.calls.compose.foundation.layout.FlowRowOverflow(dev.keliver.calls.runtime.CallRecord(130))
   }
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.Fr`: a recorded call the host replays (MS4-42, call records). */
 public class Fr @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val value: kotlin.Float get() = (readValues("Fr.value")["value"] as kotlin.Float?)!!
+  public val value: kotlin.Float get() = (readValues("Fr.value")["value"] as kotlin.Float)
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.GridFlow`: a recorded call the host replays (MS4-42, call records). */
 public class GridFlow @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.foundation.layout.GridFlow.Companion#Column`, recorded: the host makes the same call (lock tag 155). */
-    public val Column: dev.keliver.calls.compose.foundation.layout.GridFlow get() = dev.keliver.calls.compose.foundation.layout.GridFlow(dev.keliver.calls.runtime.CallRecord(155))
-    /** `androidx.compose.foundation.layout.GridFlow.Companion#Row`, recorded: the host makes the same call (lock tag 156). */
-    public val Row: dev.keliver.calls.compose.foundation.layout.GridFlow get() = dev.keliver.calls.compose.foundation.layout.GridFlow(dev.keliver.calls.runtime.CallRecord(156))
+    /** `androidx.compose.foundation.layout.GridFlow.Companion#Column`, recorded: the host makes the same call (lock tag 132). */
+    public val Column: dev.keliver.calls.compose.foundation.layout.GridFlow get() = dev.keliver.calls.compose.foundation.layout.GridFlow(dev.keliver.calls.runtime.CallRecord(132))
+    /** `androidx.compose.foundation.layout.GridFlow.Companion#Row`, recorded: the host makes the same call (lock tag 133). */
+    public val Row: dev.keliver.calls.compose.foundation.layout.GridFlow get() = dev.keliver.calls.compose.foundation.layout.GridFlow(dev.keliver.calls.runtime.CallRecord(133))
   }
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.GridTrackSize`: a recorded call the host replays (MS4-42, call records). */
 public class GridTrackSize @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.layout.GridTrackSpec {
   public companion object {
-    /** `androidx.compose.foundation.layout.GridTrackSize.Companion#Auto`, recorded: the host makes the same call (lock tag 157). */
-    public val Auto: dev.keliver.calls.compose.foundation.layout.GridTrackSize get() = dev.keliver.calls.compose.foundation.layout.GridTrackSize(dev.keliver.calls.runtime.CallRecord(157))
-    /** `androidx.compose.foundation.layout.GridTrackSize.Companion#Fixed(size:Dp)`, recorded: the host makes the same call (lock tag 158). */
+    /** `androidx.compose.foundation.layout.GridTrackSize.Companion#Auto`, recorded: the host makes the same call (lock tag 134). */
+    public val Auto: dev.keliver.calls.compose.foundation.layout.GridTrackSize get() = dev.keliver.calls.compose.foundation.layout.GridTrackSize(dev.keliver.calls.runtime.CallRecord(134))
+    /** `androidx.compose.foundation.layout.GridTrackSize.Companion#Fixed(size:Dp)`, recorded: the host makes the same call (lock tag 135). */
     public fun Fixed(
       size: dev.keliver.compose.ui.unit.Dp,
     ): dev.keliver.calls.compose.foundation.layout.GridTrackSize = dev.keliver.calls.compose.foundation.layout.GridTrackSize(
       dev.keliver.calls.runtime.CallRecord(
-        158,
+        135,
         kotlinx.serialization.json.buildJsonObject {
           put("size", dev.keliver.compose.ui.unit.DpCodec.toJson(size))
         },
       ),
     )
-    /** `androidx.compose.foundation.layout.GridTrackSize.Companion#Flex(weight:Fr)`, recorded: the host makes the same call (lock tag 159). */
+    /** `androidx.compose.foundation.layout.GridTrackSize.Companion#Flex(weight:Fr)`, recorded: the host makes the same call (lock tag 136). */
     public fun Flex(
       weight: dev.keliver.calls.compose.foundation.layout.Fr,
     ): dev.keliver.calls.compose.foundation.layout.GridTrackSize = dev.keliver.calls.compose.foundation.layout.GridTrackSize(
       dev.keliver.calls.runtime.CallRecord(
-        159,
+        136,
         kotlinx.serialization.json.buildJsonObject {
           put("weight", weight.call.toJson())
         },
       ),
     )
-    /** `androidx.compose.foundation.layout.GridTrackSize.Companion#MaxContent`, recorded: the host makes the same call (lock tag 160). */
-    public val MaxContent: dev.keliver.calls.compose.foundation.layout.GridTrackSize get() = dev.keliver.calls.compose.foundation.layout.GridTrackSize(dev.keliver.calls.runtime.CallRecord(160))
-    /** `androidx.compose.foundation.layout.GridTrackSize.Companion#MinContent`, recorded: the host makes the same call (lock tag 161). */
-    public val MinContent: dev.keliver.calls.compose.foundation.layout.GridTrackSize get() = dev.keliver.calls.compose.foundation.layout.GridTrackSize(dev.keliver.calls.runtime.CallRecord(161))
-    /** `androidx.compose.foundation.layout.GridTrackSize.Companion#MinMax(min:Dp,max:Fr)`, recorded: the host makes the same call (lock tag 162). */
+    /** `androidx.compose.foundation.layout.GridTrackSize.Companion#MaxContent`, recorded: the host makes the same call (lock tag 137). */
+    public val MaxContent: dev.keliver.calls.compose.foundation.layout.GridTrackSize get() = dev.keliver.calls.compose.foundation.layout.GridTrackSize(dev.keliver.calls.runtime.CallRecord(137))
+    /** `androidx.compose.foundation.layout.GridTrackSize.Companion#MinContent`, recorded: the host makes the same call (lock tag 138). */
+    public val MinContent: dev.keliver.calls.compose.foundation.layout.GridTrackSize get() = dev.keliver.calls.compose.foundation.layout.GridTrackSize(dev.keliver.calls.runtime.CallRecord(138))
+    /** `androidx.compose.foundation.layout.GridTrackSize.Companion#MinMax(min:Dp,max:Fr)`, recorded: the host makes the same call (lock tag 139). */
     public fun MinMax(
       min: dev.keliver.compose.ui.unit.Dp,
       max: dev.keliver.calls.compose.foundation.layout.Fr,
     ): dev.keliver.calls.compose.foundation.layout.GridTrackSize = dev.keliver.calls.compose.foundation.layout.GridTrackSize(
       dev.keliver.calls.runtime.CallRecord(
-        162,
+        139,
         kotlinx.serialization.json.buildJsonObject {
           put("min", dev.keliver.compose.ui.unit.DpCodec.toJson(min))
           put("max", max.call.toJson())
         },
       ),
     )
-    /** `androidx.compose.foundation.layout.GridTrackSize.Companion#Percentage(value:Float)`, recorded: the host makes the same call (lock tag 163). */
+    /** `androidx.compose.foundation.layout.GridTrackSize.Companion#Percentage(value:Float)`, recorded: the host makes the same call (lock tag 140). */
     public fun Percentage(
       value: kotlin.Float,
     ): dev.keliver.calls.compose.foundation.layout.GridTrackSize = dev.keliver.calls.compose.foundation.layout.GridTrackSize(
       dev.keliver.calls.runtime.CallRecord(
-        163,
+        140,
         kotlinx.serialization.json.buildJsonObject {
-          put("value", kotlinx.serialization.json.JsonPrimitive(value))
+          put("value", dev.keliver.calls.runtime.floatWire(value))
         },
       ),
     )
@@ -257,24 +257,18 @@ public interface GridTrackSpec : dev.keliver.calls.runtime.CallRecorded {
 /** Guest mirror of `androidx.compose.foundation.layout.IntrinsicSize`: a recorded call the host replays (MS4-42, call records). */
 public class IntrinsicSize @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.foundation.layout.IntrinsicSize#Max`, recorded: the host makes the same call (lock tag 164). */
-    public val Max: dev.keliver.calls.compose.foundation.layout.IntrinsicSize get() = dev.keliver.calls.compose.foundation.layout.IntrinsicSize(dev.keliver.calls.runtime.CallRecord(164))
-    /** `androidx.compose.foundation.layout.IntrinsicSize#Min`, recorded: the host makes the same call (lock tag 165). */
-    public val Min: dev.keliver.calls.compose.foundation.layout.IntrinsicSize get() = dev.keliver.calls.compose.foundation.layout.IntrinsicSize(dev.keliver.calls.runtime.CallRecord(165))
+    /** `androidx.compose.foundation.layout.IntrinsicSize#Max`, recorded: the host makes the same call (lock tag 141). */
+    public val Max: dev.keliver.calls.compose.foundation.layout.IntrinsicSize get() = dev.keliver.calls.compose.foundation.layout.IntrinsicSize(dev.keliver.calls.runtime.CallRecord(141))
+    /** `androidx.compose.foundation.layout.IntrinsicSize#Min`, recorded: the host makes the same call (lock tag 142). */
+    public val Min: dev.keliver.calls.compose.foundation.layout.IntrinsicSize get() = dev.keliver.calls.compose.foundation.layout.IntrinsicSize(dev.keliver.calls.runtime.CallRecord(142))
   }
-}
-
-/** Guest mirror of `androidx.compose.foundation.layout.MutableWindowInsets`: a recorded call the host replays (MS4-42, call records). */
-public class MutableWindowInsets @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.layout.WindowInsets {
-  @Deprecated("Keliver: `MutableWindowInsets.insets` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val insets: Nothing get() = error("call-recorded")
 }
 
 /** Guest mirror of `androidx.compose.foundation.layout.PaddingValues`: a recorded call the host replays (MS4-42, call records). */
 public interface PaddingValues : dev.keliver.calls.runtime.CallRecorded {
   public companion object {
-    /** `androidx.compose.foundation.layout.PaddingValues.Companion#Zero`, recorded: the host makes the same call (lock tag 170). */
-    public val Zero: dev.keliver.calls.compose.foundation.layout.PaddingValues get() = dev.keliver.calls.compose.foundation.layout.PaddingValuesCall(dev.keliver.calls.runtime.CallRecord(170))
+    /** `androidx.compose.foundation.layout.PaddingValues.Companion#Zero`, recorded: the host makes the same call (lock tag 146). */
+    public val Zero: dev.keliver.calls.compose.foundation.layout.PaddingValues get() = dev.keliver.calls.compose.foundation.layout.PaddingValuesCall(dev.keliver.calls.runtime.CallRecord(146))
   }
 }
 @dev.keliver.calls.runtime.InternalCallApi
@@ -288,12 +282,12 @@ internal class WindowInsetsCall(call: dev.keliver.calls.runtime.CallRecord, fiel
 
 /** Guest mirror of `androidx.compose.foundation.layout.WindowInsetsSides`: a recorded call the host replays (MS4-42, call records). */
 public class WindowInsetsSides @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  /** `androidx.compose.foundation.layout.WindowInsetsSides#plus(sides:WindowInsetsSides)` on a recorded value: the call carries the receiver (lock tag 174). */
+  /** `androidx.compose.foundation.layout.WindowInsetsSides#plus(sides:WindowInsetsSides)` on a recorded value: the call carries the receiver (lock tag 150). */
   public operator fun plus(
     sides: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides,
   ): dev.keliver.calls.compose.foundation.layout.WindowInsetsSides = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(
     dev.keliver.calls.runtime.CallRecord(
-      174,
+      150,
       kotlinx.serialization.json.buildJsonObject {
         put("sides", sides.call.toJson())
       },
@@ -301,69 +295,57 @@ public class WindowInsetsSides @dev.keliver.calls.runtime.InternalCallApi constr
     ),
   )
   public companion object {
-    /** `androidx.compose.foundation.layout.WindowInsetsSides.Companion#Bottom`, recorded: the host makes the same call (lock tag 175). */
-    public val Bottom: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides get() = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(dev.keliver.calls.runtime.CallRecord(175))
-    /** `androidx.compose.foundation.layout.WindowInsetsSides.Companion#End`, recorded: the host makes the same call (lock tag 176). */
-    public val End: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides get() = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(dev.keliver.calls.runtime.CallRecord(176))
-    /** `androidx.compose.foundation.layout.WindowInsetsSides.Companion#Horizontal`, recorded: the host makes the same call (lock tag 177). */
-    public val Horizontal: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides get() = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(dev.keliver.calls.runtime.CallRecord(177))
-    /** `androidx.compose.foundation.layout.WindowInsetsSides.Companion#Left`, recorded: the host makes the same call (lock tag 178). */
-    public val Left: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides get() = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(dev.keliver.calls.runtime.CallRecord(178))
-    /** `androidx.compose.foundation.layout.WindowInsetsSides.Companion#Right`, recorded: the host makes the same call (lock tag 179). */
-    public val Right: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides get() = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(dev.keliver.calls.runtime.CallRecord(179))
-    /** `androidx.compose.foundation.layout.WindowInsetsSides.Companion#Start`, recorded: the host makes the same call (lock tag 180). */
-    public val Start: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides get() = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(dev.keliver.calls.runtime.CallRecord(180))
-    /** `androidx.compose.foundation.layout.WindowInsetsSides.Companion#Top`, recorded: the host makes the same call (lock tag 181). */
-    public val Top: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides get() = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(dev.keliver.calls.runtime.CallRecord(181))
-    /** `androidx.compose.foundation.layout.WindowInsetsSides.Companion#Vertical`, recorded: the host makes the same call (lock tag 182). */
-    public val Vertical: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides get() = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(dev.keliver.calls.runtime.CallRecord(182))
+    /** `androidx.compose.foundation.layout.WindowInsetsSides.Companion#Bottom`, recorded: the host makes the same call (lock tag 151). */
+    public val Bottom: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides get() = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(dev.keliver.calls.runtime.CallRecord(151))
+    /** `androidx.compose.foundation.layout.WindowInsetsSides.Companion#End`, recorded: the host makes the same call (lock tag 152). */
+    public val End: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides get() = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(dev.keliver.calls.runtime.CallRecord(152))
+    /** `androidx.compose.foundation.layout.WindowInsetsSides.Companion#Horizontal`, recorded: the host makes the same call (lock tag 153). */
+    public val Horizontal: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides get() = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(dev.keliver.calls.runtime.CallRecord(153))
+    /** `androidx.compose.foundation.layout.WindowInsetsSides.Companion#Left`, recorded: the host makes the same call (lock tag 154). */
+    public val Left: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides get() = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(dev.keliver.calls.runtime.CallRecord(154))
+    /** `androidx.compose.foundation.layout.WindowInsetsSides.Companion#Right`, recorded: the host makes the same call (lock tag 155). */
+    public val Right: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides get() = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(dev.keliver.calls.runtime.CallRecord(155))
+    /** `androidx.compose.foundation.layout.WindowInsetsSides.Companion#Start`, recorded: the host makes the same call (lock tag 156). */
+    public val Start: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides get() = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(dev.keliver.calls.runtime.CallRecord(156))
+    /** `androidx.compose.foundation.layout.WindowInsetsSides.Companion#Top`, recorded: the host makes the same call (lock tag 157). */
+    public val Top: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides get() = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(dev.keliver.calls.runtime.CallRecord(157))
+    /** `androidx.compose.foundation.layout.WindowInsetsSides.Companion#Vertical`, recorded: the host makes the same call (lock tag 158). */
+    public val Vertical: dev.keliver.calls.compose.foundation.layout.WindowInsetsSides get() = dev.keliver.calls.compose.foundation.layout.WindowInsetsSides(dev.keliver.calls.runtime.CallRecord(158))
   }
 }
 
-/** `androidx.compose.foundation.layout.Fr#<init>(value:Float)`, recorded: the host makes the same call (lock tag 154). */
+/** `androidx.compose.foundation.layout.Fr#<init>(value:Float)`, recorded: the host makes the same call (lock tag 131). */
 public fun Fr(
   value: kotlin.Float,
 ): dev.keliver.calls.compose.foundation.layout.Fr = dev.keliver.calls.compose.foundation.layout.Fr(
   dev.keliver.calls.runtime.CallRecord(
-    154,
+    131,
     kotlinx.serialization.json.buildJsonObject {
-      put("value", kotlinx.serialization.json.JsonPrimitive(value))
+      put("value", dev.keliver.calls.runtime.floatWire(value))
     },
   ),
   fieldValues = buildMap<String, Any?> { put("value", value) },
 )
 
-/** `androidx.compose.foundation.layout.MutableWindowInsets#<init>(initialInsets:WindowInsets)`, recorded: the host makes the same call (lock tag 166). */
-public fun MutableWindowInsets(
-  initialInsets: dev.keliver.calls.compose.foundation.layout.WindowInsets? = null,
-): dev.keliver.calls.compose.foundation.layout.MutableWindowInsets = dev.keliver.calls.compose.foundation.layout.MutableWindowInsets(
-  dev.keliver.calls.runtime.CallRecord(
-    166,
-    kotlinx.serialization.json.buildJsonObject {
-      if (initialInsets != null) put("initialInsets", initialInsets.call.toJson())
-    },
-  ),
-)
-
-/** `androidx.compose.foundation.layout.PaddingValues(all:Dp)`, recorded: the host makes the same call (lock tag 167). */
+/** `androidx.compose.foundation.layout.PaddingValues(all:Dp)`, recorded: the host makes the same call (lock tag 143). */
 public fun PaddingValues(
   all: dev.keliver.compose.ui.unit.Dp,
 ): dev.keliver.calls.compose.foundation.layout.PaddingValues = dev.keliver.calls.compose.foundation.layout.PaddingValuesCall(
   dev.keliver.calls.runtime.CallRecord(
-    167,
+    143,
     kotlinx.serialization.json.buildJsonObject {
       put("all", dev.keliver.compose.ui.unit.DpCodec.toJson(all))
     },
   ),
 )
 
-/** `androidx.compose.foundation.layout.PaddingValues(horizontal:Dp,vertical:Dp)`, recorded: the host makes the same call (lock tag 168). */
+/** `androidx.compose.foundation.layout.PaddingValues(horizontal:Dp,vertical:Dp)`, recorded: the host makes the same call (lock tag 144). */
 public fun PaddingValues(
   horizontal: dev.keliver.compose.ui.unit.Dp? = null,
   vertical: dev.keliver.compose.ui.unit.Dp? = null,
 ): dev.keliver.calls.compose.foundation.layout.PaddingValues = dev.keliver.calls.compose.foundation.layout.PaddingValuesCall(
   dev.keliver.calls.runtime.CallRecord(
-    168,
+    144,
     kotlinx.serialization.json.buildJsonObject {
       if (horizontal != null) put("horizontal", dev.keliver.compose.ui.unit.DpCodec.toJson(horizontal))
       if (vertical != null) put("vertical", dev.keliver.compose.ui.unit.DpCodec.toJson(vertical))
@@ -371,7 +353,7 @@ public fun PaddingValues(
   ),
 )
 
-/** `androidx.compose.foundation.layout.PaddingValues(start:Dp,top:Dp,end:Dp,bottom:Dp)`, recorded: the host makes the same call (lock tag 169). */
+/** `androidx.compose.foundation.layout.PaddingValues(start:Dp,top:Dp,end:Dp,bottom:Dp)`, recorded: the host makes the same call (lock tag 145). */
 public fun PaddingValues(
   start: dev.keliver.compose.ui.unit.Dp? = null,
   top: dev.keliver.compose.ui.unit.Dp? = null,
@@ -379,7 +361,7 @@ public fun PaddingValues(
   bottom: dev.keliver.compose.ui.unit.Dp? = null,
 ): dev.keliver.calls.compose.foundation.layout.PaddingValues = dev.keliver.calls.compose.foundation.layout.PaddingValuesCall(
   dev.keliver.calls.runtime.CallRecord(
-    169,
+    145,
     kotlinx.serialization.json.buildJsonObject {
       if (start != null) put("start", dev.keliver.compose.ui.unit.DpCodec.toJson(start))
       if (top != null) put("top", dev.keliver.compose.ui.unit.DpCodec.toJson(top))
@@ -389,17 +371,17 @@ public fun PaddingValues(
   ),
 )
 
-/** `androidx.compose.foundation.layout.WindowInsets()`, recorded: the host makes the same call (lock tag 171). */
+/** `androidx.compose.foundation.layout.WindowInsets()`, recorded: the host makes the same call (lock tag 147). */
 public fun WindowInsets(
 ): dev.keliver.calls.compose.foundation.layout.WindowInsets = dev.keliver.calls.compose.foundation.layout.WindowInsetsCall(
   dev.keliver.calls.runtime.CallRecord(
-    171,
+    147,
     kotlinx.serialization.json.buildJsonObject {
     },
   ),
 )
 
-/** `androidx.compose.foundation.layout.WindowInsets(left:Dp,top:Dp,right:Dp,bottom:Dp)`, recorded: the host makes the same call (lock tag 172). */
+/** `androidx.compose.foundation.layout.WindowInsets(left:Dp,top:Dp,right:Dp,bottom:Dp)`, recorded: the host makes the same call (lock tag 148). */
 public fun WindowInsets(
   left: dev.keliver.compose.ui.unit.Dp? = null,
   top: dev.keliver.compose.ui.unit.Dp? = null,
@@ -407,7 +389,7 @@ public fun WindowInsets(
   bottom: dev.keliver.compose.ui.unit.Dp? = null,
 ): dev.keliver.calls.compose.foundation.layout.WindowInsets = dev.keliver.calls.compose.foundation.layout.WindowInsetsCall(
   dev.keliver.calls.runtime.CallRecord(
-    172,
+    148,
     kotlinx.serialization.json.buildJsonObject {
       if (left != null) put("left", dev.keliver.compose.ui.unit.DpCodec.toJson(left))
       if (top != null) put("top", dev.keliver.compose.ui.unit.DpCodec.toJson(top))
@@ -417,7 +399,7 @@ public fun WindowInsets(
   ),
 )
 
-/** `androidx.compose.foundation.layout.WindowInsets(left:Int,top:Int,right:Int,bottom:Int)`, recorded: the host makes the same call (lock tag 173). */
+/** `androidx.compose.foundation.layout.WindowInsets(left:Int,top:Int,right:Int,bottom:Int)`, recorded: the host makes the same call (lock tag 149). */
 public fun WindowInsets(
   left: kotlin.Int? = null,
   top: kotlin.Int? = null,
@@ -425,7 +407,7 @@ public fun WindowInsets(
   bottom: kotlin.Int? = null,
 ): dev.keliver.calls.compose.foundation.layout.WindowInsets = dev.keliver.calls.compose.foundation.layout.WindowInsetsCall(
   dev.keliver.calls.runtime.CallRecord(
-    173,
+    149,
     kotlinx.serialization.json.buildJsonObject {
       if (left != null) put("left", kotlinx.serialization.json.JsonPrimitive(left))
       if (top != null) put("top", kotlinx.serialization.json.JsonPrimitive(top))

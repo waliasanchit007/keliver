@@ -6,37 +6,17 @@ package dev.keliver.calls.compose.material3
 
 import dev.keliver.calls.runtime.readValues
 
-/** Guest mirror of `androidx.compose.material3.AppBarMenuState`: a recorded call the host replays (MS4-42, call records). */
-public class AppBarMenuState @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  @Deprecated("Keliver: `AppBarMenuState.isExpanded` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val isExpanded: Nothing get() = error("call-recorded")
-}
-
-/** Guest mirror of `androidx.compose.material3.BottomAppBarState`: a recorded call the host replays (MS4-42, call records). */
-public interface BottomAppBarState : dev.keliver.calls.runtime.CallRecorded {
-  @Deprecated("Keliver: `BottomAppBarState.heightOffsetLimit` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val heightOffsetLimit: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `BottomAppBarState.heightOffset` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val heightOffset: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `BottomAppBarState.contentOffset` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val contentOffset: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `BottomAppBarState.collapsedFraction` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val collapsedFraction: Nothing get() = error("call-recorded")
-}
-@dev.keliver.calls.runtime.InternalCallApi
-internal class BottomAppBarStateCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), BottomAppBarState
-
 /** Guest mirror of `androidx.compose.material3.ButtonColors`: a recorded call the host replays (MS4-42, call records). */
 public class ButtonColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ButtonColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ButtonColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val contentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ButtonColors.contentColor")["contentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val contentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ButtonColors.contentColor")["contentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ButtonColors.disabledContainerColor")["disabledContainerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ButtonColors.disabledContainerColor")["disabledContainerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ButtonColors.disabledContentColor")["disabledContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.ButtonColors#copy(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 233). */
+  public val disabledContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ButtonColors.disabledContentColor")["disabledContentColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.ButtonColors#copy(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 207). */
   public fun copy(
     containerColor: dev.keliver.compose.ui.graphics.Color? = null,
     contentColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -44,7 +24,7 @@ public class ButtonColors @dev.keliver.calls.runtime.InternalCallApi constructor
     disabledContentColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.ButtonColors = dev.keliver.calls.compose.material3.ButtonColors(
     dev.keliver.calls.runtime.CallRecord(
-      233,
+      207,
       kotlinx.serialization.json.buildJsonObject {
         if (containerColor != null) put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
         if (contentColor != null) put("contentColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(contentColor))
@@ -60,14 +40,14 @@ public class ButtonColors @dev.keliver.calls.runtime.InternalCallApi constructor
 /** Guest mirror of `androidx.compose.material3.CardColors`: a recorded call the host replays (MS4-42, call records). */
 public class CardColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CardColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CardColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val contentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CardColors.contentColor")["contentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val contentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CardColors.contentColor")["contentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CardColors.disabledContainerColor")["disabledContainerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CardColors.disabledContainerColor")["disabledContainerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CardColors.disabledContentColor")["disabledContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.CardColors#copy(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 235). */
+  public val disabledContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CardColors.disabledContentColor")["disabledContentColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.CardColors#copy(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 209). */
   public fun copy(
     containerColor: dev.keliver.compose.ui.graphics.Color? = null,
     contentColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -75,7 +55,7 @@ public class CardColors @dev.keliver.calls.runtime.InternalCallApi constructor(c
     disabledContentColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.CardColors = dev.keliver.calls.compose.material3.CardColors(
     dev.keliver.calls.runtime.CallRecord(
-      235,
+      209,
       kotlinx.serialization.json.buildJsonObject {
         if (containerColor != null) put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
         if (contentColor != null) put("contentColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(contentColor))
@@ -91,30 +71,30 @@ public class CardColors @dev.keliver.calls.runtime.InternalCallApi constructor(c
 /** Guest mirror of `androidx.compose.material3.CheckboxColors`: a recorded call the host replays (MS4-42, call records). */
 public class CheckboxColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val checkedCheckmarkColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.checkedCheckmarkColor")["checkedCheckmarkColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val checkedCheckmarkColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.checkedCheckmarkColor")["checkedCheckmarkColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val uncheckedCheckmarkColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.uncheckedCheckmarkColor")["uncheckedCheckmarkColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val uncheckedCheckmarkColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.uncheckedCheckmarkColor")["uncheckedCheckmarkColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val checkedBoxColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.checkedBoxColor")["checkedBoxColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val checkedBoxColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.checkedBoxColor")["checkedBoxColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val uncheckedBoxColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.uncheckedBoxColor")["uncheckedBoxColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val uncheckedBoxColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.uncheckedBoxColor")["uncheckedBoxColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledCheckedBoxColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.disabledCheckedBoxColor")["disabledCheckedBoxColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledCheckedBoxColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.disabledCheckedBoxColor")["disabledCheckedBoxColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledUncheckedBoxColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.disabledUncheckedBoxColor")["disabledUncheckedBoxColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledUncheckedBoxColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.disabledUncheckedBoxColor")["disabledUncheckedBoxColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledIndeterminateBoxColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.disabledIndeterminateBoxColor")["disabledIndeterminateBoxColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledIndeterminateBoxColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.disabledIndeterminateBoxColor")["disabledIndeterminateBoxColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val checkedBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.checkedBorderColor")["checkedBorderColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val checkedBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.checkedBorderColor")["checkedBorderColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val uncheckedBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.uncheckedBorderColor")["uncheckedBorderColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val uncheckedBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.uncheckedBorderColor")["uncheckedBorderColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.disabledBorderColor")["disabledBorderColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.disabledBorderColor")["disabledBorderColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledUncheckedBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.disabledUncheckedBorderColor")["disabledUncheckedBorderColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledUncheckedBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.disabledUncheckedBorderColor")["disabledUncheckedBorderColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledIndeterminateBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.disabledIndeterminateBorderColor")["disabledIndeterminateBorderColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.CheckboxColors#copy(checkedCheckmarkColor:Color,uncheckedCheckmarkColor:Color,checkedBoxColor:Color,uncheckedBoxColor:Color,disabledCheckedBoxColor:Color,disabledUncheckedBoxColor:Color,disabledIndeterminateBoxColor:Color,checkedBorderColor:Color,uncheckedBorderColor:Color,disabledBorderColor:Color,disabledUncheckedBorderColor:Color,disabledIndeterminateBorderColor:Color)` on a recorded value: the call carries the receiver (lock tag 237). */
+  public val disabledIndeterminateBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("CheckboxColors.disabledIndeterminateBorderColor")["disabledIndeterminateBorderColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.CheckboxColors#copy(checkedCheckmarkColor:Color,uncheckedCheckmarkColor:Color,checkedBoxColor:Color,uncheckedBoxColor:Color,disabledCheckedBoxColor:Color,disabledUncheckedBoxColor:Color,disabledIndeterminateBoxColor:Color,checkedBorderColor:Color,uncheckedBorderColor:Color,disabledBorderColor:Color,disabledUncheckedBorderColor:Color,disabledIndeterminateBorderColor:Color)` on a recorded value: the call carries the receiver (lock tag 211). */
   public fun copy(
     checkedCheckmarkColor: dev.keliver.compose.ui.graphics.Color? = null,
     uncheckedCheckmarkColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -130,7 +110,7 @@ public class CheckboxColors @dev.keliver.calls.runtime.InternalCallApi construct
     disabledIndeterminateBorderColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.CheckboxColors = dev.keliver.calls.compose.material3.CheckboxColors(
     dev.keliver.calls.runtime.CallRecord(
-      237,
+      211,
       kotlinx.serialization.json.buildJsonObject {
         if (checkedCheckmarkColor != null) put("checkedCheckmarkColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(checkedCheckmarkColor))
         if (uncheckedCheckmarkColor != null) put("uncheckedCheckmarkColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(uncheckedCheckmarkColor))
@@ -154,22 +134,22 @@ public class CheckboxColors @dev.keliver.calls.runtime.InternalCallApi construct
 /** Guest mirror of `androidx.compose.material3.ChipColors`: a recorded call the host replays (MS4-42, call records). */
 public class ChipColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val labelColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.labelColor")["labelColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val labelColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.labelColor")["labelColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val leadingIconContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.leadingIconContentColor")["leadingIconContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val leadingIconContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.leadingIconContentColor")["leadingIconContentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val trailingIconContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.trailingIconContentColor")["trailingIconContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val trailingIconContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.trailingIconContentColor")["trailingIconContentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.disabledContainerColor")["disabledContainerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.disabledContainerColor")["disabledContainerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledLabelColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.disabledLabelColor")["disabledLabelColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledLabelColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.disabledLabelColor")["disabledLabelColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledLeadingIconContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.disabledLeadingIconContentColor")["disabledLeadingIconContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledLeadingIconContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.disabledLeadingIconContentColor")["disabledLeadingIconContentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledTrailingIconContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.disabledTrailingIconContentColor")["disabledTrailingIconContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.ChipColors#copy(containerColor:Color,labelColor:Color,leadingIconContentColor:Color,trailingIconContentColor:Color,disabledContainerColor:Color,disabledLabelColor:Color,disabledLeadingIconContentColor:Color,disabledTrailingIconContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 239). */
+  public val disabledTrailingIconContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ChipColors.disabledTrailingIconContentColor")["disabledTrailingIconContentColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.ChipColors#copy(containerColor:Color,labelColor:Color,leadingIconContentColor:Color,trailingIconContentColor:Color,disabledContainerColor:Color,disabledLabelColor:Color,disabledLeadingIconContentColor:Color,disabledTrailingIconContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 213). */
   public fun copy(
     containerColor: dev.keliver.compose.ui.graphics.Color? = null,
     labelColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -181,7 +161,7 @@ public class ChipColors @dev.keliver.calls.runtime.InternalCallApi constructor(c
     disabledTrailingIconContentColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.ChipColors = dev.keliver.calls.compose.material3.ChipColors(
     dev.keliver.calls.runtime.CallRecord(
-      239,
+      213,
       kotlinx.serialization.json.buildJsonObject {
         if (containerColor != null) put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
         if (labelColor != null) put("labelColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(labelColor))
@@ -201,118 +181,118 @@ public class ChipColors @dev.keliver.calls.runtime.InternalCallApi constructor(c
 /** Guest mirror of `androidx.compose.material3.ChipElevation`: a recorded call the host replays (MS4-42, call records). */
 public class ChipElevation @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val elevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("ChipElevation.elevation")["elevation"] as dev.keliver.compose.ui.unit.Dp?)!!
+  public val elevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("ChipElevation.elevation")["elevation"] as dev.keliver.compose.ui.unit.Dp)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val pressedElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("ChipElevation.pressedElevation")["pressedElevation"] as dev.keliver.compose.ui.unit.Dp?)!!
+  public val pressedElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("ChipElevation.pressedElevation")["pressedElevation"] as dev.keliver.compose.ui.unit.Dp)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val focusedElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("ChipElevation.focusedElevation")["focusedElevation"] as dev.keliver.compose.ui.unit.Dp?)!!
+  public val focusedElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("ChipElevation.focusedElevation")["focusedElevation"] as dev.keliver.compose.ui.unit.Dp)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val hoveredElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("ChipElevation.hoveredElevation")["hoveredElevation"] as dev.keliver.compose.ui.unit.Dp?)!!
+  public val hoveredElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("ChipElevation.hoveredElevation")["hoveredElevation"] as dev.keliver.compose.ui.unit.Dp)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val draggedElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("ChipElevation.draggedElevation")["draggedElevation"] as dev.keliver.compose.ui.unit.Dp?)!!
+  public val draggedElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("ChipElevation.draggedElevation")["draggedElevation"] as dev.keliver.compose.ui.unit.Dp)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("ChipElevation.disabledElevation")["disabledElevation"] as dev.keliver.compose.ui.unit.Dp?)!!
+  public val disabledElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("ChipElevation.disabledElevation")["disabledElevation"] as dev.keliver.compose.ui.unit.Dp)
 }
 
 /** Guest mirror of `androidx.compose.material3.ColorScheme`: a recorded call the host replays (MS4-42, call records). */
 public class ColorScheme @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val primary: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.primary")["primary"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val primary: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.primary")["primary"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onPrimary: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onPrimary")["onPrimary"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val onPrimary: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onPrimary")["onPrimary"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val primaryContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.primaryContainer")["primaryContainer"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val primaryContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.primaryContainer")["primaryContainer"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onPrimaryContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onPrimaryContainer")["onPrimaryContainer"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val onPrimaryContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onPrimaryContainer")["onPrimaryContainer"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val inversePrimary: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.inversePrimary")["inversePrimary"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val inversePrimary: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.inversePrimary")["inversePrimary"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val secondary: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.secondary")["secondary"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val secondary: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.secondary")["secondary"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onSecondary: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onSecondary")["onSecondary"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val onSecondary: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onSecondary")["onSecondary"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val secondaryContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.secondaryContainer")["secondaryContainer"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val secondaryContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.secondaryContainer")["secondaryContainer"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onSecondaryContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onSecondaryContainer")["onSecondaryContainer"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val onSecondaryContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onSecondaryContainer")["onSecondaryContainer"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val tertiary: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.tertiary")["tertiary"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val tertiary: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.tertiary")["tertiary"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onTertiary: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onTertiary")["onTertiary"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val onTertiary: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onTertiary")["onTertiary"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val tertiaryContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.tertiaryContainer")["tertiaryContainer"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val tertiaryContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.tertiaryContainer")["tertiaryContainer"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onTertiaryContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onTertiaryContainer")["onTertiaryContainer"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val onTertiaryContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onTertiaryContainer")["onTertiaryContainer"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val background: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.background")["background"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val background: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.background")["background"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onBackground: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onBackground")["onBackground"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val onBackground: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onBackground")["onBackground"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val surface: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.surface")["surface"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val surface: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.surface")["surface"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onSurface: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onSurface")["onSurface"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val onSurface: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onSurface")["onSurface"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val surfaceVariant: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.surfaceVariant")["surfaceVariant"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val surfaceVariant: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.surfaceVariant")["surfaceVariant"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onSurfaceVariant: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onSurfaceVariant")["onSurfaceVariant"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val onSurfaceVariant: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onSurfaceVariant")["onSurfaceVariant"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val surfaceTint: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.surfaceTint")["surfaceTint"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val surfaceTint: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.surfaceTint")["surfaceTint"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val inverseSurface: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.inverseSurface")["inverseSurface"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val inverseSurface: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.inverseSurface")["inverseSurface"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val inverseOnSurface: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.inverseOnSurface")["inverseOnSurface"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val inverseOnSurface: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.inverseOnSurface")["inverseOnSurface"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val error: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.error")["error"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val error: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.error")["error"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onError: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onError")["onError"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val onError: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onError")["onError"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val errorContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.errorContainer")["errorContainer"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val errorContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.errorContainer")["errorContainer"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onErrorContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onErrorContainer")["onErrorContainer"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val onErrorContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onErrorContainer")["onErrorContainer"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val outline: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.outline")["outline"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val outline: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.outline")["outline"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val outlineVariant: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.outlineVariant")["outlineVariant"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val outlineVariant: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.outlineVariant")["outlineVariant"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val scrim: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.scrim")["scrim"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val surfaceBright: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.surfaceBright")["surfaceBright"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val surfaceDim: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.surfaceDim")["surfaceDim"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val surfaceContainer: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.surfaceContainer")["surfaceContainer"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val surfaceContainerHigh: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.surfaceContainerHigh")["surfaceContainerHigh"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val surfaceContainerHighest: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.surfaceContainerHighest")["surfaceContainerHighest"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val surfaceContainerLow: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.surfaceContainerLow")["surfaceContainerLow"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val surfaceContainerLowest: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.surfaceContainerLowest")["surfaceContainerLowest"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val primaryFixed: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.primaryFixed")["primaryFixed"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val primaryFixedDim: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.primaryFixedDim")["primaryFixedDim"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onPrimaryFixed: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onPrimaryFixed")["onPrimaryFixed"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onPrimaryFixedVariant: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onPrimaryFixedVariant")["onPrimaryFixedVariant"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val secondaryFixed: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.secondaryFixed")["secondaryFixed"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val secondaryFixedDim: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.secondaryFixedDim")["secondaryFixedDim"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onSecondaryFixed: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onSecondaryFixed")["onSecondaryFixed"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onSecondaryFixedVariant: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onSecondaryFixedVariant")["onSecondaryFixedVariant"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val tertiaryFixed: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.tertiaryFixed")["tertiaryFixed"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val tertiaryFixedDim: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.tertiaryFixedDim")["tertiaryFixedDim"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onTertiaryFixed: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onTertiaryFixed")["onTertiaryFixed"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val onTertiaryFixedVariant: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.onTertiaryFixedVariant")["onTertiaryFixedVariant"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.ColorScheme#copy(primary:Color,onPrimary:Color,primaryContainer:Color,onPrimaryContainer:Color,inversePrimary:Color,secondary:Color,onSecondary:Color,secondaryContainer:Color,onSecondaryContainer:Color,tertiary:Color,onTertiary:Color,tertiaryContainer:Color,onTertiaryContainer:Color,background:Color,onBackground:Color,surface:Color,onSurface:Color,surfaceVariant:Color,onSurfaceVariant:Color,surfaceTint:Color,inverseSurface:Color,inverseOnSurface:Color,error:Color,onError:Color,errorContainer:Color,onErrorContainer:Color,outline:Color,outlineVariant:Color,scrim:Color,surfaceBright:Color,surfaceDim:Color,surfaceContainer:Color,surfaceContainerHigh:Color,surfaceContainerHighest:Color,surfaceContainerLow:Color,surfaceContainerLowest:Color,primaryFixed:Color,primaryFixedDim:Color,onPrimaryFixed:Color,onPrimaryFixedVariant:Color,secondaryFixed:Color,secondaryFixedDim:Color,onSecondaryFixed:Color,onSecondaryFixedVariant:Color,tertiaryFixed:Color,tertiaryFixedDim:Color,onTertiaryFixed:Color,onTertiaryFixedVariant:Color)` on a recorded value: the call carries the receiver (lock tag 244). */
+  public val scrim: dev.keliver.compose.ui.graphics.Color get() = (readValues("ColorScheme.scrim")["scrim"] as dev.keliver.compose.ui.graphics.Color)
+  @Deprecated("Keliver: `ColorScheme.surfaceBright` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val surfaceBright: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.surfaceDim` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val surfaceDim: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.surfaceContainer` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val surfaceContainer: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.surfaceContainerHigh` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val surfaceContainerHigh: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.surfaceContainerHighest` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val surfaceContainerHighest: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.surfaceContainerLow` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val surfaceContainerLow: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.surfaceContainerLowest` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val surfaceContainerLowest: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.primaryFixed` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val primaryFixed: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.primaryFixedDim` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val primaryFixedDim: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.onPrimaryFixed` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val onPrimaryFixed: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.onPrimaryFixedVariant` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val onPrimaryFixedVariant: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.secondaryFixed` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val secondaryFixed: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.secondaryFixedDim` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val secondaryFixedDim: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.onSecondaryFixed` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val onSecondaryFixed: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.onSecondaryFixedVariant` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val onSecondaryFixedVariant: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.tertiaryFixed` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val tertiaryFixed: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.tertiaryFixedDim` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val tertiaryFixedDim: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.onTertiaryFixed` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val onTertiaryFixed: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `ColorScheme.onTertiaryFixedVariant` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val onTertiaryFixedVariant: Nothing get() = error("call-recorded")
+  /** `androidx.compose.material3.ColorScheme#copy(primary:Color,onPrimary:Color,primaryContainer:Color,onPrimaryContainer:Color,inversePrimary:Color,secondary:Color,onSecondary:Color,secondaryContainer:Color,onSecondaryContainer:Color,tertiary:Color,onTertiary:Color,tertiaryContainer:Color,onTertiaryContainer:Color,background:Color,onBackground:Color,surface:Color,onSurface:Color,surfaceVariant:Color,onSurfaceVariant:Color,surfaceTint:Color,inverseSurface:Color,inverseOnSurface:Color,error:Color,onError:Color,errorContainer:Color,onErrorContainer:Color,outline:Color,outlineVariant:Color,scrim:Color,surfaceBright:Color,surfaceDim:Color,surfaceContainer:Color,surfaceContainerHigh:Color,surfaceContainerHighest:Color,surfaceContainerLow:Color,surfaceContainerLowest:Color,primaryFixed:Color,primaryFixedDim:Color,onPrimaryFixed:Color,onPrimaryFixedVariant:Color,secondaryFixed:Color,secondaryFixedDim:Color,onSecondaryFixed:Color,onSecondaryFixedVariant:Color,tertiaryFixed:Color,tertiaryFixedDim:Color,onTertiaryFixed:Color,onTertiaryFixedVariant:Color)` on a recorded value: the call carries the receiver (lock tag 218). */
   public fun copy(
     primary: dev.keliver.compose.ui.graphics.Color? = null,
     onPrimary: dev.keliver.compose.ui.graphics.Color? = null,
@@ -364,7 +344,7 @@ public class ColorScheme @dev.keliver.calls.runtime.InternalCallApi constructor(
     onTertiaryFixedVariant: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.ColorScheme = dev.keliver.calls.compose.material3.ColorScheme(
     dev.keliver.calls.runtime.CallRecord(
-      244,
+      218,
       kotlinx.serialization.json.buildJsonObject {
         if (primary != null) put("primary", dev.keliver.compose.ui.graphics.ColorCodec.toJson(primary))
         if (onPrimary != null) put("onPrimary", dev.keliver.compose.ui.graphics.ColorCodec.toJson(onPrimary))
@@ -417,7 +397,7 @@ public class ColorScheme @dev.keliver.calls.runtime.InternalCallApi constructor(
       },
       on = call,
     ),
-    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (primary != null) put("primary", primary); if (onPrimary != null) put("onPrimary", onPrimary); if (primaryContainer != null) put("primaryContainer", primaryContainer); if (onPrimaryContainer != null) put("onPrimaryContainer", onPrimaryContainer); if (inversePrimary != null) put("inversePrimary", inversePrimary); if (secondary != null) put("secondary", secondary); if (onSecondary != null) put("onSecondary", onSecondary); if (secondaryContainer != null) put("secondaryContainer", secondaryContainer); if (onSecondaryContainer != null) put("onSecondaryContainer", onSecondaryContainer); if (tertiary != null) put("tertiary", tertiary); if (onTertiary != null) put("onTertiary", onTertiary); if (tertiaryContainer != null) put("tertiaryContainer", tertiaryContainer); if (onTertiaryContainer != null) put("onTertiaryContainer", onTertiaryContainer); if (background != null) put("background", background); if (onBackground != null) put("onBackground", onBackground); if (surface != null) put("surface", surface); if (onSurface != null) put("onSurface", onSurface); if (surfaceVariant != null) put("surfaceVariant", surfaceVariant); if (onSurfaceVariant != null) put("onSurfaceVariant", onSurfaceVariant); if (surfaceTint != null) put("surfaceTint", surfaceTint); if (inverseSurface != null) put("inverseSurface", inverseSurface); if (inverseOnSurface != null) put("inverseOnSurface", inverseOnSurface); if (error != null) put("error", error); if (onError != null) put("onError", onError); if (errorContainer != null) put("errorContainer", errorContainer); if (onErrorContainer != null) put("onErrorContainer", onErrorContainer); if (outline != null) put("outline", outline); if (outlineVariant != null) put("outlineVariant", outlineVariant); if (scrim != null) put("scrim", scrim); if (surfaceBright != null) put("surfaceBright", surfaceBright); if (surfaceDim != null) put("surfaceDim", surfaceDim); if (surfaceContainer != null) put("surfaceContainer", surfaceContainer); if (surfaceContainerHigh != null) put("surfaceContainerHigh", surfaceContainerHigh); if (surfaceContainerHighest != null) put("surfaceContainerHighest", surfaceContainerHighest); if (surfaceContainerLow != null) put("surfaceContainerLow", surfaceContainerLow); if (surfaceContainerLowest != null) put("surfaceContainerLowest", surfaceContainerLowest); if (primaryFixed != null) put("primaryFixed", primaryFixed); if (primaryFixedDim != null) put("primaryFixedDim", primaryFixedDim); if (onPrimaryFixed != null) put("onPrimaryFixed", onPrimaryFixed); if (onPrimaryFixedVariant != null) put("onPrimaryFixedVariant", onPrimaryFixedVariant); if (secondaryFixed != null) put("secondaryFixed", secondaryFixed); if (secondaryFixedDim != null) put("secondaryFixedDim", secondaryFixedDim); if (onSecondaryFixed != null) put("onSecondaryFixed", onSecondaryFixed); if (onSecondaryFixedVariant != null) put("onSecondaryFixedVariant", onSecondaryFixedVariant); if (tertiaryFixed != null) put("tertiaryFixed", tertiaryFixed); if (tertiaryFixedDim != null) put("tertiaryFixedDim", tertiaryFixedDim); if (onTertiaryFixed != null) put("onTertiaryFixed", onTertiaryFixed); if (onTertiaryFixedVariant != null) put("onTertiaryFixedVariant", onTertiaryFixedVariant) } },
+    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (primary != null) put("primary", primary); if (onPrimary != null) put("onPrimary", onPrimary); if (primaryContainer != null) put("primaryContainer", primaryContainer); if (onPrimaryContainer != null) put("onPrimaryContainer", onPrimaryContainer); if (inversePrimary != null) put("inversePrimary", inversePrimary); if (secondary != null) put("secondary", secondary); if (onSecondary != null) put("onSecondary", onSecondary); if (secondaryContainer != null) put("secondaryContainer", secondaryContainer); if (onSecondaryContainer != null) put("onSecondaryContainer", onSecondaryContainer); if (tertiary != null) put("tertiary", tertiary); if (onTertiary != null) put("onTertiary", onTertiary); if (tertiaryContainer != null) put("tertiaryContainer", tertiaryContainer); if (onTertiaryContainer != null) put("onTertiaryContainer", onTertiaryContainer); if (background != null) put("background", background); if (onBackground != null) put("onBackground", onBackground); if (surface != null) put("surface", surface); if (onSurface != null) put("onSurface", onSurface); if (surfaceVariant != null) put("surfaceVariant", surfaceVariant); if (onSurfaceVariant != null) put("onSurfaceVariant", onSurfaceVariant); if (surfaceTint != null) put("surfaceTint", surfaceTint); if (inverseSurface != null) put("inverseSurface", inverseSurface); if (inverseOnSurface != null) put("inverseOnSurface", inverseOnSurface); if (error != null) put("error", error); if (onError != null) put("onError", onError); if (errorContainer != null) put("errorContainer", errorContainer); if (onErrorContainer != null) put("onErrorContainer", onErrorContainer); if (outline != null) put("outline", outline); if (outlineVariant != null) put("outlineVariant", outlineVariant); if (scrim != null) put("scrim", scrim) } },
   )
 }
 
@@ -430,108 +410,90 @@ public class DefaultTooltipCaretShape @dev.keliver.calls.runtime.InternalCallApi
 /** Guest mirror of `androidx.compose.material3.DisplayMode`: a recorded call the host replays (MS4-42, call records). */
 public class DisplayMode @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.material3.DisplayMode.Companion#Input`, recorded: the host makes the same call (lock tag 246). */
-    public val Input: dev.keliver.calls.compose.material3.DisplayMode get() = dev.keliver.calls.compose.material3.DisplayMode(dev.keliver.calls.runtime.CallRecord(246))
-    /** `androidx.compose.material3.DisplayMode.Companion#Picker`, recorded: the host makes the same call (lock tag 247). */
-    public val Picker: dev.keliver.calls.compose.material3.DisplayMode get() = dev.keliver.calls.compose.material3.DisplayMode(dev.keliver.calls.runtime.CallRecord(247))
+    /** `androidx.compose.material3.DisplayMode.Companion#Input`, recorded: the host makes the same call (lock tag 220). */
+    public val Input: dev.keliver.calls.compose.material3.DisplayMode get() = dev.keliver.calls.compose.material3.DisplayMode(dev.keliver.calls.runtime.CallRecord(220))
+    /** `androidx.compose.material3.DisplayMode.Companion#Picker`, recorded: the host makes the same call (lock tag 221). */
+    public val Picker: dev.keliver.calls.compose.material3.DisplayMode get() = dev.keliver.calls.compose.material3.DisplayMode(dev.keliver.calls.runtime.CallRecord(221))
   }
 }
 
 /** Guest mirror of `androidx.compose.material3.DragHandleColors`: a recorded call the host replays (MS4-42, call records). */
 public class DragHandleColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val color: dev.keliver.compose.ui.graphics.Color get() = (readValues("DragHandleColors.color")["color"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val color: dev.keliver.compose.ui.graphics.Color get() = (readValues("DragHandleColors.color")["color"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val pressedColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("DragHandleColors.pressedColor")["pressedColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val pressedColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("DragHandleColors.pressedColor")["pressedColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val draggedColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("DragHandleColors.draggedColor")["draggedColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val draggedColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("DragHandleColors.draggedColor")["draggedColor"] as dev.keliver.compose.ui.graphics.Color)
 }
 
 /** Guest mirror of `androidx.compose.material3.DragHandleShapes`: a recorded call the host replays (MS4-42, call records). */
 public class DragHandleShapes @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val shape: dev.keliver.calls.compose.ui.graphics.Shape get() = (readValues("DragHandleShapes.shape")["shape"] as dev.keliver.calls.compose.ui.graphics.Shape?)!!
+  public val shape: dev.keliver.calls.compose.ui.graphics.Shape get() = (readValues("DragHandleShapes.shape")["shape"] as dev.keliver.calls.compose.ui.graphics.Shape)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val pressedShape: dev.keliver.calls.compose.ui.graphics.Shape get() = (readValues("DragHandleShapes.pressedShape")["pressedShape"] as dev.keliver.calls.compose.ui.graphics.Shape?)!!
+  public val pressedShape: dev.keliver.calls.compose.ui.graphics.Shape get() = (readValues("DragHandleShapes.pressedShape")["pressedShape"] as dev.keliver.calls.compose.ui.graphics.Shape)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val draggedShape: dev.keliver.calls.compose.ui.graphics.Shape get() = (readValues("DragHandleShapes.draggedShape")["draggedShape"] as dev.keliver.calls.compose.ui.graphics.Shape?)!!
+  public val draggedShape: dev.keliver.calls.compose.ui.graphics.Shape get() = (readValues("DragHandleShapes.draggedShape")["draggedShape"] as dev.keliver.calls.compose.ui.graphics.Shape)
 }
 
 /** Guest mirror of `androidx.compose.material3.DragHandleSizes`: a recorded call the host replays (MS4-42, call records). */
 public class DragHandleSizes @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val size: dev.keliver.calls.compose.ui.unit.DpSize get() = (readValues("DragHandleSizes.size")["size"] as dev.keliver.calls.compose.ui.unit.DpSize?)!!
+  public val size: dev.keliver.calls.compose.ui.unit.DpSize get() = (readValues("DragHandleSizes.size")["size"] as dev.keliver.calls.compose.ui.unit.DpSize)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val pressedSize: dev.keliver.calls.compose.ui.unit.DpSize get() = (readValues("DragHandleSizes.pressedSize")["pressedSize"] as dev.keliver.calls.compose.ui.unit.DpSize?)!!
+  public val pressedSize: dev.keliver.calls.compose.ui.unit.DpSize get() = (readValues("DragHandleSizes.pressedSize")["pressedSize"] as dev.keliver.calls.compose.ui.unit.DpSize)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val draggedSize: dev.keliver.calls.compose.ui.unit.DpSize get() = (readValues("DragHandleSizes.draggedSize")["draggedSize"] as dev.keliver.calls.compose.ui.unit.DpSize?)!!
-}
-
-/** Guest mirror of `androidx.compose.material3.DrawerState`: a recorded call the host replays (MS4-42, call records). */
-public class DrawerState @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  @Deprecated("Keliver: `DrawerState.isOpen` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val isOpen: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `DrawerState.isClosed` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val isClosed: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `DrawerState.currentValue` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val currentValue: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `DrawerState.isAnimationRunning` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val isAnimationRunning: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `DrawerState.targetValue` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val targetValue: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `DrawerState.offset` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val offset: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `DrawerState.currentOffset` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val currentOffset: Nothing get() = error("call-recorded")
+  public val draggedSize: dev.keliver.calls.compose.ui.unit.DpSize get() = (readValues("DragHandleSizes.draggedSize")["draggedSize"] as dev.keliver.calls.compose.ui.unit.DpSize)
 }
 
 /** Guest mirror of `androidx.compose.material3.DrawerValue`: a recorded call the host replays (MS4-42, call records). */
 public class DrawerValue @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.material3.DrawerValue#Closed`, recorded: the host makes the same call (lock tag 252). */
-    public val Closed: dev.keliver.calls.compose.material3.DrawerValue get() = dev.keliver.calls.compose.material3.DrawerValue(dev.keliver.calls.runtime.CallRecord(252))
-    /** `androidx.compose.material3.DrawerValue#Open`, recorded: the host makes the same call (lock tag 253). */
-    public val Open: dev.keliver.calls.compose.material3.DrawerValue get() = dev.keliver.calls.compose.material3.DrawerValue(dev.keliver.calls.runtime.CallRecord(253))
+    /** `androidx.compose.material3.DrawerValue#Closed`, recorded: the host makes the same call (lock tag 225). */
+    public val Closed: dev.keliver.calls.compose.material3.DrawerValue get() = dev.keliver.calls.compose.material3.DrawerValue(dev.keliver.calls.runtime.CallRecord(225))
+    /** `androidx.compose.material3.DrawerValue#Open`, recorded: the host makes the same call (lock tag 226). */
+    public val Open: dev.keliver.calls.compose.material3.DrawerValue get() = dev.keliver.calls.compose.material3.DrawerValue(dev.keliver.calls.runtime.CallRecord(226))
   }
 }
 
 /** Guest mirror of `androidx.compose.material3.ExposedDropdownMenuAnchorType`: a recorded call the host replays (MS4-42, call records). */
 public class ExposedDropdownMenuAnchorType @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.material3.ExposedDropdownMenuAnchorType.Companion#PrimaryEditable`, recorded: the host makes the same call (lock tag 254). */
-    public val PrimaryEditable: dev.keliver.calls.compose.material3.ExposedDropdownMenuAnchorType get() = dev.keliver.calls.compose.material3.ExposedDropdownMenuAnchorType(dev.keliver.calls.runtime.CallRecord(254))
-    /** `androidx.compose.material3.ExposedDropdownMenuAnchorType.Companion#PrimaryNotEditable`, recorded: the host makes the same call (lock tag 255). */
-    public val PrimaryNotEditable: dev.keliver.calls.compose.material3.ExposedDropdownMenuAnchorType get() = dev.keliver.calls.compose.material3.ExposedDropdownMenuAnchorType(dev.keliver.calls.runtime.CallRecord(255))
-    /** `androidx.compose.material3.ExposedDropdownMenuAnchorType.Companion#SecondaryEditable`, recorded: the host makes the same call (lock tag 256). */
-    public val SecondaryEditable: dev.keliver.calls.compose.material3.ExposedDropdownMenuAnchorType get() = dev.keliver.calls.compose.material3.ExposedDropdownMenuAnchorType(dev.keliver.calls.runtime.CallRecord(256))
+    /** `androidx.compose.material3.ExposedDropdownMenuAnchorType.Companion#PrimaryEditable`, recorded: the host makes the same call (lock tag 227). */
+    public val PrimaryEditable: dev.keliver.calls.compose.material3.ExposedDropdownMenuAnchorType get() = dev.keliver.calls.compose.material3.ExposedDropdownMenuAnchorType(dev.keliver.calls.runtime.CallRecord(227))
+    /** `androidx.compose.material3.ExposedDropdownMenuAnchorType.Companion#PrimaryNotEditable`, recorded: the host makes the same call (lock tag 228). */
+    public val PrimaryNotEditable: dev.keliver.calls.compose.material3.ExposedDropdownMenuAnchorType get() = dev.keliver.calls.compose.material3.ExposedDropdownMenuAnchorType(dev.keliver.calls.runtime.CallRecord(228))
+    /** `androidx.compose.material3.ExposedDropdownMenuAnchorType.Companion#SecondaryEditable`, recorded: the host makes the same call (lock tag 229). */
+    public val SecondaryEditable: dev.keliver.calls.compose.material3.ExposedDropdownMenuAnchorType get() = dev.keliver.calls.compose.material3.ExposedDropdownMenuAnchorType(dev.keliver.calls.runtime.CallRecord(229))
   }
 }
 
 /** Guest mirror of `androidx.compose.material3.FabPosition`: a recorded call the host replays (MS4-42, call records). */
 public class FabPosition @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.material3.FabPosition.Companion#Center`, recorded: the host makes the same call (lock tag 257). */
-    public val Center: dev.keliver.calls.compose.material3.FabPosition get() = dev.keliver.calls.compose.material3.FabPosition(dev.keliver.calls.runtime.CallRecord(257))
-    /** `androidx.compose.material3.FabPosition.Companion#End`, recorded: the host makes the same call (lock tag 258). */
-    public val End: dev.keliver.calls.compose.material3.FabPosition get() = dev.keliver.calls.compose.material3.FabPosition(dev.keliver.calls.runtime.CallRecord(258))
-    /** `androidx.compose.material3.FabPosition.Companion#EndOverlay`, recorded: the host makes the same call (lock tag 259). */
-    public val EndOverlay: dev.keliver.calls.compose.material3.FabPosition get() = dev.keliver.calls.compose.material3.FabPosition(dev.keliver.calls.runtime.CallRecord(259))
-    /** `androidx.compose.material3.FabPosition.Companion#Start`, recorded: the host makes the same call (lock tag 260). */
-    public val Start: dev.keliver.calls.compose.material3.FabPosition get() = dev.keliver.calls.compose.material3.FabPosition(dev.keliver.calls.runtime.CallRecord(260))
+    /** `androidx.compose.material3.FabPosition.Companion#Center`, recorded: the host makes the same call (lock tag 230). */
+    public val Center: dev.keliver.calls.compose.material3.FabPosition get() = dev.keliver.calls.compose.material3.FabPosition(dev.keliver.calls.runtime.CallRecord(230))
+    /** `androidx.compose.material3.FabPosition.Companion#End`, recorded: the host makes the same call (lock tag 231). */
+    public val End: dev.keliver.calls.compose.material3.FabPosition get() = dev.keliver.calls.compose.material3.FabPosition(dev.keliver.calls.runtime.CallRecord(231))
+    /** `androidx.compose.material3.FabPosition.Companion#EndOverlay`, recorded: the host makes the same call (lock tag 232). */
+    public val EndOverlay: dev.keliver.calls.compose.material3.FabPosition get() = dev.keliver.calls.compose.material3.FabPosition(dev.keliver.calls.runtime.CallRecord(232))
+    /** `androidx.compose.material3.FabPosition.Companion#Start`, recorded: the host makes the same call (lock tag 233). */
+    public val Start: dev.keliver.calls.compose.material3.FabPosition get() = dev.keliver.calls.compose.material3.FabPosition(dev.keliver.calls.runtime.CallRecord(233))
   }
 }
 
 /** Guest mirror of `androidx.compose.material3.IconButtonColors`: a recorded call the host replays (MS4-42, call records). */
 public class IconButtonColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconButtonColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconButtonColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val contentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconButtonColors.contentColor")["contentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val contentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconButtonColors.contentColor")["contentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconButtonColors.disabledContainerColor")["disabledContainerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconButtonColors.disabledContainerColor")["disabledContainerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconButtonColors.disabledContentColor")["disabledContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.IconButtonColors#copy(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 262). */
+  public val disabledContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconButtonColors.disabledContentColor")["disabledContentColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.IconButtonColors#copy(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 235). */
   public fun copy(
     containerColor: dev.keliver.compose.ui.graphics.Color? = null,
     contentColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -539,7 +501,7 @@ public class IconButtonColors @dev.keliver.calls.runtime.InternalCallApi constru
     disabledContentColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.IconButtonColors = dev.keliver.calls.compose.material3.IconButtonColors(
     dev.keliver.calls.runtime.CallRecord(
-      262,
+      235,
       kotlinx.serialization.json.buildJsonObject {
         if (containerColor != null) put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
         if (contentColor != null) put("contentColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(contentColor))
@@ -555,18 +517,18 @@ public class IconButtonColors @dev.keliver.calls.runtime.InternalCallApi constru
 /** Guest mirror of `androidx.compose.material3.IconToggleButtonColors`: a recorded call the host replays (MS4-42, call records). */
 public class IconToggleButtonColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconToggleButtonColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconToggleButtonColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val contentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconToggleButtonColors.contentColor")["contentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val contentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconToggleButtonColors.contentColor")["contentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconToggleButtonColors.disabledContainerColor")["disabledContainerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconToggleButtonColors.disabledContainerColor")["disabledContainerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconToggleButtonColors.disabledContentColor")["disabledContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconToggleButtonColors.disabledContentColor")["disabledContentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val checkedContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconToggleButtonColors.checkedContainerColor")["checkedContainerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val checkedContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconToggleButtonColors.checkedContainerColor")["checkedContainerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val checkedContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconToggleButtonColors.checkedContentColor")["checkedContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.IconToggleButtonColors#copy(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color,checkedContainerColor:Color,checkedContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 264). */
+  public val checkedContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("IconToggleButtonColors.checkedContentColor")["checkedContentColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.IconToggleButtonColors#copy(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color,checkedContainerColor:Color,checkedContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 237). */
   public fun copy(
     containerColor: dev.keliver.compose.ui.graphics.Color? = null,
     contentColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -576,7 +538,7 @@ public class IconToggleButtonColors @dev.keliver.calls.runtime.InternalCallApi c
     checkedContentColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.IconToggleButtonColors = dev.keliver.calls.compose.material3.IconToggleButtonColors(
     dev.keliver.calls.runtime.CallRecord(
-      264,
+      237,
       kotlinx.serialization.json.buildJsonObject {
         if (containerColor != null) put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
         if (contentColor != null) put("contentColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(contentColor))
@@ -594,24 +556,24 @@ public class IconToggleButtonColors @dev.keliver.calls.runtime.InternalCallApi c
 /** Guest mirror of `androidx.compose.material3.ListItemColors`: a recorded call the host replays (MS4-42, call records). */
 public class ListItemColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val headlineColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.headlineColor")["headlineColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val headlineColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.headlineColor")["headlineColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val leadingIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.leadingIconColor")["leadingIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val leadingIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.leadingIconColor")["leadingIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val overlineColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.overlineColor")["overlineColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val overlineColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.overlineColor")["overlineColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val supportingTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.supportingTextColor")["supportingTextColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val supportingTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.supportingTextColor")["supportingTextColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val trailingIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.trailingIconColor")["trailingIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val trailingIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.trailingIconColor")["trailingIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledHeadlineColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.disabledHeadlineColor")["disabledHeadlineColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledHeadlineColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.disabledHeadlineColor")["disabledHeadlineColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledLeadingIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.disabledLeadingIconColor")["disabledLeadingIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledLeadingIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.disabledLeadingIconColor")["disabledLeadingIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.disabledTrailingIconColor")["disabledTrailingIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.ListItemColors#copy(containerColor:Color,headlineColor:Color,leadingIconColor:Color,overlineColor:Color,supportingTextColor:Color,trailingIconColor:Color,disabledHeadlineColor:Color,disabledLeadingIconColor:Color,disabledTrailingIconColor:Color)` on a recorded value: the call carries the receiver (lock tag 266). */
+  public val disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("ListItemColors.disabledTrailingIconColor")["disabledTrailingIconColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.ListItemColors#copy(containerColor:Color,headlineColor:Color,leadingIconColor:Color,overlineColor:Color,supportingTextColor:Color,trailingIconColor:Color,disabledHeadlineColor:Color,disabledLeadingIconColor:Color,disabledTrailingIconColor:Color)` on a recorded value: the call carries the receiver (lock tag 239). */
   public fun copy(
     containerColor: dev.keliver.compose.ui.graphics.Color? = null,
     headlineColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -624,7 +586,7 @@ public class ListItemColors @dev.keliver.calls.runtime.InternalCallApi construct
     disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.ListItemColors = dev.keliver.calls.compose.material3.ListItemColors(
     dev.keliver.calls.runtime.CallRecord(
-      266,
+      239,
       kotlinx.serialization.json.buildJsonObject {
         if (containerColor != null) put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
         if (headlineColor != null) put("headlineColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(headlineColor))
@@ -645,18 +607,18 @@ public class ListItemColors @dev.keliver.calls.runtime.InternalCallApi construct
 /** Guest mirror of `androidx.compose.material3.MenuItemColors`: a recorded call the host replays (MS4-42, call records). */
 public class MenuItemColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val textColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("MenuItemColors.textColor")["textColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val textColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("MenuItemColors.textColor")["textColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val leadingIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("MenuItemColors.leadingIconColor")["leadingIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val leadingIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("MenuItemColors.leadingIconColor")["leadingIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val trailingIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("MenuItemColors.trailingIconColor")["trailingIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val trailingIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("MenuItemColors.trailingIconColor")["trailingIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("MenuItemColors.disabledTextColor")["disabledTextColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("MenuItemColors.disabledTextColor")["disabledTextColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledLeadingIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("MenuItemColors.disabledLeadingIconColor")["disabledLeadingIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledLeadingIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("MenuItemColors.disabledLeadingIconColor")["disabledLeadingIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("MenuItemColors.disabledTrailingIconColor")["disabledTrailingIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.MenuItemColors#copy(textColor:Color,leadingIconColor:Color,trailingIconColor:Color,disabledTextColor:Color,disabledLeadingIconColor:Color,disabledTrailingIconColor:Color)` on a recorded value: the call carries the receiver (lock tag 268). */
+  public val disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("MenuItemColors.disabledTrailingIconColor")["disabledTrailingIconColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.MenuItemColors#copy(textColor:Color,leadingIconColor:Color,trailingIconColor:Color,disabledTextColor:Color,disabledLeadingIconColor:Color,disabledTrailingIconColor:Color)` on a recorded value: the call carries the receiver (lock tag 241). */
   public fun copy(
     textColor: dev.keliver.compose.ui.graphics.Color? = null,
     leadingIconColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -666,7 +628,7 @@ public class MenuItemColors @dev.keliver.calls.runtime.InternalCallApi construct
     disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.MenuItemColors = dev.keliver.calls.compose.material3.MenuItemColors(
     dev.keliver.calls.runtime.CallRecord(
-      268,
+      241,
       kotlinx.serialization.json.buildJsonObject {
         if (textColor != null) put("textColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(textColor))
         if (leadingIconColor != null) put("leadingIconColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(leadingIconColor))
@@ -684,34 +646,34 @@ public class MenuItemColors @dev.keliver.calls.runtime.InternalCallApi construct
 /** Guest mirror of `androidx.compose.material3.ModalBottomSheetProperties`: a recorded call the host replays (MS4-42, call records). */
 public class ModalBottomSheetProperties @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val shouldDismissOnBackPress: kotlin.Boolean get() = (readValues("ModalBottomSheetProperties.shouldDismissOnBackPress")["shouldDismissOnBackPress"] as kotlin.Boolean?) ?: true
+  public val shouldDismissOnBackPress: kotlin.Boolean get() = readValues("ModalBottomSheetProperties.shouldDismissOnBackPress").let { v -> if (v.containsKey("shouldDismissOnBackPress")) v["shouldDismissOnBackPress"] as kotlin.Boolean else true }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val shouldDismissOnClickOutside: kotlin.Boolean get() = (readValues("ModalBottomSheetProperties.shouldDismissOnClickOutside")["shouldDismissOnClickOutside"] as kotlin.Boolean?) ?: true
+  public val shouldDismissOnClickOutside: kotlin.Boolean get() = readValues("ModalBottomSheetProperties.shouldDismissOnClickOutside").let { v -> if (v.containsKey("shouldDismissOnClickOutside")) v["shouldDismissOnClickOutside"] as kotlin.Boolean else true }
 }
 
 /** Guest mirror of `androidx.compose.material3.ModalWideNavigationRailProperties`: a recorded call the host replays (MS4-42, call records). */
 public class ModalWideNavigationRailProperties @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val shouldDismissOnBackPress: kotlin.Boolean get() = (readValues("ModalWideNavigationRailProperties.shouldDismissOnBackPress")["shouldDismissOnBackPress"] as kotlin.Boolean?) ?: true
+  public val shouldDismissOnBackPress: kotlin.Boolean get() = readValues("ModalWideNavigationRailProperties.shouldDismissOnBackPress").let { v -> if (v.containsKey("shouldDismissOnBackPress")) v["shouldDismissOnBackPress"] as kotlin.Boolean else true }
 }
 
 /** Guest mirror of `androidx.compose.material3.NavigationBarItemColors`: a recorded call the host replays (MS4-42, call records). */
 public class NavigationBarItemColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val selectedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationBarItemColors.selectedIconColor")["selectedIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val selectedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationBarItemColors.selectedIconColor")["selectedIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val selectedTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationBarItemColors.selectedTextColor")["selectedTextColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val selectedTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationBarItemColors.selectedTextColor")["selectedTextColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val selectedIndicatorColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationBarItemColors.selectedIndicatorColor")["selectedIndicatorColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val selectedIndicatorColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationBarItemColors.selectedIndicatorColor")["selectedIndicatorColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val unselectedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationBarItemColors.unselectedIconColor")["unselectedIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val unselectedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationBarItemColors.unselectedIconColor")["unselectedIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val unselectedTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationBarItemColors.unselectedTextColor")["unselectedTextColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val unselectedTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationBarItemColors.unselectedTextColor")["unselectedTextColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationBarItemColors.disabledIconColor")["disabledIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationBarItemColors.disabledIconColor")["disabledIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationBarItemColors.disabledTextColor")["disabledTextColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.NavigationBarItemColors#copy(selectedIconColor:Color,selectedTextColor:Color,selectedIndicatorColor:Color,unselectedIconColor:Color,unselectedTextColor:Color,disabledIconColor:Color,disabledTextColor:Color)` on a recorded value: the call carries the receiver (lock tag 272). */
+  public val disabledTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationBarItemColors.disabledTextColor")["disabledTextColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.NavigationBarItemColors#copy(selectedIconColor:Color,selectedTextColor:Color,selectedIndicatorColor:Color,unselectedIconColor:Color,unselectedTextColor:Color,disabledIconColor:Color,disabledTextColor:Color)` on a recorded value: the call carries the receiver (lock tag 245). */
   public fun copy(
     selectedIconColor: dev.keliver.compose.ui.graphics.Color? = null,
     selectedTextColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -722,7 +684,7 @@ public class NavigationBarItemColors @dev.keliver.calls.runtime.InternalCallApi 
     disabledTextColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.NavigationBarItemColors = dev.keliver.calls.compose.material3.NavigationBarItemColors(
     dev.keliver.calls.runtime.CallRecord(
-      272,
+      245,
       kotlinx.serialization.json.buildJsonObject {
         if (selectedIconColor != null) put("selectedIconColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(selectedIconColor))
         if (selectedTextColor != null) put("selectedTextColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(selectedTextColor))
@@ -741,20 +703,20 @@ public class NavigationBarItemColors @dev.keliver.calls.runtime.InternalCallApi 
 /** Guest mirror of `androidx.compose.material3.NavigationItemColors`: a recorded call the host replays (MS4-42, call records). */
 public class NavigationItemColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val selectedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationItemColors.selectedIconColor")["selectedIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val selectedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationItemColors.selectedIconColor")["selectedIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val selectedTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationItemColors.selectedTextColor")["selectedTextColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val selectedTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationItemColors.selectedTextColor")["selectedTextColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val selectedIndicatorColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationItemColors.selectedIndicatorColor")["selectedIndicatorColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val selectedIndicatorColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationItemColors.selectedIndicatorColor")["selectedIndicatorColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val unselectedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationItemColors.unselectedIconColor")["unselectedIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val unselectedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationItemColors.unselectedIconColor")["unselectedIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val unselectedTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationItemColors.unselectedTextColor")["unselectedTextColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val unselectedTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationItemColors.unselectedTextColor")["unselectedTextColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationItemColors.disabledIconColor")["disabledIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationItemColors.disabledIconColor")["disabledIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationItemColors.disabledTextColor")["disabledTextColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.NavigationItemColors#copy(selectedIconColor:Color,selectedTextColor:Color,selectedIndicatorColor:Color,unselectedIconColor:Color,unselectedTextColor:Color,disabledIconColor:Color,disabledTextColor:Color)` on a recorded value: the call carries the receiver (lock tag 274). */
+  public val disabledTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationItemColors.disabledTextColor")["disabledTextColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.NavigationItemColors#copy(selectedIconColor:Color,selectedTextColor:Color,selectedIndicatorColor:Color,unselectedIconColor:Color,unselectedTextColor:Color,disabledIconColor:Color,disabledTextColor:Color)` on a recorded value: the call carries the receiver (lock tag 247). */
   public fun copy(
     selectedIconColor: dev.keliver.compose.ui.graphics.Color? = null,
     selectedTextColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -765,7 +727,7 @@ public class NavigationItemColors @dev.keliver.calls.runtime.InternalCallApi con
     disabledTextColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.NavigationItemColors = dev.keliver.calls.compose.material3.NavigationItemColors(
     dev.keliver.calls.runtime.CallRecord(
-      274,
+      247,
       kotlinx.serialization.json.buildJsonObject {
         if (selectedIconColor != null) put("selectedIconColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(selectedIconColor))
         if (selectedTextColor != null) put("selectedTextColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(selectedTextColor))
@@ -784,30 +746,30 @@ public class NavigationItemColors @dev.keliver.calls.runtime.InternalCallApi con
 /** Guest mirror of `androidx.compose.material3.NavigationItemIconPosition`: a recorded call the host replays (MS4-42, call records). */
 public class NavigationItemIconPosition @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.material3.NavigationItemIconPosition.Companion#Start`, recorded: the host makes the same call (lock tag 275). */
-    public val Start: dev.keliver.calls.compose.material3.NavigationItemIconPosition get() = dev.keliver.calls.compose.material3.NavigationItemIconPosition(dev.keliver.calls.runtime.CallRecord(275))
-    /** `androidx.compose.material3.NavigationItemIconPosition.Companion#Top`, recorded: the host makes the same call (lock tag 276). */
-    public val Top: dev.keliver.calls.compose.material3.NavigationItemIconPosition get() = dev.keliver.calls.compose.material3.NavigationItemIconPosition(dev.keliver.calls.runtime.CallRecord(276))
+    /** `androidx.compose.material3.NavigationItemIconPosition.Companion#Start`, recorded: the host makes the same call (lock tag 248). */
+    public val Start: dev.keliver.calls.compose.material3.NavigationItemIconPosition get() = dev.keliver.calls.compose.material3.NavigationItemIconPosition(dev.keliver.calls.runtime.CallRecord(248))
+    /** `androidx.compose.material3.NavigationItemIconPosition.Companion#Top`, recorded: the host makes the same call (lock tag 249). */
+    public val Top: dev.keliver.calls.compose.material3.NavigationItemIconPosition get() = dev.keliver.calls.compose.material3.NavigationItemIconPosition(dev.keliver.calls.runtime.CallRecord(249))
   }
 }
 
 /** Guest mirror of `androidx.compose.material3.NavigationRailItemColors`: a recorded call the host replays (MS4-42, call records). */
 public class NavigationRailItemColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val selectedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationRailItemColors.selectedIconColor")["selectedIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val selectedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationRailItemColors.selectedIconColor")["selectedIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val selectedTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationRailItemColors.selectedTextColor")["selectedTextColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val selectedTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationRailItemColors.selectedTextColor")["selectedTextColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val selectedIndicatorColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationRailItemColors.selectedIndicatorColor")["selectedIndicatorColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val selectedIndicatorColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationRailItemColors.selectedIndicatorColor")["selectedIndicatorColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val unselectedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationRailItemColors.unselectedIconColor")["unselectedIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val unselectedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationRailItemColors.unselectedIconColor")["unselectedIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val unselectedTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationRailItemColors.unselectedTextColor")["unselectedTextColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val unselectedTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationRailItemColors.unselectedTextColor")["unselectedTextColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationRailItemColors.disabledIconColor")["disabledIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationRailItemColors.disabledIconColor")["disabledIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationRailItemColors.disabledTextColor")["disabledTextColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.NavigationRailItemColors#copy(selectedIconColor:Color,selectedTextColor:Color,selectedIndicatorColor:Color,unselectedIconColor:Color,unselectedTextColor:Color,disabledIconColor:Color,disabledTextColor:Color)` on a recorded value: the call carries the receiver (lock tag 278). */
+  public val disabledTextColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("NavigationRailItemColors.disabledTextColor")["disabledTextColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.NavigationRailItemColors#copy(selectedIconColor:Color,selectedTextColor:Color,selectedIndicatorColor:Color,unselectedIconColor:Color,unselectedTextColor:Color,disabledIconColor:Color,disabledTextColor:Color)` on a recorded value: the call carries the receiver (lock tag 251). */
   public fun copy(
     selectedIconColor: dev.keliver.compose.ui.graphics.Color? = null,
     selectedTextColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -818,7 +780,7 @@ public class NavigationRailItemColors @dev.keliver.calls.runtime.InternalCallApi
     disabledTextColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.NavigationRailItemColors = dev.keliver.calls.compose.material3.NavigationRailItemColors(
     dev.keliver.calls.runtime.CallRecord(
-      278,
+      251,
       kotlinx.serialization.json.buildJsonObject {
         if (selectedIconColor != null) put("selectedIconColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(selectedIconColor))
         if (selectedTextColor != null) put("selectedTextColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(selectedTextColor))
@@ -837,14 +799,14 @@ public class NavigationRailItemColors @dev.keliver.calls.runtime.InternalCallApi
 /** Guest mirror of `androidx.compose.material3.RadioButtonColors`: a recorded call the host replays (MS4-42, call records). */
 public class RadioButtonColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val selectedColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RadioButtonColors.selectedColor")["selectedColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val selectedColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RadioButtonColors.selectedColor")["selectedColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val unselectedColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RadioButtonColors.unselectedColor")["unselectedColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val unselectedColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RadioButtonColors.unselectedColor")["unselectedColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledSelectedColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RadioButtonColors.disabledSelectedColor")["disabledSelectedColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledSelectedColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RadioButtonColors.disabledSelectedColor")["disabledSelectedColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledUnselectedColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RadioButtonColors.disabledUnselectedColor")["disabledUnselectedColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.RadioButtonColors#copy(selectedColor:Color,unselectedColor:Color,disabledSelectedColor:Color,disabledUnselectedColor:Color)` on a recorded value: the call carries the receiver (lock tag 280). */
+  public val disabledUnselectedColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RadioButtonColors.disabledUnselectedColor")["disabledUnselectedColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.RadioButtonColors#copy(selectedColor:Color,unselectedColor:Color,disabledSelectedColor:Color,disabledUnselectedColor:Color)` on a recorded value: the call carries the receiver (lock tag 253). */
   public fun copy(
     selectedColor: dev.keliver.compose.ui.graphics.Color? = null,
     unselectedColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -852,7 +814,7 @@ public class RadioButtonColors @dev.keliver.calls.runtime.InternalCallApi constr
     disabledUnselectedColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.RadioButtonColors = dev.keliver.calls.compose.material3.RadioButtonColors(
     dev.keliver.calls.runtime.CallRecord(
-      280,
+      253,
       kotlinx.serialization.json.buildJsonObject {
         if (selectedColor != null) put("selectedColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(selectedColor))
         if (unselectedColor != null) put("unselectedColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(unselectedColor))
@@ -865,31 +827,17 @@ public class RadioButtonColors @dev.keliver.calls.runtime.InternalCallApi constr
   )
 }
 
-/** Guest mirror of `androidx.compose.material3.RangeSliderState`: a recorded call the host replays (MS4-42, call records). */
-public class RangeSliderState @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val steps: kotlin.Int get() = (readValues("RangeSliderState.steps")["steps"] as kotlin.Int?) ?: 0
-  @Deprecated("Keliver: `RangeSliderState.onValueChangeFinished` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
-  public val onValueChangeFinished: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `RangeSliderState.valueRange` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
-  public val valueRange: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `RangeSliderState.activeRangeStart` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
-  public val activeRangeStart: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `RangeSliderState.activeRangeEnd` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
-  public val activeRangeEnd: Nothing get() = error("call-recorded")
-}
-
 /** Guest mirror of `androidx.compose.material3.RichTooltipColors`: a recorded call the host replays (MS4-42, call records). */
 public class RichTooltipColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RichTooltipColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RichTooltipColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val contentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RichTooltipColors.contentColor")["contentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val contentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RichTooltipColors.contentColor")["contentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val titleContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RichTooltipColors.titleContentColor")["titleContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val titleContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RichTooltipColors.titleContentColor")["titleContentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val actionContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RichTooltipColors.actionContentColor")["actionContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.RichTooltipColors#copy(containerColor:Color,contentColor:Color,titleContentColor:Color,actionContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 283). */
+  public val actionContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("RichTooltipColors.actionContentColor")["actionContentColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.RichTooltipColors#copy(containerColor:Color,contentColor:Color,titleContentColor:Color,actionContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 255). */
   public fun copy(
     containerColor: dev.keliver.compose.ui.graphics.Color? = null,
     contentColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -897,7 +845,7 @@ public class RichTooltipColors @dev.keliver.calls.runtime.InternalCallApi constr
     actionContentColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.RichTooltipColors = dev.keliver.calls.compose.material3.RichTooltipColors(
     dev.keliver.calls.runtime.CallRecord(
-      283,
+      255,
       kotlinx.serialization.json.buildJsonObject {
         if (containerColor != null) put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
         if (contentColor != null) put("contentColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(contentColor))
@@ -913,7 +861,7 @@ public class RichTooltipColors @dev.keliver.calls.runtime.InternalCallApi constr
 /** Guest mirror of `androidx.compose.material3.RippleConfiguration`: a recorded call the host replays (MS4-42, call records). */
 public class RippleConfiguration @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val color: dev.keliver.compose.ui.graphics.Color get() = (readValues("RippleConfiguration.color")["color"] as dev.keliver.compose.ui.graphics.Color?) ?: dev.keliver.compose.ui.graphics.Color.Unspecified
+  public val color: dev.keliver.compose.ui.graphics.Color get() = readValues("RippleConfiguration.color").let { v -> if (v.containsKey("color")) v["color"] as dev.keliver.compose.ui.graphics.Color else dev.keliver.compose.ui.graphics.Color.Unspecified }
   @Deprecated("Keliver: `RippleConfiguration.rippleAlpha` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val rippleAlpha: Nothing get() = error("call-recorded")
 }
@@ -921,9 +869,9 @@ public class RippleConfiguration @dev.keliver.calls.runtime.InternalCallApi cons
 /** Guest mirror of `androidx.compose.material3.SearchBarColors`: a recorded call the host replays (MS4-42, call records). */
 public class SearchBarColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SearchBarColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SearchBarColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val dividerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SearchBarColors.dividerColor")["dividerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val dividerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SearchBarColors.dividerColor")["dividerColor"] as dev.keliver.compose.ui.graphics.Color)
   @Deprecated("Keliver: `SearchBarColors.inputFieldColors` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val inputFieldColors: Nothing get() = error("call-recorded")
 }
@@ -931,40 +879,40 @@ public class SearchBarColors @dev.keliver.calls.runtime.InternalCallApi construc
 /** Guest mirror of `androidx.compose.material3.SearchBarValue`: a recorded call the host replays (MS4-42, call records). */
 public class SearchBarValue @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.material3.SearchBarValue#Collapsed`, recorded: the host makes the same call (lock tag 286). */
-    public val Collapsed: dev.keliver.calls.compose.material3.SearchBarValue get() = dev.keliver.calls.compose.material3.SearchBarValue(dev.keliver.calls.runtime.CallRecord(286))
-    /** `androidx.compose.material3.SearchBarValue#Expanded`, recorded: the host makes the same call (lock tag 287). */
-    public val Expanded: dev.keliver.calls.compose.material3.SearchBarValue get() = dev.keliver.calls.compose.material3.SearchBarValue(dev.keliver.calls.runtime.CallRecord(287))
+    /** `androidx.compose.material3.SearchBarValue#Collapsed`, recorded: the host makes the same call (lock tag 258). */
+    public val Collapsed: dev.keliver.calls.compose.material3.SearchBarValue get() = dev.keliver.calls.compose.material3.SearchBarValue(dev.keliver.calls.runtime.CallRecord(258))
+    /** `androidx.compose.material3.SearchBarValue#Expanded`, recorded: the host makes the same call (lock tag 259). */
+    public val Expanded: dev.keliver.calls.compose.material3.SearchBarValue get() = dev.keliver.calls.compose.material3.SearchBarValue(dev.keliver.calls.runtime.CallRecord(259))
   }
 }
 
 /** Guest mirror of `androidx.compose.material3.SegmentedButtonColors`: a recorded call the host replays (MS4-42, call records). */
 public class SegmentedButtonColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val activeContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.activeContainerColor")["activeContainerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val activeContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.activeContainerColor")["activeContainerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val activeContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.activeContentColor")["activeContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val activeContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.activeContentColor")["activeContentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val activeBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.activeBorderColor")["activeBorderColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val activeBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.activeBorderColor")["activeBorderColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val inactiveContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.inactiveContainerColor")["inactiveContainerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val inactiveContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.inactiveContainerColor")["inactiveContainerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val inactiveContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.inactiveContentColor")["inactiveContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val inactiveContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.inactiveContentColor")["inactiveContentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val inactiveBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.inactiveBorderColor")["inactiveBorderColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val inactiveBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.inactiveBorderColor")["inactiveBorderColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledActiveContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.disabledActiveContainerColor")["disabledActiveContainerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledActiveContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.disabledActiveContainerColor")["disabledActiveContainerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledActiveContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.disabledActiveContentColor")["disabledActiveContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledActiveContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.disabledActiveContentColor")["disabledActiveContentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledActiveBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.disabledActiveBorderColor")["disabledActiveBorderColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledActiveBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.disabledActiveBorderColor")["disabledActiveBorderColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledInactiveContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.disabledInactiveContainerColor")["disabledInactiveContainerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledInactiveContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.disabledInactiveContainerColor")["disabledInactiveContainerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledInactiveContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.disabledInactiveContentColor")["disabledInactiveContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledInactiveContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.disabledInactiveContentColor")["disabledInactiveContentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledInactiveBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.disabledInactiveBorderColor")["disabledInactiveBorderColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.SegmentedButtonColors#copy(activeContainerColor:Color,activeContentColor:Color,activeBorderColor:Color,inactiveContainerColor:Color,inactiveContentColor:Color,inactiveBorderColor:Color,disabledActiveContainerColor:Color,disabledActiveContentColor:Color,disabledActiveBorderColor:Color,disabledInactiveContainerColor:Color,disabledInactiveContentColor:Color,disabledInactiveBorderColor:Color)` on a recorded value: the call carries the receiver (lock tag 289). */
+  public val disabledInactiveBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SegmentedButtonColors.disabledInactiveBorderColor")["disabledInactiveBorderColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.SegmentedButtonColors#copy(activeContainerColor:Color,activeContentColor:Color,activeBorderColor:Color,inactiveContainerColor:Color,inactiveContentColor:Color,inactiveBorderColor:Color,disabledActiveContainerColor:Color,disabledActiveContentColor:Color,disabledActiveBorderColor:Color,disabledInactiveContainerColor:Color,disabledInactiveContentColor:Color,disabledInactiveBorderColor:Color)` on a recorded value: the call carries the receiver (lock tag 261). */
   public fun copy(
     activeContainerColor: dev.keliver.compose.ui.graphics.Color? = null,
     activeContentColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -980,7 +928,7 @@ public class SegmentedButtonColors @dev.keliver.calls.runtime.InternalCallApi co
     disabledInactiveBorderColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.SegmentedButtonColors = dev.keliver.calls.compose.material3.SegmentedButtonColors(
     dev.keliver.calls.runtime.CallRecord(
-      289,
+      261,
       kotlinx.serialization.json.buildJsonObject {
         if (activeContainerColor != null) put("activeContainerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(activeContainerColor))
         if (activeContentColor != null) put("activeContentColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(activeContentColor))
@@ -1008,17 +956,17 @@ public class SelectableChipColors @dev.keliver.calls.runtime.InternalCallApi con
 /** Guest mirror of `androidx.compose.material3.SelectableChipElevation`: a recorded call the host replays (MS4-42, call records). */
 public class SelectableChipElevation @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val elevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("SelectableChipElevation.elevation")["elevation"] as dev.keliver.compose.ui.unit.Dp?)!!
+  public val elevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("SelectableChipElevation.elevation")["elevation"] as dev.keliver.compose.ui.unit.Dp)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val pressedElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("SelectableChipElevation.pressedElevation")["pressedElevation"] as dev.keliver.compose.ui.unit.Dp?)!!
+  public val pressedElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("SelectableChipElevation.pressedElevation")["pressedElevation"] as dev.keliver.compose.ui.unit.Dp)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val focusedElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("SelectableChipElevation.focusedElevation")["focusedElevation"] as dev.keliver.compose.ui.unit.Dp?)!!
+  public val focusedElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("SelectableChipElevation.focusedElevation")["focusedElevation"] as dev.keliver.compose.ui.unit.Dp)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val hoveredElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("SelectableChipElevation.hoveredElevation")["hoveredElevation"] as dev.keliver.compose.ui.unit.Dp?)!!
+  public val hoveredElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("SelectableChipElevation.hoveredElevation")["hoveredElevation"] as dev.keliver.compose.ui.unit.Dp)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val draggedElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("SelectableChipElevation.draggedElevation")["draggedElevation"] as dev.keliver.compose.ui.unit.Dp?)!!
+  public val draggedElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("SelectableChipElevation.draggedElevation")["draggedElevation"] as dev.keliver.compose.ui.unit.Dp)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("SelectableChipElevation.disabledElevation")["disabledElevation"] as dev.keliver.compose.ui.unit.Dp?)!!
+  public val disabledElevation: dev.keliver.compose.ui.unit.Dp get() = (readValues("SelectableChipElevation.disabledElevation")["disabledElevation"] as dev.keliver.compose.ui.unit.Dp)
 }
 
 /** Guest mirror of `androidx.compose.material3.Shapes`: a recorded call the host replays (MS4-42, call records). */
@@ -1033,7 +981,7 @@ public class Shapes @dev.keliver.calls.runtime.InternalCallApi constructor(call:
   public val large: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `Shapes.extraLarge` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val extraLarge: Nothing get() = error("call-recorded")
-  /** `androidx.compose.material3.Shapes#copy(extraSmall:CornerBasedShape,small:CornerBasedShape,medium:CornerBasedShape,large:CornerBasedShape,extraLarge:CornerBasedShape)` on a recorded value: the call carries the receiver (lock tag 293). */
+  /** `androidx.compose.material3.Shapes#copy(extraSmall:CornerBasedShape,small:CornerBasedShape,medium:CornerBasedShape,large:CornerBasedShape,extraLarge:CornerBasedShape)` on a recorded value: the call carries the receiver (lock tag 265). */
   public fun copy(
     extraSmall: dev.keliver.calls.compose.foundation.shape.CornerBasedShape? = null,
     small: dev.keliver.calls.compose.foundation.shape.CornerBasedShape? = null,
@@ -1042,7 +990,7 @@ public class Shapes @dev.keliver.calls.runtime.InternalCallApi constructor(call:
     extraLarge: dev.keliver.calls.compose.foundation.shape.CornerBasedShape? = null,
   ): dev.keliver.calls.compose.material3.Shapes = dev.keliver.calls.compose.material3.Shapes(
     dev.keliver.calls.runtime.CallRecord(
-      293,
+      265,
       kotlinx.serialization.json.buildJsonObject {
         if (extraSmall != null) put("extraSmall", extraSmall.call.toJson())
         if (small != null) put("small", small.call.toJson())
@@ -1058,48 +1006,48 @@ public class Shapes @dev.keliver.calls.runtime.InternalCallApi constructor(call:
 /** Guest mirror of `androidx.compose.material3.SheetValue`: a recorded call the host replays (MS4-42, call records). */
 public class SheetValue @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.material3.SheetValue#Expanded`, recorded: the host makes the same call (lock tag 294). */
-    public val Expanded: dev.keliver.calls.compose.material3.SheetValue get() = dev.keliver.calls.compose.material3.SheetValue(dev.keliver.calls.runtime.CallRecord(294))
-    /** `androidx.compose.material3.SheetValue#Hidden`, recorded: the host makes the same call (lock tag 295). */
-    public val Hidden: dev.keliver.calls.compose.material3.SheetValue get() = dev.keliver.calls.compose.material3.SheetValue(dev.keliver.calls.runtime.CallRecord(295))
-    /** `androidx.compose.material3.SheetValue#PartiallyExpanded`, recorded: the host makes the same call (lock tag 296). */
-    public val PartiallyExpanded: dev.keliver.calls.compose.material3.SheetValue get() = dev.keliver.calls.compose.material3.SheetValue(dev.keliver.calls.runtime.CallRecord(296))
+    /** `androidx.compose.material3.SheetValue#Expanded`, recorded: the host makes the same call (lock tag 266). */
+    public val Expanded: dev.keliver.calls.compose.material3.SheetValue get() = dev.keliver.calls.compose.material3.SheetValue(dev.keliver.calls.runtime.CallRecord(266))
+    /** `androidx.compose.material3.SheetValue#Hidden`, recorded: the host makes the same call (lock tag 267). */
+    public val Hidden: dev.keliver.calls.compose.material3.SheetValue get() = dev.keliver.calls.compose.material3.SheetValue(dev.keliver.calls.runtime.CallRecord(267))
+    /** `androidx.compose.material3.SheetValue#PartiallyExpanded`, recorded: the host makes the same call (lock tag 268). */
+    public val PartiallyExpanded: dev.keliver.calls.compose.material3.SheetValue get() = dev.keliver.calls.compose.material3.SheetValue(dev.keliver.calls.runtime.CallRecord(268))
   }
 }
 
 /** Guest mirror of `androidx.compose.material3.ShortNavigationBarArrangement`: a recorded call the host replays (MS4-42, call records). */
 public class ShortNavigationBarArrangement @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.material3.ShortNavigationBarArrangement.Companion#Centered`, recorded: the host makes the same call (lock tag 297). */
-    public val Centered: dev.keliver.calls.compose.material3.ShortNavigationBarArrangement get() = dev.keliver.calls.compose.material3.ShortNavigationBarArrangement(dev.keliver.calls.runtime.CallRecord(297))
-    /** `androidx.compose.material3.ShortNavigationBarArrangement.Companion#EqualWeight`, recorded: the host makes the same call (lock tag 298). */
-    public val EqualWeight: dev.keliver.calls.compose.material3.ShortNavigationBarArrangement get() = dev.keliver.calls.compose.material3.ShortNavigationBarArrangement(dev.keliver.calls.runtime.CallRecord(298))
+    /** `androidx.compose.material3.ShortNavigationBarArrangement.Companion#Centered`, recorded: the host makes the same call (lock tag 269). */
+    public val Centered: dev.keliver.calls.compose.material3.ShortNavigationBarArrangement get() = dev.keliver.calls.compose.material3.ShortNavigationBarArrangement(dev.keliver.calls.runtime.CallRecord(269))
+    /** `androidx.compose.material3.ShortNavigationBarArrangement.Companion#EqualWeight`, recorded: the host makes the same call (lock tag 270). */
+    public val EqualWeight: dev.keliver.calls.compose.material3.ShortNavigationBarArrangement get() = dev.keliver.calls.compose.material3.ShortNavigationBarArrangement(dev.keliver.calls.runtime.CallRecord(270))
   }
 }
 
 /** Guest mirror of `androidx.compose.material3.SliderColors`: a recorded call the host replays (MS4-42, call records). */
 public class SliderColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val thumbColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.thumbColor")["thumbColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val thumbColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.thumbColor")["thumbColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val activeTrackColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.activeTrackColor")["activeTrackColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val activeTrackColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.activeTrackColor")["activeTrackColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val activeTickColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.activeTickColor")["activeTickColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val activeTickColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.activeTickColor")["activeTickColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val inactiveTrackColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.inactiveTrackColor")["inactiveTrackColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val inactiveTrackColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.inactiveTrackColor")["inactiveTrackColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val inactiveTickColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.inactiveTickColor")["inactiveTickColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val inactiveTickColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.inactiveTickColor")["inactiveTickColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledThumbColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.disabledThumbColor")["disabledThumbColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledThumbColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.disabledThumbColor")["disabledThumbColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledActiveTrackColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.disabledActiveTrackColor")["disabledActiveTrackColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledActiveTrackColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.disabledActiveTrackColor")["disabledActiveTrackColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledActiveTickColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.disabledActiveTickColor")["disabledActiveTickColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledActiveTickColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.disabledActiveTickColor")["disabledActiveTickColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledInactiveTrackColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.disabledInactiveTrackColor")["disabledInactiveTrackColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledInactiveTrackColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.disabledInactiveTrackColor")["disabledInactiveTrackColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledInactiveTickColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.disabledInactiveTickColor")["disabledInactiveTickColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.SliderColors#copy(thumbColor:Color,activeTrackColor:Color,activeTickColor:Color,inactiveTrackColor:Color,inactiveTickColor:Color,disabledThumbColor:Color,disabledActiveTrackColor:Color,disabledActiveTickColor:Color,disabledInactiveTrackColor:Color,disabledInactiveTickColor:Color)` on a recorded value: the call carries the receiver (lock tag 300). */
+  public val disabledInactiveTickColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SliderColors.disabledInactiveTickColor")["disabledInactiveTickColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.SliderColors#copy(thumbColor:Color,activeTrackColor:Color,activeTickColor:Color,inactiveTrackColor:Color,inactiveTickColor:Color,disabledThumbColor:Color,disabledActiveTrackColor:Color,disabledActiveTickColor:Color,disabledInactiveTrackColor:Color,disabledInactiveTickColor:Color)` on a recorded value: the call carries the receiver (lock tag 272). */
   public fun copy(
     thumbColor: dev.keliver.compose.ui.graphics.Color? = null,
     activeTrackColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -1113,7 +1061,7 @@ public class SliderColors @dev.keliver.calls.runtime.InternalCallApi constructor
     disabledInactiveTickColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.SliderColors = dev.keliver.calls.compose.material3.SliderColors(
     dev.keliver.calls.runtime.CallRecord(
-      300,
+      272,
       kotlinx.serialization.json.buildJsonObject {
         if (thumbColor != null) put("thumbColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(thumbColor))
         if (activeTrackColor != null) put("activeTrackColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(activeTrackColor))
@@ -1132,109 +1080,75 @@ public class SliderColors @dev.keliver.calls.runtime.InternalCallApi constructor
   )
 }
 
-/** Guest mirror of `androidx.compose.material3.SliderPositions`: a recorded call the host replays (MS4-42, call records). */
-public class SliderPositions @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  @Deprecated("Keliver: `SliderPositions.activeRange` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val activeRange: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `SliderPositions.tickFractions` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val tickFractions: Nothing get() = error("call-recorded")
-}
-
-/** Guest mirror of `androidx.compose.material3.SliderState`: a recorded call the host replays (MS4-42, call records). */
-public class SliderState @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.foundation.gestures.DraggableState {
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val steps: kotlin.Int get() = (readValues("SliderState.steps")["steps"] as kotlin.Int?) ?: 0
-  @Deprecated("Keliver: `SliderState.onValueChangeFinished` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
-  public val onValueChangeFinished: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `SliderState.valueRange` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
-  public val valueRange: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `SliderState.value` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
-  public val value: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `SliderState.onValueChange` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val onValueChange: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `SliderState.shouldAutoSnap` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val shouldAutoSnap: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `SliderState.coercedValueAsFraction` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val coercedValueAsFraction: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `SliderState.isDragging` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val isDragging: Nothing get() = error("call-recorded")
-}
-
 /** Guest mirror of `androidx.compose.material3.SnackbarDuration`: a recorded call the host replays (MS4-42, call records). */
 public class SnackbarDuration @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.material3.SnackbarDuration#Indefinite`, recorded: the host makes the same call (lock tag 303). */
-    public val Indefinite: dev.keliver.calls.compose.material3.SnackbarDuration get() = dev.keliver.calls.compose.material3.SnackbarDuration(dev.keliver.calls.runtime.CallRecord(303))
-    /** `androidx.compose.material3.SnackbarDuration#Long`, recorded: the host makes the same call (lock tag 304). */
-    public val Long: dev.keliver.calls.compose.material3.SnackbarDuration get() = dev.keliver.calls.compose.material3.SnackbarDuration(dev.keliver.calls.runtime.CallRecord(304))
-    /** `androidx.compose.material3.SnackbarDuration#Short`, recorded: the host makes the same call (lock tag 305). */
-    public val Short: dev.keliver.calls.compose.material3.SnackbarDuration get() = dev.keliver.calls.compose.material3.SnackbarDuration(dev.keliver.calls.runtime.CallRecord(305))
+    /** `androidx.compose.material3.SnackbarDuration#Indefinite`, recorded: the host makes the same call (lock tag 273). */
+    public val Indefinite: dev.keliver.calls.compose.material3.SnackbarDuration get() = dev.keliver.calls.compose.material3.SnackbarDuration(dev.keliver.calls.runtime.CallRecord(273))
+    /** `androidx.compose.material3.SnackbarDuration#Long`, recorded: the host makes the same call (lock tag 274). */
+    public val Long: dev.keliver.calls.compose.material3.SnackbarDuration get() = dev.keliver.calls.compose.material3.SnackbarDuration(dev.keliver.calls.runtime.CallRecord(274))
+    /** `androidx.compose.material3.SnackbarDuration#Short`, recorded: the host makes the same call (lock tag 275). */
+    public val Short: dev.keliver.calls.compose.material3.SnackbarDuration get() = dev.keliver.calls.compose.material3.SnackbarDuration(dev.keliver.calls.runtime.CallRecord(275))
   }
-}
-
-/** Guest mirror of `androidx.compose.material3.SnackbarHostState`: a recorded call the host replays (MS4-42, call records). */
-public class SnackbarHostState @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  @Deprecated("Keliver: `SnackbarHostState.currentSnackbarData` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val currentSnackbarData: Nothing get() = error("call-recorded")
 }
 
 /** Guest mirror of `androidx.compose.material3.SnackbarResult`: a recorded call the host replays (MS4-42, call records). */
 public class SnackbarResult @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.material3.SnackbarResult#ActionPerformed`, recorded: the host makes the same call (lock tag 307). */
-    public val ActionPerformed: dev.keliver.calls.compose.material3.SnackbarResult get() = dev.keliver.calls.compose.material3.SnackbarResult(dev.keliver.calls.runtime.CallRecord(307))
-    /** `androidx.compose.material3.SnackbarResult#Dismissed`, recorded: the host makes the same call (lock tag 308). */
-    public val Dismissed: dev.keliver.calls.compose.material3.SnackbarResult get() = dev.keliver.calls.compose.material3.SnackbarResult(dev.keliver.calls.runtime.CallRecord(308))
+    /** `androidx.compose.material3.SnackbarResult#ActionPerformed`, recorded: the host makes the same call (lock tag 276). */
+    public val ActionPerformed: dev.keliver.calls.compose.material3.SnackbarResult get() = dev.keliver.calls.compose.material3.SnackbarResult(dev.keliver.calls.runtime.CallRecord(276))
+    /** `androidx.compose.material3.SnackbarResult#Dismissed`, recorded: the host makes the same call (lock tag 277). */
+    public val Dismissed: dev.keliver.calls.compose.material3.SnackbarResult get() = dev.keliver.calls.compose.material3.SnackbarResult(dev.keliver.calls.runtime.CallRecord(277))
   }
 }
 
 /** Guest mirror of `androidx.compose.material3.SwipeToDismissBoxValue`: a recorded call the host replays (MS4-42, call records). */
 public class SwipeToDismissBoxValue @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.material3.SwipeToDismissBoxValue#EndToStart`, recorded: the host makes the same call (lock tag 309). */
-    public val EndToStart: dev.keliver.calls.compose.material3.SwipeToDismissBoxValue get() = dev.keliver.calls.compose.material3.SwipeToDismissBoxValue(dev.keliver.calls.runtime.CallRecord(309))
-    /** `androidx.compose.material3.SwipeToDismissBoxValue#Settled`, recorded: the host makes the same call (lock tag 310). */
-    public val Settled: dev.keliver.calls.compose.material3.SwipeToDismissBoxValue get() = dev.keliver.calls.compose.material3.SwipeToDismissBoxValue(dev.keliver.calls.runtime.CallRecord(310))
-    /** `androidx.compose.material3.SwipeToDismissBoxValue#StartToEnd`, recorded: the host makes the same call (lock tag 311). */
-    public val StartToEnd: dev.keliver.calls.compose.material3.SwipeToDismissBoxValue get() = dev.keliver.calls.compose.material3.SwipeToDismissBoxValue(dev.keliver.calls.runtime.CallRecord(311))
+    /** `androidx.compose.material3.SwipeToDismissBoxValue#EndToStart`, recorded: the host makes the same call (lock tag 278). */
+    public val EndToStart: dev.keliver.calls.compose.material3.SwipeToDismissBoxValue get() = dev.keliver.calls.compose.material3.SwipeToDismissBoxValue(dev.keliver.calls.runtime.CallRecord(278))
+    /** `androidx.compose.material3.SwipeToDismissBoxValue#Settled`, recorded: the host makes the same call (lock tag 279). */
+    public val Settled: dev.keliver.calls.compose.material3.SwipeToDismissBoxValue get() = dev.keliver.calls.compose.material3.SwipeToDismissBoxValue(dev.keliver.calls.runtime.CallRecord(279))
+    /** `androidx.compose.material3.SwipeToDismissBoxValue#StartToEnd`, recorded: the host makes the same call (lock tag 280). */
+    public val StartToEnd: dev.keliver.calls.compose.material3.SwipeToDismissBoxValue get() = dev.keliver.calls.compose.material3.SwipeToDismissBoxValue(dev.keliver.calls.runtime.CallRecord(280))
   }
 }
 
 /** Guest mirror of `androidx.compose.material3.SwitchColors`: a recorded call the host replays (MS4-42, call records). */
 public class SwitchColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val checkedThumbColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.checkedThumbColor")["checkedThumbColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val checkedThumbColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.checkedThumbColor")["checkedThumbColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val checkedTrackColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.checkedTrackColor")["checkedTrackColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val checkedTrackColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.checkedTrackColor")["checkedTrackColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val checkedBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.checkedBorderColor")["checkedBorderColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val checkedBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.checkedBorderColor")["checkedBorderColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val checkedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.checkedIconColor")["checkedIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val checkedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.checkedIconColor")["checkedIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val uncheckedThumbColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.uncheckedThumbColor")["uncheckedThumbColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val uncheckedThumbColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.uncheckedThumbColor")["uncheckedThumbColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val uncheckedTrackColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.uncheckedTrackColor")["uncheckedTrackColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val uncheckedTrackColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.uncheckedTrackColor")["uncheckedTrackColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val uncheckedBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.uncheckedBorderColor")["uncheckedBorderColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val uncheckedBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.uncheckedBorderColor")["uncheckedBorderColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val uncheckedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.uncheckedIconColor")["uncheckedIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val uncheckedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.uncheckedIconColor")["uncheckedIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledCheckedThumbColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.disabledCheckedThumbColor")["disabledCheckedThumbColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledCheckedThumbColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.disabledCheckedThumbColor")["disabledCheckedThumbColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledCheckedTrackColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.disabledCheckedTrackColor")["disabledCheckedTrackColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledCheckedTrackColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.disabledCheckedTrackColor")["disabledCheckedTrackColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledCheckedBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.disabledCheckedBorderColor")["disabledCheckedBorderColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledCheckedBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.disabledCheckedBorderColor")["disabledCheckedBorderColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledCheckedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.disabledCheckedIconColor")["disabledCheckedIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledCheckedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.disabledCheckedIconColor")["disabledCheckedIconColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledUncheckedThumbColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.disabledUncheckedThumbColor")["disabledUncheckedThumbColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledUncheckedThumbColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.disabledUncheckedThumbColor")["disabledUncheckedThumbColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledUncheckedTrackColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.disabledUncheckedTrackColor")["disabledUncheckedTrackColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledUncheckedTrackColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.disabledUncheckedTrackColor")["disabledUncheckedTrackColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledUncheckedBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.disabledUncheckedBorderColor")["disabledUncheckedBorderColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val disabledUncheckedBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.disabledUncheckedBorderColor")["disabledUncheckedBorderColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val disabledUncheckedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.disabledUncheckedIconColor")["disabledUncheckedIconColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.SwitchColors#copy(checkedThumbColor:Color,checkedTrackColor:Color,checkedBorderColor:Color,checkedIconColor:Color,uncheckedThumbColor:Color,uncheckedTrackColor:Color,uncheckedBorderColor:Color,uncheckedIconColor:Color,disabledCheckedThumbColor:Color,disabledCheckedTrackColor:Color,disabledCheckedBorderColor:Color,disabledCheckedIconColor:Color,disabledUncheckedThumbColor:Color,disabledUncheckedTrackColor:Color,disabledUncheckedBorderColor:Color,disabledUncheckedIconColor:Color)` on a recorded value: the call carries the receiver (lock tag 313). */
+  public val disabledUncheckedIconColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("SwitchColors.disabledUncheckedIconColor")["disabledUncheckedIconColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.SwitchColors#copy(checkedThumbColor:Color,checkedTrackColor:Color,checkedBorderColor:Color,checkedIconColor:Color,uncheckedThumbColor:Color,uncheckedTrackColor:Color,uncheckedBorderColor:Color,uncheckedIconColor:Color,disabledCheckedThumbColor:Color,disabledCheckedTrackColor:Color,disabledCheckedBorderColor:Color,disabledCheckedIconColor:Color,disabledUncheckedThumbColor:Color,disabledUncheckedTrackColor:Color,disabledUncheckedBorderColor:Color,disabledUncheckedIconColor:Color)` on a recorded value: the call carries the receiver (lock tag 282). */
   public fun copy(
     checkedThumbColor: dev.keliver.compose.ui.graphics.Color? = null,
     checkedTrackColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -1254,7 +1168,7 @@ public class SwitchColors @dev.keliver.calls.runtime.InternalCallApi constructor
     disabledUncheckedIconColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.SwitchColors = dev.keliver.calls.compose.material3.SwitchColors(
     dev.keliver.calls.runtime.CallRecord(
-      313,
+      282,
       kotlinx.serialization.json.buildJsonObject {
         if (checkedThumbColor != null) put("checkedThumbColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(checkedThumbColor))
         if (checkedTrackColor != null) put("checkedTrackColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(checkedTrackColor))
@@ -1282,34 +1196,34 @@ public class SwitchColors @dev.keliver.calls.runtime.InternalCallApi constructor
 /** Guest mirror of `androidx.compose.material3.TimePickerColors`: a recorded call the host replays (MS4-42, call records). */
 public class TimePickerColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val clockDialColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.clockDialColor")["clockDialColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val clockDialColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.clockDialColor")["clockDialColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val selectorColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.selectorColor")["selectorColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val selectorColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.selectorColor")["selectorColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val periodSelectorBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.periodSelectorBorderColor")["periodSelectorBorderColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val periodSelectorBorderColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.periodSelectorBorderColor")["periodSelectorBorderColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val clockDialSelectedContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.clockDialSelectedContentColor")["clockDialSelectedContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val clockDialSelectedContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.clockDialSelectedContentColor")["clockDialSelectedContentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val clockDialUnselectedContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.clockDialUnselectedContentColor")["clockDialUnselectedContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val clockDialUnselectedContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.clockDialUnselectedContentColor")["clockDialUnselectedContentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val periodSelectorSelectedContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.periodSelectorSelectedContainerColor")["periodSelectorSelectedContainerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val periodSelectorSelectedContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.periodSelectorSelectedContainerColor")["periodSelectorSelectedContainerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val periodSelectorUnselectedContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.periodSelectorUnselectedContainerColor")["periodSelectorUnselectedContainerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val periodSelectorUnselectedContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.periodSelectorUnselectedContainerColor")["periodSelectorUnselectedContainerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val periodSelectorSelectedContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.periodSelectorSelectedContentColor")["periodSelectorSelectedContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val periodSelectorSelectedContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.periodSelectorSelectedContentColor")["periodSelectorSelectedContentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val periodSelectorUnselectedContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.periodSelectorUnselectedContentColor")["periodSelectorUnselectedContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val periodSelectorUnselectedContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.periodSelectorUnselectedContentColor")["periodSelectorUnselectedContentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val timeSelectorSelectedContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.timeSelectorSelectedContainerColor")["timeSelectorSelectedContainerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val timeSelectorSelectedContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.timeSelectorSelectedContainerColor")["timeSelectorSelectedContainerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val timeSelectorUnselectedContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.timeSelectorUnselectedContainerColor")["timeSelectorUnselectedContainerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val timeSelectorUnselectedContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.timeSelectorUnselectedContainerColor")["timeSelectorUnselectedContainerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val timeSelectorSelectedContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.timeSelectorSelectedContentColor")["timeSelectorSelectedContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val timeSelectorSelectedContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.timeSelectorSelectedContentColor")["timeSelectorSelectedContentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val timeSelectorUnselectedContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.timeSelectorUnselectedContentColor")["timeSelectorUnselectedContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.TimePickerColors#copy(clockDialColor:Color,selectorColor:Color,containerColor:Color,periodSelectorBorderColor:Color,clockDialSelectedContentColor:Color,clockDialUnselectedContentColor:Color,periodSelectorSelectedContainerColor:Color,periodSelectorUnselectedContainerColor:Color,periodSelectorSelectedContentColor:Color,periodSelectorUnselectedContentColor:Color,timeSelectorSelectedContainerColor:Color,timeSelectorUnselectedContainerColor:Color,timeSelectorSelectedContentColor:Color,timeSelectorUnselectedContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 315). */
+  public val timeSelectorUnselectedContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TimePickerColors.timeSelectorUnselectedContentColor")["timeSelectorUnselectedContentColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.TimePickerColors#copy(clockDialColor:Color,selectorColor:Color,containerColor:Color,periodSelectorBorderColor:Color,clockDialSelectedContentColor:Color,clockDialUnselectedContentColor:Color,periodSelectorSelectedContainerColor:Color,periodSelectorUnselectedContainerColor:Color,periodSelectorSelectedContentColor:Color,periodSelectorUnselectedContentColor:Color,timeSelectorSelectedContainerColor:Color,timeSelectorUnselectedContainerColor:Color,timeSelectorSelectedContentColor:Color,timeSelectorUnselectedContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 284). */
   public fun copy(
     clockDialColor: dev.keliver.compose.ui.graphics.Color? = null,
     selectorColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -1327,7 +1241,7 @@ public class TimePickerColors @dev.keliver.calls.runtime.InternalCallApi constru
     timeSelectorUnselectedContentColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.TimePickerColors = dev.keliver.calls.compose.material3.TimePickerColors(
     dev.keliver.calls.runtime.CallRecord(
-      315,
+      284,
       kotlinx.serialization.json.buildJsonObject {
         if (clockDialColor != null) put("clockDialColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(clockDialColor))
         if (selectorColor != null) put("selectorColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(selectorColor))
@@ -1353,20 +1267,20 @@ public class TimePickerColors @dev.keliver.calls.runtime.InternalCallApi constru
 /** Guest mirror of `androidx.compose.material3.TimePickerDisplayMode`: a recorded call the host replays (MS4-42, call records). */
 public class TimePickerDisplayMode @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.material3.TimePickerDisplayMode.Companion#Input`, recorded: the host makes the same call (lock tag 316). */
-    public val Input: dev.keliver.calls.compose.material3.TimePickerDisplayMode get() = dev.keliver.calls.compose.material3.TimePickerDisplayMode(dev.keliver.calls.runtime.CallRecord(316))
-    /** `androidx.compose.material3.TimePickerDisplayMode.Companion#Picker`, recorded: the host makes the same call (lock tag 317). */
-    public val Picker: dev.keliver.calls.compose.material3.TimePickerDisplayMode get() = dev.keliver.calls.compose.material3.TimePickerDisplayMode(dev.keliver.calls.runtime.CallRecord(317))
+    /** `androidx.compose.material3.TimePickerDisplayMode.Companion#Input`, recorded: the host makes the same call (lock tag 285). */
+    public val Input: dev.keliver.calls.compose.material3.TimePickerDisplayMode get() = dev.keliver.calls.compose.material3.TimePickerDisplayMode(dev.keliver.calls.runtime.CallRecord(285))
+    /** `androidx.compose.material3.TimePickerDisplayMode.Companion#Picker`, recorded: the host makes the same call (lock tag 286). */
+    public val Picker: dev.keliver.calls.compose.material3.TimePickerDisplayMode get() = dev.keliver.calls.compose.material3.TimePickerDisplayMode(dev.keliver.calls.runtime.CallRecord(286))
   }
 }
 
 /** Guest mirror of `androidx.compose.material3.TimePickerLayoutType`: a recorded call the host replays (MS4-42, call records). */
 public class TimePickerLayoutType @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.material3.TimePickerLayoutType.Companion#Horizontal`, recorded: the host makes the same call (lock tag 318). */
-    public val Horizontal: dev.keliver.calls.compose.material3.TimePickerLayoutType get() = dev.keliver.calls.compose.material3.TimePickerLayoutType(dev.keliver.calls.runtime.CallRecord(318))
-    /** `androidx.compose.material3.TimePickerLayoutType.Companion#Vertical`, recorded: the host makes the same call (lock tag 319). */
-    public val Vertical: dev.keliver.calls.compose.material3.TimePickerLayoutType get() = dev.keliver.calls.compose.material3.TimePickerLayoutType(dev.keliver.calls.runtime.CallRecord(319))
+    /** `androidx.compose.material3.TimePickerLayoutType.Companion#Horizontal`, recorded: the host makes the same call (lock tag 287). */
+    public val Horizontal: dev.keliver.calls.compose.material3.TimePickerLayoutType get() = dev.keliver.calls.compose.material3.TimePickerLayoutType(dev.keliver.calls.runtime.CallRecord(287))
+    /** `androidx.compose.material3.TimePickerLayoutType.Companion#Vertical`, recorded: the host makes the same call (lock tag 288). */
+    public val Vertical: dev.keliver.calls.compose.material3.TimePickerLayoutType get() = dev.keliver.calls.compose.material3.TimePickerLayoutType(dev.keliver.calls.runtime.CallRecord(288))
   }
 }
 
@@ -1375,72 +1289,46 @@ public class TimePickerSelectionMode @dev.keliver.calls.runtime.InternalCallApi 
   @Deprecated("Keliver: `TimePickerSelectionMode.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("call-recorded")
   public companion object {
-    /** `androidx.compose.material3.TimePickerSelectionMode.Companion#Hour`, recorded: the host makes the same call (lock tag 320). */
-    public val Hour: dev.keliver.calls.compose.material3.TimePickerSelectionMode get() = dev.keliver.calls.compose.material3.TimePickerSelectionMode(dev.keliver.calls.runtime.CallRecord(320))
-    /** `androidx.compose.material3.TimePickerSelectionMode.Companion#Minute`, recorded: the host makes the same call (lock tag 321). */
-    public val Minute: dev.keliver.calls.compose.material3.TimePickerSelectionMode get() = dev.keliver.calls.compose.material3.TimePickerSelectionMode(dev.keliver.calls.runtime.CallRecord(321))
+    /** `androidx.compose.material3.TimePickerSelectionMode.Companion#Hour`, recorded: the host makes the same call (lock tag 289). */
+    public val Hour: dev.keliver.calls.compose.material3.TimePickerSelectionMode get() = dev.keliver.calls.compose.material3.TimePickerSelectionMode(dev.keliver.calls.runtime.CallRecord(289))
+    /** `androidx.compose.material3.TimePickerSelectionMode.Companion#Minute`, recorded: the host makes the same call (lock tag 290). */
+    public val Minute: dev.keliver.calls.compose.material3.TimePickerSelectionMode get() = dev.keliver.calls.compose.material3.TimePickerSelectionMode(dev.keliver.calls.runtime.CallRecord(290))
   }
 }
-
-/** Guest mirror of `androidx.compose.material3.TimePickerState`: a recorded call the host replays (MS4-42, call records). */
-public interface TimePickerState : dev.keliver.calls.runtime.CallRecorded {
-  @Deprecated("Keliver: `TimePickerState.minute` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val minute: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `TimePickerState.hour` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val hour: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `TimePickerState.is24hour` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val is24hour: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `TimePickerState.selection` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val selection: Nothing get() = error("call-recorded")
-}
-@dev.keliver.calls.runtime.InternalCallApi
-internal class TimePickerStateCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), TimePickerState
 
 /** Guest mirror of `androidx.compose.material3.TooltipAnchorPosition`: a recorded call the host replays (MS4-42, call records). */
 public class TooltipAnchorPosition @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.material3.TooltipAnchorPosition.Companion#Above`, recorded: the host makes the same call (lock tag 323). */
-    public val Above: dev.keliver.calls.compose.material3.TooltipAnchorPosition get() = dev.keliver.calls.compose.material3.TooltipAnchorPosition(dev.keliver.calls.runtime.CallRecord(323))
-    /** `androidx.compose.material3.TooltipAnchorPosition.Companion#Below`, recorded: the host makes the same call (lock tag 324). */
-    public val Below: dev.keliver.calls.compose.material3.TooltipAnchorPosition get() = dev.keliver.calls.compose.material3.TooltipAnchorPosition(dev.keliver.calls.runtime.CallRecord(324))
-    /** `androidx.compose.material3.TooltipAnchorPosition.Companion#End`, recorded: the host makes the same call (lock tag 325). */
-    public val End: dev.keliver.calls.compose.material3.TooltipAnchorPosition get() = dev.keliver.calls.compose.material3.TooltipAnchorPosition(dev.keliver.calls.runtime.CallRecord(325))
-    /** `androidx.compose.material3.TooltipAnchorPosition.Companion#Left`, recorded: the host makes the same call (lock tag 326). */
-    public val Left: dev.keliver.calls.compose.material3.TooltipAnchorPosition get() = dev.keliver.calls.compose.material3.TooltipAnchorPosition(dev.keliver.calls.runtime.CallRecord(326))
-    /** `androidx.compose.material3.TooltipAnchorPosition.Companion#Right`, recorded: the host makes the same call (lock tag 327). */
-    public val Right: dev.keliver.calls.compose.material3.TooltipAnchorPosition get() = dev.keliver.calls.compose.material3.TooltipAnchorPosition(dev.keliver.calls.runtime.CallRecord(327))
-    /** `androidx.compose.material3.TooltipAnchorPosition.Companion#Start`, recorded: the host makes the same call (lock tag 328). */
-    public val Start: dev.keliver.calls.compose.material3.TooltipAnchorPosition get() = dev.keliver.calls.compose.material3.TooltipAnchorPosition(dev.keliver.calls.runtime.CallRecord(328))
+    /** `androidx.compose.material3.TooltipAnchorPosition.Companion#Above`, recorded: the host makes the same call (lock tag 291). */
+    public val Above: dev.keliver.calls.compose.material3.TooltipAnchorPosition get() = dev.keliver.calls.compose.material3.TooltipAnchorPosition(dev.keliver.calls.runtime.CallRecord(291))
+    /** `androidx.compose.material3.TooltipAnchorPosition.Companion#Below`, recorded: the host makes the same call (lock tag 292). */
+    public val Below: dev.keliver.calls.compose.material3.TooltipAnchorPosition get() = dev.keliver.calls.compose.material3.TooltipAnchorPosition(dev.keliver.calls.runtime.CallRecord(292))
+    /** `androidx.compose.material3.TooltipAnchorPosition.Companion#End`, recorded: the host makes the same call (lock tag 293). */
+    public val End: dev.keliver.calls.compose.material3.TooltipAnchorPosition get() = dev.keliver.calls.compose.material3.TooltipAnchorPosition(dev.keliver.calls.runtime.CallRecord(293))
+    /** `androidx.compose.material3.TooltipAnchorPosition.Companion#Left`, recorded: the host makes the same call (lock tag 294). */
+    public val Left: dev.keliver.calls.compose.material3.TooltipAnchorPosition get() = dev.keliver.calls.compose.material3.TooltipAnchorPosition(dev.keliver.calls.runtime.CallRecord(294))
+    /** `androidx.compose.material3.TooltipAnchorPosition.Companion#Right`, recorded: the host makes the same call (lock tag 295). */
+    public val Right: dev.keliver.calls.compose.material3.TooltipAnchorPosition get() = dev.keliver.calls.compose.material3.TooltipAnchorPosition(dev.keliver.calls.runtime.CallRecord(295))
+    /** `androidx.compose.material3.TooltipAnchorPosition.Companion#Start`, recorded: the host makes the same call (lock tag 296). */
+    public val Start: dev.keliver.calls.compose.material3.TooltipAnchorPosition get() = dev.keliver.calls.compose.material3.TooltipAnchorPosition(dev.keliver.calls.runtime.CallRecord(296))
   }
 }
-
-/** Guest mirror of `androidx.compose.material3.TooltipState`: a recorded call the host replays (MS4-42, call records). */
-public interface TooltipState : dev.keliver.calls.runtime.CallRecorded {
-  @Deprecated("Keliver: `TooltipState.transition` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val transition: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `TooltipState.isVisible` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val isVisible: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `TooltipState.isPersistent` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val isPersistent: Nothing get() = error("call-recorded")
-}
-@dev.keliver.calls.runtime.InternalCallApi
-internal class TooltipStateCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), TooltipState
 
 /** Guest mirror of `androidx.compose.material3.TopAppBarColors`: a recorded call the host replays (MS4-42, call records). */
 public class TopAppBarColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TopAppBarColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TopAppBarColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val scrolledContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TopAppBarColors.scrolledContainerColor")["scrolledContainerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val scrolledContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TopAppBarColors.scrolledContainerColor")["scrolledContainerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val navigationIconContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TopAppBarColors.navigationIconContentColor")["navigationIconContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val navigationIconContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TopAppBarColors.navigationIconContentColor")["navigationIconContentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val titleContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TopAppBarColors.titleContentColor")["titleContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val titleContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TopAppBarColors.titleContentColor")["titleContentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val actionIconContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TopAppBarColors.actionIconContentColor")["actionIconContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val subtitleContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TopAppBarColors.subtitleContentColor")["subtitleContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.TopAppBarColors#copy(containerColor:Color,scrolledContainerColor:Color,navigationIconContentColor:Color,titleContentColor:Color,actionIconContentColor:Color,subtitleContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 332). */
+  public val actionIconContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("TopAppBarColors.actionIconContentColor")["actionIconContentColor"] as dev.keliver.compose.ui.graphics.Color)
+  @Deprecated("Keliver: `TopAppBarColors.subtitleContentColor` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val subtitleContentColor: Nothing get() = error("call-recorded")
+  /** `androidx.compose.material3.TopAppBarColors#copy(containerColor:Color,scrolledContainerColor:Color,navigationIconContentColor:Color,titleContentColor:Color,actionIconContentColor:Color,subtitleContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 299). */
   public fun copy(
     containerColor: dev.keliver.compose.ui.graphics.Color? = null,
     scrolledContainerColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -1450,7 +1338,7 @@ public class TopAppBarColors @dev.keliver.calls.runtime.InternalCallApi construc
     subtitleContentColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.TopAppBarColors = dev.keliver.calls.compose.material3.TopAppBarColors(
     dev.keliver.calls.runtime.CallRecord(
-      332,
+      299,
       kotlinx.serialization.json.buildJsonObject {
         if (containerColor != null) put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
         if (scrolledContainerColor != null) put("scrolledContainerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(scrolledContainerColor))
@@ -1461,22 +1349,8 @@ public class TopAppBarColors @dev.keliver.calls.runtime.InternalCallApi construc
       },
       on = call,
     ),
-    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (containerColor != null) put("containerColor", containerColor); if (scrolledContainerColor != null) put("scrolledContainerColor", scrolledContainerColor); if (navigationIconContentColor != null) put("navigationIconContentColor", navigationIconContentColor); if (titleContentColor != null) put("titleContentColor", titleContentColor); if (actionIconContentColor != null) put("actionIconContentColor", actionIconContentColor); if (subtitleContentColor != null) put("subtitleContentColor", subtitleContentColor) } },
+    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (containerColor != null) put("containerColor", containerColor); if (scrolledContainerColor != null) put("scrolledContainerColor", scrolledContainerColor); if (navigationIconContentColor != null) put("navigationIconContentColor", navigationIconContentColor); if (titleContentColor != null) put("titleContentColor", titleContentColor); if (actionIconContentColor != null) put("actionIconContentColor", actionIconContentColor) } },
   )
-}
-
-/** Guest mirror of `androidx.compose.material3.TopAppBarState`: a recorded call the host replays (MS4-42, call records). */
-public class TopAppBarState @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  @Deprecated("Keliver: `TopAppBarState.heightOffsetLimit` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val heightOffsetLimit: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `TopAppBarState.heightOffset` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val heightOffset: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `TopAppBarState.contentOffset` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val contentOffset: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `TopAppBarState.collapsedFraction` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val collapsedFraction: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `TopAppBarState.overlappedFraction` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val overlappedFraction: Nothing get() = error("call-recorded")
 }
 
 /** Guest mirror of `androidx.compose.material3.Typography`: a recorded call the host replays (MS4-42, call records). */
@@ -1511,7 +1385,7 @@ public class Typography @dev.keliver.calls.runtime.InternalCallApi constructor(c
   public val labelMedium: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `Typography.labelSmall` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val labelSmall: Nothing get() = error("call-recorded")
-  /** `androidx.compose.material3.Typography#copy(displayLarge:TextStyle,displayMedium:TextStyle,displaySmall:TextStyle,headlineLarge:TextStyle,headlineMedium:TextStyle,headlineSmall:TextStyle,titleLarge:TextStyle,titleMedium:TextStyle,titleSmall:TextStyle,bodyLarge:TextStyle,bodyMedium:TextStyle,bodySmall:TextStyle,labelLarge:TextStyle,labelMedium:TextStyle,labelSmall:TextStyle)` on a recorded value: the call carries the receiver (lock tag 334). */
+  /** `androidx.compose.material3.Typography#copy(displayLarge:TextStyle,displayMedium:TextStyle,displaySmall:TextStyle,headlineLarge:TextStyle,headlineMedium:TextStyle,headlineSmall:TextStyle,titleLarge:TextStyle,titleMedium:TextStyle,titleSmall:TextStyle,bodyLarge:TextStyle,bodyMedium:TextStyle,bodySmall:TextStyle,labelLarge:TextStyle,labelMedium:TextStyle,labelSmall:TextStyle)` on a recorded value: the call carries the receiver (lock tag 300). */
   public fun copy(
     displayLarge: dev.keliver.calls.compose.ui.text.TextStyle? = null,
     displayMedium: dev.keliver.calls.compose.ui.text.TextStyle? = null,
@@ -1530,7 +1404,7 @@ public class Typography @dev.keliver.calls.runtime.InternalCallApi constructor(c
     labelSmall: dev.keliver.calls.compose.ui.text.TextStyle? = null,
   ): dev.keliver.calls.compose.material3.Typography = dev.keliver.calls.compose.material3.Typography(
     dev.keliver.calls.runtime.CallRecord(
-      334,
+      300,
       kotlinx.serialization.json.buildJsonObject {
         if (displayLarge != null) put("displayLarge", displayLarge.call.toJson())
         if (displayMedium != null) put("displayMedium", displayMedium.call.toJson())
@@ -1556,16 +1430,16 @@ public class Typography @dev.keliver.calls.runtime.InternalCallApi constructor(c
 /** Guest mirror of `androidx.compose.material3.WideNavigationRailColors`: a recorded call the host replays (MS4-42, call records). */
 public class WideNavigationRailColors @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("WideNavigationRailColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val containerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("WideNavigationRailColors.containerColor")["containerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val contentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("WideNavigationRailColors.contentColor")["contentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val contentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("WideNavigationRailColors.contentColor")["contentColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val modalContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("WideNavigationRailColors.modalContainerColor")["modalContainerColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val modalContainerColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("WideNavigationRailColors.modalContainerColor")["modalContainerColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val modalScrimColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("WideNavigationRailColors.modalScrimColor")["modalScrimColor"] as dev.keliver.compose.ui.graphics.Color?)!!
+  public val modalScrimColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("WideNavigationRailColors.modalScrimColor")["modalScrimColor"] as dev.keliver.compose.ui.graphics.Color)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val modalContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("WideNavigationRailColors.modalContentColor")["modalContentColor"] as dev.keliver.compose.ui.graphics.Color?)!!
-  /** `androidx.compose.material3.WideNavigationRailColors#copy(containerColor:Color,contentColor:Color,modalContainerColor:Color,modalScrimColor:Color,modalContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 336). */
+  public val modalContentColor: dev.keliver.compose.ui.graphics.Color get() = (readValues("WideNavigationRailColors.modalContentColor")["modalContentColor"] as dev.keliver.compose.ui.graphics.Color)
+  /** `androidx.compose.material3.WideNavigationRailColors#copy(containerColor:Color,contentColor:Color,modalContainerColor:Color,modalScrimColor:Color,modalContentColor:Color)` on a recorded value: the call carries the receiver (lock tag 302). */
   public fun copy(
     containerColor: dev.keliver.compose.ui.graphics.Color? = null,
     contentColor: dev.keliver.compose.ui.graphics.Color? = null,
@@ -1574,7 +1448,7 @@ public class WideNavigationRailColors @dev.keliver.calls.runtime.InternalCallApi
     modalContentColor: dev.keliver.compose.ui.graphics.Color? = null,
   ): dev.keliver.calls.compose.material3.WideNavigationRailColors = dev.keliver.calls.compose.material3.WideNavigationRailColors(
     dev.keliver.calls.runtime.CallRecord(
-      336,
+      302,
       kotlinx.serialization.json.buildJsonObject {
         if (containerColor != null) put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
         if (contentColor != null) put("contentColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(contentColor))
@@ -1591,40 +1465,14 @@ public class WideNavigationRailColors @dev.keliver.calls.runtime.InternalCallApi
 /** Guest mirror of `androidx.compose.material3.WideNavigationRailValue`: a recorded call the host replays (MS4-42, call records). */
 public class WideNavigationRailValue @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.material3.WideNavigationRailValue#Collapsed`, recorded: the host makes the same call (lock tag 337). */
-    public val Collapsed: dev.keliver.calls.compose.material3.WideNavigationRailValue get() = dev.keliver.calls.compose.material3.WideNavigationRailValue(dev.keliver.calls.runtime.CallRecord(337))
-    /** `androidx.compose.material3.WideNavigationRailValue#Expanded`, recorded: the host makes the same call (lock tag 338). */
-    public val Expanded: dev.keliver.calls.compose.material3.WideNavigationRailValue get() = dev.keliver.calls.compose.material3.WideNavigationRailValue(dev.keliver.calls.runtime.CallRecord(338))
+    /** `androidx.compose.material3.WideNavigationRailValue#Collapsed`, recorded: the host makes the same call (lock tag 303). */
+    public val Collapsed: dev.keliver.calls.compose.material3.WideNavigationRailValue get() = dev.keliver.calls.compose.material3.WideNavigationRailValue(dev.keliver.calls.runtime.CallRecord(303))
+    /** `androidx.compose.material3.WideNavigationRailValue#Expanded`, recorded: the host makes the same call (lock tag 304). */
+    public val Expanded: dev.keliver.calls.compose.material3.WideNavigationRailValue get() = dev.keliver.calls.compose.material3.WideNavigationRailValue(dev.keliver.calls.runtime.CallRecord(304))
   }
 }
 
-/** `androidx.compose.material3.AppBarMenuState#<init>()`, recorded: the host makes the same call (lock tag 230). */
-public fun AppBarMenuState(
-): dev.keliver.calls.compose.material3.AppBarMenuState = dev.keliver.calls.compose.material3.AppBarMenuState(
-  dev.keliver.calls.runtime.CallRecord(
-    230,
-    kotlinx.serialization.json.buildJsonObject {
-    },
-  ),
-)
-
-/** `androidx.compose.material3.BottomAppBarState(initialHeightOffsetLimit:Float,initialHeightOffset:Float,initialContentOffset:Float)`, recorded: the host makes the same call (lock tag 231). */
-public fun BottomAppBarState(
-  initialHeightOffsetLimit: kotlin.Float,
-  initialHeightOffset: kotlin.Float,
-  initialContentOffset: kotlin.Float,
-): dev.keliver.calls.compose.material3.BottomAppBarState = dev.keliver.calls.compose.material3.BottomAppBarStateCall(
-  dev.keliver.calls.runtime.CallRecord(
-    231,
-    kotlinx.serialization.json.buildJsonObject {
-      put("initialHeightOffsetLimit", kotlinx.serialization.json.JsonPrimitive(initialHeightOffsetLimit))
-      put("initialHeightOffset", kotlinx.serialization.json.JsonPrimitive(initialHeightOffset))
-      put("initialContentOffset", kotlinx.serialization.json.JsonPrimitive(initialContentOffset))
-    },
-  ),
-)
-
-/** `androidx.compose.material3.ButtonColors#<init>(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)`, recorded: the host makes the same call (lock tag 232). */
+/** `androidx.compose.material3.ButtonColors#<init>(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)`, recorded: the host makes the same call (lock tag 206). */
 public fun ButtonColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   contentColor: dev.keliver.compose.ui.graphics.Color,
@@ -1632,7 +1480,7 @@ public fun ButtonColors(
   disabledContentColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.ButtonColors = dev.keliver.calls.compose.material3.ButtonColors(
   dev.keliver.calls.runtime.CallRecord(
-    232,
+    206,
     kotlinx.serialization.json.buildJsonObject {
       put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
       put("contentColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(contentColor))
@@ -1643,7 +1491,7 @@ public fun ButtonColors(
   fieldValues = buildMap<String, Any?> { put("containerColor", containerColor); put("contentColor", contentColor); put("disabledContainerColor", disabledContainerColor); put("disabledContentColor", disabledContentColor) },
 )
 
-/** `androidx.compose.material3.CardColors#<init>(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)`, recorded: the host makes the same call (lock tag 234). */
+/** `androidx.compose.material3.CardColors#<init>(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)`, recorded: the host makes the same call (lock tag 208). */
 public fun CardColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   contentColor: dev.keliver.compose.ui.graphics.Color,
@@ -1651,7 +1499,7 @@ public fun CardColors(
   disabledContentColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.CardColors = dev.keliver.calls.compose.material3.CardColors(
   dev.keliver.calls.runtime.CallRecord(
-    234,
+    208,
     kotlinx.serialization.json.buildJsonObject {
       put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
       put("contentColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(contentColor))
@@ -1662,7 +1510,7 @@ public fun CardColors(
   fieldValues = buildMap<String, Any?> { put("containerColor", containerColor); put("contentColor", contentColor); put("disabledContainerColor", disabledContainerColor); put("disabledContentColor", disabledContentColor) },
 )
 
-/** `androidx.compose.material3.CheckboxColors#<init>(checkedCheckmarkColor:Color,uncheckedCheckmarkColor:Color,checkedBoxColor:Color,uncheckedBoxColor:Color,disabledCheckedBoxColor:Color,disabledUncheckedBoxColor:Color,disabledIndeterminateBoxColor:Color,checkedBorderColor:Color,uncheckedBorderColor:Color,disabledBorderColor:Color,disabledUncheckedBorderColor:Color,disabledIndeterminateBorderColor:Color)`, recorded: the host makes the same call (lock tag 236). */
+/** `androidx.compose.material3.CheckboxColors#<init>(checkedCheckmarkColor:Color,uncheckedCheckmarkColor:Color,checkedBoxColor:Color,uncheckedBoxColor:Color,disabledCheckedBoxColor:Color,disabledUncheckedBoxColor:Color,disabledIndeterminateBoxColor:Color,checkedBorderColor:Color,uncheckedBorderColor:Color,disabledBorderColor:Color,disabledUncheckedBorderColor:Color,disabledIndeterminateBorderColor:Color)`, recorded: the host makes the same call (lock tag 210). */
 public fun CheckboxColors(
   checkedCheckmarkColor: dev.keliver.compose.ui.graphics.Color,
   uncheckedCheckmarkColor: dev.keliver.compose.ui.graphics.Color,
@@ -1678,7 +1526,7 @@ public fun CheckboxColors(
   disabledIndeterminateBorderColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.CheckboxColors = dev.keliver.calls.compose.material3.CheckboxColors(
   dev.keliver.calls.runtime.CallRecord(
-    236,
+    210,
     kotlinx.serialization.json.buildJsonObject {
       put("checkedCheckmarkColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(checkedCheckmarkColor))
       put("uncheckedCheckmarkColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(uncheckedCheckmarkColor))
@@ -1697,7 +1545,7 @@ public fun CheckboxColors(
   fieldValues = buildMap<String, Any?> { put("checkedCheckmarkColor", checkedCheckmarkColor); put("uncheckedCheckmarkColor", uncheckedCheckmarkColor); put("checkedBoxColor", checkedBoxColor); put("uncheckedBoxColor", uncheckedBoxColor); put("disabledCheckedBoxColor", disabledCheckedBoxColor); put("disabledUncheckedBoxColor", disabledUncheckedBoxColor); put("disabledIndeterminateBoxColor", disabledIndeterminateBoxColor); put("checkedBorderColor", checkedBorderColor); put("uncheckedBorderColor", uncheckedBorderColor); put("disabledBorderColor", disabledBorderColor); put("disabledUncheckedBorderColor", disabledUncheckedBorderColor); put("disabledIndeterminateBorderColor", disabledIndeterminateBorderColor) },
 )
 
-/** `androidx.compose.material3.ChipColors#<init>(containerColor:Color,labelColor:Color,leadingIconContentColor:Color,trailingIconContentColor:Color,disabledContainerColor:Color,disabledLabelColor:Color,disabledLeadingIconContentColor:Color,disabledTrailingIconContentColor:Color)`, recorded: the host makes the same call (lock tag 238). */
+/** `androidx.compose.material3.ChipColors#<init>(containerColor:Color,labelColor:Color,leadingIconContentColor:Color,trailingIconContentColor:Color,disabledContainerColor:Color,disabledLabelColor:Color,disabledLeadingIconContentColor:Color,disabledTrailingIconContentColor:Color)`, recorded: the host makes the same call (lock tag 212). */
 public fun ChipColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   labelColor: dev.keliver.compose.ui.graphics.Color,
@@ -1709,7 +1557,7 @@ public fun ChipColors(
   disabledTrailingIconContentColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.ChipColors = dev.keliver.calls.compose.material3.ChipColors(
   dev.keliver.calls.runtime.CallRecord(
-    238,
+    212,
     kotlinx.serialization.json.buildJsonObject {
       put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
       put("labelColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(labelColor))
@@ -1724,7 +1572,7 @@ public fun ChipColors(
   fieldValues = buildMap<String, Any?> { put("containerColor", containerColor); put("labelColor", labelColor); put("leadingIconContentColor", leadingIconContentColor); put("trailingIconContentColor", trailingIconContentColor); put("disabledContainerColor", disabledContainerColor); put("disabledLabelColor", disabledLabelColor); put("disabledLeadingIconContentColor", disabledLeadingIconContentColor); put("disabledTrailingIconContentColor", disabledTrailingIconContentColor) },
 )
 
-/** `androidx.compose.material3.ChipElevation#<init>(elevation:Dp,pressedElevation:Dp,focusedElevation:Dp,hoveredElevation:Dp,draggedElevation:Dp,disabledElevation:Dp)`, recorded: the host makes the same call (lock tag 240). */
+/** `androidx.compose.material3.ChipElevation#<init>(elevation:Dp,pressedElevation:Dp,focusedElevation:Dp,hoveredElevation:Dp,draggedElevation:Dp,disabledElevation:Dp)`, recorded: the host makes the same call (lock tag 214). */
 public fun ChipElevation(
   elevation: dev.keliver.compose.ui.unit.Dp,
   pressedElevation: dev.keliver.compose.ui.unit.Dp,
@@ -1734,7 +1582,7 @@ public fun ChipElevation(
   disabledElevation: dev.keliver.compose.ui.unit.Dp,
 ): dev.keliver.calls.compose.material3.ChipElevation = dev.keliver.calls.compose.material3.ChipElevation(
   dev.keliver.calls.runtime.CallRecord(
-    240,
+    214,
     kotlinx.serialization.json.buildJsonObject {
       put("elevation", dev.keliver.compose.ui.unit.DpCodec.toJson(elevation))
       put("pressedElevation", dev.keliver.compose.ui.unit.DpCodec.toJson(pressedElevation))
@@ -1747,7 +1595,7 @@ public fun ChipElevation(
   fieldValues = buildMap<String, Any?> { put("elevation", elevation); put("pressedElevation", pressedElevation); put("focusedElevation", focusedElevation); put("hoveredElevation", hoveredElevation); put("draggedElevation", draggedElevation); put("disabledElevation", disabledElevation) },
 )
 
-/** `androidx.compose.material3.ColorScheme#<init>(primary:Color,onPrimary:Color,primaryContainer:Color,onPrimaryContainer:Color,inversePrimary:Color,secondary:Color,onSecondary:Color,secondaryContainer:Color,onSecondaryContainer:Color,tertiary:Color,onTertiary:Color,tertiaryContainer:Color,onTertiaryContainer:Color,background:Color,onBackground:Color,surface:Color,onSurface:Color,surfaceVariant:Color,onSurfaceVariant:Color,surfaceTint:Color,inverseSurface:Color,inverseOnSurface:Color,error:Color,onError:Color,errorContainer:Color,onErrorContainer:Color,outline:Color,outlineVariant:Color,scrim:Color)`, recorded: the host makes the same call (lock tag 241). */
+/** `androidx.compose.material3.ColorScheme#<init>(primary:Color,onPrimary:Color,primaryContainer:Color,onPrimaryContainer:Color,inversePrimary:Color,secondary:Color,onSecondary:Color,secondaryContainer:Color,onSecondaryContainer:Color,tertiary:Color,onTertiary:Color,tertiaryContainer:Color,onTertiaryContainer:Color,background:Color,onBackground:Color,surface:Color,onSurface:Color,surfaceVariant:Color,onSurfaceVariant:Color,surfaceTint:Color,inverseSurface:Color,inverseOnSurface:Color,error:Color,onError:Color,errorContainer:Color,onErrorContainer:Color,outline:Color,outlineVariant:Color,scrim:Color)`, recorded: the host makes the same call (lock tag 215). */
 public fun ColorScheme(
   primary: dev.keliver.compose.ui.graphics.Color,
   onPrimary: dev.keliver.compose.ui.graphics.Color,
@@ -1780,7 +1628,7 @@ public fun ColorScheme(
   scrim: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.ColorScheme = dev.keliver.calls.compose.material3.ColorScheme(
   dev.keliver.calls.runtime.CallRecord(
-    241,
+    215,
     kotlinx.serialization.json.buildJsonObject {
       put("primary", dev.keliver.compose.ui.graphics.ColorCodec.toJson(primary))
       put("onPrimary", dev.keliver.compose.ui.graphics.ColorCodec.toJson(onPrimary))
@@ -1816,7 +1664,7 @@ public fun ColorScheme(
   fieldValues = buildMap<String, Any?> { put("primary", primary); put("onPrimary", onPrimary); put("primaryContainer", primaryContainer); put("onPrimaryContainer", onPrimaryContainer); put("inversePrimary", inversePrimary); put("secondary", secondary); put("onSecondary", onSecondary); put("secondaryContainer", secondaryContainer); put("onSecondaryContainer", onSecondaryContainer); put("tertiary", tertiary); put("onTertiary", onTertiary); put("tertiaryContainer", tertiaryContainer); put("onTertiaryContainer", onTertiaryContainer); put("background", background); put("onBackground", onBackground); put("surface", surface); put("onSurface", onSurface); put("surfaceVariant", surfaceVariant); put("onSurfaceVariant", onSurfaceVariant); put("surfaceTint", surfaceTint); put("inverseSurface", inverseSurface); put("inverseOnSurface", inverseOnSurface); put("error", error); put("onError", onError); put("errorContainer", errorContainer); put("onErrorContainer", onErrorContainer); put("outline", outline); put("outlineVariant", outlineVariant); put("scrim", scrim) },
 )
 
-/** `androidx.compose.material3.ColorScheme#<init>(primary:Color,onPrimary:Color,primaryContainer:Color,onPrimaryContainer:Color,inversePrimary:Color,secondary:Color,onSecondary:Color,secondaryContainer:Color,onSecondaryContainer:Color,tertiary:Color,onTertiary:Color,tertiaryContainer:Color,onTertiaryContainer:Color,background:Color,onBackground:Color,surface:Color,onSurface:Color,surfaceVariant:Color,onSurfaceVariant:Color,surfaceTint:Color,inverseSurface:Color,inverseOnSurface:Color,error:Color,onError:Color,errorContainer:Color,onErrorContainer:Color,outline:Color,outlineVariant:Color,scrim:Color,surfaceBright:Color,surfaceDim:Color,surfaceContainer:Color,surfaceContainerHigh:Color,surfaceContainerHighest:Color,surfaceContainerLow:Color,surfaceContainerLowest:Color)`, recorded: the host makes the same call (lock tag 242). */
+/** `androidx.compose.material3.ColorScheme#<init>(primary:Color,onPrimary:Color,primaryContainer:Color,onPrimaryContainer:Color,inversePrimary:Color,secondary:Color,onSecondary:Color,secondaryContainer:Color,onSecondaryContainer:Color,tertiary:Color,onTertiary:Color,tertiaryContainer:Color,onTertiaryContainer:Color,background:Color,onBackground:Color,surface:Color,onSurface:Color,surfaceVariant:Color,onSurfaceVariant:Color,surfaceTint:Color,inverseSurface:Color,inverseOnSurface:Color,error:Color,onError:Color,errorContainer:Color,onErrorContainer:Color,outline:Color,outlineVariant:Color,scrim:Color,surfaceBright:Color,surfaceDim:Color,surfaceContainer:Color,surfaceContainerHigh:Color,surfaceContainerHighest:Color,surfaceContainerLow:Color,surfaceContainerLowest:Color)`, recorded: the host makes the same call (lock tag 216). */
 public fun ColorScheme(
   primary: dev.keliver.compose.ui.graphics.Color,
   onPrimary: dev.keliver.compose.ui.graphics.Color,
@@ -1856,7 +1704,7 @@ public fun ColorScheme(
   surfaceContainerLowest: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.ColorScheme = dev.keliver.calls.compose.material3.ColorScheme(
   dev.keliver.calls.runtime.CallRecord(
-    242,
+    216,
     kotlinx.serialization.json.buildJsonObject {
       put("primary", dev.keliver.compose.ui.graphics.ColorCodec.toJson(primary))
       put("onPrimary", dev.keliver.compose.ui.graphics.ColorCodec.toJson(onPrimary))
@@ -1896,10 +1744,10 @@ public fun ColorScheme(
       put("surfaceContainerLowest", dev.keliver.compose.ui.graphics.ColorCodec.toJson(surfaceContainerLowest))
     },
   ),
-  fieldValues = buildMap<String, Any?> { put("primary", primary); put("onPrimary", onPrimary); put("primaryContainer", primaryContainer); put("onPrimaryContainer", onPrimaryContainer); put("inversePrimary", inversePrimary); put("secondary", secondary); put("onSecondary", onSecondary); put("secondaryContainer", secondaryContainer); put("onSecondaryContainer", onSecondaryContainer); put("tertiary", tertiary); put("onTertiary", onTertiary); put("tertiaryContainer", tertiaryContainer); put("onTertiaryContainer", onTertiaryContainer); put("background", background); put("onBackground", onBackground); put("surface", surface); put("onSurface", onSurface); put("surfaceVariant", surfaceVariant); put("onSurfaceVariant", onSurfaceVariant); put("surfaceTint", surfaceTint); put("inverseSurface", inverseSurface); put("inverseOnSurface", inverseOnSurface); put("error", error); put("onError", onError); put("errorContainer", errorContainer); put("onErrorContainer", onErrorContainer); put("outline", outline); put("outlineVariant", outlineVariant); put("scrim", scrim); put("surfaceBright", surfaceBright); put("surfaceDim", surfaceDim); put("surfaceContainer", surfaceContainer); put("surfaceContainerHigh", surfaceContainerHigh); put("surfaceContainerHighest", surfaceContainerHighest); put("surfaceContainerLow", surfaceContainerLow); put("surfaceContainerLowest", surfaceContainerLowest) },
+  fieldValues = buildMap<String, Any?> { put("primary", primary); put("onPrimary", onPrimary); put("primaryContainer", primaryContainer); put("onPrimaryContainer", onPrimaryContainer); put("inversePrimary", inversePrimary); put("secondary", secondary); put("onSecondary", onSecondary); put("secondaryContainer", secondaryContainer); put("onSecondaryContainer", onSecondaryContainer); put("tertiary", tertiary); put("onTertiary", onTertiary); put("tertiaryContainer", tertiaryContainer); put("onTertiaryContainer", onTertiaryContainer); put("background", background); put("onBackground", onBackground); put("surface", surface); put("onSurface", onSurface); put("surfaceVariant", surfaceVariant); put("onSurfaceVariant", onSurfaceVariant); put("surfaceTint", surfaceTint); put("inverseSurface", inverseSurface); put("inverseOnSurface", inverseOnSurface); put("error", error); put("onError", onError); put("errorContainer", errorContainer); put("onErrorContainer", onErrorContainer); put("outline", outline); put("outlineVariant", outlineVariant); put("scrim", scrim) },
 )
 
-/** `androidx.compose.material3.ColorScheme#<init>(primary:Color,onPrimary:Color,primaryContainer:Color,onPrimaryContainer:Color,inversePrimary:Color,secondary:Color,onSecondary:Color,secondaryContainer:Color,onSecondaryContainer:Color,tertiary:Color,onTertiary:Color,tertiaryContainer:Color,onTertiaryContainer:Color,background:Color,onBackground:Color,surface:Color,onSurface:Color,surfaceVariant:Color,onSurfaceVariant:Color,surfaceTint:Color,inverseSurface:Color,inverseOnSurface:Color,error:Color,onError:Color,errorContainer:Color,onErrorContainer:Color,outline:Color,outlineVariant:Color,scrim:Color,surfaceBright:Color,surfaceDim:Color,surfaceContainer:Color,surfaceContainerHigh:Color,surfaceContainerHighest:Color,surfaceContainerLow:Color,surfaceContainerLowest:Color,primaryFixed:Color,primaryFixedDim:Color,onPrimaryFixed:Color,onPrimaryFixedVariant:Color,secondaryFixed:Color,secondaryFixedDim:Color,onSecondaryFixed:Color,onSecondaryFixedVariant:Color,tertiaryFixed:Color,tertiaryFixedDim:Color,onTertiaryFixed:Color,onTertiaryFixedVariant:Color)`, recorded: the host makes the same call (lock tag 243). */
+/** `androidx.compose.material3.ColorScheme#<init>(primary:Color,onPrimary:Color,primaryContainer:Color,onPrimaryContainer:Color,inversePrimary:Color,secondary:Color,onSecondary:Color,secondaryContainer:Color,onSecondaryContainer:Color,tertiary:Color,onTertiary:Color,tertiaryContainer:Color,onTertiaryContainer:Color,background:Color,onBackground:Color,surface:Color,onSurface:Color,surfaceVariant:Color,onSurfaceVariant:Color,surfaceTint:Color,inverseSurface:Color,inverseOnSurface:Color,error:Color,onError:Color,errorContainer:Color,onErrorContainer:Color,outline:Color,outlineVariant:Color,scrim:Color,surfaceBright:Color,surfaceDim:Color,surfaceContainer:Color,surfaceContainerHigh:Color,surfaceContainerHighest:Color,surfaceContainerLow:Color,surfaceContainerLowest:Color,primaryFixed:Color,primaryFixedDim:Color,onPrimaryFixed:Color,onPrimaryFixedVariant:Color,secondaryFixed:Color,secondaryFixedDim:Color,onSecondaryFixed:Color,onSecondaryFixedVariant:Color,tertiaryFixed:Color,tertiaryFixedDim:Color,onTertiaryFixed:Color,onTertiaryFixedVariant:Color)`, recorded: the host makes the same call (lock tag 217). */
 public fun ColorScheme(
   primary: dev.keliver.compose.ui.graphics.Color,
   onPrimary: dev.keliver.compose.ui.graphics.Color,
@@ -1951,7 +1799,7 @@ public fun ColorScheme(
   onTertiaryFixedVariant: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.ColorScheme = dev.keliver.calls.compose.material3.ColorScheme(
   dev.keliver.calls.runtime.CallRecord(
-    243,
+    217,
     kotlinx.serialization.json.buildJsonObject {
       put("primary", dev.keliver.compose.ui.graphics.ColorCodec.toJson(primary))
       put("onPrimary", dev.keliver.compose.ui.graphics.ColorCodec.toJson(onPrimary))
@@ -2003,29 +1851,29 @@ public fun ColorScheme(
       put("onTertiaryFixedVariant", dev.keliver.compose.ui.graphics.ColorCodec.toJson(onTertiaryFixedVariant))
     },
   ),
-  fieldValues = buildMap<String, Any?> { put("primary", primary); put("onPrimary", onPrimary); put("primaryContainer", primaryContainer); put("onPrimaryContainer", onPrimaryContainer); put("inversePrimary", inversePrimary); put("secondary", secondary); put("onSecondary", onSecondary); put("secondaryContainer", secondaryContainer); put("onSecondaryContainer", onSecondaryContainer); put("tertiary", tertiary); put("onTertiary", onTertiary); put("tertiaryContainer", tertiaryContainer); put("onTertiaryContainer", onTertiaryContainer); put("background", background); put("onBackground", onBackground); put("surface", surface); put("onSurface", onSurface); put("surfaceVariant", surfaceVariant); put("onSurfaceVariant", onSurfaceVariant); put("surfaceTint", surfaceTint); put("inverseSurface", inverseSurface); put("inverseOnSurface", inverseOnSurface); put("error", error); put("onError", onError); put("errorContainer", errorContainer); put("onErrorContainer", onErrorContainer); put("outline", outline); put("outlineVariant", outlineVariant); put("scrim", scrim); put("surfaceBright", surfaceBright); put("surfaceDim", surfaceDim); put("surfaceContainer", surfaceContainer); put("surfaceContainerHigh", surfaceContainerHigh); put("surfaceContainerHighest", surfaceContainerHighest); put("surfaceContainerLow", surfaceContainerLow); put("surfaceContainerLowest", surfaceContainerLowest); put("primaryFixed", primaryFixed); put("primaryFixedDim", primaryFixedDim); put("onPrimaryFixed", onPrimaryFixed); put("onPrimaryFixedVariant", onPrimaryFixedVariant); put("secondaryFixed", secondaryFixed); put("secondaryFixedDim", secondaryFixedDim); put("onSecondaryFixed", onSecondaryFixed); put("onSecondaryFixedVariant", onSecondaryFixedVariant); put("tertiaryFixed", tertiaryFixed); put("tertiaryFixedDim", tertiaryFixedDim); put("onTertiaryFixed", onTertiaryFixed); put("onTertiaryFixedVariant", onTertiaryFixedVariant) },
+  fieldValues = buildMap<String, Any?> { put("primary", primary); put("onPrimary", onPrimary); put("primaryContainer", primaryContainer); put("onPrimaryContainer", onPrimaryContainer); put("inversePrimary", inversePrimary); put("secondary", secondary); put("onSecondary", onSecondary); put("secondaryContainer", secondaryContainer); put("onSecondaryContainer", onSecondaryContainer); put("tertiary", tertiary); put("onTertiary", onTertiary); put("tertiaryContainer", tertiaryContainer); put("onTertiaryContainer", onTertiaryContainer); put("background", background); put("onBackground", onBackground); put("surface", surface); put("onSurface", onSurface); put("surfaceVariant", surfaceVariant); put("onSurfaceVariant", onSurfaceVariant); put("surfaceTint", surfaceTint); put("inverseSurface", inverseSurface); put("inverseOnSurface", inverseOnSurface); put("error", error); put("onError", onError); put("errorContainer", errorContainer); put("onErrorContainer", onErrorContainer); put("outline", outline); put("outlineVariant", outlineVariant); put("scrim", scrim) },
 )
 
-/** `androidx.compose.material3.DefaultTooltipCaretShape#<init>(caretSize:DpSize)`, recorded: the host makes the same call (lock tag 245). */
+/** `androidx.compose.material3.DefaultTooltipCaretShape#<init>(caretSize:DpSize)`, recorded: the host makes the same call (lock tag 219). */
 public fun DefaultTooltipCaretShape(
   caretSize: dev.keliver.calls.compose.ui.unit.DpSize? = null,
 ): dev.keliver.calls.compose.material3.DefaultTooltipCaretShape = dev.keliver.calls.compose.material3.DefaultTooltipCaretShape(
   dev.keliver.calls.runtime.CallRecord(
-    245,
+    219,
     kotlinx.serialization.json.buildJsonObject {
       if (caretSize != null) put("caretSize", caretSize.call.toJson())
     },
   ),
 )
 
-/** `androidx.compose.material3.DragHandleColors#<init>(color:Color,pressedColor:Color,draggedColor:Color)`, recorded: the host makes the same call (lock tag 248). */
+/** `androidx.compose.material3.DragHandleColors#<init>(color:Color,pressedColor:Color,draggedColor:Color)`, recorded: the host makes the same call (lock tag 222). */
 public fun DragHandleColors(
   color: dev.keliver.compose.ui.graphics.Color,
   pressedColor: dev.keliver.compose.ui.graphics.Color,
   draggedColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.DragHandleColors = dev.keliver.calls.compose.material3.DragHandleColors(
   dev.keliver.calls.runtime.CallRecord(
-    248,
+    222,
     kotlinx.serialization.json.buildJsonObject {
       put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
       put("pressedColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(pressedColor))
@@ -2035,14 +1883,14 @@ public fun DragHandleColors(
   fieldValues = buildMap<String, Any?> { put("color", color); put("pressedColor", pressedColor); put("draggedColor", draggedColor) },
 )
 
-/** `androidx.compose.material3.DragHandleShapes#<init>(shape:Shape,pressedShape:Shape,draggedShape:Shape)`, recorded: the host makes the same call (lock tag 249). */
+/** `androidx.compose.material3.DragHandleShapes#<init>(shape:Shape,pressedShape:Shape,draggedShape:Shape)`, recorded: the host makes the same call (lock tag 223). */
 public fun DragHandleShapes(
   shape: dev.keliver.calls.compose.ui.graphics.Shape,
   pressedShape: dev.keliver.calls.compose.ui.graphics.Shape,
   draggedShape: dev.keliver.calls.compose.ui.graphics.Shape,
 ): dev.keliver.calls.compose.material3.DragHandleShapes = dev.keliver.calls.compose.material3.DragHandleShapes(
   dev.keliver.calls.runtime.CallRecord(
-    249,
+    223,
     kotlinx.serialization.json.buildJsonObject {
       put("shape", shape.call.toJson())
       put("pressedShape", pressedShape.call.toJson())
@@ -2052,14 +1900,14 @@ public fun DragHandleShapes(
   fieldValues = buildMap<String, Any?> { put("shape", shape); put("pressedShape", pressedShape); put("draggedShape", draggedShape) },
 )
 
-/** `androidx.compose.material3.DragHandleSizes#<init>(size:DpSize,pressedSize:DpSize,draggedSize:DpSize)`, recorded: the host makes the same call (lock tag 250). */
+/** `androidx.compose.material3.DragHandleSizes#<init>(size:DpSize,pressedSize:DpSize,draggedSize:DpSize)`, recorded: the host makes the same call (lock tag 224). */
 public fun DragHandleSizes(
   size: dev.keliver.calls.compose.ui.unit.DpSize,
   pressedSize: dev.keliver.calls.compose.ui.unit.DpSize,
   draggedSize: dev.keliver.calls.compose.ui.unit.DpSize,
 ): dev.keliver.calls.compose.material3.DragHandleSizes = dev.keliver.calls.compose.material3.DragHandleSizes(
   dev.keliver.calls.runtime.CallRecord(
-    250,
+    224,
     kotlinx.serialization.json.buildJsonObject {
       put("size", size.call.toJson())
       put("pressedSize", pressedSize.call.toJson())
@@ -2069,19 +1917,7 @@ public fun DragHandleSizes(
   fieldValues = buildMap<String, Any?> { put("size", size); put("pressedSize", pressedSize); put("draggedSize", draggedSize) },
 )
 
-/** `androidx.compose.material3.DrawerState#<init>(initialValue:DrawerValue,confirmStateChange:Function1<DrawerValue,Boolean>)`, recorded: the host makes the same call (lock tag 251). */
-public fun DrawerState(
-  initialValue: dev.keliver.calls.compose.material3.DrawerValue,
-): dev.keliver.calls.compose.material3.DrawerState = dev.keliver.calls.compose.material3.DrawerState(
-  dev.keliver.calls.runtime.CallRecord(
-    251,
-    kotlinx.serialization.json.buildJsonObject {
-      put("initialValue", initialValue.call.toJson())
-    },
-  ),
-)
-
-/** `androidx.compose.material3.IconButtonColors#<init>(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)`, recorded: the host makes the same call (lock tag 261). */
+/** `androidx.compose.material3.IconButtonColors#<init>(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color)`, recorded: the host makes the same call (lock tag 234). */
 public fun IconButtonColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   contentColor: dev.keliver.compose.ui.graphics.Color,
@@ -2089,7 +1925,7 @@ public fun IconButtonColors(
   disabledContentColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.IconButtonColors = dev.keliver.calls.compose.material3.IconButtonColors(
   dev.keliver.calls.runtime.CallRecord(
-    261,
+    234,
     kotlinx.serialization.json.buildJsonObject {
       put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
       put("contentColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(contentColor))
@@ -2100,7 +1936,7 @@ public fun IconButtonColors(
   fieldValues = buildMap<String, Any?> { put("containerColor", containerColor); put("contentColor", contentColor); put("disabledContainerColor", disabledContainerColor); put("disabledContentColor", disabledContentColor) },
 )
 
-/** `androidx.compose.material3.IconToggleButtonColors#<init>(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color,checkedContainerColor:Color,checkedContentColor:Color)`, recorded: the host makes the same call (lock tag 263). */
+/** `androidx.compose.material3.IconToggleButtonColors#<init>(containerColor:Color,contentColor:Color,disabledContainerColor:Color,disabledContentColor:Color,checkedContainerColor:Color,checkedContentColor:Color)`, recorded: the host makes the same call (lock tag 236). */
 public fun IconToggleButtonColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   contentColor: dev.keliver.compose.ui.graphics.Color,
@@ -2110,7 +1946,7 @@ public fun IconToggleButtonColors(
   checkedContentColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.IconToggleButtonColors = dev.keliver.calls.compose.material3.IconToggleButtonColors(
   dev.keliver.calls.runtime.CallRecord(
-    263,
+    236,
     kotlinx.serialization.json.buildJsonObject {
       put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
       put("contentColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(contentColor))
@@ -2123,7 +1959,7 @@ public fun IconToggleButtonColors(
   fieldValues = buildMap<String, Any?> { put("containerColor", containerColor); put("contentColor", contentColor); put("disabledContainerColor", disabledContainerColor); put("disabledContentColor", disabledContentColor); put("checkedContainerColor", checkedContainerColor); put("checkedContentColor", checkedContentColor) },
 )
 
-/** `androidx.compose.material3.ListItemColors#<init>(containerColor:Color,headlineColor:Color,leadingIconColor:Color,overlineColor:Color,supportingTextColor:Color,trailingIconColor:Color,disabledHeadlineColor:Color,disabledLeadingIconColor:Color,disabledTrailingIconColor:Color)`, recorded: the host makes the same call (lock tag 265). */
+/** `androidx.compose.material3.ListItemColors#<init>(containerColor:Color,headlineColor:Color,leadingIconColor:Color,overlineColor:Color,supportingTextColor:Color,trailingIconColor:Color,disabledHeadlineColor:Color,disabledLeadingIconColor:Color,disabledTrailingIconColor:Color)`, recorded: the host makes the same call (lock tag 238). */
 public fun ListItemColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   headlineColor: dev.keliver.compose.ui.graphics.Color,
@@ -2136,7 +1972,7 @@ public fun ListItemColors(
   disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.ListItemColors = dev.keliver.calls.compose.material3.ListItemColors(
   dev.keliver.calls.runtime.CallRecord(
-    265,
+    238,
     kotlinx.serialization.json.buildJsonObject {
       put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
       put("headlineColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(headlineColor))
@@ -2152,7 +1988,7 @@ public fun ListItemColors(
   fieldValues = buildMap<String, Any?> { put("containerColor", containerColor); put("headlineColor", headlineColor); put("leadingIconColor", leadingIconColor); put("overlineColor", overlineColor); put("supportingTextColor", supportingTextColor); put("trailingIconColor", trailingIconColor); put("disabledHeadlineColor", disabledHeadlineColor); put("disabledLeadingIconColor", disabledLeadingIconColor); put("disabledTrailingIconColor", disabledTrailingIconColor) },
 )
 
-/** `androidx.compose.material3.MenuItemColors#<init>(textColor:Color,leadingIconColor:Color,trailingIconColor:Color,disabledTextColor:Color,disabledLeadingIconColor:Color,disabledTrailingIconColor:Color)`, recorded: the host makes the same call (lock tag 267). */
+/** `androidx.compose.material3.MenuItemColors#<init>(textColor:Color,leadingIconColor:Color,trailingIconColor:Color,disabledTextColor:Color,disabledLeadingIconColor:Color,disabledTrailingIconColor:Color)`, recorded: the host makes the same call (lock tag 240). */
 public fun MenuItemColors(
   textColor: dev.keliver.compose.ui.graphics.Color,
   leadingIconColor: dev.keliver.compose.ui.graphics.Color,
@@ -2162,7 +1998,7 @@ public fun MenuItemColors(
   disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.MenuItemColors = dev.keliver.calls.compose.material3.MenuItemColors(
   dev.keliver.calls.runtime.CallRecord(
-    267,
+    240,
     kotlinx.serialization.json.buildJsonObject {
       put("textColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(textColor))
       put("leadingIconColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(leadingIconColor))
@@ -2175,13 +2011,13 @@ public fun MenuItemColors(
   fieldValues = buildMap<String, Any?> { put("textColor", textColor); put("leadingIconColor", leadingIconColor); put("trailingIconColor", trailingIconColor); put("disabledTextColor", disabledTextColor); put("disabledLeadingIconColor", disabledLeadingIconColor); put("disabledTrailingIconColor", disabledTrailingIconColor) },
 )
 
-/** `androidx.compose.material3.ModalBottomSheetProperties#<init>(shouldDismissOnBackPress:Boolean,shouldDismissOnClickOutside:Boolean)`, recorded: the host makes the same call (lock tag 269). */
+/** `androidx.compose.material3.ModalBottomSheetProperties#<init>(shouldDismissOnBackPress:Boolean,shouldDismissOnClickOutside:Boolean)`, recorded: the host makes the same call (lock tag 242). */
 public fun ModalBottomSheetProperties(
   shouldDismissOnBackPress: kotlin.Boolean? = null,
   shouldDismissOnClickOutside: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.material3.ModalBottomSheetProperties = dev.keliver.calls.compose.material3.ModalBottomSheetProperties(
   dev.keliver.calls.runtime.CallRecord(
-    269,
+    242,
     kotlinx.serialization.json.buildJsonObject {
       if (shouldDismissOnBackPress != null) put("shouldDismissOnBackPress", kotlinx.serialization.json.JsonPrimitive(shouldDismissOnBackPress))
       if (shouldDismissOnClickOutside != null) put("shouldDismissOnClickOutside", kotlinx.serialization.json.JsonPrimitive(shouldDismissOnClickOutside))
@@ -2190,12 +2026,12 @@ public fun ModalBottomSheetProperties(
   fieldValues = buildMap<String, Any?> { if (shouldDismissOnBackPress != null) put("shouldDismissOnBackPress", shouldDismissOnBackPress); if (shouldDismissOnClickOutside != null) put("shouldDismissOnClickOutside", shouldDismissOnClickOutside) },
 )
 
-/** `androidx.compose.material3.ModalWideNavigationRailProperties#<init>(shouldDismissOnBackPress:Boolean)`, recorded: the host makes the same call (lock tag 270). */
+/** `androidx.compose.material3.ModalWideNavigationRailProperties#<init>(shouldDismissOnBackPress:Boolean)`, recorded: the host makes the same call (lock tag 243). */
 public fun ModalWideNavigationRailProperties(
   shouldDismissOnBackPress: kotlin.Boolean? = null,
 ): dev.keliver.calls.compose.material3.ModalWideNavigationRailProperties = dev.keliver.calls.compose.material3.ModalWideNavigationRailProperties(
   dev.keliver.calls.runtime.CallRecord(
-    270,
+    243,
     kotlinx.serialization.json.buildJsonObject {
       if (shouldDismissOnBackPress != null) put("shouldDismissOnBackPress", kotlinx.serialization.json.JsonPrimitive(shouldDismissOnBackPress))
     },
@@ -2203,7 +2039,7 @@ public fun ModalWideNavigationRailProperties(
   fieldValues = buildMap<String, Any?> { if (shouldDismissOnBackPress != null) put("shouldDismissOnBackPress", shouldDismissOnBackPress) },
 )
 
-/** `androidx.compose.material3.NavigationBarItemColors#<init>(selectedIconColor:Color,selectedTextColor:Color,selectedIndicatorColor:Color,unselectedIconColor:Color,unselectedTextColor:Color,disabledIconColor:Color,disabledTextColor:Color)`, recorded: the host makes the same call (lock tag 271). */
+/** `androidx.compose.material3.NavigationBarItemColors#<init>(selectedIconColor:Color,selectedTextColor:Color,selectedIndicatorColor:Color,unselectedIconColor:Color,unselectedTextColor:Color,disabledIconColor:Color,disabledTextColor:Color)`, recorded: the host makes the same call (lock tag 244). */
 public fun NavigationBarItemColors(
   selectedIconColor: dev.keliver.compose.ui.graphics.Color,
   selectedTextColor: dev.keliver.compose.ui.graphics.Color,
@@ -2214,7 +2050,7 @@ public fun NavigationBarItemColors(
   disabledTextColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.NavigationBarItemColors = dev.keliver.calls.compose.material3.NavigationBarItemColors(
   dev.keliver.calls.runtime.CallRecord(
-    271,
+    244,
     kotlinx.serialization.json.buildJsonObject {
       put("selectedIconColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(selectedIconColor))
       put("selectedTextColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(selectedTextColor))
@@ -2228,7 +2064,7 @@ public fun NavigationBarItemColors(
   fieldValues = buildMap<String, Any?> { put("selectedIconColor", selectedIconColor); put("selectedTextColor", selectedTextColor); put("selectedIndicatorColor", selectedIndicatorColor); put("unselectedIconColor", unselectedIconColor); put("unselectedTextColor", unselectedTextColor); put("disabledIconColor", disabledIconColor); put("disabledTextColor", disabledTextColor) },
 )
 
-/** `androidx.compose.material3.NavigationItemColors#<init>(selectedIconColor:Color,selectedTextColor:Color,selectedIndicatorColor:Color,unselectedIconColor:Color,unselectedTextColor:Color,disabledIconColor:Color,disabledTextColor:Color)`, recorded: the host makes the same call (lock tag 273). */
+/** `androidx.compose.material3.NavigationItemColors#<init>(selectedIconColor:Color,selectedTextColor:Color,selectedIndicatorColor:Color,unselectedIconColor:Color,unselectedTextColor:Color,disabledIconColor:Color,disabledTextColor:Color)`, recorded: the host makes the same call (lock tag 246). */
 public fun NavigationItemColors(
   selectedIconColor: dev.keliver.compose.ui.graphics.Color,
   selectedTextColor: dev.keliver.compose.ui.graphics.Color,
@@ -2239,7 +2075,7 @@ public fun NavigationItemColors(
   disabledTextColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.NavigationItemColors = dev.keliver.calls.compose.material3.NavigationItemColors(
   dev.keliver.calls.runtime.CallRecord(
-    273,
+    246,
     kotlinx.serialization.json.buildJsonObject {
       put("selectedIconColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(selectedIconColor))
       put("selectedTextColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(selectedTextColor))
@@ -2253,7 +2089,7 @@ public fun NavigationItemColors(
   fieldValues = buildMap<String, Any?> { put("selectedIconColor", selectedIconColor); put("selectedTextColor", selectedTextColor); put("selectedIndicatorColor", selectedIndicatorColor); put("unselectedIconColor", unselectedIconColor); put("unselectedTextColor", unselectedTextColor); put("disabledIconColor", disabledIconColor); put("disabledTextColor", disabledTextColor) },
 )
 
-/** `androidx.compose.material3.NavigationRailItemColors#<init>(selectedIconColor:Color,selectedTextColor:Color,selectedIndicatorColor:Color,unselectedIconColor:Color,unselectedTextColor:Color,disabledIconColor:Color,disabledTextColor:Color)`, recorded: the host makes the same call (lock tag 277). */
+/** `androidx.compose.material3.NavigationRailItemColors#<init>(selectedIconColor:Color,selectedTextColor:Color,selectedIndicatorColor:Color,unselectedIconColor:Color,unselectedTextColor:Color,disabledIconColor:Color,disabledTextColor:Color)`, recorded: the host makes the same call (lock tag 250). */
 public fun NavigationRailItemColors(
   selectedIconColor: dev.keliver.compose.ui.graphics.Color,
   selectedTextColor: dev.keliver.compose.ui.graphics.Color,
@@ -2264,7 +2100,7 @@ public fun NavigationRailItemColors(
   disabledTextColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.NavigationRailItemColors = dev.keliver.calls.compose.material3.NavigationRailItemColors(
   dev.keliver.calls.runtime.CallRecord(
-    277,
+    250,
     kotlinx.serialization.json.buildJsonObject {
       put("selectedIconColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(selectedIconColor))
       put("selectedTextColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(selectedTextColor))
@@ -2278,7 +2114,7 @@ public fun NavigationRailItemColors(
   fieldValues = buildMap<String, Any?> { put("selectedIconColor", selectedIconColor); put("selectedTextColor", selectedTextColor); put("selectedIndicatorColor", selectedIndicatorColor); put("unselectedIconColor", unselectedIconColor); put("unselectedTextColor", unselectedTextColor); put("disabledIconColor", disabledIconColor); put("disabledTextColor", disabledTextColor) },
 )
 
-/** `androidx.compose.material3.RadioButtonColors#<init>(selectedColor:Color,unselectedColor:Color,disabledSelectedColor:Color,disabledUnselectedColor:Color)`, recorded: the host makes the same call (lock tag 279). */
+/** `androidx.compose.material3.RadioButtonColors#<init>(selectedColor:Color,unselectedColor:Color,disabledSelectedColor:Color,disabledUnselectedColor:Color)`, recorded: the host makes the same call (lock tag 252). */
 public fun RadioButtonColors(
   selectedColor: dev.keliver.compose.ui.graphics.Color,
   unselectedColor: dev.keliver.compose.ui.graphics.Color,
@@ -2286,7 +2122,7 @@ public fun RadioButtonColors(
   disabledUnselectedColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.RadioButtonColors = dev.keliver.calls.compose.material3.RadioButtonColors(
   dev.keliver.calls.runtime.CallRecord(
-    279,
+    252,
     kotlinx.serialization.json.buildJsonObject {
       put("selectedColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(selectedColor))
       put("unselectedColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(unselectedColor))
@@ -2297,24 +2133,7 @@ public fun RadioButtonColors(
   fieldValues = buildMap<String, Any?> { put("selectedColor", selectedColor); put("unselectedColor", unselectedColor); put("disabledSelectedColor", disabledSelectedColor); put("disabledUnselectedColor", disabledUnselectedColor) },
 )
 
-/** `androidx.compose.material3.RangeSliderState#<init>(activeRangeStart:Float,activeRangeEnd:Float,steps:Int,onValueChangeFinished:Function0<Unit>?,valueRange:ClosedFloatingPointRange<Float>)`, recorded: the host makes the same call (lock tag 281). */
-public fun RangeSliderState(
-  activeRangeStart: kotlin.Float? = null,
-  activeRangeEnd: kotlin.Float? = null,
-  steps: kotlin.Int? = null,
-): dev.keliver.calls.compose.material3.RangeSliderState = dev.keliver.calls.compose.material3.RangeSliderState(
-  dev.keliver.calls.runtime.CallRecord(
-    281,
-    kotlinx.serialization.json.buildJsonObject {
-      if (activeRangeStart != null) put("activeRangeStart", kotlinx.serialization.json.JsonPrimitive(activeRangeStart))
-      if (activeRangeEnd != null) put("activeRangeEnd", kotlinx.serialization.json.JsonPrimitive(activeRangeEnd))
-      if (steps != null) put("steps", kotlinx.serialization.json.JsonPrimitive(steps))
-    },
-  ),
-  fieldValues = buildMap<String, Any?> { if (steps != null) put("steps", steps) },
-)
-
-/** `androidx.compose.material3.RichTooltipColors#<init>(containerColor:Color,contentColor:Color,titleContentColor:Color,actionContentColor:Color)`, recorded: the host makes the same call (lock tag 282). */
+/** `androidx.compose.material3.RichTooltipColors#<init>(containerColor:Color,contentColor:Color,titleContentColor:Color,actionContentColor:Color)`, recorded: the host makes the same call (lock tag 254). */
 public fun RichTooltipColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   contentColor: dev.keliver.compose.ui.graphics.Color,
@@ -2322,7 +2141,7 @@ public fun RichTooltipColors(
   actionContentColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.RichTooltipColors = dev.keliver.calls.compose.material3.RichTooltipColors(
   dev.keliver.calls.runtime.CallRecord(
-    282,
+    254,
     kotlinx.serialization.json.buildJsonObject {
       put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
       put("contentColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(contentColor))
@@ -2333,12 +2152,12 @@ public fun RichTooltipColors(
   fieldValues = buildMap<String, Any?> { put("containerColor", containerColor); put("contentColor", contentColor); put("titleContentColor", titleContentColor); put("actionContentColor", actionContentColor) },
 )
 
-/** `androidx.compose.material3.RippleConfiguration#<init>(color:Color,rippleAlpha:RippleAlpha?)`, recorded: the host makes the same call (lock tag 284). */
+/** `androidx.compose.material3.RippleConfiguration#<init>(color:Color,rippleAlpha:RippleAlpha?)`, recorded: the host makes the same call (lock tag 256). */
 public fun RippleConfiguration(
   color: dev.keliver.compose.ui.graphics.Color? = null,
 ): dev.keliver.calls.compose.material3.RippleConfiguration = dev.keliver.calls.compose.material3.RippleConfiguration(
   dev.keliver.calls.runtime.CallRecord(
-    284,
+    256,
     kotlinx.serialization.json.buildJsonObject {
       if (color != null) put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
     },
@@ -2346,13 +2165,13 @@ public fun RippleConfiguration(
   fieldValues = buildMap<String, Any?> { if (color != null) put("color", color) },
 )
 
-/** `androidx.compose.material3.SearchBarColors#<init>(containerColor:Color,dividerColor:Color)`, recorded: the host makes the same call (lock tag 285). */
+/** `androidx.compose.material3.SearchBarColors#<init>(containerColor:Color,dividerColor:Color)`, recorded: the host makes the same call (lock tag 257). */
 public fun SearchBarColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   dividerColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.SearchBarColors = dev.keliver.calls.compose.material3.SearchBarColors(
   dev.keliver.calls.runtime.CallRecord(
-    285,
+    257,
     kotlinx.serialization.json.buildJsonObject {
       put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
       put("dividerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(dividerColor))
@@ -2361,7 +2180,7 @@ public fun SearchBarColors(
   fieldValues = buildMap<String, Any?> { put("containerColor", containerColor); put("dividerColor", dividerColor) },
 )
 
-/** `androidx.compose.material3.SegmentedButtonColors#<init>(activeContainerColor:Color,activeContentColor:Color,activeBorderColor:Color,inactiveContainerColor:Color,inactiveContentColor:Color,inactiveBorderColor:Color,disabledActiveContainerColor:Color,disabledActiveContentColor:Color,disabledActiveBorderColor:Color,disabledInactiveContainerColor:Color,disabledInactiveContentColor:Color,disabledInactiveBorderColor:Color)`, recorded: the host makes the same call (lock tag 288). */
+/** `androidx.compose.material3.SegmentedButtonColors#<init>(activeContainerColor:Color,activeContentColor:Color,activeBorderColor:Color,inactiveContainerColor:Color,inactiveContentColor:Color,inactiveBorderColor:Color,disabledActiveContainerColor:Color,disabledActiveContentColor:Color,disabledActiveBorderColor:Color,disabledInactiveContainerColor:Color,disabledInactiveContentColor:Color,disabledInactiveBorderColor:Color)`, recorded: the host makes the same call (lock tag 260). */
 public fun SegmentedButtonColors(
   activeContainerColor: dev.keliver.compose.ui.graphics.Color,
   activeContentColor: dev.keliver.compose.ui.graphics.Color,
@@ -2377,7 +2196,7 @@ public fun SegmentedButtonColors(
   disabledInactiveBorderColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.SegmentedButtonColors = dev.keliver.calls.compose.material3.SegmentedButtonColors(
   dev.keliver.calls.runtime.CallRecord(
-    288,
+    260,
     kotlinx.serialization.json.buildJsonObject {
       put("activeContainerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(activeContainerColor))
       put("activeContentColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(activeContentColor))
@@ -2396,7 +2215,7 @@ public fun SegmentedButtonColors(
   fieldValues = buildMap<String, Any?> { put("activeContainerColor", activeContainerColor); put("activeContentColor", activeContentColor); put("activeBorderColor", activeBorderColor); put("inactiveContainerColor", inactiveContainerColor); put("inactiveContentColor", inactiveContentColor); put("inactiveBorderColor", inactiveBorderColor); put("disabledActiveContainerColor", disabledActiveContainerColor); put("disabledActiveContentColor", disabledActiveContentColor); put("disabledActiveBorderColor", disabledActiveBorderColor); put("disabledInactiveContainerColor", disabledInactiveContainerColor); put("disabledInactiveContentColor", disabledInactiveContentColor); put("disabledInactiveBorderColor", disabledInactiveBorderColor) },
 )
 
-/** `androidx.compose.material3.SelectableChipColors#<init>(containerColor:Color,labelColor:Color,leadingIconColor:Color,trailingIconColor:Color,disabledContainerColor:Color,disabledLabelColor:Color,disabledLeadingIconColor:Color,disabledTrailingIconColor:Color,selectedContainerColor:Color,disabledSelectedContainerColor:Color,selectedLabelColor:Color,selectedLeadingIconColor:Color,selectedTrailingIconColor:Color)`, recorded: the host makes the same call (lock tag 290). */
+/** `androidx.compose.material3.SelectableChipColors#<init>(containerColor:Color,labelColor:Color,leadingIconColor:Color,trailingIconColor:Color,disabledContainerColor:Color,disabledLabelColor:Color,disabledLeadingIconColor:Color,disabledTrailingIconColor:Color,selectedContainerColor:Color,disabledSelectedContainerColor:Color,selectedLabelColor:Color,selectedLeadingIconColor:Color,selectedTrailingIconColor:Color)`, recorded: the host makes the same call (lock tag 262). */
 public fun SelectableChipColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   labelColor: dev.keliver.compose.ui.graphics.Color,
@@ -2413,7 +2232,7 @@ public fun SelectableChipColors(
   selectedTrailingIconColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.SelectableChipColors = dev.keliver.calls.compose.material3.SelectableChipColors(
   dev.keliver.calls.runtime.CallRecord(
-    290,
+    262,
     kotlinx.serialization.json.buildJsonObject {
       put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
       put("labelColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(labelColor))
@@ -2432,7 +2251,7 @@ public fun SelectableChipColors(
   ),
 )
 
-/** `androidx.compose.material3.SelectableChipElevation#<init>(elevation:Dp,pressedElevation:Dp,focusedElevation:Dp,hoveredElevation:Dp,draggedElevation:Dp,disabledElevation:Dp)`, recorded: the host makes the same call (lock tag 291). */
+/** `androidx.compose.material3.SelectableChipElevation#<init>(elevation:Dp,pressedElevation:Dp,focusedElevation:Dp,hoveredElevation:Dp,draggedElevation:Dp,disabledElevation:Dp)`, recorded: the host makes the same call (lock tag 263). */
 public fun SelectableChipElevation(
   elevation: dev.keliver.compose.ui.unit.Dp,
   pressedElevation: dev.keliver.compose.ui.unit.Dp,
@@ -2442,7 +2261,7 @@ public fun SelectableChipElevation(
   disabledElevation: dev.keliver.compose.ui.unit.Dp,
 ): dev.keliver.calls.compose.material3.SelectableChipElevation = dev.keliver.calls.compose.material3.SelectableChipElevation(
   dev.keliver.calls.runtime.CallRecord(
-    291,
+    263,
     kotlinx.serialization.json.buildJsonObject {
       put("elevation", dev.keliver.compose.ui.unit.DpCodec.toJson(elevation))
       put("pressedElevation", dev.keliver.compose.ui.unit.DpCodec.toJson(pressedElevation))
@@ -2455,7 +2274,7 @@ public fun SelectableChipElevation(
   fieldValues = buildMap<String, Any?> { put("elevation", elevation); put("pressedElevation", pressedElevation); put("focusedElevation", focusedElevation); put("hoveredElevation", hoveredElevation); put("draggedElevation", draggedElevation); put("disabledElevation", disabledElevation) },
 )
 
-/** `androidx.compose.material3.Shapes#<init>(extraSmall:CornerBasedShape,small:CornerBasedShape,medium:CornerBasedShape,large:CornerBasedShape,extraLarge:CornerBasedShape)`, recorded: the host makes the same call (lock tag 292). */
+/** `androidx.compose.material3.Shapes#<init>(extraSmall:CornerBasedShape,small:CornerBasedShape,medium:CornerBasedShape,large:CornerBasedShape,extraLarge:CornerBasedShape)`, recorded: the host makes the same call (lock tag 264). */
 public fun Shapes(
   extraSmall: dev.keliver.calls.compose.foundation.shape.CornerBasedShape? = null,
   small: dev.keliver.calls.compose.foundation.shape.CornerBasedShape? = null,
@@ -2464,7 +2283,7 @@ public fun Shapes(
   extraLarge: dev.keliver.calls.compose.foundation.shape.CornerBasedShape? = null,
 ): dev.keliver.calls.compose.material3.Shapes = dev.keliver.calls.compose.material3.Shapes(
   dev.keliver.calls.runtime.CallRecord(
-    292,
+    264,
     kotlinx.serialization.json.buildJsonObject {
       if (extraSmall != null) put("extraSmall", extraSmall.call.toJson())
       if (small != null) put("small", small.call.toJson())
@@ -2475,7 +2294,7 @@ public fun Shapes(
   ),
 )
 
-/** `androidx.compose.material3.SliderColors#<init>(thumbColor:Color,activeTrackColor:Color,activeTickColor:Color,inactiveTrackColor:Color,inactiveTickColor:Color,disabledThumbColor:Color,disabledActiveTrackColor:Color,disabledActiveTickColor:Color,disabledInactiveTrackColor:Color,disabledInactiveTickColor:Color)`, recorded: the host makes the same call (lock tag 299). */
+/** `androidx.compose.material3.SliderColors#<init>(thumbColor:Color,activeTrackColor:Color,activeTickColor:Color,inactiveTrackColor:Color,inactiveTickColor:Color,disabledThumbColor:Color,disabledActiveTrackColor:Color,disabledActiveTickColor:Color,disabledInactiveTrackColor:Color,disabledInactiveTickColor:Color)`, recorded: the host makes the same call (lock tag 271). */
 public fun SliderColors(
   thumbColor: dev.keliver.compose.ui.graphics.Color,
   activeTrackColor: dev.keliver.compose.ui.graphics.Color,
@@ -2489,7 +2308,7 @@ public fun SliderColors(
   disabledInactiveTickColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.SliderColors = dev.keliver.calls.compose.material3.SliderColors(
   dev.keliver.calls.runtime.CallRecord(
-    299,
+    271,
     kotlinx.serialization.json.buildJsonObject {
       put("thumbColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(thumbColor))
       put("activeTrackColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(activeTrackColor))
@@ -2506,42 +2325,7 @@ public fun SliderColors(
   fieldValues = buildMap<String, Any?> { put("thumbColor", thumbColor); put("activeTrackColor", activeTrackColor); put("activeTickColor", activeTickColor); put("inactiveTrackColor", inactiveTrackColor); put("inactiveTickColor", inactiveTickColor); put("disabledThumbColor", disabledThumbColor); put("disabledActiveTrackColor", disabledActiveTrackColor); put("disabledActiveTickColor", disabledActiveTickColor); put("disabledInactiveTrackColor", disabledInactiveTrackColor); put("disabledInactiveTickColor", disabledInactiveTickColor) },
 )
 
-/** `androidx.compose.material3.SliderPositions#<init>(initialActiveRange:ClosedFloatingPointRange<Float>,initialTickFractions:FloatArray)`, recorded: the host makes the same call (lock tag 301). */
-public fun SliderPositions(
-): dev.keliver.calls.compose.material3.SliderPositions = dev.keliver.calls.compose.material3.SliderPositions(
-  dev.keliver.calls.runtime.CallRecord(
-    301,
-    kotlinx.serialization.json.buildJsonObject {
-    },
-  ),
-)
-
-/** `androidx.compose.material3.SliderState#<init>(value:Float,steps:Int,onValueChangeFinished:Function0<Unit>?,valueRange:ClosedFloatingPointRange<Float>)`, recorded: the host makes the same call (lock tag 302). */
-public fun SliderState(
-  value: kotlin.Float? = null,
-  steps: kotlin.Int? = null,
-): dev.keliver.calls.compose.material3.SliderState = dev.keliver.calls.compose.material3.SliderState(
-  dev.keliver.calls.runtime.CallRecord(
-    302,
-    kotlinx.serialization.json.buildJsonObject {
-      if (value != null) put("value", kotlinx.serialization.json.JsonPrimitive(value))
-      if (steps != null) put("steps", kotlinx.serialization.json.JsonPrimitive(steps))
-    },
-  ),
-  fieldValues = buildMap<String, Any?> { if (steps != null) put("steps", steps) },
-)
-
-/** `androidx.compose.material3.SnackbarHostState#<init>()`, recorded: the host makes the same call (lock tag 306). */
-public fun SnackbarHostState(
-): dev.keliver.calls.compose.material3.SnackbarHostState = dev.keliver.calls.compose.material3.SnackbarHostState(
-  dev.keliver.calls.runtime.CallRecord(
-    306,
-    kotlinx.serialization.json.buildJsonObject {
-    },
-  ),
-)
-
-/** `androidx.compose.material3.SwitchColors#<init>(checkedThumbColor:Color,checkedTrackColor:Color,checkedBorderColor:Color,checkedIconColor:Color,uncheckedThumbColor:Color,uncheckedTrackColor:Color,uncheckedBorderColor:Color,uncheckedIconColor:Color,disabledCheckedThumbColor:Color,disabledCheckedTrackColor:Color,disabledCheckedBorderColor:Color,disabledCheckedIconColor:Color,disabledUncheckedThumbColor:Color,disabledUncheckedTrackColor:Color,disabledUncheckedBorderColor:Color,disabledUncheckedIconColor:Color)`, recorded: the host makes the same call (lock tag 312). */
+/** `androidx.compose.material3.SwitchColors#<init>(checkedThumbColor:Color,checkedTrackColor:Color,checkedBorderColor:Color,checkedIconColor:Color,uncheckedThumbColor:Color,uncheckedTrackColor:Color,uncheckedBorderColor:Color,uncheckedIconColor:Color,disabledCheckedThumbColor:Color,disabledCheckedTrackColor:Color,disabledCheckedBorderColor:Color,disabledCheckedIconColor:Color,disabledUncheckedThumbColor:Color,disabledUncheckedTrackColor:Color,disabledUncheckedBorderColor:Color,disabledUncheckedIconColor:Color)`, recorded: the host makes the same call (lock tag 281). */
 public fun SwitchColors(
   checkedThumbColor: dev.keliver.compose.ui.graphics.Color,
   checkedTrackColor: dev.keliver.compose.ui.graphics.Color,
@@ -2561,7 +2345,7 @@ public fun SwitchColors(
   disabledUncheckedIconColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.SwitchColors = dev.keliver.calls.compose.material3.SwitchColors(
   dev.keliver.calls.runtime.CallRecord(
-    312,
+    281,
     kotlinx.serialization.json.buildJsonObject {
       put("checkedThumbColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(checkedThumbColor))
       put("checkedTrackColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(checkedTrackColor))
@@ -2584,7 +2368,7 @@ public fun SwitchColors(
   fieldValues = buildMap<String, Any?> { put("checkedThumbColor", checkedThumbColor); put("checkedTrackColor", checkedTrackColor); put("checkedBorderColor", checkedBorderColor); put("checkedIconColor", checkedIconColor); put("uncheckedThumbColor", uncheckedThumbColor); put("uncheckedTrackColor", uncheckedTrackColor); put("uncheckedBorderColor", uncheckedBorderColor); put("uncheckedIconColor", uncheckedIconColor); put("disabledCheckedThumbColor", disabledCheckedThumbColor); put("disabledCheckedTrackColor", disabledCheckedTrackColor); put("disabledCheckedBorderColor", disabledCheckedBorderColor); put("disabledCheckedIconColor", disabledCheckedIconColor); put("disabledUncheckedThumbColor", disabledUncheckedThumbColor); put("disabledUncheckedTrackColor", disabledUncheckedTrackColor); put("disabledUncheckedBorderColor", disabledUncheckedBorderColor); put("disabledUncheckedIconColor", disabledUncheckedIconColor) },
 )
 
-/** `androidx.compose.material3.TimePickerColors#<init>(clockDialColor:Color,selectorColor:Color,containerColor:Color,periodSelectorBorderColor:Color,clockDialSelectedContentColor:Color,clockDialUnselectedContentColor:Color,periodSelectorSelectedContainerColor:Color,periodSelectorUnselectedContainerColor:Color,periodSelectorSelectedContentColor:Color,periodSelectorUnselectedContentColor:Color,timeSelectorSelectedContainerColor:Color,timeSelectorUnselectedContainerColor:Color,timeSelectorSelectedContentColor:Color,timeSelectorUnselectedContentColor:Color)`, recorded: the host makes the same call (lock tag 314). */
+/** `androidx.compose.material3.TimePickerColors#<init>(clockDialColor:Color,selectorColor:Color,containerColor:Color,periodSelectorBorderColor:Color,clockDialSelectedContentColor:Color,clockDialUnselectedContentColor:Color,periodSelectorSelectedContainerColor:Color,periodSelectorUnselectedContainerColor:Color,periodSelectorSelectedContentColor:Color,periodSelectorUnselectedContentColor:Color,timeSelectorSelectedContainerColor:Color,timeSelectorUnselectedContainerColor:Color,timeSelectorSelectedContentColor:Color,timeSelectorUnselectedContentColor:Color)`, recorded: the host makes the same call (lock tag 283). */
 public fun TimePickerColors(
   clockDialColor: dev.keliver.compose.ui.graphics.Color,
   selectorColor: dev.keliver.compose.ui.graphics.Color,
@@ -2602,7 +2386,7 @@ public fun TimePickerColors(
   timeSelectorUnselectedContentColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.TimePickerColors = dev.keliver.calls.compose.material3.TimePickerColors(
   dev.keliver.calls.runtime.CallRecord(
-    314,
+    283,
     kotlinx.serialization.json.buildJsonObject {
       put("clockDialColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(clockDialColor))
       put("selectorColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(selectorColor))
@@ -2623,39 +2407,7 @@ public fun TimePickerColors(
   fieldValues = buildMap<String, Any?> { put("clockDialColor", clockDialColor); put("selectorColor", selectorColor); put("containerColor", containerColor); put("periodSelectorBorderColor", periodSelectorBorderColor); put("clockDialSelectedContentColor", clockDialSelectedContentColor); put("clockDialUnselectedContentColor", clockDialUnselectedContentColor); put("periodSelectorSelectedContainerColor", periodSelectorSelectedContainerColor); put("periodSelectorUnselectedContainerColor", periodSelectorUnselectedContainerColor); put("periodSelectorSelectedContentColor", periodSelectorSelectedContentColor); put("periodSelectorUnselectedContentColor", periodSelectorUnselectedContentColor); put("timeSelectorSelectedContainerColor", timeSelectorSelectedContainerColor); put("timeSelectorUnselectedContainerColor", timeSelectorUnselectedContainerColor); put("timeSelectorSelectedContentColor", timeSelectorSelectedContentColor); put("timeSelectorUnselectedContentColor", timeSelectorUnselectedContentColor) },
 )
 
-/** `androidx.compose.material3.TimePickerState(initialHour:Int,initialMinute:Int,is24Hour:Boolean)`, recorded: the host makes the same call (lock tag 322). */
-public fun TimePickerState(
-  initialHour: kotlin.Int,
-  initialMinute: kotlin.Int,
-  is24Hour: kotlin.Boolean,
-): dev.keliver.calls.compose.material3.TimePickerState = dev.keliver.calls.compose.material3.TimePickerStateCall(
-  dev.keliver.calls.runtime.CallRecord(
-    322,
-    kotlinx.serialization.json.buildJsonObject {
-      put("initialHour", kotlinx.serialization.json.JsonPrimitive(initialHour))
-      put("initialMinute", kotlinx.serialization.json.JsonPrimitive(initialMinute))
-      put("is24Hour", kotlinx.serialization.json.JsonPrimitive(is24Hour))
-    },
-  ),
-)
-
-/** `androidx.compose.material3.TooltipState(initialIsVisible:Boolean,isPersistent:Boolean,mutatorMutex:MutatorMutex)`, recorded: the host makes the same call (lock tag 329). */
-public fun TooltipState(
-  initialIsVisible: kotlin.Boolean? = null,
-  isPersistent: kotlin.Boolean? = null,
-  mutatorMutex: dev.keliver.calls.compose.foundation.MutatorMutex? = null,
-): dev.keliver.calls.compose.material3.TooltipState = dev.keliver.calls.compose.material3.TooltipStateCall(
-  dev.keliver.calls.runtime.CallRecord(
-    329,
-    kotlinx.serialization.json.buildJsonObject {
-      if (initialIsVisible != null) put("initialIsVisible", kotlinx.serialization.json.JsonPrimitive(initialIsVisible))
-      if (isPersistent != null) put("isPersistent", kotlinx.serialization.json.JsonPrimitive(isPersistent))
-      if (mutatorMutex != null) put("mutatorMutex", mutatorMutex.call.toJson())
-    },
-  ),
-)
-
-/** `androidx.compose.material3.TopAppBarColors#<init>(containerColor:Color,scrolledContainerColor:Color,navigationIconContentColor:Color,titleContentColor:Color,actionIconContentColor:Color)`, recorded: the host makes the same call (lock tag 330). */
+/** `androidx.compose.material3.TopAppBarColors#<init>(containerColor:Color,scrolledContainerColor:Color,navigationIconContentColor:Color,titleContentColor:Color,actionIconContentColor:Color)`, recorded: the host makes the same call (lock tag 297). */
 public fun TopAppBarColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   scrolledContainerColor: dev.keliver.compose.ui.graphics.Color,
@@ -2664,7 +2416,7 @@ public fun TopAppBarColors(
   actionIconContentColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.TopAppBarColors = dev.keliver.calls.compose.material3.TopAppBarColors(
   dev.keliver.calls.runtime.CallRecord(
-    330,
+    297,
     kotlinx.serialization.json.buildJsonObject {
       put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
       put("scrolledContainerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(scrolledContainerColor))
@@ -2676,7 +2428,7 @@ public fun TopAppBarColors(
   fieldValues = buildMap<String, Any?> { put("containerColor", containerColor); put("scrolledContainerColor", scrolledContainerColor); put("navigationIconContentColor", navigationIconContentColor); put("titleContentColor", titleContentColor); put("actionIconContentColor", actionIconContentColor) },
 )
 
-/** `androidx.compose.material3.TopAppBarColors#<init>(containerColor:Color,scrolledContainerColor:Color,navigationIconContentColor:Color,titleContentColor:Color,actionIconContentColor:Color,subtitleContentColor:Color)`, recorded: the host makes the same call (lock tag 331). */
+/** `androidx.compose.material3.TopAppBarColors#<init>(containerColor:Color,scrolledContainerColor:Color,navigationIconContentColor:Color,titleContentColor:Color,actionIconContentColor:Color,subtitleContentColor:Color)`, recorded: the host makes the same call (lock tag 298). */
 public fun TopAppBarColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   scrolledContainerColor: dev.keliver.compose.ui.graphics.Color,
@@ -2686,7 +2438,7 @@ public fun TopAppBarColors(
   subtitleContentColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.TopAppBarColors = dev.keliver.calls.compose.material3.TopAppBarColors(
   dev.keliver.calls.runtime.CallRecord(
-    331,
+    298,
     kotlinx.serialization.json.buildJsonObject {
       put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
       put("scrolledContainerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(scrolledContainerColor))
@@ -2696,26 +2448,10 @@ public fun TopAppBarColors(
       put("subtitleContentColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(subtitleContentColor))
     },
   ),
-  fieldValues = buildMap<String, Any?> { put("containerColor", containerColor); put("scrolledContainerColor", scrolledContainerColor); put("navigationIconContentColor", navigationIconContentColor); put("titleContentColor", titleContentColor); put("actionIconContentColor", actionIconContentColor); put("subtitleContentColor", subtitleContentColor) },
+  fieldValues = buildMap<String, Any?> { put("containerColor", containerColor); put("scrolledContainerColor", scrolledContainerColor); put("navigationIconContentColor", navigationIconContentColor); put("titleContentColor", titleContentColor); put("actionIconContentColor", actionIconContentColor) },
 )
 
-/** `androidx.compose.material3.TopAppBarState#<init>(initialHeightOffsetLimit:Float,initialHeightOffset:Float,initialContentOffset:Float)`, recorded: the host makes the same call (lock tag 333). */
-public fun TopAppBarState(
-  initialHeightOffsetLimit: kotlin.Float,
-  initialHeightOffset: kotlin.Float,
-  initialContentOffset: kotlin.Float,
-): dev.keliver.calls.compose.material3.TopAppBarState = dev.keliver.calls.compose.material3.TopAppBarState(
-  dev.keliver.calls.runtime.CallRecord(
-    333,
-    kotlinx.serialization.json.buildJsonObject {
-      put("initialHeightOffsetLimit", kotlinx.serialization.json.JsonPrimitive(initialHeightOffsetLimit))
-      put("initialHeightOffset", kotlinx.serialization.json.JsonPrimitive(initialHeightOffset))
-      put("initialContentOffset", kotlinx.serialization.json.JsonPrimitive(initialContentOffset))
-    },
-  ),
-)
-
-/** `androidx.compose.material3.WideNavigationRailColors#<init>(containerColor:Color,contentColor:Color,modalContainerColor:Color,modalScrimColor:Color,modalContentColor:Color)`, recorded: the host makes the same call (lock tag 335). */
+/** `androidx.compose.material3.WideNavigationRailColors#<init>(containerColor:Color,contentColor:Color,modalContainerColor:Color,modalScrimColor:Color,modalContentColor:Color)`, recorded: the host makes the same call (lock tag 301). */
 public fun WideNavigationRailColors(
   containerColor: dev.keliver.compose.ui.graphics.Color,
   contentColor: dev.keliver.compose.ui.graphics.Color,
@@ -2724,7 +2460,7 @@ public fun WideNavigationRailColors(
   modalContentColor: dev.keliver.compose.ui.graphics.Color,
 ): dev.keliver.calls.compose.material3.WideNavigationRailColors = dev.keliver.calls.compose.material3.WideNavigationRailColors(
   dev.keliver.calls.runtime.CallRecord(
-    335,
+    301,
     kotlinx.serialization.json.buildJsonObject {
       put("containerColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(containerColor))
       put("contentColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(contentColor))
@@ -2736,14 +2472,14 @@ public fun WideNavigationRailColors(
   fieldValues = buildMap<String, Any?> { put("containerColor", containerColor); put("contentColor", contentColor); put("modalContainerColor", modalContainerColor); put("modalScrimColor", modalScrimColor); put("modalContentColor", modalContentColor) },
 )
 
-/** `androidx.compose.material3.ripple(bounded:Boolean,radius:Dp,color:Color)`, recorded: the host makes the same call (lock tag 339). */
+/** `androidx.compose.material3.ripple(bounded:Boolean,radius:Dp,color:Color)`, recorded: the host makes the same call (lock tag 305). */
 public fun ripple(
   bounded: kotlin.Boolean? = null,
   radius: dev.keliver.compose.ui.unit.Dp? = null,
   color: dev.keliver.compose.ui.graphics.Color? = null,
 ): dev.keliver.calls.compose.foundation.IndicationNodeFactory = dev.keliver.calls.compose.foundation.IndicationNodeFactoryCall(
   dev.keliver.calls.runtime.CallRecord(
-    339,
+    305,
     kotlinx.serialization.json.buildJsonObject {
       if (bounded != null) put("bounded", kotlinx.serialization.json.JsonPrimitive(bounded))
       if (radius != null) put("radius", dev.keliver.compose.ui.unit.DpCodec.toJson(radius))

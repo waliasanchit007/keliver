@@ -26,7 +26,7 @@ public class Constraints @dev.keliver.calls.runtime.InternalCallApi constructor(
   public val hasFixedHeight: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `Constraints.isZero` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val isZero: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.unit.Constraints#copy(minWidth:Int,maxWidth:Int,minHeight:Int,maxHeight:Int)` on a recorded value: the call carries the receiver (lock tag 838). */
+  /** `androidx.compose.ui.unit.Constraints#copy(minWidth:Int,maxWidth:Int,minHeight:Int,maxHeight:Int)` on a recorded value: the call carries the receiver (lock tag 740). */
   public fun copy(
     minWidth: kotlin.Int? = null,
     maxWidth: kotlin.Int? = null,
@@ -34,7 +34,7 @@ public class Constraints @dev.keliver.calls.runtime.InternalCallApi constructor(
     maxHeight: kotlin.Int? = null,
   ): dev.keliver.calls.compose.ui.unit.Constraints = dev.keliver.calls.compose.ui.unit.Constraints(
     dev.keliver.calls.runtime.CallRecord(
-      838,
+      740,
       kotlinx.serialization.json.buildJsonObject {
         if (minWidth != null) put("minWidth", kotlinx.serialization.json.JsonPrimitive(minWidth))
         if (maxWidth != null) put("maxWidth", kotlinx.serialization.json.JsonPrimitive(maxWidth))
@@ -44,18 +44,18 @@ public class Constraints @dev.keliver.calls.runtime.InternalCallApi constructor(
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.Constraints#copyMaxDimensions()` on a recorded value: the call carries the receiver (lock tag 839). */
+  /** `androidx.compose.ui.unit.Constraints#copyMaxDimensions()` on a recorded value: the call carries the receiver (lock tag 741). */
   public fun copyMaxDimensions(
   ): dev.keliver.calls.compose.ui.unit.Constraints = dev.keliver.calls.compose.ui.unit.Constraints(
     dev.keliver.calls.runtime.CallRecord(
-      839,
+      741,
       kotlinx.serialization.json.buildJsonObject {
       },
       on = call,
     ),
   )
   public companion object {
-    /** `androidx.compose.ui.unit.Constraints.Companion#fitPrioritizingHeight(minWidth:Int,maxWidth:Int,minHeight:Int,maxHeight:Int)`, recorded: the host makes the same call (lock tag 840). */
+    /** `androidx.compose.ui.unit.Constraints.Companion#fitPrioritizingHeight(minWidth:Int,maxWidth:Int,minHeight:Int,maxHeight:Int)`, recorded: the host makes the same call (lock tag 742). */
     public fun fitPrioritizingHeight(
       minWidth: kotlin.Int,
       maxWidth: kotlin.Int,
@@ -63,7 +63,7 @@ public class Constraints @dev.keliver.calls.runtime.InternalCallApi constructor(
       maxHeight: kotlin.Int,
     ): dev.keliver.calls.compose.ui.unit.Constraints = dev.keliver.calls.compose.ui.unit.Constraints(
       dev.keliver.calls.runtime.CallRecord(
-        840,
+        742,
         kotlinx.serialization.json.buildJsonObject {
           put("minWidth", kotlinx.serialization.json.JsonPrimitive(minWidth))
           put("maxWidth", kotlinx.serialization.json.JsonPrimitive(maxWidth))
@@ -72,7 +72,7 @@ public class Constraints @dev.keliver.calls.runtime.InternalCallApi constructor(
         },
       ),
     )
-    /** `androidx.compose.ui.unit.Constraints.Companion#fitPrioritizingWidth(minWidth:Int,maxWidth:Int,minHeight:Int,maxHeight:Int)`, recorded: the host makes the same call (lock tag 841). */
+    /** `androidx.compose.ui.unit.Constraints.Companion#fitPrioritizingWidth(minWidth:Int,maxWidth:Int,minHeight:Int,maxHeight:Int)`, recorded: the host makes the same call (lock tag 743). */
     public fun fitPrioritizingWidth(
       minWidth: kotlin.Int,
       maxWidth: kotlin.Int,
@@ -80,7 +80,7 @@ public class Constraints @dev.keliver.calls.runtime.InternalCallApi constructor(
       maxHeight: kotlin.Int,
     ): dev.keliver.calls.compose.ui.unit.Constraints = dev.keliver.calls.compose.ui.unit.Constraints(
       dev.keliver.calls.runtime.CallRecord(
-        841,
+        743,
         kotlinx.serialization.json.buildJsonObject {
           put("minWidth", kotlinx.serialization.json.JsonPrimitive(minWidth))
           put("maxWidth", kotlinx.serialization.json.JsonPrimitive(maxWidth))
@@ -89,36 +89,36 @@ public class Constraints @dev.keliver.calls.runtime.InternalCallApi constructor(
         },
       ),
     )
-    /** `androidx.compose.ui.unit.Constraints.Companion#fixed(width:Int,height:Int)`, recorded: the host makes the same call (lock tag 842). */
+    /** `androidx.compose.ui.unit.Constraints.Companion#fixed(width:Int,height:Int)`, recorded: the host makes the same call (lock tag 744). */
     public fun fixed(
       width: kotlin.Int,
       height: kotlin.Int,
     ): dev.keliver.calls.compose.ui.unit.Constraints = dev.keliver.calls.compose.ui.unit.Constraints(
       dev.keliver.calls.runtime.CallRecord(
-        842,
+        744,
         kotlinx.serialization.json.buildJsonObject {
           put("width", kotlinx.serialization.json.JsonPrimitive(width))
           put("height", kotlinx.serialization.json.JsonPrimitive(height))
         },
       ),
     )
-    /** `androidx.compose.ui.unit.Constraints.Companion#fixedHeight(height:Int)`, recorded: the host makes the same call (lock tag 843). */
+    /** `androidx.compose.ui.unit.Constraints.Companion#fixedHeight(height:Int)`, recorded: the host makes the same call (lock tag 745). */
     public fun fixedHeight(
       height: kotlin.Int,
     ): dev.keliver.calls.compose.ui.unit.Constraints = dev.keliver.calls.compose.ui.unit.Constraints(
       dev.keliver.calls.runtime.CallRecord(
-        843,
+        745,
         kotlinx.serialization.json.buildJsonObject {
           put("height", kotlinx.serialization.json.JsonPrimitive(height))
         },
       ),
     )
-    /** `androidx.compose.ui.unit.Constraints.Companion#fixedWidth(width:Int)`, recorded: the host makes the same call (lock tag 844). */
+    /** `androidx.compose.ui.unit.Constraints.Companion#fixedWidth(width:Int)`, recorded: the host makes the same call (lock tag 746). */
     public fun fixedWidth(
       width: kotlin.Int,
     ): dev.keliver.calls.compose.ui.unit.Constraints = dev.keliver.calls.compose.ui.unit.Constraints(
       dev.keliver.calls.runtime.CallRecord(
-        844,
+        746,
         kotlinx.serialization.json.buildJsonObject {
           put("width", kotlinx.serialization.json.JsonPrimitive(width))
         },
@@ -127,51 +127,21 @@ public class Constraints @dev.keliver.calls.runtime.InternalCallApi constructor(
   }
 }
 
-/** Guest mirror of `androidx.compose.ui.unit.Density`: a recorded call the host replays (MS4-42, call records). */
-public interface Density : dev.keliver.calls.runtime.CallRecorded, dev.keliver.calls.compose.ui.unit.FontScalingLinear {
-  @Deprecated("Keliver: `Density.density` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val density: Nothing get() = error("call-recorded")
-}
-
-/** Guest mirror of `androidx.compose.ui.unit.DpInsets`: a recorded call the host replays (MS4-42, call records). */
-public class DpInsets @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val top: dev.keliver.compose.ui.unit.Dp get() = (readValues("DpInsets.top")["top"] as dev.keliver.compose.ui.unit.Dp?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val left: dev.keliver.compose.ui.unit.Dp get() = (readValues("DpInsets.left")["left"] as dev.keliver.compose.ui.unit.Dp?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val bottom: dev.keliver.compose.ui.unit.Dp get() = (readValues("DpInsets.bottom")["bottom"] as dev.keliver.compose.ui.unit.Dp?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val right: dev.keliver.compose.ui.unit.Dp get() = (readValues("DpInsets.right")["right"] as dev.keliver.compose.ui.unit.Dp?)!!
-  /** `androidx.compose.ui.unit.DpInsets#plus(other:DpInsets)` on a recorded value: the call carries the receiver (lock tag 846). */
-  public operator fun plus(
-    other: dev.keliver.calls.compose.ui.unit.DpInsets,
-  ): dev.keliver.calls.compose.ui.unit.DpInsets = dev.keliver.calls.compose.ui.unit.DpInsets(
-    dev.keliver.calls.runtime.CallRecord(
-      846,
-      kotlinx.serialization.json.buildJsonObject {
-        put("other", other.call.toJson())
-      },
-      on = call,
-    ),
-  )
-}
-
 /** Guest mirror of `androidx.compose.ui.unit.DpOffset`: a recorded call the host replays (MS4-42, call records). */
 public class DpOffset @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val packedValue: kotlin.Long get() = (readValues("DpOffset.packedValue")["packedValue"] as kotlin.Long?)!!
+  public val packedValue: kotlin.Long get() = (readValues("DpOffset.packedValue")["packedValue"] as kotlin.Long)
   @Deprecated("Keliver: `DpOffset.x` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val x: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `DpOffset.y` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val y: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.unit.DpOffset#copy(x:Dp,y:Dp)` on a recorded value: the call carries the receiver (lock tag 848). */
+  /** `androidx.compose.ui.unit.DpOffset#copy(x:Dp,y:Dp)` on a recorded value: the call carries the receiver (lock tag 748). */
   public fun copy(
     x: dev.keliver.compose.ui.unit.Dp? = null,
     y: dev.keliver.compose.ui.unit.Dp? = null,
   ): dev.keliver.calls.compose.ui.unit.DpOffset = dev.keliver.calls.compose.ui.unit.DpOffset(
     dev.keliver.calls.runtime.CallRecord(
-      848,
+      748,
       kotlinx.serialization.json.buildJsonObject {
         if (x != null) put("x", dev.keliver.compose.ui.unit.DpCodec.toJson(x))
         if (y != null) put("y", dev.keliver.compose.ui.unit.DpCodec.toJson(y))
@@ -180,24 +150,24 @@ public class DpOffset @dev.keliver.calls.runtime.InternalCallApi constructor(cal
     ),
     fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> {  } },
   )
-  /** `androidx.compose.ui.unit.DpOffset#minus(other:DpOffset)` on a recorded value: the call carries the receiver (lock tag 849). */
+  /** `androidx.compose.ui.unit.DpOffset#minus(other:DpOffset)` on a recorded value: the call carries the receiver (lock tag 749). */
   public operator fun minus(
     other: dev.keliver.calls.compose.ui.unit.DpOffset,
   ): dev.keliver.calls.compose.ui.unit.DpOffset = dev.keliver.calls.compose.ui.unit.DpOffset(
     dev.keliver.calls.runtime.CallRecord(
-      849,
+      749,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.DpOffset#plus(other:DpOffset)` on a recorded value: the call carries the receiver (lock tag 850). */
+  /** `androidx.compose.ui.unit.DpOffset#plus(other:DpOffset)` on a recorded value: the call carries the receiver (lock tag 750). */
   public operator fun plus(
     other: dev.keliver.calls.compose.ui.unit.DpOffset,
   ): dev.keliver.calls.compose.ui.unit.DpOffset = dev.keliver.calls.compose.ui.unit.DpOffset(
     dev.keliver.calls.runtime.CallRecord(
-      850,
+      750,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
@@ -205,24 +175,24 @@ public class DpOffset @dev.keliver.calls.runtime.InternalCallApi constructor(cal
     ),
   )
   public companion object {
-    /** `androidx.compose.ui.unit.DpOffset.Companion#Unspecified`, recorded: the host makes the same call (lock tag 852). */
-    public val Unspecified: dev.keliver.calls.compose.ui.unit.DpOffset get() = dev.keliver.calls.compose.ui.unit.DpOffset(dev.keliver.calls.runtime.CallRecord(852))
-    /** `androidx.compose.ui.unit.DpOffset.Companion#Zero`, recorded: the host makes the same call (lock tag 853). */
-    public val Zero: dev.keliver.calls.compose.ui.unit.DpOffset get() = dev.keliver.calls.compose.ui.unit.DpOffset(dev.keliver.calls.runtime.CallRecord(853))
+    /** `androidx.compose.ui.unit.DpOffset.Companion#Unspecified`, recorded: the host makes the same call (lock tag 752). */
+    public val Unspecified: dev.keliver.calls.compose.ui.unit.DpOffset get() = dev.keliver.calls.compose.ui.unit.DpOffset(dev.keliver.calls.runtime.CallRecord(752))
+    /** `androidx.compose.ui.unit.DpOffset.Companion#Zero`, recorded: the host makes the same call (lock tag 753). */
+    public val Zero: dev.keliver.calls.compose.ui.unit.DpOffset get() = dev.keliver.calls.compose.ui.unit.DpOffset(dev.keliver.calls.runtime.CallRecord(753))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.unit.DpRect`: a recorded call the host replays (MS4-42, call records). */
 public class DpRect @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val left: dev.keliver.compose.ui.unit.Dp get() = (readValues("DpRect.left")["left"] as dev.keliver.compose.ui.unit.Dp?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val top: dev.keliver.compose.ui.unit.Dp get() = (readValues("DpRect.top")["top"] as dev.keliver.compose.ui.unit.Dp?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val right: dev.keliver.compose.ui.unit.Dp get() = (readValues("DpRect.right")["right"] as dev.keliver.compose.ui.unit.Dp?)!!
-  /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val bottom: dev.keliver.compose.ui.unit.Dp get() = (readValues("DpRect.bottom")["bottom"] as dev.keliver.compose.ui.unit.Dp?)!!
-  /** `androidx.compose.ui.unit.DpRect#copy(left:Dp,top:Dp,right:Dp,bottom:Dp)` on a recorded value: the call carries the receiver (lock tag 856). */
+  @Deprecated("Keliver: `DpRect.left` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val left: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `DpRect.top` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val top: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `DpRect.right` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val right: Nothing get() = error("call-recorded")
+  @Deprecated("Keliver: `DpRect.bottom` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
+  public val bottom: Nothing get() = error("call-recorded")
+  /** `androidx.compose.ui.unit.DpRect#copy(left:Dp,top:Dp,right:Dp,bottom:Dp)` on a recorded value: the call carries the receiver (lock tag 756). */
   public fun copy(
     left: dev.keliver.compose.ui.unit.Dp? = null,
     top: dev.keliver.compose.ui.unit.Dp? = null,
@@ -230,7 +200,7 @@ public class DpRect @dev.keliver.calls.runtime.InternalCallApi constructor(call:
     bottom: dev.keliver.compose.ui.unit.Dp? = null,
   ): dev.keliver.calls.compose.ui.unit.DpRect = dev.keliver.calls.compose.ui.unit.DpRect(
     dev.keliver.calls.runtime.CallRecord(
-      856,
+      756,
       kotlinx.serialization.json.buildJsonObject {
         if (left != null) put("left", dev.keliver.compose.ui.unit.DpCodec.toJson(left))
         if (top != null) put("top", dev.keliver.compose.ui.unit.DpCodec.toJson(top))
@@ -239,7 +209,6 @@ public class DpRect @dev.keliver.calls.runtime.InternalCallApi constructor(call:
       },
       on = call,
     ),
-    fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (left != null) put("left", left); if (top != null) put("top", top); if (right != null) put("right", right); if (bottom != null) put("bottom", bottom) } },
   )
 }
 
@@ -249,13 +218,13 @@ public class DpSize @dev.keliver.calls.runtime.InternalCallApi constructor(call:
   public val width: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `DpSize.height` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val height: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.unit.DpSize#copy(width:Dp,height:Dp)` on a recorded value: the call carries the receiver (lock tag 857). */
+  /** `androidx.compose.ui.unit.DpSize#copy(width:Dp,height:Dp)` on a recorded value: the call carries the receiver (lock tag 757). */
   public fun copy(
     width: dev.keliver.compose.ui.unit.Dp? = null,
     height: dev.keliver.compose.ui.unit.Dp? = null,
   ): dev.keliver.calls.compose.ui.unit.DpSize = dev.keliver.calls.compose.ui.unit.DpSize(
     dev.keliver.calls.runtime.CallRecord(
-      857,
+      757,
       kotlinx.serialization.json.buildJsonObject {
         if (width != null) put("width", dev.keliver.compose.ui.unit.DpCodec.toJson(width))
         if (height != null) put("height", dev.keliver.compose.ui.unit.DpCodec.toJson(height))
@@ -263,72 +232,72 @@ public class DpSize @dev.keliver.calls.runtime.InternalCallApi constructor(call:
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.DpSize#div(other:Float)` on a recorded value: the call carries the receiver (lock tag 858). */
+  /** `androidx.compose.ui.unit.DpSize#div(other:Float)` on a recorded value: the call carries the receiver (lock tag 758). */
   public operator fun div(
     other: kotlin.Float,
   ): dev.keliver.calls.compose.ui.unit.DpSize = dev.keliver.calls.compose.ui.unit.DpSize(
     dev.keliver.calls.runtime.CallRecord(
-      858,
+      758,
       kotlinx.serialization.json.buildJsonObject {
-        put("other", kotlinx.serialization.json.JsonPrimitive(other))
+        put("other", dev.keliver.calls.runtime.floatWire(other))
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.DpSize#div(other:Int)` on a recorded value: the call carries the receiver (lock tag 859). */
+  /** `androidx.compose.ui.unit.DpSize#div(other:Int)` on a recorded value: the call carries the receiver (lock tag 759). */
   public operator fun div(
     other: kotlin.Int,
   ): dev.keliver.calls.compose.ui.unit.DpSize = dev.keliver.calls.compose.ui.unit.DpSize(
     dev.keliver.calls.runtime.CallRecord(
-      859,
+      759,
       kotlinx.serialization.json.buildJsonObject {
         put("other", kotlinx.serialization.json.JsonPrimitive(other))
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.DpSize#minus(other:DpSize)` on a recorded value: the call carries the receiver (lock tag 860). */
+  /** `androidx.compose.ui.unit.DpSize#minus(other:DpSize)` on a recorded value: the call carries the receiver (lock tag 760). */
   public operator fun minus(
     other: dev.keliver.calls.compose.ui.unit.DpSize,
   ): dev.keliver.calls.compose.ui.unit.DpSize = dev.keliver.calls.compose.ui.unit.DpSize(
     dev.keliver.calls.runtime.CallRecord(
-      860,
+      760,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.DpSize#plus(other:DpSize)` on a recorded value: the call carries the receiver (lock tag 861). */
+  /** `androidx.compose.ui.unit.DpSize#plus(other:DpSize)` on a recorded value: the call carries the receiver (lock tag 761). */
   public operator fun plus(
     other: dev.keliver.calls.compose.ui.unit.DpSize,
   ): dev.keliver.calls.compose.ui.unit.DpSize = dev.keliver.calls.compose.ui.unit.DpSize(
     dev.keliver.calls.runtime.CallRecord(
-      861,
+      761,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.DpSize#times(other:Float)` on a recorded value: the call carries the receiver (lock tag 862). */
+  /** `androidx.compose.ui.unit.DpSize#times(other:Float)` on a recorded value: the call carries the receiver (lock tag 762). */
   public operator fun times(
     other: kotlin.Float,
   ): dev.keliver.calls.compose.ui.unit.DpSize = dev.keliver.calls.compose.ui.unit.DpSize(
     dev.keliver.calls.runtime.CallRecord(
-      862,
+      762,
       kotlinx.serialization.json.buildJsonObject {
-        put("other", kotlinx.serialization.json.JsonPrimitive(other))
+        put("other", dev.keliver.calls.runtime.floatWire(other))
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.DpSize#times(other:Int)` on a recorded value: the call carries the receiver (lock tag 863). */
+  /** `androidx.compose.ui.unit.DpSize#times(other:Int)` on a recorded value: the call carries the receiver (lock tag 763). */
   public operator fun times(
     other: kotlin.Int,
   ): dev.keliver.calls.compose.ui.unit.DpSize = dev.keliver.calls.compose.ui.unit.DpSize(
     dev.keliver.calls.runtime.CallRecord(
-      863,
+      763,
       kotlinx.serialization.json.buildJsonObject {
         put("other", kotlinx.serialization.json.JsonPrimitive(other))
       },
@@ -336,34 +305,28 @@ public class DpSize @dev.keliver.calls.runtime.InternalCallApi constructor(call:
     ),
   )
   public companion object {
-    /** `androidx.compose.ui.unit.DpSize.Companion#Unspecified`, recorded: the host makes the same call (lock tag 865). */
-    public val Unspecified: dev.keliver.calls.compose.ui.unit.DpSize get() = dev.keliver.calls.compose.ui.unit.DpSize(dev.keliver.calls.runtime.CallRecord(865))
-    /** `androidx.compose.ui.unit.DpSize.Companion#Zero`, recorded: the host makes the same call (lock tag 866). */
-    public val Zero: dev.keliver.calls.compose.ui.unit.DpSize get() = dev.keliver.calls.compose.ui.unit.DpSize(dev.keliver.calls.runtime.CallRecord(866))
+    /** `androidx.compose.ui.unit.DpSize.Companion#Unspecified`, recorded: the host makes the same call (lock tag 765). */
+    public val Unspecified: dev.keliver.calls.compose.ui.unit.DpSize get() = dev.keliver.calls.compose.ui.unit.DpSize(dev.keliver.calls.runtime.CallRecord(765))
+    /** `androidx.compose.ui.unit.DpSize.Companion#Zero`, recorded: the host makes the same call (lock tag 766). */
+    public val Zero: dev.keliver.calls.compose.ui.unit.DpSize get() = dev.keliver.calls.compose.ui.unit.DpSize(dev.keliver.calls.runtime.CallRecord(766))
   }
-}
-
-/** Guest mirror of `androidx.compose.ui.unit.FontScalingLinear`: a recorded call the host replays (MS4-42, call records). */
-public interface FontScalingLinear : dev.keliver.calls.runtime.CallRecorded {
-  @Deprecated("Keliver: `FontScalingLinear.fontScale` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val fontScale: Nothing get() = error("call-recorded")
 }
 
 /** Guest mirror of `androidx.compose.ui.unit.IntOffset`: a recorded call the host replays (MS4-42, call records). */
 public class IntOffset @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val packedValue: kotlin.Long get() = (readValues("IntOffset.packedValue")["packedValue"] as kotlin.Long?)!!
+  public val packedValue: kotlin.Long get() = (readValues("IntOffset.packedValue")["packedValue"] as kotlin.Long)
   @Deprecated("Keliver: `IntOffset.x` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val x: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `IntOffset.y` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val y: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.unit.IntOffset#copy(x:Int,y:Int)` on a recorded value: the call carries the receiver (lock tag 868). */
+  /** `androidx.compose.ui.unit.IntOffset#copy(x:Int,y:Int)` on a recorded value: the call carries the receiver (lock tag 768). */
   public fun copy(
     x: kotlin.Int? = null,
     y: kotlin.Int? = null,
   ): dev.keliver.calls.compose.ui.unit.IntOffset = dev.keliver.calls.compose.ui.unit.IntOffset(
     dev.keliver.calls.runtime.CallRecord(
-      868,
+      768,
       kotlinx.serialization.json.buildJsonObject {
         if (x != null) put("x", kotlinx.serialization.json.JsonPrimitive(x))
         if (y != null) put("y", kotlinx.serialization.json.JsonPrimitive(y))
@@ -372,94 +335,94 @@ public class IntOffset @dev.keliver.calls.runtime.InternalCallApi constructor(ca
     ),
     fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> {  } },
   )
-  /** `androidx.compose.ui.unit.IntOffset#div(operand:Float)` on a recorded value: the call carries the receiver (lock tag 869). */
+  /** `androidx.compose.ui.unit.IntOffset#div(operand:Float)` on a recorded value: the call carries the receiver (lock tag 769). */
   public operator fun div(
     operand: kotlin.Float,
   ): dev.keliver.calls.compose.ui.unit.IntOffset = dev.keliver.calls.compose.ui.unit.IntOffset(
     dev.keliver.calls.runtime.CallRecord(
-      869,
+      769,
       kotlinx.serialization.json.buildJsonObject {
-        put("operand", kotlinx.serialization.json.JsonPrimitive(operand))
+        put("operand", dev.keliver.calls.runtime.floatWire(operand))
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.IntOffset#minus(other:IntOffset)` on a recorded value: the call carries the receiver (lock tag 870). */
+  /** `androidx.compose.ui.unit.IntOffset#minus(other:IntOffset)` on a recorded value: the call carries the receiver (lock tag 770). */
   public operator fun minus(
     other: dev.keliver.calls.compose.ui.unit.IntOffset,
   ): dev.keliver.calls.compose.ui.unit.IntOffset = dev.keliver.calls.compose.ui.unit.IntOffset(
     dev.keliver.calls.runtime.CallRecord(
-      870,
+      770,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.IntOffset#plus(other:IntOffset)` on a recorded value: the call carries the receiver (lock tag 871). */
+  /** `androidx.compose.ui.unit.IntOffset#plus(other:IntOffset)` on a recorded value: the call carries the receiver (lock tag 771). */
   public operator fun plus(
     other: dev.keliver.calls.compose.ui.unit.IntOffset,
   ): dev.keliver.calls.compose.ui.unit.IntOffset = dev.keliver.calls.compose.ui.unit.IntOffset(
     dev.keliver.calls.runtime.CallRecord(
-      871,
+      771,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.IntOffset#rem(operand:Int)` on a recorded value: the call carries the receiver (lock tag 872). */
+  /** `androidx.compose.ui.unit.IntOffset#rem(operand:Int)` on a recorded value: the call carries the receiver (lock tag 772). */
   public operator fun rem(
     operand: kotlin.Int,
   ): dev.keliver.calls.compose.ui.unit.IntOffset = dev.keliver.calls.compose.ui.unit.IntOffset(
     dev.keliver.calls.runtime.CallRecord(
-      872,
+      772,
       kotlinx.serialization.json.buildJsonObject {
         put("operand", kotlinx.serialization.json.JsonPrimitive(operand))
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.IntOffset#times(operand:Float)` on a recorded value: the call carries the receiver (lock tag 873). */
+  /** `androidx.compose.ui.unit.IntOffset#times(operand:Float)` on a recorded value: the call carries the receiver (lock tag 773). */
   public operator fun times(
     operand: kotlin.Float,
   ): dev.keliver.calls.compose.ui.unit.IntOffset = dev.keliver.calls.compose.ui.unit.IntOffset(
     dev.keliver.calls.runtime.CallRecord(
-      873,
+      773,
       kotlinx.serialization.json.buildJsonObject {
-        put("operand", kotlinx.serialization.json.JsonPrimitive(operand))
+        put("operand", dev.keliver.calls.runtime.floatWire(operand))
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.IntOffset#unaryMinus()` on a recorded value: the call carries the receiver (lock tag 874). */
+  /** `androidx.compose.ui.unit.IntOffset#unaryMinus()` on a recorded value: the call carries the receiver (lock tag 774). */
   public operator fun unaryMinus(
   ): dev.keliver.calls.compose.ui.unit.IntOffset = dev.keliver.calls.compose.ui.unit.IntOffset(
     dev.keliver.calls.runtime.CallRecord(
-      874,
+      774,
       kotlinx.serialization.json.buildJsonObject {
       },
       on = call,
     ),
   )
   public companion object {
-    /** `androidx.compose.ui.unit.IntOffset.Companion#Max`, recorded: the host makes the same call (lock tag 876). */
-    public val Max: dev.keliver.calls.compose.ui.unit.IntOffset get() = dev.keliver.calls.compose.ui.unit.IntOffset(dev.keliver.calls.runtime.CallRecord(876))
-    /** `androidx.compose.ui.unit.IntOffset.Companion#Zero`, recorded: the host makes the same call (lock tag 877). */
-    public val Zero: dev.keliver.calls.compose.ui.unit.IntOffset get() = dev.keliver.calls.compose.ui.unit.IntOffset(dev.keliver.calls.runtime.CallRecord(877))
+    /** `androidx.compose.ui.unit.IntOffset.Companion#Max`, recorded: the host makes the same call (lock tag 776). */
+    public val Max: dev.keliver.calls.compose.ui.unit.IntOffset get() = dev.keliver.calls.compose.ui.unit.IntOffset(dev.keliver.calls.runtime.CallRecord(776))
+    /** `androidx.compose.ui.unit.IntOffset.Companion#Zero`, recorded: the host makes the same call (lock tag 777). */
+    public val Zero: dev.keliver.calls.compose.ui.unit.IntOffset get() = dev.keliver.calls.compose.ui.unit.IntOffset(dev.keliver.calls.runtime.CallRecord(777))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.unit.IntRect`: a recorded call the host replays (MS4-42, call records). */
 public class IntRect @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val left: kotlin.Int get() = (readValues("IntRect.left")["left"] as kotlin.Int?)!!
+  public val left: kotlin.Int get() = (readValues("IntRect.left")["left"] as kotlin.Int)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val top: kotlin.Int get() = (readValues("IntRect.top")["top"] as kotlin.Int?)!!
+  public val top: kotlin.Int get() = (readValues("IntRect.top")["top"] as kotlin.Int)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val right: kotlin.Int get() = (readValues("IntRect.right")["right"] as kotlin.Int?)!!
+  public val right: kotlin.Int get() = (readValues("IntRect.right")["right"] as kotlin.Int)
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val bottom: kotlin.Int get() = (readValues("IntRect.bottom")["bottom"] as kotlin.Int?)!!
+  public val bottom: kotlin.Int get() = (readValues("IntRect.bottom")["bottom"] as kotlin.Int)
   @Deprecated("Keliver: `IntRect.width` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val width: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `IntRect.height` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
@@ -490,7 +453,7 @@ public class IntRect @dev.keliver.calls.runtime.InternalCallApi constructor(call
   public val bottomCenter: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `IntRect.bottomRight` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val bottomRight: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.unit.IntRect#copy(left:Int,top:Int,right:Int,bottom:Int)` on a recorded value: the call carries the receiver (lock tag 879). */
+  /** `androidx.compose.ui.unit.IntRect#copy(left:Int,top:Int,right:Int,bottom:Int)` on a recorded value: the call carries the receiver (lock tag 779). */
   public fun copy(
     left: kotlin.Int? = null,
     top: kotlin.Int? = null,
@@ -498,7 +461,7 @@ public class IntRect @dev.keliver.calls.runtime.InternalCallApi constructor(call
     bottom: kotlin.Int? = null,
   ): dev.keliver.calls.compose.ui.unit.IntRect = dev.keliver.calls.compose.ui.unit.IntRect(
     dev.keliver.calls.runtime.CallRecord(
-      879,
+      779,
       kotlinx.serialization.json.buildJsonObject {
         if (left != null) put("left", kotlinx.serialization.json.JsonPrimitive(left))
         if (top != null) put("top", kotlinx.serialization.json.JsonPrimitive(top))
@@ -509,61 +472,61 @@ public class IntRect @dev.keliver.calls.runtime.InternalCallApi constructor(call
     ),
     fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (left != null) put("left", left); if (top != null) put("top", top); if (right != null) put("right", right); if (bottom != null) put("bottom", bottom) } },
   )
-  /** `androidx.compose.ui.unit.IntRect#deflate(delta:Int)` on a recorded value: the call carries the receiver (lock tag 880). */
+  /** `androidx.compose.ui.unit.IntRect#deflate(delta:Int)` on a recorded value: the call carries the receiver (lock tag 780). */
   public fun deflate(
     delta: kotlin.Int,
   ): dev.keliver.calls.compose.ui.unit.IntRect = dev.keliver.calls.compose.ui.unit.IntRect(
     dev.keliver.calls.runtime.CallRecord(
-      880,
+      780,
       kotlinx.serialization.json.buildJsonObject {
         put("delta", kotlinx.serialization.json.JsonPrimitive(delta))
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.IntRect#inflate(delta:Int)` on a recorded value: the call carries the receiver (lock tag 881). */
+  /** `androidx.compose.ui.unit.IntRect#inflate(delta:Int)` on a recorded value: the call carries the receiver (lock tag 781). */
   public fun inflate(
     delta: kotlin.Int,
   ): dev.keliver.calls.compose.ui.unit.IntRect = dev.keliver.calls.compose.ui.unit.IntRect(
     dev.keliver.calls.runtime.CallRecord(
-      881,
+      781,
       kotlinx.serialization.json.buildJsonObject {
         put("delta", kotlinx.serialization.json.JsonPrimitive(delta))
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.IntRect#intersect(other:IntRect)` on a recorded value: the call carries the receiver (lock tag 882). */
+  /** `androidx.compose.ui.unit.IntRect#intersect(other:IntRect)` on a recorded value: the call carries the receiver (lock tag 782). */
   public fun intersect(
     other: dev.keliver.calls.compose.ui.unit.IntRect,
   ): dev.keliver.calls.compose.ui.unit.IntRect = dev.keliver.calls.compose.ui.unit.IntRect(
     dev.keliver.calls.runtime.CallRecord(
-      882,
+      782,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.IntRect#translate(offset:IntOffset)` on a recorded value: the call carries the receiver (lock tag 883). */
+  /** `androidx.compose.ui.unit.IntRect#translate(offset:IntOffset)` on a recorded value: the call carries the receiver (lock tag 783). */
   public fun translate(
     offset: dev.keliver.calls.compose.ui.unit.IntOffset,
   ): dev.keliver.calls.compose.ui.unit.IntRect = dev.keliver.calls.compose.ui.unit.IntRect(
     dev.keliver.calls.runtime.CallRecord(
-      883,
+      783,
       kotlinx.serialization.json.buildJsonObject {
         put("offset", offset.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.IntRect#translate(translateX:Int,translateY:Int)` on a recorded value: the call carries the receiver (lock tag 884). */
+  /** `androidx.compose.ui.unit.IntRect#translate(translateX:Int,translateY:Int)` on a recorded value: the call carries the receiver (lock tag 784). */
   public fun translate(
     translateX: kotlin.Int,
     translateY: kotlin.Int,
   ): dev.keliver.calls.compose.ui.unit.IntRect = dev.keliver.calls.compose.ui.unit.IntRect(
     dev.keliver.calls.runtime.CallRecord(
-      884,
+      784,
       kotlinx.serialization.json.buildJsonObject {
         put("translateX", kotlinx.serialization.json.JsonPrimitive(translateX))
         put("translateY", kotlinx.serialization.json.JsonPrimitive(translateY))
@@ -572,8 +535,8 @@ public class IntRect @dev.keliver.calls.runtime.InternalCallApi constructor(call
     ),
   )
   public companion object {
-    /** `androidx.compose.ui.unit.IntRect.Companion#Zero`, recorded: the host makes the same call (lock tag 888). */
-    public val Zero: dev.keliver.calls.compose.ui.unit.IntRect get() = dev.keliver.calls.compose.ui.unit.IntRect(dev.keliver.calls.runtime.CallRecord(888))
+    /** `androidx.compose.ui.unit.IntRect.Companion#Zero`, recorded: the host makes the same call (lock tag 788). */
+    public val Zero: dev.keliver.calls.compose.ui.unit.IntRect get() = dev.keliver.calls.compose.ui.unit.IntRect(dev.keliver.calls.runtime.CallRecord(788))
   }
 }
 
@@ -585,24 +548,24 @@ public class IntSize @dev.keliver.calls.runtime.InternalCallApi constructor(call
   public val width: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `IntSize.height` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val height: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.unit.IntSize#div(other:Int)` on a recorded value: the call carries the receiver (lock tag 889). */
+  /** `androidx.compose.ui.unit.IntSize#div(other:Int)` on a recorded value: the call carries the receiver (lock tag 789). */
   public operator fun div(
     other: kotlin.Int,
   ): dev.keliver.calls.compose.ui.unit.IntSize = dev.keliver.calls.compose.ui.unit.IntSize(
     dev.keliver.calls.runtime.CallRecord(
-      889,
+      789,
       kotlinx.serialization.json.buildJsonObject {
         put("other", kotlinx.serialization.json.JsonPrimitive(other))
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.IntSize#times(other:Int)` on a recorded value: the call carries the receiver (lock tag 890). */
+  /** `androidx.compose.ui.unit.IntSize#times(other:Int)` on a recorded value: the call carries the receiver (lock tag 790). */
   public operator fun times(
     other: kotlin.Int,
   ): dev.keliver.calls.compose.ui.unit.IntSize = dev.keliver.calls.compose.ui.unit.IntSize(
     dev.keliver.calls.runtime.CallRecord(
-      890,
+      790,
       kotlinx.serialization.json.buildJsonObject {
         put("other", kotlinx.serialization.json.JsonPrimitive(other))
       },
@@ -610,30 +573,30 @@ public class IntSize @dev.keliver.calls.runtime.InternalCallApi constructor(call
     ),
   )
   public companion object {
-    /** `androidx.compose.ui.unit.IntSize.Companion#Zero`, recorded: the host makes the same call (lock tag 892). */
-    public val Zero: dev.keliver.calls.compose.ui.unit.IntSize get() = dev.keliver.calls.compose.ui.unit.IntSize(dev.keliver.calls.runtime.CallRecord(892))
+    /** `androidx.compose.ui.unit.IntSize.Companion#Zero`, recorded: the host makes the same call (lock tag 792). */
+    public val Zero: dev.keliver.calls.compose.ui.unit.IntSize get() = dev.keliver.calls.compose.ui.unit.IntSize(dev.keliver.calls.runtime.CallRecord(792))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.unit.LayoutDirection`: a recorded call the host replays (MS4-42, call records). */
 public class LayoutDirection @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.unit.LayoutDirection#Ltr`, recorded: the host makes the same call (lock tag 893). */
-    public val Ltr: dev.keliver.calls.compose.ui.unit.LayoutDirection get() = dev.keliver.calls.compose.ui.unit.LayoutDirection(dev.keliver.calls.runtime.CallRecord(893))
-    /** `androidx.compose.ui.unit.LayoutDirection#Rtl`, recorded: the host makes the same call (lock tag 894). */
-    public val Rtl: dev.keliver.calls.compose.ui.unit.LayoutDirection get() = dev.keliver.calls.compose.ui.unit.LayoutDirection(dev.keliver.calls.runtime.CallRecord(894))
+    /** `androidx.compose.ui.unit.LayoutDirection#Ltr`, recorded: the host makes the same call (lock tag 793). */
+    public val Ltr: dev.keliver.calls.compose.ui.unit.LayoutDirection get() = dev.keliver.calls.compose.ui.unit.LayoutDirection(dev.keliver.calls.runtime.CallRecord(793))
+    /** `androidx.compose.ui.unit.LayoutDirection#Rtl`, recorded: the host makes the same call (lock tag 794). */
+    public val Rtl: dev.keliver.calls.compose.ui.unit.LayoutDirection get() = dev.keliver.calls.compose.ui.unit.LayoutDirection(dev.keliver.calls.runtime.CallRecord(794))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.unit.TextUnitType`: a recorded call the host replays (MS4-42, call records). */
 public class TextUnitType @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.unit.TextUnitType.Companion#Em`, recorded: the host makes the same call (lock tag 896). */
-    public val Em: dev.keliver.calls.compose.ui.unit.TextUnitType get() = dev.keliver.calls.compose.ui.unit.TextUnitType(dev.keliver.calls.runtime.CallRecord(896))
-    /** `androidx.compose.ui.unit.TextUnitType.Companion#Sp`, recorded: the host makes the same call (lock tag 897). */
-    public val Sp: dev.keliver.calls.compose.ui.unit.TextUnitType get() = dev.keliver.calls.compose.ui.unit.TextUnitType(dev.keliver.calls.runtime.CallRecord(897))
-    /** `androidx.compose.ui.unit.TextUnitType.Companion#Unspecified`, recorded: the host makes the same call (lock tag 898). */
-    public val Unspecified: dev.keliver.calls.compose.ui.unit.TextUnitType get() = dev.keliver.calls.compose.ui.unit.TextUnitType(dev.keliver.calls.runtime.CallRecord(898))
+    /** `androidx.compose.ui.unit.TextUnitType.Companion#Em`, recorded: the host makes the same call (lock tag 796). */
+    public val Em: dev.keliver.calls.compose.ui.unit.TextUnitType get() = dev.keliver.calls.compose.ui.unit.TextUnitType(dev.keliver.calls.runtime.CallRecord(796))
+    /** `androidx.compose.ui.unit.TextUnitType.Companion#Sp`, recorded: the host makes the same call (lock tag 797). */
+    public val Sp: dev.keliver.calls.compose.ui.unit.TextUnitType get() = dev.keliver.calls.compose.ui.unit.TextUnitType(dev.keliver.calls.runtime.CallRecord(797))
+    /** `androidx.compose.ui.unit.TextUnitType.Companion#Unspecified`, recorded: the host makes the same call (lock tag 798). */
+    public val Unspecified: dev.keliver.calls.compose.ui.unit.TextUnitType get() = dev.keliver.calls.compose.ui.unit.TextUnitType(dev.keliver.calls.runtime.CallRecord(798))
   }
 }
 
@@ -643,133 +606,114 @@ public class Velocity @dev.keliver.calls.runtime.InternalCallApi constructor(cal
   public val x: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `Velocity.y` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val y: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.unit.Velocity#copy(x:Float,y:Float)` on a recorded value: the call carries the receiver (lock tag 899). */
+  /** `androidx.compose.ui.unit.Velocity#copy(x:Float,y:Float)` on a recorded value: the call carries the receiver (lock tag 799). */
   public fun copy(
     x: kotlin.Float? = null,
     y: kotlin.Float? = null,
   ): dev.keliver.calls.compose.ui.unit.Velocity = dev.keliver.calls.compose.ui.unit.Velocity(
     dev.keliver.calls.runtime.CallRecord(
-      899,
+      799,
       kotlinx.serialization.json.buildJsonObject {
-        if (x != null) put("x", kotlinx.serialization.json.JsonPrimitive(x))
-        if (y != null) put("y", kotlinx.serialization.json.JsonPrimitive(y))
+        if (x != null) put("x", dev.keliver.calls.runtime.floatWire(x))
+        if (y != null) put("y", dev.keliver.calls.runtime.floatWire(y))
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.Velocity#div(operand:Float)` on a recorded value: the call carries the receiver (lock tag 900). */
+  /** `androidx.compose.ui.unit.Velocity#div(operand:Float)` on a recorded value: the call carries the receiver (lock tag 800). */
   public operator fun div(
     operand: kotlin.Float,
   ): dev.keliver.calls.compose.ui.unit.Velocity = dev.keliver.calls.compose.ui.unit.Velocity(
     dev.keliver.calls.runtime.CallRecord(
-      900,
+      800,
       kotlinx.serialization.json.buildJsonObject {
-        put("operand", kotlinx.serialization.json.JsonPrimitive(operand))
+        put("operand", dev.keliver.calls.runtime.floatWire(operand))
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.Velocity#minus(other:Velocity)` on a recorded value: the call carries the receiver (lock tag 901). */
+  /** `androidx.compose.ui.unit.Velocity#minus(other:Velocity)` on a recorded value: the call carries the receiver (lock tag 801). */
   public operator fun minus(
     other: dev.keliver.calls.compose.ui.unit.Velocity,
   ): dev.keliver.calls.compose.ui.unit.Velocity = dev.keliver.calls.compose.ui.unit.Velocity(
     dev.keliver.calls.runtime.CallRecord(
-      901,
+      801,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.Velocity#plus(other:Velocity)` on a recorded value: the call carries the receiver (lock tag 902). */
+  /** `androidx.compose.ui.unit.Velocity#plus(other:Velocity)` on a recorded value: the call carries the receiver (lock tag 802). */
   public operator fun plus(
     other: dev.keliver.calls.compose.ui.unit.Velocity,
   ): dev.keliver.calls.compose.ui.unit.Velocity = dev.keliver.calls.compose.ui.unit.Velocity(
     dev.keliver.calls.runtime.CallRecord(
-      902,
+      802,
       kotlinx.serialization.json.buildJsonObject {
         put("other", other.call.toJson())
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.Velocity#rem(operand:Float)` on a recorded value: the call carries the receiver (lock tag 903). */
+  /** `androidx.compose.ui.unit.Velocity#rem(operand:Float)` on a recorded value: the call carries the receiver (lock tag 803). */
   public operator fun rem(
     operand: kotlin.Float,
   ): dev.keliver.calls.compose.ui.unit.Velocity = dev.keliver.calls.compose.ui.unit.Velocity(
     dev.keliver.calls.runtime.CallRecord(
-      903,
+      803,
       kotlinx.serialization.json.buildJsonObject {
-        put("operand", kotlinx.serialization.json.JsonPrimitive(operand))
+        put("operand", dev.keliver.calls.runtime.floatWire(operand))
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.Velocity#times(operand:Float)` on a recorded value: the call carries the receiver (lock tag 904). */
+  /** `androidx.compose.ui.unit.Velocity#times(operand:Float)` on a recorded value: the call carries the receiver (lock tag 804). */
   public operator fun times(
     operand: kotlin.Float,
   ): dev.keliver.calls.compose.ui.unit.Velocity = dev.keliver.calls.compose.ui.unit.Velocity(
     dev.keliver.calls.runtime.CallRecord(
-      904,
+      804,
       kotlinx.serialization.json.buildJsonObject {
-        put("operand", kotlinx.serialization.json.JsonPrimitive(operand))
+        put("operand", dev.keliver.calls.runtime.floatWire(operand))
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.unit.Velocity#unaryMinus()` on a recorded value: the call carries the receiver (lock tag 905). */
+  /** `androidx.compose.ui.unit.Velocity#unaryMinus()` on a recorded value: the call carries the receiver (lock tag 805). */
   public operator fun unaryMinus(
   ): dev.keliver.calls.compose.ui.unit.Velocity = dev.keliver.calls.compose.ui.unit.Velocity(
     dev.keliver.calls.runtime.CallRecord(
-      905,
+      805,
       kotlinx.serialization.json.buildJsonObject {
       },
       on = call,
     ),
   )
   public companion object {
-    /** `androidx.compose.ui.unit.Velocity.Companion#Zero`, recorded: the host makes the same call (lock tag 907). */
-    public val Zero: dev.keliver.calls.compose.ui.unit.Velocity get() = dev.keliver.calls.compose.ui.unit.Velocity(dev.keliver.calls.runtime.CallRecord(907))
+    /** `androidx.compose.ui.unit.Velocity.Companion#Zero`, recorded: the host makes the same call (lock tag 807). */
+    public val Zero: dev.keliver.calls.compose.ui.unit.Velocity get() = dev.keliver.calls.compose.ui.unit.Velocity(dev.keliver.calls.runtime.CallRecord(807))
   }
 }
 
-/** `androidx.compose.ui.unit.Constraints#<init>(value:Long)`, recorded: the host makes the same call (lock tag 837). */
+/** `androidx.compose.ui.unit.Constraints#<init>(value:Long)`, recorded: the host makes the same call (lock tag 739). */
 public fun Constraints(
   value: kotlin.Long,
 ): dev.keliver.calls.compose.ui.unit.Constraints = dev.keliver.calls.compose.ui.unit.Constraints(
   dev.keliver.calls.runtime.CallRecord(
-    837,
+    739,
     kotlinx.serialization.json.buildJsonObject {
       put("value", kotlinx.serialization.json.JsonPrimitive(value))
     },
   ),
 )
 
-/** `androidx.compose.ui.unit.DpInsets#<init>(top:Dp,left:Dp,bottom:Dp,right:Dp)`, recorded: the host makes the same call (lock tag 845). */
-public fun DpInsets(
-  top: dev.keliver.compose.ui.unit.Dp,
-  left: dev.keliver.compose.ui.unit.Dp,
-  bottom: dev.keliver.compose.ui.unit.Dp,
-  right: dev.keliver.compose.ui.unit.Dp,
-): dev.keliver.calls.compose.ui.unit.DpInsets = dev.keliver.calls.compose.ui.unit.DpInsets(
-  dev.keliver.calls.runtime.CallRecord(
-    845,
-    kotlinx.serialization.json.buildJsonObject {
-      put("top", dev.keliver.compose.ui.unit.DpCodec.toJson(top))
-      put("left", dev.keliver.compose.ui.unit.DpCodec.toJson(left))
-      put("bottom", dev.keliver.compose.ui.unit.DpCodec.toJson(bottom))
-      put("right", dev.keliver.compose.ui.unit.DpCodec.toJson(right))
-    },
-  ),
-  fieldValues = buildMap<String, Any?> { put("top", top); put("left", left); put("bottom", bottom); put("right", right) },
-)
-
-/** `androidx.compose.ui.unit.DpOffset#<init>(packedValue:Long)`, recorded: the host makes the same call (lock tag 847). */
+/** `androidx.compose.ui.unit.DpOffset#<init>(packedValue:Long)`, recorded: the host makes the same call (lock tag 747). */
 public fun DpOffset(
   packedValue: kotlin.Long,
 ): dev.keliver.calls.compose.ui.unit.DpOffset = dev.keliver.calls.compose.ui.unit.DpOffset(
   dev.keliver.calls.runtime.CallRecord(
-    847,
+    747,
     kotlinx.serialization.json.buildJsonObject {
       put("packedValue", kotlinx.serialization.json.JsonPrimitive(packedValue))
     },
@@ -777,13 +721,13 @@ public fun DpOffset(
   fieldValues = buildMap<String, Any?> { put("packedValue", packedValue) },
 )
 
-/** `androidx.compose.ui.unit.DpOffset(x:Dp,y:Dp)`, recorded: the host makes the same call (lock tag 851). */
+/** `androidx.compose.ui.unit.DpOffset(x:Dp,y:Dp)`, recorded: the host makes the same call (lock tag 751). */
 public fun DpOffset(
   x: dev.keliver.compose.ui.unit.Dp,
   y: dev.keliver.compose.ui.unit.Dp,
 ): dev.keliver.calls.compose.ui.unit.DpOffset = dev.keliver.calls.compose.ui.unit.DpOffset(
   dev.keliver.calls.runtime.CallRecord(
-    851,
+    751,
     kotlinx.serialization.json.buildJsonObject {
       put("x", dev.keliver.compose.ui.unit.DpCodec.toJson(x))
       put("y", dev.keliver.compose.ui.unit.DpCodec.toJson(y))
@@ -791,7 +735,7 @@ public fun DpOffset(
   ),
 )
 
-/** `androidx.compose.ui.unit.DpRect#<init>(left:Dp,top:Dp,right:Dp,bottom:Dp)`, recorded: the host makes the same call (lock tag 854). */
+/** `androidx.compose.ui.unit.DpRect#<init>(left:Dp,top:Dp,right:Dp,bottom:Dp)`, recorded: the host makes the same call (lock tag 754). */
 public fun DpRect(
   left: dev.keliver.compose.ui.unit.Dp,
   top: dev.keliver.compose.ui.unit.Dp,
@@ -799,7 +743,7 @@ public fun DpRect(
   bottom: dev.keliver.compose.ui.unit.Dp,
 ): dev.keliver.calls.compose.ui.unit.DpRect = dev.keliver.calls.compose.ui.unit.DpRect(
   dev.keliver.calls.runtime.CallRecord(
-    854,
+    754,
     kotlinx.serialization.json.buildJsonObject {
       put("left", dev.keliver.compose.ui.unit.DpCodec.toJson(left))
       put("top", dev.keliver.compose.ui.unit.DpCodec.toJson(top))
@@ -807,31 +751,29 @@ public fun DpRect(
       put("bottom", dev.keliver.compose.ui.unit.DpCodec.toJson(bottom))
     },
   ),
-  fieldValues = buildMap<String, Any?> { put("left", left); put("top", top); put("right", right); put("bottom", bottom) },
 )
 
-/** `androidx.compose.ui.unit.DpRect#<init>(origin:DpOffset,size:DpSize)`, recorded: the host makes the same call (lock tag 855). */
+/** `androidx.compose.ui.unit.DpRect#<init>(origin:DpOffset,size:DpSize)`, recorded: the host makes the same call (lock tag 755). */
 public fun DpRect(
   origin: dev.keliver.calls.compose.ui.unit.DpOffset,
   size: dev.keliver.calls.compose.ui.unit.DpSize,
 ): dev.keliver.calls.compose.ui.unit.DpRect = dev.keliver.calls.compose.ui.unit.DpRect(
   dev.keliver.calls.runtime.CallRecord(
-    855,
+    755,
     kotlinx.serialization.json.buildJsonObject {
       put("origin", origin.call.toJson())
       put("size", size.call.toJson())
     },
   ),
-  fieldValues = buildMap<String, Any?> {  },
 )
 
-/** `androidx.compose.ui.unit.DpSize(width:Dp,height:Dp)`, recorded: the host makes the same call (lock tag 864). */
+/** `androidx.compose.ui.unit.DpSize(width:Dp,height:Dp)`, recorded: the host makes the same call (lock tag 764). */
 public fun DpSize(
   width: dev.keliver.compose.ui.unit.Dp,
   height: dev.keliver.compose.ui.unit.Dp,
 ): dev.keliver.calls.compose.ui.unit.DpSize = dev.keliver.calls.compose.ui.unit.DpSize(
   dev.keliver.calls.runtime.CallRecord(
-    864,
+    764,
     kotlinx.serialization.json.buildJsonObject {
       put("width", dev.keliver.compose.ui.unit.DpCodec.toJson(width))
       put("height", dev.keliver.compose.ui.unit.DpCodec.toJson(height))
@@ -839,12 +781,12 @@ public fun DpSize(
   ),
 )
 
-/** `androidx.compose.ui.unit.IntOffset#<init>(packedValue:Long)`, recorded: the host makes the same call (lock tag 867). */
+/** `androidx.compose.ui.unit.IntOffset#<init>(packedValue:Long)`, recorded: the host makes the same call (lock tag 767). */
 public fun IntOffset(
   packedValue: kotlin.Long,
 ): dev.keliver.calls.compose.ui.unit.IntOffset = dev.keliver.calls.compose.ui.unit.IntOffset(
   dev.keliver.calls.runtime.CallRecord(
-    867,
+    767,
     kotlinx.serialization.json.buildJsonObject {
       put("packedValue", kotlinx.serialization.json.JsonPrimitive(packedValue))
     },
@@ -852,13 +794,13 @@ public fun IntOffset(
   fieldValues = buildMap<String, Any?> { put("packedValue", packedValue) },
 )
 
-/** `androidx.compose.ui.unit.IntOffset(x:Int,y:Int)`, recorded: the host makes the same call (lock tag 875). */
+/** `androidx.compose.ui.unit.IntOffset(x:Int,y:Int)`, recorded: the host makes the same call (lock tag 775). */
 public fun IntOffset(
   x: kotlin.Int,
   y: kotlin.Int,
 ): dev.keliver.calls.compose.ui.unit.IntOffset = dev.keliver.calls.compose.ui.unit.IntOffset(
   dev.keliver.calls.runtime.CallRecord(
-    875,
+    775,
     kotlinx.serialization.json.buildJsonObject {
       put("x", kotlinx.serialization.json.JsonPrimitive(x))
       put("y", kotlinx.serialization.json.JsonPrimitive(y))
@@ -866,7 +808,7 @@ public fun IntOffset(
   ),
 )
 
-/** `androidx.compose.ui.unit.IntRect#<init>(left:Int,top:Int,right:Int,bottom:Int)`, recorded: the host makes the same call (lock tag 878). */
+/** `androidx.compose.ui.unit.IntRect#<init>(left:Int,top:Int,right:Int,bottom:Int)`, recorded: the host makes the same call (lock tag 778). */
 public fun IntRect(
   left: kotlin.Int,
   top: kotlin.Int,
@@ -874,7 +816,7 @@ public fun IntRect(
   bottom: kotlin.Int,
 ): dev.keliver.calls.compose.ui.unit.IntRect = dev.keliver.calls.compose.ui.unit.IntRect(
   dev.keliver.calls.runtime.CallRecord(
-    878,
+    778,
     kotlinx.serialization.json.buildJsonObject {
       put("left", kotlinx.serialization.json.JsonPrimitive(left))
       put("top", kotlinx.serialization.json.JsonPrimitive(top))
@@ -885,13 +827,13 @@ public fun IntRect(
   fieldValues = buildMap<String, Any?> { put("left", left); put("top", top); put("right", right); put("bottom", bottom) },
 )
 
-/** `androidx.compose.ui.unit.IntRect(center:IntOffset,radius:Int)`, recorded: the host makes the same call (lock tag 885). */
+/** `androidx.compose.ui.unit.IntRect(center:IntOffset,radius:Int)`, recorded: the host makes the same call (lock tag 785). */
 public fun IntRect(
   center: dev.keliver.calls.compose.ui.unit.IntOffset,
   radius: kotlin.Int,
 ): dev.keliver.calls.compose.ui.unit.IntRect = dev.keliver.calls.compose.ui.unit.IntRect(
   dev.keliver.calls.runtime.CallRecord(
-    885,
+    785,
     kotlinx.serialization.json.buildJsonObject {
       put("center", center.call.toJson())
       put("radius", kotlinx.serialization.json.JsonPrimitive(radius))
@@ -899,13 +841,13 @@ public fun IntRect(
   ),
 )
 
-/** `androidx.compose.ui.unit.IntRect(offset:IntOffset,size:IntSize)`, recorded: the host makes the same call (lock tag 886). */
+/** `androidx.compose.ui.unit.IntRect(offset:IntOffset,size:IntSize)`, recorded: the host makes the same call (lock tag 786). */
 public fun IntRect(
   offset: dev.keliver.calls.compose.ui.unit.IntOffset,
   size: dev.keliver.calls.compose.ui.unit.IntSize,
 ): dev.keliver.calls.compose.ui.unit.IntRect = dev.keliver.calls.compose.ui.unit.IntRect(
   dev.keliver.calls.runtime.CallRecord(
-    886,
+    786,
     kotlinx.serialization.json.buildJsonObject {
       put("offset", offset.call.toJson())
       put("size", size.call.toJson())
@@ -913,13 +855,13 @@ public fun IntRect(
   ),
 )
 
-/** `androidx.compose.ui.unit.IntRect(topLeft:IntOffset,bottomRight:IntOffset)`, recorded: the host makes the same call (lock tag 887). */
+/** `androidx.compose.ui.unit.IntRect(topLeft:IntOffset,bottomRight:IntOffset)`, recorded: the host makes the same call (lock tag 787). */
 public fun IntRect(
   topLeft: dev.keliver.calls.compose.ui.unit.IntOffset,
   bottomRight: dev.keliver.calls.compose.ui.unit.IntOffset,
 ): dev.keliver.calls.compose.ui.unit.IntRect = dev.keliver.calls.compose.ui.unit.IntRect(
   dev.keliver.calls.runtime.CallRecord(
-    887,
+    787,
     kotlinx.serialization.json.buildJsonObject {
       put("topLeft", topLeft.call.toJson())
       put("bottomRight", bottomRight.call.toJson())
@@ -927,13 +869,13 @@ public fun IntRect(
   ),
 )
 
-/** `androidx.compose.ui.unit.IntSize(width:Int,height:Int)`, recorded: the host makes the same call (lock tag 891). */
+/** `androidx.compose.ui.unit.IntSize(width:Int,height:Int)`, recorded: the host makes the same call (lock tag 791). */
 public fun IntSize(
   width: kotlin.Int,
   height: kotlin.Int,
 ): dev.keliver.calls.compose.ui.unit.IntSize = dev.keliver.calls.compose.ui.unit.IntSize(
   dev.keliver.calls.runtime.CallRecord(
-    891,
+    791,
     kotlinx.serialization.json.buildJsonObject {
       put("width", kotlinx.serialization.json.JsonPrimitive(width))
       put("height", kotlinx.serialization.json.JsonPrimitive(height))
@@ -941,92 +883,92 @@ public fun IntSize(
   ),
 )
 
-/** `androidx.compose.ui.unit.TextUnitType#<init>(type:Long)`, recorded: the host makes the same call (lock tag 895). */
+/** `androidx.compose.ui.unit.TextUnitType#<init>(type:Long)`, recorded: the host makes the same call (lock tag 795). */
 public fun TextUnitType(
   type: kotlin.Long,
 ): dev.keliver.calls.compose.ui.unit.TextUnitType = dev.keliver.calls.compose.ui.unit.TextUnitType(
   dev.keliver.calls.runtime.CallRecord(
-    895,
+    795,
     kotlinx.serialization.json.buildJsonObject {
       put("type", kotlinx.serialization.json.JsonPrimitive(type))
     },
   ),
 )
 
-/** `androidx.compose.ui.unit.Velocity(x:Float,y:Float)`, recorded: the host makes the same call (lock tag 906). */
+/** `androidx.compose.ui.unit.Velocity(x:Float,y:Float)`, recorded: the host makes the same call (lock tag 806). */
 public fun Velocity(
   x: kotlin.Float,
   y: kotlin.Float,
 ): dev.keliver.calls.compose.ui.unit.Velocity = dev.keliver.calls.compose.ui.unit.Velocity(
   dev.keliver.calls.runtime.CallRecord(
-    906,
+    806,
     kotlinx.serialization.json.buildJsonObject {
-      put("x", kotlinx.serialization.json.JsonPrimitive(x))
-      put("y", kotlinx.serialization.json.JsonPrimitive(y))
+      put("x", dev.keliver.calls.runtime.floatWire(x))
+      put("y", dev.keliver.calls.runtime.floatWire(y))
     },
   ),
 )
 
-/** `androidx.compose.ui.unit.lerp(start:DpOffset,stop:DpOffset,fraction:Float)`, recorded: the host makes the same call (lock tag 908). */
+/** `androidx.compose.ui.unit.lerp(start:DpOffset,stop:DpOffset,fraction:Float)`, recorded: the host makes the same call (lock tag 808). */
 public fun lerp(
   start: dev.keliver.calls.compose.ui.unit.DpOffset,
   stop: dev.keliver.calls.compose.ui.unit.DpOffset,
   fraction: kotlin.Float,
 ): dev.keliver.calls.compose.ui.unit.DpOffset = dev.keliver.calls.compose.ui.unit.DpOffset(
   dev.keliver.calls.runtime.CallRecord(
-    908,
+    808,
     kotlinx.serialization.json.buildJsonObject {
       put("start", start.call.toJson())
       put("stop", stop.call.toJson())
-      put("fraction", kotlinx.serialization.json.JsonPrimitive(fraction))
+      put("fraction", dev.keliver.calls.runtime.floatWire(fraction))
     },
   ),
 )
 
-/** `androidx.compose.ui.unit.lerp(start:DpSize,stop:DpSize,fraction:Float)`, recorded: the host makes the same call (lock tag 909). */
+/** `androidx.compose.ui.unit.lerp(start:DpSize,stop:DpSize,fraction:Float)`, recorded: the host makes the same call (lock tag 809). */
 public fun lerp(
   start: dev.keliver.calls.compose.ui.unit.DpSize,
   stop: dev.keliver.calls.compose.ui.unit.DpSize,
   fraction: kotlin.Float,
 ): dev.keliver.calls.compose.ui.unit.DpSize = dev.keliver.calls.compose.ui.unit.DpSize(
   dev.keliver.calls.runtime.CallRecord(
-    909,
+    809,
     kotlinx.serialization.json.buildJsonObject {
       put("start", start.call.toJson())
       put("stop", stop.call.toJson())
-      put("fraction", kotlinx.serialization.json.JsonPrimitive(fraction))
+      put("fraction", dev.keliver.calls.runtime.floatWire(fraction))
     },
   ),
 )
 
-/** `androidx.compose.ui.unit.lerp(start:IntOffset,stop:IntOffset,fraction:Float)`, recorded: the host makes the same call (lock tag 910). */
+/** `androidx.compose.ui.unit.lerp(start:IntOffset,stop:IntOffset,fraction:Float)`, recorded: the host makes the same call (lock tag 810). */
 public fun lerp(
   start: dev.keliver.calls.compose.ui.unit.IntOffset,
   stop: dev.keliver.calls.compose.ui.unit.IntOffset,
   fraction: kotlin.Float,
 ): dev.keliver.calls.compose.ui.unit.IntOffset = dev.keliver.calls.compose.ui.unit.IntOffset(
   dev.keliver.calls.runtime.CallRecord(
-    910,
+    810,
     kotlinx.serialization.json.buildJsonObject {
       put("start", start.call.toJson())
       put("stop", stop.call.toJson())
-      put("fraction", kotlinx.serialization.json.JsonPrimitive(fraction))
+      put("fraction", dev.keliver.calls.runtime.floatWire(fraction))
     },
   ),
 )
 
-/** `androidx.compose.ui.unit.lerp(start:IntRect,stop:IntRect,fraction:Float)`, recorded: the host makes the same call (lock tag 911). */
+/** `androidx.compose.ui.unit.lerp(start:IntRect,stop:IntRect,fraction:Float)`, recorded: the host makes the same call (lock tag 811). */
 public fun lerp(
   start: dev.keliver.calls.compose.ui.unit.IntRect,
   stop: dev.keliver.calls.compose.ui.unit.IntRect,
   fraction: kotlin.Float,
 ): dev.keliver.calls.compose.ui.unit.IntRect = dev.keliver.calls.compose.ui.unit.IntRect(
   dev.keliver.calls.runtime.CallRecord(
-    911,
+    811,
     kotlinx.serialization.json.buildJsonObject {
       put("start", start.call.toJson())
       put("stop", stop.call.toJson())
-      put("fraction", kotlinx.serialization.json.JsonPrimitive(fraction))
+      put("fraction", dev.keliver.calls.runtime.floatWire(fraction))
     },
   ),
 )

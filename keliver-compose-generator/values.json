@@ -26,7 +26,26 @@
     "androidx.compose.foundation.DarkDefaultContextMenuRepresentation",
     "androidx.compose.foundation.DefaultContextMenuRepresentation",
     "androidx.compose.foundation.LightDefaultContextMenuRepresentation",
-    "androidx.compose.foundation.text.TextContextMenu"
+    "androidx.compose.foundation.text.TextContextMenu",
+    "androidx.compose.foundation.OldScrollbarAdapter",
+    "androidx.compose.foundation.ScrollbarAdapter",
+    "androidx.compose.foundation.ScrollbarStyle",
+    "androidx.compose.foundation.PointerMatcher",
+    "androidx.compose.ui.ImageComposeScene",
+    "androidx.compose.ui.SystemTheme",
+    "androidx.compose.ui.graphics.SkiaGraphicsContext",
+    "androidx.compose.ui.text.FontHinting",
+    "androidx.compose.ui.text.FontRasterizationSettings",
+    "androidx.compose.ui.text.FontSmoothing",
+    "androidx.compose.ui.text.TextDecorationLineStyle",
+    "androidx.compose.ui.text.UnresolvedSymbolsRegistry",
+    "androidx.compose.ui.unit.DpInsets",
+    "androidx.compose.ui.layout.SubcomposeLayoutState",
+    "androidx.compose.ui.graphics.drawscope.CanvasDrawScope",
+    "androidx.compose.ui.graphics.drawscope.DrawScope"
+  ],
+  "allowMutable": [
+    "androidx.compose.animation.ContentTransform"
   ],
   "excludeKeys": {
     "androidx.compose.ui.text.font.FontFamily(familyName:String)": "platform-specific (Android and desktop only): not in common, so not on js, wasm or iOS"

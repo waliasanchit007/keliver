@@ -5,21 +5,29 @@
 // Offset, Size). CallRecordsTest runs a guest recording through JSON text into this replay and
 // compares the result with the value Compose builds from the same source text, on every target.
 import dev.keliver.buildsupport.WasmJs
-import static dev.keliver.buildsupport.TargetGroup.Common
+import static dev.keliver.buildsupport.TargetGroup.ToolkitComposeUi
 
 redwoodBuild {
-  targets(Common + WasmJs.Browser)
+  // ToolkitComposeUi, like every composeui module: the Android target compiles the replay against
+  // Android's Compose too, which is what keeps platform-only constructors out of it (review of #339, H3).
+  targets(ToolkitComposeUi + WasmJs.Browser)
   publishing()
 }
 
-apply plugin: 'org.jetbrains.kotlin.multiplatform'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+android {
+  namespace 'dev.keliver.calls.composeui'
+}
 
 kotlin {
   sourceSets {
     commonMain {
       dependencies {
-        api projects.keliverComposeCalls
+        // No dependency on the guest's mirrors here: the replay reads JSON only (the test adds them).
+        // The hand codecs' wire forms (Color, Dp, TextUnit) are keliver-compose-values'.
+        api projects.keliverComposeValues
+        api libs.kotlinx.serialization.json
         api libs.jetbrains.compose.foundation
         api libs.jetbrains.compose.ui
         api libs.jetbrains.compose.animation
@@ -29,6 +37,7 @@ kotlin {
     commonTest {
       dependencies {
         implementation libs.kotlin.test
+        implementation projects.keliverComposeCalls
       }
     }
     // The generated replay calls Compose's experimental APIs, as the widget renderers do.

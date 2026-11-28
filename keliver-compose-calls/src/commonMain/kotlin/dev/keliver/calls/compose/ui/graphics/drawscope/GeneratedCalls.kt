@@ -6,36 +6,19 @@ package dev.keliver.calls.compose.ui.graphics.drawscope
 
 import dev.keliver.calls.runtime.readValues
 
-/** Guest mirror of `androidx.compose.ui.graphics.drawscope.CanvasDrawScope`: a recorded call the host replays (MS4-42, call records). */
-public class CanvasDrawScope @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope, dev.keliver.calls.compose.ui.unit.Density, dev.keliver.calls.compose.ui.unit.FontScalingLinear {
-}
-
-/** Guest mirror of `androidx.compose.ui.graphics.drawscope.DrawScope`: a recorded call the host replays (MS4-42, call records). */
-public interface DrawScope : dev.keliver.calls.runtime.CallRecorded, dev.keliver.calls.compose.ui.unit.Density, dev.keliver.calls.compose.ui.unit.FontScalingLinear {
-  @Deprecated("Keliver: `DrawScope.drawContext` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val drawContext: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `DrawScope.center` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val center: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `DrawScope.size` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val size: Nothing get() = error("call-recorded")
-  @Deprecated("Keliver: `DrawScope.layoutDirection` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
-  public val layoutDirection: Nothing get() = error("call-recorded")
-  public companion object {
-    /** `androidx.compose.ui.graphics.drawscope.DrawScope.Companion#DefaultBlendMode`, recorded: the host makes the same call (lock tag 539). */
-    public val DefaultBlendMode: dev.keliver.calls.compose.ui.graphics.BlendMode get() = dev.keliver.calls.compose.ui.graphics.BlendMode(dev.keliver.calls.runtime.CallRecord(539))
-    /** `androidx.compose.ui.graphics.drawscope.DrawScope.Companion#DefaultFilterQuality`, recorded: the host makes the same call (lock tag 540). */
-    public val DefaultFilterQuality: dev.keliver.calls.compose.ui.graphics.FilterQuality get() = dev.keliver.calls.compose.ui.graphics.FilterQuality(dev.keliver.calls.runtime.CallRecord(540))
-  }
-}
-
 /** Guest mirror of `androidx.compose.ui.graphics.drawscope.DrawStyle`: a recorded call the host replays (MS4-42, call records). */
 public interface DrawStyle : dev.keliver.calls.runtime.CallRecorded {
 }
+@dev.keliver.calls.runtime.InternalCallApi
+internal class DrawStyleCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), DrawStyle
+/** "Not passed", for a nullable parameter whose default is not null: compared by identity, never sent (M3). */
+@dev.keliver.calls.runtime.InternalCallApi
+internal val NotPassedDrawStyle: DrawStyle = DrawStyleCall(dev.keliver.calls.runtime.CallRecord(-1))
 
 /** Guest mirror of `androidx.compose.ui.graphics.drawscope.Stroke`: a recorded call the host replays (MS4-42, call records). */
 public class Stroke @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.graphics.drawscope.DrawStyle {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val width: kotlin.Float get() = (readValues("Stroke.width")["width"] as kotlin.Float?) ?: 0.0f
+  public val width: kotlin.Float get() = readValues("Stroke.width").let { v -> if (v.containsKey("width")) v["width"] as kotlin.Float else 0.0f }
   @Deprecated("Keliver: `Stroke.miter` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val miter: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `Stroke.cap` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
@@ -43,26 +26,16 @@ public class Stroke @dev.keliver.calls.runtime.InternalCallApi constructor(call:
   @Deprecated("Keliver: `Stroke.join` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val join: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val pathEffect: dev.keliver.calls.compose.ui.graphics.PathEffect? get() = (readValues("Stroke.pathEffect")["pathEffect"] as dev.keliver.calls.compose.ui.graphics.PathEffect?) ?: null
+  public val pathEffect: dev.keliver.calls.compose.ui.graphics.PathEffect? get() = readValues("Stroke.pathEffect").let { v -> if (v.containsKey("pathEffect")) v["pathEffect"] as dev.keliver.calls.compose.ui.graphics.PathEffect? else null }
   public companion object {
-    /** `androidx.compose.ui.graphics.drawscope.Stroke.Companion#DefaultCap`, recorded: the host makes the same call (lock tag 542). */
-    public val DefaultCap: dev.keliver.calls.compose.ui.graphics.StrokeCap get() = dev.keliver.calls.compose.ui.graphics.StrokeCap(dev.keliver.calls.runtime.CallRecord(542))
-    /** `androidx.compose.ui.graphics.drawscope.Stroke.Companion#DefaultJoin`, recorded: the host makes the same call (lock tag 543). */
-    public val DefaultJoin: dev.keliver.calls.compose.ui.graphics.StrokeJoin get() = dev.keliver.calls.compose.ui.graphics.StrokeJoin(dev.keliver.calls.runtime.CallRecord(543))
+    /** `androidx.compose.ui.graphics.drawscope.Stroke.Companion#DefaultCap`, recorded: the host makes the same call (lock tag 477). */
+    public val DefaultCap: dev.keliver.calls.compose.ui.graphics.StrokeCap get() = dev.keliver.calls.compose.ui.graphics.StrokeCap(dev.keliver.calls.runtime.CallRecord(477))
+    /** `androidx.compose.ui.graphics.drawscope.Stroke.Companion#DefaultJoin`, recorded: the host makes the same call (lock tag 478). */
+    public val DefaultJoin: dev.keliver.calls.compose.ui.graphics.StrokeJoin get() = dev.keliver.calls.compose.ui.graphics.StrokeJoin(dev.keliver.calls.runtime.CallRecord(478))
   }
 }
 
-/** `androidx.compose.ui.graphics.drawscope.CanvasDrawScope#<init>()`, recorded: the host makes the same call (lock tag 538). */
-public fun CanvasDrawScope(
-): dev.keliver.calls.compose.ui.graphics.drawscope.CanvasDrawScope = dev.keliver.calls.compose.ui.graphics.drawscope.CanvasDrawScope(
-  dev.keliver.calls.runtime.CallRecord(
-    538,
-    kotlinx.serialization.json.buildJsonObject {
-    },
-  ),
-)
-
-/** `androidx.compose.ui.graphics.drawscope.Stroke#<init>(width:Float,miter:Float,cap:StrokeCap,join:StrokeJoin,pathEffect:PathEffect?)`, recorded: the host makes the same call (lock tag 541). */
+/** `androidx.compose.ui.graphics.drawscope.Stroke#<init>(width:Float,miter:Float,cap:StrokeCap,join:StrokeJoin,pathEffect:PathEffect?)`, recorded: the host makes the same call (lock tag 476). */
 public fun Stroke(
   width: kotlin.Float? = null,
   miter: kotlin.Float? = null,
@@ -71,10 +44,10 @@ public fun Stroke(
   pathEffect: dev.keliver.calls.compose.ui.graphics.PathEffect? = null,
 ): dev.keliver.calls.compose.ui.graphics.drawscope.Stroke = dev.keliver.calls.compose.ui.graphics.drawscope.Stroke(
   dev.keliver.calls.runtime.CallRecord(
-    541,
+    476,
     kotlinx.serialization.json.buildJsonObject {
-      if (width != null) put("width", kotlinx.serialization.json.JsonPrimitive(width))
-      if (miter != null) put("miter", kotlinx.serialization.json.JsonPrimitive(miter))
+      if (width != null) put("width", dev.keliver.calls.runtime.floatWire(width))
+      if (miter != null) put("miter", dev.keliver.calls.runtime.floatWire(miter))
       if (cap != null) put("cap", cap.call.toJson())
       if (join != null) put("join", join.call.toJson())
       if (pathEffect != null) put("pathEffect", pathEffect.call.toJson())

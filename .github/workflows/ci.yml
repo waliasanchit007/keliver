@@ -237,6 +237,10 @@ jobs:
           :keliver-compose-root-composeui:jvmTest
           :keliver-compose-gatea-compose:jvmTest
           :keliver-compose-gatea-composeui:jvmTest
+          :keliver-compose-calls-composeui:jvmTest
+          :keliver-compose-calls-composeui:jsTest
+          :keliver-compose-calls-composeui:wasmJsTest
+          :keliver-compose-calls-composeui:compileDebugKotlinAndroid
           :portal-compose-render:jvmTest
           :portal-compose-render:wasmJsTest
           -DRELEASE_SIGNING_ENABLED=false
@@ -408,6 +412,7 @@ jobs:
           :keliver-http-replay-debug:iosSimulatorArm64Test
           :keliver-compose-gatea-composeui:iosSimulatorArm64Test
           :keliver-compose-core-composeui:iosSimulatorArm64Test
+          :keliver-compose-calls-composeui:iosSimulatorArm64Test
           :keliver-image:iosSimulatorArm64Test
           -DRELEASE_SIGNING_ENABLED=false
 
