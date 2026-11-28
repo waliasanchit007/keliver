@@ -50,7 +50,7 @@ public class FrameStoreLimits(
 ) {
   init {
     require(maxFrameBytes > 0 && maxCacheNameBytes >= maxFrameBytes && maxDecodedBytes > 0 && maxAgeCapMillis > 0) {
-      "limits must be positive and maxCacheNameBytes at least maxFrameBytes"
+      "limits must be positive (including maxAgeCapMillis) and maxCacheNameBytes at least maxFrameBytes"
     }
   }
 }
@@ -187,6 +187,8 @@ public class FrameStore(
   private fun setSession(value: String) {
     if (!ensureStarted()) return closeAfterFailure()
     val recorded = readText(sessionPath)
+    // The same session again: keep the generation, so a write in flight is not deleted after its rename.
+    if (recorded == value && state.session == value) return
     if (recorded != value) {
       // Close first, so a writer racing this call cannot rename a frame in for the old session.
       state = State(session = null, generation = state.generation + 1)
