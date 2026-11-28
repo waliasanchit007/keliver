@@ -38,6 +38,7 @@ import dev.keliver.protocol.WidgetTag
 import kotlin.test.Test
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -81,7 +82,7 @@ fun roundTrip(
   dumpRules: (FoldResult.Folded) -> DumpRules,
 ): FoldResult.Folded {
   val raw = TestHost()
-  val folder = ChangeFolder(rules, policy)
+  val folder = testFolder(rules, policy)
   for (batch in batches) {
     raw.apply(batch)
     folder.apply(batch)
@@ -225,7 +226,7 @@ class ChangeFolderTest {
   }
 
   @Test fun aNotCachedRootBlocks() {
-    val folder = ChangeFolder(TestSchema.rules)
+    val folder = testFolder()
     folder.apply(
       listOf(
         create(1, TestSchema.BOX),
@@ -322,7 +323,7 @@ class ChangeFolderTest {
   }
 
   @Test fun measuredLineLengthsSetThePlaceholder() {
-    val folder = ChangeFolder(TestSchema.rules, textShapes = { _, _, _, _ -> listOf(9, 3) })
+    val folder = testFolder(shapes = { _, _, _, _ -> listOf(9, 3) })
     for (batch in screen("shell")) folder.apply(batch)
     val folded = folder.fold() as FoldResult.Folded
     val text = folded.snapshot.changes.filterIsInstance<PropertyChange>().first { it.id.value == 2 && it.propertyTag.value == 1 }
@@ -331,7 +332,7 @@ class ChangeFolderTest {
   }
 
   @Test fun anEmptyTextStaysEmptyAndLinesAreNeverLonger() {
-    val folder = ChangeFolder(TestSchema.rules)
+    val folder = testFolder()
     folder.apply(
       listOf(
         create(1, TestSchema.BOX),
@@ -352,7 +353,7 @@ class ChangeFolderTest {
   }
 
   @Test fun anUnlistedWidgetOrModifierBlocksTheFold() {
-    val widget = ChangeFolder(TestSchema.rules)
+    val widget = testFolder()
     widget.apply(
       listOf(
         create(1, TestSchema.BOX),
@@ -364,7 +365,7 @@ class ChangeFolderTest {
     )
     assertThat((widget.fold() as FoldResult.Blocked).reason).isEqualTo("notReplayable:widget:3")
 
-    val mod = ChangeFolder(TestSchema.rules)
+    val mod = testFolder()
     mod.apply(
       listOf(
         create(1, TestSchema.BOX),
@@ -376,17 +377,17 @@ class ChangeFolderTest {
   }
 
   @Test fun nothingIsReplayableByDefault() {
-    val folder = ChangeFolder(FrameFoldRules())
+    val folder = testFolder(FrameFoldRules())
     folder.apply(listOf(create(1, TestSchema.BOX), modifier(1, cachedFrameElement("whole")), addRoot(1)))
     assertThat((folder.fold() as FoldResult.Blocked).reason).isEqualTo("notReplayable:widget:1")
   }
 
   @Test fun markCountsAndPlacement() {
-    val none = ChangeFolder(TestSchema.rules)
+    val none = testFolder()
     none.apply(listOf(create(1, TestSchema.BOX), addRoot(1)))
     assertThat((none.fold() as FoldResult.Blocked).reason).isEqualTo("noMark")
 
-    val two = ChangeFolder(TestSchema.rules)
+    val two = testFolder()
     two.apply(
       listOf(
         create(1, TestSchema.BOX),
@@ -399,7 +400,7 @@ class ChangeFolderTest {
     )
     assertThat((two.fold() as FoldResult.Blocked).reason).isEqualTo("multipleMarks")
 
-    val nested = ChangeFolder(TestSchema.rules)
+    val nested = testFolder()
     nested.apply(
       listOf(
         create(1, TestSchema.BOX),
@@ -412,7 +413,7 @@ class ChangeFolderTest {
     assertThat((nested.fold() as FoldResult.Blocked).reason).isEqualTo("notRootChild")
 
     // A malformed marker is no marker (FrameMarks.read), the safe side.
-    val malformed = ChangeFolder(TestSchema.rules)
+    val malformed = testFolder()
     malformed.apply(
       listOf(
         create(1, TestSchema.BOX),
@@ -424,7 +425,7 @@ class ChangeFolderTest {
   }
 
   @Test fun aBatchTheFoldCannotFollowBlocksForGood() {
-    val folder = ChangeFolder(TestSchema.rules)
+    val folder = testFolder()
     folder.apply(listOf(create(1, TestSchema.BOX), modifier(1, cachedFrameElement("whole")), addRoot(1)))
     folder.apply(listOf(prop(99, 1, 1, str("x"))))
     assertThat((folder.fold() as FoldResult.Blocked).reason).isEqualTo("inconsistent")
@@ -432,9 +433,102 @@ class ChangeFolderTest {
     assertThat((folder.fold() as FoldResult.Blocked).reason).isEqualTo("inconsistent")
   }
 
+  @Test fun shellWritesAUrlAsNullNotOmitted() {
+    val folded = roundTrip(screen("shell")) { DumpRules(shell = true) }
+    val url = folded.snapshot.changes.filterIsInstance<PropertyChange>()
+      .single { it.id.value == 2 && it.propertyTag.value == 4 }
+    assertThat(url.value).isEqualTo(JsonNull)
+  }
+
+  @Test fun aUrlListedOnlyInTheUrlListIsStillReplaced() {
+    val rules = FrameFoldRules(
+      replayableWidgets = setOf(TestSchema.BOX, TestSchema.TEXT),
+      replayableModifiers = setOf(7, 8),
+      textWidgetProperties = mapOf(TestSchema.TEXT to setOf(1, 2)), // 4 is not here
+      urlWidgetProperties = mapOf(TestSchema.TEXT to setOf(4)),
+      urlModifierProperties = mapOf(7 to setOf("img")),
+    )
+    val folder = testFolder(rules)
+    folder.apply(
+      listOf(
+        create(1, TestSchema.BOX),
+        modifier(1, cachedFrameElement("shell")),
+        addRoot(1),
+        create(2, TestSchema.TEXT),
+        prop(2, 2, 4, str(secretUrl)),
+        modifier(2, ModifierElement(ModifierTag(7), buildJsonObject { put("img", secretUrl) })),
+        add(1, 1, 2, 0),
+      ),
+    )
+    val folded = folder.fold() as FoldResult.Folded
+    assertThat(bytesOf(folded.snapshot)).doesNotContain("secret.example")
+    val url = folded.snapshot.changes.filterIsInstance<PropertyChange>().single { it.propertyTag.value == 4 }
+    assertThat(url.value).isEqualTo(JsonNull)
+    val element = folded.snapshot.changes.filterIsInstance<ModifierChange>().single { it.id.value == 2 }.elements.single()
+    assertThat((element.value as JsonObject).getValue("img")).isEqualTo(JsonNull)
+  }
+
+  @Test fun aNonObjectModifierValueBlocksWhereTheRulesNameItsProperties() {
+    val folder = testFolder()
+    folder.apply(
+      listOf(
+        create(1, TestSchema.BOX),
+        modifier(1, cachedFrameElement("shell")),
+        addRoot(1),
+        create(2, TestSchema.TEXT),
+        modifier(2, ModifierElement(ModifierTag(7), JsonPrimitive(secretText))),
+        add(1, 1, 2, 0),
+      ),
+    )
+    assertThat((folder.fold() as FoldResult.Blocked).reason).isEqualTo("nonObjectModifier:7")
+  }
+
+  @Test fun anIdCanBeCreatedAgainAfterARemoveWithoutDetach() {
+    val batches = screen("whole").toMutableList()
+    batches += listOf(
+      listOf(ChildrenChange.Remove(Id(1), ChildrenTag(1), 0, false)), // #2 is gone for good
+      listOf(create(2, TestSchema.TEXT), prop(2, 2, 1, str("second life")), add(1, 1, 2, 0)),
+    )
+    val folded = roundTrip(batches) { DumpRules(shell = false) }
+    assertThat(bytesOf(folded.snapshot)).contains("second life")
+    assertThat(bytesOf(folded.snapshot)).doesNotContain(secretText)
+  }
+
+  @Test fun aRemoveWithACountAboveOneDropsEveryNodeItNames() {
+    // Only old guests send a count above one; the class has no constructor for it, so decode it.
+    val removeBoth = Json.decodeFromString(
+      Change.serializer(),
+      """{"type":"remove","id":1,"tag":1,"index":0,"count":2,"detach":false}""",
+    )
+    val batches = screen("whole").toMutableList()
+    batches += listOf(
+      listOf(removeBoth),
+      listOf(create(5, TestSchema.TEXT), prop(5, 2, 1, str("after")), add(1, 1, 5, 0)),
+    )
+    val folded = roundTrip(batches) { DumpRules(shell = false) }
+    assertThat(folded.snapshot.changes.filterIsInstance<Create>().map { it.id.value }).isEqualTo(listOf(1, 5))
+  }
+
+  @Test fun aKeyThatIsNeitherAStringNorAnIntegerBlocks() {
+    for (key in listOf<kotlinx.serialization.json.JsonElement>(JsonPrimitive(1.5), JsonPrimitive(true), buildJsonObject { put("k", 1) })) {
+      val folder = testFolder()
+      folder.apply(
+        listOf(
+          create(1, TestSchema.BOX),
+          modifier(1, cachedFrameElement("whole")),
+          addRoot(1),
+          create(2, TestSchema.BOX),
+          prop(2, 1, 1, key),
+          add(1, 1, 2, 0),
+        ),
+      )
+      assertThat((folder.fold() as FoldResult.Blocked).reason).isEqualTo("unsupportedKey:widget:1:1")
+    }
+  }
+
   @Test fun foldingTwiceAndAfterMoreBatchesTracksTheHost() {
     val raw = TestHost()
-    val folder = ChangeFolder(TestSchema.rules)
+    val folder = testFolder()
     for (batch in screen("whole")) {
       raw.apply(batch)
       folder.apply(batch)

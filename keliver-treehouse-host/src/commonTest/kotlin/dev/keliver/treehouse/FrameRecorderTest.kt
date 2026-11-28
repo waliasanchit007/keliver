@@ -562,7 +562,44 @@ class FrameRecorderTest {
     recorder.onBatch(first) { host.apply(first) }
     recorder.onBatch(ready(false)) { host.apply(ready(false)) }
     recorder.laidOut()
+    // That was the edge condition 1 allows; it is over, so a later edge (a refresh) does not write.
+    assertThat(recorder.skippedFor()).isEqualTo("readyWithdrawn")
+    recorder.feed(ready(true))
+    assertThat(recorder.skippedFor()).isEqualTo("readyWithdrawn")
+    assertThat(reasons.written).hasSize(0)
+    assertThat(reasons.skipped).containsExactly("readyWithdrawn")
+    assertThat(frameFiles()).hasSize(0)
+  }
+
+  @Test fun aReadyThatWasNeverWaitingForLayoutCanStillComeAndGo() {
+    // Not ready, then ready and decided at once, as with the normal feed: nothing was withdrawn.
+    val recorder = recorder()
+    recorder.feed(screen(ready = false))
+    recorder.feed(ready(false))
     assertThat(recorder.recording).isNull()
+    recorder.feed(ready(true))
+    assertThat(recorder.recording is FrameRecording.Written).isTrue()
+  }
+
+  // ---- the writer refuses
+
+  @Test fun aWriterThatRefusesTheTaskFinishesWithIo() {
+    writer = FrameWriteExecutor { throw IllegalStateException("shut down") }
+    val recorder = recorder()
+    recorder.feed(screen(ready = true)) // must not throw into the layout pass
+    assertThat(recorder.skippedFor()).isEqualTo("io")
+    assertThat(recorder.finished).isTrue()
+    assertThat(reasons.skipped).containsExactly("io")
+    assertThat(frameFiles()).hasSize(0)
+  }
+
+  @Test fun shellWithMoreStringsReportedThanTheValueHoldsBlocks() {
+    val recorder = recorder()
+    // The value holds one string; the widget reports lines for two.
+    hostWidgets[2] = FakeText(mapOf(1 to (oneLine(2) + oneLine(3))))
+    recorder.feed(screen(ready = true, content = "shell"))
+    assertThat(recorder.skippedFor()).isEqualTo("notMeasured:${TestSchema.TEXT}")
+    assertThat(frameFiles()).hasSize(0)
   }
 
   // ---- the write runs off the calling thread

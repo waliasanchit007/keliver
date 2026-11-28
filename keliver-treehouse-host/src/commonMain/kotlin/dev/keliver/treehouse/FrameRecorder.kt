@@ -80,7 +80,11 @@ public sealed interface FrameRecording {
   public class Skipped(public val reason: String) : FrameRecording
 }
 
-/** The recorder's two telemetry calls (`cachedFrame.written`, `cachedFrame.writeSkipped`). */
+/**
+ * The recorder's two telemetry calls (`cachedFrame.written`, `cachedFrame.writeSkipped`). A call may
+ * come from the recorder's writer thread (after a store write), or from the UI thread (a skip decided
+ * there), so an implementation must be safe to call from any thread.
+ */
 @KeliverFrameFoldApi
 public interface FrameRecorderListener {
   public fun written(bytes: Int) {}
@@ -185,7 +189,11 @@ public class RecordingRules(
  * - `refreshing`: a `@BlocksFrameWhenTrue` property is true;
  * - `notMeasured:<tag>`: in `Shell`, a widget with a text to replace is not [TextLines], or returns
  *   null (or too few strings) for a text property (fail closed);
- * - `sizeCap`, `noSession`, `sessionChanged`, `io`: the store's refusals.
+ * - `readyWithdrawn`: the waiting `ready` edge was taken back (or its marker removed) by a later batch
+ *   before its layout. That edge was the only one that could write (condition 1), so the recording
+ *   ends and a later edge does not write;
+ * - `sizeCap`, `noSession`, `sessionChanged`, `io`: the store's refusals (`io` too when [writer]
+ *   refuses the task, as a shut-down executor does).
  *
  * Once it has decided (or the first batch showed it never can) it drops the fold and ignores
  * everything after, so a content that lives for hours pays nothing.
@@ -195,7 +203,7 @@ public class FrameRecorder(
   private val rules: RecordingRules,
   private val store: FrameStore,
   private val cacheName: String,
-  /** Read at the edge: route, configuration and variant are the ones in force then. */
+  /** Read in [laidOut], when the recorder decides: route, configuration and variant are the ones in force then. */
   private val key: () -> FrameKey,
   private val widgets: HostedWidgets,
   /**
@@ -229,6 +237,9 @@ public class FrameRecorder(
 
   @Volatile private var outcome: FrameRecording? = null
 
+  /** Set by the writer's task as it starts, so a refusal of the task itself is told from a failure in it. */
+  @Volatile private var writeStarted = false
+
   /** What the recorder did, or null while it has not decided (or while the write is in flight). */
   public val recording: FrameRecording? get() = outcome
 
@@ -256,11 +267,16 @@ public class FrameRecorder(
     if (folder.isInconsistent) return finish("inconsistent")
     val marks = folder.marks()
     if (marks.isEmpty()) {
-      if (first) finish("noMark", silent = true)
-      awaitingLayout = false
+      if (first) return finish("noMark", silent = true)
+      // The marker went away while an edge waited for its layout: that edge was the first one.
+      if (awaitingLayout) return finish("readyWithdrawn")
       return
     }
-    awaitingLayout = marks.any { it.ready }
+    val ready = marks.any { it.ready }
+    // Spec 2.3, condition 1: only the first ready edge may write. One that a later batch takes back
+    // before its layout was that edge; a later edge is a refresh and must not write.
+    if (awaitingLayout && !ready) return finish("readyWithdrawn")
+    awaitingLayout = ready
   }
 
   /**
@@ -324,26 +340,38 @@ public class FrameRecorder(
         this.folder = null
         measured.clear()
         deciding = true
-        writer.execute {
-          val write = store.write(cacheName, decision.key, decision.snapshot, decision.content, decision.maxAgeMillis)
-          when (write) {
-            is FrameWrite.Stored -> {
-              outcome = FrameRecording.Written(write.bytes)
-              listener.written(write.bytes)
-            }
-
-            is FrameWrite.Rejected -> {
-              val reason = when (write.reason) {
-                FrameReject.Closed -> "noSession"
-                FrameReject.TooLarge -> "sizeCap"
-                FrameReject.SessionChanged -> "sessionChanged"
-                FrameReject.Io -> "io"
-              }
-              outcome = FrameRecording.Skipped(reason)
-              listener.writeSkipped(reason)
-            }
-          }
+        try {
+          writer.execute { runWrite(decision) }
+        } catch (e: Exception) {
+          // A shut-down executor refuses the task. Finish here, or `finished` would stay true with no
+          // outcome for ever. A failure inside a task that did start is not ours to hide.
+          if (writeStarted) throw e
+          outcome = FrameRecording.Skipped("io")
+          deciding = false
+          listener.writeSkipped("io")
         }
+      }
+    }
+  }
+
+  /** On the [writer]: encodes and stores, then reports. */
+  private fun runWrite(decision: Decision.Store) {
+    writeStarted = true
+    when (val write = store.write(cacheName, decision.key, decision.snapshot, decision.content, decision.maxAgeMillis)) {
+      is FrameWrite.Stored -> {
+        outcome = FrameRecording.Written(write.bytes)
+        listener.written(write.bytes)
+      }
+
+      is FrameWrite.Rejected -> {
+        val reason = when (write.reason) {
+          FrameReject.Closed -> "noSession"
+          FrameReject.TooLarge -> "sizeCap"
+          FrameReject.SessionChanged -> "sessionChanged"
+          FrameReject.Io -> "io"
+        }
+        outcome = FrameRecording.Skipped(reason)
+        listener.writeSkipped(reason)
       }
     }
   }
@@ -388,6 +416,7 @@ public class FrameRecorder(
     result as FoldResult.Folded
 
     if (subtree.any { blocksFrame(it) }) return Decision.Skip("refreshing")
+    measured.checkNoExtraStrings()
     measured.unmeasuredTag?.let { return Decision.Skip("notMeasured:$it") }
 
     return Decision.Store(key(), result.snapshot, result.content, result.maxAgeMillis)
@@ -415,11 +444,29 @@ public class FrameRecorder(
     var widgets: Map<Int, Widget<*>> = emptyMap()
     var unmeasuredTag: Int? = null
 
+    /** How many strings the fold asked about, per (node, property): the value's own count. */
+    private val asked = mutableMapOf<Pair<Int, Int>, Int>()
+
     fun clear() {
       widgets = emptyMap()
+      asked.clear()
+    }
+
+    /** A widget that reports more strings than its value holds was measured in another order: block. */
+    fun checkNoExtraStrings() {
+      if (unmeasuredTag != null) return
+      for ((key, count) in asked) {
+        val reported = (widgets[key.first] as? TextLines)?.lines(key.second)?.size ?: continue
+        if (reported > count) {
+          unmeasuredTag = folder?.widgetTagOf(Id(key.first))?.value ?: -1
+          return
+        }
+      }
     }
 
     override fun lineLengths(nodeId: Id, propertyTag: Int, stringIndex: Int, text: String): List<Int>? {
+      val key = nodeId.value to propertyTag
+      asked[key] = maxOf(asked[key] ?: 0, stringIndex + 1)
       val perString = (widgets[nodeId.value] as? TextLines)?.lines(propertyTag)
       val lines = perString?.getOrNull(stringIndex)
       if (lines == null) {
