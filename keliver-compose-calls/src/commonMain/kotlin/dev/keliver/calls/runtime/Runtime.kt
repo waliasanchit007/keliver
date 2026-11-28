@@ -125,7 +125,7 @@ public abstract class CallValue @InternalCallApi constructor(
 @InternalCallApi
 public interface ScopeRecording {
   /** Appends one command: [tag] from the shared `values` lock, the passed [args], and the nested [blocks] (name → commands). */
-  public fun record(tag: Int, args: JsonObject, blocks: JsonObject?)
+  public fun recordCommand(tag: Int, args: JsonObject, blocks: JsonObject?)
 
   /** The commands recorded so far, as the wire's array (a snapshot: later calls are not in it). */
   public val recorded: kotlinx.serialization.json.JsonArray

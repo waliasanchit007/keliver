@@ -53,6 +53,8 @@ fun loadValuesConfig(file: File): ValuesConfig {
         errors = so["errors"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
         factory = so["factory"]?.jsonPrimitive?.content,
         extensionPackages = ss("extensionPackages"),
+        stubs = ss("stubs").toSet(),
+        hostSupplied = so["hostSupplied"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
       )
     }.orEmpty(),
   )

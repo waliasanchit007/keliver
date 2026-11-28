@@ -60,8 +60,11 @@
     {
       "type": "androidx.compose.ui.graphics.drawscope.DrawScope",
       "hostValues": ["size"],
+      "extensionPackages": ["androidx.compose.ui.text"],
+      "stubs": ["drawImage"],
+      "hostSupplied": {"androidx.compose.ui.text.TextMeasurer": "textMeasurer"},
       "errors": {
-        "androidx.compose.ui.text.drawText": "It needs the host's TextMeasurer: draw text with the Text widget, or a hand piece that measures on the host.",
+        "drawText": "Only the String overloads cross (the host supplies its TextMeasurer, and the replay is given one); an AnnotatedString or a TextLayoutResult needs a hand piece.",
         "drawImage": "An ImageBitmap does not cross; the host has no image registry for a guest to name an image by. Use the Image widget, or a hand piece.",
         "drawIntoCanvas": "A raw Canvas does not cross: record the same drawing with the scope's own calls.",
         "drawContext": "It is the host's, read at draw time.",

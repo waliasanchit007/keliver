@@ -45,6 +45,14 @@ class ScopeConfig(
   val factory: String? = null,
   /** Packages besides the type's own whose extension functions on the type are recorded (`translate`, `rotate`). */
   val extensionPackages: List<String> = emptyList(),
+  /**
+   * Types the host supplies when it replays (`TextMeasurer`), by Compose type → the replay's context
+   * parameter name. A parameter of such a type is not the guest's: `drawText(textMeasurer, text, …)` is
+   * `drawText(text, …)` in the guest, and the replay's caller gives the host's measurer.
+   */
+  val hostSupplied: Map<String, String> = emptyMap(),
+  /** Members and extensions that cross by their types but are not recorded: an error stub (`drawImage`: no host image registry yet). */
+  val stubs: Set<String> = emptySet(),
 )
 
 class ScopeOutput(
@@ -225,13 +233,22 @@ class RecordedScopeEmitter(
   // ---------------------------------------------------------------- one command
 
   /** A member, extension or setter that crosses: its guest declarations, its recording and its host call. */
-  private class Command(val key: String, val iface: String, val impl: String, val ext: String, val host: String, val tagComment: String)
+  private class Command(val key: String, val iface: String, val impl: String, val ext: String, val host: String, val pkg: String = "")
 
   private class Plan(
     val carried: List<KmValueParameter>,
     val blocks: List<Pair<KmValueParameter, String>>,
     val omitted: List<KmValueParameter>,
+    /** Parameters the host supplies from the replay's context (`TextMeasurer`), with the context variable's name. */
+    val context: List<Pair<KmValueParameter, String>> = emptyList(),
   )
+
+  /** Host-supplied types (`hostSupplied`): a parameter of one is not the guest's; the replay's caller provides it. */
+  private val contextTypes: Map<String, String> = scopes.flatMap { it.hostSupplied.entries }.associate { it.key to it.value }
+
+  /** The replay functions' extra parameters, and how a nested replay passes them on. */
+  private val ctxSig = contextTypes.entries.joinToString("") { ", ${it.value}: ${it.key}? = null" }
+  private val ctxPass = contextTypes.values.joinToString("") { ", $it" }
 
   private val newLevel = oldLock.level + 1
   private var nextTag = calls.lock.nextTag
@@ -265,7 +282,7 @@ class RecordedScopeEmitter(
       appendLine("${indent}val rec_${p.name} = ${recordingClass(s)}(${hv.joinToString { "this.$it" }})")
       appendLine("$indent${p.name}(rec_${p.name})")
     }
-    appendLine("${indent}record($tag, kotlinx.serialization.json.buildJsonObject {")
+    appendLine("${indent}recordCommand($tag, kotlinx.serialization.json.buildJsonObject {")
     for (p in plan.carried) {
       val t = p.valueType
       if (p.declaresDefaultValue) {
@@ -303,16 +320,18 @@ class RecordedScopeEmitter(
     val carried = mutableListOf<KmValueParameter>()
     val blocks = mutableListOf<Pair<KmValueParameter, String>>()
     val omitted = mutableListOf<KmValueParameter>()
+    val context = mutableListOf<Pair<KmValueParameter, String>>()
     for (p in params) {
       val block = blockScope(p.type)
       when {
+        fqOf(p.type) in contextTypes -> context += p to contextTypes.getValue(fqOf(p.type)!!)
         block != null && !p.declaresDefaultValue -> blocks += p to block
         p.varargElementType == null && supported(p.type) -> carried += p
         p.declaresDefaultValue -> omitted += p.also { reject("a defaulted parameter's type does not cross (left out of the guest's function)", "$id: ${it.name} (${typeText(it.type)})") }
         else -> return null
       }
     }
-    return Plan(carried, blocks, omitted)
+    return Plan(carried, blocks, omitted, context)
   }
 
   /** The guest's parameter list for [plan], in declaration order (carried and nested-block parameters). */
@@ -337,7 +356,8 @@ class RecordedScopeEmitter(
     require(split.size <= 2) { "$id: more than two defaults need a presence split: ${split.map { it.name }}" }
     fun arg(p: KmValueParameter, present: Set<String>): String {
       val blockScope = plan.blocks.firstOrNull { it.first == p }?.second
-      if (blockScope != null) return "${p.name} = { replay${simpleOf(blockScope)}(b!!.getValue(\"${p.name}\").jsonArray) }"
+      if (blockScope != null) return "${p.name} = { replay${simpleOf(blockScope)}(b!!.getValue(\"${p.name}\").jsonArray$ctxPass) }"
+      plan.context.firstOrNull { it.first == p }?.let { (_, v) -> return "${p.name} = $v ?: error(\"Keliver: this drawing needs the host's ${simpleOf(fqOf(p.type)!!)}: the replay was given none\")" }
       val decoded = dec(p.valueType, "it")
       fun orDefault(default: String) = if (p.type.isNullable) "${p.name} = a[\"${p.name}\"].let { if (it == null) $default else $decoded }" else "${p.name} = a[\"${p.name}\"]?.let { $decoded } ?: $default"
       return when {
@@ -345,7 +365,7 @@ class RecordedScopeEmitter(
         else -> orDefault("(${qualify(defaults.getValue(p.name)!!, imports, pkg, ownerFq)})")
       }
     }
-    val callParams = params.filter { it in plan.carried || plan.blocks.any { b -> b.first == it } }
+    val callParams = params.filter { it in plan.carried || plan.blocks.any { b -> b.first == it } || plan.context.any { c -> c.first == it } }
     fun call(present: Set<String>, ind: String): String = "$target(\n" + callParams.filter { it !in split || it.name in present }.joinToString(",\n") { "$ind  ${arg(it, present)}" } + "\n$ind)"
     fun branch(rest: List<KmValueParameter>, present: Set<String>, ind: String): String {
       if (rest.isEmpty()) return call(present, ind)
@@ -360,7 +380,7 @@ class RecordedScopeEmitter(
   /** Error stubs that did not become commands: members go in the interface, extensions beside it. */
   private class Stubs {
     val member = mutableListOf<String>()
-    val ext = mutableListOf<String>()
+    val ext = mutableListOf<Pair<String, String>>()
   }
 
   /** A function (member, or extension in [pkg]) of scope [s]: a command, or null with a stub appended to [stubs]. */
@@ -369,13 +389,14 @@ class RecordedScopeEmitter(
     val ownerFq = if (isExt) null else s.type
     val id = "${s.type}#$name(${f.valueParameters.joinToString(",") { it.name + ":" + typeText(it.valueType) }})"
     fun stub(why: String): Command? {
-      val sig = name + f.valueParameters.joinToString(",", "(", ")") { it.name }
+      // Every parameter is `Any?`, so two stubs with the same name and arity would clash on the JVM.
+      val sig = "${if (isExt) "ext " else ""}$name/${f.valueParameters.size}"
       if (stubKeys.add(sig)) {
         val ps = f.valueParameters.joinToString { "${it.name}: kotlin.Any? = null" }
         val ret = if (fqOf(f.returnType) == "kotlin.Unit") "kotlin.Unit" else "kotlin.Nothing"
         val recv = if (isExt) "${guestFq(s.type)}." else ""
         if (isExt) {
-          stubs.ext += "${deprecated(stubMessage(s, name, why))}\npublic fun $recv$name($ps): $ret = error(\"not recorded\")"
+          stubs.ext += pkg to "${deprecated(stubMessage(s, name, why))}\npublic fun $recv$name($ps): $ret = error(\"not recorded\")"
         } else {
           stubs.member += "  ${deprecated(stubMessage(s, name, why))}\n  public fun $name($ps): $ret = error(\"not recorded\")"
         }
@@ -384,6 +405,7 @@ class RecordedScopeEmitter(
       reject("does not cross, so an error stub: $why", id)
       return null
     }
+    if (name in s.stubs) return stub("it stays a hand piece (see the config's `stubs`)")
     if (f.typeParameters.isNotEmpty()) return stub("it is generic")
     if (f.isSuspend) return stub("it suspends")
     if (f.signature?.descriptor?.contains("Landroidx/compose/runtime/Composer;") == true) return stub("it is composable")
@@ -394,7 +416,7 @@ class RecordedScopeEmitter(
       ?: return stub("its default expressions were not found in the sources")
     val (defaults, imports) = found
     if (plan.carried.any { nullableWithDefault(it, defaults) }) return stub("a nullable parameter has a default other than null")
-    val usedPlan = Plan(plan.carried, plan.blocks, plan.omitted)
+    val usedPlan = plan
     val key = "${s.type}#$name" + f.valueParameters.joinToString(",", "(", ")") { it.name + ":" + typeText(it.valueType) }
     val tag = lockEntry(key, usedPlan.carried.map { it.name } + usedPlan.blocks.map { it.first.name }).tag
     val gp = guestParams(f.valueParameters, usedPlan, true)
@@ -409,7 +431,7 @@ class RecordedScopeEmitter(
     val target = if (isExt) name else name
     if (isExt) hostImports += "$pkg.$name"
     val hostBranch = "      $tag -> " + hostCall(target, id, f.valueParameters, usedPlan, defaults, imports, pkg, ownerFq ?: s.type, "      ") + " // $key"
-    return if (isExt) Command(key, "", "", extDecl, hostBranch, "") else Command(key, ifaceDecl, implDecl, "", hostBranch, "")
+    return if (isExt) Command(key, "", "", extDecl, hostBranch, pkg) else Command(key, ifaceDecl, implDecl, "", hostBranch, pkg)
   }
 
   /** A public `var` that crosses: a recorded setter; a read of it in the guest is an error. */
@@ -422,7 +444,7 @@ class RecordedScopeEmitter(
     val msg = "Keliver: `${simpleOf(s.type)}.${p.name}` cannot be read in the guest: it is set on the host's scope, and a read there is a layer-phase read that does not reach the guest's recording.${hint(s, p.name)}"
     val iface = "  ${deprecated(msg).replace("@Deprecated", "@get:Deprecated")}\n  public var ${p.name}: $gt\n"
     val encoded = if (t.isNullable) "value?.let { ${enc(t, "it")} } ?: kotlinx.serialization.json.JsonNull" else enc(t, "value")
-    val impl = "  override var ${p.name}: $gt\n    get() = error(\"not readable\")\n    set(value) {\n      record($tag, kotlinx.serialization.json.buildJsonObject { put(\"${p.name}\", $encoded) }, null)\n    }\n"
+    val impl = "  override var ${p.name}: $gt\n    get() = error(\"not readable\")\n    set(value) {\n      recordCommand($tag, kotlinx.serialization.json.buildJsonObject { put(\"${p.name}\", $encoded) }, null)\n    }\n"
     val host = "      $tag -> ${p.name} = ${dec(t, "a.getValue(\"${p.name}\")")} // $key"
     return Command(key, iface, impl, "", host, "")
   }
@@ -511,7 +533,7 @@ class RecordedScopeEmitter(
         impl.append(c.impl)
       } else {
         // An extension is a top-level function in the guest, in its Compose package.
-        exts.append(c.ext).appendLine()
+        guest.getOrPut(guestPkg(c.pkg)) { StringBuilder() }.also { if (c.pkg == pkg) exts.append(c.ext).appendLine() else it.append(c.ext).appendLine() }
       }
       hostCases.appendLine(c.host)
     }
@@ -540,7 +562,7 @@ class RecordedScopeEmitter(
     g.appendLine(") : $name" + (if (upstream != null) ", ${guestFq(upstream)} by ${recordingClass(scopes.first { it.type == upstream })}(${hostValuesChain(upstream).joinToString { "host${it.replaceFirstChar { c -> c.uppercase() }}" }}${if (hostValuesChain(upstream).isEmpty()) "" else ", "}commands)" else "") + " {")
     if (upstream == null) {
       g.appendLine("  override val recorded: kotlinx.serialization.json.JsonArray get() = kotlinx.serialization.json.JsonArray(commands.toList())")
-      g.appendLine("  override fun record(tag: Int, args: kotlinx.serialization.json.JsonObject, blocks: kotlinx.serialization.json.JsonObject?) {")
+      g.appendLine("  override fun recordCommand(tag: Int, args: kotlinx.serialization.json.JsonObject, blocks: kotlinx.serialization.json.JsonObject?) {")
       g.appendLine("    commands += kotlinx.serialization.json.buildJsonObject {")
       g.appendLine("      put(\"c\", kotlinx.serialization.json.JsonPrimitive(tag))")
       g.appendLine("      if (args.isNotEmpty()) put(\"a\", args)")
@@ -558,21 +580,21 @@ class RecordedScopeEmitter(
     }
     g.append(exts)
     // The standalone stubs (extension functions that do not cross).
-    stubs.ext.forEach { g.appendLine(it); g.appendLine() }
+    stubs.ext.forEach { (p, text) -> (if (p == pkg) g else guest.getOrPut(guestPkg(p)) { StringBuilder() }).also { it.appendLine(text); it.appendLine() } }
 
     // The host's replay.
     val hostFq = fq
     host.appendLine("/** Replays a guest's recorded `$name` commands on the real scope, in order (MS4-22, G3). */")
-    host.appendLine("public fun $hostFq.replay$name(commands: kotlinx.serialization.json.JsonArray) {")
-    host.appendLine("  for (c in commands) replay${name}Step(c.jsonObject)")
+    host.appendLine("public fun $hostFq.replay$name(commands: kotlinx.serialization.json.JsonArray$ctxSig) {")
+    host.appendLine("  for (c in commands) replay${name}Step(c.jsonObject$ctxPass)")
     host.appendLine("}")
     host.appendLine()
-    host.appendLine("internal fun $hostFq.replay${name}Step(c: JsonObject) {")
+    host.appendLine("internal fun $hostFq.replay${name}Step(c: JsonObject$ctxSig) {")
     host.appendLine("  val a = c[\"a\"]?.jsonObject ?: JsonObject(emptyMap())")
     host.appendLine("  val b = c[\"b\"]?.jsonObject")
     host.appendLine("  when (val tag = c.getValue(\"c\").jsonPrimitive.int) {")
     host.append(hostCases)
-    host.appendLine(if (upstream != null) "    else -> replay${simpleOf(upstream)}Step(c)" else "    else -> error(\"unknown $name command \$tag\")")
+    host.appendLine(if (upstream != null) "    else -> replay${simpleOf(upstream)}Step(c$ctxPass)" else "    else -> error(\"unknown $name command \$tag\")")
     host.appendLine("  }")
     host.appendLine("}")
     host.appendLine()

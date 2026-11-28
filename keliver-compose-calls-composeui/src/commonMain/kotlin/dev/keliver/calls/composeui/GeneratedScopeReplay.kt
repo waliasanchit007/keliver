@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.drawscope.rotateRad
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.text.drawText
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
@@ -24,11 +25,11 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 
 /** Replays a guest's recorded `Path` commands on the real scope, in order (MS4-22, G3). */
-public fun androidx.compose.ui.graphics.Path.replayPath(commands: kotlinx.serialization.json.JsonArray) {
-  for (c in commands) replayPathStep(c.jsonObject)
+public fun androidx.compose.ui.graphics.Path.replayPath(commands: kotlinx.serialization.json.JsonArray, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
+  for (c in commands) replayPathStep(c.jsonObject, textMeasurer)
 }
 
-internal fun androidx.compose.ui.graphics.Path.replayPathStep(c: JsonObject) {
+internal fun androidx.compose.ui.graphics.Path.replayPathStep(c: JsonObject, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
   val a = c["a"]?.jsonObject ?: JsonObject(emptyMap())
   val b = c["b"]?.jsonObject
   when (val tag = c.getValue("c").jsonPrimitive.int) {
@@ -149,11 +150,11 @@ internal fun androidx.compose.ui.graphics.Path.replayPathStep(c: JsonObject) {
 internal fun decodePath(j: JsonElement): androidx.compose.ui.graphics.Path = androidx.compose.ui.graphics.Path().also { it.replayPath(j.jsonArray) }
 
 /** Replays a guest's recorded `DrawTransform` commands on the real scope, in order (MS4-22, G3). */
-public fun androidx.compose.ui.graphics.drawscope.DrawTransform.replayDrawTransform(commands: kotlinx.serialization.json.JsonArray) {
-  for (c in commands) replayDrawTransformStep(c.jsonObject)
+public fun androidx.compose.ui.graphics.drawscope.DrawTransform.replayDrawTransform(commands: kotlinx.serialization.json.JsonArray, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
+  for (c in commands) replayDrawTransformStep(c.jsonObject, textMeasurer)
 }
 
-internal fun androidx.compose.ui.graphics.drawscope.DrawTransform.replayDrawTransformStep(c: JsonObject) {
+internal fun androidx.compose.ui.graphics.drawscope.DrawTransform.replayDrawTransformStep(c: JsonObject, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
   val a = c["a"]?.jsonObject ?: JsonObject(emptyMap())
   val b = c["b"]?.jsonObject
   when (val tag = c.getValue("c").jsonPrimitive.int) {
@@ -210,11 +211,11 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawTransform.replayDrawTran
 }
 
 /** Replays a guest's recorded `DrawScope` commands on the real scope, in order (MS4-22, G3). */
-public fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScope(commands: kotlinx.serialization.json.JsonArray) {
-  for (c in commands) replayDrawScopeStep(c.jsonObject)
+public fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScope(commands: kotlinx.serialization.json.JsonArray, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
+  for (c in commands) replayDrawScopeStep(c.jsonObject, textMeasurer)
 }
 
-internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeStep(c: JsonObject) {
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeStep(c: JsonObject, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
   val a = c["a"]?.jsonObject ?: JsonObject(emptyMap())
   val b = c["b"]?.jsonObject
   when (val tag = c.getValue("c").jsonPrimitive.int) {
@@ -272,56 +273,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeSte
         colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
         blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode)
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawRect(color:Color,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)
-      852 -> drawImage(
-        image = a.getValue("image").let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ImageBitmap) },
-        topLeft = a["topLeft"]?.let { decodeOffset(it) } ?: (androidx.compose.ui.geometry.Offset.Zero),
-        alpha = a["alpha"]?.let { decodeFloat(it) } ?: (1.0f),
-        style = a["style"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.drawscope.DrawStyle) } ?: (androidx.compose.ui.graphics.drawscope.Fill),
-        colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
-        blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode)
-      ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawImage(image:ImageBitmap,topLeft:Offset,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)
-      853 -> if ("srcSize" in a) if ("dstSize" in a) drawImage(
-        image = a.getValue("image").let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ImageBitmap) },
-        srcOffset = a["srcOffset"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.unit.IntOffset) } ?: (androidx.compose.ui.unit.IntOffset.Zero),
-        srcSize = a.getValue("srcSize").let { (GeneratedReplay.replay(it) as androidx.compose.ui.unit.IntSize) },
-        dstOffset = a["dstOffset"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.unit.IntOffset) } ?: (androidx.compose.ui.unit.IntOffset.Zero),
-        dstSize = a.getValue("dstSize").let { (GeneratedReplay.replay(it) as androidx.compose.ui.unit.IntSize) },
-        alpha = a["alpha"]?.let { decodeFloat(it) } ?: (1.0f),
-        style = a["style"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.drawscope.DrawStyle) } ?: (androidx.compose.ui.graphics.drawscope.Fill),
-        colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
-        blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode),
-        filterQuality = a["filterQuality"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.FilterQuality) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultFilterQuality)
-      ) else drawImage(
-        image = a.getValue("image").let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ImageBitmap) },
-        srcOffset = a["srcOffset"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.unit.IntOffset) } ?: (androidx.compose.ui.unit.IntOffset.Zero),
-        srcSize = a.getValue("srcSize").let { (GeneratedReplay.replay(it) as androidx.compose.ui.unit.IntSize) },
-        dstOffset = a["dstOffset"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.unit.IntOffset) } ?: (androidx.compose.ui.unit.IntOffset.Zero),
-        alpha = a["alpha"]?.let { decodeFloat(it) } ?: (1.0f),
-        style = a["style"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.drawscope.DrawStyle) } ?: (androidx.compose.ui.graphics.drawscope.Fill),
-        colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
-        blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode),
-        filterQuality = a["filterQuality"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.FilterQuality) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultFilterQuality)
-      ) else if ("dstSize" in a) drawImage(
-        image = a.getValue("image").let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ImageBitmap) },
-        srcOffset = a["srcOffset"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.unit.IntOffset) } ?: (androidx.compose.ui.unit.IntOffset.Zero),
-        dstOffset = a["dstOffset"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.unit.IntOffset) } ?: (androidx.compose.ui.unit.IntOffset.Zero),
-        dstSize = a.getValue("dstSize").let { (GeneratedReplay.replay(it) as androidx.compose.ui.unit.IntSize) },
-        alpha = a["alpha"]?.let { decodeFloat(it) } ?: (1.0f),
-        style = a["style"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.drawscope.DrawStyle) } ?: (androidx.compose.ui.graphics.drawscope.Fill),
-        colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
-        blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode),
-        filterQuality = a["filterQuality"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.FilterQuality) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultFilterQuality)
-      ) else drawImage(
-        image = a.getValue("image").let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ImageBitmap) },
-        srcOffset = a["srcOffset"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.unit.IntOffset) } ?: (androidx.compose.ui.unit.IntOffset.Zero),
-        dstOffset = a["dstOffset"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.unit.IntOffset) } ?: (androidx.compose.ui.unit.IntOffset.Zero),
-        alpha = a["alpha"]?.let { decodeFloat(it) } ?: (1.0f),
-        style = a["style"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.drawscope.DrawStyle) } ?: (androidx.compose.ui.graphics.drawscope.Fill),
-        colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
-        blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode),
-        filterQuality = a["filterQuality"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.FilterQuality) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultFilterQuality)
-      ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawImage(image:ImageBitmap,srcOffset:IntOffset,srcSize:IntSize,dstOffset:IntOffset,dstSize:IntSize,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode,filterQuality:FilterQuality)
-      854 -> if ("size" in a) drawRoundRect(
+      852 -> if ("size" in a) drawRoundRect(
         brush = a.getValue("brush").let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.Brush) },
         topLeft = a["topLeft"]?.let { decodeOffset(it) } ?: (androidx.compose.ui.geometry.Offset.Zero),
         size = a.getValue("size").let { decodeSize(it) },
@@ -339,7 +291,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeSte
         colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
         blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode)
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawRoundRect(brush:Brush,topLeft:Offset,size:Size,cornerRadius:CornerRadius,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)
-      855 -> if ("size" in a) drawRoundRect(
+      853 -> if ("size" in a) drawRoundRect(
         color = a.getValue("color").let { decodeColor(it) },
         topLeft = a["topLeft"]?.let { decodeOffset(it) } ?: (androidx.compose.ui.geometry.Offset.Zero),
         size = a.getValue("size").let { decodeSize(it) },
@@ -357,7 +309,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeSte
         colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
         blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode)
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawRoundRect(color:Color,topLeft:Offset,size:Size,cornerRadius:CornerRadius,style:DrawStyle,alpha:Float,colorFilter:ColorFilter?,blendMode:BlendMode)
-      856 -> drawCircle(
+      854 -> drawCircle(
         brush = a.getValue("brush").let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.Brush) },
         radius = a["radius"]?.let { decodeFloat(it) } ?: (size.minDimension / 2.0f),
         center = a["center"]?.let { decodeOffset(it) } ?: (this.center),
@@ -366,7 +318,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeSte
         colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
         blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode)
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawCircle(brush:Brush,radius:Float,center:Offset,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)
-      857 -> drawCircle(
+      855 -> drawCircle(
         color = a.getValue("color").let { decodeColor(it) },
         radius = a["radius"]?.let { decodeFloat(it) } ?: (size.minDimension / 2.0f),
         center = a["center"]?.let { decodeOffset(it) } ?: (this.center),
@@ -375,7 +327,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeSte
         colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
         blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode)
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawCircle(color:Color,radius:Float,center:Offset,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)
-      858 -> if ("size" in a) drawOval(
+      856 -> if ("size" in a) drawOval(
         brush = a.getValue("brush").let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.Brush) },
         topLeft = a["topLeft"]?.let { decodeOffset(it) } ?: (androidx.compose.ui.geometry.Offset.Zero),
         size = a.getValue("size").let { decodeSize(it) },
@@ -391,7 +343,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeSte
         colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
         blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode)
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawOval(brush:Brush,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)
-      859 -> if ("size" in a) drawOval(
+      857 -> if ("size" in a) drawOval(
         color = a.getValue("color").let { decodeColor(it) },
         topLeft = a["topLeft"]?.let { decodeOffset(it) } ?: (androidx.compose.ui.geometry.Offset.Zero),
         size = a.getValue("size").let { decodeSize(it) },
@@ -407,7 +359,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeSte
         colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
         blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode)
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawOval(color:Color,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)
-      860 -> if ("size" in a) drawArc(
+      858 -> if ("size" in a) drawArc(
         brush = a.getValue("brush").let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.Brush) },
         startAngle = a.getValue("startAngle").let { decodeFloat(it) },
         sweepAngle = a.getValue("sweepAngle").let { decodeFloat(it) },
@@ -429,7 +381,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeSte
         colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
         blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode)
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawArc(brush:Brush,startAngle:Float,sweepAngle:Float,useCenter:Boolean,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)
-      861 -> if ("size" in a) drawArc(
+      859 -> if ("size" in a) drawArc(
         color = a.getValue("color").let { decodeColor(it) },
         startAngle = a.getValue("startAngle").let { decodeFloat(it) },
         sweepAngle = a.getValue("sweepAngle").let { decodeFloat(it) },
@@ -451,7 +403,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeSte
         colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
         blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode)
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawArc(color:Color,startAngle:Float,sweepAngle:Float,useCenter:Boolean,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)
-      862 -> drawPath(
+      860 -> drawPath(
         path = a.getValue("path").let { decodePath(it) },
         color = a.getValue("color").let { decodeColor(it) },
         alpha = a["alpha"]?.let { decodeFloat(it) } ?: (1.0f),
@@ -459,7 +411,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeSte
         colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
         blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode)
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawPath(path:Path,color:Color,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)
-      863 -> drawPath(
+      861 -> drawPath(
         path = a.getValue("path").let { decodePath(it) },
         brush = a.getValue("brush").let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.Brush) },
         alpha = a["alpha"]?.let { decodeFloat(it) } ?: (1.0f),
@@ -467,7 +419,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeSte
         colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
         blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode)
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawPath(path:Path,brush:Brush,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)
-      864 -> drawPoints(
+      862 -> drawPoints(
         points = a.getValue("points").let { it.jsonArray.map { decodeOffset(it) } },
         pointMode = a.getValue("pointMode").let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.PointMode) },
         color = a.getValue("color").let { decodeColor(it) },
@@ -478,7 +430,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeSte
         colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
         blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode)
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawPoints(points:List<Offset>,pointMode:PointMode,color:Color,strokeWidth:Float,cap:StrokeCap,pathEffect:PathEffect?,alpha:Float,colorFilter:ColorFilter?,blendMode:BlendMode)
-      865 -> drawPoints(
+      863 -> drawPoints(
         points = a.getValue("points").let { it.jsonArray.map { decodeOffset(it) } },
         pointMode = a.getValue("pointMode").let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.PointMode) },
         brush = a.getValue("brush").let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.Brush) },
@@ -489,75 +441,97 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.replayDrawScopeSte
         colorFilter = a["colorFilter"].let { if (it == null) (null) else (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ColorFilter)) },
         blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode)
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawPoints(points:List<Offset>,pointMode:PointMode,brush:Brush,strokeWidth:Float,cap:StrokeCap,pathEffect:PathEffect?,alpha:Float,colorFilter:ColorFilter?,blendMode:BlendMode)
-      866 -> inset(
+      864 -> inset(
         left = a.getValue("left").let { decodeFloat(it) },
         top = a.getValue("top").let { decodeFloat(it) },
         right = a.getValue("right").let { decodeFloat(it) },
         bottom = a.getValue("bottom").let { decodeFloat(it) },
-        block = { replayDrawScope(b!!.getValue("block").jsonArray) }
+        block = { replayDrawScope(b!!.getValue("block").jsonArray, textMeasurer) }
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#inset(left:Float,top:Float,right:Float,bottom:Float,block:Function1<DrawScope,Unit>)
-      867 -> inset(
+      865 -> inset(
         inset = a.getValue("inset").let { decodeFloat(it) },
-        block = { replayDrawScope(b!!.getValue("block").jsonArray) }
+        block = { replayDrawScope(b!!.getValue("block").jsonArray, textMeasurer) }
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#inset(inset:Float,block:Function1<DrawScope,Unit>)
-      868 -> inset(
+      866 -> inset(
         horizontal = a["horizontal"]?.let { decodeFloat(it) } ?: (0.0f),
         vertical = a["vertical"]?.let { decodeFloat(it) } ?: (0.0f),
-        block = { replayDrawScope(b!!.getValue("block").jsonArray) }
+        block = { replayDrawScope(b!!.getValue("block").jsonArray, textMeasurer) }
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#inset(horizontal:Float,vertical:Float,block:Function1<DrawScope,Unit>)
-      869 -> translate(
+      867 -> translate(
         left = a["left"]?.let { decodeFloat(it) } ?: (0.0f),
         top = a["top"]?.let { decodeFloat(it) } ?: (0.0f),
-        block = { replayDrawScope(b!!.getValue("block").jsonArray) }
+        block = { replayDrawScope(b!!.getValue("block").jsonArray, textMeasurer) }
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#translate(left:Float,top:Float,block:Function1<DrawScope,Unit>)
-      870 -> rotate(
+      868 -> rotate(
         degrees = a.getValue("degrees").let { decodeFloat(it) },
         pivot = a["pivot"]?.let { decodeOffset(it) } ?: (center),
-        block = { replayDrawScope(b!!.getValue("block").jsonArray) }
+        block = { replayDrawScope(b!!.getValue("block").jsonArray, textMeasurer) }
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#rotate(degrees:Float,pivot:Offset,block:Function1<DrawScope,Unit>)
-      871 -> rotateRad(
+      869 -> rotateRad(
         radians = a.getValue("radians").let { decodeFloat(it) },
         pivot = a["pivot"]?.let { decodeOffset(it) } ?: (center),
-        block = { replayDrawScope(b!!.getValue("block").jsonArray) }
+        block = { replayDrawScope(b!!.getValue("block").jsonArray, textMeasurer) }
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#rotateRad(radians:Float,pivot:Offset,block:Function1<DrawScope,Unit>)
-      872 -> scale(
+      870 -> scale(
         scaleX = a.getValue("scaleX").let { decodeFloat(it) },
         scaleY = a.getValue("scaleY").let { decodeFloat(it) },
         pivot = a["pivot"]?.let { decodeOffset(it) } ?: (center),
-        block = { replayDrawScope(b!!.getValue("block").jsonArray) }
+        block = { replayDrawScope(b!!.getValue("block").jsonArray, textMeasurer) }
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#scale(scaleX:Float,scaleY:Float,pivot:Offset,block:Function1<DrawScope,Unit>)
-      873 -> scale(
+      871 -> scale(
         scale = a.getValue("scale").let { decodeFloat(it) },
         pivot = a["pivot"]?.let { decodeOffset(it) } ?: (center),
-        block = { replayDrawScope(b!!.getValue("block").jsonArray) }
+        block = { replayDrawScope(b!!.getValue("block").jsonArray, textMeasurer) }
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#scale(scale:Float,pivot:Offset,block:Function1<DrawScope,Unit>)
-      874 -> clipRect(
+      872 -> clipRect(
         left = a["left"]?.let { decodeFloat(it) } ?: (0.0f),
         top = a["top"]?.let { decodeFloat(it) } ?: (0.0f),
         right = a["right"]?.let { decodeFloat(it) } ?: (size.width),
         bottom = a["bottom"]?.let { decodeFloat(it) } ?: (size.height),
         clipOp = a["clipOp"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ClipOp) } ?: (androidx.compose.ui.graphics.ClipOp.Intersect),
-        block = { replayDrawScope(b!!.getValue("block").jsonArray) }
+        block = { replayDrawScope(b!!.getValue("block").jsonArray, textMeasurer) }
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#clipRect(left:Float,top:Float,right:Float,bottom:Float,clipOp:ClipOp,block:Function1<DrawScope,Unit>)
-      875 -> clipPath(
+      873 -> clipPath(
         path = a.getValue("path").let { decodePath(it) },
         clipOp = a["clipOp"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.ClipOp) } ?: (androidx.compose.ui.graphics.ClipOp.Intersect),
-        block = { replayDrawScope(b!!.getValue("block").jsonArray) }
+        block = { replayDrawScope(b!!.getValue("block").jsonArray, textMeasurer) }
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#clipPath(path:Path,clipOp:ClipOp,block:Function1<DrawScope,Unit>)
-      876 -> withTransform(
-        transformBlock = { replayDrawTransform(b!!.getValue("transformBlock").jsonArray) },
-        drawBlock = { replayDrawScope(b!!.getValue("drawBlock").jsonArray) }
+      874 -> withTransform(
+        transformBlock = { replayDrawTransform(b!!.getValue("transformBlock").jsonArray, textMeasurer) },
+        drawBlock = { replayDrawScope(b!!.getValue("drawBlock").jsonArray, textMeasurer) }
       ) // androidx.compose.ui.graphics.drawscope.DrawScope#withTransform(transformBlock:Function1<DrawTransform,Unit>,drawBlock:Function1<DrawScope,Unit>)
+      875 -> drawText(
+        textMeasurer = textMeasurer ?: error("Keliver: this drawing needs the host's TextMeasurer: the replay was given none"),
+        text = a.getValue("text").let { (GeneratedReplay.replay(it) as androidx.compose.ui.text.AnnotatedString) },
+        topLeft = a["topLeft"]?.let { decodeOffset(it) } ?: (androidx.compose.ui.geometry.Offset.Zero),
+        style = a["style"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.text.TextStyle) } ?: (androidx.compose.ui.text.TextStyle.Default),
+        overflow = a["overflow"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.text.style.TextOverflow) } ?: (androidx.compose.ui.text.style.TextOverflow.Clip),
+        softWrap = a["softWrap"]?.let { it.jsonPrimitive.boolean } ?: (true),
+        maxLines = a["maxLines"]?.let { it.jsonPrimitive.int } ?: (Int.MAX_VALUE),
+        size = a["size"]?.let { decodeSize(it) } ?: (androidx.compose.ui.geometry.Size.Unspecified),
+        blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode)
+      ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawText(textMeasurer:TextMeasurer,text:AnnotatedString,topLeft:Offset,style:TextStyle,overflow:TextOverflow,softWrap:Boolean,maxLines:Int,placeholders:List<AnnotatedString.Range<Placeholder>>,size:Size,blendMode:BlendMode)
+      876 -> drawText(
+        textMeasurer = textMeasurer ?: error("Keliver: this drawing needs the host's TextMeasurer: the replay was given none"),
+        text = a.getValue("text").let { it.jsonPrimitive.content },
+        topLeft = a["topLeft"]?.let { decodeOffset(it) } ?: (androidx.compose.ui.geometry.Offset.Zero),
+        style = a["style"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.text.TextStyle) } ?: (androidx.compose.ui.text.TextStyle.Default),
+        overflow = a["overflow"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.text.style.TextOverflow) } ?: (androidx.compose.ui.text.style.TextOverflow.Clip),
+        softWrap = a["softWrap"]?.let { it.jsonPrimitive.boolean } ?: (true),
+        maxLines = a["maxLines"]?.let { it.jsonPrimitive.int } ?: (Int.MAX_VALUE),
+        size = a["size"]?.let { decodeSize(it) } ?: (androidx.compose.ui.geometry.Size.Unspecified),
+        blendMode = a["blendMode"]?.let { (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.BlendMode) } ?: (androidx.compose.ui.graphics.drawscope.DrawScope.DefaultBlendMode)
+      ) // androidx.compose.ui.graphics.drawscope.DrawScope#drawText(textMeasurer:TextMeasurer,text:String,topLeft:Offset,style:TextStyle,overflow:TextOverflow,softWrap:Boolean,maxLines:Int,size:Size,blendMode:BlendMode)
     else -> error("unknown DrawScope command $tag")
   }
 }
 
 /** Replays a guest's recorded `GraphicsLayerScope` commands on the real scope, in order (MS4-22, G3). */
-public fun androidx.compose.ui.graphics.GraphicsLayerScope.replayGraphicsLayerScope(commands: kotlinx.serialization.json.JsonArray) {
-  for (c in commands) replayGraphicsLayerScopeStep(c.jsonObject)
+public fun androidx.compose.ui.graphics.GraphicsLayerScope.replayGraphicsLayerScope(commands: kotlinx.serialization.json.JsonArray, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
+  for (c in commands) replayGraphicsLayerScopeStep(c.jsonObject, textMeasurer)
 }
 
-internal fun androidx.compose.ui.graphics.GraphicsLayerScope.replayGraphicsLayerScopeStep(c: JsonObject) {
+internal fun androidx.compose.ui.graphics.GraphicsLayerScope.replayGraphicsLayerScopeStep(c: JsonObject, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
   val a = c["a"]?.jsonObject ?: JsonObject(emptyMap())
   val b = c["b"]?.jsonObject
   when (val tag = c.getValue("c").jsonPrimitive.int) {
@@ -586,18 +560,18 @@ internal fun androidx.compose.ui.graphics.GraphicsLayerScope.replayGraphicsLayer
 }
 
 /** Replays a guest's recorded `ContentDrawScope` commands on the real scope, in order (MS4-22, G3). */
-public fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.replayContentDrawScope(commands: kotlinx.serialization.json.JsonArray) {
-  for (c in commands) replayContentDrawScopeStep(c.jsonObject)
+public fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.replayContentDrawScope(commands: kotlinx.serialization.json.JsonArray, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
+  for (c in commands) replayContentDrawScopeStep(c.jsonObject, textMeasurer)
 }
 
-internal fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.replayContentDrawScopeStep(c: JsonObject) {
+internal fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.replayContentDrawScopeStep(c: JsonObject, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
   val a = c["a"]?.jsonObject ?: JsonObject(emptyMap())
   val b = c["b"]?.jsonObject
   when (val tag = c.getValue("c").jsonPrimitive.int) {
       897 -> drawContent(
 
       ) // androidx.compose.ui.graphics.drawscope.ContentDrawScope#drawContent()
-    else -> replayDrawScopeStep(c)
+    else -> replayDrawScopeStep(c, textMeasurer)
   }
 }
 

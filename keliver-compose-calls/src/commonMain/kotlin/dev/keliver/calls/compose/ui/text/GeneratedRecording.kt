@@ -3,6 +3,34 @@
 @file:Suppress("ktlint", "RedundantVisibilityModifier", "UNUSED_PARAMETER", "DEPRECATION", "DEPRECATION_ERROR", "UNCHECKED_CAST", "OPT_IN_USAGE", "OPT_IN_USAGE_ERROR", "NAME_SHADOWING")
 package dev.keliver.calls.compose.ui.text
 
-@Deprecated("Keliver: `drawText` is not recorded: It needs the host's TextMeasurer: draw text with the Text widget, or a hand piece that measures on the host.", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawText(vararg args: kotlin.Any?): kotlin.Nothing = error("not recorded")
+/** `androidx.compose.ui.graphics.drawscope.DrawScope#drawText(textMeasurer:TextMeasurer,text:AnnotatedString,topLeft:Offset,style:TextStyle,overflow:TextOverflow,softWrap:Boolean,maxLines:Int,placeholders:List<AnnotatedString.Range<Placeholder>>,size:Size,blendMode:BlendMode)`, recorded (lock tag 875) and replayed on the host's real scope. */
+public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawText(text: dev.keliver.calls.compose.ui.text.AnnotatedString, topLeft: dev.keliver.calls.compose.ui.geometry.Offset? = null, style: dev.keliver.calls.compose.ui.text.TextStyle? = null, overflow: dev.keliver.calls.compose.ui.text.style.TextOverflow? = null, softWrap: kotlin.Boolean? = null, maxLines: kotlin.Int? = null, size: dev.keliver.calls.compose.ui.geometry.Size? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null) {
+  recordCommand(875, kotlinx.serialization.json.buildJsonObject {
+    put("text", text.call.toJson())
+    if (topLeft != null) put("topLeft", topLeft.toJson())
+    if (style != null) put("style", style.call.toJson())
+    if (overflow != null) put("overflow", overflow.call.toJson())
+    if (softWrap != null) put("softWrap", kotlinx.serialization.json.JsonPrimitive(softWrap))
+    if (maxLines != null) put("maxLines", kotlinx.serialization.json.JsonPrimitive(maxLines))
+    if (size != null) put("size", size.toJson())
+    if (blendMode != null) put("blendMode", blendMode.call.toJson())
+  }, null)
+}
+
+/** `androidx.compose.ui.graphics.drawscope.DrawScope#drawText(textMeasurer:TextMeasurer,text:String,topLeft:Offset,style:TextStyle,overflow:TextOverflow,softWrap:Boolean,maxLines:Int,size:Size,blendMode:BlendMode)`, recorded (lock tag 876) and replayed on the host's real scope. */
+public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawText(text: kotlin.String, topLeft: dev.keliver.calls.compose.ui.geometry.Offset? = null, style: dev.keliver.calls.compose.ui.text.TextStyle? = null, overflow: dev.keliver.calls.compose.ui.text.style.TextOverflow? = null, softWrap: kotlin.Boolean? = null, maxLines: kotlin.Int? = null, size: dev.keliver.calls.compose.ui.geometry.Size? = null, blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode? = null) {
+  recordCommand(876, kotlinx.serialization.json.buildJsonObject {
+    put("text", kotlinx.serialization.json.JsonPrimitive(text))
+    if (topLeft != null) put("topLeft", topLeft.toJson())
+    if (style != null) put("style", style.call.toJson())
+    if (overflow != null) put("overflow", overflow.call.toJson())
+    if (softWrap != null) put("softWrap", kotlinx.serialization.json.JsonPrimitive(softWrap))
+    if (maxLines != null) put("maxLines", kotlinx.serialization.json.JsonPrimitive(maxLines))
+    if (size != null) put("size", size.toJson())
+    if (blendMode != null) put("blendMode", blendMode.call.toJson())
+  }, null)
+}
+
+@Deprecated("Keliver: `DrawScope.drawText` is not recorded: a parameter's type does not cross (TextLayoutResult). Only the String overloads cross (the host supplies its TextMeasurer, and the replay is given one); an AnnotatedString or a TextLayoutResult needs a hand piece.", level = DeprecationLevel.ERROR)
+public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.drawText(textLayoutResult: kotlin.Any? = null, color: kotlin.Any? = null, topLeft: kotlin.Any? = null, alpha: kotlin.Any? = null, shadow: kotlin.Any? = null, textDecoration: kotlin.Any? = null, drawStyle: kotlin.Any? = null, blendMode: kotlin.Any? = null): kotlin.Unit = error("not recorded")
 
