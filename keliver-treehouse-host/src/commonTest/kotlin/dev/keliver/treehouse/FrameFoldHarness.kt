@@ -42,6 +42,7 @@ import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -78,6 +79,13 @@ object TestSchema {
     child.widgetTag.value == BOX && child.property(2) == JsonPrimitive(true)
   }
 }
+
+/** A fold with nothing hidden and no measurement (each string keeps its own lines), said out loud. */
+fun testFolder(
+  rules: FrameFoldRules = TestSchema.rules,
+  policy: HiddenEntryPolicy = HiddenEntryPolicy.NothingHidden,
+  shapes: TextLineShapes = TextLineShapes.OwnLines,
+): ChangeFolder = ChangeFolder(rules, policy, shapes)
 
 class TestElement(val tag: Int, val value: JsonElement) : Modifier.UnscopedElement {
   override fun toString() = "M$tag=$value"
@@ -231,7 +239,7 @@ fun dump(widgets: List<TestWidget>, rules: DumpRules, raw: Boolean): String = bu
       var v = w.props.getValue(tag)
       if (w.tag == TestSchema.TEXT) {
         if (raw && tag == 5) continue
-        if (raw && rules.shell && !cached && tag == 4) continue
+        if (raw && rules.shell && !cached && tag == 4) v = JsonNull // A URL is null, not left out.
         if (rules.shell && !cached && tag in setOf(1, 2, 4)) v = lineCount(v)
       }
       if (raw && w.tag == TestSchema.BOX && tag == 1) v = positionKey(v, position)

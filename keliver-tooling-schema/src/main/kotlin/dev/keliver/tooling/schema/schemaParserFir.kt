@@ -441,7 +441,14 @@ private fun FirContext.parseWidget(
         } else {
           val containsString = (replayable || frameRule != null) && firSession.containsString(type)
           val fqType = type.toFqType()
-          checkFrameRule(frameRule, type, fqType.toString(), containsString, "$memberType#$name")
+          checkFrameRule(
+            frameRule,
+            type,
+            fqType.toString(),
+            containsString,
+            "$memberType#$name",
+            hasDefault = defaultExpression != null,
+          )
           ParsedProtocolProperty(
             tag = propertyAnnotation.tag,
             name = name,
@@ -632,7 +639,14 @@ private fun FirContext.parseModifier(
 
       val frameRule = property.annotations.findFrameRule(firSession, "$memberType#$name")
       val containsString = (replayable || frameRule != null) && firSession.containsString(resolvedType)
-      checkFrameRule(frameRule, resolvedType, parameterType.toString(), containsString, "$memberType#$name")
+      checkFrameRule(
+        frameRule,
+        resolvedType,
+        parameterType.toString(),
+        containsString,
+        "$memberType#$name",
+        hasDefault = defaultExpression != null,
+      )
 
       ParsedProtocolModifierProperty(
         name = name,

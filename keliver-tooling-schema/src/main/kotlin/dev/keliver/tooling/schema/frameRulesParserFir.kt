@@ -85,8 +85,15 @@ internal fun checkFrameRule(
   typeName: String,
   containsString: Boolean,
   where: String,
+  hasDefault: Boolean = false,
 ) {
   when (rule) {
+    // A replayed widget leaves a left-out required parameter Unset and draws nothing (review of
+    // #341, M1), so the value must be able to be absent: nullable, or a default the widget draws with.
+    FramePropertyRule.NeverCached -> require(type.isMarkedNullable || hasDefault) {
+      "@NeverCached $where must be nullable or have a default value: the stored frame leaves it out, " +
+        "and a widget without a required value draws nothing. Found: $typeName"
+    }
     FramePropertyRule.BlocksFrameWhenTrue -> require(
       (type as? ConeClassLikeType)?.lookupTag?.classId == BOOLEAN && !type.isMarkedNullable,
     ) {
@@ -100,7 +107,7 @@ internal fun checkFrameRule(
       "@NotData $where: $typeName is or may contain a String, so it is text " +
         "(replaced in Shell) or, if its strings are style or asset codes, @StyleToken."
     }
-    FramePropertyRule.NeverCached, null -> Unit
+    null -> Unit
   }
 }
 
