@@ -116,3 +116,17 @@ public abstract class CallValue @InternalCallApi constructor(
   override fun hashCode(): Int = call.hashCode()
   override fun toString(): String = "${this::class.simpleName}$call"
 }
+
+/**
+ * A recorded scope (MS4-22, G3): the guest's `DrawScope`, `DrawTransform`, `GraphicsLayerScope` or
+ * `Path`. Every call on it is a command `{"c":<lock tag>,"a":{args},"b":{block:[commands]}}`, kept in
+ * order; the host replays them on its real scope. Called by generated code only.
+ */
+@InternalCallApi
+public interface ScopeRecording {
+  /** Appends one command: [tag] from the shared `values` lock, the passed [args], and the nested [blocks] (name → commands). */
+  public fun record(tag: Int, args: JsonObject, blocks: JsonObject?)
+
+  /** The commands recorded so far, as the wire's array (a snapshot: later calls are not in it). */
+  public val recorded: kotlinx.serialization.json.JsonArray
+}
