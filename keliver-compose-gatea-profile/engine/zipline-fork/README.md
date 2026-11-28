@@ -16,7 +16,7 @@ regresses. The trade-off: with `--strip-all` at link time no unstripped `libquic
 an engine crash cannot be symbolized from the AAR. Recovery: rebuild at the tag without the flag
 and symbolize by address (lld puts the non-allocated sections last, so code addresses do not
 change; the build-id differs).
-Patch count unchanged (2). Keliver's own dependency stays on `.1` until `.2` is on Maven Central.
+Patch count unchanged (2).
 
 ## Licences
 
