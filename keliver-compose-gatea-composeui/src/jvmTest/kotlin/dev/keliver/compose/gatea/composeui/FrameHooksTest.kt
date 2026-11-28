@@ -45,6 +45,7 @@ import dev.keliver.compose.ui.unit.dp as guestDp
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.TextLines
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -61,8 +62,16 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class, KeliverFrameWidgetApi::class)
 class FrameHooksTest {
+  // A guest's recomposer would outlive its test and show as pending work to a later test's frame checks.
+  private val hosts = mutableListOf<GuestOnHost>()
+
+  @AfterTest fun closeGuests() {
+    hosts.forEach { it.close() }
+    hosts.clear()
+  }
+
   private fun ComposeUiTest.show(content: @Composable () -> Unit): GuestOnHost {
-    val host = guestOnHost { content() }
+    val host = guestOnHost { content() }.also { hosts += it }
     setContent { MaterialTheme { Box(Modifier.size(300.dp, 400.dp)) { host.root.Render(null) } } }
     settle(host)
     return host
