@@ -10,6 +10,18 @@ open annotation class dev.keliver.treehouse/KeliverFrameFoldApi : kotlin/Annotat
     constructor <init>() // dev.keliver.treehouse/KeliverFrameFoldApi.<init>|<init>(){}[0]
 }
 
+final enum class dev.keliver.treehouse/FrameAccounts : kotlin/Enum<dev.keliver.treehouse/FrameAccounts> { // dev.keliver.treehouse/FrameAccounts|null[0]
+    enum entry GUEST // dev.keliver.treehouse/FrameAccounts.GUEST|null[0]
+    enum entry HOST // dev.keliver.treehouse/FrameAccounts.HOST|null[0]
+    enum entry NONE // dev.keliver.treehouse/FrameAccounts.NONE|null[0]
+
+    final val entries // dev.keliver.treehouse/FrameAccounts.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.keliver.treehouse/FrameAccounts> // dev.keliver.treehouse/FrameAccounts.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.keliver.treehouse/FrameAccounts // dev.keliver.treehouse/FrameAccounts.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.keliver.treehouse/FrameAccounts> // dev.keliver.treehouse/FrameAccounts.values|values#static(){}[0]
+}
+
 final enum class dev.keliver.treehouse/FrameFoldContent : kotlin/Enum<dev.keliver.treehouse/FrameFoldContent> { // dev.keliver.treehouse/FrameFoldContent|null[0]
     enum entry Shell // dev.keliver.treehouse/FrameFoldContent.Shell|null[0]
     enum entry Whole // dev.keliver.treehouse/FrameFoldContent.Whole|null[0]
@@ -455,16 +467,20 @@ final class dev.keliver.treehouse/FrameStore { // dev.keliver.treehouse/FrameSto
     final fun clearAll() // dev.keliver.treehouse/FrameStore.clearAll|clearAll(){}[0]
     final fun clearRoute(kotlin/String, kotlin/String) // dev.keliver.treehouse/FrameStore.clearRoute|clearRoute(kotlin.String;kotlin.String){}[0]
     final fun declareNoAccounts() // dev.keliver.treehouse/FrameStore.declareNoAccounts|declareNoAccounts(){}[0]
+    final fun open(dev.keliver.treehouse/FrameAccounts) // dev.keliver.treehouse/FrameStore.open|open(dev.keliver.treehouse.FrameAccounts){}[0]
+    final fun openFromRecordedSession() // dev.keliver.treehouse/FrameStore.openFromRecordedSession|openFromRecordedSession(){}[0]
     final fun read(kotlin/String, dev.keliver.treehouse/FrameKey): dev.keliver.treehouse/FrameRead // dev.keliver.treehouse/FrameStore.read|read(kotlin.String;dev.keliver.treehouse.FrameKey){}[0]
     final fun session(kotlin/String?) // dev.keliver.treehouse/FrameStore.session|session(kotlin.String?){}[0]
     final fun setOff(kotlin/String, kotlin/Boolean) // dev.keliver.treehouse/FrameStore.setOff|setOff(kotlin.String;kotlin.Boolean){}[0]
-    final fun variantChanged(kotlin/String, kotlin/String) // dev.keliver.treehouse/FrameStore.variantChanged|variantChanged(kotlin.String;kotlin.String){}[0]
+    final fun variantChanged(kotlin/String) // dev.keliver.treehouse/FrameStore.variantChanged|variantChanged(kotlin.String){}[0]
     final fun write(kotlin/String, dev.keliver.treehouse/FrameKey, dev.keliver.protocol/SnapshotChangeList, dev.keliver.treehouse/FrameFoldContent, kotlin/Long): dev.keliver.treehouse/FrameWrite // dev.keliver.treehouse/FrameStore.write|write(kotlin.String;dev.keliver.treehouse.FrameKey;dev.keliver.protocol.SnapshotChangeList;dev.keliver.treehouse.FrameFoldContent;kotlin.Long){}[0]
 }
 
 final class dev.keliver.treehouse/FrameStoreLimits { // dev.keliver.treehouse/FrameStoreLimits|null[0]
-    constructor <init>(kotlin/Int = ..., kotlin/Long = ..., kotlin/Long = ...) // dev.keliver.treehouse/FrameStoreLimits.<init>|<init>(kotlin.Int;kotlin.Long;kotlin.Long){}[0]
+    constructor <init>(kotlin/Int = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ...) // dev.keliver.treehouse/FrameStoreLimits.<init>|<init>(kotlin.Int;kotlin.Long;kotlin.Long;kotlin.Long){}[0]
 
+    final val maxAgeCapMillis // dev.keliver.treehouse/FrameStoreLimits.maxAgeCapMillis|{}maxAgeCapMillis[0]
+        final fun <get-maxAgeCapMillis>(): kotlin/Long // dev.keliver.treehouse/FrameStoreLimits.maxAgeCapMillis.<get-maxAgeCapMillis>|<get-maxAgeCapMillis>(){}[0]
     final val maxCacheNameBytes // dev.keliver.treehouse/FrameStoreLimits.maxCacheNameBytes|{}maxCacheNameBytes[0]
         final fun <get-maxCacheNameBytes>(): kotlin/Long // dev.keliver.treehouse/FrameStoreLimits.maxCacheNameBytes.<get-maxCacheNameBytes>|<get-maxCacheNameBytes>(){}[0]
     final val maxDecodedBytes // dev.keliver.treehouse/FrameStoreLimits.maxDecodedBytes|{}maxDecodedBytes[0]
