@@ -81,3 +81,26 @@ public interface TextLines {
    */
   public fun lines(propertyTag: Int): List<List<TextLine>>?
 }
+
+/**
+ * The placeholder text of a `Shell` frame (5.2), in one place so that the fold that writes it and the
+ * widget that measures how much of it fits a line (`TextLine.placeholderChars`) agree: groups of four
+ * figure spaces joined by a space. A line is exactly the length asked for, and never ends in the
+ * joining space (a trailing space would be trimmed, and the count would not hold).
+ */
+@KeliverFrameWidgetApi
+public object PlaceholderText {
+  /** The figure space (the code point 0x2007), as wide as a digit and not collapsed. Spelled as a number. */
+  public val FigureSpace: Char = 0x2007.toChar()
+
+  /** One placeholder line of [length] characters; empty for 0. */
+  public fun line(length: Int): String {
+    if (length <= 0) return ""
+    val builder = StringBuilder(length)
+    for (i in 0 until length) {
+      // Every fifth character joins two groups, except at the end of a line.
+      builder.append(if (i % 5 == 4 && i != length - 1) ' ' else FigureSpace)
+    }
+    return builder.toString()
+  }
+}

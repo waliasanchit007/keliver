@@ -216,7 +216,7 @@ public class FrameRecorder(
   /** Per widget tag, the event tags that are reports and not input (the lazy layouts' viewport reports). */
   private val reportEvents: Map<Int, Set<Int>> = emptyMap(),
   private val listener: FrameRecorderListener = FrameRecorderListener.None,
-) {
+) : FrameObserver {
   private val measured = MeasuredText()
   private var folder: ChangeFolder? = ChangeFolder(rules.foldRules(), entryPolicy, measured)
   private var receivedAny = false
@@ -233,7 +233,9 @@ public class FrameRecorder(
   public val recording: FrameRecording? get() = outcome
 
   /** True once the recorder has decided and stopped watching. */
-  public val finished: Boolean get() = outcome != null || deciding
+  override val finished: Boolean get() = outcome != null || deciding
+
+  override var layoutWanted: (() -> Unit)? = null
 
   /** Feeds the guest's raw batch, before the adapter applies it. */
   public fun batchReceived(changes: List<Change>) {
@@ -261,6 +263,7 @@ public class FrameRecorder(
       return
     }
     awaitingLayout = marks.any { it.ready }
+    if (awaitingLayout) layoutWanted?.invoke()
   }
 
   /**
@@ -269,7 +272,7 @@ public class FrameRecorder(
    * edge is waiting, or when a newer batch was received and not yet applied (call again after its
    * layout).
    */
-  public fun laidOut() {
+  override fun laidOut() {
     val folder = folder ?: return
     if (!awaitingLayout || pending) return
     awaitingLayout = false
@@ -286,7 +289,7 @@ public class FrameRecorder(
   }
 
   /** A touch, scroll, focus, key or text input has reached the content (2.3, condition 4). */
-  public fun inputSeen() {
+  override fun inputSeen() {
     if (!finished) input = true
   }
 

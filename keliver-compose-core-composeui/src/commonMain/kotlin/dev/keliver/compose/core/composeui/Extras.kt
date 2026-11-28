@@ -50,6 +50,7 @@ internal class ComposeUiExtraLazyItem :
   GeneratedWidget {
   override var modifier: KeliverModifier = KeliverModifier
   override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
   var key: String? = null
     private set
 
@@ -72,6 +73,7 @@ internal class ComposeUiExtraShimmer :
   GeneratedWidget {
   override var modifier: KeliverModifier by mutableStateOf<KeliverModifier>(KeliverModifier)
   override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
   private var shape: K_Shape by mutableStateOf(K_RectangleShape)
   override fun shape(shape: K_Shape) {
     this.shape = shape

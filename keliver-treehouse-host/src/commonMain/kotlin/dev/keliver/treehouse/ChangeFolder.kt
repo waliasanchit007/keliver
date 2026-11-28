@@ -30,6 +30,8 @@ import dev.keliver.protocol.PropertyChange
 import dev.keliver.protocol.PropertyTag
 import dev.keliver.protocol.SnapshotChangeList
 import dev.keliver.protocol.WidgetTag
+import dev.keliver.widget.KeliverFrameWidgetApi
+import dev.keliver.widget.PlaceholderText
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -373,9 +375,6 @@ public class ChangeFolder(
 /** The host adapter's widget-reuse modifier; a recycling hint, not part of the drawn tree. */
 private const val REUSE_MODIFIER_TAG = -4_543_827
 
-/** The figure space (the code point 0x2007), as wide as a digit and not collapsed. Spelled as a number. */
-private val FIGURE_SPACE: Char = 0x2007.toChar()
-
 private fun replaceStrings(value: JsonElement, replace: (String) -> String): JsonElement = when (value) {
   is JsonPrimitive -> if (value.isString) JsonPrimitive(replace(value.content)) else value
   is JsonArray -> JsonArray(value.map { replaceStrings(it, replace) })
@@ -393,18 +392,8 @@ private fun positionKey(value: JsonElement, position: Int): JsonElement = when {
  * figure spaces joined by spaces, with at most that line's own characters. Empty lines stay empty,
  * so the line count survives and nothing else of the text does.
  */
+@OptIn(KeliverFrameWidgetApi::class)
 private fun placeholder(text: String, lineLengths: List<Int>?): String {
   val lengths = lineLengths ?: text.split('\n').map { it.length }
-  return lengths.joinToString("\n") { placeholderLine(it) }
-}
-
-private fun placeholderLine(length: Int): String {
-  val builder = StringBuilder()
-  var i = 0
-  while (builder.length < length) {
-    builder.append(if (i % 5 == 4) ' ' else FIGURE_SPACE)
-    i++
-  }
-  if (builder.isNotEmpty() && builder.last() == ' ') builder.setLength(builder.length - 1)
-  return builder.toString()
+  return lengths.joinToString("\n") { PlaceholderText.line(it) }
 }
