@@ -20,12 +20,14 @@ package dev.keliver.treehouse
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.Id
 import dev.keliver.protocol.KeliverFrameMarksApi
+import dev.keliver.protocol.SnapshotChangeList
 import dev.keliver.protocol.host.UiEvent
 import dev.keliver.protocol.host.UiEventSink
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
+import kotlin.concurrent.Volatile
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -51,6 +53,20 @@ public fun interface RetainedNavigation {
 
   public companion object {
     public val NeverNavigated: RetainedNavigation = RetainedNavigation { _, _ -> false }
+  }
+}
+
+/**
+ * Where the recorder runs the encode and the [FrameStore] write, off the UI thread. One executor, one
+ * thread at a time, so writes of a content keep their order (A4a passes a single-thread executor).
+ */
+@KeliverFrameFoldApi
+public fun interface FrameWriteExecutor {
+  public fun execute(task: () -> Unit)
+
+  public companion object {
+    /** Runs the task on the calling thread: for tests that do not care about threads. */
+    public val Inline: FrameWriteExecutor = FrameWriteExecutor { it() }
   }
 }
 
@@ -134,16 +150,28 @@ public class RecordingRules(
  * **Feeding it, in the order a batch travels** (all on the UI dispatcher):
  * 1. [batchReceived] with the guest's raw batch, before `HostProtocolAdapter` gets it;
  * 2. the adapter applies the batch;
- * 3. [batchApplied]: the recorder reads the marker's `ready`, and on the first edge asks the host's
- *    widgets (scrollers, text) and decides. [onBatch] does 1 to 3 for a sink that applies at once.
+ * 3. [batchApplied]: the recorder only detects the `ready` edge (and the cases that end the recording
+ *    with no widget to read: `noMark`, `inconsistent`). [onBatch] does 1 to 3 for a sink that applies
+ *    at once;
+ * 4. **[laidOut], called after the layout pass that follows a batch which [batchApplied] saw ready**:
+ *    only then do the host widgets' `ScrollOrigin` and `TextLines` hold the values of this batch, so
+ *    only then does the recorder read them and decide. If another batch was received in between
+ *    ([batchReceived] without its [batchApplied]), [laidOut] does nothing and A4a calls it again after
+ *    the next layout; a batch that arrived and was applied re-checks the edge, so the decision is
+ *    always on the latest state.
+ *
+ * The decision and the fold run on the calling (UI) thread, because they read widget state. The
+ * encode and the [FrameStore] write run on [writer]; `listener` and [recording] then report from that
+ * thread.
  *
  * Input comes from the root observer through [inputSeen] and from the content's event sink, wrapped by
  * [eventSink]. A4a wires both into `TreehouseContent`; this class has no lifecycle hook, so nothing is
  * ever written at `ON_STOP` or at any other time but the first `ready` edge.
  *
  * **The decision** (first failure wins; every reason is a fixed code):
- * - `noMark`: the content's first batch carries no `cachedFrame` marker (the release dropped the
- *   opt-in), `inconsistent`: a batch the fold could not follow;
+ * - `noMark`: the content's first batch carries no `cachedFrame` marker (the content never opted in;
+ *   this is silent: [recording] says it, the listener is not called), `inconsistent`: a batch the fold
+ *   could not follow;
  * - `multipleMarks`: not exactly one node carries the marker (hidden entries count);
  * - `notVisible`: the content is hidden ([contentVisible]) or the marked node is in a hidden entry;
  * - `notRootChild`: the marked node is not a direct child of the root;
@@ -155,7 +183,8 @@ public class RecordingRules(
  * - `notReplayable:widget:<tag>` or `notReplayable:modifier:<tag>`: the fold's, a widget or modifier
  *   the rules do not list (a dialog, a sheet, a skeleton), `notCachedRoot`;
  * - `refreshing`: a `@BlocksFrameWhenTrue` property is true;
- * - `notMeasured:<tag>`: in `Shell`, a widget with a text to replace is not [TextLines] (fail closed);
+ * - `notMeasured:<tag>`: in `Shell`, a widget with a text to replace is not [TextLines], or returns
+ *   null (or too few strings) for a text property (fail closed);
  * - `sizeCap`, `noSession`, `sessionChanged`, `io`: the store's refusals.
  *
  * Once it has decided (or the first batch showed it never can) it drops the fold and ignores
@@ -169,9 +198,21 @@ public class FrameRecorder(
   /** Read at the edge: route, configuration and variant are the ones in force then. */
   private val key: () -> FrameKey,
   private val widgets: HostedWidgets,
-  entryPolicy: HiddenEntryPolicy = HiddenEntryPolicy.NothingHidden,
-  private val navigation: RetainedNavigation = RetainedNavigation.NeverNavigated,
-  private val contentVisible: () -> Boolean = { true },
+  /**
+   * What hides entries of a retained container (2.3, condition 3). Required: a recorder with nothing
+   * hidden would record hidden entries and condition 3 could never fail.
+   */
+  entryPolicy: HiddenEntryPolicy,
+  /** Required: a navigation the guest makes before the edge must be seen ([RetainedNavigation]). */
+  private val navigation: RetainedNavigation,
+  /**
+   * Whether the content is on screen to the user (not backgrounded, not covered). Required. It must
+   * NOT mean "not under the cached frame": a launch that showed a frame has the real content under
+   * it until the swap, and that would record `notVisible` on every such launch.
+   */
+  private val contentVisible: () -> Boolean,
+  /** Where the encode and the store write run, off the UI thread. */
+  private val writer: FrameWriteExecutor,
   /** Per widget tag, the event tags that are reports and not input (the lazy layouts' viewport reports). */
   private val reportEvents: Map<Int, Set<Int>> = emptyMap(),
   private val listener: FrameRecorderListener = FrameRecorderListener.None,
@@ -180,14 +221,19 @@ public class FrameRecorder(
   private var folder: ChangeFolder? = ChangeFolder(rules.foldRules(), entryPolicy, measured)
   private var receivedAny = false
   private var pending = false
+  private var awaitingLayout = false
   private var input = false
 
-  /** What the recorder did, or null while it has not decided. */
-  public var recording: FrameRecording? = null
-    private set
+  /** True from the moment the UI thread has decided to write until the write's outcome is known. */
+  @Volatile private var deciding = false
+
+  @Volatile private var outcome: FrameRecording? = null
+
+  /** What the recorder did, or null while it has not decided (or while the write is in flight). */
+  public val recording: FrameRecording? get() = outcome
 
   /** True once the recorder has decided and stopped watching. */
-  public val finished: Boolean get() = recording != null
+  public val finished: Boolean get() = outcome != null || deciding
 
   /** Feeds the guest's raw batch, before the adapter applies it. */
   public fun batchReceived(changes: List<Change>) {
@@ -196,7 +242,10 @@ public class FrameRecorder(
     pending = true
   }
 
-  /** The adapter has applied the batch given to [batchReceived]: look for the `ready` edge. */
+  /**
+   * The adapter has applied the batch given to [batchReceived]: look for the `ready` edge. This only
+   * detects; it reads no widget. [laidOut] decides.
+   */
   public fun batchApplied() {
     val folder = folder ?: return
     if (!pending) return
@@ -207,11 +256,26 @@ public class FrameRecorder(
     if (folder.isInconsistent) return finish("inconsistent")
     val marks = folder.marks()
     if (marks.isEmpty()) {
-      if (first) finish("noMark")
+      if (first) finish("noMark", silent = true)
+      awaitingLayout = false
       return
     }
+    awaitingLayout = marks.any { it.ready }
+  }
+
+  /**
+   * The layout pass after a batch that [batchApplied] saw ready has finished: the widgets now hold
+   * this batch's scroll positions and text lines. Reads them and decides. Does nothing when no ready
+   * edge is waiting, or when a newer batch was received and not yet applied (call again after its
+   * layout).
+   */
+  public fun laidOut() {
+    val folder = folder ?: return
+    if (!awaitingLayout || pending) return
+    awaitingLayout = false
+    val marks = folder.marks()
     if (marks.none { it.ready }) return
-    finish(decide(folder, marks))
+    decide(folder, marks)
   }
 
   /** [batchReceived], [apply], [batchApplied], for a sink that applies a batch before it returns. */
@@ -243,31 +307,59 @@ public class FrameRecorder(
     return protocol.tag.value in reportEvents[widgetTag.value].orEmpty()
   }
 
-  private fun finish(reason: String) = finish(Decision.Skip(reason))
-
-  private fun finish(decision: Decision) {
+  /** Ends the recording with a skip. [silent]: only [recording] says it, the listener is not called. */
+  private fun finish(reason: String, silent: Boolean = false) {
     folder = null
     measured.clear()
-    when (decision) {
-      is Decision.Write -> {
-        recording = FrameRecording.Written(decision.bytes)
-        listener.written(decision.bytes)
-      }
+    outcome = FrameRecording.Skipped(reason)
+    if (!silent) listener.writeSkipped(reason)
+  }
 
-      is Decision.Skip -> {
-        recording = FrameRecording.Skipped(decision.reason)
-        listener.writeSkipped(decision.reason)
+  /** On the UI thread: reads the widgets, folds, and hands the write to [writer]. */
+  private fun decide(folder: ChangeFolder, marks: List<MarkedNode>) {
+    when (val decision = evaluate(folder, marks)) {
+      is Decision.Skip -> finish(decision.reason)
+      is Decision.Store -> {
+        // The fold is done and holds no widget state any more: drop it, then write off this thread.
+        this.folder = null
+        measured.clear()
+        deciding = true
+        writer.execute {
+          val write = store.write(cacheName, decision.key, decision.snapshot, decision.content, decision.maxAgeMillis)
+          when (write) {
+            is FrameWrite.Stored -> {
+              outcome = FrameRecording.Written(write.bytes)
+              listener.written(write.bytes)
+            }
+
+            is FrameWrite.Rejected -> {
+              val reason = when (write.reason) {
+                FrameReject.Closed -> "noSession"
+                FrameReject.TooLarge -> "sizeCap"
+                FrameReject.SessionChanged -> "sessionChanged"
+                FrameReject.Io -> "io"
+              }
+              outcome = FrameRecording.Skipped(reason)
+              listener.writeSkipped(reason)
+            }
+          }
+        }
       }
     }
   }
 
   private sealed interface Decision {
-    class Write(val bytes: Int) : Decision
+    class Store(
+      val key: FrameKey,
+      val snapshot: SnapshotChangeList,
+      val content: FrameFoldContent,
+      val maxAgeMillis: Long,
+    ) : Decision
 
     class Skip(val reason: String) : Decision
   }
 
-  private fun decide(folder: ChangeFolder, marks: List<MarkedNode>): Decision {
+  private fun evaluate(folder: ChangeFolder, marks: List<MarkedNode>): Decision {
     if (marks.size > 1) return Decision.Skip("multipleMarks")
     val mark = marks.single()
     if (!contentVisible() || !mark.shown) return Decision.Skip("notVisible")
@@ -298,19 +390,7 @@ public class FrameRecorder(
     if (subtree.any { blocksFrame(it) }) return Decision.Skip("refreshing")
     measured.unmeasuredTag?.let { return Decision.Skip("notMeasured:$it") }
 
-    return when (
-      val write = store.write(cacheName, key(), result.snapshot, result.content, result.maxAgeMillis)
-    ) {
-      is FrameWrite.Stored -> Decision.Write(write.bytes)
-      is FrameWrite.Rejected -> Decision.Skip(
-        when (write.reason) {
-          FrameReject.Closed -> "noSession"
-          FrameReject.TooLarge -> "sizeCap"
-          FrameReject.SessionChanged -> "sessionChanged"
-          FrameReject.Io -> "io"
-        },
-      )
-    }
+    return Decision.Store(key(), result.snapshot, result.content, result.maxAgeMillis)
   }
 
   private fun scrolls(node: FoldNode): Boolean =
@@ -339,14 +419,15 @@ public class FrameRecorder(
       widgets = emptyMap()
     }
 
-    override fun lineLengths(nodeId: Id, propertyTag: Int, text: String): List<Int>? {
-      val widget = widgets[nodeId.value]
-      val lines = widget as? TextLines
+    override fun lineLengths(nodeId: Id, propertyTag: Int, stringIndex: Int, text: String): List<Int>? {
+      val perString = (widgets[nodeId.value] as? TextLines)?.lines(propertyTag)
+      val lines = perString?.getOrNull(stringIndex)
       if (lines == null) {
+        // Not TextLines, no lines for the property, or fewer strings than the value holds: fail closed.
         if (unmeasuredTag == null) unmeasuredTag = folder?.widgetTagOf(nodeId)?.value ?: -1
         return null
       }
-      return lines.lines(propertyTag)?.map { it.characterCount }
+      return lines.map { it.placeholderChars }
     }
   }
 }

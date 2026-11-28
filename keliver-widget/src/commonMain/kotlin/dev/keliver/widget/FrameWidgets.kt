@@ -47,13 +47,20 @@ public class TextLine(
   public val widthPx: Float,
   /** The line's character count (`getLineEnd(i) - getLineStart(i)`). */
   public val characterCount: Int,
+  /**
+   * How many placeholder characters this line needs (5.2): the count the widget measured in the
+   * text's own style that fills 0.95 of [widthPx], never more than [characterCount]. The recorder has
+   * no text measurer, so the widget reports it.
+   */
+  public val placeholderChars: Int,
 ) {
-  override fun equals(other: Any?): Boolean =
-    other is TextLine && other.widthPx == widthPx && other.characterCount == characterCount
+  override fun equals(other: Any?): Boolean = other is TextLine && other.widthPx == widthPx &&
+    other.characterCount == characterCount && other.placeholderChars == placeholderChars
 
-  override fun hashCode(): Int = 31 * widthPx.hashCode() + characterCount
+  override fun hashCode(): Int = 31 * (31 * widthPx.hashCode() + characterCount) + placeholderChars
 
-  override fun toString(): String = "TextLine(widthPx=$widthPx, characterCount=$characterCount)"
+  override fun toString(): String =
+    "TextLine(widthPx=$widthPx, characterCount=$characterCount, placeholderChars=$placeholderChars)"
 }
 
 /**
@@ -61,14 +68,16 @@ public class TextLine(
  * 5.2), so a `Shell` placeholder has the same lines and the swap does not move what is below it.
  * Host widgets read it from `onTextLayout`.
  *
- * The recorder asks it on the UI thread at the `ready` edge. A widget that has text to replace and
- * does not implement this interface blocks the recording (it fails closed).
+ * The recorder asks it on the UI thread after the layout pass that follows the `ready` edge
+ * (`FrameRecorder.laidOut`), never before. A widget that has text to replace and does not implement
+ * this interface, or that returns null, or too few strings, blocks the recording (it fails closed).
  */
 @KeliverFrameWidgetApi
 public interface TextLines {
   /**
-   * The lines [propertyTag]'s text laid out to, or null when the widget has not laid that property
-   * out (the recorder then keeps the string's own lines).
+   * The lines of each string inside [propertyTag]'s value, in document order (a plain string is one
+   * entry; a structured value lists its strings in the order they appear in the value's JSON). Null
+   * when the widget has not laid the property out.
    */
-  public fun lines(propertyTag: Int): List<TextLine>?
+  public fun lines(propertyTag: Int): List<List<TextLine>>?
 }

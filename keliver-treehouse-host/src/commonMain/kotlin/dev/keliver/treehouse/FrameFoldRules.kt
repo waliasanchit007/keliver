@@ -101,11 +101,12 @@ public fun interface HiddenEntryPolicy {
 @KeliverFrameFoldApi
 public fun interface TextLineShapes {
   /**
-   * The laid-out line count is the list's size; each entry is the most characters that line's
-   * placeholder may have. Null when the widget did not report (the fold then uses the string's own
-   * lines).
+   * For the string number [stringIndex] (document order) inside [propertyTag]'s value: the laid-out
+   * line count is the list's size; each entry is the placeholder characters that line needs
+   * (`TextLine.placeholderChars`). Null when the widget did not report (the fold then uses the
+   * string's own lines).
    */
-  public fun lineLengths(nodeId: Id, propertyTag: Int, text: String): List<Int>?
+  public fun lineLengths(nodeId: Id, propertyTag: Int, stringIndex: Int, text: String): List<Int>?
 }
 
 /** A node that carries the `cachedFrame` marker, as [ChangeFolder.marks] reports it. */

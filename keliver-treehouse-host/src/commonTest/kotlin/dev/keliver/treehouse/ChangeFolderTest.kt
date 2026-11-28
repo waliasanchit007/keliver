@@ -322,7 +322,7 @@ class ChangeFolderTest {
   }
 
   @Test fun measuredLineLengthsSetThePlaceholder() {
-    val folder = ChangeFolder(TestSchema.rules, textShapes = { _, _, _ -> listOf(9, 3) })
+    val folder = ChangeFolder(TestSchema.rules, textShapes = { _, _, _, _ -> listOf(9, 3) })
     for (batch in screen("shell")) folder.apply(batch)
     val folded = folder.fold() as FoldResult.Folded
     val text = folded.snapshot.changes.filterIsInstance<PropertyChange>().first { it.id.value == 2 && it.propertyTag.value == 1 }

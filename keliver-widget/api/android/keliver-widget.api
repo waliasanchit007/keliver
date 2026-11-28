@@ -84,9 +84,10 @@ public abstract interface class dev/keliver/widget/ScrollOrigin {
 }
 
 public final class dev/keliver/widget/TextLine {
-	public fun <init> (FI)V
+	public fun <init> (FII)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCharacterCount ()I
+	public final fun getPlaceholderChars ()I
 	public final fun getWidthPx ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

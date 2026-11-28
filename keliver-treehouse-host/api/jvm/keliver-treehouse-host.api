@@ -199,14 +199,15 @@ public final class dev/keliver/treehouse/FrameRead$Miss : dev/keliver/treehouse/
 }
 
 public final class dev/keliver/treehouse/FrameRecorder {
-	public fun <init> (Ldev/keliver/treehouse/RecordingRules;Ldev/keliver/treehouse/FrameStore;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ldev/keliver/treehouse/HostedWidgets;Ldev/keliver/treehouse/HiddenEntryPolicy;Ldev/keliver/treehouse/RetainedNavigation;Lkotlin/jvm/functions/Function0;Ljava/util/Map;Ldev/keliver/treehouse/FrameRecorderListener;)V
-	public synthetic fun <init> (Ldev/keliver/treehouse/RecordingRules;Ldev/keliver/treehouse/FrameStore;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ldev/keliver/treehouse/HostedWidgets;Ldev/keliver/treehouse/HiddenEntryPolicy;Ldev/keliver/treehouse/RetainedNavigation;Lkotlin/jvm/functions/Function0;Ljava/util/Map;Ldev/keliver/treehouse/FrameRecorderListener;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ldev/keliver/treehouse/RecordingRules;Ldev/keliver/treehouse/FrameStore;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ldev/keliver/treehouse/HostedWidgets;Ldev/keliver/treehouse/HiddenEntryPolicy;Ldev/keliver/treehouse/RetainedNavigation;Lkotlin/jvm/functions/Function0;Ldev/keliver/treehouse/FrameWriteExecutor;Ljava/util/Map;Ldev/keliver/treehouse/FrameRecorderListener;)V
+	public synthetic fun <init> (Ldev/keliver/treehouse/RecordingRules;Ldev/keliver/treehouse/FrameStore;Ljava/lang/String;Lkotlin/jvm/functions/Function0;Ldev/keliver/treehouse/HostedWidgets;Ldev/keliver/treehouse/HiddenEntryPolicy;Ldev/keliver/treehouse/RetainedNavigation;Lkotlin/jvm/functions/Function0;Ldev/keliver/treehouse/FrameWriteExecutor;Ljava/util/Map;Ldev/keliver/treehouse/FrameRecorderListener;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun batchApplied ()V
 	public final fun batchReceived (Ljava/util/List;)V
 	public final fun eventSink (Ldev/keliver/protocol/host/UiEventSink;)Ldev/keliver/protocol/host/UiEventSink;
 	public final fun getFinished ()Z
 	public final fun getRecording ()Ldev/keliver/treehouse/FrameRecording;
 	public final fun inputSeen ()V
+	public final fun laidOut ()V
 	public final fun onBatch (Ljava/util/List;Lkotlin/jvm/functions/Function0;)V
 }
 
@@ -318,6 +319,15 @@ public final class dev/keliver/treehouse/FrameWrite$Stored : dev/keliver/treehou
 	public final fun getBytes ()I
 }
 
+public abstract interface class dev/keliver/treehouse/FrameWriteExecutor {
+	public static final field Companion Ldev/keliver/treehouse/FrameWriteExecutor$Companion;
+	public abstract fun execute (Lkotlin/jvm/functions/Function0;)V
+}
+
+public final class dev/keliver/treehouse/FrameWriteExecutor$Companion {
+	public final fun getInline ()Ldev/keliver/treehouse/FrameWriteExecutor;
+}
+
 public abstract interface class dev/keliver/treehouse/HiddenEntryPolicy {
 	public static final field Companion Ldev/keliver/treehouse/HiddenEntryPolicy$Companion;
 	public abstract fun isHidden (Ldev/keliver/treehouse/FoldNode;ILdev/keliver/treehouse/FoldNode;I)Z
@@ -401,7 +411,7 @@ public final class dev/keliver/treehouse/StoredFrame {
 }
 
 public abstract interface class dev/keliver/treehouse/TextLineShapes {
-	public abstract fun lineLengths-Vxt3KSw (IILjava/lang/String;)Ljava/util/List;
+	public abstract fun lineLengths-4XgzW7U (IIILjava/lang/String;)Ljava/util/List;
 }
 
 public abstract class dev/keliver/treehouse/TreehouseApp : java/lang/AutoCloseable {

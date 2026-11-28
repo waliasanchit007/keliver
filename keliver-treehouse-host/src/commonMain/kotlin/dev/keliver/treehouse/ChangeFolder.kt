@@ -298,8 +298,9 @@ public class ChangeFolder(
           value = positionKey(value, position)
         } else if (shell && !cached && propertyTag in text) {
           if (propertyTag in urls) continue
+          var stringIndex = 0
           value = replaceStrings(value) { string ->
-            placeholder(string, textShapes?.lineLengths(node.id, propertyTag, string))
+            placeholder(string, textShapes?.lineLengths(node.id, propertyTag, stringIndex++, string))
           }
         }
         out += PropertyChange(node.id, node.widgetTag, PropertyTag(propertyTag), value)

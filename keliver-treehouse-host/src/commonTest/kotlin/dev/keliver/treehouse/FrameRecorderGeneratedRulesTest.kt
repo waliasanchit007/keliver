@@ -73,10 +73,17 @@ class FrameRecorderGeneratedRulesTest {
       cacheName = CACHE,
       key = { baseKey },
       widgets = { hosted },
+      entryPolicy = HiddenEntryPolicy.NothingHidden,
+      navigation = RetainedNavigation.NeverNavigated,
+      contentVisible = { true },
+      writer = FrameWriteExecutor.Inline,
     )
   }
 
-  private fun feed(recorder: FrameRecorder, vararg changes: Change) = recorder.onBatch(changes.toList()) {}
+  private fun feed(recorder: FrameRecorder, vararg changes: Change) {
+    recorder.onBatch(changes.toList()) {}
+    recorder.laidOut()
+  }
 
   private fun markedRoot(tag: Int) = arrayOf(
     create(1, tag),

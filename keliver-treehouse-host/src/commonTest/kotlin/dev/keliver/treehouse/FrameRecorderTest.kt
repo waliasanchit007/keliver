@@ -51,14 +51,17 @@ private class FakeScroller(override var atOrigin: Boolean) :
   override var modifier: Modifier = Modifier
 }
 
-private class FakeText(val lines: Map<Int, List<TextLine>>) :
+private class FakeText(val lines: Map<Int, List<List<TextLine>>>) :
   Widget<Any>,
   TextLines {
   override val value: Any get() = this
   override var modifier: Modifier = Modifier
 
-  override fun lines(propertyTag: Int): List<TextLine>? = lines[propertyTag]
+  override fun lines(propertyTag: Int): List<List<TextLine>>? = lines[propertyTag]
 }
+
+/** A one-string, one-line [FakeText] value: [chars] placeholder characters. */
+private fun oneLine(chars: Int) = listOf(listOf(TextLine(10f, chars, chars)))
 
 private class PlainWidget : Widget<Any> {
   override val value: Any get() = this
@@ -104,6 +107,7 @@ class FrameRecorderTest {
   private val hostWidgets = mutableMapOf<Int, Widget<*>>()
   private var visible = true
   private var navigated: (FoldNode) -> Boolean = { false }
+  private var writer: FrameWriteExecutor = FrameWriteExecutor.Inline
 
   @AfterTest fun cleanUp() {
     FileSystem.SYSTEM.deleteRecursively(parent, mustExist = false)
@@ -136,11 +140,16 @@ class FrameRecorderTest {
     entryPolicy = policy,
     navigation = { node, _ -> navigated(node) },
     contentVisible = { visible },
+    writer = writer,
     reportEvents = reports,
     listener = reasons,
   )
 
-  private fun FrameRecorder.feed(batch: List<Change>) = onBatch(batch) { host.apply(batch) }
+  /** A batch, the adapter, the layout pass (here: immediate), and the decision. */
+  private fun FrameRecorder.feed(batch: List<Change>) {
+    onBatch(batch) { host.apply(batch) }
+    laidOut()
+  }
 
   private fun FrameRecorder.skippedFor(): String =
     (recording as? FrameRecording.Skipped)?.reason ?: error("expected a skip, got $recording")
@@ -213,7 +222,7 @@ class FrameRecorderTest {
     val recorder = recorder()
     recorder.feed(listOf(create(1, TestSchema.BOX), addRoot(1)))
     assertThat(recorder.skippedFor()).isEqualTo("noMark")
-    assertThat(reasons.skipped).containsExactly("noMark")
+    assertThat(reasons.skipped).hasSize(0) // a content that never opted in is silent
     assertThat(frameFiles()).hasSize(0)
   }
 
@@ -425,13 +434,153 @@ class FrameRecorderTest {
   @Test fun shellWithATextLinesWidgetUsesItsLines() {
     val store = openStore()
     val recorder = recorder(store)
-    hostWidgets[2] = FakeText(mapOf(1 to listOf(TextLine(10f, 2), TextLine(12f, 3))))
+    // Two lines of 5 and 7 characters whose fitted placeholders are 2 and 3 characters.
+    hostWidgets[2] = FakeText(mapOf(1 to listOf(listOf(TextLine(10f, 5, 2), TextLine(12f, 7, 3)))))
     recorder.feed(screen(ready = true, content = "shell"))
     assertThat(recorder.recording is FrameRecording.Written).isTrue()
     val hit = store.read(CACHE, baseKey) as FrameRead.Hit
     val text = textOf(hit.frame, nodeId = 2)
     assertThat(text.split('\n').map { it.length }).isEqualTo(listOf(2, 3))
     assertThat(text.contains("hello")).isEqualTo(false)
+  }
+
+  @Test fun shellWithATextWidgetThatReturnsNullBlocks() {
+    val recorder = recorder()
+    hostWidgets[2] = FakeText(emptyMap())
+    recorder.feed(screen(ready = true, content = "shell"))
+    assertThat(recorder.skippedFor()).isEqualTo("notMeasured:${TestSchema.TEXT}")
+    assertThat(frameFiles()).hasSize(0)
+  }
+
+  @Test fun shellWithTooFewStringsBlocks() {
+    // A structured value holds two strings; the widget reports lines for one.
+    val recorder = recorder()
+    hostWidgets[2] = FakeText(mapOf(1 to oneLine(3)))
+    recorder.feed(
+      listOf(
+        create(1, TestSchema.BOX),
+        modifier(1, cachedFrameElement("shell", true)),
+        create(2, TestSchema.TEXT),
+        prop(2, TestSchema.TEXT, 1, kotlinx.serialization.json.JsonArray(listOf(str("ab"), str("cd")))),
+        add(1, 1, 2, 0),
+        addRoot(1),
+      ),
+    )
+    assertThat(recorder.skippedFor()).isEqualTo("notMeasured:${TestSchema.TEXT}")
+  }
+
+  @Test fun shellStructuredValueGetsLinesPerString() {
+    val store = openStore()
+    val recorder = recorder(store)
+    hostWidgets[2] = FakeText(mapOf(1 to (oneLine(2) + oneLine(4))))
+    recorder.feed(
+      listOf(
+        create(1, TestSchema.BOX),
+        modifier(1, cachedFrameElement("shell", true)),
+        create(2, TestSchema.TEXT),
+        prop(2, TestSchema.TEXT, 1, kotlinx.serialization.json.JsonArray(listOf(str("abcdefgh"), str("x")))),
+        add(1, 1, 2, 0),
+        addRoot(1),
+      ),
+    )
+    assertThat(recorder.recording is FrameRecording.Written).isTrue()
+    val hit = store.read(CACHE, baseKey) as FrameRead.Hit
+    val value = hit.frame.snapshot.changes.filterIsInstance<PropertyChange>()
+      .single { it.id.value == 2 && it.propertyTag.value == 1 }.value as kotlinx.serialization.json.JsonArray
+    assertThat(value.map { (it as JsonPrimitive).content.length }).isEqualTo(listOf(2, 4))
+  }
+
+  // ---- the edge and the decision are apart (laidOut)
+
+  /** A text widget whose lines are valid only once [layOut] has run. */
+  private class LaysOut :
+    Widget<Any>,
+    TextLines {
+    var laid = false
+    override val value: Any get() = this
+    override var modifier: Modifier = Modifier
+    override fun lines(propertyTag: Int): List<List<TextLine>>? = if (laid) oneLine(4) else null
+  }
+
+  @Test fun readyEdgeAloneDecidesNothingUntilLaidOut() {
+    val store = openStore()
+    val recorder = recorder(store)
+    val text = LaysOut()
+    hostWidgets[2] = text
+    val batch = screen(ready = true, content = "shell")
+    recorder.onBatch(batch) { host.apply(batch) }
+    assertThat(recorder.recording).isNull()
+    assertThat(reasons.written).hasSize(0)
+    assertThat(reasons.skipped).hasSize(0)
+    assertThat(frameFiles()).hasSize(0)
+
+    text.laid = true // the layout pass
+    recorder.laidOut()
+    assertThat(recorder.recording is FrameRecording.Written).isTrue()
+    val hit = store.read(CACHE, baseKey) as FrameRead.Hit
+    assertThat(textOf(hit.frame, nodeId = 2).length).isEqualTo(4)
+  }
+
+  @Test fun aScrollerPositionRestoredInTheReadyBatchIsSeenAfterLayout() {
+    val recorder = recorder()
+    val scroller = FakeScroller(atOrigin = true)
+    hostWidgets[3] = scroller
+    val batch = scrollerBatch()
+    recorder.onBatch(batch) { host.apply(batch) }
+    scroller.atOrigin = false // the restored position reaches the list state in the layout pass
+    recorder.laidOut()
+    assertThat(recorder.skippedFor()).isEqualTo("notAtOrigin")
+  }
+
+  @Test fun laidOutWithoutAnEdgeDoesNothing() {
+    val recorder = recorder()
+    recorder.laidOut()
+    val batch = screen(ready = false)
+    recorder.onBatch(batch) { host.apply(batch) }
+    recorder.laidOut()
+    assertThat(recorder.recording).isNull()
+  }
+
+  @Test fun aBatchBetweenTheEdgeAndLaidOutIsRechecked() {
+    val recorder = recorder()
+    val first = screen(ready = true)
+    recorder.onBatch(first) { host.apply(first) }
+    // The next batch is received but not applied yet: laidOut waits.
+    val next = listOf(prop(2, TestSchema.TEXT, 7, JsonPrimitive(true)))
+    recorder.batchReceived(next)
+    recorder.laidOut()
+    assertThat(recorder.recording).isNull()
+    host.apply(next)
+    recorder.batchApplied()
+    recorder.laidOut() // decides on the latest state: refreshing
+    assertThat(recorder.skippedFor()).isEqualTo("refreshing")
+  }
+
+  @Test fun aBatchThatTakesTheReadyAwayCancelsTheWaitingEdge() {
+    val recorder = recorder()
+    val first = screen(ready = true)
+    recorder.onBatch(first) { host.apply(first) }
+    recorder.onBatch(ready(false)) { host.apply(ready(false)) }
+    recorder.laidOut()
+    assertThat(recorder.recording).isNull()
+  }
+
+  // ---- the write runs off the calling thread
+
+  @Test fun theEncodeAndWriteRunOnTheWriter() {
+    val queued = mutableListOf<() -> Unit>()
+    writer = FrameWriteExecutor { queued += it }
+    val recorder = recorder()
+    recorder.feed(screen(ready = true))
+    // The fold is done, but nothing is stored or reported until the writer runs the task.
+    assertThat(queued).hasSize(1)
+    assertThat(frameFiles()).hasSize(0)
+    assertThat(reasons.written).hasSize(0)
+    assertThat(recorder.finished).isTrue()
+    assertThat(recorder.recording).isNull()
+    queued.single()()
+    assertThat(frameFiles()).hasSize(1)
+    assertThat(recorder.recording is FrameRecording.Written).isTrue()
   }
 
   @Test fun shellWithATextWidgetThatIsNotTextLinesBlocks() {
@@ -473,6 +622,10 @@ class FrameRecorderTest {
       widgets = { id ->
         host.widgetsUnder(id).associate { it.id.value to (if (it.id.value == 3) FakeScroller(true) else it.widget) }
       },
+      entryPolicy = HiddenEntryPolicy.NothingHidden,
+      navigation = RetainedNavigation.NeverNavigated,
+      contentVisible = { true },
+      writer = FrameWriteExecutor.Inline,
       listener = reasons,
     )
     recorder.feed(scrollerBatch())
@@ -527,8 +680,6 @@ class FrameRecorderTest {
     val ids = hit.frame.snapshot.changes.filterIsInstance<dev.keliver.protocol.Create>().map { it.id.value }
     assertThat(ids).containsExactly(1, 2, 3)
     assertThat(textOf(hit.frame, nodeId = 2)).isEqualTo("row one")
-    assertThat(
-      frameFiles().none { FileSystem.SYSTEM.read(it) { readUtf8() }.contains("DETAIL") },
-    ).isTrue()
+    // (The file body is gzip, so the check is on the decoded ids and texts above, not on bytes.)
   }
 }
