@@ -587,12 +587,12 @@ class GeneratorTest {
     assertTrue(lazySpec in config.scrollContainers && scrollSpec in config.scrollContainers)
     val lazy = hostOf(lazySpec)
     assertTrue(
-      "modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLazyColumn1).pressScrollContainer(state = state, enabled = userScrollEnabled),\n" in lazy,
+      "modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLazyColumn1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenLazyColumn1),\n" in lazy,
       lazy,
     )
     val scroll = hostOf(scrollSpec)
     assertTrue(
-      "m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled) }" in scroll,
+      "m.verticalScroll(state = state, enabled = enabled, reverseScrolling = reverseScrolling).pressScrollContainer(state = state, enabled = enabled, owner = owner) }" in scroll,
       scroll,
     )
     // Without the config entry, nothing is added.

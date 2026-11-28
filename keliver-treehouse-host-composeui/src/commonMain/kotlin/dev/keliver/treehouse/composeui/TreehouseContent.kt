@@ -34,6 +34,7 @@ import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.composeui.safeAreaInsets
 import dev.keliver.treehouse.AppService
 import dev.keliver.treehouse.DynamicContentWidgetFactory
+import dev.keliver.treehouse.FrameObserver
 import dev.keliver.treehouse.StateSnapshot
 import dev.keliver.treehouse.TreehouseApp
 import dev.keliver.treehouse.TreehouseContentSource
@@ -85,6 +86,10 @@ public fun <A : AppService> TreehouseContent(
  *
  * On iOS a guest never receives back (Treehouse's iOS dispatcher registers nothing), so there the
  * gate changes nothing.
+ *
+ * [frameObserver] (NF5, `FrameRecorder` is one) is fed from this content's root while it may still be
+ * recorded as a cached first frame: the first touch, key or focus calls `inputSeen()` (it consumes
+ * nothing), and, after the layout that follows a batch it saw ready, `laidOut()`. Null feeds nothing.
  */
 @ExperimentalKeliverBackApi
 @Composable
@@ -96,6 +101,7 @@ public fun <A : AppService> TreehouseContent(
   modifier: Modifier = Modifier,
   dynamicContentWidgetFactory: DynamicContentWidgetFactory<@Composable (Modifier) -> Unit> =
     EmptyDynamicContentWidgetFactory,
+  frameObserver: FrameObserver? = null,
 ) {
   GatedTreehouseContent(
     treehouseApp = treehouseApp,
@@ -104,6 +110,7 @@ public fun <A : AppService> TreehouseContent(
     backEnabled = backEnabled,
     modifier = modifier,
     dynamicContentWidgetFactory = dynamicContentWidgetFactory,
+    frameObserver = frameObserver,
   )
 }
 
@@ -116,7 +123,9 @@ private fun <A : AppService> GatedTreehouseContent(
   backEnabled: Boolean,
   dynamicContentWidgetFactory: DynamicContentWidgetFactory<@Composable (Modifier) -> Unit>,
   modifier: Modifier = Modifier,
+  frameObserver: FrameObserver? = null,
 ) {
+  if (frameObserver != null) FrameLayoutWatch(frameObserver)
   val platformBackDispatcher = platformOnBackPressedDispatcher()
   // Created with the view below (one per widget system), so the view's guest always registers
   // through the gate this composition opens and closes.
@@ -169,7 +178,7 @@ private fun <A : AppService> GatedTreehouseContent(
   }
 
   Box(
-    modifier = modifier.onSizeChanged { size ->
+    modifier = (if (frameObserver != null) modifier.observeFrameInput(frameObserver) else modifier).onSizeChanged { size ->
       viewportSize = with(Density(density.density.toDouble())) {
         Size(size.width.toDp().value.redwoodDp, size.height.toDp().value.redwoodDp)
       }

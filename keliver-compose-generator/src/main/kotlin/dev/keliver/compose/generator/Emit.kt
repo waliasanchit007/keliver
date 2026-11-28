@@ -495,6 +495,24 @@ class Emitter(
       body.append("  override var modifier: KeliverModifier = KeliverModifier\n")
       body.append("    set(value) { if (field != value) { field = value; version++ } }\n")
       body.append("  override var modifierEventSink: ((Int) -> Unit)? = null\n")
+      // NF5 A4a: what the recorder reads (ScrollOrigin, TextLines); allocated only when something reports.
+      body.append("  override var frameHooks: FrameHooks? = null\n")
+      val drawsText = d.params.any { it.name == "onTextLayout" } &&
+        w.wire.any { it.param.name == "text" && it.kind == ParamKind.VALUE && it.param.type.fq == "kotlin.String" }
+      val stringProperties = w.wire.filter { it.kind == ParamKind.VALUE && it.param.type.fq == "kotlin.String" }
+      if (stringProperties.isNotEmpty()) {
+        // The widget's answer to `TextLines.lines(tag)`: the text it draws reports its layout, any other
+        // string its own line lengths (nothing is laid out for a description). Other properties: null.
+        body.append("  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {\n")
+        for (c in stringProperties) {
+          val tag = w.entry.params.getValue(c.param.name)
+          val value = "(p_${c.param.name} as? kotlin.String)"
+          body.append(
+            if (drawsText && c.param.name == "text") "    $tag -> frameHooks?.drawnLines($value)\n" else "    $tag -> plainTextLines($value)\n",
+          )
+        }
+        body.append("    else -> null\n  }\n")
+      }
       for (c in w.wire) {
         val n = c.param.name
         when (c.kind) {
@@ -559,7 +577,7 @@ class Emitter(
       for (c in w.called) {
         val n = c.param.name
         when (c.kind) {
-          ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w)},\n")
+          ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
           ParamKind.SLOT -> body.append("        $n = { this@$cls.$n.Render(${if (c.param.type.receiver != null) "this" else "null"}) },\n")
           ParamKind.LAZY -> body.append("        $n = { lazyWindow(this@$cls.$n, count_${n}Before, count_${n}After, lazyHost_$n) },\n")
           ParamKind.VALUE, ParamKind.EVENT -> body.append("        $n = $n,\n")
@@ -567,6 +585,7 @@ class Emitter(
         }
       }
       if (lazyFling) body.append("        flingBehavior = lazyHost_${lazyParams.first().param.name}.fling,\n")
+      if (drawsText && w.called.none { it.param.name == "onTextLayout" && it.kind != ParamKind.DROP }) body.append("        onTextLayout = this@$cls.hooks().onTextLayout,\n")
       body.append("      )\n")
       for (c in lazyParams) {
         val n = c.param.name
@@ -667,6 +686,8 @@ class Emitter(
   private fun hostFile(hostPkg: String, imports: MutableSet<String>, body: CharSequence): Pair<String, String> {
     if (config.base != null) imports += "${config.base}.composeui.*"
     val optIns = buildList {
+      // NF5 A4a: a renderer is the recorder's ScrollOrigin and TextLines.
+      add("dev.keliver.widget.KeliverFrameWidgetApi::class")
       // Generated renderers call experimental Compose API (TopAppBar) on the guest's behalf; a based
       // group's renderers call only its own library (coil), which need not depend on material3.
       if (config.base == null) add("androidx.compose.material3.ExperimentalMaterial3Api::class")
@@ -735,14 +756,15 @@ class Emitter(
   /**
    * NF3: `.pressScrollContainer(state, enabled)` after a scroll container the config names
    * ([Config.scrollContainers]), so a press inside it waits; empty for anything else. The renderer's
-   * locals: `state`, and `enabled` or `userScrollEnabled` when the declaration has one.
+   * locals: `state`, and `enabled` or `userScrollEnabled` when the declaration has one. [owner] is the
+   * generated widget that carries the scroller, which NF5's recorder asks whether it is at its origin.
    */
-  private fun scrollContainerMark(p: Plan.Generated): String {
+  private fun scrollContainerMark(p: Plan.Generated, owner: String): String {
     if (p.decl.spec !in config.scrollContainers) return ""
     val values = p.called.filter { it.kind == ParamKind.VALUE }.map { it.param.name }
     require("state" in values) { "${p.decl.spec}: a scroll container needs a sent `state` parameter" }
     val enabled = listOf("enabled", "userScrollEnabled").firstOrNull { it in values } ?: "true"
-    return ".pressScrollContainer(state = state, enabled = $enabled)"
+    return ".pressScrollContainer(state = state, enabled = $enabled, owner = $owner)"
   }
 
   private fun modifierCall(mod: Plan.Generated, receiver: String, imports: MutableSet<String>): String {
@@ -773,7 +795,7 @@ class Emitter(
         else -> {}
       }
     }
-    val call = "$receiver.${d.name}(${args.joinToString(", ")})" + scrollContainerMark(mod)
+    val call = "$receiver.${d.name}(${args.joinToString(", ")})" + scrollContainerMark(mod, "owner")
     if (d.kind == DeclKind.MODIFIER) imports += "${d.pkg}.${d.name}"
     return if (locals.isEmpty()) call else "run { ${locals.joinToString("; ")}; $call }"
   }
