@@ -88,8 +88,8 @@ New:
   a screen's named states next to it: a typed route plus an HTTP fixture set. The
   relay lists them at `GET /states` (`docs/PORTAL_USAGE.md`, "Named states") (#226).
   `@ScreenState` has BINARY retention by design: a device will find states through a
-  generated registry, since Kotlin/JS has no runtime annotation reflection. The
-  registry and `open()` came in #323; opening a state on a device is ED3's (#233).
+  generated registry, since Kotlin/JS has no runtime annotation reflection (#233). The
+  registry and `open()` came in #323; opening a state on a device is still to come (ED3).
 - `keliver-http-fixtures` (new module; jvm, iOS, js, wasmJs; Android uses the JVM
   artifact): the relay's HTTP fixture matching rules, shared so hosts can replay fixtures
   too (#224). `HttpFixtureSet`, `HttpFixtureEntry` and `HttpFixtureSelection.Match`/`Miss`
@@ -176,6 +176,10 @@ New:
   - `keliver-compose-values` is published for the first time.
   - The generated root has no legacy (`keliver-material`) schema. Tags and the wire may change
     until the 0.5.0 lock freeze.
+  - The product's wire starts fresh: the `core` and `coil` groups' tags begin at level 1 with no
+    history from the prototype, and the generated root's dependency tags (core 10, coil 17) are
+    recorded append-only, so a regeneration that moves one is refused. Tags may still change until
+    the 0.5.0 lock freeze (#329).
 - keliver-compose: `KeliverHostFeatures` (experimental, `@ExperimentalKeliverHostFeaturesApi`),
   the names of Keliver's host features and what each requires (`missingRequirements`) (#316).
 - keliver-treehouse-host-composeui: `TreehouseContent(…, backEnabled)` (experimental,
@@ -192,6 +196,19 @@ New:
   wasm guests can use them); `open(screen, name, fixtureSets)` gives the state's `NamedState`,
   failing with a sealed `ScreenStateException`: `UnknownScreenStateException`,
   `MissingScreenStateFixturesException` or `StaleScreenStateRegistryException` (#323).
+- `keliver-treehouse-host`: `EventListener.schemaMismatch(SchemaMismatch)` (experimental,
+  `@ExperimentalKeliverSchemaMismatchApi`; new kinds may be added), called once per code session for
+  each distinct unknown widget, modifier, property, children or event tag (the per-occurrence
+  `unknown*` callbacks are unchanged) (#330).
+- keliver-compose: `KeliverHostFeatures.SCHEMA_MISMATCH_REPORTS_1` (`keliver.schemaMismatchReports@1`,
+  experimental) (#330).
+- `keliver-schema`: frame-rule annotations (`@Replayable`, `@Scrolls`, `@NeverCached`,
+  `@BlocksFrameWhenTrue`, `@StyleToken`, `@NotData`) for NF5's cached first frame. Nothing is
+  replayable by default (#331).
+- `dev.keliver.generator.protocol.host` generates `<Schema>FrameRules` for a schema set that uses
+  frame rules, and checks a `<Schema>FrameRules.review.txt` list of the values a `Shell` frame keeps
+  (`redwoodFrameRulesCheck`/`redwoodFrameRulesGenerate`; `redwoodSchema { frameRules { strict = true } }`
+  fails the build until each is reviewed) (#331).
 
 Changed:
 
@@ -220,6 +237,12 @@ Changed:
   the guest's composed → frame end from 365 to 223.5 ms. It costs about 1.7 MB of compiled code on the phone
   (THREE_WAY_BENCHMARK.md, "NF4: composed to drawn") (#286). An app can leave it out (see the tools bundle's
   `keliver.hostBaselineProfile`, below) (#290).
+- Host templates (0.5 line): a bundle's unknown tag is reported once per tag, with the outcome and reason
+  `schema-mismatch` (the tag in the report's app-only `detail`), instead of being ignored silently. The
+  0.4 line is unchanged (#330).
+- Zipline fork 1.28.0-keliver.2 (next release; Keliver's own dependency stays on `.1` until its bump):
+  `libquickjs.so` ships without debug information (1.1–1.6 MB less per ABI, 1.6 MB on arm64-v8a;
+  49–63% smaller) (#332).
 
 Fixed:
 
@@ -235,6 +258,9 @@ Build:
   Build job's debug simulator links always run there (never from Gradle's build cache), so the saved set
   is complete. `gradle.properties`' `kotlin.native.cacheKind=none`, which does nothing since Kotlin 2.3.20,
   is gone (#322, #328).
+- Generator: each group's staleness check covers only its own files; the editor canvas interpreter is
+  one generated file per group plus a generated dispatcher; `generateComposeApiEditorRender` and
+  `checkComposeApiEditorRender` tasks (#333).
 
 Tools bundle (its own release line; in the next tools release, not in 0.5.0):
 
@@ -348,7 +374,12 @@ Tools bundle (its own release line; in the next tools release, not in 0.5.0):
   implements (none yet; none ever on the 0.4 line). In an update swap, the hidden app no longer
   receives back (0.5 line). The last good bundle's record carries the release's sequence and
   module digest and is written through (#316).
-- In the repository, not the bundle: `scripts/keliver-nf4-ios-sim.sh` measures NF4's cold start on an iOS
+- - Portal: `/report` accepts the `schema-mismatch` outcome and reason; `GET /reports` counts reasons per
+  bundle and `/reports/view` shows them (#330).
+- `keliver-new-editor.sh` no longer lists the shut-down JetBrains Space repository, which made a new
+  editor's plugin resolution fail (#335).
+
+In the repository, not the bundle: `scripts/keliver-nf4-ios-sim.sh` measures NF4's cold start on an iOS
   simulator with a running guest (start at the first screen or in `init()`, each with and without a prefetch)
   (#281).
 
