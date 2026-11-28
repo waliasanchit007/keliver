@@ -1287,6 +1287,142 @@ past the collection point.
   navigation's frame budget, the host could force a collection when idle (`quickJs.gc()` on the
   Zipline thread) instead. That is a design choice, not measured here.
 
+## Serialization share (2026-11-29)
+
+The owner asked, before any binary batch format: how much of an open and of a back is
+**serialization**? The guest's own encode is known (recording: "Long as BigInt", above). The
+unmeasured rest is the batch's trip: (a) Zipline encoding the `sendChanges` call into its wire string
+inside QuickJS, (b) the crossing (JNI here), (c) the host decoding that string with kotlinx.serialization
+into `Change`s, (d) `UiChange.fromProtocol`. Measured on current main: the published fork
+(`dev.keliver.zipline` 1.28.0-keliver.1, QuickJS 2026-06-04), `Long` as BigInt (the guest default), the
+Mac (Apple M4 Pro, JVM 17). **Result: the whole trip (a)+(b)+(c)+(d) is 4–5% of an open or a back
+(1.3 ms of 27.7 for the heavy open, 1.5 of 37 for an unretained back), so the recommendation is
+NO-GO** (reasons, the A12 estimate and the cheaper alternatives below).
+
+**Method** (`profileQuickJs` with `serial=plain+0+1`; `SerialShare.kt`, `ProfileRun`'s `bridge=`):
+- The guest sends every batch the way production does: it takes a host-bound `ChangesSinkService`
+  from Zipline and calls `sourceType.functions.single{sendChanges}.asDynamicFunction()` (as
+  `FastGuestProtocolAdapter` does), so (a)–(d) all run for real. The host's sink calls
+  `UiChange.fromProtocol` on the decoded changes with the Gate A host protocol, as
+  `TreehouseAppContent.sendChanges` does, and times that.
+- **Steps.** Three guests run the same 8 + 40 open/back steps per case: `floor` (`mode=none`, batch
+  dropped: compose only), `record` (values encoded, batch dropped: compose + recording), `real` (the
+  bridge). Each step is timed on the JVM's clock around its `evaluate` (QuickJS's own clock steps in
+  1 ms). Compose = floor; recording = record − floor (the differential this document uses above);
+  bridge = real − record. Medians; two runs (`docs/serial-share/runA.jsonl`, `runB.jsonl`; a first run
+  of the heavy and simple cases agreed).
+- **Split of the bridge.** One step's bridge is under a millisecond, so after the last open and back of
+  `real` the same batch is replayed 500 times through the bridge with one timer around the loop
+  (after 500 warm-up calls): that is (a)+(b)+(c)+(d)+the call's fixed cost, steady state. The same
+  loop with an empty batch is the fixed cost F (the call wrapper, the JNI call, the result). The sink
+  times (d). (b) is a cached 18–95 KB string returned out of QuickJS, minus a call returning `"0"`.
+  (c) is timed again alone in a warmed JVM loop (Zipline's `Json` with array polymorphism over the
+  captured batch; the call's wrapper is not modelled, so (c) is a close lower bound). **(a) is the
+  residual**: replay − F − (b) − (c) − (d); it holds Zipline's `encodeToDynamic`/stringify of the batch
+  and anything else on that path.
+- **Cases.** "Open (retained)" and "heavy open (retained)": NF5's `fresh` variant (list kept composed
+  under the detail, simple and heavy detail of 102 widgets), the stack the plan builds on, so its
+  "back" is a reveal. "Plain": the three-way app as shipped (no retained stack): its open disposes
+  nothing, its back recomposes the 16-row list.
+
+**Per step (Mac, ms; % of the `real` step).** "Bridge" is the steady-state replay; the step's own
+real − record difference is the cross-check (it also pays cold allocations, so it is the same or higher).
+
+| Case | Batch | Step (real) | Compose | Recording | Bridge (a+b+c+d) | Bridge, step difference |
+|---|---|---|---|---|---|---|
+| Open, simple detail (retained) | 17.9 KB, 314 changes | 7.5 | 5.65 (76%) | 1.34 (18%) | **0.34 (4.6%)** | 0.49 (6.6%) |
+| Open, heavy detail (retained) | 82.4 KB, 1,457 | 27.7 | 20.98 (76%) | 5.71 (21%) | **1.34 (4.8%)** | 1.04 (3.8%) |
+| Open, simple (plain) | 17.3 KB, 305 | 9.3 | 7.85 (84%) | 1.08 (12%) | **0.36 (3.8%)** | 0.40 (4.3%) |
+| **Back (plain, 16 rows)** | 94.8 KB, 1,679 | 37.1 | 28.8 (78%) | 6.5 (18%) | **1.55 (4.2%)** | 1.77 (4.8%) |
+| Back (retained), either detail | 104 B, 2 | 1.6–2.5 | 1.5–2.4 | 0.05–0.1 | 0.05 (2–3%) | 0.1 |
+
+**The bridge, split (µs per batch, Mac, steady state).**
+
+| Case | (a) Zipline encode (residual) | F fixed call | (b) crossing | (c) host decode | (d) fromProtocol | Total |
+|---|---|---|---|---|---|---|
+| Open, simple (retained) | 186 (54%) | 42 | 26 | 76 (22%) | 14 | 344 |
+| Open, heavy (retained) | 785 (59%) | 49 | 107 | 341 (25%) | 55 | 1,337 |
+| Open, simple (plain) | 181 (51%) | 52 | 32 | 73 (21%) | 17 | 355 |
+| Back (plain) | 922 (60%) | 42 | 126 | 393 (25%) | 64 | 1,547 |
+
+About 10 µs per KB for (a), 4 µs per KB for (c), 1.3 µs per KB for (b). The guest's call encoding is
+more than half of the trip; the host side ((c)+(d)) is about 28%. Decode run alone matches the
+in-bridge cost (the sink's own (d) is 14–64 µs per batch in the bridge, 10–55 µs alone).
+
+**The A12 estimate.** Guest-side parts (compose, recording, (a), F) at the measured 12.5× of
+"Phone ratio" (above). (b) is native code and (c)(d) run on ART, which was not measured: the table
+uses 12.5× for everything, and a host-side 25× as the upper figure.
+
+| Case | A12 step (×12.5) | A12 bridge (×12.5) | A12 bridge, host parts ×25 | Share |
+|---|---|---|---|---|
+| Open, simple (retained) | 94 ms | 4.3 ms | 5.4 ms | 4.6–5.8% |
+| Open, heavy (retained) | 347 ms | 16.7 ms | 21.7 ms | 4.8–6.3% |
+| Open, simple (plain) | 117 ms | 4.4 ms | 5.6 ms | 3.8–4.8% |
+| Back (plain) | 463 ms | 19.3 ms | 25.0 ms | 4.2–5.4% |
+| Back (retained) | 20–32 ms | 0.6 ms | 0.6 ms | 2–3% |
+
+**Free device data.** The NF5 R1 traces on the A12 (`keliver-scratch/nf5/r1-a12/r1/*.pftrace`, and
+`rerun/`) carry Zipline-thread sections from the app's `EventListener`, named
+`zl:sendFrame`, `zl:sendEvent`, `zl:runJob`, `zl:composed` and **`zl:sendChanges n=<changes>`**
+(`docs/nf5-r0/prelude.sql`, `docs/nf5-r1/prelude.sql`: `zl_sl`; `zl:sendChanges` nests inside
+`zl:sendFrame`). `n=` is the batch's change count. No query in the kit reads `zl:sendChanges` yet and
+the trace processor runs only on the phone, so nothing was read here. It should give the host's
+(d) plus the sink's own work on the A12 for every open, but not (a), (b) or (c): Zipline reports an
+inbound call after it has decoded it (expected from its sources, **not verified**). To read it, after
+`prelude.sql` and `measure.sql` on the phone:
+
+```sql
+-- per open: the batches the guest sent while the open's frame ran (host side, ms) and their size
+select o.i, count(*) as batches, round(sum(s.dur) / 1e6, 2) as sink_ms,
+  sum(cast(substr(s.name, 18) as int)) as changes
+from opens o join zl_sl s on s.name glob 'zl:sendChanges*' and s.ts >= o.u_ts and s.ts < o.w_end
+group by o.i order by o.i;
+-- the same, against the frame that carried it: sendFrame's duration minus the guest's composed mark
+-- is the tail after composition (emit, (a), (b), (c), (d))
+select f.ts, round(f.dur / 1e6, 2) as frame_ms,
+  round(((select max(c.ts) from zl_sl c where c.name = 'zl:composed' and c.ts >= f.ts and c.ts < f.ts + f.dur) - f.ts) / 1e6, 2) as to_composed_ms
+from zl_sl f where f.name glob 'zl:sendFrame*';
+```
+
+If the sink's A12 time is near 4–5% of the open's frame, the Mac ratio holds; if it is several times
+larger, the 25× column is the right one. Either way it is the one number this section could not get.
+
+**Recommendation: NO-GO on a binary batch format.**
+- The most a binary format could save is the whole trip: 0.3–1.5 ms on the Mac (4–5% of an open or
+  back), **4–19 ms on the A12 (up to 22–25 ms if the host runs slower than the guest ratio)**. A real
+  format saves part of that: (a) is JSON text that QuickJS builds natively (`JSON.stringify` is C);
+  a binary writer in Kotlin/JS runs in the interpreter and would have to beat it, which is not
+  obvious (the harness's own guest side is 1.3–6.5 ms of recording that BigInt already shrank).
+  Realistically the saving is the host's (c)+(d) (28%) and part of (b): about **0.4 ms on the Mac,
+  5–10 ms on the A12 for the heavy open, 1–3 ms on a simple open**.
+- What would count as worth it: a bridge share above **15% of a step**, or **20 ms on the A12 on a
+  step the user still waits for**, because NF5's measured margin is "less than one frame" (16.7 ms) on
+  the A12 and a protocol change is a Zipline fork patch plus two adapters. Neither holds: 4–6% and
+  4–19 ms (up to 25), on the unretained back and the fresh heavy open, the two largest.
+- After NF1/NF5 the steps the user waits for carry little data: a retained back sends 104 bytes (2
+  changes), and a pre-composed open reveals what the idle frame already sent. The big batches move off
+  the critical path, so a cheaper serialization would be saving on work that is no longer waited for.
+- **Cheaper alternatives, if the bridge ever matters:** (1) read the A12's `zl:sendChanges` first
+  (above); (2) send fewer bytes: the heavy open is 82 KB for 1,457 changes (about 57 bytes each), so
+  fewer or shorter changes (shared modifier chains, default values left out) cut (a), (b) and (c)
+  together and need no new format; (3) host work: `UiChange.fromProtocol` is 3–4% of the bridge, (c) is
+  25%, and both already run on the Zipline thread, not the UI thread, so only a pipeline that overlaps
+  decode with the guest's next frame would hide them (a larger change than a format).
+- **Cost if GO, for the record (guesses):** a Zipline fork patch on the call path (Zipline's
+  `CallCodec` encodes and decodes the whole call with `encodeToStringFast`/`decodeFromStringFast`; the
+  fork's patches so far are the engine and the native layer), a guest encoder and a host decoder for
+  `Change` (about 2–3 weeks each), and a way for host and guest to agree on the format. Not built.
+
+**Not verified.** Everything is the Mac's JVM (HotSpot, warmed). ART and iOS are slower than the ×12.5
+guest ratio at host work by an unknown factor; the A12's `zl:sendChanges` is the only way to know,
+and the traces were not read. (a) is a residual, not a timer; the step differences cross-check it to
+within a factor of two (the replay is steady state, a step is not). (c) is the list decode, without
+Zipline's call wrapper. The bundle's `Long`-as-BigInt link was assumed from the build's default, and
+the plain back's total (37.1 ms) matches this document's BigInt row (37.0 ms), which supports it.
+The 10-row window, the viewport-sized first window and press were not part of these runs. Rerun:
+`./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs
+"-PprofileArgs=serial=plain+0+1,warmup=8,iterations=40,replays=500,label=run" -PprofileOut=<dir>`.
+
 ## How to rerun it
 
 ```
