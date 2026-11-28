@@ -115,13 +115,70 @@ class CallRecordsTest {
     assertEquals(FontWeight.Bold, style.fontWeight)
     // Not passed: Compose's default, copied into the guest.
     assertEquals(dev.keliver.compose.ui.unit.TextUnit.Unspecified, style.letterSpacing)
-    assertEquals(Color.Unspecified, style.color)
     // A copy keeps the fields it did not change.
     assertEquals(24.sp, style.copy(fontSize = 24.sp).fontSize)
     assertEquals(FontWeight.Bold, style.copy(fontSize = 24.sp).fontWeight)
     // A value a factory or constant made has no fields in the guest: the read says why, at run time.
     val error = assertFailsWith<IllegalStateException> { FontWeight.Bold.weight }
     assertEquals(true, "not readable" in error.message.orEmpty())
+  }
+
+  /**
+   * M2 (review of #339): a property is readable only when every constructor takes it. `TextStyle`'s
+   * `brush`, `alpha` and `color` are not (the brush constructor has no `color`, the colour one no
+   * `brush` or `alpha`), so a guest read is a compile-time error, where the old rule threw on `!!`
+   * (`brush`), answered NaN (`alpha`), or kept a stale colour after `copy(brush = …)`. Compose's own
+   * answers, which those reads would have had to match:
+   */
+  @Test fun composesOwnAnswersForTheFieldsThatAreNotReadable() {
+    assertEquals(null, HostTextStyle(color = HostColor.Red).brush)
+    assertEquals(1f, HostTextStyle(color = HostColor.Red).alpha)
+    val b = HostBrush.linearGradient(listOf(HostColor.Red, HostColor.Blue))
+    assertEquals(HostColor.Unspecified, HostTextStyle(color = HostColor.Red).copy(brush = b).color)
+    // The guest holds no fields for those, and the readable ones still match Compose's.
+    val guest = TextStyle(color = Color(0xFFFF0000), fontSize = 12.sp)
+    assertEquals(12.sp, guest.fontSize)
+    assertEquals(HostTextStyle(color = HostColor(0xFFFF0000), fontSize = 12.hostSp).fontSize, (replay(guest) as HostTextStyle).fontSize)
+  }
+
+  /** M3: an explicit `null` is a different call from leaving the argument out, for a nullable parameter whose default is not null. */
+  @Test fun anExplicitNullIsNotTheSameAsNotPassed() {
+    val base = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    val hostBase = HostTextStyle(fontSize = 16.hostSp, fontWeight = HostFontWeight.Bold)
+    // Not passed: copy keeps the receiver's weight, as before.
+    assertEquals(hostBase.copy(fontSize = 20.hostSp), replay(base.copy(fontSize = 20.sp)))
+    assertEquals(FontWeight.Bold, base.copy(fontSize = 20.sp).fontWeight)
+    // Explicit null: Compose clears it, on the host and in the guest's values.
+    val cleared = base.copy(fontWeight = null)
+    assertEquals(null, (replay(cleared) as HostTextStyle).fontWeight)
+    assertEquals(hostBase.copy(fontWeight = null), replay(cleared))
+    assertEquals(null, cleared.fontWeight)
+    assertEquals(16.sp, cleared.fontSize)
+    assertNotEquals(base.copy(), cleared)
+    // On the wire: absent, or JSON null.
+    assertEquals(false, base.copy(fontSize = 20.sp).call.args.containsKey("fontWeight"))
+    assertEquals(true, cleared.call.args.containsKey("fontWeight"))
+    assertEquals(true, cleared.call.toJson().toString().contains(""""args":{"fontWeight":null}"""))
+  }
+
+  @Test fun anExplicitNullSizeTransformIsKept() {
+    val enter = dev.keliver.calls.compose.animation.fadeIn()
+    val exit = dev.keliver.calls.compose.animation.fadeOut()
+    val defaulted = replay(dev.keliver.calls.compose.animation.ContentTransform(enter, exit)) as androidx.compose.animation.ContentTransform
+    assertNotEquals(null, defaulted.sizeTransform, "Compose's default is a real SizeTransform")
+    val none = replay(dev.keliver.calls.compose.animation.ContentTransform(enter, exit, sizeTransform = null)) as androidx.compose.animation.ContentTransform
+    assertEquals(null, none.sizeTransform)
+  }
+
+  /** A primitive Float that JSON cannot write (NaN, infinity) crosses as a string, and the host reads it back. */
+  @Test fun nonFinitePrimitiveFloatsCross() {
+    val inf = Stroke(width = Float.POSITIVE_INFINITY)
+    assertEquals(true, inf.call.toJson().toString().contains(""""width":"inf""""))
+    assertEquals(Float.POSITIVE_INFINITY, (replay(inf) as HostStroke).width)
+    assertEquals(Float.NEGATIVE_INFINITY, (replay(Stroke(width = Float.NEGATIVE_INFINITY)) as HostStroke).width)
+    assertEquals(true, (replay(Stroke(width = Float.NaN)) as HostStroke).width.isNaN())
+    // A finite one is still a number.
+    assertEquals(true, Stroke(width = 3f).call.toJson().toString().contains(""""width":3""") && !Stroke(width = 3f).call.toJson().toString().contains(""""width":"3"""))
   }
 
   @Test fun equalityIsTheCallsNotTheValues() {
@@ -136,6 +193,6 @@ class CallRecordsTest {
 
 /** Lock tags the test pins (values.lock.json never changes a tag). */
 private object Tags {
-  const val ROUNDED_CORNER_SHAPE_SIZE = 216
-  const val TEXT_STYLE_CTOR = 653
+  const val ROUNDED_CORNER_SHAPE_SIZE = 192
+  const val TEXT_STYLE_CTOR = 560
 }

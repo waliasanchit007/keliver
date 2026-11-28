@@ -48,7 +48,6 @@ public final class dev/keliver/calls/compose/animation/GeneratedCallsKt {
 	public static synthetic fun MutableTransform$default (Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/animation/MutableTransform;
 	public static final fun SizeTransform (Ljava/lang/Boolean;)Ldev/keliver/calls/compose/animation/SizeTransform;
 	public static synthetic fun SizeTransform$default (Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/animation/SizeTransform;
-	public static final fun SplineBasedFloatDecayAnimationSpec (Ldev/keliver/calls/compose/ui/unit/Density;)Ldev/keliver/calls/compose/animation/SplineBasedFloatDecayAnimationSpec;
 	public static final fun expandHorizontally (Ljava/lang/Boolean;)Ldev/keliver/calls/compose/animation/EnterTransition;
 	public static synthetic fun expandHorizontally$default (Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/animation/EnterTransition;
 	public static final fun expandIn (Ldev/keliver/calls/compose/ui/Alignment;Ljava/lang/Boolean;)Ldev/keliver/calls/compose/animation/EnterTransition;
@@ -95,12 +94,6 @@ public abstract interface class dev/keliver/calls/compose/animation/SizeTransfor
 	public fun getClip ()Ljava/lang/Void;
 }
 
-public final class dev/keliver/calls/compose/animation/SplineBasedFloatDecayAnimationSpec : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/animation/core/FloatDecayAnimationSpec {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-}
-
 public final class dev/keliver/calls/compose/animation/core/AnimationEndReason : dev/keliver/calls/runtime/CallValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/calls/compose/animation/core/AnimationEndReason$Companion;
@@ -111,43 +104,6 @@ public final class dev/keliver/calls/compose/animation/core/AnimationEndReason :
 public final class dev/keliver/calls/compose/animation/core/AnimationEndReason$Companion {
 	public final fun getBoundReached ()Ldev/keliver/calls/compose/animation/core/AnimationEndReason;
 	public final fun getFinished ()Ldev/keliver/calls/compose/animation/core/AnimationEndReason;
-}
-
-public abstract interface class dev/keliver/calls/compose/animation/core/AnimationVector : dev/keliver/calls/runtime/CallRecorded {
-}
-
-public final class dev/keliver/calls/compose/animation/core/AnimationVector1D : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/animation/core/AnimationVector {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getValue ()Ljava/lang/Void;
-}
-
-public final class dev/keliver/calls/compose/animation/core/AnimationVector2D : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/animation/core/AnimationVector {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getV1 ()Ljava/lang/Void;
-	public final fun getV2 ()Ljava/lang/Void;
-}
-
-public final class dev/keliver/calls/compose/animation/core/AnimationVector3D : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/animation/core/AnimationVector {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getV1 ()Ljava/lang/Void;
-	public final fun getV2 ()Ljava/lang/Void;
-	public final fun getV3 ()Ljava/lang/Void;
-}
-
-public final class dev/keliver/calls/compose/animation/core/AnimationVector4D : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/animation/core/AnimationVector {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getV1 ()Ljava/lang/Void;
-	public final fun getV2 ()Ljava/lang/Void;
-	public final fun getV3 ()Ljava/lang/Void;
-	public final fun getV4 ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/calls/compose/animation/core/ArcMode : dev/keliver/calls/runtime/CallValue {
@@ -202,14 +158,6 @@ public final class dev/keliver/calls/compose/animation/core/FloatTweenSpec : dev
 }
 
 public final class dev/keliver/calls/compose/animation/core/GeneratedCallsKt {
-	public static final fun AnimationVector (F)Ldev/keliver/calls/compose/animation/core/AnimationVector1D;
-	public static final fun AnimationVector (FF)Ldev/keliver/calls/compose/animation/core/AnimationVector2D;
-	public static final fun AnimationVector (FFF)Ldev/keliver/calls/compose/animation/core/AnimationVector3D;
-	public static final fun AnimationVector (FFFF)Ldev/keliver/calls/compose/animation/core/AnimationVector4D;
-	public static final fun AnimationVector1D (F)Ldev/keliver/calls/compose/animation/core/AnimationVector1D;
-	public static final fun AnimationVector2D (FF)Ldev/keliver/calls/compose/animation/core/AnimationVector2D;
-	public static final fun AnimationVector3D (FFF)Ldev/keliver/calls/compose/animation/core/AnimationVector3D;
-	public static final fun AnimationVector4D (FFFF)Ldev/keliver/calls/compose/animation/core/AnimationVector4D;
 	public static final fun CubicBezierEasing (FFFF)Ldev/keliver/calls/compose/animation/core/CubicBezierEasing;
 	public static final fun FloatExponentialDecaySpec (Ljava/lang/Float;Ljava/lang/Float;)Ldev/keliver/calls/compose/animation/core/FloatExponentialDecaySpec;
 	public static synthetic fun FloatExponentialDecaySpec$default (Ljava/lang/Float;Ljava/lang/Float;ILjava/lang/Object;)Ldev/keliver/calls/compose/animation/core/FloatExponentialDecaySpec;
@@ -217,7 +165,6 @@ public final class dev/keliver/calls/compose/animation/core/GeneratedCallsKt {
 	public static synthetic fun FloatSpringSpec$default (Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Float;ILjava/lang/Object;)Ldev/keliver/calls/compose/animation/core/FloatSpringSpec;
 	public static final fun FloatTweenSpec (Ljava/lang/Integer;Ljava/lang/Integer;Ldev/keliver/calls/compose/animation/core/Easing;)Ldev/keliver/calls/compose/animation/core/FloatTweenSpec;
 	public static synthetic fun FloatTweenSpec$default (Ljava/lang/Integer;Ljava/lang/Integer;Ldev/keliver/calls/compose/animation/core/Easing;ILjava/lang/Object;)Ldev/keliver/calls/compose/animation/core/FloatTweenSpec;
-	public static final fun PathEasing (Ldev/keliver/calls/compose/ui/graphics/Path;)Ldev/keliver/calls/compose/animation/core/PathEasing;
 	public static final fun StartOffset (ILdev/keliver/calls/compose/animation/core/StartOffsetType;)Ldev/keliver/calls/compose/animation/core/StartOffset;
 	public static synthetic fun StartOffset$default (ILdev/keliver/calls/compose/animation/core/StartOffsetType;ILjava/lang/Object;)Ldev/keliver/calls/compose/animation/core/StartOffset;
 	public static final fun getEase ()Ldev/keliver/calls/compose/animation/core/Easing;
@@ -260,12 +207,6 @@ public final class dev/keliver/calls/compose/animation/core/GeneratedCallsKt {
 	public static final fun getLinearOutSlowInEasing ()Ldev/keliver/calls/compose/animation/core/Easing;
 }
 
-public final class dev/keliver/calls/compose/animation/core/PathEasing : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/animation/core/Easing {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-}
-
 public final class dev/keliver/calls/compose/animation/core/RepeatMode : dev/keliver/calls/runtime/CallValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/calls/compose/animation/core/RepeatMode$Companion;
@@ -298,11 +239,6 @@ public final class dev/keliver/calls/compose/animation/core/StartOffsetType$Comp
 	public final fun getFastForward ()Ldev/keliver/calls/compose/animation/core/StartOffsetType;
 }
 
-public abstract interface class dev/keliver/calls/compose/foundation/BasicTooltipState : dev/keliver/calls/runtime/CallRecorded {
-	public fun isPersistent ()Ljava/lang/Void;
-	public fun isVisible ()Ljava/lang/Void;
-}
-
 public final class dev/keliver/calls/compose/foundation/BorderStroke : dev/keliver/calls/runtime/CallValue {
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
@@ -314,17 +250,9 @@ public final class dev/keliver/calls/compose/foundation/BorderStroke : dev/keliv
 }
 
 public final class dev/keliver/calls/compose/foundation/GeneratedCallsKt {
-	public static final fun BasicTooltipState (Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/keliver/calls/compose/foundation/MutatorMutex;)Ldev/keliver/calls/compose/foundation/BasicTooltipState;
-	public static synthetic fun BasicTooltipState$default (Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/keliver/calls/compose/foundation/MutatorMutex;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/BasicTooltipState;
 	public static final fun BorderStroke-6IOWxtk (FLdev/keliver/calls/compose/ui/graphics/Brush;)Ldev/keliver/calls/compose/foundation/BorderStroke;
 	public static final fun BorderStroke-As9ht8Q (FJ)Ldev/keliver/calls/compose/foundation/BorderStroke;
 	public static final fun MarqueeSpacing-Gh-9aM4 (F)Ldev/keliver/calls/compose/foundation/MarqueeSpacing;
-	public static final fun MutatorMutex ()Ldev/keliver/calls/compose/foundation/MutatorMutex;
-	public static final fun OldScrollbarAdapter (Ldev/keliver/calls/compose/foundation/ScrollState;)Ldev/keliver/calls/compose/foundation/ScrollbarAdapter;
-	public static final fun ScrollState (I)Ldev/keliver/calls/compose/foundation/ScrollState;
-	public static final fun ScrollbarAdapter (Ldev/keliver/calls/compose/foundation/ScrollState;)Ldev/keliver/calls/compose/foundation/v2/ScrollbarAdapter;
-	public static final fun ScrollbarStyle-NgyrUy0 (FFLdev/keliver/calls/compose/ui/graphics/Shape;IJJ)Ldev/keliver/calls/compose/foundation/ScrollbarStyle;
-	public static final fun defaultScrollbarStyle ()Ldev/keliver/calls/compose/foundation/ScrollbarStyle;
 }
 
 public abstract interface class dev/keliver/calls/compose/foundation/Indication : dev/keliver/calls/runtime/CallRecorded {
@@ -364,64 +292,6 @@ public final class dev/keliver/calls/compose/foundation/MutatePriority$Companion
 	public final fun getDefault ()Ldev/keliver/calls/compose/foundation/MutatePriority;
 	public final fun getPreventUserInput ()Ldev/keliver/calls/compose/foundation/MutatePriority;
 	public final fun getUserInput ()Ldev/keliver/calls/compose/foundation/MutatePriority;
-}
-
-public final class dev/keliver/calls/compose/foundation/MutatorMutex : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-}
-
-public abstract interface class dev/keliver/calls/compose/foundation/PointerMatcher : dev/keliver/calls/runtime/CallRecorded {
-	public static final field Companion Ldev/keliver/calls/compose/foundation/PointerMatcher$Companion;
-	public fun plus (Ldev/keliver/calls/compose/foundation/PointerMatcher;)Ldev/keliver/calls/compose/foundation/PointerMatcher;
-}
-
-public final class dev/keliver/calls/compose/foundation/PointerMatcher$Companion {
-	public final fun getEraser ()Ldev/keliver/calls/compose/foundation/PointerMatcher;
-	public final fun getPrimary ()Ldev/keliver/calls/compose/foundation/PointerMatcher;
-	public final fun getStylus ()Ldev/keliver/calls/compose/foundation/PointerMatcher;
-	public final fun getTouch ()Ldev/keliver/calls/compose/foundation/PointerMatcher;
-}
-
-public final class dev/keliver/calls/compose/foundation/ScrollState : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/foundation/gestures/ScrollableState {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getInteractionSource ()Ljava/lang/Void;
-	public final fun getMaxValue ()Ljava/lang/Void;
-	public final fun getValue ()Ljava/lang/Void;
-	public final fun getViewportSize ()Ljava/lang/Void;
-}
-
-public abstract interface class dev/keliver/calls/compose/foundation/ScrollbarAdapter : dev/keliver/calls/runtime/CallRecorded {
-	public fun getScrollOffset ()Ljava/lang/Void;
-}
-
-public final class dev/keliver/calls/compose/foundation/ScrollbarStyle : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun copy-QGJQG9k (Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/calls/compose/ui/graphics/Shape;Ljava/lang/Integer;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;)Ldev/keliver/calls/compose/foundation/ScrollbarStyle;
-	public static synthetic fun copy-QGJQG9k$default (Ldev/keliver/calls/compose/foundation/ScrollbarStyle;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/calls/compose/ui/graphics/Shape;Ljava/lang/Integer;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/ScrollbarStyle;
-	public final fun getHoverColor-G4xQfSE ()J
-	public final fun getHoverDurationMillis ()I
-	public final fun getMinimalHeight-2cwfqtY ()F
-	public final fun getShape ()Ldev/keliver/calls/compose/ui/graphics/Shape;
-	public final fun getThickness-2cwfqtY ()F
-	public final fun getUnhoverColor-G4xQfSE ()J
-}
-
-public abstract interface class dev/keliver/calls/compose/foundation/gestures/DraggableState : dev/keliver/calls/runtime/CallRecorded {
-}
-
-public abstract interface class dev/keliver/calls/compose/foundation/gestures/ScrollableState : dev/keliver/calls/runtime/CallRecorded {
-	public fun getCanScrollBackward ()Ljava/lang/Void;
-	public fun getCanScrollForward ()Ljava/lang/Void;
-	public fun getLastScrolledBackward ()Ljava/lang/Void;
-	public fun getLastScrolledForward ()Ljava/lang/Void;
-	public fun getScrollIndicatorState ()Ljava/lang/Void;
-	public fun isScrollInProgress ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/calls/compose/foundation/layout/ContextualFlowColumnOverflow : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/foundation/layout/FlowLayoutOverflow {
@@ -587,8 +457,6 @@ public final class dev/keliver/calls/compose/foundation/layout/Fr : dev/keliver/
 
 public final class dev/keliver/calls/compose/foundation/layout/GeneratedCallsKt {
 	public static final fun Fr (F)Ldev/keliver/calls/compose/foundation/layout/Fr;
-	public static final fun MutableWindowInsets (Ldev/keliver/calls/compose/foundation/layout/WindowInsets;)Ldev/keliver/calls/compose/foundation/layout/MutableWindowInsets;
-	public static synthetic fun MutableWindowInsets$default (Ldev/keliver/calls/compose/foundation/layout/WindowInsets;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/layout/MutableWindowInsets;
 	public static final fun PaddingValues-2VcQAlI (Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;)Ldev/keliver/calls/compose/foundation/layout/PaddingValues;
 	public static synthetic fun PaddingValues-2VcQAlI$default (Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/layout/PaddingValues;
 	public static final fun PaddingValues-Gh-9aM4 (F)Ldev/keliver/calls/compose/foundation/layout/PaddingValues;
@@ -643,13 +511,6 @@ public final class dev/keliver/calls/compose/foundation/layout/IntrinsicSize : d
 public final class dev/keliver/calls/compose/foundation/layout/IntrinsicSize$Companion {
 	public final fun getMax ()Ldev/keliver/calls/compose/foundation/layout/IntrinsicSize;
 	public final fun getMin ()Ldev/keliver/calls/compose/foundation/layout/IntrinsicSize;
-}
-
-public final class dev/keliver/calls/compose/foundation/layout/MutableWindowInsets : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/foundation/layout/WindowInsets {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getInsets ()Ljava/lang/Void;
 }
 
 public abstract interface class dev/keliver/calls/compose/foundation/layout/PaddingValues : dev/keliver/calls/runtime/CallRecorded {
@@ -773,10 +634,10 @@ public final class dev/keliver/calls/compose/foundation/shape/RoundedCornerShape
 
 public final class dev/keliver/calls/compose/foundation/text/GeneratedCallsKt {
 	public static final fun KeyboardActions ()Ldev/keliver/calls/compose/foundation/text/KeyboardActions;
-	public static final fun KeyboardOptions (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ldev/keliver/calls/compose/ui/text/input/PlatformImeOptions;Ljava/lang/Boolean;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
-	public static final fun KeyboardOptions (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;ZLdev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ldev/keliver/calls/compose/ui/text/input/PlatformImeOptions;Ljava/lang/Boolean;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
-	public static synthetic fun KeyboardOptions$default (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ldev/keliver/calls/compose/ui/text/input/PlatformImeOptions;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
-	public static synthetic fun KeyboardOptions$default (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;ZLdev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ldev/keliver/calls/compose/ui/text/input/PlatformImeOptions;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
+	public static final fun KeyboardOptions (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ljava/lang/Boolean;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
+	public static final fun KeyboardOptions (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;ZLdev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ljava/lang/Boolean;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
+	public static synthetic fun KeyboardOptions$default (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
+	public static synthetic fun KeyboardOptions$default (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;ZLdev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
 }
 
 public final class dev/keliver/calls/compose/foundation/text/KeyboardActions : dev/keliver/calls/runtime/CallValue {
@@ -801,15 +662,15 @@ public final class dev/keliver/calls/compose/foundation/text/KeyboardOptions : d
 	public static final field Companion Ldev/keliver/calls/compose/foundation/text/KeyboardOptions$Companion;
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun copy (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ldev/keliver/calls/compose/ui/text/input/PlatformImeOptions;Ljava/lang/Boolean;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
-	public static synthetic fun copy$default (Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ldev/keliver/calls/compose/ui/text/input/PlatformImeOptions;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
-	public final fun getAutoCorrect ()Z
-	public final fun getAutoCorrectEnabled ()Ljava/lang/Boolean;
+	public final fun copy (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ljava/lang/Boolean;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
+	public static synthetic fun copy$default (Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
+	public final fun getAutoCorrect ()Ljava/lang/Void;
+	public final fun getAutoCorrectEnabled ()Ljava/lang/Void;
 	public final fun getCapitalization ()Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;
 	public final fun getHintLocales ()Ljava/lang/Void;
 	public final fun getImeAction ()Ldev/keliver/calls/compose/ui/text/input/ImeAction;
 	public final fun getKeyboardType ()Ldev/keliver/calls/compose/ui/text/input/KeyboardType;
-	public final fun getPlatformImeOptions ()Ldev/keliver/calls/compose/ui/text/input/PlatformImeOptions;
+	public final fun getPlatformImeOptions ()Ljava/lang/Void;
 	public final fun getShouldShowKeyboardOnFocus ()Ljava/lang/Void;
 	public final fun getShowKeyboardOnFocus ()Ljava/lang/Boolean;
 	public final fun merge (Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
@@ -826,26 +687,6 @@ public abstract interface class dev/keliver/calls/compose/foundation/text/TextAu
 public final class dev/keliver/calls/compose/foundation/text/TextAutoSize$Companion {
 	public final fun StepBased-zOu4lYw (Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/compose/ui/unit/TextUnit;)Ldev/keliver/calls/compose/foundation/text/TextAutoSize;
 	public static synthetic fun StepBased-zOu4lYw$default (Ldev/keliver/calls/compose/foundation/text/TextAutoSize$Companion;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/compose/ui/unit/TextUnit;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/text/TextAutoSize;
-}
-
-public abstract interface class dev/keliver/calls/compose/foundation/v2/ScrollbarAdapter : dev/keliver/calls/runtime/CallRecorded {
-	public fun getContentSize ()Ljava/lang/Void;
-	public fun getScrollOffset ()Ljava/lang/Void;
-	public fun getViewportSize ()Ljava/lang/Void;
-}
-
-public final class dev/keliver/calls/compose/material3/AppBarMenuState : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun isExpanded ()Ljava/lang/Void;
-}
-
-public abstract interface class dev/keliver/calls/compose/material3/BottomAppBarState : dev/keliver/calls/runtime/CallRecorded {
-	public fun getCollapsedFraction ()Ljava/lang/Void;
-	public fun getContentOffset ()Ljava/lang/Void;
-	public fun getHeightOffset ()Ljava/lang/Void;
-	public fun getHeightOffsetLimit ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/calls/compose/material3/ButtonColors : dev/keliver/calls/runtime/CallValue {
@@ -937,43 +778,43 @@ public final class dev/keliver/calls/compose/material3/ColorScheme : dev/keliver
 	public final fun getOnErrorContainer-G4xQfSE ()J
 	public final fun getOnPrimary-G4xQfSE ()J
 	public final fun getOnPrimaryContainer-G4xQfSE ()J
-	public final fun getOnPrimaryFixed-G4xQfSE ()J
-	public final fun getOnPrimaryFixedVariant-G4xQfSE ()J
+	public final fun getOnPrimaryFixed ()Ljava/lang/Void;
+	public final fun getOnPrimaryFixedVariant ()Ljava/lang/Void;
 	public final fun getOnSecondary-G4xQfSE ()J
 	public final fun getOnSecondaryContainer-G4xQfSE ()J
-	public final fun getOnSecondaryFixed-G4xQfSE ()J
-	public final fun getOnSecondaryFixedVariant-G4xQfSE ()J
+	public final fun getOnSecondaryFixed ()Ljava/lang/Void;
+	public final fun getOnSecondaryFixedVariant ()Ljava/lang/Void;
 	public final fun getOnSurface-G4xQfSE ()J
 	public final fun getOnSurfaceVariant-G4xQfSE ()J
 	public final fun getOnTertiary-G4xQfSE ()J
 	public final fun getOnTertiaryContainer-G4xQfSE ()J
-	public final fun getOnTertiaryFixed-G4xQfSE ()J
-	public final fun getOnTertiaryFixedVariant-G4xQfSE ()J
+	public final fun getOnTertiaryFixed ()Ljava/lang/Void;
+	public final fun getOnTertiaryFixedVariant ()Ljava/lang/Void;
 	public final fun getOutline-G4xQfSE ()J
 	public final fun getOutlineVariant-G4xQfSE ()J
 	public final fun getPrimary-G4xQfSE ()J
 	public final fun getPrimaryContainer-G4xQfSE ()J
-	public final fun getPrimaryFixed-G4xQfSE ()J
-	public final fun getPrimaryFixedDim-G4xQfSE ()J
+	public final fun getPrimaryFixed ()Ljava/lang/Void;
+	public final fun getPrimaryFixedDim ()Ljava/lang/Void;
 	public final fun getScrim-G4xQfSE ()J
 	public final fun getSecondary-G4xQfSE ()J
 	public final fun getSecondaryContainer-G4xQfSE ()J
-	public final fun getSecondaryFixed-G4xQfSE ()J
-	public final fun getSecondaryFixedDim-G4xQfSE ()J
+	public final fun getSecondaryFixed ()Ljava/lang/Void;
+	public final fun getSecondaryFixedDim ()Ljava/lang/Void;
 	public final fun getSurface-G4xQfSE ()J
-	public final fun getSurfaceBright-G4xQfSE ()J
-	public final fun getSurfaceContainer-G4xQfSE ()J
-	public final fun getSurfaceContainerHigh-G4xQfSE ()J
-	public final fun getSurfaceContainerHighest-G4xQfSE ()J
-	public final fun getSurfaceContainerLow-G4xQfSE ()J
-	public final fun getSurfaceContainerLowest-G4xQfSE ()J
-	public final fun getSurfaceDim-G4xQfSE ()J
+	public final fun getSurfaceBright ()Ljava/lang/Void;
+	public final fun getSurfaceContainer ()Ljava/lang/Void;
+	public final fun getSurfaceContainerHigh ()Ljava/lang/Void;
+	public final fun getSurfaceContainerHighest ()Ljava/lang/Void;
+	public final fun getSurfaceContainerLow ()Ljava/lang/Void;
+	public final fun getSurfaceContainerLowest ()Ljava/lang/Void;
+	public final fun getSurfaceDim ()Ljava/lang/Void;
 	public final fun getSurfaceTint-G4xQfSE ()J
 	public final fun getSurfaceVariant-G4xQfSE ()J
 	public final fun getTertiary-G4xQfSE ()J
 	public final fun getTertiaryContainer-G4xQfSE ()J
-	public final fun getTertiaryFixed-G4xQfSE ()J
-	public final fun getTertiaryFixedDim-G4xQfSE ()J
+	public final fun getTertiaryFixed ()Ljava/lang/Void;
+	public final fun getTertiaryFixedDim ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/calls/compose/material3/DefaultTooltipCaretShape : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/ui/graphics/Shape {
@@ -1022,19 +863,6 @@ public final class dev/keliver/calls/compose/material3/DragHandleSizes : dev/kel
 	public final fun getSize ()Ldev/keliver/calls/compose/ui/unit/DpSize;
 }
 
-public final class dev/keliver/calls/compose/material3/DrawerState : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getCurrentOffset ()Ljava/lang/Void;
-	public final fun getCurrentValue ()Ljava/lang/Void;
-	public final fun getOffset ()Ljava/lang/Void;
-	public final fun getTargetValue ()Ljava/lang/Void;
-	public final fun isAnimationRunning ()Ljava/lang/Void;
-	public final fun isClosed ()Ljava/lang/Void;
-	public final fun isOpen ()Ljava/lang/Void;
-}
-
 public final class dev/keliver/calls/compose/material3/DrawerValue : dev/keliver/calls/runtime/CallValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/calls/compose/material3/DrawerValue$Companion;
@@ -1075,8 +903,6 @@ public final class dev/keliver/calls/compose/material3/FabPosition$Companion {
 }
 
 public final class dev/keliver/calls/compose/material3/GeneratedCallsKt {
-	public static final fun AppBarMenuState ()Ldev/keliver/calls/compose/material3/AppBarMenuState;
-	public static final fun BottomAppBarState (FFF)Ldev/keliver/calls/compose/material3/BottomAppBarState;
 	public static final fun ButtonColors-5hUZ4j4 (JJJJ)Ldev/keliver/calls/compose/material3/ButtonColors;
 	public static final fun CardColors-5hUZ4j4 (JJJJ)Ldev/keliver/calls/compose/material3/CardColors;
 	public static final fun CheckboxColors-4qibiRw (JJJJJJJJJJJJ)Ldev/keliver/calls/compose/material3/CheckboxColors;
@@ -1090,7 +916,6 @@ public final class dev/keliver/calls/compose/material3/GeneratedCallsKt {
 	public static final fun DragHandleColors-da-8PeY (JJJ)Ldev/keliver/calls/compose/material3/DragHandleColors;
 	public static final fun DragHandleShapes (Ldev/keliver/calls/compose/ui/graphics/Shape;Ldev/keliver/calls/compose/ui/graphics/Shape;Ldev/keliver/calls/compose/ui/graphics/Shape;)Ldev/keliver/calls/compose/material3/DragHandleShapes;
 	public static final fun DragHandleSizes (Ldev/keliver/calls/compose/ui/unit/DpSize;Ldev/keliver/calls/compose/ui/unit/DpSize;Ldev/keliver/calls/compose/ui/unit/DpSize;)Ldev/keliver/calls/compose/material3/DragHandleSizes;
-	public static final fun DrawerState (Ldev/keliver/calls/compose/material3/DrawerValue;)Ldev/keliver/calls/compose/material3/DrawerState;
 	public static final fun IconButtonColors-5hUZ4j4 (JJJJ)Ldev/keliver/calls/compose/material3/IconButtonColors;
 	public static final fun IconToggleButtonColors-4zwI6DY (JJJJJJ)Ldev/keliver/calls/compose/material3/IconToggleButtonColors;
 	public static final fun ListItemColors-bAHLU30 (JJJJJJJJJ)Ldev/keliver/calls/compose/material3/ListItemColors;
@@ -1103,8 +928,6 @@ public final class dev/keliver/calls/compose/material3/GeneratedCallsKt {
 	public static final fun NavigationItemColors--A35Z54 (JJJJJJJ)Ldev/keliver/calls/compose/material3/NavigationItemColors;
 	public static final fun NavigationRailItemColors--A35Z54 (JJJJJJJ)Ldev/keliver/calls/compose/material3/NavigationRailItemColors;
 	public static final fun RadioButtonColors-5hUZ4j4 (JJJJ)Ldev/keliver/calls/compose/material3/RadioButtonColors;
-	public static final fun RangeSliderState (Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Integer;)Ldev/keliver/calls/compose/material3/RangeSliderState;
-	public static synthetic fun RangeSliderState$default (Ljava/lang/Float;Ljava/lang/Float;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/keliver/calls/compose/material3/RangeSliderState;
 	public static final fun RichTooltipColors-5hUZ4j4 (JJJJ)Ldev/keliver/calls/compose/material3/RichTooltipColors;
 	public static final fun RippleConfiguration-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)Ldev/keliver/calls/compose/material3/RippleConfiguration;
 	public static synthetic fun RippleConfiguration-v9PK9Ao$default (Ldev/keliver/compose/ui/graphics/Color;ILjava/lang/Object;)Ldev/keliver/calls/compose/material3/RippleConfiguration;
@@ -1115,18 +938,10 @@ public final class dev/keliver/calls/compose/material3/GeneratedCallsKt {
 	public static final fun Shapes (Ldev/keliver/calls/compose/foundation/shape/CornerBasedShape;Ldev/keliver/calls/compose/foundation/shape/CornerBasedShape;Ldev/keliver/calls/compose/foundation/shape/CornerBasedShape;Ldev/keliver/calls/compose/foundation/shape/CornerBasedShape;Ldev/keliver/calls/compose/foundation/shape/CornerBasedShape;)Ldev/keliver/calls/compose/material3/Shapes;
 	public static synthetic fun Shapes$default (Ldev/keliver/calls/compose/foundation/shape/CornerBasedShape;Ldev/keliver/calls/compose/foundation/shape/CornerBasedShape;Ldev/keliver/calls/compose/foundation/shape/CornerBasedShape;Ldev/keliver/calls/compose/foundation/shape/CornerBasedShape;Ldev/keliver/calls/compose/foundation/shape/CornerBasedShape;ILjava/lang/Object;)Ldev/keliver/calls/compose/material3/Shapes;
 	public static final fun SliderColors-NR3tJ0c (JJJJJJJJJJ)Ldev/keliver/calls/compose/material3/SliderColors;
-	public static final fun SliderPositions ()Ldev/keliver/calls/compose/material3/SliderPositions;
-	public static final fun SliderState (Ljava/lang/Float;Ljava/lang/Integer;)Ldev/keliver/calls/compose/material3/SliderState;
-	public static synthetic fun SliderState$default (Ljava/lang/Float;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/keliver/calls/compose/material3/SliderState;
-	public static final fun SnackbarHostState ()Ldev/keliver/calls/compose/material3/SnackbarHostState;
 	public static final fun SwitchColors-jEp_bQo (JJJJJJJJJJJJJJJJ)Ldev/keliver/calls/compose/material3/SwitchColors;
 	public static final fun TimePickerColors-iFBmBDQ (JJJJJJJJJJJJJJ)Ldev/keliver/calls/compose/material3/TimePickerColors;
-	public static final fun TimePickerState (IIZ)Ldev/keliver/calls/compose/material3/TimePickerState;
-	public static final fun TooltipState (Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/keliver/calls/compose/foundation/MutatorMutex;)Ldev/keliver/calls/compose/material3/TooltipState;
-	public static synthetic fun TooltipState$default (Ljava/lang/Boolean;Ljava/lang/Boolean;Ldev/keliver/calls/compose/foundation/MutatorMutex;ILjava/lang/Object;)Ldev/keliver/calls/compose/material3/TooltipState;
 	public static final fun TopAppBarColors-4zwI6DY (JJJJJJ)Ldev/keliver/calls/compose/material3/TopAppBarColors;
 	public static final fun TopAppBarColors-DrrSRVo (JJJJJ)Ldev/keliver/calls/compose/material3/TopAppBarColors;
-	public static final fun TopAppBarState (FFF)Ldev/keliver/calls/compose/material3/TopAppBarState;
 	public static final fun WideNavigationRailColors-DrrSRVo (JJJJJ)Ldev/keliver/calls/compose/material3/WideNavigationRailColors;
 	public static final fun ripple-3g1IYqA (Ljava/lang/Boolean;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/graphics/Color;)Ldev/keliver/calls/compose/foundation/IndicationNodeFactory;
 	public static synthetic fun ripple-3g1IYqA$default (Ljava/lang/Boolean;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/graphics/Color;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/IndicationNodeFactory;
@@ -1273,17 +1088,6 @@ public final class dev/keliver/calls/compose/material3/RadioButtonColors : dev/k
 	public final fun getUnselectedColor-G4xQfSE ()J
 }
 
-public final class dev/keliver/calls/compose/material3/RangeSliderState : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getActiveRangeEnd ()Ljava/lang/Void;
-	public final fun getActiveRangeStart ()Ljava/lang/Void;
-	public final fun getOnValueChangeFinished ()Ljava/lang/Void;
-	public final fun getSteps ()I
-	public final fun getValueRange ()Ljava/lang/Void;
-}
-
 public final class dev/keliver/calls/compose/material3/RichTooltipColors : dev/keliver/calls/runtime/CallValue {
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
@@ -1419,28 +1223,6 @@ public final class dev/keliver/calls/compose/material3/SliderColors : dev/kelive
 	public final fun getThumbColor-G4xQfSE ()J
 }
 
-public final class dev/keliver/calls/compose/material3/SliderPositions : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getActiveRange ()Ljava/lang/Void;
-	public final fun getTickFractions ()Ljava/lang/Void;
-}
-
-public final class dev/keliver/calls/compose/material3/SliderState : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/foundation/gestures/DraggableState {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getCoercedValueAsFraction ()Ljava/lang/Void;
-	public final fun getOnValueChange ()Ljava/lang/Void;
-	public final fun getOnValueChangeFinished ()Ljava/lang/Void;
-	public final fun getShouldAutoSnap ()Ljava/lang/Void;
-	public final fun getSteps ()I
-	public final fun getValue ()Ljava/lang/Void;
-	public final fun getValueRange ()Ljava/lang/Void;
-	public final fun isDragging ()Ljava/lang/Void;
-}
-
 public final class dev/keliver/calls/compose/material3/SnackbarDuration : dev/keliver/calls/runtime/CallValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/calls/compose/material3/SnackbarDuration$Companion;
@@ -1452,13 +1234,6 @@ public final class dev/keliver/calls/compose/material3/SnackbarDuration$Companio
 	public final fun getIndefinite ()Ldev/keliver/calls/compose/material3/SnackbarDuration;
 	public final fun getLong ()Ldev/keliver/calls/compose/material3/SnackbarDuration;
 	public final fun getShort ()Ldev/keliver/calls/compose/material3/SnackbarDuration;
-}
-
-public final class dev/keliver/calls/compose/material3/SnackbarHostState : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getCurrentSnackbarData ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/calls/compose/material3/SnackbarResult : dev/keliver/calls/runtime/CallValue {
@@ -1569,13 +1344,6 @@ public final class dev/keliver/calls/compose/material3/TimePickerSelectionMode$C
 	public final fun getMinute ()Ldev/keliver/calls/compose/material3/TimePickerSelectionMode;
 }
 
-public abstract interface class dev/keliver/calls/compose/material3/TimePickerState : dev/keliver/calls/runtime/CallRecorded {
-	public fun getHour ()Ljava/lang/Void;
-	public fun getMinute ()Ljava/lang/Void;
-	public fun getSelection ()Ljava/lang/Void;
-	public fun is24hour ()Ljava/lang/Void;
-}
-
 public final class dev/keliver/calls/compose/material3/TooltipAnchorPosition : dev/keliver/calls/runtime/CallValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/calls/compose/material3/TooltipAnchorPosition$Companion;
@@ -1592,12 +1360,6 @@ public final class dev/keliver/calls/compose/material3/TooltipAnchorPosition$Com
 	public final fun getStart ()Ldev/keliver/calls/compose/material3/TooltipAnchorPosition;
 }
 
-public abstract interface class dev/keliver/calls/compose/material3/TooltipState : dev/keliver/calls/runtime/CallRecorded {
-	public fun getTransition ()Ljava/lang/Void;
-	public fun isPersistent ()Ljava/lang/Void;
-	public fun isVisible ()Ljava/lang/Void;
-}
-
 public final class dev/keliver/calls/compose/material3/TopAppBarColors : dev/keliver/calls/runtime/CallValue {
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
@@ -1608,19 +1370,8 @@ public final class dev/keliver/calls/compose/material3/TopAppBarColors : dev/kel
 	public final fun getContainerColor-G4xQfSE ()J
 	public final fun getNavigationIconContentColor-G4xQfSE ()J
 	public final fun getScrolledContainerColor-G4xQfSE ()J
-	public final fun getSubtitleContentColor-G4xQfSE ()J
+	public final fun getSubtitleContentColor ()Ljava/lang/Void;
 	public final fun getTitleContentColor-G4xQfSE ()J
-}
-
-public final class dev/keliver/calls/compose/material3/TopAppBarState : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getCollapsedFraction ()Ljava/lang/Void;
-	public final fun getContentOffset ()Ljava/lang/Void;
-	public final fun getHeightOffset ()Ljava/lang/Void;
-	public final fun getHeightOffsetLimit ()Ljava/lang/Void;
-	public final fun getOverlappedFraction ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/calls/compose/material3/Typography : dev/keliver/calls/runtime/CallValue {
@@ -1724,34 +1475,6 @@ public final class dev/keliver/calls/compose/ui/FrameRateCategory$Companion {
 public final class dev/keliver/calls/compose/ui/GeneratedCallsKt {
 	public static final fun BiasAbsoluteAlignment (FF)Ldev/keliver/calls/compose/ui/BiasAbsoluteAlignment;
 	public static final fun BiasAlignment (FF)Ldev/keliver/calls/compose/ui/BiasAlignment;
-	public static final fun ImageComposeScene (IILdev/keliver/calls/compose/ui/unit/Density;)Ldev/keliver/calls/compose/ui/ImageComposeScene;
-	public static final fun ImageComposeScene (IILdev/keliver/calls/compose/ui/unit/Density;Ldev/keliver/calls/compose/ui/unit/LayoutDirection;)Ldev/keliver/calls/compose/ui/ImageComposeScene;
-	public static synthetic fun ImageComposeScene$default (IILdev/keliver/calls/compose/ui/unit/Density;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/ImageComposeScene;
-	public static synthetic fun ImageComposeScene$default (IILdev/keliver/calls/compose/ui/unit/Density;Ldev/keliver/calls/compose/ui/unit/LayoutDirection;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/ImageComposeScene;
-}
-
-public final class dev/keliver/calls/compose/ui/ImageComposeScene : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun calculateContentSize ()Ldev/keliver/calls/compose/ui/unit/IntSize;
-	public final fun getConstraints ()Ljava/lang/Void;
-	public final fun getContentSize ()Ljava/lang/Void;
-	public final fun getLayoutDirection ()Ljava/lang/Void;
-	public final fun getSemanticsOwners ()Ljava/lang/Void;
-}
-
-public final class dev/keliver/calls/compose/ui/SystemTheme : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public static final field Companion Ldev/keliver/calls/compose/ui/SystemTheme$Companion;
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-}
-
-public final class dev/keliver/calls/compose/ui/SystemTheme$Companion {
-	public final fun getDark ()Ldev/keliver/calls/compose/ui/SystemTheme;
-	public final fun getLight ()Ldev/keliver/calls/compose/ui/SystemTheme;
-	public final fun getUnknown ()Ldev/keliver/calls/compose/ui/SystemTheme;
 }
 
 public final class dev/keliver/calls/compose/ui/geometry/CornerRadius : dev/keliver/calls/runtime/CallValue {
@@ -1777,10 +1500,6 @@ public final class dev/keliver/calls/compose/ui/geometry/CornerRadius$Companion 
 
 public final class dev/keliver/calls/compose/ui/geometry/GeneratedCallsKt {
 	public static final fun CornerRadius (J)Ldev/keliver/calls/compose/ui/geometry/CornerRadius;
-	public static final fun MutableRect (FFFF)Ldev/keliver/calls/compose/ui/geometry/MutableRect;
-	public static final fun MutableRect (Ldev/keliver/calls/compose/ui/geometry/Offset;F)Ldev/keliver/calls/compose/ui/geometry/MutableRect;
-	public static final fun MutableRect (Ldev/keliver/calls/compose/ui/geometry/Offset;Ldev/keliver/calls/compose/ui/geometry/Offset;)Ldev/keliver/calls/compose/ui/geometry/MutableRect;
-	public static final fun MutableRect (Ldev/keliver/calls/compose/ui/geometry/Offset;Ldev/keliver/calls/compose/ui/geometry/Size;)Ldev/keliver/calls/compose/ui/geometry/MutableRect;
 	public static final fun Rect (FFFF)Ldev/keliver/calls/compose/ui/geometry/Rect;
 	public static final fun Rect (Ldev/keliver/calls/compose/ui/geometry/Offset;F)Ldev/keliver/calls/compose/ui/geometry/Rect;
 	public static final fun Rect (Ldev/keliver/calls/compose/ui/geometry/Offset;Ldev/keliver/calls/compose/ui/geometry/Offset;)Ldev/keliver/calls/compose/ui/geometry/Rect;
@@ -1792,33 +1511,6 @@ public final class dev/keliver/calls/compose/ui/geometry/GeneratedCallsKt {
 	public static final fun lerp (Ldev/keliver/calls/compose/ui/geometry/CornerRadius;Ldev/keliver/calls/compose/ui/geometry/CornerRadius;F)Ldev/keliver/calls/compose/ui/geometry/CornerRadius;
 	public static final fun lerp (Ldev/keliver/calls/compose/ui/geometry/Rect;Ldev/keliver/calls/compose/ui/geometry/Rect;F)Ldev/keliver/calls/compose/ui/geometry/Rect;
 	public static final fun lerp (Ldev/keliver/calls/compose/ui/geometry/RoundRect;Ldev/keliver/calls/compose/ui/geometry/RoundRect;F)Ldev/keliver/calls/compose/ui/geometry/RoundRect;
-}
-
-public final class dev/keliver/calls/compose/ui/geometry/MutableRect : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getBottom ()Ljava/lang/Void;
-	public final fun getBottomCenter ()Ljava/lang/Void;
-	public final fun getBottomLeft ()Ljava/lang/Void;
-	public final fun getBottomRight ()Ljava/lang/Void;
-	public final fun getCenter ()Ljava/lang/Void;
-	public final fun getCenterLeft ()Ljava/lang/Void;
-	public final fun getCenterRight ()Ljava/lang/Void;
-	public final fun getHeight ()Ljava/lang/Void;
-	public final fun getLeft ()Ljava/lang/Void;
-	public final fun getMaxDimension ()Ljava/lang/Void;
-	public final fun getMinDimension ()Ljava/lang/Void;
-	public final fun getRight ()Ljava/lang/Void;
-	public final fun getSize ()Ljava/lang/Void;
-	public final fun getTop ()Ljava/lang/Void;
-	public final fun getTopCenter ()Ljava/lang/Void;
-	public final fun getTopLeft ()Ljava/lang/Void;
-	public final fun getTopRight ()Ljava/lang/Void;
-	public final fun getWidth ()Ljava/lang/Void;
-	public final fun isEmpty ()Ljava/lang/Void;
-	public final fun isFinite ()Ljava/lang/Void;
-	public final fun isInfinite ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/calls/compose/ui/geometry/Offset {
@@ -2082,7 +1774,6 @@ public final class dev/keliver/calls/compose/ui/graphics/GeneratedCallsKt {
 	public static final fun ColorMatrix ()Ldev/keliver/calls/compose/ui/graphics/ColorMatrix;
 	public static final fun ColorMatrixColorFilter (Ldev/keliver/calls/compose/ui/graphics/ColorMatrix;)Ldev/keliver/calls/compose/ui/graphics/ColorMatrixColorFilter;
 	public static final fun CompositeShader (Ldev/keliver/calls/compose/ui/graphics/Shader;Ldev/keliver/calls/compose/ui/graphics/Shader;Ldev/keliver/calls/compose/ui/graphics/BlendMode;)Ldev/keliver/calls/compose/ui/graphics/Shader;
-	public static final fun GraphicsLayerScope ()Ldev/keliver/calls/compose/ui/graphics/GraphicsLayerScope;
 	public static final fun ImageBitmap (IILdev/keliver/calls/compose/ui/graphics/ImageBitmapConfig;Ljava/lang/Boolean;)Ldev/keliver/calls/compose/ui/graphics/ImageBitmap;
 	public static synthetic fun ImageBitmap$default (IILdev/keliver/calls/compose/ui/graphics/ImageBitmapConfig;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/graphics/ImageBitmap;
 	public static final fun ImageShader (Ldev/keliver/calls/compose/ui/graphics/ImageBitmap;Ldev/keliver/calls/compose/ui/graphics/TileMode;Ldev/keliver/calls/compose/ui/graphics/TileMode;)Ldev/keliver/calls/compose/ui/graphics/Shader;
@@ -2097,21 +1788,12 @@ public final class dev/keliver/calls/compose/ui/graphics/GeneratedCallsKt {
 	public static final fun Matrix ()Ldev/keliver/calls/compose/ui/graphics/Matrix;
 	public static final fun OffsetEffect (FF)Ldev/keliver/calls/compose/ui/graphics/OffsetEffect;
 	public static final fun OffsetEffect (Ldev/keliver/calls/compose/ui/graphics/RenderEffect;Ldev/keliver/calls/compose/ui/geometry/Offset;)Ldev/keliver/calls/compose/ui/graphics/OffsetEffect;
-	public static final fun Paint ()Ldev/keliver/calls/compose/ui/graphics/Paint;
-	public static final fun Path ()Ldev/keliver/calls/compose/ui/graphics/Path;
 	public static final fun PathHitTester ()Ldev/keliver/calls/compose/ui/graphics/PathHitTester;
-	public static final fun PathHitTester (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Float;)Ldev/keliver/calls/compose/ui/graphics/PathHitTester;
-	public static synthetic fun PathHitTester$default (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Float;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/graphics/PathHitTester;
-	public static final fun PathIterator (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Float;)Ldev/keliver/calls/compose/ui/graphics/PathIterator;
-	public static synthetic fun PathIterator$default (Ldev/keliver/calls/compose/ui/graphics/Path;Ljava/lang/Float;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/graphics/PathIterator;
 	public static final fun PathMeasure ()Ldev/keliver/calls/compose/ui/graphics/PathMeasure;
 	public static final fun RadialGradientShader (Ldev/keliver/calls/compose/ui/geometry/Offset;FLjava/util/List;Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/TileMode;)Ldev/keliver/calls/compose/ui/graphics/Shader;
 	public static synthetic fun RadialGradientShader$default (Ldev/keliver/calls/compose/ui/geometry/Offset;FLjava/util/List;Ljava/util/List;Ldev/keliver/calls/compose/ui/graphics/TileMode;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/graphics/Shader;
-	public static final fun ShaderBrush (Ldev/keliver/calls/compose/ui/graphics/Shader;)Ldev/keliver/calls/compose/ui/graphics/ShaderBrush;
 	public static final fun Shadow-HZ9l3Ss (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/geometry/Offset;Ljava/lang/Float;)Ldev/keliver/calls/compose/ui/graphics/Shadow;
 	public static synthetic fun Shadow-HZ9l3Ss$default (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/geometry/Offset;Ljava/lang/Float;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/graphics/Shadow;
-	public static final fun SkiaGraphicsContext (Ljava/lang/Boolean;)Ldev/keliver/calls/compose/ui/graphics/SkiaGraphicsContext;
-	public static synthetic fun SkiaGraphicsContext$default (Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/graphics/SkiaGraphicsContext;
 	public static final fun SolidColor-s8iZJM4 (J)Ldev/keliver/calls/compose/ui/graphics/SolidColor;
 	public static final fun SweepGradientShader (Ldev/keliver/calls/compose/ui/geometry/Offset;Ljava/util/List;Ljava/util/List;)Ldev/keliver/calls/compose/ui/graphics/Shader;
 	public static synthetic fun SweepGradientShader$default (Ldev/keliver/calls/compose/ui/geometry/Offset;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/graphics/Shader;
@@ -2121,34 +1803,6 @@ public final class dev/keliver/calls/compose/ui/graphics/GeneratedCallsKt {
 	public static final fun getDoneSegment ()Ldev/keliver/calls/compose/ui/graphics/PathSegment;
 	public static final fun getRectangleShape ()Ldev/keliver/calls/compose/ui/graphics/Shape;
 	public static final fun lerp (Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/Shadow;F)Ldev/keliver/calls/compose/ui/graphics/Shadow;
-}
-
-public abstract interface class dev/keliver/calls/compose/ui/graphics/GraphicsContext : dev/keliver/calls/runtime/CallRecorded {
-	public fun getShadowContext ()Ljava/lang/Void;
-}
-
-public abstract interface class dev/keliver/calls/compose/ui/graphics/GraphicsLayerScope : dev/keliver/calls/compose/ui/unit/Density, dev/keliver/calls/compose/ui/unit/FontScalingLinear, dev/keliver/calls/runtime/CallRecorded {
-	public fun getAlpha ()Ljava/lang/Void;
-	public fun getAmbientShadowColor ()Ljava/lang/Void;
-	public fun getBlendMode ()Ljava/lang/Void;
-	public fun getCameraDistance ()Ljava/lang/Void;
-	public fun getClip ()Ljava/lang/Void;
-	public fun getColorFilter ()Ljava/lang/Void;
-	public fun getCompositingStrategy ()Ljava/lang/Void;
-	public fun getOutsets ()Ljava/lang/Void;
-	public fun getRenderEffect ()Ljava/lang/Void;
-	public fun getRotationX ()Ljava/lang/Void;
-	public fun getRotationY ()Ljava/lang/Void;
-	public fun getRotationZ ()Ljava/lang/Void;
-	public fun getScaleX ()Ljava/lang/Void;
-	public fun getScaleY ()Ljava/lang/Void;
-	public fun getShadowElevation ()Ljava/lang/Void;
-	public fun getShape ()Ljava/lang/Void;
-	public fun getSize ()Ljava/lang/Void;
-	public fun getSpotShadowColor ()Ljava/lang/Void;
-	public fun getTransformOrigin ()Ljava/lang/Void;
-	public fun getTranslationX ()Ljava/lang/Void;
-	public fun getTranslationY ()Ljava/lang/Void;
 }
 
 public abstract interface class dev/keliver/calls/compose/ui/graphics/ImageBitmap : dev/keliver/calls/runtime/CallRecorded {
@@ -2215,22 +1869,6 @@ public final class dev/keliver/calls/compose/ui/graphics/OffsetEffect : dev/keli
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
-public abstract interface class dev/keliver/calls/compose/ui/graphics/Paint : dev/keliver/calls/runtime/CallRecorded {
-	public fun getAlpha ()Ljava/lang/Void;
-	public fun getBlendMode ()Ljava/lang/Void;
-	public fun getColor ()Ljava/lang/Void;
-	public fun getColorFilter ()Ljava/lang/Void;
-	public fun getFilterQuality ()Ljava/lang/Void;
-	public fun getPathEffect ()Ljava/lang/Void;
-	public fun getShader ()Ljava/lang/Void;
-	public fun getStrokeCap ()Ljava/lang/Void;
-	public fun getStrokeJoin ()Ljava/lang/Void;
-	public fun getStrokeMiterLimit ()Ljava/lang/Void;
-	public fun getStrokeWidth ()Ljava/lang/Void;
-	public fun getStyle ()Ljava/lang/Void;
-	public fun isAntiAlias ()Ljava/lang/Void;
-}
-
 public final class dev/keliver/calls/compose/ui/graphics/PaintingStyle : dev/keliver/calls/runtime/CallValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/calls/compose/ui/graphics/PaintingStyle$Companion;
@@ -2243,24 +1881,6 @@ public final class dev/keliver/calls/compose/ui/graphics/PaintingStyle$Companion
 	public final fun getStroke ()Ldev/keliver/calls/compose/ui/graphics/PaintingStyle;
 }
 
-public abstract interface class dev/keliver/calls/compose/ui/graphics/Path : dev/keliver/calls/runtime/CallRecorded {
-	public static final field Companion Ldev/keliver/calls/compose/ui/graphics/Path$Companion;
-	public fun and (Ldev/keliver/calls/compose/ui/graphics/Path;)Ldev/keliver/calls/compose/ui/graphics/Path;
-	public fun getBounds ()Ldev/keliver/calls/compose/ui/geometry/Rect;
-	public fun getFillType ()Ljava/lang/Void;
-	public fun isConvex ()Ljava/lang/Void;
-	public fun isEmpty ()Ljava/lang/Void;
-	public fun iterator ()Ldev/keliver/calls/compose/ui/graphics/PathIterator;
-	public fun minus (Ldev/keliver/calls/compose/ui/graphics/Path;)Ldev/keliver/calls/compose/ui/graphics/Path;
-	public fun or (Ldev/keliver/calls/compose/ui/graphics/Path;)Ldev/keliver/calls/compose/ui/graphics/Path;
-	public fun plus (Ldev/keliver/calls/compose/ui/graphics/Path;)Ldev/keliver/calls/compose/ui/graphics/Path;
-	public fun xor (Ldev/keliver/calls/compose/ui/graphics/Path;)Ldev/keliver/calls/compose/ui/graphics/Path;
-}
-
-public final class dev/keliver/calls/compose/ui/graphics/Path$Companion {
-	public final fun combine (Ldev/keliver/calls/compose/ui/graphics/PathOperation;Ldev/keliver/calls/compose/ui/graphics/Path;Ldev/keliver/calls/compose/ui/graphics/Path;)Ldev/keliver/calls/compose/ui/graphics/Path;
-}
-
 public abstract interface class dev/keliver/calls/compose/ui/graphics/PathEffect : dev/keliver/calls/runtime/CallRecorded {
 	public static final field Companion Ldev/keliver/calls/compose/ui/graphics/PathEffect$Companion;
 }
@@ -2268,7 +1888,6 @@ public abstract interface class dev/keliver/calls/compose/ui/graphics/PathEffect
 public final class dev/keliver/calls/compose/ui/graphics/PathEffect$Companion {
 	public final fun chainPathEffect (Ldev/keliver/calls/compose/ui/graphics/PathEffect;Ldev/keliver/calls/compose/ui/graphics/PathEffect;)Ldev/keliver/calls/compose/ui/graphics/PathEffect;
 	public final fun cornerPathEffect (F)Ldev/keliver/calls/compose/ui/graphics/PathEffect;
-	public final fun stampedPathEffect (Ldev/keliver/calls/compose/ui/graphics/Path;FFLdev/keliver/calls/compose/ui/graphics/StampedPathEffectStyle;)Ldev/keliver/calls/compose/ui/graphics/PathEffect;
 }
 
 public final class dev/keliver/calls/compose/ui/graphics/PathFillType : dev/keliver/calls/runtime/CallValue {
@@ -2287,13 +1906,6 @@ public final class dev/keliver/calls/compose/ui/graphics/PathHitTester : dev/kel
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-}
-
-public abstract interface class dev/keliver/calls/compose/ui/graphics/PathIterator : dev/keliver/calls/runtime/CallRecorded {
-	public fun getConicEvaluation ()Ljava/lang/Void;
-	public fun getPath ()Ljava/lang/Void;
-	public fun getTolerance ()Ljava/lang/Void;
-	public fun next ()Ldev/keliver/calls/compose/ui/graphics/PathSegment;
 }
 
 public abstract interface class dev/keliver/calls/compose/ui/graphics/PathMeasure : dev/keliver/calls/runtime/CallRecorded {
@@ -2346,11 +1958,6 @@ public final class dev/keliver/calls/compose/ui/graphics/Shader : dev/keliver/ca
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
-public abstract interface class dev/keliver/calls/compose/ui/graphics/ShaderBrush : dev/keliver/calls/compose/ui/graphics/Brush, dev/keliver/calls/runtime/CallRecorded {
-	public fun createShader (Ldev/keliver/calls/compose/ui/geometry/Size;)Ldev/keliver/calls/compose/ui/graphics/Shader;
-	public fun getTransform ()Ljava/lang/Void;
-}
-
 public final class dev/keliver/calls/compose/ui/graphics/Shadow : dev/keliver/calls/runtime/CallValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/calls/compose/ui/graphics/Shadow$Companion;
@@ -2368,13 +1975,6 @@ public final class dev/keliver/calls/compose/ui/graphics/Shadow$Companion {
 }
 
 public abstract interface class dev/keliver/calls/compose/ui/graphics/Shape : dev/keliver/calls/runtime/CallRecorded {
-}
-
-public final class dev/keliver/calls/compose/ui/graphics/SkiaGraphicsContext : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/ui/graphics/GraphicsContext {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getActiveGraphicsLayersCount ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/calls/compose/ui/graphics/SolidColor : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/ui/graphics/Brush, dev/keliver/calls/compose/ui/graphics/Interpolatable {
@@ -2476,30 +2076,10 @@ public final class dev/keliver/calls/compose/ui/graphics/Vertices : dev/keliver/
 	public final fun getVertexMode ()Ldev/keliver/calls/compose/ui/graphics/VertexMode;
 }
 
-public final class dev/keliver/calls/compose/ui/graphics/drawscope/CanvasDrawScope : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/ui/graphics/drawscope/DrawScope, dev/keliver/calls/compose/ui/unit/Density, dev/keliver/calls/compose/ui/unit/FontScalingLinear {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-}
-
-public abstract interface class dev/keliver/calls/compose/ui/graphics/drawscope/DrawScope : dev/keliver/calls/compose/ui/unit/Density, dev/keliver/calls/compose/ui/unit/FontScalingLinear, dev/keliver/calls/runtime/CallRecorded {
-	public static final field Companion Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawScope$Companion;
-	public fun getCenter ()Ljava/lang/Void;
-	public fun getDrawContext ()Ljava/lang/Void;
-	public fun getLayoutDirection ()Ljava/lang/Void;
-	public fun getSize ()Ljava/lang/Void;
-}
-
-public final class dev/keliver/calls/compose/ui/graphics/drawscope/DrawScope$Companion {
-	public final fun getDefaultBlendMode ()Ldev/keliver/calls/compose/ui/graphics/BlendMode;
-	public final fun getDefaultFilterQuality ()Ldev/keliver/calls/compose/ui/graphics/FilterQuality;
-}
-
 public abstract interface class dev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle : dev/keliver/calls/runtime/CallRecorded {
 }
 
 public final class dev/keliver/calls/compose/ui/graphics/drawscope/GeneratedCallsKt {
-	public static final fun CanvasDrawScope ()Ldev/keliver/calls/compose/ui/graphics/drawscope/CanvasDrawScope;
 	public static final fun Stroke (Ljava/lang/Float;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/StrokeJoin;Ldev/keliver/calls/compose/ui/graphics/PathEffect;)Ldev/keliver/calls/compose/ui/graphics/drawscope/Stroke;
 	public static synthetic fun Stroke$default (Ljava/lang/Float;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/StrokeCap;Ldev/keliver/calls/compose/ui/graphics/StrokeJoin;Ldev/keliver/calls/compose/ui/graphics/PathEffect;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/graphics/drawscope/Stroke;
 }
@@ -2551,13 +2131,9 @@ public final class dev/keliver/calls/compose/ui/layout/FixedScale : dev/keliver/
 public final class dev/keliver/calls/compose/ui/layout/GeneratedCallsKt {
 	public static final fun FixedScale (F)Ldev/keliver/calls/compose/ui/layout/FixedScale;
 	public static final fun HorizontalRuler ()Ldev/keliver/calls/compose/ui/layout/HorizontalRuler;
-	public static final fun LayoutBoundsHolder ()Ldev/keliver/calls/compose/ui/layout/LayoutBoundsHolder;
 	public static final fun RectRulers ()Ldev/keliver/calls/compose/ui/layout/RectRulers;
 	public static final fun ScaleFactor (FF)Ldev/keliver/calls/compose/ui/layout/ScaleFactor;
 	public static final fun ScaleFactor (J)Ldev/keliver/calls/compose/ui/layout/ScaleFactor;
-	public static final fun SubcomposeLayoutState ()Ldev/keliver/calls/compose/ui/layout/SubcomposeLayoutState;
-	public static final fun SubcomposeLayoutState (I)Ldev/keliver/calls/compose/ui/layout/SubcomposeLayoutState;
-	public static final fun SubcomposeLayoutState (Ldev/keliver/calls/compose/ui/layout/SubcomposeSlotReusePolicy;)Ldev/keliver/calls/compose/ui/layout/SubcomposeLayoutState;
 	public static final fun SubcomposeSlotReusePolicy (I)Ldev/keliver/calls/compose/ui/layout/SubcomposeSlotReusePolicy;
 	public static final fun VerticalRuler ()Ldev/keliver/calls/compose/ui/layout/VerticalRuler;
 	public static final fun getFirstBaseline ()Ldev/keliver/calls/compose/ui/layout/HorizontalAlignmentLine;
@@ -2581,13 +2157,6 @@ public final class dev/keliver/calls/compose/ui/layout/HorizontalRuler : dev/kel
 public final class dev/keliver/calls/compose/ui/layout/HorizontalRuler$Companion {
 	public final fun maxOf ([Ldev/keliver/calls/compose/ui/layout/HorizontalRuler;)Ldev/keliver/calls/compose/ui/layout/HorizontalRuler;
 	public final fun minOf ([Ldev/keliver/calls/compose/ui/layout/HorizontalRuler;)Ldev/keliver/calls/compose/ui/layout/HorizontalRuler;
-}
-
-public final class dev/keliver/calls/compose/ui/layout/LayoutBoundsHolder : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getBounds ()Ljava/lang/Void;
 }
 
 public abstract interface class dev/keliver/calls/compose/ui/layout/RectRulers : dev/keliver/calls/runtime/CallRecorded {
@@ -2616,12 +2185,6 @@ public final class dev/keliver/calls/compose/ui/layout/ScaleFactor : dev/keliver
 
 public final class dev/keliver/calls/compose/ui/layout/ScaleFactor$Companion {
 	public final fun getUnspecified ()Ldev/keliver/calls/compose/ui/layout/ScaleFactor;
-}
-
-public final class dev/keliver/calls/compose/ui/layout/SubcomposeLayoutState : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
 public abstract interface class dev/keliver/calls/compose/ui/layout/SubcomposeSlotReusePolicy : dev/keliver/calls/runtime/CallRecorded {
@@ -2695,48 +2258,6 @@ public final class dev/keliver/calls/compose/ui/text/Bullet$Companion {
 	public final fun getDefault ()Ldev/keliver/calls/compose/ui/text/Bullet;
 }
 
-public final class dev/keliver/calls/compose/ui/text/FontHinting : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public static final field Companion Ldev/keliver/calls/compose/ui/text/FontHinting$Companion;
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-}
-
-public final class dev/keliver/calls/compose/ui/text/FontHinting$Companion {
-	public final fun getFull ()Ldev/keliver/calls/compose/ui/text/FontHinting;
-	public final fun getNone ()Ldev/keliver/calls/compose/ui/text/FontHinting;
-	public final fun getNormal ()Ldev/keliver/calls/compose/ui/text/FontHinting;
-	public final fun getSlight ()Ldev/keliver/calls/compose/ui/text/FontHinting;
-}
-
-public final class dev/keliver/calls/compose/ui/text/FontRasterizationSettings : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public static final field Companion Ldev/keliver/calls/compose/ui/text/FontRasterizationSettings$Companion;
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getAutoHintingForced ()Z
-	public final fun getHinting ()Ldev/keliver/calls/compose/ui/text/FontHinting;
-	public final fun getSmoothing ()Ldev/keliver/calls/compose/ui/text/FontSmoothing;
-	public final fun getSubpixelPositioning ()Z
-}
-
-public final class dev/keliver/calls/compose/ui/text/FontRasterizationSettings$Companion {
-	public final fun getPlatformDefault ()Ldev/keliver/calls/compose/ui/text/FontRasterizationSettings;
-}
-
-public final class dev/keliver/calls/compose/ui/text/FontSmoothing : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public static final field Companion Ldev/keliver/calls/compose/ui/text/FontSmoothing$Companion;
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-}
-
-public final class dev/keliver/calls/compose/ui/text/FontSmoothing$Companion {
-	public final fun getAntiAlias ()Ldev/keliver/calls/compose/ui/text/FontSmoothing;
-	public final fun getNone ()Ldev/keliver/calls/compose/ui/text/FontSmoothing;
-	public final fun getSubpixelAntiAlias ()Ldev/keliver/calls/compose/ui/text/FontSmoothing;
-}
-
 public final class dev/keliver/calls/compose/ui/text/GeneratedCallsKt {
 	public static final fun AnnotatedString (Ljava/lang/String;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
 	public static final fun AnnotatedString (Ljava/lang/String;Ldev/keliver/calls/compose/ui/text/ParagraphStyle;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
@@ -2744,36 +2265,25 @@ public final class dev/keliver/calls/compose/ui/text/GeneratedCallsKt {
 	public static synthetic fun AnnotatedString$default (Ljava/lang/String;Ldev/keliver/calls/compose/ui/text/SpanStyle;Ldev/keliver/calls/compose/ui/text/ParagraphStyle;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
 	public static final fun Bullet-h7pbcYE (Ldev/keliver/calls/compose/ui/graphics/Shape;JJJLdev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;)Ldev/keliver/calls/compose/ui/text/Bullet;
 	public static synthetic fun Bullet-h7pbcYE$default (Ldev/keliver/calls/compose/ui/graphics/Shape;JJJLdev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/Bullet;
-	public static final fun FontRasterizationSettings (Ldev/keliver/calls/compose/ui/text/FontSmoothing;Ldev/keliver/calls/compose/ui/text/FontHinting;ZZ)Ldev/keliver/calls/compose/ui/text/FontRasterizationSettings;
-	public static final fun ParagraphStyle-YCQrSGM (Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;)Ldev/keliver/calls/compose/ui/text/ParagraphStyle;
-	public static synthetic fun ParagraphStyle-YCQrSGM$default (Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/ParagraphStyle;
+	public static final fun ParagraphStyle-YtlnUDM (Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;)Ldev/keliver/calls/compose/ui/text/ParagraphStyle;
+	public static synthetic fun ParagraphStyle-YtlnUDM$default (Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/ParagraphStyle;
 	public static final fun Placeholder-zvlHz4A (JJLdev/keliver/calls/compose/ui/text/PlaceholderVerticalAlign;)Ldev/keliver/calls/compose/ui/text/Placeholder;
-	public static final fun PlatformParagraphStyle ()Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle;
-	public static final fun PlatformParagraphStyle (Ldev/keliver/calls/compose/ui/text/FontRasterizationSettings;)Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle;
-	public static synthetic fun PlatformParagraphStyle$default (Ldev/keliver/calls/compose/ui/text/FontRasterizationSettings;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle;
-	public static final fun PlatformSpanStyle ()Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;
-	public static final fun PlatformSpanStyle (Ldev/keliver/calls/compose/ui/text/TextDecorationLineStyle;)Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;
-	public static final fun PlatformTextStyle (Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle;)Ldev/keliver/calls/compose/ui/text/PlatformTextStyle;
-	public static final fun PlatformTextStyle (Ldev/keliver/calls/compose/ui/text/TextDecorationLineStyle;)Ldev/keliver/calls/compose/ui/text/PlatformTextStyle;
-	public static final fun SpanStyle-G-zpSOQ (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;)Ldev/keliver/calls/compose/ui/text/SpanStyle;
-	public static synthetic fun SpanStyle-G-zpSOQ$default (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/SpanStyle;
-	public static final fun SpanStyle-oEDkDIY (Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;)Ldev/keliver/calls/compose/ui/text/SpanStyle;
-	public static synthetic fun SpanStyle-oEDkDIY$default (Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/SpanStyle;
+	public static final fun SpanStyle-V_nm0aM (Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;)Ldev/keliver/calls/compose/ui/text/SpanStyle;
+	public static synthetic fun SpanStyle-V_nm0aM$default (Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/SpanStyle;
+	public static final fun SpanStyle-p3EswkI (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;)Ldev/keliver/calls/compose/ui/text/SpanStyle;
+	public static synthetic fun SpanStyle-p3EswkI$default (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/SpanStyle;
 	public static final fun StringAnnotation (Ljava/lang/String;)Ldev/keliver/calls/compose/ui/text/StringAnnotation;
 	public static final fun TextLinkStyles (Ldev/keliver/calls/compose/ui/text/SpanStyle;Ldev/keliver/calls/compose/ui/text/SpanStyle;Ldev/keliver/calls/compose/ui/text/SpanStyle;Ldev/keliver/calls/compose/ui/text/SpanStyle;)Ldev/keliver/calls/compose/ui/text/TextLinkStyles;
 	public static synthetic fun TextLinkStyles$default (Ldev/keliver/calls/compose/ui/text/SpanStyle;Ldev/keliver/calls/compose/ui/text/SpanStyle;Ldev/keliver/calls/compose/ui/text/SpanStyle;Ldev/keliver/calls/compose/ui/text/SpanStyle;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/TextLinkStyles;
 	public static final fun TextRange (I)Ldev/keliver/calls/compose/ui/text/TextRange;
 	public static final fun TextRange (II)Ldev/keliver/calls/compose/ui/text/TextRange;
-	public static final fun TextStyle-2LEb9Dg (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/PlatformTextStyle;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;)Ldev/keliver/calls/compose/ui/text/TextStyle;
-	public static synthetic fun TextStyle-2LEb9Dg$default (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/PlatformTextStyle;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/TextStyle;
-	public static final fun TextStyle-9QtW4aI (Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/PlatformTextStyle;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;)Ldev/keliver/calls/compose/ui/text/TextStyle;
-	public static synthetic fun TextStyle-9QtW4aI$default (Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/PlatformTextStyle;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/TextStyle;
-	public static final fun UnresolvedSymbolsRegistry ()Ldev/keliver/calls/compose/ui/text/UnresolvedSymbolsRegistry;
+	public static final fun TextStyle-6pzpJjU (Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;)Ldev/keliver/calls/compose/ui/text/TextStyle;
+	public static synthetic fun TextStyle-6pzpJjU$default (Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/TextStyle;
+	public static final fun TextStyle-m8rRJQo (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;)Ldev/keliver/calls/compose/ui/text/TextStyle;
+	public static synthetic fun TextStyle-m8rRJQo$default (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/TextStyle;
 	public static final fun UrlAnnotation (Ljava/lang/String;)Ldev/keliver/calls/compose/ui/text/UrlAnnotation;
 	public static final fun VerbatimTtsAnnotation (Ljava/lang/String;)Ldev/keliver/calls/compose/ui/text/VerbatimTtsAnnotation;
 	public static final fun lerp (Ldev/keliver/calls/compose/ui/text/ParagraphStyle;Ldev/keliver/calls/compose/ui/text/ParagraphStyle;F)Ldev/keliver/calls/compose/ui/text/ParagraphStyle;
-	public static final fun lerp (Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle;Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle;F)Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle;
-	public static final fun lerp (Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;F)Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;
 	public static final fun lerp (Ldev/keliver/calls/compose/ui/text/SpanStyle;Ldev/keliver/calls/compose/ui/text/SpanStyle;F)Ldev/keliver/calls/compose/ui/text/SpanStyle;
 	public static final fun lerp (Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/text/TextStyle;F)Ldev/keliver/calls/compose/ui/text/TextStyle;
 	public static final fun resolveDefaults (Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/unit/LayoutDirection;)Ldev/keliver/calls/compose/ui/text/TextStyle;
@@ -2783,8 +2293,8 @@ public final class dev/keliver/calls/compose/ui/text/ParagraphStyle : dev/kelive
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun copy-YCQrSGM (Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;)Ldev/keliver/calls/compose/ui/text/ParagraphStyle;
-	public static synthetic fun copy-YCQrSGM$default (Ldev/keliver/calls/compose/ui/text/ParagraphStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/ParagraphStyle;
+	public final fun copy-YtlnUDM (Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;)Ldev/keliver/calls/compose/ui/text/ParagraphStyle;
+	public static synthetic fun copy-YtlnUDM$default (Ldev/keliver/calls/compose/ui/text/ParagraphStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/ParagraphStyle;
 	public final fun getDeprecated_boxing_hyphens ()Ljava/lang/Void;
 	public final fun getDeprecated_boxing_lineBreak ()Ljava/lang/Void;
 	public final fun getDeprecated_boxing_textAlign ()Ljava/lang/Void;
@@ -2793,7 +2303,7 @@ public final class dev/keliver/calls/compose/ui/text/ParagraphStyle : dev/kelive
 	public final fun getLineBreak ()Ldev/keliver/calls/compose/ui/text/style/LineBreak;
 	public final fun getLineHeight-AVA18sc ()J
 	public final fun getLineHeightStyle ()Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;
-	public final fun getPlatformStyle ()Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle;
+	public final fun getPlatformStyle ()Ljava/lang/Void;
 	public final fun getTextAlign ()Ldev/keliver/calls/compose/ui/text/style/TextAlign;
 	public final fun getTextDirection ()Ldev/keliver/calls/compose/ui/text/style/TextDirection;
 	public final fun getTextIndent ()Ldev/keliver/calls/compose/ui/text/style/TextIndent;
@@ -2831,53 +2341,19 @@ public final class dev/keliver/calls/compose/ui/text/PlaceholderVerticalAlign$Co
 	public final fun getTop ()Ldev/keliver/calls/compose/ui/text/PlaceholderVerticalAlign;
 }
 
-public final class dev/keliver/calls/compose/ui/text/PlatformParagraphStyle : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public static final field Companion Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle$Companion;
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getFontRasterizationSettings ()Ldev/keliver/calls/compose/ui/text/FontRasterizationSettings;
-	public final fun merge (Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle;)Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle;
-}
-
-public final class dev/keliver/calls/compose/ui/text/PlatformParagraphStyle$Companion {
-	public final fun getDefault ()Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle;
-}
-
-public final class dev/keliver/calls/compose/ui/text/PlatformSpanStyle : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public static final field Companion Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle$Companion;
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getTextDecorationLineStyle ()Ldev/keliver/calls/compose/ui/text/TextDecorationLineStyle;
-	public final fun merge (Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;)Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;
-}
-
-public final class dev/keliver/calls/compose/ui/text/PlatformSpanStyle$Companion {
-	public final fun getDefault ()Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;
-}
-
-public final class dev/keliver/calls/compose/ui/text/PlatformTextStyle : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getParagraphStyle ()Ldev/keliver/calls/compose/ui/text/PlatformParagraphStyle;
-	public final fun getSpanStyle ()Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;
-}
-
 public final class dev/keliver/calls/compose/ui/text/SpanStyle : dev/keliver/calls/runtime/CallValue {
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun copy-G-zpSOQ (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;)Ldev/keliver/calls/compose/ui/text/SpanStyle;
-	public static synthetic fun copy-G-zpSOQ$default (Ldev/keliver/calls/compose/ui/text/SpanStyle;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/SpanStyle;
-	public final fun copy-oEDkDIY (Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;)Ldev/keliver/calls/compose/ui/text/SpanStyle;
-	public static synthetic fun copy-oEDkDIY$default (Ldev/keliver/calls/compose/ui/text/SpanStyle;Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/SpanStyle;
-	public final fun getAlpha ()F
+	public final fun copy-V_nm0aM (Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;)Ldev/keliver/calls/compose/ui/text/SpanStyle;
+	public static synthetic fun copy-V_nm0aM$default (Ldev/keliver/calls/compose/ui/text/SpanStyle;Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/SpanStyle;
+	public final fun copy-p3EswkI (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;)Ldev/keliver/calls/compose/ui/text/SpanStyle;
+	public static synthetic fun copy-p3EswkI$default (Ldev/keliver/calls/compose/ui/text/SpanStyle;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/SpanStyle;
+	public final fun getAlpha ()Ljava/lang/Void;
 	public final fun getBackground-G4xQfSE ()J
 	public final fun getBaselineShift ()Ldev/keliver/calls/compose/ui/text/style/BaselineShift;
-	public final fun getBrush ()Ldev/keliver/calls/compose/ui/graphics/Brush;
-	public final fun getColor-G4xQfSE ()J
+	public final fun getBrush ()Ljava/lang/Void;
+	public final fun getColor ()Ljava/lang/Void;
 	public final fun getDrawStyle ()Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;
 	public final fun getFontFamily ()Ldev/keliver/calls/compose/ui/text/font/FontFamily;
 	public final fun getFontFeatureSettings ()Ljava/lang/String;
@@ -2887,7 +2363,7 @@ public final class dev/keliver/calls/compose/ui/text/SpanStyle : dev/keliver/cal
 	public final fun getFontWeight ()Ldev/keliver/calls/compose/ui/text/font/FontWeight;
 	public final fun getLetterSpacing-AVA18sc ()J
 	public final fun getLocaleList ()Ljava/lang/Void;
-	public final fun getPlatformStyle ()Ldev/keliver/calls/compose/ui/text/PlatformSpanStyle;
+	public final fun getPlatformStyle ()Ljava/lang/Void;
 	public final fun getShadow ()Ldev/keliver/calls/compose/ui/graphics/Shadow;
 	public final fun getTextDecoration ()Ldev/keliver/calls/compose/ui/text/style/TextDecoration;
 	public final fun getTextGeometricTransform ()Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;
@@ -2901,22 +2377,6 @@ public final class dev/keliver/calls/compose/ui/text/StringAnnotation : dev/keli
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getValue ()Ljava/lang/String;
-}
-
-public final class dev/keliver/calls/compose/ui/text/TextDecorationLineStyle : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public static final field Companion Ldev/keliver/calls/compose/ui/text/TextDecorationLineStyle$Companion;
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getValue ()Ljava/lang/Void;
-}
-
-public final class dev/keliver/calls/compose/ui/text/TextDecorationLineStyle$Companion {
-	public final fun getDashed ()Ldev/keliver/calls/compose/ui/text/TextDecorationLineStyle;
-	public final fun getDotted ()Ldev/keliver/calls/compose/ui/text/TextDecorationLineStyle;
-	public final fun getDouble ()Ldev/keliver/calls/compose/ui/text/TextDecorationLineStyle;
-	public final fun getSolid ()Ldev/keliver/calls/compose/ui/text/TextDecorationLineStyle;
-	public final fun getWavy ()Ldev/keliver/calls/compose/ui/text/TextDecorationLineStyle;
 }
 
 public final class dev/keliver/calls/compose/ui/text/TextGranularity : dev/keliver/calls/runtime/CallValue {
@@ -2974,15 +2434,15 @@ public final class dev/keliver/calls/compose/ui/text/TextStyle : dev/keliver/cal
 	public static final field Companion Ldev/keliver/calls/compose/ui/text/TextStyle$Companion;
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun copy-2LEb9Dg (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/PlatformTextStyle;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;)Ldev/keliver/calls/compose/ui/text/TextStyle;
-	public static synthetic fun copy-2LEb9Dg$default (Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/PlatformTextStyle;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/TextStyle;
-	public final fun copy-9QtW4aI (Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/PlatformTextStyle;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;)Ldev/keliver/calls/compose/ui/text/TextStyle;
-	public static synthetic fun copy-9QtW4aI$default (Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/PlatformTextStyle;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/TextStyle;
-	public final fun getAlpha ()F
+	public final fun copy-6pzpJjU (Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;)Ldev/keliver/calls/compose/ui/text/TextStyle;
+	public static synthetic fun copy-6pzpJjU$default (Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/graphics/Brush;Ljava/lang/Float;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/TextStyle;
+	public final fun copy-m8rRJQo (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;)Ldev/keliver/calls/compose/ui/text/TextStyle;
+	public static synthetic fun copy-m8rRJQo$default (Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/TextStyle;
+	public final fun getAlpha ()Ljava/lang/Void;
 	public final fun getBackground-G4xQfSE ()J
 	public final fun getBaselineShift ()Ldev/keliver/calls/compose/ui/text/style/BaselineShift;
-	public final fun getBrush ()Ldev/keliver/calls/compose/ui/graphics/Brush;
-	public final fun getColor-G4xQfSE ()J
+	public final fun getBrush ()Ljava/lang/Void;
+	public final fun getColor ()Ljava/lang/Void;
 	public final fun getDeprecated_boxing_hyphens ()Ljava/lang/Void;
 	public final fun getDeprecated_boxing_lineBreak ()Ljava/lang/Void;
 	public final fun getDeprecated_boxing_textAlign ()Ljava/lang/Void;
@@ -3000,7 +2460,7 @@ public final class dev/keliver/calls/compose/ui/text/TextStyle : dev/keliver/cal
 	public final fun getLineHeight-AVA18sc ()J
 	public final fun getLineHeightStyle ()Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;
 	public final fun getLocaleList ()Ljava/lang/Void;
-	public final fun getPlatformStyle ()Ldev/keliver/calls/compose/ui/text/PlatformTextStyle;
+	public final fun getPlatformStyle ()Ljava/lang/Void;
 	public final fun getShadow ()Ldev/keliver/calls/compose/ui/graphics/Shadow;
 	public final fun getTextAlign ()Ldev/keliver/calls/compose/ui/text/style/TextAlign;
 	public final fun getTextDecoration ()Ldev/keliver/calls/compose/ui/text/style/TextDecoration;
@@ -3012,8 +2472,8 @@ public final class dev/keliver/calls/compose/ui/text/TextStyle : dev/keliver/cal
 	public final fun merge (Ldev/keliver/calls/compose/ui/text/SpanStyle;)Ldev/keliver/calls/compose/ui/text/TextStyle;
 	public final fun merge (Ldev/keliver/calls/compose/ui/text/TextStyle;)Ldev/keliver/calls/compose/ui/text/TextStyle;
 	public static synthetic fun merge$default (Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/calls/compose/ui/text/TextStyle;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/TextStyle;
-	public final fun merge-2LEb9Dg (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/PlatformTextStyle;Ldev/keliver/calls/compose/ui/text/style/TextMotion;)Ldev/keliver/calls/compose/ui/text/TextStyle;
-	public static synthetic fun merge-2LEb9Dg$default (Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/PlatformTextStyle;Ldev/keliver/calls/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/TextStyle;
+	public final fun merge-m8rRJQo (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;)Ldev/keliver/calls/compose/ui/text/TextStyle;
+	public static synthetic fun merge-m8rRJQo$default (Ldev/keliver/calls/compose/ui/text/TextStyle;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/font/FontWeight;Ldev/keliver/calls/compose/ui/text/font/FontStyle;Ldev/keliver/calls/compose/ui/text/font/FontSynthesis;Ldev/keliver/calls/compose/ui/text/font/FontFamily;Ljava/lang/String;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/BaselineShift;Ldev/keliver/calls/compose/ui/text/style/TextGeometricTransform;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/calls/compose/ui/text/style/TextDecoration;Ldev/keliver/calls/compose/ui/graphics/Shadow;Ldev/keliver/calls/compose/ui/graphics/drawscope/DrawStyle;Ldev/keliver/calls/compose/ui/text/style/TextAlign;Ldev/keliver/calls/compose/ui/text/style/TextDirection;Ldev/keliver/compose/ui/unit/TextUnit;Ldev/keliver/calls/compose/ui/text/style/TextIndent;Ldev/keliver/calls/compose/ui/text/style/LineHeightStyle;Ldev/keliver/calls/compose/ui/text/style/LineBreak;Ldev/keliver/calls/compose/ui/text/style/Hyphens;Ldev/keliver/calls/compose/ui/text/style/TextMotion;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/TextStyle;
 	public final fun plus (Ldev/keliver/calls/compose/ui/text/ParagraphStyle;)Ldev/keliver/calls/compose/ui/text/TextStyle;
 	public final fun plus (Ldev/keliver/calls/compose/ui/text/SpanStyle;)Ldev/keliver/calls/compose/ui/text/TextStyle;
 	public final fun plus (Ldev/keliver/calls/compose/ui/text/TextStyle;)Ldev/keliver/calls/compose/ui/text/TextStyle;
@@ -3026,12 +2486,6 @@ public final class dev/keliver/calls/compose/ui/text/TextStyle$Companion {
 }
 
 public abstract interface class dev/keliver/calls/compose/ui/text/TtsAnnotation : dev/keliver/calls/runtime/CallRecorded {
-}
-
-public final class dev/keliver/calls/compose/ui/text/UnresolvedSymbolsRegistry : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 }
 
 public final class dev/keliver/calls/compose/ui/text/UrlAnnotation : dev/keliver/calls/runtime/CallValue {
@@ -3169,9 +2623,9 @@ public final class dev/keliver/calls/compose/ui/text/input/CommitTextCommand : d
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getAnnotatedString ()Ldev/keliver/calls/compose/ui/text/AnnotatedString;
+	public final fun getAnnotatedString ()Ljava/lang/Void;
 	public final fun getNewCursorPosition ()I
-	public final fun getText ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/calls/compose/ui/text/input/DeleteAllCommand : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/ui/text/input/EditCommand {
@@ -3229,12 +2683,10 @@ public final class dev/keliver/calls/compose/ui/text/input/GeneratedCallsKt {
 	public static final fun EditProcessor ()Ldev/keliver/calls/compose/ui/text/input/EditProcessor;
 	public static final fun EditingBuffer (Ldev/keliver/calls/compose/ui/text/AnnotatedString;Ldev/keliver/calls/compose/ui/text/TextRange;)Ldev/keliver/calls/compose/ui/text/input/EditingBuffer;
 	public static final fun FinishComposingTextCommand ()Ldev/keliver/calls/compose/ui/text/input/FinishComposingTextCommand;
-	public static final fun ImeOptions (Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ldev/keliver/calls/compose/ui/text/input/PlatformImeOptions;)Ldev/keliver/calls/compose/ui/text/input/ImeOptions;
-	public static synthetic fun ImeOptions$default (Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ldev/keliver/calls/compose/ui/text/input/PlatformImeOptions;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/input/ImeOptions;
+	public static final fun ImeOptions (Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;)Ldev/keliver/calls/compose/ui/text/input/ImeOptions;
+	public static synthetic fun ImeOptions$default (Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/input/ImeOptions;
 	public static final fun MoveCursorCommand (I)Ldev/keliver/calls/compose/ui/text/input/MoveCursorCommand;
-	public static final fun PartialGapBuffer (Ljava/lang/String;)Ldev/keliver/calls/compose/ui/text/input/PartialGapBuffer;
 	public static final fun PasswordVisualTransformation ()Ldev/keliver/calls/compose/ui/text/input/PasswordVisualTransformation;
-	public static final fun PlatformImeOptions ()Ldev/keliver/calls/compose/ui/text/input/PlatformImeOptions;
 	public static final fun SetComposingRegionCommand (II)Ldev/keliver/calls/compose/ui/text/input/SetComposingRegionCommand;
 	public static final fun SetComposingTextCommand (Ldev/keliver/calls/compose/ui/text/AnnotatedString;I)Ldev/keliver/calls/compose/ui/text/input/SetComposingTextCommand;
 	public static final fun SetComposingTextCommand (Ljava/lang/String;I)Ldev/keliver/calls/compose/ui/text/input/SetComposingTextCommand;
@@ -3270,14 +2722,14 @@ public final class dev/keliver/calls/compose/ui/text/input/ImeOptions : dev/keli
 	public static final field Companion Ldev/keliver/calls/compose/ui/text/input/ImeOptions$Companion;
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun copy (Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ldev/keliver/calls/compose/ui/text/input/PlatformImeOptions;)Ldev/keliver/calls/compose/ui/text/input/ImeOptions;
-	public static synthetic fun copy$default (Ldev/keliver/calls/compose/ui/text/input/ImeOptions;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ldev/keliver/calls/compose/ui/text/input/PlatformImeOptions;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/input/ImeOptions;
+	public final fun copy (Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;)Ldev/keliver/calls/compose/ui/text/input/ImeOptions;
+	public static synthetic fun copy$default (Ldev/keliver/calls/compose/ui/text/input/ImeOptions;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/input/ImeOptions;
 	public final fun getAutoCorrect ()Z
 	public final fun getCapitalization ()Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;
 	public final fun getHintLocales ()Ljava/lang/Void;
 	public final fun getImeAction ()Ldev/keliver/calls/compose/ui/text/input/ImeAction;
 	public final fun getKeyboardType ()Ldev/keliver/calls/compose/ui/text/input/KeyboardType;
-	public final fun getPlatformImeOptions ()Ldev/keliver/calls/compose/ui/text/input/PlatformImeOptions;
+	public final fun getPlatformImeOptions ()Ljava/lang/Void;
 	public final fun getSingleLine ()Z
 }
 
@@ -3351,22 +2803,11 @@ public final class dev/keliver/calls/compose/ui/text/input/OffsetMapping$Compani
 	public final fun getIdentity ()Ldev/keliver/calls/compose/ui/text/input/OffsetMapping;
 }
 
-public final class dev/keliver/calls/compose/ui/text/input/PartialGapBuffer : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getLength ()Ljava/lang/Void;
-	public final fun getText ()Ljava/lang/Void;
-}
-
 public final class dev/keliver/calls/compose/ui/text/input/PasswordVisualTransformation : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/ui/text/input/VisualTransformation {
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getMask ()Ljava/lang/Void;
-}
-
-public abstract interface class dev/keliver/calls/compose/ui/text/input/PlatformImeOptions : dev/keliver/calls/runtime/CallRecorded {
 }
 
 public final class dev/keliver/calls/compose/ui/text/input/SetComposingRegionCommand : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/ui/text/input/EditCommand {
@@ -3381,9 +2822,9 @@ public final class dev/keliver/calls/compose/ui/text/input/SetComposingTextComma
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getAnnotatedString ()Ldev/keliver/calls/compose/ui/text/AnnotatedString;
+	public final fun getAnnotatedString ()Ljava/lang/Void;
 	public final fun getNewCursorPosition ()I
-	public final fun getText ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/calls/compose/ui/text/input/SetSelectionCommand : dev/keliver/calls/runtime/CallValue, dev/keliver/calls/compose/ui/text/input/EditCommand {
@@ -3402,10 +2843,10 @@ public final class dev/keliver/calls/compose/ui/text/input/TextFieldValue : dev/
 	public final fun copy (Ljava/lang/String;Ldev/keliver/calls/compose/ui/text/TextRange;Ldev/keliver/calls/compose/ui/text/TextRange;)Ldev/keliver/calls/compose/ui/text/input/TextFieldValue;
 	public static synthetic fun copy$default (Ldev/keliver/calls/compose/ui/text/input/TextFieldValue;Ldev/keliver/calls/compose/ui/text/AnnotatedString;Ldev/keliver/calls/compose/ui/text/TextRange;Ldev/keliver/calls/compose/ui/text/TextRange;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/input/TextFieldValue;
 	public static synthetic fun copy$default (Ldev/keliver/calls/compose/ui/text/input/TextFieldValue;Ljava/lang/String;Ldev/keliver/calls/compose/ui/text/TextRange;Ldev/keliver/calls/compose/ui/text/TextRange;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/text/input/TextFieldValue;
-	public final fun getAnnotatedString ()Ldev/keliver/calls/compose/ui/text/AnnotatedString;
+	public final fun getAnnotatedString ()Ljava/lang/Void;
 	public final fun getComposition ()Ldev/keliver/calls/compose/ui/text/TextRange;
 	public final fun getSelection ()Ldev/keliver/calls/compose/ui/text/TextRange;
-	public final fun getText ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/calls/compose/ui/text/input/TransformedText : dev/keliver/calls/runtime/CallValue {
@@ -3640,21 +3081,6 @@ public final class dev/keliver/calls/compose/ui/unit/Constraints$Companion {
 	public final fun fixedWidth (I)Ldev/keliver/calls/compose/ui/unit/Constraints;
 }
 
-public abstract interface class dev/keliver/calls/compose/ui/unit/Density : dev/keliver/calls/compose/ui/unit/FontScalingLinear, dev/keliver/calls/runtime/CallRecorded {
-	public fun getDensity ()Ljava/lang/Void;
-}
-
-public final class dev/keliver/calls/compose/ui/unit/DpInsets : dev/keliver/calls/runtime/CallValue {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V
-	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getBottom-2cwfqtY ()F
-	public final fun getLeft-2cwfqtY ()F
-	public final fun getRight-2cwfqtY ()F
-	public final fun getTop-2cwfqtY ()F
-	public final fun plus (Ldev/keliver/calls/compose/ui/unit/DpInsets;)Ldev/keliver/calls/compose/ui/unit/DpInsets;
-}
-
 public final class dev/keliver/calls/compose/ui/unit/DpOffset : dev/keliver/calls/runtime/CallValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/calls/compose/ui/unit/DpOffset$Companion;
@@ -3680,10 +3106,10 @@ public final class dev/keliver/calls/compose/ui/unit/DpRect : dev/keliver/calls/
 	public synthetic fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun copy-2VcQAlI (Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;)Ldev/keliver/calls/compose/ui/unit/DpRect;
 	public static synthetic fun copy-2VcQAlI$default (Ldev/keliver/calls/compose/ui/unit/DpRect;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;ILjava/lang/Object;)Ldev/keliver/calls/compose/ui/unit/DpRect;
-	public final fun getBottom-2cwfqtY ()F
-	public final fun getLeft-2cwfqtY ()F
-	public final fun getRight-2cwfqtY ()F
-	public final fun getTop-2cwfqtY ()F
+	public final fun getBottom ()Ljava/lang/Void;
+	public final fun getLeft ()Ljava/lang/Void;
+	public final fun getRight ()Ljava/lang/Void;
+	public final fun getTop ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/calls/compose/ui/unit/DpSize : dev/keliver/calls/runtime/CallValue {
@@ -3708,13 +3134,8 @@ public final class dev/keliver/calls/compose/ui/unit/DpSize$Companion {
 	public final fun getZero ()Ldev/keliver/calls/compose/ui/unit/DpSize;
 }
 
-public abstract interface class dev/keliver/calls/compose/ui/unit/FontScalingLinear : dev/keliver/calls/runtime/CallRecorded {
-	public fun getFontScale ()Ljava/lang/Void;
-}
-
 public final class dev/keliver/calls/compose/ui/unit/GeneratedCallsKt {
 	public static final fun Constraints (J)Ldev/keliver/calls/compose/ui/unit/Constraints;
-	public static final fun DpInsets-xzAeQ4s (FFFF)Ldev/keliver/calls/compose/ui/unit/DpInsets;
 	public static final fun DpOffset (J)Ldev/keliver/calls/compose/ui/unit/DpOffset;
 	public static final fun DpOffset-RrD7v-g (FF)Ldev/keliver/calls/compose/ui/unit/DpOffset;
 	public static final fun DpRect (Ldev/keliver/calls/compose/ui/unit/DpOffset;Ldev/keliver/calls/compose/ui/unit/DpSize;)Ldev/keliver/calls/compose/ui/unit/DpRect;
@@ -3890,6 +3311,9 @@ public abstract interface annotation class dev/keliver/calls/runtime/InternalCal
 }
 
 public final class dev/keliver/calls/runtime/RuntimeKt {
+	public static final field NOT_PASSED_STRING Ljava/lang/String;
+	public static final fun doubleWire (D)Lkotlinx/serialization/json/JsonElement;
+	public static final fun floatWire (F)Lkotlinx/serialization/json/JsonElement;
 	public static final fun readValues (Ldev/keliver/calls/runtime/CallRecorded;Ljava/lang/String;)Ljava/util/Map;
 }
 

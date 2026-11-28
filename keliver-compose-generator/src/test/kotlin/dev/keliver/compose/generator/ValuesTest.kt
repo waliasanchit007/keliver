@@ -17,6 +17,7 @@ package dev.keliver.compose.generator
 
 import java.io.File
 import kotlin.metadata.Visibility
+import kotlin.metadata.isNullable
 import kotlin.metadata.visibility
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -145,24 +146,39 @@ class ValuesTest {
   @Test fun aHiddenOverloadInTheLockKeepsItsTagThroughItsSuccessor() {
     // TextStyle keeps constructors Compose hid for binary compatibility; one a guest once used has a
     // lock entry. It must keep its tag and replay through the visible constructor, not vanish.
-    val textStyle = "androidx.compose.ui.text.TextStyle"
-    val jvm = index.jvmName(textStyle)
-    val hidden = index.classes.getValue(textStyle).constructors.filter { it.visibility == Visibility.PUBLIC && index.isHidden(jvm, it) }
-    assertTrue(hidden.isNotEmpty(), "TextStyle keeps hidden constructors")
     fun typeText(t: kotlin.metadata.KmType): String {
       val n = (t.classifier as kotlin.metadata.KmClassifier.Class).name.substringAfterLast('/')
       val args = if (t.arguments.isEmpty()) "" else t.arguments.joinToString(",", "<", ">") { a -> a.type?.let(::typeText) ?: "*" }
-      return n + args + (if (kotlin.metadata.isNullable(t)) "?" else "")
+      return n + args + (if (t.isNullable) "?" else "")
     }
-    val h = hidden.first()
-    val key = "$textStyle#<init>" + h.valueParameters.joinToString(",", "(", ")") { p -> p.name + ":" + typeText(p.varargElementType ?: p.type) + (if (p.varargElementType != null) "..." else "") }
-    assertFalse(key in first.lock.producers, "the hidden overload is not a current producer")
-    val old = first.lock.copy(nextTag = first.lock.nextTag + 1, producers = first.lock.producers + (key to ValuesEntry(first.lock.nextTag, 1, h.valueParameters.associate { it.name to 1 })))
-    val out = generate(old)
-    assertEquals(emptyList(), checkValuesAppendOnly(old, out.lock), "kept, so not removed")
-    assertEquals(1, out.report.aliases)
-    assertEquals(old.producers.getValue(key), out.lock.producers.getValue(key), "its entry is unchanged")
-    assertTrue(out.host.values.single().contains("      ${first.lock.nextTag} -> c"), "its tag replays through a successor")
+    val hiddenKeys = listOf("androidx.compose.ui.text.TextStyle", "androidx.compose.ui.text.SpanStyle", "androidx.compose.ui.text.ParagraphStyle").flatMap { fq ->
+      val jvm = index.jvmName(fq)
+      index.classes.getValue(fq).constructors.filter { it.visibility == Visibility.PUBLIC && index.isHidden(jvm, it) }.map { h ->
+        "$fq#<init>" + h.valueParameters.joinToString(",", "(", ")") { p -> p.name + ":" + typeText(p.varargElementType ?: p.type) + (if (p.varargElementType != null) "..." else "") } to h
+      }
+    }
+    assertTrue(hiddenKeys.isNotEmpty(), "Compose keeps hidden text-style constructors")
+    var kept = 0
+    var removed = 0
+    for ((key, h) in hiddenKeys) {
+      assertFalse(key in first.lock.producers, "a hidden overload is not a current producer")
+      val old = first.lock.copy(nextTag = first.lock.nextTag + 1, producers = first.lock.producers + (key to ValuesEntry(first.lock.nextTag, 1, h.valueParameters.associate { it.name to 1 })))
+      val out = generate(old)
+      val problems = checkValuesAppendOnly(old, out.lock)
+      if (out.report.aliases == 1) {
+        kept++
+        assertEquals(emptyList(), problems, "kept, so not removed")
+        assertEquals(old.producers.getValue(key), out.lock.producers.getValue(key), "its entry is unchanged")
+        assertTrue(out.host.values.single().contains("      ${first.lock.nextTag} -> c"), "its tag replays through a successor")
+      } else {
+        // No visible overload takes all its parameters with the same types (a parameter that became
+        // non-null, say): reported as removed, loudly, never dropped silently.
+        removed++
+        assertEquals(1, problems.size)
+        assertTrue(problems.single().contains("was removed"), problems.single())
+      }
+    }
+    assertTrue(kept > 0, "at least one hidden overload ($removed removed) has a successor to replay through")
   }
 
   // ---------------------------------------------------------------- M2, M3, the Lows

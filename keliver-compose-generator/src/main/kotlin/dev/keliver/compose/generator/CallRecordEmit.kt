@@ -906,6 +906,7 @@ class CallRecordEmitter(
         return "${p.name} = *a.getValue(\"${p.name}\").jsonArray.map { ${dec(t, "it")} }.$arr"
       }
       val decoded = dec(t, "it")
+
       // Absent is "not passed" (Compose's default); a JSON null is an explicit null, which a nullable
       // type's decoder turns into null (M3), so the default applies only when the key is absent.
       fun orDefault(default: String) = if (t.isNullable) "${p.name} = a[\"${p.name}\"].let { if (it == null) $default else $decoded }" else "${p.name} = a[\"${p.name}\"]?.let { $decoded } ?: $default"
