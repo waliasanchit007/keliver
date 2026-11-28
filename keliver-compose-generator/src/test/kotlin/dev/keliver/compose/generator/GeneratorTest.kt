@@ -604,6 +604,31 @@ class GeneratorTest {
     assertFalse("pressScrollContainer" in hostOf(scrollSpec, unmarked))
   }
 
+  @Test fun aRendererReportsToTheRecorder() {
+    // NF5 A4a: every renderer holds the recorder's hooks (allocated on first use); a text it draws
+    // reports its layout, and a string it does not draw answers with its own line lengths.
+    val classpath = System.getProperty("keliver.composeApi") ?: error("the test task passes keliver.composeApi")
+    val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
+    val api = ApiReader(classpath.split(File.pathSeparator).map(::File))
+    val src = SourceReader(sources.split(File.pathSeparator).map(::File))
+    val config = loadConfig(File("gatea.json"))
+    fun hostOf(spec: String): String =
+      Emitter(config, plan(config, listOf(api.find(spec).also(src::complete)), LockBuilder(Lock("g")))).host().second
+    val textSpec = config.declarations.first { it.startsWith("androidx.compose.material3.Text(") && "autoSize" in it }
+    val text = hostOf(textSpec)
+    assertTrue("  override var frameHooks: FrameHooks? = null\n" in text, text)
+    assertTrue(Regex("onTextLayout = this@ComposeUiGenText\\d\\.hooks\\(\\)\\.onTextLayout,\n").containsMatchIn(text), text)
+    assertTrue("-> frameHooks?.drawnLines((p_text as? kotlin.String))\n" in text, text)
+
+    // A string the widget does not lay out as text: its own line lengths.
+    val iconSpec = config.declarations.first { it.startsWith("androidx.compose.material3.Icon(") && "contentDescription" in it }
+    val icon = hostOf(iconSpec)
+    assertTrue("-> plainTextLines((p_contentDescription as? kotlin.String))\n" in icon, icon)
+    assertFalse("onTextLayout" in icon)
+    // Any other tag: no answer, which blocks the write.
+    assertTrue("    else -> null\n" in icon)
+  }
+
   @Test fun aRendererHoldsOneSnapshotStatePerWidget() {
     // NF1: properties, events, the lazy counts and the modifier are plain fields; a setter that
     // changes one bumps the widget's one state, which the renderer reads first.
@@ -751,12 +776,12 @@ class GeneratorTest {
     val shared = Config("g", "dev.example.schema", "S", emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(), sharedRuntime = true)
     val host = Emitter(shared, plan(shared, listOf(alphaDecl), LockBuilder(Lock("g")))).host().second
     assertTrue("@dev.keliver.RedwoodCodegenApi\npublic fun Modifier.applyGenerated(" in host, host)
-    assertTrue("@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, dev.keliver.RedwoodCodegenApi::class)\n" in host)
+    assertTrue("@file:OptIn(dev.keliver.widget.KeliverFrameWidgetApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class, dev.keliver.RedwoodCodegenApi::class)\n" in host)
     // Without it (the prototype), the applier stays internal and the header as it was.
     val own = animationConfig(emptyList(), emptyList())
     val ownHost = Emitter(own, plan(own, listOf(alphaDecl), LockBuilder(Lock("g")))).host().second
     assertTrue("@Composable\ninternal fun Modifier.applyGenerated(" in ownHost)
-    assertTrue("@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)\n" in ownHost)
+    assertTrue("@file:OptIn(dev.keliver.widget.KeliverFrameWidgetApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)\n" in ownHost)
   }
 
   @Test fun aBasedGroupsRenderersUseItsBasesRuntime() {
@@ -768,7 +793,7 @@ class GeneratorTest {
     val decls = config.declarations.map { api.find(it).also(src::complete) }
     val host = Emitter(config, plan(config, decls, LockBuilder(Lock("coil")))).host().second
     assertTrue("import dev.keliver.compose.core.composeui.*\n" in host, "core's applier, converters and widget runtime")
-    assertTrue("@file:OptIn(dev.keliver.RedwoodCodegenApi::class)\n" in host, "no material3 opt-in: coil's module does not depend on it")
+    assertTrue("@file:OptIn(dev.keliver.widget.KeliverFrameWidgetApi::class, dev.keliver.RedwoodCodegenApi::class)\n" in host, "no material3 opt-in: coil's module does not depend on it")
     assertTrue("modifier = incoming.applyGenerated(modifier, this@ComposeUiGenAsyncImage1)," in host)
     assertTrue("public class ComposeUiKeliverComposeCoilWidgetFactory : KeliverComposeCoilWidgetFactory<" in host)
     // None of the runtime of its own: those would shadow core's.

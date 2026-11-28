@@ -444,6 +444,18 @@ class FrameRecorderTest {
     assertThat(text.contains("hello")).isEqualTo(false)
   }
 
+  /** A placeholder line has exactly the fitted count, also where the joining space would end it (5, 10). */
+  @Test fun aPlaceholderLineHoldsExactlyTheCountTheWidgetFitted() {
+    val store = openStore()
+    val recorder = recorder(store)
+    hostWidgets[2] = FakeText(mapOf(1 to listOf(listOf(TextLine(40f, 9, 5), TextLine(60f, 12, 10), TextLine(20f, 6, 6)))))
+    recorder.feed(screen(ready = true, content = "shell"))
+    val hit = store.read(CACHE, baseKey) as FrameRead.Hit
+    val lines = textOf(hit.frame, nodeId = 2).split('\n')
+    assertThat(lines.map { it.length }).isEqualTo(listOf(5, 10, 6))
+    assertThat(lines.none { it.endsWith(" ") }).isEqualTo(true)
+  }
+
   @Test fun shellWithATextWidgetThatReturnsNullBlocks() {
     val recorder = recorder()
     hostWidgets[2] = FakeText(emptyMap())
@@ -554,6 +566,32 @@ class FrameRecorderTest {
     recorder.batchApplied()
     recorder.laidOut() // decides on the latest state: refreshing
     assertThat(recorder.skippedFor()).isEqualTo("refreshing")
+  }
+
+  @Test fun theLayoutWishIsCalledWhenAReadyEdgeStartsToWait() {
+    val recorder = recorder()
+    var wishes = 0
+    recorder.layoutWanted = { wishes++ }
+    val loading = screen(ready = false)
+    recorder.onBatch(loading) { host.apply(loading) }
+    assertThat(wishes).isEqualTo(0) // nothing waits for a layout before the edge
+    val edge = ready(true)
+    recorder.onBatch(edge) { host.apply(edge) }
+    assertThat(wishes).isEqualTo(1)
+    recorder.laidOut()
+    assertThat(recorder.finished).isTrue()
+  }
+
+  @Test fun theLayoutWishIsCalledAgainForABatchThatArrivesBeforeTheLayout() {
+    val recorder = recorder()
+    var wishes = 0
+    recorder.layoutWanted = { wishes++ }
+    val first = screen(ready = true)
+    recorder.onBatch(first) { host.apply(first) }
+    val next = listOf(prop(2, TestSchema.TEXT, 7, JsonPrimitive(false)))
+    recorder.onBatch(next) { host.apply(next) }
+    // The UI layer restarts its wait on each wish, so the decision follows the newest batch's layout.
+    assertThat(wishes).isEqualTo(2)
   }
 
   @Test fun aBatchThatTakesTheReadyAwayCancelsTheWaitingEdge() {
