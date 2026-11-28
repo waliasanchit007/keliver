@@ -107,7 +107,11 @@ public fun Modifier.cachedFrame(
     this
   }
 
-/** Keeps this node's text and URL values in a [FrameContent.Shell] frame. */
+/**
+ * Keeps this node's own text and URL values in a [FrameContent.Shell] frame. It covers only the node
+ * it is applied to, not its children: put it on the `Text` itself. (A node's subtree widens only
+ * where you say so, while [notCached] narrows a whole subtree.)
+ */
 @ExperimentalKeliverHostFeaturesApi
 @Composable
 public fun Modifier.cached(): Modifier = markedWith(CachedMarker)
