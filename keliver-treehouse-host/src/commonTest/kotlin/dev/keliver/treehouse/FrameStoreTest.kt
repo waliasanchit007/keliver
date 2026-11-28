@@ -496,10 +496,130 @@ class FrameStoreTest {
     val store = opened()
     store.put(baseKey.copy(variant = "en"))
     store.put(baseKey.copy(variant = "hi"))
-    store.variantChanged(CACHE, "hi")
+    store.variantChanged("hi")
     assertThat(framesOnDisk()).hasSize(1)
     assertThat(textOf(store.get(baseKey.copy(variant = "hi")).hit())).isEqualTo("Hello")
     assertThat(store.get(baseKey.copy(variant = "en")).miss()).isEqualTo(FrameMiss.Absent)
+  }
+
+  @Test fun variantChangedClearsEveryCacheName() {
+    val store = opened()
+    store.write("a", baseKey.copy(variant = "en"), snapshotOf(), FrameFoldContent.Whole, 1000)
+    store.write("b", baseKey.copy(variant = "en"), snapshotOf(), FrameFoldContent.Whole, 1000)
+    store.write("b", baseKey.copy(variant = "hi"), snapshotOf(), FrameFoldContent.Whole, 1000)
+    store.variantChanged("hi")
+    assertThat(framesOnDisk()).hasSize(1)
+    assertThat(store.read("a", baseKey.copy(variant = "en")).miss()).isEqualTo(FrameMiss.Absent)
+    assertThat(textOf(store.read("b", baseKey.copy(variant = "hi")).hit())).isEqualTo("Hello")
+  }
+
+  @Test fun theStartUpSweepAlsoRemovesTopLevelTemporaryFiles() {
+    opened()
+    val leftovers = listOf("session.0102.tmp", "host-build.0304.tmp", "install.key.0506.tmp").map { dir / it }
+    leftovers.forEach { path -> FileSystem.SYSTEM.write(path) { writeUtf8("x") } }
+    store().session("user-1")
+    leftovers.forEach { assertThat(FileSystem.SYSTEM.exists(it)).isEqualTo(false) }
+  }
+
+  // ---- the age cap (NF5 decision 2) ----
+
+  private val day = 24L * 60 * 60 * 1000
+
+  @Test fun aWriteIsClampedToTheCap() {
+    val store = opened()
+    store.put(maxAge = 365 * day)
+    assertThat(store.get().hit().maxAgeMillis).isEqualTo(day)
+    clock.wall += day + 1
+    assertThat(store.get().miss()).isEqualTo(FrameMiss.Expired)
+  }
+
+  @Test fun aShorterMaxAgeThanTheCapIsKept() {
+    val store = opened()
+    store.put(maxAge = 1_000L)
+    assertThat(store.get().hit().maxAgeMillis).isEqualTo(1_000L)
+  }
+
+  @Test fun aTighterCapAppliesToFilesAlreadyOnDisk() {
+    opened().put(maxAge = 10 * 60_000L)
+    clock.wall += 6 * 60_000L
+    clock.boot += 6 * 60_000L
+    val tighter = store(limits = FrameStoreLimits(maxAgeCapMillis = 5 * 60_000L))
+    tighter.session("user-1")
+    assertThat(tighter.get().miss()).isEqualTo(FrameMiss.Expired)
+    val looser = store()
+    looser.session("user-1")
+    // The frame was deleted by the tighter host, so a fresh write shows the cap is per host.
+    assertThat(looser.get().miss()).isEqualTo(FrameMiss.Absent)
+  }
+
+  @Test fun aFileWrittenWithALongerMaxAgeIsReadAgainstTheCap() {
+    // An old file whose header says a year: written by a host with a year's cap.
+    opened(limits = FrameStoreLimits(maxAgeCapMillis = 365 * day)).put(maxAge = 365 * day)
+    clock.wall += 2 * day
+    clock.boot += 2 * day
+    val current = store()
+    current.session("user-1")
+    assertThat(current.get().miss()).isEqualTo(FrameMiss.Expired)
+  }
+
+  // ---- guest-held login (accounts = GUEST) ----
+
+  @Test fun aGuestModeColdStartReadsTheFrameBeforeTheGuestReports() {
+    opened().put()
+    val cold = store()
+    cold.open(FrameAccounts.GUEST)
+    assertThat(textOf(cold.get().hit())).isEqualTo("Hello")
+    cold.session("user-1")
+    assertThat(textOf(cold.get().hit())).isEqualTo("Hello")
+  }
+
+  @Test fun aGuestModeStoreCanWriteBeforeTheGuestReports() {
+    opened()
+    val cold = store()
+    cold.open(FrameAccounts.GUEST)
+    assertThat(cold.put()).isInstanceOf(FrameWrite.Stored::class)
+  }
+
+  @Test fun aDifferentSessionReportedByTheGuestClearsTheFrame() {
+    opened().put()
+    val cold = store()
+    cold.open(FrameAccounts.GUEST)
+    assertThat(cold.get()).isInstanceOf(FrameRead.Hit::class)
+    cold.session("user-2")
+    assertThat(framesOnDisk()).hasSize(0)
+    assertThat(cold.get().miss()).isEqualTo(FrameMiss.Absent)
+  }
+
+  @Test fun guestModeWithNothingRecordedStaysClosed() {
+    val cold = store()
+    cold.open(FrameAccounts.GUEST)
+    assertThat(cold.get().miss()).isEqualTo(FrameMiss.Closed)
+    assertThat((cold.put() as FrameWrite.Rejected).reason).isEqualTo(FrameReject.Closed)
+  }
+
+  @Test fun guestModeAfterANoAccountsRecordStaysClosed() {
+    val none = store()
+    none.declareNoAccounts()
+    none.put()
+    val cold = store()
+    cold.open(FrameAccounts.GUEST)
+    assertThat(cold.get().miss()).isEqualTo(FrameMiss.Closed)
+  }
+
+  @Test fun hostModeStaysClosedUntilTheHostReportsTheSession() {
+    opened().put()
+    val cold = store()
+    cold.open(FrameAccounts.HOST)
+    assertThat(cold.get().miss()).isEqualTo(FrameMiss.Closed)
+    cold.session("user-1")
+    assertThat(textOf(cold.get().hit())).isEqualTo("Hello")
+  }
+
+  @Test fun noneModeOpensAtOnce() {
+    val cold = store()
+    cold.open(FrameAccounts.NONE)
+    cold.put()
+    assertThat(textOf(cold.get().hit())).isEqualTo("Hello")
   }
 
   // ---- I9: caps ----

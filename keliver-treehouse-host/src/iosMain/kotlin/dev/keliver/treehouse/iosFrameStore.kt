@@ -35,7 +35,7 @@ import platform.Foundation.NSUserDomainMask
 import platform.Foundation.timeIntervalSince1970
 import platform.Security.SecRandomCopyBytes
 import platform.Security.kSecRandomDefault
-import platform.posix.CLOCK_UPTIME_RAW
+import platform.posix.CLOCK_MONOTONIC_RAW
 import platform.posix.clock_gettime_nsec_np
 
 /**
@@ -53,8 +53,9 @@ public fun iosFrameStore(limits: FrameStoreLimits = FrameStoreLimits()): FrameSt
     clock = object : FrameStoreClock {
       override fun wallMillis(): Long = (NSDate().timeIntervalSince1970 * 1000.0).toLong()
 
-      // CLOCK_UPTIME_RAW does not count sleep, which is fine: the wall clock covers that.
-      override fun bootMillis(): Long = (clock_gettime_nsec_np(CLOCK_UPTIME_RAW.toUInt()) / 1_000_000UL).toLong()
+      // CLOCK_MONOTONIC_RAW keeps counting while the device sleeps (CLOCK_UPTIME_RAW stops), so a wall
+      // clock set back is still caught after sleep.
+      override fun bootMillis(): Long = (clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW.toUInt()) / 1_000_000UL).toLong()
     },
     randomBytes = ::secureRandomBytes,
     limits = limits,

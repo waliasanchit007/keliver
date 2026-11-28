@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(KeliverFrameFoldApi::class)
+@file:OptIn(KeliverFrameFoldApi::class, ExperimentalForeignApi::class)
 
 package dev.keliver.treehouse
 
@@ -23,13 +23,33 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import kotlin.test.Test
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCObjectVar
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.value
 import okio.FileSystem
+import platform.Foundation.NSNumber
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLIsExcludedFromBackupKey
 
 class IosFrameStoreTest {
   @Test fun theDirectoryIsUnderLibraryCaches() {
     val directory = iosFrameDirectory()
     assertThat(directory.toString()).contains("/Library/Caches/keliver-frames")
     assertThat(FileSystem.SYSTEM.exists(directory)).isEqualTo(true)
+  }
+
+  @Test fun theDirectoryIsExcludedFromBackup() {
+    val directory = iosFrameDirectory()
+    memScoped {
+      val value = alloc<ObjCObjectVar<Any?>>()
+      val ok = NSURL.fileURLWithPath(directory.toString())
+        .getResourceValue(value.ptr, forKey = NSURLIsExcludedFromBackupKey, error = null)
+      assertThat(ok).isEqualTo(true)
+      assertThat((value.value as? NSNumber)?.boolValue).isEqualTo(true)
+    }
   }
 
   @Test fun secureRandomGivesTheRequestedLengthAndVaries() {

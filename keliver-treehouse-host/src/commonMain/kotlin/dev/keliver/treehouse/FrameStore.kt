@@ -41,12 +41,34 @@ public class FrameStoreLimits(
   public val maxCacheNameBytes: Long = 2L * 1024 * 1024,
   /** The most a body may inflate to when read. */
   public val maxDecodedBytes: Long = 8L * 1024 * 1024,
+  /**
+   * The longest any frame lives, whatever its guest asked for (NF5 decision 2: 24 h). A write is
+   * clamped to it; a read uses the lesser of it and the file's own `maxAge`, so a later host can
+   * tighten it for files already on disk.
+   */
+  public val maxAgeCapMillis: Long = 24L * 60 * 60 * 1000,
 ) {
   init {
-    require(maxFrameBytes > 0 && maxCacheNameBytes >= maxFrameBytes && maxDecodedBytes > 0) {
+    require(maxFrameBytes > 0 && maxCacheNameBytes >= maxFrameBytes && maxDecodedBytes > 0 && maxAgeCapMillis > 0) {
       "limits must be positive and maxCacheNameBytes at least maxFrameBytes"
     }
   }
+}
+
+/** Who knows the signed-in account (`CachedFrames(accounts = …)`), which decides how the store opens. */
+@KeliverFrameFoldApi
+public enum class FrameAccounts {
+  /** The app has no accounts: the store opens at once. */
+  NONE,
+
+  /** The host reports the session before the guest loads: the store waits for [FrameStore.session]. */
+  HOST,
+
+  /**
+   * The guest logs in and reports the session after its code loads: the store opens from the session
+   * recorded last time, and the guest's later [FrameStore.session] verifies it (a different one clears).
+   */
+  GUEST,
 }
 
 /** What [FrameStore.read] found. */
@@ -125,6 +147,28 @@ public class FrameStore(
     setSession(NO_ACCOUNTS)
   }
 
+  /** Opens the store as [accounts] says. [FrameAccounts.HOST] does nothing: the host calls [session]. */
+  public fun open(accounts: FrameAccounts) {
+    when (accounts) {
+      FrameAccounts.NONE -> declareNoAccounts()
+      FrameAccounts.HOST -> Unit
+      FrameAccounts.GUEST -> openFromRecordedSession()
+    }
+  }
+
+  /**
+   * For an app whose login runs in the guest: opens with the session recorded at the last start, before
+   * the guest reports. Stays closed (fail closed) if nothing is recorded or the record is the
+   * no-accounts one (the app's configuration changed). The guest's later [session] compares its id with this record and clears every
+   * frame on a difference, as always.
+   */
+  public fun openFromRecordedSession() {
+    if (!ensureStarted()) return closeAfterFailure()
+    val recorded = readText(sessionPath)
+    if (recorded == null || recorded == NO_ACCOUNTS) return
+    state = State(session = recorded, generation = state.generation + 1)
+  }
+
   /**
    * The app's session: [id] is the signed-in account, or null when signed out. When it differs from
    * the recorded one every frame of every `cacheName` is deleted before this returns, and the new
@@ -174,7 +218,7 @@ public class FrameStore(
       if (expired(header)) return miss(path, FrameMiss.Expired)
       val snapshot = FrameFormat.decodeBody(parsed.body, limits.maxDecodedBytes)
         ?: return miss(path, FrameMiss.Corrupt)
-      return FrameRead.Hit(StoredFrame(snapshot, content, header.createdAtMillis, header.maxAgeMillis))
+      return FrameRead.Hit(StoredFrame(snapshot, content, header.createdAtMillis, effectiveMaxAge(header.maxAgeMillis)))
     } catch (_: Exception) {
       // Never throws, never says more: a store that cannot read has no frame.
       return FrameRead.Miss(FrameMiss.Io)
@@ -206,7 +250,7 @@ public class FrameStore(
         session = session,
         createdAtMillis = clock.wallMillis(),
         createdAtBoot = clock.bootMillis(),
-        maxAgeMillis = maxAgeMillis,
+        maxAgeMillis = effectiveMaxAge(maxAgeMillis),
         content = if (content == FrameFoldContent.Shell) "shell" else "whole",
       )
       val bytes = FrameFormat.encode(header, snapshot)
@@ -233,10 +277,21 @@ public class FrameStore(
     }
   }
 
-  /** The guest's variant (theme, language) is now [variant]: the frames of every other variant go. */
-  public fun variantChanged(cacheName: String, variant: String) {
-    forEachFrame(cacheDirectory(cacheName)) { path, header ->
-      if (header == null || header.variant != variant) delete(path)
+  /**
+   * The guest's variant (theme, language) is now [variant]: the frames of every other variant go, in
+   * every `cacheName`, as for [session] (spec 2.2).
+   */
+  public fun variantChanged(variant: String) {
+    val entries = try {
+      fileSystem.listOrNull(directory)
+    } catch (_: Exception) {
+      null
+    } ?: return
+    for (entry in entries) {
+      if (fileSystem.metadataOrNull(entry)?.isDirectory != true) continue
+      forEachFrame(entry) { path, header ->
+        if (header == null || header.variant != variant) delete(path)
+      }
     }
   }
 
@@ -310,9 +365,12 @@ public class FrameStore(
     return try {
       fileSystem.createDirectories(directory)
       for (entry in fileSystem.list(directory)) {
-        // Frames from a writer that was killed between the write and the rename.
+        // Files from a writer that was killed between the write and the rename: in a cacheName's
+        // directory, and the top-level ones (session, host-build, install.key).
         if (fileSystem.metadataOrNull(entry)?.isDirectory == true) {
           fileSystem.listOrNull(entry)?.filter { it.name.endsWith(".tmp") }?.forEach { delete(it) }
+        } else if (entry.name.endsWith(".tmp")) {
+          delete(entry)
         }
       }
       if (readText(hostBuildPath) != hostBuild) {
@@ -360,8 +418,11 @@ public class FrameStore(
       header.variant == key.variant &&
       header.session == session
 
+  /** The lesser of a frame's own `maxAge` and the host's cap; zero or less stays as it is (expired). */
+  private fun effectiveMaxAge(maxAge: Long): Long = if (maxAge <= 0) maxAge else minOf(maxAge, limits.maxAgeCapMillis)
+
   private fun expired(header: FrameHeader): Boolean {
-    val maxAge = header.maxAgeMillis
+    val maxAge = effectiveMaxAge(header.maxAgeMillis)
     if (maxAge <= 0) return true
     val wall = clock.wallMillis() - header.createdAtMillis
     if (wall < 0 || wall >= maxAge) return true
@@ -415,7 +476,12 @@ public class FrameStore(
     for (entry in entries) {
       if (!entry.name.endsWith(".klvf")) continue
       val header = try {
-        FrameFormat.parseHeaderOnly(fileSystem.read(entry) { readByteArray() })
+        FrameFormat.parseHeaderOnly(
+          fileSystem.read(entry) {
+            request(FrameFormat.HEADER_PREFIX_BYTES)
+            readByteArray(minOf(buffer.size, FrameFormat.HEADER_PREFIX_BYTES))
+          },
+        )
       } catch (_: Exception) {
         null
       }

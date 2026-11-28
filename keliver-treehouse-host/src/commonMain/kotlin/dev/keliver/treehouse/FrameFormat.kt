@@ -136,6 +136,9 @@ internal object FrameFormat {
 
   val json: Json = Json
 
+  /** The most of a file [parseHeaderOnly] can need: magic, version, length and the largest header. */
+  const val HEADER_PREFIX_BYTES: Long = 4L + 1 + 4 + MAX_HEADER_BYTES
+
   /** What a file's bytes were found to be. */
   sealed interface Parsed {
     class Ok(val header: FrameHeader, val body: ByteArray) : Parsed
