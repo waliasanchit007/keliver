@@ -36,11 +36,11 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.animation.AnimatedVisibility
 import dev.keliver.compose.animation.animateContentSize
+import dev.keliver.compose.core.composeui.samples.guest.AnimatedPanel
 import dev.keliver.compose.foundation.background
 import dev.keliver.compose.foundation.layout.Box as GuestBox
 import dev.keliver.compose.foundation.layout.Column as GuestColumn
 import dev.keliver.compose.foundation.layout.size as guestSize
-import dev.keliver.compose.core.composeui.samples.guest.AnimatedPanel
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.graphics.Color as GuestColor

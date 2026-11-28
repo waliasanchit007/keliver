@@ -51,7 +51,9 @@ import dev.keliver.widget.compose.keliverVisualModifierApplier
  * lives in [frameHooks], which a renderer only allocates when it has something to report.
  */
 @OptIn(KeliverFrameWidgetApi::class)
-public interface GeneratedWidget : ScrollOrigin, TextLines {
+public interface GeneratedWidget :
+  ScrollOrigin,
+  TextLines {
   public var modifierEventSink: ((Int) -> Unit)?
 
   /** What the recorder reads from this renderer; null until a scroller or a text layout reports. */

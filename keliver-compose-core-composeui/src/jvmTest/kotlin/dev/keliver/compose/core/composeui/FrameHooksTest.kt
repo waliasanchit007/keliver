@@ -30,6 +30,8 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.core.composeui.samples.guest.LongList as GuestLongList
+import dev.keliver.compose.core.composeui.samples.guest.LongRow as GuestLongRow
 import dev.keliver.compose.foundation.horizontalScroll
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.Row
@@ -37,8 +39,6 @@ import dev.keliver.compose.foundation.layout.size
 import dev.keliver.compose.foundation.lazy.LazyListState as GuestLazyListState
 import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.verticalScroll
-import dev.keliver.compose.core.composeui.samples.guest.LongList as GuestLongList
-import dev.keliver.compose.core.composeui.samples.guest.LongRow as GuestLongRow
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.unit.dp as guestDp
