@@ -94,6 +94,25 @@ object TypeMap {
       )
   fun isPrimitive(t: TypeRef): Boolean = t.fq in primitives
 
+  /**
+   * MS4-09 (K11), the reverse decoder: Compose values a host passes to a guest's event (`onSizeChanged`'s
+   * `IntSize`), each with the host's expression making the guest's mirror from the Compose value `a`. The
+   * mirror is a serializable class the guest decodes. Hand codecs for mirrors the guest only ever
+   * receives (an argument, never a parameter); more arrive with the types' own PRs (MS4-44, MS4-46).
+   */
+  val reverse: Map<String, String> = mapOf(
+    "androidx.compose.ui.unit.Dp" to "dev.keliver.compose.ui.unit.Dp(a.value)",
+    "androidx.compose.ui.unit.IntSize" to "dev.keliver.compose.ui.unit.IntSize(a.width, a.height)",
+    "androidx.compose.ui.unit.IntOffset" to "dev.keliver.compose.ui.unit.IntOffset(a.x, a.y)",
+    "androidx.compose.ui.graphics.Color" to "dev.keliver.compose.ui.graphics.Color(a.toArgb())",
+  )
+
+  /** An event argument the host can send: a primitive, or a value with a reverse decoder. */
+  fun isEventArg(t: TypeRef): Boolean = !t.nullable && !t.isFunction && t.args.isEmpty() && (isPrimitive(t) || t.fq in reverse)
+
+  /** The type an event argument has on the wire: the primitive, or the guest's mirror. */
+  fun eventWireType(t: TypeRef): String = if (isPrimitive(t)) t.fq else mirrorFq(t.fq)
+
   /** Type arguments a generic wire type may carry that are not themselves sent (`IntSize`). */
   private val genericArgs = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.Dp", "kotlin.Float")
 
@@ -151,7 +170,7 @@ const val BOX_WITH_CONSTRAINTS_SCOPE = "androidx.compose.foundation.layout.BoxWi
 
 /** The Dp members `BoxWithConstraintsScopeInstance` takes, in the order the host's event sends them. */
 val MEASURED_SCOPE_MEMBERS: List<String> = listOf("minWidth", "minHeight", "maxWidth", "maxHeight")
-const val PADDING_VALUES ="androidx.compose.foundation.layout.PaddingValues"
+const val PADDING_VALUES = "androidx.compose.foundation.layout.PaddingValues"
 
 /** What [t] (a function-typed parameter) is as a generated slot, or null when the generator does not build it. */
 fun slotArg(t: TypeRef): SlotArg? {
@@ -167,8 +186,14 @@ fun slotArg(t: TypeRef): SlotArg? {
     SlotKind.K8 -> {
       val inner = params.singleOrNull()
       SlotArg.PLACER.takeIf {
-        t.receiver == null && inner != null && inner.isFunction && inner.composable && !inner.nullable &&
-          inner.functionParams.isEmpty() && inner.receiver == null && inner.functionReturn?.fq == "kotlin.Unit"
+        t.receiver == null &&
+          inner != null &&
+          inner.isFunction &&
+          inner.composable &&
+          !inner.nullable &&
+          inner.functionParams.isEmpty() &&
+          inner.receiver == null &&
+          inner.functionReturn?.fq == "kotlin.Unit"
       }
     }
     else -> null
@@ -227,7 +252,8 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
       t.receiver == null &&
       t.functionReturn?.fq == "kotlin.Unit" &&
       t.functionParams.size <= 1 &&
-      t.functionParams.all { TypeMap.isPrimitive(it) } -> ParamKind.EVENT
+      // K11: a widget's event may carry a host value with a reverse decoder; a modifier's events carry none (MS4-46).
+      t.functionParams.all { if (decl.kind == DeclKind.WIDGET) TypeMap.isEventArg(it) else TypeMap.isPrimitive(it) } -> ParamKind.EVENT
     // A remote object's state (MS4-43): bound to the widget that takes it (RemoteObjectEmit.kt).
     decl.kind == DeclKind.WIDGET && t.fq in TypeMap.remoteState && t.args.isEmpty() && !t.nullable && !t.isFunction -> ParamKind.VALUE
     // Redwood's modifier serializers cannot take a nullable property (KotlinPoet writes `T?::class`).

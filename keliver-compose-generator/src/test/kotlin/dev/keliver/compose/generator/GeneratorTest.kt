@@ -210,9 +210,11 @@ class GeneratorTest {
       gatea.declarations - (core.declarations + coil.declarations).toSet(),
       "prototype declarations missing from the product",
     )
-    assertEquals(emptyList(), gatea.errors.map { it.first } - core.errors.map { it.first }.toSet())
+    // MS4-09: the product generates what the prototype still has as an error stub (`Scaffold`: a slot with a parameter).
+    assertEquals(emptyList(), gatea.errors.map { it.first } - core.errors.map { it.first }.toSet() - core.declarations.toSet())
     // The product also carries the remote-object runtime (MS4-43, G2); the prototype has none.
-    assertEquals(gatea.extras, core.extras - "RemoteObject")
+    // (and the slot placeholder a slot that places a composable needs, MS4-09)
+    assertEquals(gatea.extras, core.extras - "RemoteObject" - "SlotPlaceholder")
     assertEquals(gatea.extraModifiers, core.extraModifiers)
     // The product's group has no legacy schema dependency (the prototype has layout, lazy layout and material).
     assertEquals(emptyList(), core.dependencies, "core depends on no legacy schema")

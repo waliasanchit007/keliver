@@ -121,8 +121,40 @@ fun dropMessage(config: Config, c: Classified): String {
   }
   val why = config.typeMessages[c.param.type.fq]
     ?: config.typeMessages[c.param.type.functionParams.firstOrNull()?.fq ?: ""]
+    ?: slotMessage(c.param.name, c.param.type)
     ?: "a ${c.param.type.canonical()} cannot cross to the host in this version of the generated API ($DESIGN §11)."
   return "Keliver: '${c.param.name}': $why"
+}
+
+/**
+ * MS4-09: why a function-typed parameter of a kind the generator does not build cannot cross, and what
+ * to write instead (the kind decides the message; [slotKind]). Null for a type that is not a function
+ * or whose kind has no message of its own.
+ */
+fun slotMessage(name: String, t: TypeRef): String? {
+  if (!t.isFunction) return null
+  val shape = t.canonical()
+  return when (slotKind(t)) {
+    SlotKind.K12 ->
+      "`$shape` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). " +
+        "Pass the value itself (`$name = 0.4f`), or an animated one from `animateFloatAsState` or `animateDpAsState`, which the host runs; " +
+        "a lambda that follows host values each frame binds in MS4-51b ($DESIGN §10)."
+    SlotKind.K7 ->
+      "`$shape` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. " +
+        "Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds ($DESIGN §9)."
+    SlotKind.K13 ->
+      "`$shape` must answer the host at once (K13), and the guest runs a message away. " +
+        "Handle the change in an event that does not need an answer, and decide in the guest ($DESIGN §11)."
+    SlotKind.K14 ->
+      "`$shape` runs on every pointer event, on the host (K14). Use `Modifier.clickable`, or the gesture modifiers (MS4-47) ($DESIGN §11)."
+    SlotKind.K10 ->
+      "`$shape` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) ($DESIGN §10)."
+    SlotKind.K5 ->
+      "`$shape` is a slot that takes guest data and keeps the old content for a transition (K5); it comes with AnimatedContent and Crossfade (MS4-20) ($DESIGN §9)."
+    SlotKind.K11 ->
+      "`$shape` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet ($DESIGN §9)."
+    else -> null
+  }
 }
 
 /** The main stub's signature without dropped parameters, to find overloads that would clash. */

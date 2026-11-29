@@ -24,6 +24,7 @@ import androidx.compose.runtime.Stable
  * travels on its own; an animation spec's visibility threshold carries it as `[w,h]`.
  */
 @Immutable
+@kotlinx.serialization.Serializable // MS4-09 (K11): the guest now also receives one, as an event's argument
 public data class IntSize(public val width: Int, public val height: Int) {
   public companion object {
     @Stable public val Zero: IntSize = IntSize(0, 0)
@@ -32,6 +33,7 @@ public data class IntSize(public val width: Int, public val height: Int) {
 
 /** The guest mirror of `androidx.compose.ui.unit.IntOffset` (Gate B-e: what slide transitions name). */
 @Immutable
+@kotlinx.serialization.Serializable
 public data class IntOffset(public val x: Int, public val y: Int) {
   public companion object {
     @Stable public val Zero: IntOffset = IntOffset(0, 0)

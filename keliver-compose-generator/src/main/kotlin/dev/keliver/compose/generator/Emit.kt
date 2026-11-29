@@ -190,7 +190,7 @@ class Emitter(
               append("  @Property(${p.getValue("$n.after")}) ${frameRules.bookkeepingAnnotation()}val ${n}After: kotlin.Int,\n")
               append("  @Property(${p.getValue("$n.viewport")}) val ${n}Viewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,\n")
             }
-            ParamKind.EVENT -> append("  @Property($tag) val ${c.param.name}: ((${t.functionParams.joinToString(", ") { it.fq }}) -> Unit)?,\n")
+            ParamKind.EVENT -> append("  @Property($tag) val ${c.param.name}: ((${t.functionParams.joinToString(", ") { TypeMap.eventWireType(it) }}) -> Unit)?,\n")
             else -> {
               append("  @Property($tag) ${frameRules.valueAnnotation(w, c)}val ${c.param.name}: ${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)},\n")
               // A remote object's state (MS4-43): the host's report comes back as this widget's event.
@@ -629,7 +629,7 @@ class Emitter(
           }
           ParamKind.EVENT -> {
             body.append("  private var p_$n: Any? = null\n")
-            val lt = "(${c.param.type.functionParams.joinToString(", ") { it.fq }}) -> Unit"
+            val lt = "(${c.param.type.functionParams.joinToString(", ") { TypeMap.eventWireType(it) }}) -> Unit"
             body.append("  override fun $n($n: ($lt)?) { if (p_$n != $n) { p_$n = $n; version++ } }\n")
           }
           else -> {
@@ -865,8 +865,18 @@ class Emitter(
           }}"
         }
       }
-      ParamKind.EVENT -> "val $n = (p_$n as ((${t.functionParams.joinToString(", ") { it.fq }}) -> Unit)?)" +
-        if (t.nullable) "" else " ?: {${if (t.functionParams.isEmpty()) "" else " _ -> "}}"
+      ParamKind.EVENT -> {
+        val arg = t.functionParams.singleOrNull()?.takeIf { it.fq in TypeMap.reverse }
+        if (arg != null) {
+          // K11, the reverse decoder: the host's value becomes the guest's mirror on its way out.
+          if (arg.fq == "androidx.compose.ui.graphics.Color") imports += "androidx.compose.ui.graphics.toArgb"
+          "val $n = (p_$n as ((${TypeMap.eventWireType(arg)}) -> Unit)?)?.let { send -> { a: ${arg.fq} -> send(${TypeMap.reverse.getValue(arg.fq)}) } }" +
+            if (t.nullable) "" else " ?: { _ -> }"
+        } else {
+          "val $n = (p_$n as ((${t.functionParams.joinToString(", ") { it.fq }}) -> Unit)?)" +
+            if (t.nullable) "" else " ?: {${if (t.functionParams.isEmpty()) "" else " _ -> "}}"
+        }
+      }
       else -> null
     }
   }
@@ -1150,6 +1160,8 @@ class Emitter(
       // A lazy list's content is a LazyListScope block, not a slot: the canvas does not draw it yet
       // (renderGenerated says false, and the canvas reports the node instead of guessing).
       if (w.params.any { it.kind == ParamKind.LAZY }) continue
+      // Nor a widget whose event carries a host value (K11): the canvas has no host to send one.
+      if (w.params.any { it.kind == ParamKind.EVENT && it.param.type.functionParams.any { a -> a.fq in TypeMap.reverse } }) continue
       // Nor does a widget that takes a remote object's state (MS4-43): the canvas has no host to own it.
       if (w.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }) continue
       val d = w.decl
