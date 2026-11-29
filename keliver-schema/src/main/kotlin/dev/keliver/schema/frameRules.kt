@@ -29,8 +29,8 @@ import kotlin.annotation.AnnotationTarget.PROPERTY
 //
 // The two content levels a screen chooses (`FrameContent`, docs/SHOW_BEFORE_COMPUTE.md 2.2):
 // - `Whole` keeps every value, except [NeverCached] ones (and subtrees the guest marks `notCached()`).
-// - `Shell` also replaces every text- and URL-bearing value with a placeholder: every property whose
-//   type is or contains a String, except [StyleToken] ones (and texts the guest marks `cached()`).
+// - `Shell` also replaces every text value with a placeholder (and writes every [Url] as null): every
+//   property whose type is or contains a String, except [StyleToken] ones (and texts the guest marks `cached()`).
 //   `Shell` removes strings only: the structure and every non-text value remain. Codegen therefore
 //   lists every replayable widget and modifier, and every non-String value of one that is neither
 //   [NotData], [NeverCached] nor [BlocksFrameWhenTrue] (`<Schema>FrameRules.review.txt`, keyed by
@@ -105,6 +105,40 @@ public annotation class BlocksFrameWhenTrue
 @Retention(RUNTIME)
 @Target(PROPERTY)
 public annotation class StyleToken
+
+/**
+ * Only on a nullable `String` property: its value is a URL (an image's model). `Shell` writes it as
+ * null instead of a placeholder (the widget then draws its placeholder; nothing is left out, because a
+ * generated widget leaves a left-out required parameter unset and draws nothing). `Whole` keeps it.
+ * Emitted as `urlWidgetProperties` / `urlModifierProperties`. A URL property carries no other
+ * frame-rule annotation.
+ */
+@Retention(RUNTIME)
+@Target(PROPERTY)
+public annotation class Url
+
+/**
+ * Only on a `String`, `Int` or `Long` property (nullable or not): the value is a lazy item's key. Both
+ * content levels replace it by the node's position among the children kept, in the key's own kind, so
+ * no key that names a record reaches the disk. Emitted as `positionKeyWidgetProperties` /
+ * `positionKeyModifierProperties`. A key carries no other frame-rule annotation.
+ */
+@Retention(RUNTIME)
+@Target(PROPERTY)
+public annotation class PositionKey
+
+/**
+ * Only on a property whose value is structured (an object, a list of objects): the paths of the
+ * strings in it that are text. `Shell` replaces and counts only those; every other string in the
+ * value (an enum's name, a code) stays. Without it, every string in the value is text.
+ *
+ * A path is the serialized names, joined by `.`; `[]` stands for every element of a list (or every
+ * value of an object): `@TextPaths("title", "items.[].label")`. The property carries no other
+ * frame-rule annotation. Emitted as `textPathWidgetProperties` / `textPathModifierProperties`.
+ */
+@Retention(RUNTIME)
+@Target(PROPERTY)
+public annotation class TextPaths(vararg val paths: String)
 
 /**
  * The property is layout or style, not data (a size, a padding, an alignment, a colour constant, a

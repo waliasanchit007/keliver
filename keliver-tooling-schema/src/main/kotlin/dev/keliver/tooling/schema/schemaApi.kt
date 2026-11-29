@@ -97,6 +97,15 @@ public interface Widget {
      * `@Replayable` widget and for every property with a [frameRule]; false otherwise.
      */
     public val containsString: Boolean get() = false
+
+    /** `@Url`: a nullable String that is a URL; a `Shell` frame writes it as null (NF5). */
+    public val isUrl: Boolean get() = false
+
+    /** `@PositionKey`: a lazy item's key; a stored frame replaces it by the node's position (NF5). */
+    public val isPositionKey: Boolean get() = false
+
+    /** `@TextPaths`: the paths of the text strings inside a structured value; empty when none (NF5). */
+    public val textPaths: List<String> get() = emptyList()
   }
 
   public interface Event : Trait {
@@ -149,6 +158,15 @@ public interface Modifier {
 
     /** As [Widget.Property.containsString], for the properties of a `@Replayable` modifier. */
     public val containsString: Boolean get() = false
+
+    /** As [Widget.Property.isUrl]. */
+    public val isUrl: Boolean get() = false
+
+    /** As [Widget.Property.isPositionKey]. */
+    public val isPositionKey: Boolean get() = false
+
+    /** As [Widget.Property.textPaths]. */
+    public val textPaths: List<String> get() = emptyList()
   }
 }
 

@@ -230,6 +230,24 @@
     <event tag="4" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
   </widget>
+  <widget tag="28" type="dev.keliver.compose.core.GenFlowColumn1">
+    <property tag="2" name="verticalArrangement" type="dev.keliver.compose.foundation.layout.Arrangement.Vertical" />
+    <property tag="3" name="horizontalArrangement" type="dev.keliver.compose.foundation.layout.Arrangement.Horizontal" />
+    <property tag="4" name="itemHorizontalAlignment" type="dev.keliver.compose.ui.Alignment.Horizontal" />
+    <property tag="5" name="maxItemsInEachColumn" type="kotlin.Int" />
+    <property tag="6" name="maxLines" type="kotlin.Int" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="8" name="content" />
+  </widget>
+  <widget tag="29" type="dev.keliver.compose.core.GenBasicText1">
+    <property tag="1" name="text" type="kotlin.String" />
+    <property tag="3" name="style" type="dev.keliver.compose.ui.text.TextStyle?" />
+    <property tag="5" name="overflow" type="dev.keliver.compose.ui.text.style.TextOverflow" />
+    <property tag="6" name="softWrap" type="kotlin.Boolean" />
+    <property tag="7" name="maxLines" type="kotlin.Int" />
+    <property tag="8" name="minLines" type="kotlin.Int" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
   <widget tag="500" type="dev.keliver.compose.core.ExtraShimmer">
     <property tag="1" name="shape" type="dev.keliver.compose.ui.graphics.Shape" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
@@ -375,6 +393,98 @@
     <property name="alignment" type="dev.keliver.compose.ui.Alignment" />
     <property name="animationSpec" type="dev.keliver.compose.animation.core.AnimationSpecWire" />
     <property name="animationSpecIsDefault" type="kotlin.Boolean" />
+  </modifier>
+  <modifier tag="36" type="dev.keliver.compose.core.GenWrapContentSize1">
+    <property name="align" type="dev.keliver.compose.ui.Alignment" />
+    <property name="unbounded" type="kotlin.Boolean" />
+  </modifier>
+  <modifier tag="37" type="dev.keliver.compose.core.GenWrapContentWidth1">
+    <property name="align" type="dev.keliver.compose.ui.Alignment.Horizontal" />
+    <property name="unbounded" type="kotlin.Boolean" />
+  </modifier>
+  <modifier tag="38" type="dev.keliver.compose.core.GenWrapContentHeight1">
+    <property name="align" type="dev.keliver.compose.ui.Alignment.Vertical" />
+    <property name="unbounded" type="kotlin.Boolean" />
+  </modifier>
+  <modifier tag="39" type="dev.keliver.compose.core.GenRequiredSize1">
+    <property name="size" type="dev.keliver.compose.ui.unit.Dp" />
+  </modifier>
+  <modifier tag="40" type="dev.keliver.compose.core.GenRequiredSize2">
+    <property name="height" type="dev.keliver.compose.ui.unit.Dp" />
+    <property name="width" type="dev.keliver.compose.ui.unit.Dp" />
+  </modifier>
+  <modifier tag="41" type="dev.keliver.compose.core.GenRequiredWidth1">
+    <property name="width" type="dev.keliver.compose.ui.unit.Dp" />
+  </modifier>
+  <modifier tag="42" type="dev.keliver.compose.core.GenRequiredHeight1">
+    <property name="height" type="dev.keliver.compose.ui.unit.Dp" />
+  </modifier>
+  <modifier tag="43" type="dev.keliver.compose.core.GenRequiredWidth2">
+    <property name="intrinsicSize" type="dev.keliver.compose.foundation.layout.IntrinsicSize" />
+  </modifier>
+  <modifier tag="44" type="dev.keliver.compose.core.GenRequiredHeight2">
+    <property name="intrinsicSize" type="dev.keliver.compose.foundation.layout.IntrinsicSize" />
+  </modifier>
+  <modifier tag="45" type="dev.keliver.compose.core.GenRequiredSizeIn1">
+    <property name="maxHeight" type="dev.keliver.compose.ui.unit.Dp" />
+    <property name="maxWidth" type="dev.keliver.compose.ui.unit.Dp" />
+    <property name="minHeight" type="dev.keliver.compose.ui.unit.Dp" />
+    <property name="minWidth" type="dev.keliver.compose.ui.unit.Dp" />
+  </modifier>
+  <modifier tag="46" type="dev.keliver.compose.core.GenRequiredWidthIn1">
+    <property name="max" type="dev.keliver.compose.ui.unit.Dp" />
+    <property name="min" type="dev.keliver.compose.ui.unit.Dp" />
+  </modifier>
+  <modifier tag="47" type="dev.keliver.compose.core.GenRequiredHeightIn1">
+    <property name="max" type="dev.keliver.compose.ui.unit.Dp" />
+    <property name="min" type="dev.keliver.compose.ui.unit.Dp" />
+  </modifier>
+  <modifier tag="48" type="dev.keliver.compose.core.GenSizeIn1">
+    <property name="maxHeight" type="dev.keliver.compose.ui.unit.Dp" />
+    <property name="maxWidth" type="dev.keliver.compose.ui.unit.Dp" />
+    <property name="minHeight" type="dev.keliver.compose.ui.unit.Dp" />
+    <property name="minWidth" type="dev.keliver.compose.ui.unit.Dp" />
+  </modifier>
+  <modifier tag="49" type="dev.keliver.compose.core.GenWidthIn1">
+    <property name="max" type="dev.keliver.compose.ui.unit.Dp" />
+    <property name="min" type="dev.keliver.compose.ui.unit.Dp" />
+  </modifier>
+  <modifier tag="50" type="dev.keliver.compose.core.GenHeightIn1">
+    <property name="max" type="dev.keliver.compose.ui.unit.Dp" />
+    <property name="min" type="dev.keliver.compose.ui.unit.Dp" />
+  </modifier>
+  <modifier tag="51" type="dev.keliver.compose.core.GenDefaultMinSize1">
+    <property name="minHeight" type="dev.keliver.compose.ui.unit.Dp" />
+    <property name="minWidth" type="dev.keliver.compose.ui.unit.Dp" />
+  </modifier>
+  <modifier tag="52" type="dev.keliver.compose.core.GenWidth2">
+    <property name="intrinsicSize" type="dev.keliver.compose.foundation.layout.IntrinsicSize" />
+  </modifier>
+  <modifier tag="53" type="dev.keliver.compose.core.GenHeight2">
+    <property name="intrinsicSize" type="dev.keliver.compose.foundation.layout.IntrinsicSize" />
+  </modifier>
+  <modifier tag="54" type="dev.keliver.compose.core.GenAspectRatio1">
+    <property name="matchHeightConstraintsFirst" type="kotlin.Boolean" />
+    <property name="ratio" type="kotlin.Float" />
+  </modifier>
+  <modifier tag="55" type="dev.keliver.compose.core.GenSelectable1">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="onClick" type="kotlin.Int" />
+    <property name="selected" type="kotlin.Boolean" />
+  </modifier>
+  <modifier tag="56" type="dev.keliver.compose.core.GenSelectableGroup1" />
+  <modifier tag="57" type="dev.keliver.compose.core.GenToggleable1">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="onValueChange" type="kotlin.Int" />
+    <property name="value" type="kotlin.Boolean" />
+  </modifier>
+  <modifier tag="58" type="dev.keliver.compose.core.GenFocusable1">
+    <property name="enabled" type="kotlin.Boolean" />
+  </modifier>
+  <modifier tag="59" type="dev.keliver.compose.core.GenTriStateToggleable1">
+    <property name="enabled" type="kotlin.Boolean" />
+    <property name="onClick" type="kotlin.Int" />
+    <property name="state" type="dev.keliver.compose.ui.state.ToggleableState" />
   </modifier>
   <modifier tag="500" type="dev.keliver.compose.core.ExtraAnimated">
     <property name="param" type="kotlin.String" />
