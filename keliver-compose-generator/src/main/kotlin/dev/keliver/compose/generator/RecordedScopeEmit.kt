@@ -481,7 +481,11 @@ class RecordedScopeEmitter(
             iface.appendLine("  public val ${p.name}: ${guestType(p.returnType)}")
             impl.appendLine("  override val ${p.name}: ${guestType(p.returnType)} get() = host${p.name.replaceFirstChar { it.uppercase() }}")
           }
-          own && p.isVar && supported(p.returnType) -> setter(s, p).let { iface.append(it.iface); impl.append(it.impl); hostCases.appendLine(it.host) }
+          own && p.isVar && supported(p.returnType) -> setter(s, p).let {
+            iface.append(it.iface)
+            impl.append(it.impl)
+            hostCases.appendLine(it.host)
+          }
           p.name in supers.flatMap { sup -> index.classes[sup]?.properties?.map { it.name }.orEmpty() } -> {}
           else -> {
             val msg = "Keliver: `$name.${p.name}` is the host's, read at draw time; it does not reach the guest's recording.${hint(s, p.name)}"
@@ -580,7 +584,12 @@ class RecordedScopeEmitter(
     }
     g.append(exts)
     // The standalone stubs (extension functions that do not cross).
-    stubs.ext.forEach { (p, text) -> (if (p == pkg) g else guest.getOrPut(guestPkg(p)) { StringBuilder() }).also { it.appendLine(text); it.appendLine() } }
+    stubs.ext.forEach { (p, text) ->
+      (if (p == pkg) g else guest.getOrPut(guestPkg(p)) { StringBuilder() }).also {
+        it.appendLine(text)
+        it.appendLine()
+      }
+    }
 
     // The host's replay.
     val hostFq = fq

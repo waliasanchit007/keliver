@@ -25,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset as HostOffset
 import androidx.compose.ui.geometry.Rect as HostRect
@@ -60,9 +59,9 @@ import dev.keliver.calls.compose.ui.geometry.Rect
 import dev.keliver.calls.compose.ui.geometry.Size
 import dev.keliver.calls.compose.ui.graphics.Brush
 import dev.keliver.calls.compose.ui.graphics.Path
+import dev.keliver.calls.compose.ui.graphics.RecordingGraphicsLayerScope
 import dev.keliver.calls.compose.ui.graphics.StrokeCap
 import dev.keliver.calls.compose.ui.graphics.TileMode
-import dev.keliver.calls.compose.ui.graphics.drawscope.ContentDrawScope
 import dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope
 import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingContentDrawScope
 import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingDrawScope
@@ -71,7 +70,6 @@ import dev.keliver.calls.compose.ui.graphics.drawscope.clipPath
 import dev.keliver.calls.compose.ui.graphics.drawscope.rotate
 import dev.keliver.calls.compose.ui.graphics.drawscope.translate
 import dev.keliver.calls.compose.ui.graphics.drawscope.withTransform
-import dev.keliver.calls.compose.ui.graphics.RecordingGraphicsLayerScope
 import dev.keliver.calls.compose.ui.text.TextStyle
 import dev.keliver.calls.compose.ui.text.drawText
 import dev.keliver.calls.runtime.InternalCallApi
@@ -111,7 +109,13 @@ class RecordedScopeTest {
         CompositionLocalProvider(LocalDensity provides Density(1f)) {
           val measurer = rememberTextMeasurer()
           Canvas(Modifier.size(100.dp).testTag("canvas")) {
-            if (replayed) replayDrawScope(commands, measurer) else if (nativeText != null) nativeText(measurer) else native()
+            if (replayed) {
+              replayDrawScope(commands, measurer)
+            } else if (nativeText != null) {
+              nativeText(measurer)
+            } else {
+              native()
+            }
           }
         }
       }
@@ -240,7 +244,10 @@ class RecordedScopeTest {
       val clip = Path()
       clip.addOval(Rect(50f, 50f, 100f, 100f))
       clipPath(clip) { drawRect(color = Color.Green, topLeft = Offset(40f, 40f), size = Size(60f, 60f)) }
-      withTransform({ translate(5f, 60f); scale(0.5f, 0.5f) }, { drawCircle(color = Color.Magenta, radius = 20f, center = Offset(20f, 20f)) })
+      withTransform({
+        translate(5f, 60f)
+        scale(0.5f, 0.5f)
+      }, { drawCircle(color = Color.Magenta, radius = 20f, center = Offset(20f, 20f)) })
     }
     val native: HostDrawScope.() -> Unit = {
       hostTranslate(left = 10f, top = 20f) {
@@ -250,7 +257,10 @@ class RecordedScopeTest {
       val clip = HostPath()
       clip.addOval(HostRect(50f, 50f, 100f, 100f))
       hostClipPath(clip) { drawRect(color = HostColor.Green, topLeft = HostOffset(40f, 40f), size = HostSize(60f, 60f)) }
-      hostWithTransform({ translate(5f, 60f); scale(0.5f, 0.5f) }, { drawCircle(color = HostColor.Magenta, radius = 20f, center = HostOffset(20f, 20f)) })
+      hostWithTransform({
+        translate(5f, 60f)
+        scale(0.5f, 0.5f)
+      }, { drawCircle(color = HostColor.Magenta, radius = 20f, center = HostOffset(20f, 20f)) })
     }
     assertEquals(0, differing(commands, native), "differing pixels")
   }
@@ -313,7 +323,12 @@ class RecordedScopeTest {
             val m = if (replayed) {
               Modifier.graphicsLayer { replayGraphicsLayerScope(commands) }
             } else {
-              Modifier.graphicsLayer { scaleX = 0.5f; rotationZ = 30f; alpha = 0.5f; translationX = 10f }
+              Modifier.graphicsLayer {
+                scaleX = 0.5f
+                rotationZ = 30f
+                alpha = 0.5f
+                translationX = 10f
+              }
             }
             androidx.compose.foundation.layout.Box(Modifier.size(100.dp)) {
               androidx.compose.foundation.layout.Box(m.size(60.dp).testTag("layer").background(HostColor.Red))

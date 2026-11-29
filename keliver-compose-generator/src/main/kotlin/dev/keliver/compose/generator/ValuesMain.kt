@@ -83,7 +83,9 @@ fun runValues(args: List<String>): ValuesRun {
   // G3's recorded scopes are their own emitter on the same run: they read which types have mirrors,
   // append their members to the same lock, and write their own files (GeneratedRecording.kt, GeneratedScopeReplay.kt).
   val scopes = if (config.scopes.isEmpty()) null else RecordedScopeEmitter(index, src, config, oldLock, calls).generate()
-  val out = if (scopes == null) calls else {
+  val out = if (scopes == null) {
+    calls
+  } else {
     val r = calls.report
     val report = ValuesReport(r.types, r.producers, r.members, r.readableProperties, r.propertyStubs, r.rejected + scopes.rejected.mapKeys { "recorded scope, ${it.key}" }, r.aliases)
     ValuesOutput(calls.guest + scopes.guest, calls.host + scopes.host, calls.editor, scopes.lock, report, calls.mirrored)
