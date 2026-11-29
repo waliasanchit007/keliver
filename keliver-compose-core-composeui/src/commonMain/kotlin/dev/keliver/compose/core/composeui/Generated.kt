@@ -355,11 +355,12 @@ internal class ComposeUiGenFlowRow1 : GenFlowRow1<@Composable (Modifier) -> Unit
 }
 
 /** Calls the real `androidx.compose.foundation.layout.FlowColumn`. */
-internal class ComposeUiGenFlowColumn1 : GenFlowColumn1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenFlowColumn1 : GenFlowColumn1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
   private var p_verticalArrangement: Any? = null
   override fun verticalArrangement(verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical) { if (p_verticalArrangement != verticalArrangement) { p_verticalArrangement = verticalArrangement; version++ } }
   private var p_horizontalArrangement: Any? = null
@@ -394,11 +395,16 @@ internal class ComposeUiGenFlowColumn1 : GenFlowColumn1<@Composable (Modifier) -
 }
 
 /** Calls the real `androidx.compose.foundation.text.BasicText`. */
-internal class ComposeUiGenBasicText1 : GenBasicText1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenBasicText1 : GenBasicText1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
+    1 -> frameHooks?.drawnLines((p_text as? kotlin.String))
+    else -> null
+  }
   private var p_text: Any? = Unset
   override fun text(text: kotlin.String) { if (p_text != text) { p_text = text; version++ } }
   private var p_style: Any? = null
@@ -421,6 +427,7 @@ internal class ComposeUiGenBasicText1 : GenBasicText1<@Composable (Modifier) -> 
       val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
       val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       androidx.compose.foundation.text.BasicText(
         text = text,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBasicText1),
@@ -429,6 +436,7 @@ internal class ComposeUiGenBasicText1 : GenBasicText1<@Composable (Modifier) -> 
         softWrap = softWrap,
         maxLines = maxLines,
         minLines = minLines,
+        onTextLayout = if (frameListening?.isListening == true) this@ComposeUiGenBasicText1.hooks().textLayoutListener(frameListening) else null,
       )
     }
   }
