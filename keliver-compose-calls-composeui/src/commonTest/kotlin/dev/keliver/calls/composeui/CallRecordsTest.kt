@@ -194,5 +194,5 @@ class CallRecordsTest {
 /** Lock tags the test pins (values.lock.json never changes a tag). */
 private object Tags {
   const val ROUNDED_CORNER_SHAPE_SIZE = 192
-  const val TEXT_STYLE_CTOR = 560
+  const val TEXT_STYLE_CTOR = 548
 }

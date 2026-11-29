@@ -108,27 +108,12 @@ abstract interface dev.keliver.calls.compose.ui.graphics/Brush : dev.keliver.cal
     }
 }
 
-abstract interface dev.keliver.calls.compose.ui.graphics/Canvas : dev.keliver.calls.runtime/CallRecorded // dev.keliver.calls.compose.ui.graphics/Canvas|null[0]
-
 abstract interface dev.keliver.calls.compose.ui.graphics/ColorFilter : dev.keliver.calls.runtime/CallRecorded { // dev.keliver.calls.compose.ui.graphics/ColorFilter|null[0]
     final object Companion { // dev.keliver.calls.compose.ui.graphics/ColorFilter.Companion|null[0]
         final fun colorMatrix(dev.keliver.calls.compose.ui.graphics/ColorMatrix): dev.keliver.calls.compose.ui.graphics/ColorFilter // dev.keliver.calls.compose.ui.graphics/ColorFilter.Companion.colorMatrix|colorMatrix(dev.keliver.calls.compose.ui.graphics.ColorMatrix){}[0]
         final fun lighting(dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color): dev.keliver.calls.compose.ui.graphics/ColorFilter // dev.keliver.calls.compose.ui.graphics/ColorFilter.Companion.lighting|lighting(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color){}[0]
         final fun tint(dev.keliver.compose.ui.graphics/Color, dev.keliver.calls.compose.ui.graphics/BlendMode? = ...): dev.keliver.calls.compose.ui.graphics/ColorFilter // dev.keliver.calls.compose.ui.graphics/ColorFilter.Companion.tint|tint(dev.keliver.compose.ui.graphics.Color;dev.keliver.calls.compose.ui.graphics.BlendMode?){}[0]
     }
-}
-
-abstract interface dev.keliver.calls.compose.ui.graphics/ImageBitmap : dev.keliver.calls.runtime/CallRecorded { // dev.keliver.calls.compose.ui.graphics/ImageBitmap|null[0]
-    open val colorSpace // dev.keliver.calls.compose.ui.graphics/ImageBitmap.colorSpace|{}colorSpace[0]
-        open fun <get-colorSpace>(): kotlin/Nothing // dev.keliver.calls.compose.ui.graphics/ImageBitmap.colorSpace.<get-colorSpace>|<get-colorSpace>(){}[0]
-    open val config // dev.keliver.calls.compose.ui.graphics/ImageBitmap.config|{}config[0]
-        open fun <get-config>(): kotlin/Nothing // dev.keliver.calls.compose.ui.graphics/ImageBitmap.config.<get-config>|<get-config>(){}[0]
-    open val hasAlpha // dev.keliver.calls.compose.ui.graphics/ImageBitmap.hasAlpha|{}hasAlpha[0]
-        open fun <get-hasAlpha>(): kotlin/Nothing // dev.keliver.calls.compose.ui.graphics/ImageBitmap.hasAlpha.<get-hasAlpha>|<get-hasAlpha>(){}[0]
-    open val height // dev.keliver.calls.compose.ui.graphics/ImageBitmap.height|{}height[0]
-        open fun <get-height>(): kotlin/Nothing // dev.keliver.calls.compose.ui.graphics/ImageBitmap.height.<get-height>|<get-height>(){}[0]
-    open val width // dev.keliver.calls.compose.ui.graphics/ImageBitmap.width|{}width[0]
-        open fun <get-width>(): kotlin/Nothing // dev.keliver.calls.compose.ui.graphics/ImageBitmap.width.<get-width>|<get-width>(){}[0]
 }
 
 abstract interface dev.keliver.calls.compose.ui.graphics/Interpolatable : dev.keliver.calls.runtime/CallRecorded // dev.keliver.calls.compose.ui.graphics/Interpolatable|null[0]
@@ -138,11 +123,6 @@ abstract interface dev.keliver.calls.compose.ui.graphics/PathEffect : dev.kelive
         final fun chainPathEffect(dev.keliver.calls.compose.ui.graphics/PathEffect, dev.keliver.calls.compose.ui.graphics/PathEffect): dev.keliver.calls.compose.ui.graphics/PathEffect // dev.keliver.calls.compose.ui.graphics/PathEffect.Companion.chainPathEffect|chainPathEffect(dev.keliver.calls.compose.ui.graphics.PathEffect;dev.keliver.calls.compose.ui.graphics.PathEffect){}[0]
         final fun cornerPathEffect(kotlin/Float): dev.keliver.calls.compose.ui.graphics/PathEffect // dev.keliver.calls.compose.ui.graphics/PathEffect.Companion.cornerPathEffect|cornerPathEffect(kotlin.Float){}[0]
     }
-}
-
-abstract interface dev.keliver.calls.compose.ui.graphics/PathMeasure : dev.keliver.calls.runtime/CallRecorded { // dev.keliver.calls.compose.ui.graphics/PathMeasure|null[0]
-    open val length // dev.keliver.calls.compose.ui.graphics/PathMeasure.length|{}length[0]
-        open fun <get-length>(): kotlin/Nothing // dev.keliver.calls.compose.ui.graphics/PathMeasure.length.<get-length>|<get-length>(){}[0]
 }
 
 abstract interface dev.keliver.calls.compose.ui.graphics/RenderEffect : dev.keliver.calls.runtime/CallRecorded // dev.keliver.calls.compose.ui.graphics/RenderEffect|null[0]
@@ -171,19 +151,6 @@ abstract interface dev.keliver.calls.compose.ui.layout/ContentScale : dev.kelive
             final fun <get-None>(): dev.keliver.calls.compose.ui.layout/FixedScale // dev.keliver.calls.compose.ui.layout/ContentScale.Companion.None.<get-None>|<get-None>(){}[0]
     }
 }
-
-abstract interface dev.keliver.calls.compose.ui.layout/RectRulers : dev.keliver.calls.runtime/CallRecorded { // dev.keliver.calls.compose.ui.layout/RectRulers|null[0]
-    open val bottom // dev.keliver.calls.compose.ui.layout/RectRulers.bottom|{}bottom[0]
-        open fun <get-bottom>(): kotlin/Nothing // dev.keliver.calls.compose.ui.layout/RectRulers.bottom.<get-bottom>|<get-bottom>(){}[0]
-    open val left // dev.keliver.calls.compose.ui.layout/RectRulers.left|{}left[0]
-        open fun <get-left>(): kotlin/Nothing // dev.keliver.calls.compose.ui.layout/RectRulers.left.<get-left>|<get-left>(){}[0]
-    open val right // dev.keliver.calls.compose.ui.layout/RectRulers.right|{}right[0]
-        open fun <get-right>(): kotlin/Nothing // dev.keliver.calls.compose.ui.layout/RectRulers.right.<get-right>|<get-right>(){}[0]
-    open val top // dev.keliver.calls.compose.ui.layout/RectRulers.top|{}top[0]
-        open fun <get-top>(): kotlin/Nothing // dev.keliver.calls.compose.ui.layout/RectRulers.top.<get-top>|<get-top>(){}[0]
-}
-
-abstract interface dev.keliver.calls.compose.ui.layout/Ruler : dev.keliver.calls.runtime/CallRecorded // dev.keliver.calls.compose.ui.layout/Ruler|null[0]
 
 abstract interface dev.keliver.calls.compose.ui.layout/SubcomposeSlotReusePolicy : dev.keliver.calls.runtime/CallRecorded // dev.keliver.calls.compose.ui.layout/SubcomposeSlotReusePolicy|null[0]
 
@@ -2070,10 +2037,6 @@ final class dev.keliver.calls.compose.ui.graphics/PathFillType : dev.keliver.cal
     }
 }
 
-final class dev.keliver.calls.compose.ui.graphics/PathHitTester : dev.keliver.calls.runtime/CallValue { // dev.keliver.calls.compose.ui.graphics/PathHitTester|null[0]
-    constructor <init>(dev.keliver.calls.runtime/CallRecord, kotlin.collections/Map<kotlin/String, kotlin/Any?>? = ...) // dev.keliver.calls.compose.ui.graphics/PathHitTester.<init>|<init>(dev.keliver.calls.runtime.CallRecord;kotlin.collections.Map<kotlin.String,kotlin.Any?>?){}[0]
-}
-
 final class dev.keliver.calls.compose.ui.graphics/PathOperation : dev.keliver.calls.runtime/CallValue { // dev.keliver.calls.compose.ui.graphics/PathOperation|null[0]
     constructor <init>(dev.keliver.calls.runtime/CallRecord, kotlin.collections/Map<kotlin/String, kotlin/Any?>? = ...) // dev.keliver.calls.compose.ui.graphics/PathOperation.<init>|<init>(dev.keliver.calls.runtime.CallRecord;kotlin.collections.Map<kotlin.String,kotlin.Any?>?){}[0]
 
@@ -2255,15 +2218,6 @@ final class dev.keliver.calls.compose.ui.layout/HorizontalAlignmentLine : dev.ke
     constructor <init>(dev.keliver.calls.runtime/CallRecord, kotlin.collections/Map<kotlin/String, kotlin/Any?>? = ...) // dev.keliver.calls.compose.ui.layout/HorizontalAlignmentLine.<init>|<init>(dev.keliver.calls.runtime.CallRecord;kotlin.collections.Map<kotlin.String,kotlin.Any?>?){}[0]
 }
 
-final class dev.keliver.calls.compose.ui.layout/HorizontalRuler : dev.keliver.calls.compose.ui.layout/Ruler, dev.keliver.calls.runtime/CallValue { // dev.keliver.calls.compose.ui.layout/HorizontalRuler|null[0]
-    constructor <init>(dev.keliver.calls.runtime/CallRecord, kotlin.collections/Map<kotlin/String, kotlin/Any?>? = ...) // dev.keliver.calls.compose.ui.layout/HorizontalRuler.<init>|<init>(dev.keliver.calls.runtime.CallRecord;kotlin.collections.Map<kotlin.String,kotlin.Any?>?){}[0]
-
-    final object Companion { // dev.keliver.calls.compose.ui.layout/HorizontalRuler.Companion|null[0]
-        final fun maxOf(kotlin/Array<out dev.keliver.calls.compose.ui.layout/HorizontalRuler>...): dev.keliver.calls.compose.ui.layout/HorizontalRuler // dev.keliver.calls.compose.ui.layout/HorizontalRuler.Companion.maxOf|maxOf(kotlin.Array<out|dev.keliver.calls.compose.ui.layout.HorizontalRuler>...){}[0]
-        final fun minOf(kotlin/Array<out dev.keliver.calls.compose.ui.layout/HorizontalRuler>...): dev.keliver.calls.compose.ui.layout/HorizontalRuler // dev.keliver.calls.compose.ui.layout/HorizontalRuler.Companion.minOf|minOf(kotlin.Array<out|dev.keliver.calls.compose.ui.layout.HorizontalRuler>...){}[0]
-    }
-}
-
 final class dev.keliver.calls.compose.ui.layout/ScaleFactor : dev.keliver.calls.runtime/CallValue { // dev.keliver.calls.compose.ui.layout/ScaleFactor|null[0]
     constructor <init>(dev.keliver.calls.runtime/CallRecord, kotlin.collections/Map<kotlin/String, kotlin/Any?>? = ...) // dev.keliver.calls.compose.ui.layout/ScaleFactor.<init>|<init>(dev.keliver.calls.runtime.CallRecord;kotlin.collections.Map<kotlin.String,kotlin.Any?>?){}[0]
 
@@ -2281,15 +2235,6 @@ final class dev.keliver.calls.compose.ui.layout/ScaleFactor : dev.keliver.calls.
     final object Companion { // dev.keliver.calls.compose.ui.layout/ScaleFactor.Companion|null[0]
         final val Unspecified // dev.keliver.calls.compose.ui.layout/ScaleFactor.Companion.Unspecified|{}Unspecified[0]
             final fun <get-Unspecified>(): dev.keliver.calls.compose.ui.layout/ScaleFactor // dev.keliver.calls.compose.ui.layout/ScaleFactor.Companion.Unspecified.<get-Unspecified>|<get-Unspecified>(){}[0]
-    }
-}
-
-final class dev.keliver.calls.compose.ui.layout/VerticalRuler : dev.keliver.calls.compose.ui.layout/Ruler, dev.keliver.calls.runtime/CallValue { // dev.keliver.calls.compose.ui.layout/VerticalRuler|null[0]
-    constructor <init>(dev.keliver.calls.runtime/CallRecord, kotlin.collections/Map<kotlin/String, kotlin/Any?>? = ...) // dev.keliver.calls.compose.ui.layout/VerticalRuler.<init>|<init>(dev.keliver.calls.runtime.CallRecord;kotlin.collections.Map<kotlin.String,kotlin.Any?>?){}[0]
-
-    final object Companion { // dev.keliver.calls.compose.ui.layout/VerticalRuler.Companion|null[0]
-        final fun maxOf(kotlin/Array<out dev.keliver.calls.compose.ui.layout/VerticalRuler>...): dev.keliver.calls.compose.ui.layout/VerticalRuler // dev.keliver.calls.compose.ui.layout/VerticalRuler.Companion.maxOf|maxOf(kotlin.Array<out|dev.keliver.calls.compose.ui.layout.VerticalRuler>...){}[0]
-        final fun minOf(kotlin/Array<out dev.keliver.calls.compose.ui.layout/VerticalRuler>...): dev.keliver.calls.compose.ui.layout/VerticalRuler // dev.keliver.calls.compose.ui.layout/VerticalRuler.Companion.minOf|minOf(kotlin.Array<out|dev.keliver.calls.compose.ui.layout.VerticalRuler>...){}[0]
     }
 }
 
@@ -2431,13 +2376,6 @@ final class dev.keliver.calls.compose.ui.text.input/DeleteSurroundingTextInCodeP
         final fun <get-lengthAfterCursor>(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/DeleteSurroundingTextInCodePointsCommand.lengthAfterCursor.<get-lengthAfterCursor>|<get-lengthAfterCursor>(){}[0]
     final val lengthBeforeCursor // dev.keliver.calls.compose.ui.text.input/DeleteSurroundingTextInCodePointsCommand.lengthBeforeCursor|{}lengthBeforeCursor[0]
         final fun <get-lengthBeforeCursor>(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/DeleteSurroundingTextInCodePointsCommand.lengthBeforeCursor.<get-lengthBeforeCursor>|<get-lengthBeforeCursor>(){}[0]
-}
-
-final class dev.keliver.calls.compose.ui.text.input/EditProcessor : dev.keliver.calls.runtime/CallValue { // dev.keliver.calls.compose.ui.text.input/EditProcessor|null[0]
-    constructor <init>(dev.keliver.calls.runtime/CallRecord, kotlin.collections/Map<kotlin/String, kotlin/Any?>? = ...) // dev.keliver.calls.compose.ui.text.input/EditProcessor.<init>|<init>(dev.keliver.calls.runtime.CallRecord;kotlin.collections.Map<kotlin.String,kotlin.Any?>?){}[0]
-
-    final fun apply(kotlin.collections/List<dev.keliver.calls.compose.ui.text.input/EditCommand>): dev.keliver.calls.compose.ui.text.input/TextFieldValue // dev.keliver.calls.compose.ui.text.input/EditProcessor.apply|apply(kotlin.collections.List<dev.keliver.calls.compose.ui.text.input.EditCommand>){}[0]
-    final fun toTextFieldValue(): dev.keliver.calls.compose.ui.text.input/TextFieldValue // dev.keliver.calls.compose.ui.text.input/EditProcessor.toTextFieldValue|toTextFieldValue(){}[0]
 }
 
 final class dev.keliver.calls.compose.ui.text.input/EditingBuffer : dev.keliver.calls.runtime/CallValue { // dev.keliver.calls.compose.ui.text.input/EditingBuffer|null[0]
@@ -3647,7 +3585,6 @@ final val dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_gra
 final val dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_OffsetEffect$stableprop // dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_OffsetEffect$stableprop|#static{}dev_keliver_calls_compose_ui_graphics_OffsetEffect$stableprop[0]
 final val dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PaintingStyle$stableprop // dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PaintingStyle$stableprop|#static{}dev_keliver_calls_compose_ui_graphics_PaintingStyle$stableprop[0]
 final val dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PathFillType$stableprop // dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PathFillType$stableprop|#static{}dev_keliver_calls_compose_ui_graphics_PathFillType$stableprop[0]
-final val dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PathHitTester$stableprop // dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PathHitTester$stableprop|#static{}dev_keliver_calls_compose_ui_graphics_PathHitTester$stableprop[0]
 final val dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PathOperation$stableprop // dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PathOperation$stableprop|#static{}dev_keliver_calls_compose_ui_graphics_PathOperation$stableprop[0]
 final val dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PathSegment$stableprop // dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PathSegment$stableprop|#static{}dev_keliver_calls_compose_ui_graphics_PathSegment$stableprop[0]
 final val dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PointMode$stableprop // dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PointMode$stableprop|#static{}dev_keliver_calls_compose_ui_graphics_PointMode$stableprop[0]
@@ -3667,9 +3604,7 @@ final val dev.keliver.calls.compose.ui.layout/LastBaseline // dev.keliver.calls.
     final fun <get-LastBaseline>(): dev.keliver.calls.compose.ui.layout/HorizontalAlignmentLine // dev.keliver.calls.compose.ui.layout/LastBaseline.<get-LastBaseline>|<get-LastBaseline>(){}[0]
 final val dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_FixedScale$stableprop // dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_FixedScale$stableprop|#static{}dev_keliver_calls_compose_ui_layout_FixedScale$stableprop[0]
 final val dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_HorizontalAlignmentLine$stableprop // dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_HorizontalAlignmentLine$stableprop|#static{}dev_keliver_calls_compose_ui_layout_HorizontalAlignmentLine$stableprop[0]
-final val dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_HorizontalRuler$stableprop // dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_HorizontalRuler$stableprop|#static{}dev_keliver_calls_compose_ui_layout_HorizontalRuler$stableprop[0]
 final val dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_ScaleFactor$stableprop // dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_ScaleFactor$stableprop|#static{}dev_keliver_calls_compose_ui_layout_ScaleFactor$stableprop[0]
-final val dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_VerticalRuler$stableprop // dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_VerticalRuler$stableprop|#static{}dev_keliver_calls_compose_ui_layout_VerticalRuler$stableprop[0]
 final val dev.keliver.calls.compose.ui.text.font/dev_keliver_calls_compose_ui_text_font_FontLoadingStrategy$stableprop // dev.keliver.calls.compose.ui.text.font/dev_keliver_calls_compose_ui_text_font_FontLoadingStrategy$stableprop|#static{}dev_keliver_calls_compose_ui_text_font_FontLoadingStrategy$stableprop[0]
 final val dev.keliver.calls.compose.ui.text.font/dev_keliver_calls_compose_ui_text_font_FontStyle$stableprop // dev.keliver.calls.compose.ui.text.font/dev_keliver_calls_compose_ui_text_font_FontStyle$stableprop|#static{}dev_keliver_calls_compose_ui_text_font_FontStyle$stableprop[0]
 final val dev.keliver.calls.compose.ui.text.font/dev_keliver_calls_compose_ui_text_font_FontSynthesis$stableprop // dev.keliver.calls.compose.ui.text.font/dev_keliver_calls_compose_ui_text_font_FontSynthesis$stableprop|#static{}dev_keliver_calls_compose_ui_text_font_FontSynthesis$stableprop[0]
@@ -3680,7 +3615,6 @@ final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_t
 final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_DeleteAllCommand$stableprop // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_DeleteAllCommand$stableprop|#static{}dev_keliver_calls_compose_ui_text_input_DeleteAllCommand$stableprop[0]
 final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_DeleteSurroundingTextCommand$stableprop // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_DeleteSurroundingTextCommand$stableprop|#static{}dev_keliver_calls_compose_ui_text_input_DeleteSurroundingTextCommand$stableprop[0]
 final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_DeleteSurroundingTextInCodePointsCommand$stableprop // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_DeleteSurroundingTextInCodePointsCommand$stableprop|#static{}dev_keliver_calls_compose_ui_text_input_DeleteSurroundingTextInCodePointsCommand$stableprop[0]
-final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_EditProcessor$stableprop // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_EditProcessor$stableprop|#static{}dev_keliver_calls_compose_ui_text_input_EditProcessor$stableprop[0]
 final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_EditingBuffer$stableprop // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_EditingBuffer$stableprop|#static{}dev_keliver_calls_compose_ui_text_input_EditingBuffer$stableprop[0]
 final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_FinishComposingTextCommand$stableprop // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_FinishComposingTextCommand$stableprop|#static{}dev_keliver_calls_compose_ui_text_input_FinishComposingTextCommand$stableprop[0]
 final val dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_ImeAction$stableprop // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_ImeAction$stableprop|#static{}dev_keliver_calls_compose_ui_text_input_ImeAction$stableprop[0]
@@ -3954,12 +3888,9 @@ final fun dev.keliver.calls.compose.ui.graphics.drawscope/dev_keliver_calls_comp
 final fun dev.keliver.calls.compose.ui.graphics/BlendModeColorFilter(dev.keliver.compose.ui.graphics/Color, dev.keliver.calls.compose.ui.graphics/BlendMode): dev.keliver.calls.compose.ui.graphics/BlendModeColorFilter // dev.keliver.calls.compose.ui.graphics/BlendModeColorFilter|BlendModeColorFilter(dev.keliver.compose.ui.graphics.Color;dev.keliver.calls.compose.ui.graphics.BlendMode){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/BlurEffect(dev.keliver.calls.compose.ui.graphics/RenderEffect?, kotlin/Float, kotlin/Float? = ..., dev.keliver.calls.compose.ui.graphics/TileMode? = ...): dev.keliver.calls.compose.ui.graphics/BlurEffect // dev.keliver.calls.compose.ui.graphics/BlurEffect|BlurEffect(dev.keliver.calls.compose.ui.graphics.RenderEffect?;kotlin.Float;kotlin.Float?;dev.keliver.calls.compose.ui.graphics.TileMode?){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/BlurEffect(kotlin/Float, kotlin/Float, dev.keliver.calls.compose.ui.graphics/TileMode? = ...): dev.keliver.calls.compose.ui.graphics/BlurEffect // dev.keliver.calls.compose.ui.graphics/BlurEffect|BlurEffect(kotlin.Float;kotlin.Float;dev.keliver.calls.compose.ui.graphics.TileMode?){}[0]
-final fun dev.keliver.calls.compose.ui.graphics/Canvas(dev.keliver.calls.compose.ui.graphics/ImageBitmap): dev.keliver.calls.compose.ui.graphics/Canvas // dev.keliver.calls.compose.ui.graphics/Canvas|Canvas(dev.keliver.calls.compose.ui.graphics.ImageBitmap){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/ColorMatrix(): dev.keliver.calls.compose.ui.graphics/ColorMatrix // dev.keliver.calls.compose.ui.graphics/ColorMatrix|ColorMatrix(){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/ColorMatrixColorFilter(dev.keliver.calls.compose.ui.graphics/ColorMatrix): dev.keliver.calls.compose.ui.graphics/ColorMatrixColorFilter // dev.keliver.calls.compose.ui.graphics/ColorMatrixColorFilter|ColorMatrixColorFilter(dev.keliver.calls.compose.ui.graphics.ColorMatrix){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/CompositeShader(dev.keliver.calls.compose.ui.graphics/Shader, dev.keliver.calls.compose.ui.graphics/Shader, dev.keliver.calls.compose.ui.graphics/BlendMode): dev.keliver.calls.compose.ui.graphics/Shader // dev.keliver.calls.compose.ui.graphics/CompositeShader|CompositeShader(dev.keliver.calls.compose.ui.graphics.Shader;dev.keliver.calls.compose.ui.graphics.Shader;dev.keliver.calls.compose.ui.graphics.BlendMode){}[0]
-final fun dev.keliver.calls.compose.ui.graphics/ImageBitmap(kotlin/Int, kotlin/Int, dev.keliver.calls.compose.ui.graphics/ImageBitmapConfig? = ..., kotlin/Boolean? = ...): dev.keliver.calls.compose.ui.graphics/ImageBitmap // dev.keliver.calls.compose.ui.graphics/ImageBitmap|ImageBitmap(kotlin.Int;kotlin.Int;dev.keliver.calls.compose.ui.graphics.ImageBitmapConfig?;kotlin.Boolean?){}[0]
-final fun dev.keliver.calls.compose.ui.graphics/ImageShader(dev.keliver.calls.compose.ui.graphics/ImageBitmap, dev.keliver.calls.compose.ui.graphics/TileMode? = ..., dev.keliver.calls.compose.ui.graphics/TileMode? = ...): dev.keliver.calls.compose.ui.graphics/Shader // dev.keliver.calls.compose.ui.graphics/ImageShader|ImageShader(dev.keliver.calls.compose.ui.graphics.ImageBitmap;dev.keliver.calls.compose.ui.graphics.TileMode?;dev.keliver.calls.compose.ui.graphics.TileMode?){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/LayerOutsets(dev.keliver.compose.ui.unit/Dp): dev.keliver.calls.compose.ui.graphics/LayerOutsets // dev.keliver.calls.compose.ui.graphics/LayerOutsets|LayerOutsets(dev.keliver.compose.ui.unit.Dp){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/LayerOutsets(dev.keliver.compose.ui.unit/Dp, dev.keliver.compose.ui.unit/Dp): dev.keliver.calls.compose.ui.graphics/LayerOutsets // dev.keliver.calls.compose.ui.graphics/LayerOutsets|LayerOutsets(dev.keliver.compose.ui.unit.Dp;dev.keliver.compose.ui.unit.Dp){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/LayerOutsets(dev.keliver.compose.ui.unit/Dp? = ..., dev.keliver.compose.ui.unit/Dp? = ..., dev.keliver.compose.ui.unit/Dp? = ..., dev.keliver.compose.ui.unit/Dp? = ...): dev.keliver.calls.compose.ui.graphics/LayerOutsets // dev.keliver.calls.compose.ui.graphics/LayerOutsets|LayerOutsets(dev.keliver.compose.ui.unit.Dp?;dev.keliver.compose.ui.unit.Dp?;dev.keliver.compose.ui.unit.Dp?;dev.keliver.compose.ui.unit.Dp?){}[0]
@@ -3968,8 +3899,6 @@ final fun dev.keliver.calls.compose.ui.graphics/LinearGradientShader(dev.keliver
 final fun dev.keliver.calls.compose.ui.graphics/Matrix(): dev.keliver.calls.compose.ui.graphics/Matrix // dev.keliver.calls.compose.ui.graphics/Matrix|Matrix(){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/OffsetEffect(dev.keliver.calls.compose.ui.graphics/RenderEffect?, dev.keliver.calls.compose.ui.geometry/Offset): dev.keliver.calls.compose.ui.graphics/OffsetEffect // dev.keliver.calls.compose.ui.graphics/OffsetEffect|OffsetEffect(dev.keliver.calls.compose.ui.graphics.RenderEffect?;dev.keliver.calls.compose.ui.geometry.Offset){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/OffsetEffect(kotlin/Float, kotlin/Float): dev.keliver.calls.compose.ui.graphics/OffsetEffect // dev.keliver.calls.compose.ui.graphics/OffsetEffect|OffsetEffect(kotlin.Float;kotlin.Float){}[0]
-final fun dev.keliver.calls.compose.ui.graphics/PathHitTester(): dev.keliver.calls.compose.ui.graphics/PathHitTester // dev.keliver.calls.compose.ui.graphics/PathHitTester|PathHitTester(){}[0]
-final fun dev.keliver.calls.compose.ui.graphics/PathMeasure(): dev.keliver.calls.compose.ui.graphics/PathMeasure // dev.keliver.calls.compose.ui.graphics/PathMeasure|PathMeasure(){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/RadialGradientShader(dev.keliver.calls.compose.ui.geometry/Offset, kotlin/Float, kotlin.collections/List<dev.keliver.compose.ui.graphics/Color>, kotlin.collections/List<kotlin/Float>? = ..., dev.keliver.calls.compose.ui.graphics/TileMode? = ...): dev.keliver.calls.compose.ui.graphics/Shader // dev.keliver.calls.compose.ui.graphics/RadialGradientShader|RadialGradientShader(dev.keliver.calls.compose.ui.geometry.Offset;kotlin.Float;kotlin.collections.List<dev.keliver.compose.ui.graphics.Color>;kotlin.collections.List<kotlin.Float>?;dev.keliver.calls.compose.ui.graphics.TileMode?){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/Shadow(dev.keliver.compose.ui.graphics/Color? = ..., dev.keliver.calls.compose.ui.geometry/Offset? = ..., kotlin/Float? = ...): dev.keliver.calls.compose.ui.graphics/Shadow // dev.keliver.calls.compose.ui.graphics/Shadow|Shadow(dev.keliver.compose.ui.graphics.Color?;dev.keliver.calls.compose.ui.geometry.Offset?;kotlin.Float?){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/SolidColor(dev.keliver.compose.ui.graphics/Color): dev.keliver.calls.compose.ui.graphics/SolidColor // dev.keliver.calls.compose.ui.graphics/SolidColor|SolidColor(dev.keliver.compose.ui.graphics.Color){}[0]
@@ -3991,7 +3920,6 @@ final fun dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_gra
 final fun dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_OffsetEffect$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_OffsetEffect$stableprop_getter|dev_keliver_calls_compose_ui_graphics_OffsetEffect$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PaintingStyle$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PaintingStyle$stableprop_getter|dev_keliver_calls_compose_ui_graphics_PaintingStyle$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PathFillType$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PathFillType$stableprop_getter|dev_keliver_calls_compose_ui_graphics_PathFillType$stableprop_getter(){}[0]
-final fun dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PathHitTester$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PathHitTester$stableprop_getter|dev_keliver_calls_compose_ui_graphics_PathHitTester$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PathOperation$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PathOperation$stableprop_getter|dev_keliver_calls_compose_ui_graphics_PathOperation$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PathSegment$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PathSegment$stableprop_getter|dev_keliver_calls_compose_ui_graphics_PathSegment$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PointMode$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_PointMode$stableprop_getter|dev_keliver_calls_compose_ui_graphics_PointMode$stableprop_getter(){}[0]
@@ -4007,17 +3935,12 @@ final fun dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_gra
 final fun dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_Vertices$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.graphics/dev_keliver_calls_compose_ui_graphics_Vertices$stableprop_getter|dev_keliver_calls_compose_ui_graphics_Vertices$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.graphics/lerp(dev.keliver.calls.compose.ui.graphics/Shadow, dev.keliver.calls.compose.ui.graphics/Shadow, kotlin/Float): dev.keliver.calls.compose.ui.graphics/Shadow // dev.keliver.calls.compose.ui.graphics/lerp|lerp(dev.keliver.calls.compose.ui.graphics.Shadow;dev.keliver.calls.compose.ui.graphics.Shadow;kotlin.Float){}[0]
 final fun dev.keliver.calls.compose.ui.layout/FixedScale(kotlin/Float): dev.keliver.calls.compose.ui.layout/FixedScale // dev.keliver.calls.compose.ui.layout/FixedScale|FixedScale(kotlin.Float){}[0]
-final fun dev.keliver.calls.compose.ui.layout/HorizontalRuler(): dev.keliver.calls.compose.ui.layout/HorizontalRuler // dev.keliver.calls.compose.ui.layout/HorizontalRuler|HorizontalRuler(){}[0]
-final fun dev.keliver.calls.compose.ui.layout/RectRulers(): dev.keliver.calls.compose.ui.layout/RectRulers // dev.keliver.calls.compose.ui.layout/RectRulers|RectRulers(){}[0]
 final fun dev.keliver.calls.compose.ui.layout/ScaleFactor(kotlin/Float, kotlin/Float): dev.keliver.calls.compose.ui.layout/ScaleFactor // dev.keliver.calls.compose.ui.layout/ScaleFactor|ScaleFactor(kotlin.Float;kotlin.Float){}[0]
 final fun dev.keliver.calls.compose.ui.layout/ScaleFactor(kotlin/Long): dev.keliver.calls.compose.ui.layout/ScaleFactor // dev.keliver.calls.compose.ui.layout/ScaleFactor|ScaleFactor(kotlin.Long){}[0]
 final fun dev.keliver.calls.compose.ui.layout/SubcomposeSlotReusePolicy(kotlin/Int): dev.keliver.calls.compose.ui.layout/SubcomposeSlotReusePolicy // dev.keliver.calls.compose.ui.layout/SubcomposeSlotReusePolicy|SubcomposeSlotReusePolicy(kotlin.Int){}[0]
-final fun dev.keliver.calls.compose.ui.layout/VerticalRuler(): dev.keliver.calls.compose.ui.layout/VerticalRuler // dev.keliver.calls.compose.ui.layout/VerticalRuler|VerticalRuler(){}[0]
 final fun dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_FixedScale$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_FixedScale$stableprop_getter|dev_keliver_calls_compose_ui_layout_FixedScale$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_HorizontalAlignmentLine$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_HorizontalAlignmentLine$stableprop_getter|dev_keliver_calls_compose_ui_layout_HorizontalAlignmentLine$stableprop_getter(){}[0]
-final fun dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_HorizontalRuler$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_HorizontalRuler$stableprop_getter|dev_keliver_calls_compose_ui_layout_HorizontalRuler$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_ScaleFactor$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_ScaleFactor$stableprop_getter|dev_keliver_calls_compose_ui_layout_ScaleFactor$stableprop_getter(){}[0]
-final fun dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_VerticalRuler$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.layout/dev_keliver_calls_compose_ui_layout_VerticalRuler$stableprop_getter|dev_keliver_calls_compose_ui_layout_VerticalRuler$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.layout/lerp(dev.keliver.calls.compose.ui.layout/ScaleFactor, dev.keliver.calls.compose.ui.layout/ScaleFactor, kotlin/Float): dev.keliver.calls.compose.ui.layout/ScaleFactor // dev.keliver.calls.compose.ui.layout/lerp|lerp(dev.keliver.calls.compose.ui.layout.ScaleFactor;dev.keliver.calls.compose.ui.layout.ScaleFactor;kotlin.Float){}[0]
 final fun dev.keliver.calls.compose.ui.text.font/Font(kotlin/Int, dev.keliver.calls.compose.ui.text.font/FontWeight? = ..., dev.keliver.calls.compose.ui.text.font/FontStyle? = ..., dev.keliver.calls.compose.ui.text.font/FontLoadingStrategy? = ...): dev.keliver.calls.compose.ui.text.font/Font // dev.keliver.calls.compose.ui.text.font/Font|Font(kotlin.Int;dev.keliver.calls.compose.ui.text.font.FontWeight?;dev.keliver.calls.compose.ui.text.font.FontStyle?;dev.keliver.calls.compose.ui.text.font.FontLoadingStrategy?){}[0]
 final fun dev.keliver.calls.compose.ui.text.font/FontFamily(kotlin.collections/List<dev.keliver.calls.compose.ui.text.font/Font>): dev.keliver.calls.compose.ui.text.font/FontFamily // dev.keliver.calls.compose.ui.text.font/FontFamily|FontFamily(kotlin.collections.List<dev.keliver.calls.compose.ui.text.font.Font>){}[0]
@@ -4036,7 +3959,6 @@ final fun dev.keliver.calls.compose.ui.text.input/CommitTextCommand(kotlin/Strin
 final fun dev.keliver.calls.compose.ui.text.input/DeleteAllCommand(): dev.keliver.calls.compose.ui.text.input/DeleteAllCommand // dev.keliver.calls.compose.ui.text.input/DeleteAllCommand|DeleteAllCommand(){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/DeleteSurroundingTextCommand(kotlin/Int, kotlin/Int): dev.keliver.calls.compose.ui.text.input/DeleteSurroundingTextCommand // dev.keliver.calls.compose.ui.text.input/DeleteSurroundingTextCommand|DeleteSurroundingTextCommand(kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/DeleteSurroundingTextInCodePointsCommand(kotlin/Int, kotlin/Int): dev.keliver.calls.compose.ui.text.input/DeleteSurroundingTextInCodePointsCommand // dev.keliver.calls.compose.ui.text.input/DeleteSurroundingTextInCodePointsCommand|DeleteSurroundingTextInCodePointsCommand(kotlin.Int;kotlin.Int){}[0]
-final fun dev.keliver.calls.compose.ui.text.input/EditProcessor(): dev.keliver.calls.compose.ui.text.input/EditProcessor // dev.keliver.calls.compose.ui.text.input/EditProcessor|EditProcessor(){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/EditingBuffer(dev.keliver.calls.compose.ui.text/AnnotatedString, dev.keliver.calls.compose.ui.text/TextRange): dev.keliver.calls.compose.ui.text.input/EditingBuffer // dev.keliver.calls.compose.ui.text.input/EditingBuffer|EditingBuffer(dev.keliver.calls.compose.ui.text.AnnotatedString;dev.keliver.calls.compose.ui.text.TextRange){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/FinishComposingTextCommand(): dev.keliver.calls.compose.ui.text.input/FinishComposingTextCommand // dev.keliver.calls.compose.ui.text.input/FinishComposingTextCommand|FinishComposingTextCommand(){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/ImeOptions(kotlin/Boolean? = ..., dev.keliver.calls.compose.ui.text.input/KeyboardCapitalization? = ..., kotlin/Boolean? = ..., dev.keliver.calls.compose.ui.text.input/KeyboardType? = ..., dev.keliver.calls.compose.ui.text.input/ImeAction? = ...): dev.keliver.calls.compose.ui.text.input/ImeOptions // dev.keliver.calls.compose.ui.text.input/ImeOptions|ImeOptions(kotlin.Boolean?;dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization?;kotlin.Boolean?;dev.keliver.calls.compose.ui.text.input.KeyboardType?;dev.keliver.calls.compose.ui.text.input.ImeAction?){}[0]
@@ -4054,7 +3976,6 @@ final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_t
 final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_DeleteAllCommand$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_DeleteAllCommand$stableprop_getter|dev_keliver_calls_compose_ui_text_input_DeleteAllCommand$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_DeleteSurroundingTextCommand$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_DeleteSurroundingTextCommand$stableprop_getter|dev_keliver_calls_compose_ui_text_input_DeleteSurroundingTextCommand$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_DeleteSurroundingTextInCodePointsCommand$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_DeleteSurroundingTextInCodePointsCommand$stableprop_getter|dev_keliver_calls_compose_ui_text_input_DeleteSurroundingTextInCodePointsCommand$stableprop_getter(){}[0]
-final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_EditProcessor$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_EditProcessor$stableprop_getter|dev_keliver_calls_compose_ui_text_input_EditProcessor$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_EditingBuffer$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_EditingBuffer$stableprop_getter|dev_keliver_calls_compose_ui_text_input_EditingBuffer$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_FinishComposingTextCommand$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_FinishComposingTextCommand$stableprop_getter|dev_keliver_calls_compose_ui_text_input_FinishComposingTextCommand$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_ImeAction$stableprop_getter(): kotlin/Int // dev.keliver.calls.compose.ui.text.input/dev_keliver_calls_compose_ui_text_input_ImeAction$stableprop_getter|dev_keliver_calls_compose_ui_text_input_ImeAction$stableprop_getter(){}[0]
