@@ -19,10 +19,12 @@ package dev.keliver.compose.animation.core
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.wire.JsonCodec
@@ -100,7 +102,15 @@ public object AnimatedRefCodec : JsonCodec<AnimatedRef>("dev.keliver.compose.Ani
 /** The guest's table of tagged values, read by the generated stubs. */
 @KeliverGeneratedApi
 public object AnimatedReferences {
-  internal class Registration<T>(val target: T, val ref: AnimatedRef)
+  internal class Registration<T>(val target: T, val ref: AnimatedRef) {
+    /** Whether a generated stub received the tagged value as itself (MS4-21's audit reads this). */
+    var consumed: Boolean = false
+
+    fun consume(): AnimatedRef {
+      consumed = true
+      return ref
+    }
+  }
 
   private var nextId = 1
   internal val floats: HashMap<Int, Registration<Float>> = HashMap()
@@ -113,9 +123,9 @@ public object AnimatedReferences {
   internal fun newId(): Int = nextId++
 
   /** The reference a tagged value carries, or null for a plain value. */
-  public fun refOf(value: Float): AnimatedRef? = if (floats.isEmpty()) null else floats[value.toBits()]?.ref
-  public fun refOf(value: Dp): AnimatedRef? = if (dps.isEmpty()) null else dps[value.value.toBits()]?.ref
-  public fun refOf(value: Color): AnimatedRef? = if (colors.isEmpty()) null else colors[value.value]?.ref
+  public fun refOf(value: Float): AnimatedRef? = if (floats.isEmpty()) null else floats[value.toBits()]?.consume()
+  public fun refOf(value: Dp): AnimatedRef? = if (dps.isEmpty()) null else dps[value.value.toBits()]?.consume()
+  public fun refOf(value: Color): AnimatedRef? = if (colors.isEmpty()) null else colors[value.value]?.consume()
 
   /** The exact target of a tagged value; a plain value is returned as it is. */
   public fun targetOf(value: Float): Float = if (floats.isEmpty()) value else floats[value.toBits()]?.target ?: value
@@ -149,6 +159,37 @@ internal abstract class Handle<T, K>(
   private var base: K? = null
   private var count: Int = 0
   private var tagged: T? = null
+  private var registration: AnimatedReferences.Registration<T>? = null
+
+  /** Reads of the tagged value through its State since it was last tagged (MS4-21's audit). */
+  var reads: Int = 0
+
+  /** Whether this call site's untracked use was reported; once is enough. */
+  var reported: Boolean = false
+    private set
+
+  /** What the call is named in a report. */
+  abstract val kind: String
+
+  /**
+   * MS4-21: the untracked-value check. A tagged value that was READ but never reached a generated
+   * parameter as itself went through arithmetic (`1f - alpha`) or a comparison, which gives a plain
+   * value: nothing animates on the host. Run after a composition has settled (a frame after the
+   * target changed), reported to [AnimationMismatches] once per message. Guests have no debug-build
+   * flag, so it reports in every build; the cost is one read counter per animated value.
+   */
+  fun audit() {
+    if (reported) return
+    val r = registration ?: return
+    if (reads == 0 || r.consumed) return
+    reported = true
+    val name = r.ref.label?.let { "'$it' " } ?: ""
+    AnimationMismatches.report(
+      "the animated value ${name}of $kind was read, but never reached a generated parameter as itself: arithmetic " +
+        "(`1f - alpha`, `size * 2`) or a comparison gives a plain value, which does not animate on the host. " +
+        "Pass the animated value directly, or animate the derived value with its own $kind.",
+    )
+  }
 
   /** The target's own key: what a plain read of the target looks up. */
   abstract fun baseOf(target: T): K
@@ -182,7 +223,10 @@ internal abstract class Handle<T, K>(
       // Another target's tag (1f + 2 ULPs is both 1f's count 2 and (1f + 1 ULP)'s count 1): this
       // count is skipped for good (it never goes back to the free list), so a clash costs once.
       if (table.containsKey(k)) continue
-      table[k] = AnimatedReferences.Registration(target, ref)
+      val created = AnimatedReferences.Registration(target, ref)
+      table[k] = created
+      registration = created
+      reads = 0
       s.live++
       key = k
       base = b
@@ -202,6 +246,7 @@ internal abstract class Handle<T, K>(
     key = null
     base = null
     tagged = null
+    registration = null
   }
 
   override fun onRemembered() {}
@@ -224,18 +269,21 @@ internal fun taggedFloatBits(target: Float, count: Int): Int? {
 }
 
 internal class FloatHandle : Handle<Float, Int>(AnimatedReferences.floats, AnimatedReferences.floatSlots) {
+  override val kind get() = "animateFloatAsState"
   override fun baseOf(target: Float) = target.toBits()
   override fun keyOf(target: Float, count: Int) = taggedFloatBits(target, count)
   override fun valueOf(key: Int) = Float.fromBits(key)
 }
 
 internal class DpHandle : Handle<Dp, Int>(AnimatedReferences.dps, AnimatedReferences.dpSlots) {
+  override val kind get() = "animateDpAsState"
   override fun baseOf(target: Dp) = target.value.toBits()
   override fun keyOf(target: Dp, count: Int) = taggedFloatBits(target.value, count)
   override fun valueOf(key: Int) = Dp(Float.fromBits(key))
 }
 
 internal class ColorHandle : Handle<Color, ULong>(AnimatedReferences.colors, AnimatedReferences.colorSlots) {
+  override val kind get() = "animateColorAsState"
   override fun baseOf(target: Color) = target.value
 
   // A literal keeps its ARGB (bits 32–63) and colour space (bits 0–5); a reference keeps its name,
@@ -256,7 +304,31 @@ private val dpDefaultSpring: SpringSpec<Dp> = spring(visibilityThreshold = Dp.Vi
 @Composable
 private fun <T, K> animatedReference(handle: Handle<T, K>, target: T, ref: (Int) -> AnimatedRef): State<T> {
   val tagged = handle.tag(target, ref(handle.id))
-  return rememberUpdatedState(tagged)
+  val state = remember(handle) { ReadCountingState(tagged, handle) }
+  state.set(tagged)
+  // After the composition that follows a new target has settled (a frame later), check that the
+  // tagged value reached a generated parameter if anything read it (MS4-21).
+  if (!handle.reported) {
+    LaunchedEffect(tagged) {
+      withFrameNanos { }
+      handle.audit()
+    }
+  }
+  return state
+}
+
+/** The State an animated reference returns: as `rememberUpdatedState`'s, counting the reads (MS4-21). */
+internal class ReadCountingState<T>(initial: T, private val handle: Handle<T, *>) : State<T> {
+  private val inner = mutableStateOf(initial)
+  fun set(value: T) {
+    inner.value = value
+  }
+
+  override val value: T
+    get() {
+      handle.reads++
+      return inner.value
+    }
 }
 
 /**

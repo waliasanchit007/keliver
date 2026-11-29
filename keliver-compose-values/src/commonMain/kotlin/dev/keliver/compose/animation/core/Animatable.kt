@@ -99,13 +99,17 @@ public class AnimationResult<T, V : AnimationVector>(public val endValue: T, pub
 }
 
 /** As `androidx.compose.animation.core.Animatable(Float)`. */
+@KeliverGuestClockedAnimation
 public fun Animatable(initialValue: Float, visibilityThreshold: Float = Spring.DefaultDisplacementThreshold): Animatable<Float, AnimationVector1D> =
   Animatable(initialValue, Float.VectorConverter, visibilityThreshold)
 
 /**
  * The guest mirror of `androidx.compose.animation.core.Animatable`. [value] is snapshot state, so a
  * composable that reads it recomposes every frame the animation runs, and sends one change.
+ *
+ * Behind [KeliverGuestClockedAnimation] (MS4-21): it runs on the guest's clock.
  */
+@KeliverGuestClockedAnimation
 @Stable
 public class Animatable<T, V : AnimationVector>(
   initialValue: T,

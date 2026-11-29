@@ -84,6 +84,77 @@ class AnimatedReferencesTest {
     assertEquals(1, AnimatedReferences.size)
   }
 
+  /** Runs [block] with the mismatch channel captured; returns what was reported. */
+  private fun reports(block: () -> Unit): List<String> {
+    val saved = AnimationMismatches.sink
+    val seen = ArrayList<String>()
+    AnimationMismatches.reset()
+    AnimationMismatches.sink = { seen += it }
+    try {
+      block()
+    } finally {
+      AnimationMismatches.sink = saved
+      AnimationMismatches.reset()
+    }
+    return seen
+  }
+
+  private fun labelled(h: Handle<*, *>, label: String) = AnimatedRef(h.id, null, null, label)
+
+  @Test fun anArithmeticReadOfAnAnimatedValueIsReported() {
+    val h = FloatHandle().also { handles += it }
+    val state = ReadCountingState(0f, h)
+    val tagged = h.tag(0.5f, labelled(h, "alpha"))
+    state.set(tagged)
+    val out = reports {
+      val untracked = 1f - state.value // loses the tag: the host never sees an animation
+      assertNull(AnimatedReferences.refOf(untracked))
+      h.audit()
+    }
+    assertEquals(1, out.size, out.toString())
+    assertTrue("'alpha'" in out[0] && "1f - alpha" in out[0] && "animateFloatAsState" in out[0], out[0])
+  }
+
+  @Test fun aReadThatReachesAParameterIsNotReported() {
+    val h = FloatHandle().also { handles += it }
+    val state = ReadCountingState(0f, h)
+    state.set(h.tag(0.5f, labelled(h, "alpha")))
+    val out = reports {
+      assertEquals(h.id, AnimatedReferences.refOf(state.value)?.id)
+      h.audit()
+    }
+    assertEquals(emptyList(), out)
+  }
+
+  @Test fun aValueNobodyReadsIsNotReported() {
+    val h = DpHandle().also { handles += it }
+    h.tag(8.dp, labelled(h, "pad"))
+    assertEquals(emptyList(), reports { h.audit() })
+  }
+
+  @Test fun anUntaggedTargetIsNotAudited() {
+    val h = FloatHandle().also { handles += it }
+    val state = ReadCountingState(0f, h)
+    state.set(h.tag(Float.NaN, labelled(h, "nan")))
+    assertEquals(emptyList(), reports { state.value; h.audit() })
+  }
+
+  @Test fun aCallSiteIsReportedOnceAndAColorNamesItsFunction() {
+    val h = ColorHandle().also { handles += it }
+    val state = ReadCountingState(Color.Red, h)
+    state.set(h.tag(Color.Blue, labelled(h, "tint")))
+    val out = reports {
+      state.value
+      h.audit()
+      h.audit()
+      h.tag(Color.Green, labelled(h, "tint"))
+      state.value
+      h.audit()
+    }
+    assertEquals(1, out.size, out.toString())
+    assertTrue("animateColorAsState" in out[0], out[0])
+  }
+
   @Test fun forgettingReleasesTheTagAndItsCount() {
     val a = FloatHandle()
     val b = FloatHandle().also { handles += it }

@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(dev.keliver.compose.animation.core.KeliverGuestClockedAnimation::class)
+
 package dev.keliver.compose.core.composeui.samples.guest
 
 import androidx.compose.runtime.Composable

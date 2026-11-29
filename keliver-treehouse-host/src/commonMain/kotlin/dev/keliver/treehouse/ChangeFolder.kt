@@ -359,8 +359,13 @@ public class ChangeFolder(
           // The rules name properties of this modifier, but the value has none to look at: it could
           // hold text the lists never get to replace, so nothing is stored.
           // A modifier the lists have no entry for is unknown, like a widget: it blocks too.
-          if (tag !in rules.knownModifierProperties || never.isNotEmpty() || text.isNotEmpty() || urls.isNotEmpty() ||
-            keys.isNotEmpty() || known.isNotEmpty()
+          if (
+            tag !in rules.knownModifierProperties ||
+            never.isNotEmpty() ||
+            text.isNotEmpty() ||
+            urls.isNotEmpty() ||
+            keys.isNotEmpty() ||
+            known.isNotEmpty()
           ) {
             throw BlockedException("nonObjectModifier:$tag")
           }
