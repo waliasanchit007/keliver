@@ -25,7 +25,9 @@ import dev.keliver.compose.ui.draw.drawBehind
  * MS4-22 (G3): Compose's `Canvas`, which is `Spacer(modifier.drawBehind(onDraw))` in Compose too. The
  * overload with a `contentDescription` (semantics) is not here: the group has no semantics modifier yet.
  */
+// Compose's own signature but for a default modifier (a superset): the draw block is last, as there.
+@Suppress("ktlint:compose:lambda-param-event-trailing")
 @Composable
-public fun Canvas(modifier: Modifier, onDraw: DrawScope.() -> Unit) {
+public fun Canvas(modifier: Modifier = Modifier, onDraw: DrawScope.() -> Unit) {
   Spacer(modifier.drawBehind(onDraw))
 }

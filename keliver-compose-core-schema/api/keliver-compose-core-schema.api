@@ -11,6 +11,45 @@ public final class dev/keliver/compose/core/ExtraAnimated {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/ExtraDrawBehind {
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/String;I)Ldev/keliver/compose/core/ExtraDrawBehind;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraDrawBehind;Ljava/lang/String;IILjava/lang/Object;)Ldev/keliver/compose/core/ExtraDrawBehind;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlock ()Ljava/lang/String;
+	public final fun getOnSize ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/ExtraDrawWithContent {
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/String;I)Ldev/keliver/compose/core/ExtraDrawWithContent;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraDrawWithContent;Ljava/lang/String;IILjava/lang/Object;)Ldev/keliver/compose/core/ExtraDrawWithContent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlock ()Ljava/lang/String;
+	public final fun getOnSize ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/ExtraGraphicsLayer {
+	public fun <init> (Ljava/lang/String;I)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()I
+	public final fun copy (Ljava/lang/String;I)Ldev/keliver/compose/core/ExtraGraphicsLayer;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraGraphicsLayer;Ljava/lang/String;IILjava/lang/Object;)Ldev/keliver/compose/core/ExtraGraphicsLayer;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlock ()Ljava/lang/String;
+	public final fun getOnSize ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/ExtraLazyItem {
 	public fun <init> (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public final fun component1 ()Ljava/lang/String;
