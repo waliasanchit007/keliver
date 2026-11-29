@@ -88,7 +88,7 @@ class FrameRulesParserTest {
     @Property(10) @NotData val size: Int,
     @Property(11) @StyleToken val icon: String,
     @Property(12) @BlocksFrameWhenTrue val busy: Boolean,
-    @Property(13) @NeverCached val pin: String,
+    @Property(13) @NeverCached val pin: String?,
     @Property(14) val onClick: () -> Unit,
     @Property(15) val tint: Tint,
     @Property(16) val stringHolder: StringHolder,
@@ -168,6 +168,32 @@ class FrameRulesParserTest {
         "dev.keliver.tooling.schema.FrameRulesParserTest.TwoRules#size has @NeverCached and @NotData: a property " +
           "carries at most one of @NeverCached, @BlocksFrameWhenTrue, @StyleToken and @NotData",
       )
+  }
+
+  @Schema(members = [RequiredNeverCached::class])
+  interface RequiredNeverCachedSchema
+
+  @Widget(1)
+  data class RequiredNeverCached(@Property(1) @NeverCached val pin: String)
+
+  @Test fun neverCachedNeedsANullableOrDefaultedValue() {
+    assertFailure { parseTestSchema(RequiredNeverCachedSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains(
+        "@NeverCached dev.keliver.tooling.schema.FrameRulesParserTest.RequiredNeverCached#pin must be nullable or have a default value",
+      )
+  }
+
+  @Schema(members = [DefaultedNeverCached::class])
+  interface DefaultedNeverCachedSchema
+
+  @Widget(1)
+  data class DefaultedNeverCached(@Property(1) @NeverCached val pin: String = "")
+
+  @Test fun aDefaultedNeverCachedValueIsAccepted() {
+    val widget = parseTestSchema(DefaultedNeverCachedSchema::class).schema.widgets.single()
+    assertThat(widget.traits.filterIsInstance<ProtocolProperty>().single().frameRule)
+      .isEqualTo(FramePropertyRule.NeverCached)
   }
 
   @Schema(members = [BlocksInt::class])
