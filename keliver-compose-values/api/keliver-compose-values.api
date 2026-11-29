@@ -475,6 +475,26 @@ public final class dev/keliver/compose/foundation/layout/HorizontalArrangementCo
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
+public final class dev/keliver/compose/foundation/layout/HostPaddingValues : dev/keliver/compose/foundation/layout/PaddingValues {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/foundation/layout/HostPaddingValues$Companion;
+	public fun <init> (I)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getBottom-2cwfqtY ()F
+	public fun getEnd-2cwfqtY ()F
+	public final fun getHandle ()I
+	public fun getStart-2cwfqtY ()F
+	public fun getTop-2cwfqtY ()F
+	public fun hashCode ()I
+	public final fun reporter ()Lkotlin/jvm/functions/Function4;
+	public final fun settle ()V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/layout/HostPaddingValues$Companion {
+	public final fun newHandle ()I
+}
+
 public final class dev/keliver/compose/foundation/layout/IntrinsicSize : java/lang/Enum {
 	public static final field Companion Ldev/keliver/compose/foundation/layout/IntrinsicSize$Companion;
 	public static final field Max Ldev/keliver/compose/foundation/layout/IntrinsicSize;
@@ -500,6 +520,12 @@ public final class dev/keliver/compose/foundation/layout/IntrinsicSizeCodec : de
 public abstract class dev/keliver/compose/foundation/layout/PaddingValues {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/foundation/layout/PaddingValues$Companion;
+	public final fun calculateBottomPadding-2cwfqtY ()F
+	public final fun calculateEndPadding-WKBSDYA (Ldev/keliver/compose/ui/unit/LayoutDirection;)F
+	public final fun calculateLeftPadding-WKBSDYA (Ldev/keliver/compose/ui/unit/LayoutDirection;)F
+	public final fun calculateRightPadding-WKBSDYA (Ldev/keliver/compose/ui/unit/LayoutDirection;)F
+	public final fun calculateStartPadding-WKBSDYA (Ldev/keliver/compose/ui/unit/LayoutDirection;)F
+	public final fun calculateTopPadding-2cwfqtY ()F
 	public fun equals (Ljava/lang/Object;)Z
 	public abstract fun getBottom-2cwfqtY ()F
 	public abstract fun getEnd-2cwfqtY ()F
@@ -824,6 +850,30 @@ public final class dev/keliver/compose/material3/DividerDefaults {
 public abstract interface annotation class dev/keliver/compose/material3/ExperimentalMaterial3Api : java/lang/annotation/Annotation {
 }
 
+public final class dev/keliver/compose/material3/FloatingActionButtonDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/FloatingActionButtonDefaults;
+	public final fun elevation-_wF0ftk (FFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/FloatingActionButtonElevation;
+	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+}
+
+public final class dev/keliver/compose/material3/FloatingActionButtonElevation : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/FloatingActionButtonElevation$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/material3/FloatingActionButtonElevation$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/FloatingActionButtonElevation$Codec;
+}
+
+public final class dev/keliver/compose/material3/FloatingActionButtonElevation$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/material3/FloatingActionButtonElevation;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class dev/keliver/compose/material3/IconButtonColors : dev/keliver/compose/wire/DefaultsValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/material3/IconButtonColors$Companion;
@@ -848,6 +898,30 @@ public final class dev/keliver/compose/material3/IconButtonDefaults {
 	public final fun iconButtonColors-YakAjMo (JJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/IconButtonColors;
 }
 
+public final class dev/keliver/compose/material3/ListItemColors : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/ListItemColors$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/material3/ListItemColors$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/ListItemColors$Codec;
+}
+
+public final class dev/keliver/compose/material3/ListItemColors$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/material3/ListItemColors;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/material3/ListItemDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/ListItemDefaults;
+	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/ListItemColors;
+	public final fun colors-ANyDTSA (JJJJJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ListItemColors;
+	public final fun getElevation-2cwfqtY ()F
+}
+
 public final class dev/keliver/compose/material3/LocalContentColor {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/LocalContentColor;
@@ -870,6 +944,12 @@ public final class dev/keliver/compose/material3/MaterialTheme {
 
 public final class dev/keliver/compose/material3/MaterialThemeKt {
 	public static final fun contentColorFor--uiK7iM (JLandroidx/compose/runtime/Composer;I)J
+}
+
+public final class dev/keliver/compose/material3/ScaffoldDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/ScaffoldDefaults;
+	public final fun getContentWindowInsets ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/material3/Shapes {
@@ -1892,6 +1972,17 @@ public final class dev/keliver/compose/ui/unit/IntOffset {
 
 public final class dev/keliver/compose/ui/unit/IntOffset$Companion {
 	public final fun getZero ()Ldev/keliver/compose/ui/unit/IntOffset;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/ui/unit/IntOffsetSerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/unit/IntOffsetSerializer;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/keliver/compose/ui/unit/IntOffset;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/keliver/compose/ui/unit/IntOffset;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
 }
 
 public final class dev/keliver/compose/ui/unit/IntSize {
@@ -1911,6 +2002,25 @@ public final class dev/keliver/compose/ui/unit/IntSize {
 
 public final class dev/keliver/compose/ui/unit/IntSize$Companion {
 	public final fun getZero ()Ldev/keliver/compose/ui/unit/IntSize;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/ui/unit/IntSizeSerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/unit/IntSizeSerializer;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/keliver/compose/ui/unit/IntSize;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/keliver/compose/ui/unit/IntSize;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
+public final class dev/keliver/compose/ui/unit/LayoutDirection : java/lang/Enum {
+	public static final field Ltr Ldev/keliver/compose/ui/unit/LayoutDirection;
+	public static final field Rtl Ldev/keliver/compose/ui/unit/LayoutDirection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/ui/unit/LayoutDirection;
+	public static fun values ()[Ldev/keliver/compose/ui/unit/LayoutDirection;
 }
 
 public final class dev/keliver/compose/ui/unit/TextUnit {

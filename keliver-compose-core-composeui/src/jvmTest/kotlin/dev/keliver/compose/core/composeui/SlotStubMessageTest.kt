@@ -72,7 +72,7 @@ class SlotStubMessageTest {
     assertTrue("Keliver: 'offset'" in offsetLine && "(K12)" in offsetLine && "Modifier.offset(x = 8.dp, y = 4.dp)" in offsetLine && "0.4f" !in offsetLine, offsetLine)
     assertTrue("reads host measurements synchronously" !in offsetLine, "MS4-07's text for a per-frame value was wrong: $offsetLine")
     // K7: a composable the host chooses.
-    assertTrue(Regex("""Snippet\.kt:8:.*Keliver: 'thumb':.*\(K7\).*cannot choose a composable""").containsMatchIn(text), text)
+    assertTrue(Regex("""Snippet\.kt:8:.*If you pass 'thumb':.*\(K7\).*cannot choose a composable""").containsMatchIn(text), text)
   }
 
   /**

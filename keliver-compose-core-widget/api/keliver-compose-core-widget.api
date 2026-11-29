@@ -20,6 +20,10 @@ public abstract interface class dev/keliver/compose/core/widget/ExtraShimmer : d
 	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/ExtraSlotPlaceholder : dev/keliver/widget/Widget {
+	public abstract fun slot (Ljava/lang/String;)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/GenAnimatedVisibility1 : dev/keliver/widget/Widget {
 	public abstract fun enter (Ldev/keliver/compose/animation/EnterTransition;)V
 	public abstract fun exit (Ldev/keliver/compose/animation/ExitTransition;)V
@@ -39,6 +43,19 @@ public abstract interface class dev/keliver/compose/core/widget/GenBasicText1 : 
 	public abstract fun text (Ljava/lang/String;)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/GenBasicTextField1 : dev/keliver/widget/Widget {
+	public abstract fun enabled (Z)V
+	public abstract fun getDecorationBox ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun maxLines (Ljava/lang/Integer;)V
+	public abstract fun minLines (I)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onValueChange (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun readOnly (Z)V
+	public abstract fun singleLine (Z)V
+	public abstract fun textStyle (Ldev/keliver/compose/ui/text/TextStyle;)V
+	public abstract fun value (Ljava/lang/String;)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/GenBox1 : dev/keliver/widget/Widget {
 	public abstract fun contentAlignment (Ldev/keliver/compose/ui/Alignment;)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
@@ -48,6 +65,14 @@ public abstract interface class dev/keliver/compose/core/widget/GenBox1 : dev/ke
 
 public abstract interface class dev/keliver/compose/core/widget/GenBox2 : dev/keliver/widget/Widget {
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenBoxWithConstraints1 : dev/keliver/widget/Widget {
+	public abstract fun contentAlignment (Ldev/keliver/compose/ui/Alignment;)V
+	public abstract fun contentConstraints (Lkotlin/jvm/functions/Function4;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun propagateMinConstraints (Z)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenButton1 : dev/keliver/widget/Widget {
@@ -96,6 +121,16 @@ public abstract interface class dev/keliver/compose/core/widget/GenColumnScopeAn
 	public abstract fun label (Ljava/lang/String;)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun visible (Z)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenFloatingActionButton1 : dev/keliver/widget/Widget {
+	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun elevation (Ldev/keliver/compose/material3/FloatingActionButtonElevation;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onClick (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenFlowColumn1 : dev/keliver/widget/Widget {
@@ -195,6 +230,22 @@ public abstract interface class dev/keliver/compose/core/widget/GenLazyRow1 : de
 	public abstract fun verticalAlignment (Ldev/keliver/compose/ui/Alignment$Vertical;)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/GenListItem1 : dev/keliver/widget/Widget {
+	public abstract fun colors (Ldev/keliver/compose/material3/ListItemColors;)V
+	public abstract fun getHeadlineContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getLeadingContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getOverlineContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getSupportingContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getTrailingContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun leadingContentPresent (Z)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun overlineContentPresent (Z)V
+	public abstract fun shadowElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun supportingContentPresent (Z)V
+	public abstract fun tonalElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun trailingContentPresent (Z)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/GenOutlinedButton1 : dev/keliver/widget/Widget {
 	public abstract fun border (Ldev/keliver/compose/foundation/BorderStroke;)V
 	public abstract fun colors (Ldev/keliver/compose/material3/ButtonColors;)V
@@ -221,6 +272,19 @@ public abstract interface class dev/keliver/compose/core/widget/GenRowScopeAnima
 	public abstract fun label (Ljava/lang/String;)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun visible (Z)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenScaffold1 : dev/keliver/widget/Widget {
+	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun contentPadding (I)V
+	public abstract fun contentPaddingReport (Lkotlin/jvm/functions/Function4;)V
+	public abstract fun getBottomBar ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getFloatingActionButton ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getSnackbarHost ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getTopBar ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenSpacer1 : dev/keliver/widget/Widget {
@@ -305,6 +369,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun ExtraRetained ()Ldev/keliver/compose/core/widget/ExtraRetained;
 	public abstract fun ExtraRetainedEntry ()Ldev/keliver/compose/core/widget/ExtraRetainedEntry;
 	public abstract fun ExtraShimmer ()Ldev/keliver/compose/core/widget/ExtraShimmer;
+	public abstract fun ExtraSlotPlaceholder ()Ldev/keliver/compose/core/widget/ExtraSlotPlaceholder;
 	public abstract fun GenAlpha1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAlpha1;)V
 	public abstract fun GenAnimateContentSize1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAnimateContentSize1;)V
 	public abstract fun GenAnimateContentSize2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAnimateContentSize2;)V
@@ -312,10 +377,12 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenAspectRatio1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAspectRatio1;)V
 	public abstract fun GenBackground1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenBackground1;)V
 	public abstract fun GenBasicText1 ()Ldev/keliver/compose/core/widget/GenBasicText1;
+	public abstract fun GenBasicTextField1 ()Ldev/keliver/compose/core/widget/GenBasicTextField1;
 	public abstract fun GenBorder1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenBorder1;)V
 	public abstract fun GenBorder2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenBorder2;)V
 	public abstract fun GenBox1 ()Ldev/keliver/compose/core/widget/GenBox1;
 	public abstract fun GenBox2 ()Ldev/keliver/compose/core/widget/GenBox2;
+	public abstract fun GenBoxWithConstraints1 ()Ldev/keliver/compose/core/widget/GenBoxWithConstraints1;
 	public abstract fun GenButton1 ()Ldev/keliver/compose/core/widget/GenButton1;
 	public abstract fun GenCard1 ()Ldev/keliver/compose/core/widget/GenCard1;
 	public abstract fun GenCard2 ()Ldev/keliver/compose/core/widget/GenCard2;
@@ -327,6 +394,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenFillMaxHeight1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenFillMaxHeight1;)V
 	public abstract fun GenFillMaxSize1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenFillMaxSize1;)V
 	public abstract fun GenFillMaxWidth1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenFillMaxWidth1;)V
+	public abstract fun GenFloatingActionButton1 ()Ldev/keliver/compose/core/widget/GenFloatingActionButton1;
 	public abstract fun GenFlowColumn1 ()Ldev/keliver/compose/core/widget/GenFlowColumn1;
 	public abstract fun GenFlowRow1 ()Ldev/keliver/compose/core/widget/GenFlowRow1;
 	public abstract fun GenFocusable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenFocusable1;)V
@@ -342,6 +410,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenImage2 ()Ldev/keliver/compose/core/widget/GenImage2;
 	public abstract fun GenLazyColumn1 ()Ldev/keliver/compose/core/widget/GenLazyColumn1;
 	public abstract fun GenLazyRow1 ()Ldev/keliver/compose/core/widget/GenLazyRow1;
+	public abstract fun GenListItem1 ()Ldev/keliver/compose/core/widget/GenListItem1;
 	public abstract fun GenOffset1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOffset1;)V
 	public abstract fun GenOutlinedButton1 ()Ldev/keliver/compose/core/widget/GenOutlinedButton1;
 	public abstract fun GenPadding1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPadding1;)V
@@ -360,6 +429,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenRotate1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenRotate1;)V
 	public abstract fun GenRow1 ()Ldev/keliver/compose/core/widget/GenRow1;
 	public abstract fun GenRowScopeAnimatedVisibility1 ()Ldev/keliver/compose/core/widget/GenRowScopeAnimatedVisibility1;
+	public abstract fun GenScaffold1 ()Ldev/keliver/compose/core/widget/GenScaffold1;
 	public abstract fun GenScale1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenScale1;)V
 	public abstract fun GenSelectable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectable1;)V
 	public abstract fun GenSelectableGroup1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectableGroup1;)V
