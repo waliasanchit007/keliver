@@ -10,11 +10,11 @@
 ## Unreleased (0.5.0)
 
 Built with Kotlin 2.4.21 and the Keliver fork of Zipline 1.28.0 (`dev.keliver.zipline`
-1.28.0-keliver.1; #222, #303, #294), AGP 9.3.3, Gradle 9.7.1 and Compose Multiplatform 1.12.2
+1.28.0-keliver.2; #222, #303, #294, #340), AGP 9.3.3, Gradle 9.7.1 and Compose Multiplatform 1.12.2
 (#234, #300). An app on 0.5.0 needs:
 
 - **Kotlin 2.4 or later**: the libraries are Kotlin 2.4 klibs. Zipline comes in as **the
-  Keliver fork of Zipline 1.28.0 (`dev.keliver.zipline` 1.28.0-keliver.1)**: same artifact names
+  Keliver fork of Zipline 1.28.0 (`dev.keliver.zipline` 1.28.0-keliver.2)**: same artifact names
   and packages, Gradle plugin id `dev.keliver.zipline`. Use it instead of `app.cash.zipline`, never
   both: the fork's modules declare upstream's capabilities, so Gradle refuses a classpath with both
   (#294).
