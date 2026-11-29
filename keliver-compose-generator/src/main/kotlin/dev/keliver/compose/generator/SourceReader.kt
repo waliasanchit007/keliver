@@ -91,7 +91,8 @@ class SourceReader(sourceJars: List<File>) {
       decl.imports = imports(file)
       // An opt-in marker is a `@Experimental…Api` annotation (Compose's convention for `@RequiresOptIn` markers).
       decl.optIns = fn.annotationEntries.mapNotNull { a -> a.shortName?.asString()?.takeIf { it.startsWith("Experimental") && it.endsWith("Api") } }
-        .map { n -> decl.imports[n] ?: n }.distinct().sorted()
+        // Not imported means declared in the composable's own package.
+        .map { n -> decl.imports[n] ?: "${decl.pkg}.$n" }.distinct().sorted()
       decl.sourcePath = name
       return
     }

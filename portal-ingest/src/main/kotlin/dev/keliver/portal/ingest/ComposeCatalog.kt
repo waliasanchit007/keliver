@@ -123,6 +123,15 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
         o["widgets"]?.jsonArray?.forEach { widgets += entry(it.jsonObject, group) }
         o["modifiers"]?.jsonArray?.forEach { modifiers += entry(it.jsonObject, group) }
       }
+      // Two groups defining one guest name would make every call to it ambiguous (and `guest#tag` lookups collide).
+      fun refuse(kind: String, entries: List<Entry>, id: (Entry) -> String) {
+        entries.groupBy(id).forEach { (key, es) ->
+          val groups = es.map { it.group }.distinct()
+          check(groups.size < 2) { "$kind `$key` is defined by groups ${groups.joinToString(" and ")}: load one of them" }
+        }
+      }
+      refuse("widget", widgets) { it.guest }
+      refuse("modifier", modifiers) { it.key }
       return ComposeCatalog(widgets, modifiers)
     }
 
@@ -131,9 +140,20 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
     /**
      * The editor metadata of every group under [root] (MS4-10): each `keliver-compose-<group>-schema`
      * directory's `<group>.editor.json`, in group-name order. Reading only one group's file (gatea's,
-     * as the spike did) leaves the other groups' widgets unknown to the recogniser.
+     * as the spike did) leaves the other groups' widgets unknown to the recogniser. By default the
+     * prototype group [PROTOTYPE_GROUP] is left out: it mirrors `core` and `coil` under the same guest
+     * names (MS4-40 deletes it), so the combination would be ambiguous. Pass [groups] to choose.
      */
-    fun loadGroups(root: File): ComposeCatalog = load(groupFiles(root))
+    fun loadGroups(root: File, groups: Set<String>? = null): ComposeCatalog =
+      load(
+        groupFiles(root).filter { f ->
+          val g = f.name.removeSuffix(".editor.json")
+          if (groups != null) g in groups else g != PROTOTYPE_GROUP
+        },
+      )
+
+    /** The spike group whose widgets repeat the product groups' under other tags. */
+    const val PROTOTYPE_GROUP = "gatea"
 
     /** The `<group>.editor.json` files under [root]'s `keliver-compose-*-schema` directories, by group name. */
     fun groupFiles(root: File): List<File> = root.listFiles { f -> f.isDirectory && f.name.startsWith("keliver-compose-") && f.name.endsWith("-schema") }

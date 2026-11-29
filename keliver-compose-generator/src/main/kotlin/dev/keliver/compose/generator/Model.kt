@@ -81,7 +81,8 @@ data class DeclInfo(
   var deprecationMessage: String? = null,
   /**
    * Compose's opt-in markers on this declaration (`androidx.compose.material3.ExperimentalMaterial3Api`):
-   * a caller must opt in to them (MS4-10), fully qualified through the file's imports where it can.
+   * a caller must opt in to them (MS4-10), fully qualified: through the file's imports, else the
+   * declaration's own package. Detected by naming convention (`Experimental*Api` on the function).
    */
   var optIns: List<String> = emptyList(),
 ) {
