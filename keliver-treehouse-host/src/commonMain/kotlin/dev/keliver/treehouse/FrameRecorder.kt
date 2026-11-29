@@ -24,6 +24,7 @@ import dev.keliver.protocol.SnapshotChangeList
 import dev.keliver.protocol.host.UiEvent
 import dev.keliver.protocol.host.UiEventSink
 import dev.keliver.widget.KeliverFrameWidgetApi
+import dev.keliver.widget.LaidOutItems
 import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
@@ -188,7 +189,11 @@ public class RecordingRules(
  *   the rules do not list (a dialog, a sheet, a skeleton), `notCachedRoot`;
  * - `refreshing`: a `@BlocksFrameWhenTrue` property is true;
  * - `notMeasured:<tag>`: in `Shell`, a widget with a text to replace is not [TextLines], or returns
- *   null (or too few strings) for a text property (fail closed);
+ *   null (or too few strings) for a text property (fail closed); `notMeasured:height:<tag>`: the
+ *   widget did lay the text out, but no placeholder of its lines would come out as tall (a script
+ *   whose font has taller metrics than the placeholder's: Devanagari under Material's line height),
+ *   so the frame is not stored rather than moving what is below it at the swap;
+ * - `layoutStarved`: the UI layer gave up waiting for a quiet layout after the ready edge ([layoutStarved]);
  * - `readyWithdrawn`: the waiting `ready` edge was taken back (or its marker removed) by a later batch
  *   before its layout. That edge was the only one that could write (condition 1), so the recording
  *   ends and a later edge does not write;
@@ -224,9 +229,9 @@ public class FrameRecorder(
   /** Per widget tag, the event tags that are reports and not input (the lazy layouts' viewport reports). */
   private val reportEvents: Map<Int, Set<Int>> = emptyMap(),
   private val listener: FrameRecorderListener = FrameRecorderListener.None,
-) {
+) : FrameObserver {
   private val measured = MeasuredText()
-  private var folder: ChangeFolder? = ChangeFolder(rules.foldRules(), entryPolicy, measured)
+  private var folder: ChangeFolder? = ChangeFolder(rules.foldRules(), entryPolicy, measured, measured)
   private var receivedAny = false
   private var pending = false
   private var awaitingLayout = false
@@ -244,7 +249,26 @@ public class FrameRecorder(
   public val recording: FrameRecording? get() = outcome
 
   /** True once the recorder has decided and stopped watching. */
-  public val finished: Boolean get() = outcome != null || deciding
+  override val finished: Boolean get() = outcome != null || deciding
+
+  /**
+   * Set again whenever the UI layer re-attaches: a ready edge that came while nothing was listening
+   * asked for a layout in vain, so the wish is raised again once a listener is there.
+   */
+  override var layoutWanted: (() -> Unit)? = null
+    set(value) {
+      field = value
+      if (value != null && awaitingLayout && folder != null) value()
+    }
+
+  override var onFinished: (() -> Unit)? = null
+
+  /** The UI layer's wait for a quiet layout never ended: nothing is stored, and [recording] says why. */
+  override fun layoutStarved() {
+    if (folder == null || !awaitingLayout) return
+    awaitingLayout = false
+    finish("layoutStarved")
+  }
 
   /** Feeds the guest's raw batch, before the adapter applies it. */
   public fun batchReceived(changes: List<Change>) {
@@ -277,6 +301,7 @@ public class FrameRecorder(
     // before its layout was that edge; a later edge is a refresh and must not write.
     if (awaitingLayout && !ready) return finish("readyWithdrawn")
     awaitingLayout = ready
+    if (ready) layoutWanted?.invoke()
   }
 
   /**
@@ -285,7 +310,7 @@ public class FrameRecorder(
    * edge is waiting, or when a newer batch was received and not yet applied (call again after its
    * layout).
    */
-  public fun laidOut() {
+  override fun laidOut() {
     val folder = folder ?: return
     if (!awaitingLayout || pending) return
     awaitingLayout = false
@@ -302,7 +327,7 @@ public class FrameRecorder(
   }
 
   /** A touch, scroll, focus, key or text input has reached the content (2.3, condition 4). */
-  public fun inputSeen() {
+  override fun inputSeen() {
     if (!finished) input = true
   }
 
@@ -329,6 +354,7 @@ public class FrameRecorder(
     measured.clear()
     outcome = FrameRecording.Skipped(reason)
     if (!silent) listener.writeSkipped(reason)
+    onFinished?.invoke()
   }
 
   /** On the UI thread: reads the widgets, folds, and hands the write to [writer]. */
@@ -340,6 +366,8 @@ public class FrameRecorder(
         this.folder = null
         measured.clear()
         deciding = true
+        // The snapshot is built: the widgets' kept layouts are no longer needed.
+        onFinished?.invoke()
         try {
           writer.execute { runWrite(decision) }
         } catch (e: Exception) {
@@ -393,6 +421,9 @@ public class FrameRecorder(
     if (!contentVisible() || !mark.shown) return Decision.Skip("notVisible")
     if (!mark.rootChild) return Decision.Skip("notRootChild")
 
+    // The widgets first: which rows of a lazy list the host laid out decides what the fold shows.
+    val hosted = widgets.widgetsUnder(mark.id)
+    measured.widgets = hosted
     val subtree = folder.shownSubtree(mark.id)
     for (node in subtree) {
       for (tag in node.childrenTags) {
@@ -402,7 +433,6 @@ public class FrameRecorder(
 
     if (input) return Decision.Skip("input")
 
-    val hosted = widgets.widgetsUnder(mark.id)
     for (node in subtree) {
       if (!scrolls(node)) continue
       val origin = hosted[node.id.value] as? ScrollOrigin
@@ -410,7 +440,6 @@ public class FrameRecorder(
       if (!origin.atOrigin) return Decision.Skip("notAtOrigin")
     }
 
-    measured.widgets = hosted
     val result = folder.fold()
     if (result is FoldResult.Blocked) return Decision.Skip(result.reason)
     result as FoldResult.Folded
@@ -440,9 +469,17 @@ public class FrameRecorder(
   }
 
   /** The fold's window onto the widgets' `TextLines`, and which widget could not say. */
-  private inner class MeasuredText : TextLineShapes {
+  private inner class MeasuredText :
+    TextLineShapes,
+    LaidOutRows {
     var widgets: Map<Int, Widget<*>> = emptyMap()
-    var unmeasuredTag: Int? = null
+
+    /** The suffix of `notMeasured:`: the first widget that could not say (`<tag>`, or `height:<tag>`). */
+    var unmeasuredTag: String? = null
+
+    /** The rows of a lazy list the host laid out, as that widget says; null keeps every row. */
+    override fun laidOut(nodeId: Id, childrenTag: Int): IntRange? =
+      (widgets[nodeId.value] as? LaidOutItems)?.laidOutItems(childrenTag)
 
     /** How many strings the fold asked about, per (node, property): the value's own count. */
     private val asked = mutableMapOf<Pair<Int, Int>, Int>()
@@ -458,7 +495,7 @@ public class FrameRecorder(
       for ((key, count) in asked) {
         val reported = (widgets[key.first] as? TextLines)?.lines(key.second)?.size ?: continue
         if (reported > count) {
-          unmeasuredTag = folder?.widgetTagOf(Id(key.first))?.value ?: -1
+          unmeasuredTag = (folder?.widgetTagOf(Id(key.first))?.value ?: -1).toString()
           return
         }
       }
@@ -467,11 +504,17 @@ public class FrameRecorder(
     override fun lineLengths(nodeId: Id, propertyTag: Int, stringIndex: Int, text: String): List<Int>? {
       val key = nodeId.value to propertyTag
       asked[key] = maxOf(asked[key] ?: 0, stringIndex + 1)
-      val perString = (widgets[nodeId.value] as? TextLines)?.lines(propertyTag)
+      val widget = widgets[nodeId.value] as? TextLines
+      val perString = widget?.lines(propertyTag)
       val lines = perString?.getOrNull(stringIndex)
       if (lines == null) {
         // Not TextLines, no lines for the property, or fewer strings than the value holds: fail closed.
-        if (unmeasuredTag == null) unmeasuredTag = folder?.widgetTagOf(nodeId)?.value ?: -1
+        if (unmeasuredTag == null) {
+          val tag = (folder?.widgetTagOf(nodeId)?.value ?: -1).toString()
+          // A text that was laid out but whose placeholder would not match its height says so apart.
+          val why = if (perString == null) widget?.unmeasuredReason(propertyTag) else null
+          unmeasuredTag = if (why != null) "$why:$tag" else tag
+        }
         return null
       }
       return lines.map { it.placeholderChars }
