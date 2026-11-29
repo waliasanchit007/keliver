@@ -36,11 +36,13 @@ import kotlinx.serialization.json.put
  * are not in a lock: a hand-written class's wire is as stable as this file (the dispatcher on the host,
  * `TextFieldStateRemote`, reads the same numbers).
  */
+@Suppress("ktlint:standard:property-naming")
 public object HandWrittenRemoteTypes {
   public const val TextFieldState: Int = 1001
 }
 
 /** The members of [TextFieldState] by tag: fields 1–3, commands 4–7. Shared with the host's dispatcher. */
+@Suppress("ktlint:standard:property-naming")
 public object TextFieldStateMembers {
   public const val Text: Int = 1
   public const val SelectionStart: Int = 2

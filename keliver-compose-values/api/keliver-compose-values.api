@@ -386,15 +386,14 @@ public final class dev/keliver/compose/foundation/BorderStrokeCodec : dev/kelive
 
 public final class dev/keliver/compose/foundation/ScrollState {
 	public static final field $stable I
-	public static final field Companion Ldev/keliver/compose/foundation/ScrollState$Companion;
 	public fun <init> (I)V
-	public fun equals (Ljava/lang/Object;)Z
+	public final fun animateScrollTo (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getInitial ()I
-	public fun hashCode ()I
-}
-
-public final class dev/keliver/compose/foundation/ScrollState$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public final fun getMaxValue ()Ljava/lang/Void;
+	public final fun getValue ()Ljava/lang/Void;
+	public final fun getWire ()Ldev/keliver/compose/foundation/ScrollStateWire;
+	public final fun isScrollInProgress ()Ljava/lang/Void;
+	public final fun scrollTo (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class dev/keliver/compose/foundation/ScrollStateCodec : dev/keliver/compose/wire/JsonCodec {
@@ -406,8 +405,43 @@ public final class dev/keliver/compose/foundation/ScrollStateCodec : dev/keliver
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
+public final class dev/keliver/compose/foundation/ScrollStateCommand {
+	public static final field $stable I
+	public fun <init> (IIZ)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnimated ()Z
+	public final fun getId ()I
+	public final fun getValue ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/foundation/ScrollStateKt {
 	public static final fun rememberScrollState (ILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/ScrollState;
+}
+
+public final class dev/keliver/compose/foundation/ScrollStateWire {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/foundation/ScrollStateWire$Companion;
+	public fun <init> (ILdev/keliver/compose/foundation/ScrollStateCommand;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCommand ()Ldev/keliver/compose/foundation/ScrollStateCommand;
+	public final fun getInitial ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/ScrollStateWire$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/foundation/ScrollStateWireCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/ScrollStateWireCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/ScrollStateWire;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/foundation/ScrollStateWire;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
 public final class dev/keliver/compose/foundation/gestures/ScrollableDefaults {
@@ -622,6 +656,43 @@ public final class dev/keliver/compose/foundation/shape/RoundedCornerShape : dev
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/compose/foundation/shape/CornerSize;Ldev/keliver/compose/foundation/shape/CornerSize;Ldev/keliver/compose/foundation/shape/CornerSize;Ldev/keliver/compose/foundation/shape/CornerSize;)V
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/text/input/HandWrittenRemoteTypes {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/text/input/HandWrittenRemoteTypes;
+	public static final field TextFieldState I
+}
+
+public final class dev/keliver/compose/foundation/text/input/TextFieldState {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
+	public final fun clearText ()V
+	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
+	public final fun getSelectionEnd ()I
+	public final fun getSelectionStart ()I
+	public final fun getText ()Ljava/lang/String;
+	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
+	public final fun selectCharsIn (II)V
+	public final fun setTextAndPlaceCursorAtEnd (Ljava/lang/String;)V
+	public final fun setTextAndSelectAll (Ljava/lang/String;)V
+}
+
+public final class dev/keliver/compose/foundation/text/input/TextFieldStateKt {
+	public static final fun rememberTextFieldState (Ljava/lang/String;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/text/input/TextFieldState;
+}
+
+public final class dev/keliver/compose/foundation/text/input/TextFieldStateMembers {
+	public static final field $stable I
+	public static final field ClearText I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/text/input/TextFieldStateMembers;
+	public static final field SelectCharsIn I
+	public static final field SelectionEnd I
+	public static final field SelectionStart I
+	public static final field SetTextAndPlaceCursorAtEnd I
+	public static final field SetTextAndSelectAll I
+	public static final field Text I
 }
 
 public final class dev/keliver/compose/material/icons/Icons {
@@ -979,6 +1050,7 @@ public final class dev/keliver/compose/remote/RemoteObject {
 	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
 	public final fun peek (I)Lkotlinx/serialization/json/JsonElement;
+	public final fun preset (ILkotlinx/serialization/json/JsonElement;)V
 	public final fun read (I)Lkotlinx/serialization/json/JsonElement;
 	public final fun seed (ILkotlinx/serialization/json/JsonElement;)V
 	public final fun send (ILkotlinx/serialization/json/JsonObject;)V
