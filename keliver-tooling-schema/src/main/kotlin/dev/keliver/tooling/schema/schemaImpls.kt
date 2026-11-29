@@ -134,6 +134,9 @@ internal data class ParsedProtocolProperty(
   override val documentation: String? = null,
   override val frameRule: FramePropertyRule? = null,
   override val containsString: Boolean = false,
+  override val isUrl: Boolean = false,
+  override val isPositionKey: Boolean = false,
+  override val textPaths: List<String> = emptyList(),
 ) : ProtocolProperty
 
 @Serializable
@@ -187,4 +190,7 @@ internal data class ParsedProtocolModifierProperty(
   override val documentation: String? = null,
   override val frameRule: FramePropertyRule? = null,
   override val containsString: Boolean = false,
+  override val isUrl: Boolean = false,
+  override val isPositionKey: Boolean = false,
+  override val textPaths: List<String> = emptyList(),
 ) : Property

@@ -86,6 +86,9 @@ core dev.keliver.compose.foundation.clickable#21
   role: unsupported = null (doc)
   interactionSource: unsupported = null (doc)
   onClick: event (doc)
+core dev.keliver.compose.foundation.focusable#58
+  enabled: boolean = true (doc)
+  interactionSource: unsupported = null (doc)
 core dev.keliver.compose.foundation.horizontalScroll#22
   state: scrollState (doc)
   enabled: boolean = true (doc)
@@ -111,6 +114,15 @@ core dev.keliver.compose.foundation.layout.ColumnScope.align#15
 core dev.keliver.compose.foundation.layout.ColumnScope.weight#14
   weight: float (doc)
   fill: boolean = true (doc)
+core dev.keliver.compose.foundation.layout.FlowColumn#28 optIn=androidx.compose.foundation.layout.ExperimentalLayoutApi
+  modifier: modifier (doc)
+  verticalArrangement: vertical = Arrangement.Top (doc)
+  horizontalArrangement: horizontal = Arrangement.Start (doc)
+  itemHorizontalAlignment: horizontal = Alignment.Start (doc)
+  maxItemsInEachColumn: int = Int.MAX_VALUE (doc)
+  maxLines: int = Int.MAX_VALUE (doc)
+  overflow: unsupported = FlowColumnOverflow.Clip (doc)
+  content: slot [scope dev.keliver.compose.foundation.layout.FlowColumnScope] (doc)
 core dev.keliver.compose.foundation.layout.FlowRow#6 optIn=androidx.compose.foundation.layout.ExperimentalLayoutApi
   modifier: modifier (doc)
   horizontalArrangement: horizontal = Arrangement.Start (doc)
@@ -132,6 +144,12 @@ core dev.keliver.compose.foundation.layout.RowScope.weight#12
   fill: boolean = true (doc)
 core dev.keliver.compose.foundation.layout.Spacer#5
   modifier: modifier (doc)
+core dev.keliver.compose.foundation.layout.aspectRatio#54
+  ratio: float (doc)
+  matchHeightConstraintsFirst: boolean = false (doc)
+core dev.keliver.compose.foundation.layout.defaultMinSize#51
+  minWidth: dp = Dp.Unspecified
+  minHeight: dp = Dp.Unspecified
 core dev.keliver.compose.foundation.layout.fillMaxHeight#10
   fraction: float = 1f (doc)
 core dev.keliver.compose.foundation.layout.fillMaxSize#11
@@ -140,6 +158,11 @@ core dev.keliver.compose.foundation.layout.fillMaxWidth#9
   fraction: float = 1f (doc)
 core dev.keliver.compose.foundation.layout.height#8
   height: dp
+core dev.keliver.compose.foundation.layout.height#53
+  intrinsicSize: intrinsicSize
+core dev.keliver.compose.foundation.layout.heightIn#50
+  min: dp = Dp.Unspecified
+  max: dp = Dp.Unspecified
 core dev.keliver.compose.foundation.layout.offset#31
   x: dp = 0.dp
   y: dp = 0.dp
@@ -155,13 +178,56 @@ core dev.keliver.compose.foundation.layout.padding#3
   bottom: dp = 0.dp
 core dev.keliver.compose.foundation.layout.padding#4
   paddingValues: paddingValues
+core dev.keliver.compose.foundation.layout.requiredHeight#42
+  height: dp
+core dev.keliver.compose.foundation.layout.requiredHeight#44
+  intrinsicSize: intrinsicSize
+core dev.keliver.compose.foundation.layout.requiredHeightIn#47
+  min: dp = Dp.Unspecified
+  max: dp = Dp.Unspecified
+core dev.keliver.compose.foundation.layout.requiredSize#39
+  size: dp
+core dev.keliver.compose.foundation.layout.requiredSize#40
+  width: dp
+  height: dp
+core dev.keliver.compose.foundation.layout.requiredSizeIn#45
+  minWidth: dp = Dp.Unspecified
+  minHeight: dp = Dp.Unspecified
+  maxWidth: dp = Dp.Unspecified
+  maxHeight: dp = Dp.Unspecified
+core dev.keliver.compose.foundation.layout.requiredWidth#41
+  width: dp
+core dev.keliver.compose.foundation.layout.requiredWidth#43
+  intrinsicSize: intrinsicSize
+core dev.keliver.compose.foundation.layout.requiredWidthIn#46
+  min: dp = Dp.Unspecified
+  max: dp = Dp.Unspecified
 core dev.keliver.compose.foundation.layout.size#5
   size: dp
 core dev.keliver.compose.foundation.layout.size#6
   width: dp
   height: dp
+core dev.keliver.compose.foundation.layout.sizeIn#48
+  minWidth: dp = Dp.Unspecified
+  minHeight: dp = Dp.Unspecified
+  maxWidth: dp = Dp.Unspecified
+  maxHeight: dp = Dp.Unspecified
 core dev.keliver.compose.foundation.layout.width#7
   width: dp
+core dev.keliver.compose.foundation.layout.width#52
+  intrinsicSize: intrinsicSize
+core dev.keliver.compose.foundation.layout.widthIn#49
+  min: dp = Dp.Unspecified
+  max: dp = Dp.Unspecified
+core dev.keliver.compose.foundation.layout.wrapContentHeight#38
+  align: vertical = Alignment.CenterVertically
+  unbounded: boolean = false
+core dev.keliver.compose.foundation.layout.wrapContentSize#36
+  align: alignment = Alignment.Center
+  unbounded: boolean = false
+core dev.keliver.compose.foundation.layout.wrapContentWidth#37
+  align: horizontal = Alignment.CenterHorizontally
+  unbounded: boolean = false
 core dev.keliver.compose.foundation.lazy.LazyColumn#11
   modifier: modifier (doc)
   state: lazyListState = rememberLazyListState() (doc)
@@ -194,6 +260,36 @@ core dev.keliver.compose.foundation.lazy.LazyRow#12
   userScrollEnabled: boolean = true (doc)
   overscrollEffect: unsupported = rememberOverscrollEffect() (doc)
   content: lazy-content (doc)
+core dev.keliver.compose.foundation.selection.selectable#55
+  selected: boolean (doc)
+  enabled: boolean = true (doc)
+  role: unsupported = null (doc)
+  interactionSource: unsupported = null (doc)
+  onClick: event (doc)
+core dev.keliver.compose.foundation.selection.selectableGroup#56
+core dev.keliver.compose.foundation.selection.toggleable#57
+  value: boolean (doc)
+  enabled: boolean = true (doc)
+  role: unsupported = null (doc)
+  interactionSource: unsupported = null (doc)
+  onValueChange: event (doc)
+core dev.keliver.compose.foundation.selection.triStateToggleable#59
+  state: toggleableState (doc)
+  enabled: boolean = true (doc)
+  role: unsupported = null (doc)
+  interactionSource: unsupported = null (doc)
+  onClick: event (doc)
+core dev.keliver.compose.foundation.text.BasicText#29
+  text: string (doc)
+  modifier: modifier (doc)
+  style: textStyle = TextStyle.Default (doc)
+  onTextLayout: unsupported = null (doc)
+  overflow: textOverflow = TextOverflow.Clip (doc)
+  softWrap: boolean = true (doc)
+  maxLines: int = Int.MAX_VALUE (doc)
+  minLines: int = 1 (doc)
+  color: unsupported = null (doc)
+  autoSize: unsupported = null (doc)
 core dev.keliver.compose.foundation.verticalScroll#23
   state: scrollState (doc)
   enabled: boolean = true (doc)

@@ -835,3 +835,22 @@ Still prototype-only. Results and the timing comparison: [`GATE_B_RESULTS.md`](G
   Compose's) with `animateTo`/`snapTo`/`stop`, driven by `withFrameNanos` on the guest's frame
   clock. Tween, spring (Compose's closed form) and snap. Each frame's value is a new property or
   modifier value: one change batch per frame.
+
+## 23. MS4-12: foundation names that need no host state
+
+- **Generated:** the `wrapContent*`, `required*` and `*In` sizing modifiers, `defaultMinSize`,
+  `aspectRatio`, `width`/`height(IntrinsicSize)` (the enum is mirrored in `keliver-compose-values`),
+  `selectable`, `selectableGroup`, `toggleable`, `triStateToggleable` (the mirrored
+  `ToggleableState`, with Compose's `ToggleableState(Boolean)`), `focusable`, `FlowRow`,
+  `FlowColumn` and `BasicText`. `role` and `interactionSource` are dropped (nullable modifier
+  values and host state), as for `clickable`. The overloads with `interactionSource` and
+  `indication` get the host-state message; `scrollable` and `scrollableArea` name MS4-15.
+- **`toggleable`'s event** travels as a bare handle. Compose calls `onValueChange(!value)`, so the
+  guest's lambda does too, keyed on that declaration alone: the generator refuses an event with an
+  argument on any other modifier.
+- **The stale-value window.** The lambda captures the `value` of the guest's last composition and
+  every recomposition sends a fresh one. Compose behaves the same, but only within one frame. When
+  the guest is busy (garbage collection, first load, a long frame) and two taps arrive before it
+  recomposes, both send `!old` and the second tap is lost. A caller written `{ x = !x }` is immune.
+  Sending the host's Boolean instead would be worse, because the host lags the guest. The
+  same-source test pins this case.
