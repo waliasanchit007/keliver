@@ -60,6 +60,67 @@ class GenericSurveyTest {
     assertTrue(draw.functions.any { f -> f.name == "drawPath" && f.valueParameters.any { survey.typeText(it.type) == "Brush" } })
   }
 
+  /**
+   * MS4-09: every function-typed parameter of the API surface, by slot kind (K1-K14), written to
+   * `build/slot-kinds.md`. Each is exactly one kind; the report lists what each kind does today.
+   */
+  @Test fun slotKindReport() {
+    val packages = listOf(
+      "androidx.compose.foundation", "androidx.compose.foundation.layout", "androidx.compose.foundation.lazy",
+      "androidx.compose.foundation.lazy.grid", "androidx.compose.foundation.lazy.staggeredgrid", "androidx.compose.foundation.pager",
+      "androidx.compose.foundation.text", "androidx.compose.foundation.text.input", "androidx.compose.foundation.selection",
+      "androidx.compose.foundation.gestures", "androidx.compose.material3", "androidx.compose.animation",
+      "androidx.compose.ui.draw", "androidx.compose.ui.graphics", "androidx.compose.ui.input.pointer", "androidx.compose.ui.layout",
+      "androidx.compose.ui.semantics", "androidx.compose.ui.focus", "androidx.compose.ui.input.nestedscroll", "androidx.compose.ui.platform",
+    )
+    class Hit(val kind: SlotKind, val owner: String, val param: String, val type: String, val nullable: Boolean)
+    val hits = mutableListOf<Hit>()
+    var functionParams = 0
+    for ((name, f) in survey.apiSurface(packages)) {
+      for (p in f.valueParameters) {
+        val t = p.type.toRef()
+        if (!t.isFunction) continue
+        functionParams++
+        hits += Hit(slotKind(t), name.removePrefix("androidx.compose."), p.name, t.canonical(), t.nullable)
+      }
+    }
+    val report = StringBuilder()
+    fun line(s: String = "") = report.appendLine(s)
+    line("# Function-typed parameters by slot kind")
+    line()
+    line("$functionParams function-typed parameters of ${survey.apiSurface(packages).size} public, non-hidden composables and Modifier extensions in ${packages.size} packages.")
+    line()
+    line("| Kind | What | Parameters | Of them nullable | What the generator does |")
+    line("|---|---|---|---|---|")
+    for (k in SlotKind.entries) {
+      val h = hits.filter { it.kind == k }
+      line("| $k | ${k.summary} | ${h.size} | ${h.count { it.nullable }} | ${k.handling.text} |")
+    }
+    line("| **total** | | ${hits.size} | ${hits.count { it.nullable }} | |")
+    for (k in SlotKind.entries) {
+      val h = hits.filter { it.kind == k }
+      if (h.isEmpty()) continue
+      line()
+      line("## $k: ${k.summary} (${h.size})")
+      line()
+      val byType = h.groupBy { it.type }.toSortedMap()
+      for ((type, ms) in byType) line("- `$type` ×${ms.size}: " + ms.take(6).joinToString(", ") { "${it.owner.substringAfterLast('.')}.${it.param}" } + if (ms.size > 6) ", …" else "")
+    }
+    val out = File("build/slot-kinds.md")
+    out.parentFile.mkdirs()
+    out.writeText(report.toString())
+    println(report)
+    // Every function-typed parameter is classified, and exactly once.
+    assertEquals(functionParams, hits.size)
+    assertTrue(functionParams > 200, "the surface has hundreds of function-typed parameters")
+    // The kinds the plan names appear where it says.
+    fun kindOf(owner: String, param: String) = hits.first { it.owner.endsWith(".$owner") && it.param == param }.kind
+    assertEquals(SlotKind.K1, kindOf("Button", "onClick"))
+    assertEquals(SlotKind.K3, kindOf("Row", "content"))
+    assertEquals(SlotKind.K4, kindOf("ListItem", "leadingContent"))
+    assertEquals(SlotKind.K12, kindOf("LinearProgressIndicator", "progress"))
+  }
+
   @Test fun coverageReport() {
     val report = StringBuilder()
     fun line(s: String = "") = report.appendLine(s)
