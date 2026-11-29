@@ -541,6 +541,9 @@ class Emitter(
             body.append("  override fun ${n}Before(${n}Before: kotlin.Int) { count_${n}Before = ${n}Before }\n")
             body.append("  private var count_${n}After by mutableIntStateOf(0)\n")
             body.append("  override fun ${n}After(${n}After: kotlin.Int) { count_${n}After = ${n}After }\n")
+            // NF5 A4a (H1): the rows the host laid out, read by the recorder outside composition (not in
+            // the renderer's scope, so the counts stay out of the renderer's reads).
+            body.append("  private fun laidOutRows_$n(host: LazyHost): IntRange = host.laidOutPositions(count_${n}Before, $n.widgets.size)\n")
             body.append("  private var p_${n}Viewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null\n")
             body.append("  override fun ${n}Viewport(${n}Viewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_${n}Viewport = ${n}Viewport }\n")
           }
@@ -595,7 +598,7 @@ class Emitter(
         imports += "androidx.compose.runtime.SideEffect"
         body.append("      val lazyHost_$n = rememberLazyHost(${w.lazyState!!.param.name}$orientation)\n")
         // NF5 A4a (H1): which rows of the window the host laid out, for the recorder (LaidOutItems).
-        body.append("      SideEffect { this@$cls.hooks().registerLazyRows(${w.entry.params.getValue(n)}) { lazyHost_$n.laidOutPositions(count_${n}Before, this@$cls.$n.widgets.size) } }\n")
+        body.append("      SideEffect { this@$cls.hooks().registerLazyRows(${w.entry.params.getValue(n)}) { laidOutRows_$n(lazyHost_$n) } }\n")
       }
       // NF5 A4a (M1): a text hooks its layout only while a recorder listens to this content.
       if (drawsText && w.called.none { it.param.name == "onTextLayout" && it.kind != ParamKind.DROP }) {

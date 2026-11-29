@@ -47,7 +47,11 @@ import assertk.assertions.isNull
 import dev.keliver.Modifier as RedwoodModifier
 import dev.keliver.compose.ExperimentalKeliverBackApi
 import dev.keliver.treehouse.FrameObserver
+import dev.keliver.treehouse.KeliverFrameFoldApi
+import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.Widget
+import dev.keliver.widget.compose.FrameListening
+import dev.keliver.widget.compose.LocalFrameListening
 import kotlin.test.Test
 
 /**
@@ -56,15 +60,17 @@ import kotlin.test.Test
  * and the observer consumes nothing. After a ready edge, `laidOut()` is called once the layout that
  * follows has finished, and nothing ticks while no edge waits.
  */
-@OptIn(ExperimentalTestApi::class, ExperimentalKeliverBackApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverBackApi::class, KeliverFrameFoldApi::class, KeliverFrameWidgetApi::class)
 class FrameInputTest {
   private val platform = FakePlatformBackDispatcher()
 
   private class Recording : FrameObserver {
     var inputs = 0
     var layouts = 0
+    var starved = 0
     override var finished = false
     override var layoutWanted: (() -> Unit)? = null
+    override var onFinished: (() -> Unit)? = null
     override fun inputSeen() {
       inputs++
     }
@@ -72,12 +78,23 @@ class FrameInputTest {
     override fun laidOut() {
       layouts++
     }
+
+    override fun layoutStarved() {
+      starved++
+    }
   }
 
+  /** What a widget in the content saw of the recorder's listening, when it composed. */
+  private var listeningSeen: FrameListening? = null
+  private var composedListening: Boolean? = null
+
   /** What the guest drew: a clickable square and a focusable one. */
-  private class Child(private val clicks: () -> Unit) : Widget<@Composable (Modifier) -> Unit> {
+  private inner class Child(private val clicks: () -> Unit) : Widget<@Composable (Modifier) -> Unit> {
     override var modifier: RedwoodModifier = RedwoodModifier
     override val value: @Composable (Modifier) -> Unit = {
+      val listening = LocalFrameListening.current
+      listeningSeen = listening
+      composedListening = listening?.isListening
       Box {
         Box(Modifier.testTag("button").size(80.dp).clickable { clicks() })
         Box(Modifier.testTag("field").size(80.dp).focusable())
@@ -103,13 +120,22 @@ class FrameInputTest {
   @Composable
   private fun Content(app: FakeApp, observer: FrameObserver?) {
     CompositionLocalProvider(LocalDesktopBackDispatcher provides platform) {
-      TreehouseContent(
-        treehouseApp = app,
-        widgetSystem = NoWidgets,
-        contentSource = { error("the fake content never asks for a UI") },
-        backEnabled = true,
-        frameObserver = observer,
-      )
+      if (observer == null) {
+        TreehouseContent(
+          treehouseApp = app,
+          widgetSystem = NoWidgets,
+          contentSource = { error("the fake content never asks for a UI") },
+          backEnabled = true,
+        )
+      } else {
+        TreehouseContent(
+          treehouseApp = app,
+          widgetSystem = NoWidgets,
+          contentSource = { error("the fake content never asks for a UI") },
+          backEnabled = true,
+          frameObserver = observer,
+        )
+      }
     }
   }
 
@@ -195,6 +221,47 @@ class FrameInputTest {
     mainClock.advanceTimeByFrame()
     mainClock.advanceTimeByFrame()
     assertThat(observer.layouts).isEqualTo(1)
+  }
+
+  @Test fun aGuestThatBatchesEveryFrameStarvesTheWaitAndSaysSo() = runComposeUiTest {
+    val observer = Recording()
+    show(observer)
+    mainClock.autoAdvance = false
+
+    // Every request restarts the wait; after MAX_LAYOUT_RESTARTS in a row the watch gives up.
+    repeat(MAX_LAYOUT_RESTARTS) { observer.layoutWanted!!.invoke() }
+    assertThat(observer.starved).isEqualTo(0)
+    observer.layoutWanted!!.invoke()
+    assertThat(observer.starved).isEqualTo(1)
+    repeat(4) { mainClock.advanceTimeByFrame() }
+    assertThat(observer.layouts).isEqualTo(0) // the cancelled wait never asks
+
+    // A decision resets the count: the next requests start over.
+    observer.layoutWanted!!.invoke()
+    repeat(4) { mainClock.advanceTimeByFrame() }
+    assertThat(observer.layouts).isEqualTo(1)
+  }
+
+  @Test fun textsListenWhileTheObserverIsUnfinishedAndLetGoWhenItIs() = runComposeUiTest {
+    val observer = Recording()
+    show(observer)
+    val listening = listeningSeen
+    assertThat(listening).isNotNull()
+    assertThat(composedListening).isEqualTo(true)
+    var released = 0
+    listening!!.track { released++ }
+
+    observer.finished = true
+    assertThat(listening.isListening).isEqualTo(false)
+    observer.onFinished!!.invoke()
+    assertThat(released).isEqualTo(1)
+    observer.onFinished!!.invoke()
+    assertThat(released).isEqualTo(1) // each release runs once
+  }
+
+  @Test fun withoutAnObserverNothingListens() = runComposeUiTest {
+    show(null)
+    assertThat(listeningSeen).isNull()
   }
 
   @Test fun leavingTheCompositionUnsetsTheWish() = runComposeUiTest {

@@ -745,6 +745,7 @@ internal class ComposeUiGenLazyColumn1 : GenLazyColumn1<@Composable (Modifier) -
   override fun contentBefore(contentBefore: kotlin.Int) { count_contentBefore = contentBefore }
   private var count_contentAfter by mutableIntStateOf(0)
   override fun contentAfter(contentAfter: kotlin.Int) { count_contentAfter = contentAfter }
+  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
   private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
@@ -758,7 +759,7 @@ internal class ComposeUiGenLazyColumn1 : GenLazyColumn1<@Composable (Modifier) -
       val horizontalAlignment = (p_horizontalAlignment as dev.keliver.compose.ui.Alignment.Horizontal?)?.toCompose() ?: Alignment.Start
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
       val lazyHost_content = rememberLazyHost(state)
-      SideEffect { this@ComposeUiGenLazyColumn1.hooks().registerLazyRows(10) { lazyHost_content.laidOutPositions(count_contentBefore, this@ComposeUiGenLazyColumn1.content.widgets.size) } }
+      SideEffect { this@ComposeUiGenLazyColumn1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.foundation.lazy.LazyColumn(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLazyColumn1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenLazyColumn1),
         state = state,
@@ -799,6 +800,7 @@ internal class ComposeUiGenLazyRow1 : GenLazyRow1<@Composable (Modifier) -> Unit
   override fun contentBefore(contentBefore: kotlin.Int) { count_contentBefore = contentBefore }
   private var count_contentAfter by mutableIntStateOf(0)
   override fun contentAfter(contentAfter: kotlin.Int) { count_contentAfter = contentAfter }
+  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
   private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
   override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
@@ -812,7 +814,7 @@ internal class ComposeUiGenLazyRow1 : GenLazyRow1<@Composable (Modifier) -> Unit
       val verticalAlignment = (p_verticalAlignment as dev.keliver.compose.ui.Alignment.Vertical?)?.toCompose() ?: Alignment.Top
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
       val lazyHost_content = rememberLazyHost(state, vertical = false)
-      SideEffect { this@ComposeUiGenLazyRow1.hooks().registerLazyRows(10) { lazyHost_content.laidOutPositions(count_contentBefore, this@ComposeUiGenLazyRow1.content.widgets.size) } }
+      SideEffect { this@ComposeUiGenLazyRow1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.foundation.lazy.LazyRow(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLazyRow1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenLazyRow1),
         state = state,

@@ -302,8 +302,9 @@ interfaces in `keliver-widget` (common, host only):
   position the host applied from the guest (a lazy list's first-item index, the generated groups'
   window counts) blocks it too.
 
-  **As built (A4a).** `TreehouseContent`'s `backEnabled` overload takes `frameObserver:
-  FrameObserver?` (`keliver-treehouse-host`; `FrameRecorder` is one). The root observer feeds its
+  **As built (A4a).** A `TreehouseContent` overload (`backEnabled`, `frameObserver:
+  FrameObserver`, both experimental) takes the observer (`keliver-treehouse-host`; `FrameRecorder`
+  is one). The root observer feeds its
   `inputSeen()` (a touch or mouse press or wheel in the initial pass, a key in the preview pass, a
   focus gain; it consumes nothing) and, after the layout that follows a ready batch, `laidOut()`:
   the recorder calls `layoutWanted` when an edge starts to wait, and the UI layer asks two frames
@@ -317,6 +318,38 @@ interfaces in `keliver-widget` (common, host only):
   focus action is caught by the focus observer), and wrapping the content's event sink with
   `FrameRecorder.eventSink` (the sink lives in `keliver-treehouse-host`; wired with the recorder in
   A4b/A5).
+
+  **Review fixes (A4a).**
+  - *Only what is shown (H1).* The guest's window of a lazy list reaches past the viewport, and the
+    host's lazy layout lays out only the rows in view, so a row below the fold has no text layout and
+    could never be measured. `LaidOutItems` (beside `ScrollOrigin`; the generated lazy renderers report
+    it through `FrameHooks.registerLazyRows`) says which of the guest's rows the host laid out;
+    `FrameRecorder` hands that to the fold (`LaidOutRows`), which drops every other row with its
+    subtree, in `Whole` and in `Shell`. The list's counts of rows before and after its window are
+    kept as the guest sent them, so the replayed list is at its origin with the same rows at the same
+    positions (a window that starts below row 0 while the host sits at item 0 keeps its placeholders
+    ahead of it; a window with no row in view records none). This changed A3a's fold and A3c's
+    recorder.
+  - *Hooked only while a recorder listens (M1).* `TreehouseContent` provides `LocalFrameListening`
+    when it has a frame observer; a generated `Text` passes `onTextLayout` only then (a non-null
+    `onTextLayout` takes Compose's heavier text path, which an app that records nothing must not
+    pay on every `Text`). The kept layouts are dropped when the observer finishes (`onFinished`).
+  - *Own line lengths only for a listed string (M2).* The generator's `frameRules.notDrawnStrings`
+    (`contentDescription`) lists the string properties no renderer draws; they answer with their own
+    line lengths. Every other string property a renderer does not draw through `onTextLayout`
+    answers null, which blocks.
+  - *A scroll in progress is not the origin (M4).* `isScrollInProgress` counts as not at origin
+    (`animateScrollToItem` and a fling are moving at the ready moment before any pixel has moved).
+  - *Skip reasons.* `layoutStarved`: a guest that sends a ready batch every frame restarts the
+    two-frame wait for ever; after 30 restarts in a row the watch gives up. `notMeasured:height:<tag>`:
+    the text was laid out but no placeholder of its lines would be as tall (Devanagari under
+    Material's line height on the desktop font stack), apart from the plain `notMeasured:<tag>` of a
+    text that was never laid out. A4b runs the Hindi corpus on the A12 and the iOS simulator; the
+    owner decides with that data.
+  - *API.* `FrameObserver` is `@KeliverFrameFoldApi`; the observer-taking `TreehouseContent` is a
+    separate overload, so a host that records nothing never opts in. The generated renderers'
+    frame hooks (`FrameReporting`, `FrameHooks`, `hooks()`, `plainTextLines`) are
+    `@RedwoodCodegenApi`, outside the API check; `GeneratedWidget` is as it was.
 
 ### 2.4 Which widgets can be replayed
 
@@ -1236,7 +1269,10 @@ is blocked, `notMeasured`) unless it comes out exactly as tall as the text**. Wi
 gate holds over the whole corpus for Latin, Cyrillic, CJK, digits, narrow and wide texts. A line in
 a script whose font has taller line metrics than the placeholder's figure spaces (the corpus's
 Devanagari, under Material's 24 sp line height: one pixel per line) cannot be matched, so a screen
-with such text is not recorded. Whether that is acceptable is an open owner decision.
+with such text is not recorded (it keeps failing closed, with its own reason
+`notMeasured:height:<tag>`). Whether that is acceptable is an open owner decision; A4b measures
+the Hindi corpus on the A12 and the iOS simulator first, because the check runs on the device when
+recording and the desktop result may not hold there.
 
 ### I4b. The shell does not move under the data (B)
 
@@ -1748,7 +1784,7 @@ and 6), with no new design round needed.
 | **A3b** | `keliver-treehouse-host` | `FrameStore`, the format, the key and invalidation, the session record and fail-closed rule, the off switch, clearing, size caps | I1's key tests, I5, I10 | the same |
 | **A3c** | `keliver-treehouse-host`, `keliver-widget`, `keliver-protocol-host` | `FrameRecorder`: the rule of 2.3 with all seven conditions, `inputSeen()`, `ScrollOrigin` and `TextLines` (the interfaces) and `widgetsUnder(id)`, `writeSkipped(reason)`; record only when exactly one node carries the `CACHED_FRAME` mark and it is the root's direct child, otherwise `writeSkipped(reason)` | I11's navigation test; one blocked write per condition, each recording its reason; a scroller tag without `ScrollOrigin` blocks the write | the same |
 | **A4a** (retargeted under Q17) | `keliver-treehouse-host-composeui`; the prototype's composeui module and the product's `LazyRuntime` copy; the generator's host emitter | the root input observer in `TreehouseContent`; `ScrollOrigin` on `LazyColumn`/`LazyRow` (the hand `LazyRuntime`'s two copies) and on `verticalScroll`/`horizontalScroll`; `TextLines` on `Text`; replay snapping for `AnimatedVisibility` and `animateContentSize` (2.4). Hooks in generated renderers come from the generator's host emitter, so they reach both copies by regeneration. Legacy's `AnimatedBorder` clock phase and its pager's auto-advance are not built (MS4-36 builds the generated pagers') | per scroller: scrolled by a pixel blocks the write; I4's height-equality test; the snapping tests (2.4); input observer tests | apiCheck; the height test |
-| **A4b** | `keliver-treehouse-host-composeui` | `CachedFrameContent` (inert, cache-only images, indicator slot, no frame for a restored binding), `FrameHandOff` (both limits, deferred update, `LocalContentShown`), the swap's accessibility | I3, I4, I12 host tests; **0 differing pixels on the prototype's generated widgets** (retargeted under Q17, as appendix C's table A), replayed against live, on real multi-batch sequences from the sample app's screens | the host tests; the pixel gate |
+| **A4b** | `keliver-treehouse-host-composeui` | `CachedFrameContent` (inert, cache-only images, indicator slot, no frame for a restored binding), `FrameHandOff` (both limits, deferred update, `LocalContentShown`), the swap's accessibility; **wrap the content's event sink with `recorder.eventSink`, with the semantics click and scroll tests (TalkBack double-tap; a tap inside a dialog or popup window), as a precondition for turning recording on** (A4a built the root observer only: a dialog or popup is a separate window the root never sees, and a TalkBack action reaches the guest only through the sink) | I3, I4, I12 host tests; the semantics click and scroll tests above; the Hindi corpus (the `notMeasured:height` reason) on the A12 and the iOS simulator, for the owner's Devanagari decision; **0 differing pixels on the prototype's generated widgets** (retargeted under Q17, as appendix C's table A), replayed against live, on real multi-batch sequences from the sample app's screens | the host tests; the pixel gate |
 | **A5** | templates (Android, iOS), docs | the start table on `StartChoice.mode` (and option (c) if decision 8 takes it), the `codeLoadSuccess` check, `session()` and `accounts = NONE`, storage dirs, the off switch from the index, adopter docs (what `Shell` does not hide, I2) | template tests (start table; backup exclusion; fail closed) | reference-app and ios-host workflows |
 | **A6** | sample, benchmarks | the bench's `x=cachedframe`, both marks, the throttled lookup; the iOS simulator arm | — | **A-1 to A-8**; the owner reads them before (A) is on by default |
 

@@ -104,9 +104,11 @@ class ReplaySnapTest {
   @Test fun aReplayedHiddenNodeIsNotThereOnTheFirstFrame() = runComposeUiTest {
     replay { VisibilityProbe(visible = false) }
 
-    assertTrue(pixel(40, 20) != Color.Red, "nothing is drawn, and nothing fades out")
+    // Compared with the background, not with red: a half-faded red would also differ from red.
+    val background = pixel(250, 350)
+    assertEquals(background, pixel(40, 20), "nothing is drawn, and nothing fades out")
     mainClock.advanceTimeBy(2_000)
-    assertTrue(pixel(40, 20) != Color.Red)
+    assertEquals(background, pixel(40, 20))
   }
 
   @Test fun theSamplesAnimatedVisibilityIsSettledOnTheFirstFrame() = runComposeUiTest {

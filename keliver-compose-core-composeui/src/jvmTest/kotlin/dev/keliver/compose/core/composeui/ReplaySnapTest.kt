@@ -104,9 +104,45 @@ class ReplaySnapTest {
   @Test fun aReplayedHiddenNodeIsNotThereOnTheFirstFrame() = runComposeUiTest {
     replay { VisibilityProbe(visible = false) }
 
-    assertTrue(pixel(40, 20) != Color.Red, "nothing is drawn, and nothing fades out")
+    // Compared with the background, not with red: a half-faded red would also differ from red.
+    val background = pixel(250, 350)
+    assertEquals(background, pixel(40, 20), "nothing is drawn, and nothing fades out")
     mainClock.advanceTimeBy(2_000)
-    assertTrue(pixel(40, 20) != Color.Red)
+    assertEquals(background, pixel(40, 20))
+  }
+
+  @Test fun anExtraAnimatedValueIsAtItsTargetOnTheFirstFrame() = runComposeUiTest {
+    // `animateFloatAsState`, `animateDpAsState` and `animateColorAsState` of the panel travel as
+    // ExtraAnimated references; their first composition is at the target: 96 dp, alpha 1, the purple.
+    val purple = Color(0xFF6750A4)
+    replay { AnimatedPanel(expanded = true) }
+    // The box is at 16 dp, 96 dp square (a collapsed one would end at 64): in at 100, out at 120.
+    assertEquals(purple, pixel(64, 64), "full alpha, the target colour")
+    assertEquals(purple, pixel(100, 100), "the target size, not the start's 48 dp")
+    val first = listOf(pixel(64, 64), pixel(100, 100), pixel(120, 64))
+
+    mainClock.advanceTimeBy(2_000)
+    assertEquals(first, listOf(pixel(64, 64), pixel(100, 100), pixel(120, 64)), "settled is what the first frame showed")
+  }
+
+  @Test fun anAnimatedItemOfALazyListIsPlacedAndShownOnTheFirstFrame() = runComposeUiTest {
+    // `Modifier.animateItem()` animates an item's placement and its fade after the list is composed;
+    // the items of the first composition are neither moved nor faded in.
+    replay {
+      dev.keliver.compose.foundation.lazy.LazyColumn(GuestModifier.guestSize(200.guestDp, 400.guestDp)) {
+        items(6, key = { it }) { index ->
+          GuestText("Item $index", GuestModifier.animateItem().guestSize(200.guestDp, 40.guestDp).background(GuestColor.Red))
+        }
+      }
+    }
+    val tops = (0 until 6).map { onNodeWithText("Item $it").bounds().top }
+    assertEquals(listOf(0f, 40f, 80f, 120f, 160f, 200f), tops, "placed at their slots")
+    assertEquals(Color.Red, pixel(2, 2), "fully opaque on the first frame")
+    assertEquals(Color.Red, pixel(2, 222), "the last of the six rows too")
+
+    mainClock.advanceTimeBy(2_000)
+    assertEquals(tops, (0 until 6).map { onNodeWithText("Item $it").bounds().top })
+    assertEquals(Color.Red, pixel(2, 2))
   }
 
   @Test fun theSamplesAnimatedVisibilityIsSettledOnTheFirstFrame() = runComposeUiTest {

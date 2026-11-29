@@ -618,16 +618,80 @@ class GeneratorTest {
     val textSpec = config.declarations.first { it.startsWith("androidx.compose.material3.Text(") && "autoSize" in it }
     val text = hostOf(textSpec)
     assertTrue("  override var frameHooks: FrameHooks? = null\n" in text, text)
-    assertTrue(Regex("onTextLayout = this@ComposeUiGenText\\d\\.hooks\\(\\)\\.onTextLayout,\n").containsMatchIn(text), text)
+    // M1: the layout is hooked only while a recorder listens to the content.
+    assertTrue("      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current\n" in text, text)
+    assertTrue(
+      Regex(
+        "onTextLayout = if \\(frameListening\\?\\.isListening == true\\) this@ComposeUiGenText\\d\\.hooks\\(\\)" +
+          "\\.textLayoutListener\\(frameListening\\) else null,\n",
+      ).containsMatchIn(text),
+      text,
+    )
     assertTrue("-> frameHooks?.drawnLines((p_text as? kotlin.String))\n" in text, text)
 
-    // A string the widget does not lay out as text: its own line lengths.
+    // A string the config lists as never drawn (`notDrawnStrings`): its own line lengths.
     val iconSpec = config.declarations.first { it.startsWith("androidx.compose.material3.Icon(") && "contentDescription" in it }
     val icon = hostOf(iconSpec)
     assertTrue("-> plainTextLines((p_contentDescription as? kotlin.String))\n" in icon, icon)
     assertFalse("onTextLayout" in icon)
     // Any other tag: no answer, which blocks the write.
     assertTrue("    else -> null\n" in icon)
+  }
+
+  @Test fun aStringThatIsNotListedAsNotDrawnAnswersNothing() {
+    // M2 (the review of A4a): the emitter does not guess that a string is not drawn. Only the config's
+    // `notDrawnStrings` get their own line lengths; any other string a renderer does not draw through
+    // `onTextLayout` has no `lines` answer at all, so the recorder blocks.
+    val classpath = System.getProperty("keliver.composeApi") ?: error("the test task passes keliver.composeApi")
+    val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
+    val api = ApiReader(classpath.split(File.pathSeparator).map(::File))
+    val src = SourceReader(sources.split(File.pathSeparator).map(::File))
+    val listedFile = File("gatea.json")
+    val unlisted = File.createTempFile("gatea-unlisted", ".json")
+    try {
+      assertTrue("\"notDrawnStrings\": [\"contentDescription\"]," in listedFile.readText(), "gatea.json lists contentDescription")
+      unlisted.writeText(listedFile.readText().replace("\"notDrawnStrings\": [\"contentDescription\"],", ""))
+      val config = loadConfig(unlisted)
+      val iconSpec = config.declarations.first { it.startsWith("androidx.compose.material3.Icon(") && "contentDescription" in it }
+      val icon = Emitter(config, plan(config, listOf(api.find(iconSpec).also(src::complete)), LockBuilder(Lock("g")))).host().second
+      assertFalse("plainTextLines" in icon, "a string nobody listed is not answered: $icon")
+      assertFalse("override fun lines(" in icon, icon)
+    } finally {
+      unlisted.delete()
+    }
+  }
+
+  @Test fun aNotDrawnStringThatNamesNoStringParameterIsRefused() {
+    val listed = File("gatea.json").readText()
+    val bad = File.createTempFile("gatea-bad", ".json")
+    try {
+      bad.writeText(listed.replace("\"notDrawnStrings\": [\"contentDescription\"],", "\"notDrawnStrings\": [\"noSuchString\"],"))
+      val classpath = System.getProperty("keliver.composeApi") ?: error("the test task passes keliver.composeApi")
+      val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
+      val config = loadConfig(bad)
+      val lock = lockJson.decodeFromString(Lock.serializer(), File("gatea.lock.json").readText())
+      val failure = runCatching {
+        generate(config, lock, classpath.split(File.pathSeparator).map(::File), sources.split(File.pathSeparator).map(::File))
+      }.exceptionOrNull()
+      assertTrue(failure?.message?.contains("notDrawnStrings names no String parameter: noSuchString") == true, "$failure")
+    } finally {
+      bad.delete()
+    }
+  }
+
+  @Test fun aLazyRendererReportsTheRowsTheHostLaidOut() {
+    // H1: the generated lazy renderers report which rows were laid out, through the hooks, with the
+    // counts read in a member function (not in the renderer's scope).
+    val classpath = System.getProperty("keliver.composeApi") ?: error("the test task passes keliver.composeApi")
+    val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
+    val api = ApiReader(classpath.split(File.pathSeparator).map(::File))
+    val src = SourceReader(sources.split(File.pathSeparator).map(::File))
+    val config = loadConfig(File("gatea.json"))
+    val spec = config.declarations.first { it.startsWith("androidx.compose.foundation.lazy.LazyColumn(") }
+    val lazy = Emitter(config, plan(config, listOf(api.find(spec).also(src::complete)), LockBuilder(Lock("g")))).host().second
+    assertTrue("  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)\n" in lazy, lazy)
+    assertTrue(Regex("SideEffect \\{ this@ComposeUiGenLazyColumn1\\.hooks\\(\\)\\.registerLazyRows\\(\\d+\\) \\{ laidOutRows_content\\(lazyHost_content\\) \\} \\}\n").containsMatchIn(lazy), lazy)
+    assertTrue("import androidx.compose.runtime.SideEffect\n" in lazy, lazy)
   }
 
   @Test fun aRendererHoldsOneSnapshotStatePerWidget() {
@@ -693,7 +757,7 @@ class GeneratorTest {
       .host.values.single()
     val renderers = host.split("\ninternal class ").drop(1).filter { "override val value: @Composable (Modifier) -> Unit = { incoming ->" in it }
     // Every widget class has a renderer (29 today), the lazy lists among them.
-    assertEquals(Regex(", GeneratedWidget \\{\n").findAll(host).count(), renderers.size)
+    assertEquals(Regex(", GeneratedWidget, FrameReporting \\{\n").findAll(host).count(), renderers.size)
     assertTrue(renderers.size >= 29 && renderers.any { it.startsWith("ComposeUiGenLazyRow1 ") }, "every renderer: ${renderers.size}")
     for (r in renderers) {
       val name = r.substringBefore(" ")
@@ -778,11 +842,12 @@ class GeneratorTest {
     val host = Emitter(shared, plan(shared, listOf(alphaDecl), LockBuilder(Lock("g")))).host().second
     assertTrue("@dev.keliver.RedwoodCodegenApi\npublic fun Modifier.applyGenerated(" in host, host)
     assertTrue("@file:OptIn(dev.keliver.widget.KeliverFrameWidgetApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class, dev.keliver.RedwoodCodegenApi::class)\n" in host)
-    // Without it (the prototype), the applier stays internal and the header as it was.
+    // Without it (the prototype), the applier stays internal; the header opts in to the codegen API
+    // too, as every renderer reaches the recorder through `FrameReporting` and `hooks()`.
     val own = animationConfig(emptyList(), emptyList())
     val ownHost = Emitter(own, plan(own, listOf(alphaDecl), LockBuilder(Lock("g")))).host().second
     assertTrue("@Composable\ninternal fun Modifier.applyGenerated(" in ownHost)
-    assertTrue("@file:OptIn(dev.keliver.widget.KeliverFrameWidgetApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)\n" in ownHost)
+    assertTrue("@file:OptIn(dev.keliver.widget.KeliverFrameWidgetApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class, dev.keliver.RedwoodCodegenApi::class)\n" in ownHost)
   }
 
   @Test fun aBasedGroupsRenderersUseItsBasesRuntime() {

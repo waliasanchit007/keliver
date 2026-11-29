@@ -34,7 +34,9 @@ import dev.keliver.protocol.KeliverFrameMarksApi
 import dev.keliver.protocol.PropertyChange
 import dev.keliver.protocol.host.UiEvent
 import dev.keliver.protocol.host.UiEventSink
+import dev.keliver.protocol.Create
 import dev.keliver.widget.KeliverFrameWidgetApi
+import dev.keliver.widget.LaidOutItems
 import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.TextLine
 import dev.keliver.widget.TextLines
@@ -51,13 +53,25 @@ private class FakeScroller(override var atOrigin: Boolean) :
   override var modifier: Modifier = Modifier
 }
 
-private class FakeText(val lines: Map<Int, List<List<TextLine>>>) :
+private class FakeText(val lines: Map<Int, List<List<TextLine>>>, val whyNot: String? = null) :
   Widget<Any>,
   TextLines {
   override val value: Any get() = this
   override var modifier: Modifier = Modifier
 
   override fun lines(propertyTag: Int): List<List<TextLine>>? = lines[propertyTag]
+
+  override fun unmeasuredReason(propertyTag: Int): String? = whyNot
+}
+
+/** A lazy list the host laid [laidOut] rows of, in the children group [group]. */
+private class FakeLazy(var laidOut: IntRange, val group: Int = 1) :
+  Widget<Any>,
+  LaidOutItems {
+  override val value: Any get() = this
+  override var modifier: Modifier = Modifier
+
+  override fun laidOutItems(childrenTag: Int): IntRange? = laidOut.takeIf { childrenTag == group }
 }
 
 /** A one-string, one-line [FakeText] value: [chars] placeholder characters. */
@@ -617,6 +631,147 @@ class FrameRecorderTest {
     assertThat(recorder.recording).isNull()
     recorder.feed(ready(true))
     assertThat(recorder.recording is FrameRecording.Written).isTrue()
+  }
+
+  // ---- the review fixes (A4a): rows laid out, the wish, starvation, the end of the recording
+
+  /** Box#1 (marked) holding [rows] Text children, ids 2.., in its children group 1. */
+  private fun list(rows: Int, content: String): List<Change> = buildList {
+    add(create(1, TestSchema.BOX))
+    add(modifier(1, cachedFrameElement(content, true)))
+    for (row in 0 until rows) {
+      add(create(2 + row, TestSchema.TEXT))
+      add(prop(2 + row, TestSchema.TEXT, 1, str("row $row")))
+      add(add(1, 1, 2 + row, row))
+    }
+    add(addRoot(1))
+  }
+
+  private fun StoredFrame.createdIds(): List<Int> = snapshot.changes.filterIsInstance<Create>().map { it.id.value }
+
+  @Test fun aLazyListRecordsOnlyTheRowsTheHostLaidOutInShell() {
+    val store = openStore()
+    val recorder = recorder(store)
+    // Eight rows in the guest's window, two in view; only those two were laid out, so only they have a text layout.
+    hostWidgets[1] = FakeLazy(0..1)
+    hostWidgets[2] = FakeText(mapOf(1 to oneLine(5)))
+    hostWidgets[3] = FakeText(mapOf(1 to oneLine(5)))
+    recorder.feed(list(rows = 8, content = "shell"))
+
+    assertThat(recorder.recording is FrameRecording.Written).isTrue()
+    val hit = store.read(CACHE, baseKey) as FrameRead.Hit
+    assertThat(hit.frame.createdIds()).containsExactly(1, 2, 3)
+  }
+
+  @Test fun aLazyListRecordsOnlyTheRowsTheHostLaidOutInWhole() {
+    val store = openStore()
+    val recorder = recorder(store)
+    hostWidgets[1] = FakeLazy(0..2)
+    recorder.feed(list(rows = 8, content = "whole"))
+
+    assertThat(recorder.recording is FrameRecording.Written).isTrue()
+    val hit = store.read(CACHE, baseKey) as FrameRead.Hit
+    assertThat(hit.frame.createdIds()).containsExactly(1, 2, 3, 4)
+    assertThat(textOf(hit.frame, nodeId = 4)).isEqualTo("row 2")
+  }
+
+  @Test fun aWindowWithNoRowInViewRecordsTheListWithNoRows() {
+    val store = openStore()
+    val recorder = recorder(store)
+    hostWidgets[1] = FakeLazy(IntRange.EMPTY)
+    recorder.feed(list(rows = 4, content = "shell"))
+    val hit = store.read(CACHE, baseKey) as FrameRead.Hit
+    assertThat(hit.frame.createdIds()).containsExactly(1)
+  }
+
+  @Test fun aWidgetThatDoesNotReportRowsKeepsEveryRow() {
+    val store = openStore()
+    val recorder = recorder(store)
+    recorder.feed(list(rows = 3, content = "whole"))
+    val hit = store.read(CACHE, baseKey) as FrameRead.Hit
+    assertThat(hit.frame.createdIds()).containsExactly(1, 2, 3, 4)
+  }
+
+  @Test fun aTextInADroppedRowIsNeitherMeasuredNorBlocking() {
+    val recorder = recorder()
+    hostWidgets[1] = FakeLazy(0..0)
+    hostWidgets[2] = FakeText(mapOf(1 to oneLine(5)))
+    // Rows 1.. have no widget at all (never laid out): in Shell they would block if the fold kept them.
+    recorder.feed(list(rows = 5, content = "shell"))
+    assertThat(recorder.recording is FrameRecording.Written).isTrue()
+  }
+
+  @Test fun aLaidOutRowWithNoTextLayoutStillBlocks() {
+    val recorder = recorder()
+    hostWidgets[1] = FakeLazy(0..1)
+    hostWidgets[2] = FakeText(mapOf(1 to oneLine(5)))
+    // Row 1 was laid out but its text has no lines: that is a real miss.
+    recorder.feed(list(rows = 3, content = "shell"))
+    assertThat(recorder.skippedFor()).isEqualTo("notMeasured:${TestSchema.TEXT}")
+  }
+
+  @Test fun aTextWhosePlaceholderWouldChangeItsHeightHasItsOwnReason() {
+    val recorder = recorder()
+    hostWidgets[2] = FakeText(emptyMap(), whyNot = "height")
+    recorder.feed(screen(ready = true, content = "shell"))
+    assertThat(recorder.skippedFor()).isEqualTo("notMeasured:height:${TestSchema.TEXT}")
+    assertThat(reasons.skipped).containsExactly("notMeasured:height:${TestSchema.TEXT}")
+  }
+
+  @Test fun aWishRaisedWhileNobodyListenedIsRaisedOnceSomeoneDoes() {
+    val recorder = recorder()
+    // The ready edge comes before the UI layer has attached (or while it re-attaches).
+    val first = screen(ready = true)
+    recorder.onBatch(first) { host.apply(first) }
+    var wishes = 0
+    recorder.layoutWanted = { wishes++ }
+    assertThat(wishes).isEqualTo(1)
+    recorder.laidOut()
+    assertThat(recorder.finished).isTrue()
+
+    // Once decided, a new listener is not told to wait for anything.
+    recorder.layoutWanted = { wishes++ }
+    assertThat(wishes).isEqualTo(1)
+  }
+
+  @Test fun aWaitThatNeverEndsIsReportedAsStarvation() {
+    val recorder = recorder()
+    val first = screen(ready = true)
+    recorder.onBatch(first) { host.apply(first) }
+    recorder.layoutStarved()
+    assertThat(recorder.skippedFor()).isEqualTo("layoutStarved")
+    assertThat(reasons.skipped).containsExactly("layoutStarved")
+    assertThat(recorder.finished).isTrue()
+    recorder.laidOut() // nothing waits any more
+    assertThat(frameFiles()).hasSize(0)
+  }
+
+  @Test fun starvationWithNothingWaitingChangesNothing() {
+    val recorder = recorder()
+    recorder.layoutStarved()
+    assertThat(recorder.recording).isNull()
+    recorder.feed(screen(ready = true))
+    assertThat(recorder.recording is FrameRecording.Written).isTrue()
+    recorder.layoutStarved()
+    assertThat(recorder.recording is FrameRecording.Written).isTrue()
+  }
+
+  @Test fun onFinishedIsCalledOnceWhenTheRecorderDecides() {
+    var finished = 0
+    val written = recorder().also { it.onFinished = { finished++ } }
+    written.feed(screen(ready = true))
+    assertThat(finished).isEqualTo(1)
+
+    var skippedFinished = 0
+    val skipped = recorder().also { it.onFinished = { skippedFinished++ } }
+    val other = TestHost()
+    val orphan = screen(ready = true).dropLast(1) // never added to the root: not a root child
+    skipped.onBatch(orphan) { other.apply(orphan) }
+    skipped.laidOut()
+    assertThat(skippedFinished).isEqualTo(1)
+    skipped.onBatch(ready(true)) { other.apply(ready(true)) }
+    skipped.laidOut()
+    assertThat(skippedFinished).isEqualTo(1)
   }
 
   // ---- the writer refuses

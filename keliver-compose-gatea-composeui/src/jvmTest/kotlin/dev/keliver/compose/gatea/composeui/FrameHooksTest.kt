@@ -15,13 +15,16 @@
  */
 package dev.keliver.compose.gatea.composeui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
@@ -30,6 +33,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.foundation.horizontalScroll
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.Row
@@ -37,14 +41,16 @@ import dev.keliver.compose.foundation.layout.size
 import dev.keliver.compose.foundation.lazy.LazyListState as GuestLazyListState
 import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.foundation.verticalScroll
-import dev.keliver.compose.gatea.composeui.samples.guest.LongList as GuestLongList
-import dev.keliver.compose.gatea.composeui.samples.guest.LongRow as GuestLongRow
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
+import dev.keliver.compose.gatea.composeui.samples.guest.LongList as GuestLongList
+import dev.keliver.compose.gatea.composeui.samples.guest.LongRow as GuestLongRow
 import dev.keliver.compose.ui.unit.dp as guestDp
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.TextLines
+import dev.keliver.widget.compose.FrameListening
+import dev.keliver.widget.compose.LocalFrameListening
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,6 +58,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.launch
 
 /**
  * NF5 A4a (docs/SHOW_BEFORE_COMPUTE.md 2.3, condition 5, and 5.2): the generated renderers are the
@@ -60,7 +67,7 @@ import kotlin.test.assertTrue
  * its origin, and back at 0 is; a position the guest set is not at the origin either. A drawn text
  * reports the lines it laid out, and nothing it has not laid out.
  */
-@OptIn(ExperimentalTestApi::class, KeliverFrameWidgetApi::class)
+@OptIn(ExperimentalTestApi::class, KeliverFrameWidgetApi::class, RedwoodCodegenApi::class)
 class FrameHooksTest {
   // A guest's recomposer would outlive its test and show as pending work to a later test's frame checks.
   private val hosts = mutableListOf<GuestOnHost>()
@@ -85,7 +92,18 @@ class FrameHooksTest {
     waitForIdle()
   }
 
-  private fun GuestOnHost.rootWidget() = root.widgets.single() as GeneratedWidget
+  private fun GuestOnHost.rootWidget() = root.widgets.single() as FrameReporting
+
+  /** A recorder that listens until [stop]: what `TreehouseContent` provides while its observer is unfinished. */
+  private class Listener {
+    var on = true
+    val listening = FrameListening { on }
+  }
+
+  @Composable
+  private fun Listened(listener: Listener, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalFrameListening provides listener.listening) { content() }
+  }
 
   private fun ComposeUiTest.scrollBy(x: Float, y: Float) {
     onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(x, y) }
@@ -164,7 +182,8 @@ class FrameHooksTest {
     val text = ComposeUiGenText2()
     text.text("The quick brown fox jumps over the lazy dog and keeps running through the field")
     var width by mutableStateOf(120.dp)
-    setContent { Box(Modifier.size(width, 200.dp)) { text.value(Modifier) } }
+    val listener = Listener()
+    setContent { Listened(listener) { Box(Modifier.size(width, 200.dp)) { text.value(Modifier) } } }
     waitForIdle()
 
     val lines = (text as TextLines).lines(1)
@@ -190,6 +209,158 @@ class FrameHooksTest {
 
     // A property it does not draw as text (there is none on Text), and a tag it does not have.
     assertNull((text as TextLines).lines(99))
+  }
+
+  @Test fun aTextWithNoListeningRecorderPassesNoOnTextLayout() = runComposeUiTest {
+    // No LocalFrameListening: an app that does not record keeps Compose's fast text path.
+    val text = ComposeUiGenText2()
+    text.text("nobody listens")
+    setContent { Box(Modifier.size(200.dp, 100.dp)) { text.value(Modifier) } }
+    waitForIdle()
+    assertNull(text.frameHooks, "no hooks were even allocated: nothing was hooked")
+    assertNull((text as TextLines).lines(1), "and nothing was kept")
+
+    // A recorder that has already finished is as good as none for a text that composes after it.
+    val finished = ComposeUiGenText2()
+    finished.text("too late")
+    val listener = Listener().also { it.on = false }
+    setContent { Listened(listener) { Box(Modifier.size(200.dp, 100.dp)) { finished.value(Modifier) } } }
+    waitForIdle()
+    assertNull(finished.frameHooks)
+  }
+
+  @Test fun theKeptLayoutIsDroppedOnceTheRecorderIsDone() = runComposeUiTest {
+    val text = ComposeUiGenText2()
+    text.text("a text the recorder is done with")
+    var width by mutableStateOf(200.dp)
+    val listener = Listener()
+    setContent { Listened(listener) { Box(Modifier.size(width, 100.dp)) { text.value(Modifier) } } }
+    waitForIdle()
+    assertNotNull((text as TextLines).lines(1), "kept while the recorder listens")
+
+    // `TreehouseContent` runs this from the observer's `onFinished`.
+    listener.on = false
+    listener.listening.releaseAll()
+    assertNull((text as TextLines).lines(1), "released")
+
+    // A layout after that keeps nothing (the text was composed hooked, and checks the listening).
+    width = 150.dp
+    waitForIdle()
+    assertNull((text as TextLines).lines(1), "nothing is kept once the recorder is done")
+  }
+
+  @Test fun aLazyListReportsTheRowsTheHostLaidOutNotTheWindowTheGuestComposed() = runComposeUiTest {
+    val host = show { GuestLongList(GuestLazyListState(), count = 100) }
+    val list = host.root.widgets.single() as ComposeUiGenLazyColumn1
+    val tag = lazyTag(list)
+    val window = list.content.widgets.size
+    val laidOut = list.laidOutItems(tag)
+    assertNotNull(laidOut)
+    // 400 dp of 40 dp rows: about ten, and the guest's window reaches past them.
+    assertEquals(0, laidOut.first)
+    assertTrue(laidOut.last in 8..11, "the rows in view: $laidOut")
+    assertTrue(window > laidOut.last + 1, "the guest composed $window rows, more than the ${laidOut.last + 1} in view")
+    assertNull(list.laidOutItems(tag + 1000), "a tag that is no lazy group of this widget")
+  }
+
+  @Test fun aWindowThatStartsBelowRowZeroWhileTheHostSitsAtItemZero() = runComposeUiTest {
+    val host = show { GuestLongList(GuestLazyListState(), count = 100) }
+    val list = host.root.widgets.single() as ComposeUiGenLazyColumn1
+    val tag = lazyTag(list)
+    val inView = list.laidOutItems(tag)!!.last // host items 0..inView
+
+    // The guest's window starts at item 3 (three placeholders ahead of it): host item 3 is its row 0.
+    runOnIdle { list.contentBefore(3) }
+    waitForIdle()
+    assertEquals(0..(list.laidOutItems(tag)!!.last), list.laidOutItems(tag), "from row 0")
+    assertTrue(list.laidOutItems(tag)!!.last in 0..inView, "fewer guest rows: three of the host's items are placeholders now")
+
+    // Placeholders only: the host shows no row of the window at all.
+    runOnIdle { list.contentBefore(1000) }
+    waitForIdle()
+    assertEquals(IntRange.EMPTY, list.laidOutItems(tag))
+  }
+
+  /** The children tag of the list's rows: the one tag the widget answers for. */
+  private fun lazyTag(list: ComposeUiGenLazyColumn1): Int =
+    (1..200).first { list.laidOutItems(it) != null }
+
+  @Test fun aScrollerThatIsMovingIsNotAtItsOrigin() = runComposeUiTest {
+    val state = ScrollState(0)
+    val hooks = FrameHooks()
+    hooks.registerScroll(state)
+    var scope: kotlinx.coroutines.CoroutineScope? = null
+    setContent { scope = androidx.compose.runtime.rememberCoroutineScope() }
+    waitForIdle()
+    assertTrue(hooks.atOrigin)
+
+    // A scroll that has started and not moved a pixel yet (an animated one's first frame, or a fling).
+    val job = scope!!.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+      state.scroll { kotlinx.coroutines.awaitCancellation() }
+    }
+    assertEquals(0, state.value)
+    assertFalse(hooks.atOrigin, "still at 0, but moving")
+    job.cancel()
+    waitForIdle()
+    assertTrue(hooks.atOrigin)
+  }
+
+  @Test fun aPlainGuestScrollCommandInTheReadyBatchIsNotTheOrigin() = runComposeUiTest { scrollCommand(animated = false) }
+
+  @Test fun anAnimatedGuestScrollCommandInTheReadyBatchIsNotTheOrigin() = runComposeUiTest { scrollCommand(animated = true) }
+
+  /** The batch that carries a scroll command reaches the host; the watch asks two frames after it. */
+  private fun ComposeUiTest.scrollCommand(animated: Boolean) {
+    val guestState = GuestLazyListState()
+    var go by mutableStateOf(false)
+    val host = show {
+      androidx.compose.runtime.LaunchedEffect(go) {
+        if (go) if (animated) guestState.animateScrollToItem(50) else guestState.scrollToItem(50)
+      }
+      GuestLongList(guestState, count = 100)
+    }
+    assertTrue(host.rootWidget().atOrigin, "before the command")
+    mainClock.autoAdvance = false
+    go = true
+    Snapshot.sendApplyNotifications()
+    // The first batch the guest sends after that carries the command; the host applies it, and the
+    // watch asks two frames later.
+    val batch = (1..5).firstNotNullOfOrNull { host.takeBatch() }
+    assertNotNull(batch, "the command batch")
+    host.applyBatch(batch)
+    repeat(2) { mainClock.advanceTimeByFrame() }
+    assertFalse(host.rootWidget().atOrigin, "animated=$animated: the list is on its way away from its origin")
+  }
+
+  @Test fun aTextAndAListChangedInTheReadyBatchHoldTheirNewValuesTwoFramesLater() = runComposeUiTest {
+    var title by mutableStateOf("first")
+    var rows by mutableStateOf(2)
+    val listener = Listener()
+    // Two roots: a text and a list, both generated renderers.
+    val host = guestOnHost {
+      GuestText(title)
+      GuestLongList(GuestLazyListState(), count = rows)
+    }.also { hosts += it }
+    setContent { Listened(listener) { MaterialTheme { Box(Modifier.size(300.dp, 400.dp)) { host.root.Render(null) } } } }
+    settle(host)
+    val text = host.root.widgets[0] as ComposeUiGenText1
+    val list = host.root.widgets[1] as ComposeUiGenLazyColumn1
+    val tag = lazyTag(list)
+    assertEquals("first".length, (text as TextLines).lines(1)!!.single().sumOf { it.characterCount })
+    assertEquals(0..1, list.laidOutItems(tag))
+
+    // The ready batch: a new text and many more rows. The watch waits two frames, then asks.
+    mainClock.autoAdvance = false
+    title = "the second title is longer"
+    rows = 100
+    Snapshot.sendApplyNotifications()
+    host.pump()
+    repeat(2) { mainClock.advanceTimeByFrame() }
+
+    assertEquals("the second title is longer".length, (text as TextLines).lines(1)!!.single().sumOf { it.characterCount })
+    // Before: the two rows of a two-row list. Now the list is a hundred rows long: the rows the host
+    // laid out include the ones the guest's window grew by (the rest of its window follows in later batches).
+    assertTrue(list.laidOutItems(tag)!!.last > 1, "the rows the new window put on screen: ${list.laidOutItems(tag)}")
   }
 
   @Test fun aTextThatIsNotLaidOutHasNoLines() {

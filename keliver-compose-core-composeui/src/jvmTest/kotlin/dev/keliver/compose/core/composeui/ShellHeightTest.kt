@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.PlaceholderText
+import dev.keliver.widget.compose.FrameListening
+import dev.keliver.widget.compose.LocalFrameListening
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -114,7 +116,8 @@ class ShellHeightTest {
       var width by mutableStateOf(120.dp)
       var scale by mutableStateOf(1f)
       setContent {
-        CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
+        // A recorder is listening: the texts hook their layout (without one they pass no onTextLayout).
+        CompositionLocalProvider(LocalDensity provides Density(1f, scale), LocalFrameListening provides FrameListening { true }) {
           // As an app draws it: Material's typography (its styles set a line height).
           MaterialTheme {
             // Unbounded in height: the window is only so tall, and the second text must not be cut by it.

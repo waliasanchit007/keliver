@@ -93,10 +93,6 @@ public fun <A : AppService> TreehouseContent(
  *
  * On iOS a guest never receives back (Treehouse's iOS dispatcher registers nothing), so there the
  * gate changes nothing.
- *
- * [frameObserver] (NF5, `FrameRecorder` is one) is fed from this content's root while it may still be
- * recorded as a cached first frame: the first touch, key or focus calls `inputSeen()` (it consumes
- * nothing), and, after the layout that follows a batch it saw ready, `laidOut()`. Null feeds nothing.
  */
 @ExperimentalKeliverBackApi
 @Composable
@@ -108,7 +104,39 @@ public fun <A : AppService> TreehouseContent(
   modifier: Modifier = Modifier,
   dynamicContentWidgetFactory: DynamicContentWidgetFactory<@Composable (Modifier) -> Unit> =
     EmptyDynamicContentWidgetFactory,
-  frameObserver: FrameObserver? = null,
+) {
+  GatedTreehouseContent(
+    treehouseApp = treehouseApp,
+    widgetSystem = widgetSystem,
+    contentSource = contentSource,
+    backEnabled = backEnabled,
+    modifier = modifier,
+    dynamicContentWidgetFactory = dynamicContentWidgetFactory,
+  )
+}
+
+/**
+ * [TreehouseContent] with [backEnabled], and a [frameObserver] (NF5, `FrameRecorder` is one) fed from
+ * this content's root while it may still be recorded as a cached first frame: the first touch, key or
+ * focus calls `inputSeen()` (it consumes nothing), and, after the layout that follows a batch it saw
+ * ready, `laidOut()`. A separate overload so that a host that records nothing never has to opt in to
+ * the recorder's API (`KeliverFrameFoldApi`) to call [TreehouseContent].
+ *
+ * While the observer has not finished, the content's texts hook their layout for it (a
+ * [LocalFrameListening] is provided); once it has, they let it go.
+ */
+@ExperimentalKeliverBackApi
+@KeliverFrameFoldApi
+@Composable
+public fun <A : AppService> TreehouseContent(
+  treehouseApp: TreehouseApp<A>,
+  widgetSystem: WidgetSystem<@Composable (Modifier) -> Unit>,
+  contentSource: TreehouseContentSource<A>,
+  backEnabled: Boolean,
+  frameObserver: FrameObserver,
+  modifier: Modifier = Modifier,
+  dynamicContentWidgetFactory: DynamicContentWidgetFactory<@Composable (Modifier) -> Unit> =
+    EmptyDynamicContentWidgetFactory,
 ) {
   GatedTreehouseContent(
     treehouseApp = treehouseApp,
