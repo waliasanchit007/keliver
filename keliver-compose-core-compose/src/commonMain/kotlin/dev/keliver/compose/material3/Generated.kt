@@ -544,7 +544,7 @@ public fun Scaffold(
   val default_containerColor = MaterialTheme.colorScheme.background
   val default_contentColor = contentColorFor(containerColor)
   val contentValues = androidx.compose.runtime.remember { dev.keliver.compose.foundation.layout.HostPaddingValues(dev.keliver.compose.foundation.layout.HostPaddingValues.newHandle()) }
-  contentValues.bind(androidx.compose.runtime.currentRecomposeScope)
+  androidx.compose.runtime.SideEffect { contentValues.settle() }
   GenScaffold1(
     topBar = { topBar() },
     bottomBar = { bottomBar() },
