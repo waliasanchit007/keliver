@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -101,6 +102,13 @@ public class RemoteCommandException(message: String) : RuntimeException(message)
  *   that reads it recomposes, and re-sends the property, when any of them changes.
  * - Without a widget bound ([bind] composed) a command cannot reach any host state: it fails at once
  *   with a message saying so, where it would otherwise wait for ever.
+ * - One proxy belongs to one widget at a time. Passed to two widgets at once (or toggled between two
+ *   widgets that take the same class), each widget's renderer makes its own host state, and a command
+ *   the guest takes off the wire when one host finishes it is cancelled partway on the other. Pass the
+ *   proxy to one widget; to share a position, share the fields (a page index) instead of the state.
+ * - A call pending when its widget leaves composition ([bind] forgotten) keeps waiting, on the wire,
+ *   until a widget binds this object again (as in Compose, where a scroll waits for layout); cancel the
+ *   caller to stop it.
  */
 public class RemoteObject(
   public val id: String,
@@ -109,16 +117,25 @@ public class RemoteObject(
   public val name: String = "state",
   /** The tags of the restorable fields ([RemoteObjectWire.restore]). */
   private val restore: List<Int> = emptyList(),
+  /**
+   * The tags observed from the object's creation, not from their first read (none by default: a pager
+   * nobody reads is not reported per frame, only settled). For a field that changes in small steps the
+   * user makes (`TextFieldState.text`): a screen that first reads it in an event handler
+   * (`submit(textState.text)`) sees what was typed, not the seed. A restorable field read first in a
+   * handler sees the host's settled value (the host reports it once the state has been still, and that
+   * report also sets the field), so `onClick = { next(state.currentPage + 1) }` is right once a scroll ends.
+   */
+  observeAtStart: List<Int> = emptyList(),
   private val init: RemoteObject.() -> JsonObject = { JsonObject(emptyMap()) },
 ) {
   private val fields = mutableStateMapOf<Int, JsonElement>()
 
   // What the field's first read recorded (plain, so a read can run in a read-only snapshot), and what has
   // been moved to [observed] by the binding's effect. A field is in [seen] only once it is in [observed].
-  private val seen = HashSet<Int>()
+  private val seen = HashSet<Int>(observeAtStart)
   private val queued = LinkedHashSet<Int>()
   private val signal = Channel<Unit>(Channel.CONFLATED)
-  private val observed = mutableStateListOf<Int>()
+  private val observed = mutableStateListOf<Int>().apply { addAll(observeAtStart.distinct()) }
 
   private val pending = mutableStateListOf<RemoteCommand>()
   private val waiting = HashMap<Int, CompletableDeferred<JsonElement>>()
@@ -142,12 +159,23 @@ public class RemoteObject(
   }
 
   /** The newest value known of [member], without observing it: the last settled or reported one, else its seed. */
-  public fun peek(member: Int): JsonElement? = settled[member] ?: fields[member] ?: seeds[member]
+  public fun peek(member: Int): JsonElement? =
+    Snapshot.withoutReadObservation { settled[member] ?: fields[member] ?: seeds[member] }
 
   /** A setter: the new value is read back at once, and the host's field is set by [member]'s command (not awaited). */
   public fun assign(field: Int, value: JsonElement, setter: Int, args: JsonObject) {
     send(setter, args)
+    preset(field, value)
+  }
+
+  /**
+   * Reads back [value] for [field] at once, before the host's report (a command that changes several
+   * fields: [assign] for one, this for the others). A restorable field's newest value is the one just
+   * set, not the older settled one the saver would otherwise save.
+   */
+  public fun preset(field: Int, value: JsonElement) {
     fields[field] = value
+    if (field in restore) settled[field] = value
   }
 
   /** A command the guest awaits: returns the host's result when the host's call returned. */
@@ -241,7 +269,11 @@ public class RemoteObject(
       fields[k] = v
       if (k in restore) settled[k] = v
     }
-    for ((k, v) in report.settled) settled[k] = v
+    // A settled value is the newest the host knows of the field: a read before any `fields` report sees it too.
+    for ((k, v) in report.settled) {
+      settled[k] = v
+      fields[k] = v
+    }
     for ((s, result) in report.done) {
       pending.removeAll { it.seq == s }
       waiting.remove(s)?.complete(result)

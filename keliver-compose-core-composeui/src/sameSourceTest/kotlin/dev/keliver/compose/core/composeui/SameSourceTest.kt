@@ -633,15 +633,20 @@ internal class GuestOnHost(
   private val protocol: KeliverComposeHostProtocol,
   val root: ScopedChildren,
   val clock: BroadcastFrameClock,
+  private val cancel: () -> Unit = {},
   private val scope: CoroutineScope? = null,
 ) {
-  /** Stops the guest's composition: its recomposer would otherwise outlive the test and show as pending work. */
-  fun close() {
-    scope?.cancel()
-  }
-
   private val json = Json
   val wire = mutableListOf<String>()
+
+  /**
+   * Cancels the guest's composition, so its Recomposer leaves the global list a later test's
+   * `framesAsked()` counts (`RetainedHostBackTest`): call it when a test is done with its guest.
+   */
+  fun close() {
+    cancel()
+    scope?.cancel()
+  }
 
   /** Widgets created on the host, by widget tag (offset tags for dependency schemas). */
   val created = mutableMapOf<Int, Int>()
@@ -750,5 +755,5 @@ internal fun guestOnHost(
   )
   tap?.deliver = guestAdapter::sendEvent
   composition.setContent(content)
-  return GuestOnHost(guestAdapter, hostAdapter, protocol, root, clock, scope).also { it.pump() }
+  return GuestOnHost(guestAdapter, hostAdapter, protocol, root, clock, cancel = composition::cancel, scope = scope).also { it.pump() }
 }

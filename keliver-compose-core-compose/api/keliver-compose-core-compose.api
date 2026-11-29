@@ -208,8 +208,8 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun genHeight1-I2ib9OI (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun genHeight2 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/IntrinsicSize;)Ldev/keliver/Modifier;
 	public static final fun genHeightIn1-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
-	public static final fun genHorizontalScroll1 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollState;ZZ)Ldev/keliver/Modifier;
-	public static synthetic fun genHorizontalScroll1$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollState;ZZILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun genHorizontalScroll1 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollStateWire;ZZ)Ldev/keliver/Modifier;
+	public static synthetic fun genHorizontalScroll1$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollStateWire;ZZILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genOffset1-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static final fun genPadding1-I2ib9OI (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun genPadding2-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
@@ -237,8 +237,8 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static synthetic fun genToggleable1$default (Ldev/keliver/Modifier;ZZIILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genTriStateToggleable1 (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/state/ToggleableState;ZI)Ldev/keliver/Modifier;
 	public static synthetic fun genTriStateToggleable1$default (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/state/ToggleableState;ZIILjava/lang/Object;)Ldev/keliver/Modifier;
-	public static final fun genVerticalScroll1 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollState;ZZ)Ldev/keliver/Modifier;
-	public static synthetic fun genVerticalScroll1$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollState;ZZILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun genVerticalScroll1 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollStateWire;ZZ)Ldev/keliver/Modifier;
+	public static synthetic fun genVerticalScroll1$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollStateWire;ZZILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genWidth1-I2ib9OI (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun genWidth2 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/IntrinsicSize;)Ldev/keliver/Modifier;
 	public static final fun genWidthIn1-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;

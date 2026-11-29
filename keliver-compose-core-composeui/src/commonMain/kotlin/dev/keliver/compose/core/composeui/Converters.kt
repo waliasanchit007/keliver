@@ -65,7 +65,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.foundation.BorderStroke as K_BorderStroke
-import dev.keliver.compose.foundation.ScrollState as K_ScrollState
+import dev.keliver.compose.foundation.ScrollStateWire as K_ScrollStateWire
 import dev.keliver.compose.foundation.layout.Arrangement as K_Arrangement
 import dev.keliver.compose.foundation.layout.IntrinsicSize as K_IntrinsicSize
 import dev.keliver.compose.foundation.layout.PaddingValues as K_PaddingValues
@@ -361,27 +361,54 @@ internal fun reportMismatchOnce(message: String) = GeneratedMismatches.report(me
 internal fun K_ImageVector.toCompose(): ImageVector = iconByName(name)
   ?: Icons.Filled.Info.also { reportMismatchOnce("icon $name: not in this host's icon groups; a placeholder instead") }
 
-/** Host-owned state (§10): the real ScrollState lives where the scroll modifier renders. */
+/**
+ * Host-owned state (§10): the real ScrollState lives where the scroll modifier renders (Compose's own
+ * `rememberScrollState` saves its position). Each new command from the guest runs once: a command
+ * carries its guest state's id and a sequence, and `CommandLedger` keeps the last sequence run per guest
+ * state, so a host state made fresh under a live guest (a hoisted state across an `if`, a changed
+ * modifier chain, a replayed frame) does not run it again. The effect is keyed on both, so swapping two
+ * guest states whose sequences are equal still runs the new one's command. A wire without a state id
+ * falls back to the id saved beside the state.
+ */
 @Composable
-internal fun K_ScrollState.toCompose(): ScrollState = rememberScrollState(initial)
+internal fun K_ScrollStateWire.toCompose(): ScrollState {
+  val state = rememberScrollState(initial)
+  var ran by rememberSaveable { mutableIntStateOf(0) }
+  val command = command
+  LaunchedEffect(stateId, command?.id) {
+    if (command == null) return@LaunchedEffect
+    if (stateId == 0) {
+      if (command.id == ran) return@LaunchedEffect
+      ran = command.id
+    } else if (!dev.keliver.compose.remote.CommandLedger.claim(stateId, command.id)) {
+      return@LaunchedEffect
+    }
+    if (command.animated) state.animateScrollTo(command.value) else state.scrollTo(command.value)
+  }
+  return state
+}
 
 /**
  * Host-owned state (§10): the real LazyListState lives where the list renders; each new scroll
- * command from the guest runs once on it. The id of the last command run is saved beside the
- * state, so a subtree recreated from saved state (a lazy item, a back-stack entry, a recreated
- * activity) keeps the position the user scrolled to instead of running the guest's last command
- * again. (The guest's ids keep growing across its own save and restore, `LazyListState.Saver`, and a
- * guest that was not restored starts from a random id, so its first command is not mistaken for one
- * this host already ran.)
+ * command from the guest runs once on it, as the scroll modifier's do: `CommandLedger` keeps the last
+ * sequence run per guest state id, so a subtree recreated from saved state (a lazy item, a back-stack
+ * entry, a recreated activity) or made fresh under a live guest keeps the position the user scrolled
+ * to instead of running the guest's last command again. The effect is keyed on the state id and the
+ * sequence. A wire without a state id falls back to the id saved beside the state.
  */
 @Composable
 internal fun K_LazyListStateWire.toCompose(): LazyListState {
   val state = rememberLazyListState(initialIndex, initialOffset)
   var ran by rememberSaveable { mutableIntStateOf(0) }
   val command = command
-  LaunchedEffect(command?.id) {
-    if (command == null || command.id == ran) return@LaunchedEffect
-    ran = command.id
+  LaunchedEffect(stateId, command?.id) {
+    if (command == null) return@LaunchedEffect
+    if (stateId == 0) {
+      if (command.id == ran) return@LaunchedEffect
+      ran = command.id
+    } else if (!dev.keliver.compose.remote.CommandLedger.claim(stateId, command.id)) {
+      return@LaunchedEffect
+    }
     if (command.animated) state.animateScrollToItem(command.index, command.offset) else state.scrollToItem(command.index, command.offset)
   }
   return state

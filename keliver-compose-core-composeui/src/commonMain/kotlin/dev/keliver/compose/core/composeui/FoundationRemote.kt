@@ -1,0 +1,97 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.setTextAndSelectAll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.text.TextRange
+import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
+import dev.keliver.compose.foundation.text.input.TextFieldStateMembers
+import dev.keliver.compose.remote.RemoteObjectWire
+import dev.keliver.compose.remote.RemoteReport
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
+
+// The hand-written remote objects of foundation (MS4-15), on the host: what the generator cannot write
+// for a class whose members take a lambda (`TextFieldState.edit`) or a type the wire does not carry
+// (`CharSequence`, `TextRange`). The guest's proxies are in keliver-compose-values; the generated
+// classes' registry is `GeneratedRemoteObjects`, this one is for the classes with a hand-written proxy.
+
+/** `TextFieldState`'s fields and commands by the tags of [TextFieldStateMembers]. */
+internal object TextFieldStateRemote : RemoteDispatcher<TextFieldState> {
+  override fun read(state: TextFieldState, member: Int): JsonElement? = when (member) {
+    TextFieldStateMembers.Text -> JsonPrimitive(state.text.toString())
+    TextFieldStateMembers.SelectionStart -> JsonPrimitive(state.selection.start)
+    TextFieldStateMembers.SelectionEnd -> JsonPrimitive(state.selection.end)
+    else -> null
+  }
+
+  override suspend fun invoke(state: TextFieldState, member: Int, args: JsonObject): JsonElement? = when (member) {
+    TextFieldStateMembers.SetTextAndPlaceCursorAtEnd -> {
+      state.setTextAndPlaceCursorAtEnd(args.getValue("text").jsonPrimitive.content)
+      JsonNull
+    }
+    TextFieldStateMembers.SetTextAndSelectAll -> {
+      state.setTextAndSelectAll(args.getValue("text").jsonPrimitive.content)
+      JsonNull
+    }
+    TextFieldStateMembers.ClearText -> {
+      state.edit { replace(0, length, "") }
+      JsonNull
+    }
+    TextFieldStateMembers.SelectCharsIn -> {
+      state.edit {
+        val length = length
+        selection = TextRange(args.getValue("start").jsonPrimitive.int.coerceIn(0, length), args.getValue("end").jsonPrimitive.int.coerceIn(0, length))
+      }
+      JsonNull
+    }
+    else -> null
+  }
+}
+
+/**
+ * The real state for a hand-written class's [wire], or null for a class this host does not know. A widget
+ * that takes such a state (MS4-17's text fields) calls it as the generated renderers call
+ * `GeneratedRemoteObjects.host`.
+ */
+@Composable
+internal fun handWrittenRemoteHost(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): Any? = when (wire.type) {
+  HandWrittenRemoteTypes.TextFieldState -> key(wire.id) {
+    val text = (wire.init["initialText"] as? JsonPrimitive)?.contentOrNull ?: ""
+    val start = (wire.init["initialSelectionStart"] as? JsonPrimitive)?.intOrNull
+    val end = (wire.init["initialSelectionEnd"] as? JsonPrimitive)?.intOrNull
+    val selection = if (start != null && end != null) {
+      TextRange(start.coerceIn(0, text.length), end.coerceIn(0, text.length))
+    } else {
+      TextRange(text.length)
+    }
+    val state = rememberTextFieldState(initialText = text, initialSelection = selection)
+    RemoteHost(wire, state, TextFieldStateRemote, report)
+    state
+  }
+  else -> null
+}

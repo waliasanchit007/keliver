@@ -81,7 +81,15 @@ object TypeMap {
    */
   val wireValue: Map<String, String> = mapOf(
     "androidx.compose.foundation.lazy.LazyListState" to "dev.keliver.compose.foundation.lazy.LazyListStateWire",
+    // MS4-15: the scroll modifier carries the guest's `scrollTo`/`animateScrollTo` commands in the property.
+    "androidx.compose.foundation.ScrollState" to "dev.keliver.compose.foundation.ScrollStateWire",
   )
+
+  /**
+   * [wireValue] types the editor's canvas still reads from the document through the mirror's own codec
+   * (their value is the initial position: `verticalScroll(rememberScrollState(120))`), instead of the stub's default.
+   */
+  val editorReadable: Set<String> = setOf("androidx.compose.foundation.ScrollState")
 
   /** Types whose wire form can say "explicitly null" (design §5's wrap). */
   fun hasExplicitNull(t: TypeRef): Boolean = t.fq == "androidx.compose.foundation.BorderStroke" || t.fq in opaque
