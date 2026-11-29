@@ -468,7 +468,21 @@ class Emitter(
     // An animated reference travels as an `ExtraAnimated` element just before the element it animates.
     val before = animated.joinToString("") { "then(animated_${it.param.name})." }
     if (event != null) {
-      append("  return ${before}then(dev.keliver.compose.internal.ModifierEventElement(${event.param.name}) { handle -> $construct })\n}\n")
+      // A modifier's event travels as a bare handle, with no arguments (MS4-12). The one with an
+      // argument is `toggleable`'s `onValueChange(Boolean)`: Compose calls it with the negation of
+      // the `value` it was composed with, so the guest says so.
+      val eventType = event.param.type
+      val lambda = when (eventType.functionParams.size) {
+        0 -> event.param.name
+        else -> {
+          val arg = eventType.functionParams.single()
+          require(arg.fq == "kotlin.Boolean" && p.params.any { it.param.name == "value" && it.param.type.fq == "kotlin.Boolean" }) {
+            "${p.decl.spec}: a modifier's event can take an argument only as a Boolean negating its Boolean `value` parameter (toggleable)"
+          }
+          "{ ${event.param.name}(!value) }"
+        }
+      }
+      append("  return ${before}then(dev.keliver.compose.internal.ModifierEventElement($lambda) { handle -> $construct })\n}\n")
     } else {
       append("  return ${before}then($construct)\n}\n")
     }

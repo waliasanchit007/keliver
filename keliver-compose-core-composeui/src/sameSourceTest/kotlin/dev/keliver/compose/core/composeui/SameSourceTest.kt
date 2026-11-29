@@ -46,6 +46,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.AnimatedPanel as GuestAnimatedPanel
+import dev.keliver.compose.core.composeui.samples.guest.FoundationPanel as GuestFoundationPanel
 import dev.keliver.compose.core.composeui.samples.guest.FrameClockPanel as GuestFrameClockPanel
 import dev.keliver.compose.core.composeui.samples.guest.InsertedModifierPanel as GuestInsertedModifierPanel
 import dev.keliver.compose.core.composeui.samples.guest.ItemDetail as GuestItemDetail
@@ -53,6 +54,7 @@ import dev.keliver.compose.core.composeui.samples.guest.LongList as GuestLongLis
 import dev.keliver.compose.core.composeui.samples.guest.SampleCard as GuestSampleCard
 import dev.keliver.compose.core.composeui.samples.guest.SampleOrders as GuestSampleOrders
 import dev.keliver.compose.core.composeui.samples.native.AnimatedPanel as NativeAnimatedPanel
+import dev.keliver.compose.core.composeui.samples.native.FoundationPanel as NativeFoundationPanel
 import dev.keliver.compose.core.composeui.samples.native.FrameClockPanel as NativeFrameClockPanel
 import dev.keliver.compose.core.composeui.samples.native.InsertedModifierPanel as NativeInsertedModifierPanel
 import dev.keliver.compose.core.composeui.samples.native.ItemDetail as NativeItemDetail
@@ -104,6 +106,7 @@ class SameSourceTest {
     const val CARD_TITLE = "A long item title that will not fit on one line"
     const val CARD_QUANTITY = "Qty 12"
     val tags = listOf("Fragile", "Bulk", "In stock", "Ships today", "Gift wrap", "Returnable")
+    val options = listOf("First option", "Second option", "Third option")
 
     val orders = listOf(
       "Order 1042" to "Out for delivery",
@@ -465,6 +468,66 @@ class SameSourceTest {
     assertEquals(0, end, "end state")
     // 400 ms at 16 ms a frame: about 25 frames of changes, one batch each.
     assertTrue(batches in 20..30, "one change batch per frame while the guest animates: $batches")
+  }
+
+  /**
+   * MS4-12: the foundation names that need no host state (FlowRow/FlowColumn, BasicText, the sizing
+   * modifiers, IntrinsicSize, selectable, toggleable, triStateToggleable, focusable) draw the same
+   * pixels as native Compose, before and after taps that flip the guest's state.
+   */
+  @Test fun samePixelsForTheFoundationSample() = runComposeUiTest {
+    val picked = mutableListOf<Int>()
+    val host = guestOnHost { GuestFoundationPanel(tags, options, onPick = { picked += it }) }
+    var showGuest by mutableStateOf(false)
+    setContent {
+      Theme {
+        Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
+          if (showGuest) {
+            Box(Modifier.testTag("guest")) { host.root.Render(null) }
+          } else {
+            NativeFoundationPanel(tags, options, onPick = {})
+          }
+        }
+      }
+    }
+    waitForIdle()
+    val native = onNodeWithTag("slot").captureToImage()
+    showGuest = true
+    repeat(3) {
+      waitForIdle()
+      host.pump()
+    }
+    waitForIdle()
+    val guest = onNodeWithTag("slot").captureToImage()
+    saveImage("ms4-12/foundation-native.png", native)
+    saveImage("ms4-12/foundation-guest.png", guest)
+    assertEquals(native.width to native.height, guest.width to guest.height, "sizes")
+    assertEquals(0, differingPixels(native, guest, "ms4-12/foundation-diff.png"), "pixels that differ between native Compose and the generated guest")
+
+    // The guest's own state moves on a tap, through the host's real selectable: the event reaches
+    // the guest, which recomposes, and the pixels still match a native panel tapped the same way.
+    onNodeWithText("Second option").performClick()
+    waitForIdle()
+    host.pump()
+    assertEquals(listOf(1), picked)
+    showGuest = false
+    waitForIdle()
+    onNodeWithText("Second option").performClick()
+    waitForIdle()
+    val nativeAfter = onNodeWithTag("slot").captureToImage()
+    showGuest = true
+    repeat(3) {
+      waitForIdle()
+      host.pump()
+    }
+    waitForIdle()
+    // The tapped native panel was rebuilt when the slot switched, so the comparison is the guest's
+    // selection against a fresh native panel selected the same way.
+    assertEquals(
+      0,
+      differingPixels(nativeAfter, onNodeWithTag("slot").captureToImage(), "ms4-12/foundation-after-diff.png"),
+      "pixels that differ after selecting the second option",
+    )
   }
 
   @Composable
