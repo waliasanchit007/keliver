@@ -130,6 +130,8 @@ class FrameRecorderTest {
   private val rules = RecordingRules(
     replayableWidgets = setOf(TestSchema.BOX, TestSchema.TEXT),
     replayableModifiers = setOf(7, 8),
+    knownWidgetProperties = TestSchema.knownWidgetProperties,
+    knownModifierProperties = TestSchema.knownModifierProperties,
     scrollingModifiers = setOf(8),
     blockingWidgetProperties = mapOf(TestSchema.TEXT to setOf(7)),
     textWidgetProperties = mapOf(TestSchema.TEXT to setOf(1)),

@@ -65,9 +65,15 @@ object TestSchema {
   const val TEXT = 2
   const val OPAQUE = 3
 
+  /** Every property tag the test schema knows (the fold is an allowlist). */
+  val knownWidgetProperties = mapOf(BOX to setOf(1, 2), TEXT to setOf(1, 2, 3, 4, 5, 6, 7))
+  val knownModifierProperties = mapOf(7 to setOf("desc", "tag", "secret", "w", "img"), 8 to emptySet())
+
   val rules = FrameFoldRules(
     replayableWidgets = setOf(BOX, TEXT),
     replayableModifiers = setOf(7, 8),
+    knownWidgetProperties = knownWidgetProperties,
+    knownModifierProperties = knownModifierProperties,
     textWidgetProperties = mapOf(TEXT to setOf(1, 2, 4)),
     textModifierProperties = mapOf(7 to setOf("desc")),
     neverCachedWidgetProperties = mapOf(TEXT to setOf(5)),
