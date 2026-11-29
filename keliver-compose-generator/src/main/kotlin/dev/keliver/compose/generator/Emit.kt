@@ -434,6 +434,8 @@ class Emitter(
           // newHandle, handle and reporter are the generated API's (KeliverGeneratedApi): a screen only receives the values.
           generatedApiPkgs += d.mirrorPkg
           append("  val ${c.param.name}Values = androidx.compose.runtime.remember { dev.keliver.compose.foundation.layout.HostPaddingValues(dev.keliver.compose.foundation.layout.HostPaddingValues.newHandle()) }\n")
+          // After the composition is applied: a value read during the first one is asked for here (HostPaddingValues.settle).
+          append("  androidx.compose.runtime.SideEffect { ${c.param.name}Values.settle() }\n")
         }
         SlotArg.CONSTRAINTS -> append("  val ${c.param.name}Measurement = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<dev.keliver.compose.ui.unit.Dp>?>(null) }\n")
         else -> {}

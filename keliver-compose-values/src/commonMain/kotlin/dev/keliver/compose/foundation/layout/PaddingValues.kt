@@ -110,9 +110,28 @@ public object PaddingValuesCodec : JsonCodec<PaddingValues>("dev.keliver.compose
  * refused by the host, never resolved to zero.
  */
 @Immutable
+@OptIn(KeliverGeneratedApi::class)
 public class HostPaddingValues(@KeliverGeneratedApi public val handle: Int) : PaddingValues() {
   private var measured: List<Dp>? by mutableStateOf(null)
-  private var observed: Boolean by mutableStateOf(false)
+
+  // A value has been read (plain: the first read can be in the composition that made this object).
+  private var observed: Boolean = false
+
+  // The stub's first composition has been applied ([settle]). A state written in the snapshot that created
+  // it is written in place and invalidates nobody, so [asked] is written only after that.
+  private var settled: Boolean = false
+  private var asked: Boolean by mutableStateOf(false)
+
+  /**
+   * Called by the `Scaffold` stub after each composition is applied. If a value was read while the stub was
+   * still composing for the first time, this is where the host's report is asked for (a write that readers of
+   * [reporter] see).
+   */
+  @KeliverGeneratedApi
+  public fun settle() {
+    settled = true
+    if (observed) asked = true
+  }
 
   private val report: (Float, Float, Float, Float) -> Unit = { start, top, end, bottom ->
     measured = listOf(Dp(start), Dp(top), Dp(end), Dp(bottom))
@@ -120,7 +139,7 @@ public class HostPaddingValues(@KeliverGeneratedApi public val handle: Int) : Pa
 
   /** The event the `Scaffold` stub gives the host: null until a value has been read, so a guest that never reads one costs no message. */
   @KeliverGeneratedApi
-  public fun reporter():((Float, Float, Float, Float) -> Unit)? = if (observed) report else null
+  public fun reporter(): ((Float, Float, Float, Float) -> Unit)? = if (asked) report else null
 
   override val start: Dp get() = read(0)
   override val top: Dp get() = read(1)
@@ -128,7 +147,10 @@ public class HostPaddingValues(@KeliverGeneratedApi public val handle: Int) : Pa
   override val bottom: Dp get() = read(3)
 
   private fun read(side: Int): Dp {
-    if (!observed) observed = true
+    if (!observed) {
+      observed = true
+      if (settled) asked = true
+    }
     return measured?.get(side) ?: Dp(0f)
   }
 

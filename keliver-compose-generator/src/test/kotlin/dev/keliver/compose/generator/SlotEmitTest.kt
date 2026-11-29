@@ -69,6 +69,7 @@ class SlotEmitTest {
     assertTrue("@Children(1) val content: () -> Unit," in schema, schema)
     assertTrue("val contentPadding: kotlin.Int," in schema, schema)
     assertTrue("val contentValues = androidx.compose.runtime.remember { dev.keliver.compose.foundation.layout.HostPaddingValues(dev.keliver.compose.foundation.layout.HostPaddingValues.newHandle()) }" in guest, guest)
+    assertTrue("androidx.compose.runtime.SideEffect { contentValues.settle() }" in guest, guest)
     assertTrue("content = { content(contentValues) }," in guest, guest)
     assertTrue("contentPadding = contentValues.handle," in guest, guest)
     // M2: the host's report back, asked for only when the guest reads a value.

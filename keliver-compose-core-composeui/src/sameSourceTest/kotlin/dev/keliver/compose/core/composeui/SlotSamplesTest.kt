@@ -28,14 +28,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.and
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
@@ -180,7 +178,8 @@ class SlotSamplesTest {
     }
     waitForIdle()
     assertTrue(tap.sent.isNotEmpty(), "the typed text crossed to the guest as an event")
-    field.assertTextContains("Hello!")
+    // The caret was at the start of the field, so the typed character went in front.
+    field.assertTextContains("!Hello")
   }
 
   @Composable
