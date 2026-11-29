@@ -14,6 +14,15 @@ public final class dev/keliver/treehouse/ChangeListRenderer {
 	public final fun render-cdj8p0U (Ldev/keliver/treehouse/TreehouseView;Ljava/util/List;)V
 }
 
+public final class dev/keliver/treehouse/CompositeFrameTap : dev/keliver/treehouse/FrameTap {
+	public fun <init> (Ljava/util/List;)V
+	public fun <init> ([Ldev/keliver/treehouse/FrameTap;)V
+	public fun adapterCreated (Ldev/keliver/treehouse/HostedWidgets;)V
+	public fun batchApplied ()V
+	public fun batchReceived (Ljava/util/List;)V
+	public fun eventSink (Ldev/keliver/protocol/host/UiEventSink;)Ldev/keliver/protocol/host/UiEventSink;
+}
+
 public abstract interface class dev/keliver/treehouse/Content {
 	public abstract fun bind (Ldev/keliver/treehouse/TreehouseView;)V
 	public abstract fun getState ()Lkotlinx/coroutines/flow/StateFlow;
@@ -338,6 +347,13 @@ public final class dev/keliver/treehouse/FrameStoreLimits {
 	public final fun getMaxFrameBytes ()I
 }
 
+public abstract interface class dev/keliver/treehouse/FrameTap {
+	public fun adapterCreated (Ldev/keliver/treehouse/HostedWidgets;)V
+	public fun batchApplied ()V
+	public fun batchReceived (Ljava/util/List;)V
+	public fun eventSink (Ldev/keliver/protocol/host/UiEventSink;)Ldev/keliver/protocol/host/UiEventSink;
+}
+
 public abstract interface class dev/keliver/treehouse/FrameWrite {
 }
 
@@ -385,6 +401,13 @@ public final class dev/keliver/treehouse/LaidOutRows$Companion {
 	public final fun getAll ()Ldev/keliver/treehouse/LaidOutRows;
 }
 
+public final class dev/keliver/treehouse/LateHostedWidgets : dev/keliver/treehouse/HostedWidgets {
+	public fun <init> ()V
+	public final fun clear ()V
+	public final fun set (Ldev/keliver/treehouse/HostedWidgets;)V
+	public fun widgetsUnder-bJ_u3iY (I)Ljava/util/Map;
+}
+
 public abstract interface class dev/keliver/treehouse/Loading : dev/keliver/widget/Widget {
 }
 
@@ -406,6 +429,14 @@ public final class dev/keliver/treehouse/MemoryStateStore : dev/keliver/treehous
 public final class dev/keliver/treehouse/MissingSerializerException : java/lang/RuntimeException {
 	public fun <init> (Ljava/lang/String;Lkotlinx/serialization/SerializationException;)V
 	public fun <init> (Lkotlin/reflect/KClass;Lkotlinx/serialization/SerializationException;)V
+}
+
+public final class dev/keliver/treehouse/RecordingFrameTap : dev/keliver/treehouse/FrameTap {
+	public fun <init> (Ldev/keliver/treehouse/FrameRecorder;Ldev/keliver/treehouse/LateHostedWidgets;)V
+	public fun adapterCreated (Ldev/keliver/treehouse/HostedWidgets;)V
+	public fun batchApplied ()V
+	public fun batchReceived (Ljava/util/List;)V
+	public fun eventSink (Ldev/keliver/protocol/host/UiEventSink;)Ldev/keliver/protocol/host/UiEventSink;
 }
 
 public final class dev/keliver/treehouse/RecordingRules {
@@ -555,6 +586,7 @@ public abstract interface class dev/keliver/treehouse/TreehouseDispatchers : jav
 
 public abstract interface class dev/keliver/treehouse/TreehouseView : dev/keliver/widget/RedwoodView {
 	public abstract fun getDynamicContentWidgetFactory ()Ldev/keliver/treehouse/DynamicContentWidgetFactory;
+	public fun getFrameTap ()Ldev/keliver/treehouse/FrameTap;
 	public abstract fun getReadyForContent ()Z
 	public abstract fun getReadyForContentChangeListener ()Ldev/keliver/treehouse/TreehouseView$ReadyForContentChangeListener;
 	public abstract fun getSaveCallback ()Ldev/keliver/treehouse/TreehouseView$SaveCallback;

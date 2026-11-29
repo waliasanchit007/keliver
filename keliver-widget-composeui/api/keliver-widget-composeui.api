@@ -29,3 +29,8 @@ public final class dev/keliver/widget/compose/FrameListeningKt {
 	public static final fun getLocalFrameListening ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
+public final class dev/keliver/widget/compose/FrameReplayKt {
+	public static final fun getLocalContentShown ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+	public static final fun getLocalFrameReplay ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+

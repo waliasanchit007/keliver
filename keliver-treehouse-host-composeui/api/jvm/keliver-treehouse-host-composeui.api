@@ -1,3 +1,16 @@
+public final class dev/keliver/treehouse/composeui/CachedFrameContentKt {
+	public static final fun CachedFrameContent-ITtagFs (Ldev/keliver/treehouse/StoredFrame;Ldev/keliver/widget/WidgetSystem;Ldev/keliver/protocol/host/HostProtocol$Factory;Ljava/lang/String;Landroidx/compose/ui/Modifier;Lkotlinx/serialization/json/Json;Ldev/keliver/treehouse/composeui/FrameHandOff;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun FrameIndicator-iJQMabo (Landroidx/compose/ui/Modifier;JLandroidx/compose/runtime/Composer;II)V
+	public static final fun readCachedFrame-jPQ-SbU (Ldev/keliver/treehouse/FrameStore;Ljava/lang/String;Ldev/keliver/treehouse/FrameKey;Ljava/lang/String;)Ldev/keliver/treehouse/StoredFrame;
+	public static synthetic fun readCachedFrame-jPQ-SbU$default (Ldev/keliver/treehouse/FrameStore;Ljava/lang/String;Ldev/keliver/treehouse/FrameKey;Ldev/keliver/treehouse/StateSnapshot$Id;ILjava/lang/Object;)Ldev/keliver/treehouse/StoredFrame;
+}
+
+public final class dev/keliver/treehouse/composeui/ComposableSingletons$CachedFrameContentKt {
+	public static final field INSTANCE Ldev/keliver/treehouse/composeui/ComposableSingletons$CachedFrameContentKt;
+	public fun <init> ()V
+	public final fun getLambda$-332654819$dev_keliver_keliver_treehouse_host_composeui ()Lkotlin/jvm/functions/Function2;
+}
+
 public final class dev/keliver/treehouse/composeui/ComposableSingletons$EmptyDynamicContentWidgetFactoryKt {
 	public static final field INSTANCE Ldev/keliver/treehouse/composeui/ComposableSingletons$EmptyDynamicContentWidgetFactoryKt;
 	public fun <init> ()V
@@ -5,9 +18,49 @@ public final class dev/keliver/treehouse/composeui/ComposableSingletons$EmptyDyn
 	public final fun getLambda$89008774$dev_keliver_keliver_treehouse_host_composeui ()Lkotlin/jvm/functions/Function3;
 }
 
+public final class dev/keliver/treehouse/composeui/FrameHandOff : dev/keliver/treehouse/FrameTap {
+	public static final field $stable I
+	public fun <init> (Lkotlin/jvm/functions/Function0;JJLkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;JJLkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun batchApplied ()V
+	public fun batchReceived (Ljava/util/List;)V
+	public final fun deferUpdate (Lkotlin/jvm/functions/Function0;)V
+	public final fun discarded ()V
+	public final fun frameDrawn ()V
+	public final fun getFrameLimitMillis ()J
+	public final fun getHandoffLimitMillis ()J
+	public final fun getPaneTitle ()Ljava/lang/String;
+	public final fun getReason ()Ldev/keliver/treehouse/composeui/HandOffReason;
+	public final fun guestStopped ()V
+	public final fun isFrameUp ()Z
+	public final fun millisUntilNextLimit ()Ljava/lang/Long;
+	public final fun poll ()V
+	public final fun releaseMismatch ()V
+}
+
+public final class dev/keliver/treehouse/composeui/FrameHandOffKt {
+	public static final field FRAME_LIMIT_MILLIS J
+	public static final field HANDOFF_LIMIT_MILLIS J
+	public static final fun FrameHandOff (Ldev/keliver/treehouse/composeui/FrameHandOff;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/treehouse/composeui/HandOffReason : java/lang/Enum {
+	public static final field Discarded Ldev/keliver/treehouse/composeui/HandOffReason;
+	public static final field FrameTimeout Ldev/keliver/treehouse/composeui/HandOffReason;
+	public static final field GuestStopped Ldev/keliver/treehouse/composeui/HandOffReason;
+	public static final field HandoffTimeout Ldev/keliver/treehouse/composeui/HandOffReason;
+	public static final field NoMarker Ldev/keliver/treehouse/composeui/HandOffReason;
+	public static final field Ready Ldev/keliver/treehouse/composeui/HandOffReason;
+	public static final field ReleaseMismatch Ldev/keliver/treehouse/composeui/HandOffReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/treehouse/composeui/HandOffReason;
+	public static fun values ()[Ldev/keliver/treehouse/composeui/HandOffReason;
+}
+
 public final class dev/keliver/treehouse/composeui/TreehouseContentKt {
 	public static final fun TreehouseContent (Ldev/keliver/treehouse/TreehouseApp;Ldev/keliver/widget/WidgetSystem;Ldev/keliver/treehouse/TreehouseContentSource;Landroidx/compose/ui/Modifier;Ldev/keliver/treehouse/DynamicContentWidgetFactory;Landroidx/compose/runtime/Composer;II)V
 	public static final fun TreehouseContent (Ldev/keliver/treehouse/TreehouseApp;Ldev/keliver/widget/WidgetSystem;Ldev/keliver/treehouse/TreehouseContentSource;ZLandroidx/compose/ui/Modifier;Ldev/keliver/treehouse/DynamicContentWidgetFactory;Landroidx/compose/runtime/Composer;II)V
 	public static final fun TreehouseContent (Ldev/keliver/treehouse/TreehouseApp;Ldev/keliver/widget/WidgetSystem;Ldev/keliver/treehouse/TreehouseContentSource;ZLdev/keliver/treehouse/FrameObserver;Landroidx/compose/ui/Modifier;Ldev/keliver/treehouse/DynamicContentWidgetFactory;Landroidx/compose/runtime/Composer;II)V
+	public static final fun TreehouseContent (Ldev/keliver/treehouse/TreehouseApp;Ldev/keliver/widget/WidgetSystem;Ldev/keliver/treehouse/TreehouseContentSource;ZLdev/keliver/treehouse/FrameObserver;Ldev/keliver/treehouse/FrameTap;Landroidx/compose/ui/Modifier;Ldev/keliver/treehouse/DynamicContentWidgetFactory;Landroidx/compose/runtime/Composer;II)V
 }
 
