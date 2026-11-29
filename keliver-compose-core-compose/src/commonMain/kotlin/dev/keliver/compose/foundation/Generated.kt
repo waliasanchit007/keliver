@@ -223,19 +223,19 @@ public fun BorderStroke(width: Any?, color: Any?): Nothing = throw UnsupportedOp
 @dev.keliver.compose.KeliverErrorStub
 public fun BoxWithTooltip(tooltip: Any?, modifier: Any? = null, contentAlignment: Any? = null, propagateMinConstraints: Any? = null, delay: Any? = null, tooltipPlacement: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `Canvas` (composable function in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onDraw': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Canvas(modifier: Any?, onDraw: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `Canvas` (composable function in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onDraw': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Canvas(modifier: Any?, contentDescription: Any?, onDraw: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `ContextMenuArea` (composable function in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'items': `()->kotlin.collections.List<androidx.compose.foundation.ContextMenuItem>` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ContextMenuArea(items: Any?, state: Any? = null, enabled: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `ContextMenuDataProvider` (composable function in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'items': `()->kotlin.collections.List<androidx.compose.foundation.ContextMenuItem>` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ContextMenuDataProvider(items: Any?, content: Any?): Unit = throw UnsupportedOperationException()
 
@@ -311,11 +311,11 @@ public fun dev.keliver.compose.ui.Modifier.indication(interactionSource: Any?, i
 @dev.keliver.compose.KeliverErrorStub
 public fun isSystemInDarkTheme(): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `onClick` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `onClick` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'keyboardModifiers': `androidx.compose.ui.input.pointer.PointerKeyboardModifiers.()->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onClick(enabled: Any? = null, matcher: Any? = null, keyboardModifiers: Any? = null, onDoubleClick: Any? = null, onLongClick: Any? = null, onClick: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `onClick` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `onClick` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'keyboardModifiers': `androidx.compose.ui.input.pointer.PointerKeyboardModifiers.()->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onClick(enabled: Any? = null, interactionSource: Any?, matcher: Any? = null, keyboardModifiers: Any? = null, onDoubleClick: Any? = null, onLongClick: Any? = null, onClick: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

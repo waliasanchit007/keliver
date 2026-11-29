@@ -66,7 +66,9 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DividerDefaults
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -163,15 +165,19 @@ import dev.keliver.compose.core.widget.ExtraLazyItem
 import dev.keliver.compose.core.widget.ExtraRetained
 import dev.keliver.compose.core.widget.ExtraRetainedEntry
 import dev.keliver.compose.core.widget.ExtraShimmer
+import dev.keliver.compose.core.widget.ExtraSlotPlaceholder
 import dev.keliver.compose.core.widget.GenAnimatedVisibility1
 import dev.keliver.compose.core.widget.GenBasicText1
+import dev.keliver.compose.core.widget.GenBasicTextField1
 import dev.keliver.compose.core.widget.GenBox1
 import dev.keliver.compose.core.widget.GenBox2
+import dev.keliver.compose.core.widget.GenBoxWithConstraints1
 import dev.keliver.compose.core.widget.GenButton1
 import dev.keliver.compose.core.widget.GenCard1
 import dev.keliver.compose.core.widget.GenCard2
 import dev.keliver.compose.core.widget.GenColumn1
 import dev.keliver.compose.core.widget.GenColumnScopeAnimatedVisibility1
+import dev.keliver.compose.core.widget.GenFloatingActionButton1
 import dev.keliver.compose.core.widget.GenFlowColumn1
 import dev.keliver.compose.core.widget.GenFlowRow1
 import dev.keliver.compose.core.widget.GenHorizontalDivider1
@@ -182,9 +188,11 @@ import dev.keliver.compose.core.widget.GenImage1
 import dev.keliver.compose.core.widget.GenImage2
 import dev.keliver.compose.core.widget.GenLazyColumn1
 import dev.keliver.compose.core.widget.GenLazyRow1
+import dev.keliver.compose.core.widget.GenListItem1
 import dev.keliver.compose.core.widget.GenOutlinedButton1
 import dev.keliver.compose.core.widget.GenRow1
 import dev.keliver.compose.core.widget.GenRowScopeAnimatedVisibility1
+import dev.keliver.compose.core.widget.GenScaffold1
 import dev.keliver.compose.core.widget.GenSpacer1
 import dev.keliver.compose.core.widget.GenSurface1
 import dev.keliver.compose.core.widget.GenSurface2
@@ -1231,6 +1239,216 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
   }
 }
 
+/** Calls the real `androidx.compose.material3.Scaffold`. */
+internal class ComposeUiGenScaffold1 : GenScaffold1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  override val topBar: ScopedChildren = ScopedChildren()
+  override val bottomBar: ScopedChildren = ScopedChildren()
+  override val snackbarHost: ScopedChildren = ScopedChildren()
+  override val floatingActionButton: ScopedChildren = ScopedChildren()
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  private var p_contentPaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)? = null
+  override fun contentPaddingReport(contentPaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?) { val asked = p_contentPaddingReport != null; p_contentPaddingReport = contentPaddingReport; if (asked != (contentPaddingReport != null)) version++ }
+  private var p_contentPadding: Int = 0
+  override fun contentPadding(contentPadding: kotlin.Int) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MaterialTheme.colorScheme.background
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
+      androidx.compose.material3.Scaffold(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenScaffold1),
+        topBar = { this@ComposeUiGenScaffold1.topBar.Render(null) },
+        bottomBar = { this@ComposeUiGenScaffold1.bottomBar.Render(null) },
+        snackbarHost = { this@ComposeUiGenScaffold1.snackbarHost.Render(null) },
+        floatingActionButton = { this@ComposeUiGenScaffold1.floatingActionButton.Render(null) },
+        containerColor = containerColor,
+        contentColor = contentColor,
+        content = { padding -> ReportHostPadding(padding, p_contentPaddingReport != null) { s, t, e, b -> p_contentPaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenScaffold1.content.Render(null) } },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.FloatingActionButton`. */
+internal class ComposeUiGenFloatingActionButton1 : GenFloatingActionButton1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_onClick: Any? = null
+  override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_elevation: Any? = null
+  override fun elevation(elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?) { if (p_elevation != elevation) { p_elevation = elevation; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: FloatingActionButtonDefaults.shape
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: FloatingActionButtonDefaults.containerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
+      val elevation = (p_elevation as dev.keliver.compose.material3.FloatingActionButtonElevation?)?.toCompose() ?: FloatingActionButtonDefaults.elevation()
+      androidx.compose.material3.FloatingActionButton(
+        onClick = onClick,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenFloatingActionButton1),
+        shape = shape,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        elevation = elevation,
+        content = { this@ComposeUiGenFloatingActionButton1.content.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.ListItem`. */
+internal class ComposeUiGenListItem1 : GenListItem1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  override val headlineContent: ScopedChildren = ScopedChildren()
+  override val overlineContent: ScopedChildren = ScopedChildren()
+  private var p_overlineContentPresent: Boolean? = null
+  override fun overlineContentPresent(overlineContentPresent: kotlin.Boolean) { if (p_overlineContentPresent != overlineContentPresent) { p_overlineContentPresent = overlineContentPresent; version++ } }
+  override val supportingContent: ScopedChildren = ScopedChildren()
+  private var p_supportingContentPresent: Boolean? = null
+  override fun supportingContentPresent(supportingContentPresent: kotlin.Boolean) { if (p_supportingContentPresent != supportingContentPresent) { p_supportingContentPresent = supportingContentPresent; version++ } }
+  override val leadingContent: ScopedChildren = ScopedChildren()
+  private var p_leadingContentPresent: Boolean? = null
+  override fun leadingContentPresent(leadingContentPresent: kotlin.Boolean) { if (p_leadingContentPresent != leadingContentPresent) { p_leadingContentPresent = leadingContentPresent; version++ } }
+  override val trailingContent: ScopedChildren = ScopedChildren()
+  private var p_trailingContentPresent: Boolean? = null
+  override fun trailingContentPresent(trailingContentPresent: kotlin.Boolean) { if (p_trailingContentPresent != trailingContentPresent) { p_trailingContentPresent = trailingContentPresent; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.ListItemColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_tonalElevation: Any? = null
+  override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
+  private var p_shadowElevation: Any? = null
+  override fun shadowElevation(shadowElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_shadowElevation != shadowElevation) { p_shadowElevation = shadowElevation; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val colors = (p_colors as dev.keliver.compose.material3.ListItemColors?)?.toCompose() ?: ListItemDefaults.colors()
+      val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ListItemDefaults.Elevation
+      val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ListItemDefaults.Elevation
+      androidx.compose.material3.ListItem(
+        headlineContent = { this@ComposeUiGenListItem1.headlineContent.Render(null) },
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenListItem1),
+        overlineContent = if (p_overlineContentPresent == true) ({ this@ComposeUiGenListItem1.overlineContent.Render(null) }) else null,
+        supportingContent = if (p_supportingContentPresent == true) ({ this@ComposeUiGenListItem1.supportingContent.Render(null) }) else null,
+        leadingContent = if (p_leadingContentPresent == true) ({ this@ComposeUiGenListItem1.leadingContent.Render(null) }) else null,
+        trailingContent = if (p_trailingContentPresent == true) ({ this@ComposeUiGenListItem1.trailingContent.Render(null) }) else null,
+        colors = colors,
+        tonalElevation = tonalElevation,
+        shadowElevation = shadowElevation,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.foundation.layout.BoxWithConstraints`. */
+internal class ComposeUiGenBoxWithConstraints1 : GenBoxWithConstraints1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_contentAlignment: Any? = null
+  override fun contentAlignment(contentAlignment: dev.keliver.compose.ui.Alignment) { if (p_contentAlignment != contentAlignment) { p_contentAlignment = contentAlignment; version++ } }
+  private var p_propagateMinConstraints: Any? = null
+  override fun propagateMinConstraints(propagateMinConstraints: kotlin.Boolean) { if (p_propagateMinConstraints != propagateMinConstraints) { p_propagateMinConstraints = propagateMinConstraints; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  private var p_contentConstraints: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)? = null
+  override fun contentConstraints(contentConstraints: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?) { p_contentConstraints = contentConstraints }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val contentAlignment = (p_contentAlignment as dev.keliver.compose.ui.Alignment?)?.toCompose() ?: Alignment.TopStart
+      val propagateMinConstraints = (p_propagateMinConstraints as kotlin.Boolean?) ?: false
+      androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBoxWithConstraints1),
+        contentAlignment = contentAlignment,
+        propagateMinConstraints = propagateMinConstraints,
+        content = { ReportConstraints(this) { a, b, c, d -> p_contentConstraints?.invoke(a, b, c, d) }; this@ComposeUiGenBoxWithConstraints1.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.foundation.text.BasicTextField`. */
+internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_value: Any? = Unset
+  override fun value(value: kotlin.String) { if (p_value != value) { p_value = value; version++ } }
+  private var p_onValueChange: Any? = null
+  override fun onValueChange(onValueChange: ((kotlin.String) -> Unit)?) { if (p_onValueChange != onValueChange) { p_onValueChange = onValueChange; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_readOnly: Any? = null
+  override fun readOnly(readOnly: kotlin.Boolean) { if (p_readOnly != readOnly) { p_readOnly = readOnly; version++ } }
+  private var p_textStyle: Any? = null
+  override fun textStyle(textStyle: dev.keliver.compose.ui.text.TextStyle?) { if (p_textStyle != textStyle) { p_textStyle = textStyle; version++ } }
+  private var p_singleLine: Any? = null
+  override fun singleLine(singleLine: kotlin.Boolean) { if (p_singleLine != singleLine) { p_singleLine = singleLine; version++ } }
+  private var p_maxLines: Any? = null
+  override fun maxLines(maxLines: kotlin.Int?) { if (p_maxLines != maxLines) { p_maxLines = maxLines; version++ } }
+  private var p_minLines: Any? = null
+  override fun minLines(minLines: kotlin.Int) { if (p_minLines != minLines) { p_minLines = minLines; version++ } }
+  override val decorationBox: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_value !== Unset) {
+      val value = (p_value as kotlin.String)
+      val onValueChange = (p_onValueChange as ((kotlin.String) -> Unit)?) ?: { _ -> }
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
+      val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: TextStyle.Default
+      val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
+      val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
+      val minLines = (p_minLines as kotlin.Int?) ?: 1
+      androidx.compose.foundation.text.BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBasicTextField1),
+        enabled = enabled,
+        readOnly = readOnly,
+        textStyle = textStyle,
+        singleLine = singleLine,
+        maxLines = maxLines,
+        minLines = minLines,
+        decorationBox = { inner -> ProvideSlotPlaceholder("decorationBox", inner) { this@ComposeUiGenBasicTextField1.decorationBox.Render(null) } },
+      )
+    }
+  }
+}
+
 /** Calls the real `androidx.compose.animation.AnimatedVisibility`. */
 internal class ComposeUiGenAnimatedVisibility1 : GenAnimatedVisibility1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
@@ -1367,6 +1585,11 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenHorizontalDivider1(): GenHorizontalDivider1<@Composable (Modifier) -> Unit> = ComposeUiGenHorizontalDivider1()
   override fun GenTimeInput1(): GenTimeInput1<@Composable (Modifier) -> Unit> = ComposeUiGenTimeInput1()
   override fun GenTopAppBar1(): GenTopAppBar1<@Composable (Modifier) -> Unit> = ComposeUiGenTopAppBar1()
+  override fun GenScaffold1(): GenScaffold1<@Composable (Modifier) -> Unit> = ComposeUiGenScaffold1()
+  override fun GenFloatingActionButton1(): GenFloatingActionButton1<@Composable (Modifier) -> Unit> = ComposeUiGenFloatingActionButton1()
+  override fun GenListItem1(): GenListItem1<@Composable (Modifier) -> Unit> = ComposeUiGenListItem1()
+  override fun GenBoxWithConstraints1(): GenBoxWithConstraints1<@Composable (Modifier) -> Unit> = ComposeUiGenBoxWithConstraints1()
+  override fun GenBasicTextField1(): GenBasicTextField1<@Composable (Modifier) -> Unit> = ComposeUiGenBasicTextField1()
   override fun GenAnimatedVisibility1(): GenAnimatedVisibility1<@Composable (Modifier) -> Unit> = ComposeUiGenAnimatedVisibility1()
   override fun GenColumnScopeAnimatedVisibility1(): GenColumnScopeAnimatedVisibility1<@Composable (Modifier) -> Unit> = ComposeUiGenColumnScopeAnimatedVisibility1()
   override fun GenRowScopeAnimatedVisibility1(): GenRowScopeAnimatedVisibility1<@Composable (Modifier) -> Unit> = ComposeUiGenRowScopeAnimatedVisibility1()
@@ -1374,6 +1597,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraLazyItem(): ExtraLazyItem<@Composable (Modifier) -> Unit> = ComposeUiExtraLazyItem()
   override fun ExtraRetained(): ExtraRetained<@Composable (Modifier) -> Unit> = ComposeUiExtraRetained()
   override fun ExtraRetainedEntry(): ExtraRetainedEntry<@Composable (Modifier) -> Unit> = ComposeUiExtraRetainedEntry()
+  override fun ExtraSlotPlaceholder(): ExtraSlotPlaceholder<@Composable (Modifier) -> Unit> = ComposeUiExtraSlotPlaceholder()
   override fun GenWrapContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentSize1) {}
   override fun GenWrapContentWidth1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentWidth1) {}
   override fun GenWrapContentHeight1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentHeight1) {}
@@ -1562,12 +1786,27 @@ internal fun dev.keliver.compose.material3.CardElevation.toCompose(): androidx.c
   else -> { reportMismatchOnce("CardElevation: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
+/** Makes the guest's recorded `FloatingActionButtonElevation` by calling the real factory. */
+@Composable
+internal fun dev.keliver.compose.material3.FloatingActionButtonElevation.toCompose(): androidx.compose.material3.FloatingActionButtonElevation? = when (call.factory) {
+  18 -> run { val defaultElevation = call.arg<dev.keliver.compose.ui.unit.Dp>(1)?.toCompose() ?: androidx.compose.ui.unit.Dp(6f); val pressedElevation = call.arg<dev.keliver.compose.ui.unit.Dp>(2)?.toCompose() ?: androidx.compose.ui.unit.Dp(6f); val focusedElevation = call.arg<dev.keliver.compose.ui.unit.Dp>(3)?.toCompose() ?: androidx.compose.ui.unit.Dp(6f); val hoveredElevation = call.arg<dev.keliver.compose.ui.unit.Dp>(4)?.toCompose() ?: androidx.compose.ui.unit.Dp(8f); androidx.compose.material3.FloatingActionButtonDefaults.elevation(defaultElevation = defaultElevation, pressedElevation = pressedElevation, focusedElevation = focusedElevation, hoveredElevation = hoveredElevation) }
+  else -> { reportMismatchOnce("FloatingActionButtonElevation: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
 /** Makes the guest's recorded `IconButtonColors` by calling the real factory. */
 @Composable
 internal fun dev.keliver.compose.material3.IconButtonColors.toCompose(): androidx.compose.material3.IconButtonColors? = when (call.factory) {
   12 -> androidx.compose.material3.IconButtonDefaults.iconButtonColors()
   13 -> run { val containerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val contentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: LocalContentColor.current; val disabledContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val disabledContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: contentColor.copy(alpha = 0.38f); androidx.compose.material3.IconButtonDefaults.iconButtonColors(containerColor = containerColor, contentColor = contentColor, disabledContainerColor = disabledContainerColor, disabledContentColor = disabledContentColor) }
   else -> { reportMismatchOnce("IconButtonColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
+/** Makes the guest's recorded `ListItemColors` by calling the real factory. */
+@Composable
+internal fun dev.keliver.compose.material3.ListItemColors.toCompose(): androidx.compose.material3.ListItemColors? = when (call.factory) {
+  19 -> androidx.compose.material3.ListItemDefaults.colors()
+  20 -> run { val containerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val headlineColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val leadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val overlineColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; val supportingColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: Color.Unspecified; val trailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: Color.Unspecified; val disabledHeadlineColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: Color.Unspecified; val disabledLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(8)?.toCompose() ?: Color.Unspecified; val disabledTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(9)?.toCompose() ?: Color.Unspecified; androidx.compose.material3.ListItemDefaults.colors(containerColor = containerColor, headlineColor = headlineColor, leadingIconColor = leadingIconColor, overlineColor = overlineColor, supportingColor = supportingColor, trailingIconColor = trailingIconColor, disabledHeadlineColor = disabledHeadlineColor, disabledLeadingIconColor = disabledLeadingIconColor, disabledTrailingIconColor = disabledTrailingIconColor) }
+  else -> { reportMismatchOnce("ListItemColors: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
 /** Makes the guest's recorded `TimePickerColors` by calling the real factory. */
@@ -1597,6 +1836,7 @@ internal fun defaultsBorderStroke(call: dev.keliver.compose.wire.DefaultsCall): 
 @Composable
 internal fun defaultsColor(name: String): androidx.compose.ui.graphics.Color? = when (name) {
   "DividerDefaults.color" -> androidx.compose.material3.DividerDefaults.color
+  "FloatingActionButtonDefaults.containerColor" -> androidx.compose.material3.FloatingActionButtonDefaults.containerColor
   else -> null
 }
 
@@ -1608,6 +1848,7 @@ internal fun defaultsShape(name: String): androidx.compose.ui.graphics.Shape? = 
   "ButtonDefaults.textShape" -> androidx.compose.material3.ButtonDefaults.textShape
   "ButtonDefaults.outlinedShape" -> androidx.compose.material3.ButtonDefaults.outlinedShape
   "IconButtonDefaults.standardShape" -> androidx.compose.material3.IconButtonDefaults.standardShape
+  "FloatingActionButtonDefaults.shape" -> androidx.compose.material3.FloatingActionButtonDefaults.shape
   else -> null
 }
 
