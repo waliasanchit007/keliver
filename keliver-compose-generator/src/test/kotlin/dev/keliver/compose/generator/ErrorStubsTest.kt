@@ -167,7 +167,7 @@ class ErrorStubsTest {
       Snippet("SubcomposeLayout(modifier = null, measurePolicy = 1)", listOf("$ui.layout.SubcomposeLayout"), layout),
       Snippet("m.layout(measure = 1)", listOf("$ui.layout.layout"), "belong to custom layouts"),
       Snippet("m.layoutId(layoutId = 1)", listOf("$ui.layout.layoutId"), "belong to custom layouts"),
-      Snippet("m.onPlaced(onPlaced = 1)", listOf("$ui.layout.onPlaced"), "belong to custom layouts"),
+      Snippet("m.onPlaced(onPlaced = 1)", listOf("$ui.layout.onPlaced"), "MS4-46 delivers it"),
       Snippet("m.pointerInput(Unit, Unit) { }", listOf("$ui.input.pointer.pointerInput"), pointer),
       Snippet("m.pointerInput(Unit, Unit, Unit) { }", listOf("$ui.input.pointer.pointerInput"), pointer),
       Snippet("ptr.detectTapGestures(onTap = null)", listOf("$g.gestures.detectTapGestures"), gestures),

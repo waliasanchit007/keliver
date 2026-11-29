@@ -19,7 +19,7 @@ public fun LazyVerticalStaggeredGrid(columns: Any?, modifier: Any? = null, state
 
 @Deprecated("Keliver: `rememberLazyStaggeredGridState` (composable function in `androidx.compose.foundation.lazy.staggeredgrid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun rememberLazyStaggeredGridState(initialFirstVisibleItemIndex: Any? = null, initialFirstVisibleItemScrollOffset: Any? = null): Nothing = throw UnsupportedOperationException()
+public fun rememberLazyStaggeredGridState(initialFirstVisibleItemIndex: Any?, initialFirstVisibleItemScrollOffset: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `LazyStaggeredGridItemInfo` (class in `androidx.compose.foundation.lazy.staggeredgrid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -36,10 +36,6 @@ public interface LazyStaggeredGridLayoutInfo
 @Deprecated("Keliver: `LazyStaggeredGridScope` (class in `androidx.compose.foundation.lazy.staggeredgrid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface LazyStaggeredGridScope
-
-@Deprecated("Keliver: `LazyStaggeredGridState` (class in `androidx.compose.foundation.lazy.staggeredgrid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class LazyStaggeredGridState private constructor()
 
 @Deprecated("Keliver: `StaggeredGridCells` (class in `androidx.compose.foundation.lazy.staggeredgrid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

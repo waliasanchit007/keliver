@@ -60,7 +60,7 @@ public fun TestModifierUpdaterLayout(onAttached: Any?): Unit = throw Unsupported
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.approachLayout(isMeasurementApproachInProgress: Any?, isPlacementApproachInProgress: Any? = null, approachMeasure: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: Modifier.layout, layoutId and onPlaced belong to custom layouts, which measure per frame on the host. Use Modifier.padding, size or offset, Row/Column/Box with weight and align, or an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, size or offset, Row/Column/Box with weight and align, or an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.layout(measure: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -68,7 +68,7 @@ public fun dev.keliver.compose.ui.Modifier.layout(measure: Any?): dev.keliver.co
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.layoutBounds(holder: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: Modifier.layout, layoutId and onPlaced belong to custom layouts, which measure per frame on the host. Use Modifier.padding, size or offset, Row/Column/Box with weight and align, or an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, size or offset, Row/Column/Box with weight and align, or an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.layoutId(layoutId: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -88,7 +88,7 @@ public fun dev.keliver.compose.ui.Modifier.onGloballyPositioned(onGloballyPositi
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onLayoutRectChanged(throttleMillis: Any? = null, debounceMillis: Any? = null, callback: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: Modifier.layout, layoutId and onPlaced belong to custom layouts, which measure per frame on the host. Use Modifier.padding, size or offset, Row/Column/Box with weight and align, or an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Modifier.onPlaced is not generated yet: MS4-46 delivers it to the guest as an event. Until then, use Modifier.padding, size or offset, or an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onPlaced(onPlaced: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

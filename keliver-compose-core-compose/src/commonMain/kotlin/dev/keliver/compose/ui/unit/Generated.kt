@@ -41,29 +41,9 @@ public fun TextUnit(value: Any?, type: Any?): Nothing = throw UnsupportedOperati
 @dev.keliver.compose.KeliverErrorStub
 public fun Velocity(x: Any?, y: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `coerceAtLeast` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.unit.Dp.coerceAtLeast(minimumValue: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `coerceAtMost` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.unit.Dp.coerceAtMost(maximumValue: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `coerceIn` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.unit.Dp.coerceIn(minimumValue: Any?, maximumValue: Any?): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `lerp` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun lerp(start: Any?, stop: Any?, fraction: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `minus` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.unit.IntOffset.minus(offset: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `plus` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.unit.IntOffset.plus(offset: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `takeOrElse` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

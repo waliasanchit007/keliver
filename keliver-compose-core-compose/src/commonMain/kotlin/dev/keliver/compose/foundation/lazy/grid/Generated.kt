@@ -27,11 +27,11 @@ public fun LazyVerticalGrid(columns: Any?, modifier: Any? = null, state: Any? = 
 
 @Deprecated("Keliver: `rememberLazyGridState` (composable function in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun rememberLazyGridState(initialFirstVisibleItemIndex: Any? = null, initialFirstVisibleItemScrollOffset: Any? = null): Nothing = throw UnsupportedOperationException()
+public fun rememberLazyGridState(initialFirstVisibleItemIndex: Any?, initialFirstVisibleItemScrollOffset: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `rememberLazyGridState` (composable function in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun rememberLazyGridState(initialFirstVisibleItemIndex: Any? = null, initialFirstVisibleItemScrollOffset: Any? = null, prefetchStrategy: Any? = null): Nothing = throw UnsupportedOperationException()
+public fun rememberLazyGridState(initialFirstVisibleItemIndex: Any?, initialFirstVisibleItemScrollOffset: Any? = null, prefetchStrategy: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `GridCells` (class in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -76,8 +76,4 @@ public interface LazyGridScope
 @Deprecated("Keliver: `LazyGridScopeMarker` (class in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public annotation class LazyGridScopeMarker
-
-@Deprecated("Keliver: `LazyGridState` (class in `androidx.compose.foundation.lazy.grid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class LazyGridState private constructor()
 

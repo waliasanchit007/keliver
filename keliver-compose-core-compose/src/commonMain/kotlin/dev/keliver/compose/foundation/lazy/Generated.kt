@@ -165,14 +165,6 @@ public fun LazyLayoutScrollScope(state: Any?, scrollScope: Any?): Nothing = thro
 @dev.keliver.compose.KeliverErrorStub
 public fun LazyListPrefetchStrategy(nestedPrefetchItemCount: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `items` (function in `androidx.compose.foundation.lazy`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.foundation.lazy.LazyListScope.items(items: Any?, key: Any? = null, contentType: Any? = null, itemContent: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `itemsIndexed` (function in `androidx.compose.foundation.lazy`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.foundation.lazy.LazyListScope.itemsIndexed(items: Any?, key: Any? = null, contentType: Any? = null, itemContent: Any?): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `rememberLazyListState` (composable function in `androidx.compose.foundation.lazy`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberLazyListState(initialFirstVisibleItemIndex: Any?, initialFirstVisibleItemScrollOffset: Any? = null): Nothing = throw UnsupportedOperationException()

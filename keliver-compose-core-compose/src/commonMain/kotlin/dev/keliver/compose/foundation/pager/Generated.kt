@@ -15,7 +15,7 @@ public fun LazyLayoutScrollScope(state: Any?, scrollScope: Any?): Nothing = thro
 
 @Deprecated("Keliver: `PagerState` (function in `androidx.compose.foundation.pager`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun PagerState(currentPage: Any? = null, currentPageOffsetFraction: Any? = null, pageCount: Any?): Nothing = throw UnsupportedOperationException()
+public fun PagerState(currentPage: Any?, currentPageOffsetFraction: Any? = null, pageCount: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `VerticalPager` (composable function in `androidx.compose.foundation.pager`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -23,7 +23,7 @@ public fun VerticalPager(state: Any?, modifier: Any? = null, contentPadding: Any
 
 @Deprecated("Keliver: `rememberPagerState` (composable function in `androidx.compose.foundation.pager`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun rememberPagerState(initialPage: Any? = null, initialPageOffsetFraction: Any? = null, pageCount: Any?): Nothing = throw UnsupportedOperationException()
+public fun rememberPagerState(initialPage: Any?, initialPageOffsetFraction: Any? = null, pageCount: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `PageInfo` (class in `androidx.compose.foundation.pager`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -48,8 +48,4 @@ public interface PagerScope
 @Deprecated("Keliver: `PagerSnapDistance` (class in `androidx.compose.foundation.pager`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface PagerSnapDistance
-
-@Deprecated("Keliver: `PagerState` (class in `androidx.compose.foundation.pager`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class PagerState private constructor()
 
