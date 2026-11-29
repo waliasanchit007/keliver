@@ -41,6 +41,11 @@ import dev.keliver.schema.Widget
     GenHorizontalDivider1::class,
     GenTimeInput1::class,
     GenTopAppBar1::class,
+    GenScaffold1::class,
+    GenFloatingActionButton1::class,
+    GenListItem1::class,
+    GenBoxWithConstraints1::class,
+    GenBasicTextField1::class,
     GenAnimatedVisibility1::class,
     GenColumnScopeAnimatedVisibility1::class,
     GenRowScopeAnimatedVisibility1::class,
@@ -48,6 +53,7 @@ import dev.keliver.schema.Widget
     ExtraLazyItem::class,
     ExtraRetained::class,
     ExtraRetainedEntry::class,
+    ExtraSlotPlaceholder::class,
     GenWrapContentSize1::class,
     GenWrapContentWidth1::class,
     GenWrapContentHeight1::class,
@@ -120,6 +126,9 @@ public object GenAnimatedVisibilityScope
 
 /** The schema's marker for `androidx.compose.foundation.layout.BoxScope`. */
 public object GenBoxScope
+
+/** The schema's marker for `androidx.compose.foundation.layout.BoxWithConstraintsScope`. */
+public object GenBoxWithConstraintsScope
 
 /** The schema's marker for `androidx.compose.foundation.layout.ColumnScope`. */
 public object GenColumnScope
@@ -436,6 +445,76 @@ public data class GenTopAppBar1(
   @Children(4) val actions: GenRowScope.() -> Unit,
   @Property(5) val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
   @Property(7) val colors: dev.keliver.compose.material3.TopAppBarColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.Scaffold`: [Material Design layout](https://m3.material.io/foundations/layout/understanding-layout/) Scaffold implements the basic Material Design visual layout structure. */
+@Widget(30)
+public data class GenScaffold1(
+  @Children(2) val topBar: () -> Unit,
+  @Children(3) val bottomBar: () -> Unit,
+  @Children(4) val snackbarHost: () -> Unit,
+  @Children(5) val floatingActionButton: () -> Unit,
+  @Property(7) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(10) val content: () -> Unit,
+  @Property(11) val contentPadding: kotlin.Int,
+  @Property(12) val contentPaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.FloatingActionButton`: [Material Design floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
+@Widget(31)
+public data class GenFloatingActionButton1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
+  @Children(8) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ListItem`: [Material Design list item](https://m3.material.io/components/lists/overview) Lists are continuous, vertical indexes of text or images. */
+@Widget(32)
+public data class GenListItem1(
+  @Children(1) val headlineContent: () -> Unit,
+  @Children(3) val overlineContent: () -> Unit,
+  @Property(10) val overlineContentPresent: kotlin.Boolean,
+  @Children(4) val supportingContent: () -> Unit,
+  @Property(11) val supportingContentPresent: kotlin.Boolean,
+  @Children(5) val leadingContent: () -> Unit,
+  @Property(12) val leadingContentPresent: kotlin.Boolean,
+  @Children(6) val trailingContent: () -> Unit,
+  @Property(13) val trailingContentPresent: kotlin.Boolean,
+  @Property(7) val colors: dev.keliver.compose.material3.ListItemColors?,
+  @Property(8) val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(9) val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.layout.BoxWithConstraints`: A composable that defines its own content according to the available space, based on the incoming constraints or the current [LayoutDirection]. */
+@Widget(33)
+public data class GenBoxWithConstraints1(
+  @Property(2) val contentAlignment: dev.keliver.compose.ui.Alignment,
+  @Property(3) val propagateMinConstraints: kotlin.Boolean,
+  @Children(4) val content: GenBoxScope.() -> Unit,
+  @Property(5) val contentConstraints: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.text.BasicTextField`: Basic composable that enables users to edit text via hardware or software keyboard, but provides no decorations like hint or placeholder. */
+@Widget(34)
+public data class GenBasicTextField1(
+  @Property(1) val value: kotlin.String,
+  @Property(2) val onValueChange: ((kotlin.String) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val readOnly: kotlin.Boolean,
+  @Property(6) val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Property(9) val singleLine: kotlin.Boolean,
+  @Property(10) val maxLines: kotlin.Int?,
+  @Property(11) val minLines: kotlin.Int,
+  @Children(16) val decorationBox: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

@@ -50,7 +50,7 @@ public fun dev.keliver.compose.ui.Modifier.pointerInput(key1: Any?, key2: Any?, 
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.pointerInput(vararg keys: Any?, block: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'onMove': `(androidx.compose.ui.geometry.Offset)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `pointerMoveFilter` (modifier in `androidx.compose.ui.input.pointer`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onMove': `(androidx.compose.ui.geometry.Offset)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.pointerMoveFilter(onMove: Any? = null, onExit: Any? = null, onEnter: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

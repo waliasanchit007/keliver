@@ -157,19 +157,23 @@ fun slotMessage(name: String, t: TypeRef): String? {
   }
 }
 
-/** The declarative alternative to a K12 lambda returning [ret], in that type's own terms (MS4-51b is where the lambda binds). */
+/**
+ * The declarative alternative to a K12 lambda returning [ret], in that type's own terms. What the guest has today is stated
+ * as it is (review of #351, Low 3): the value-taking overload exists only where Compose has one and the guest generates it,
+ * and `animate*AsState` is an error stub until MS4-20; MS4-51b is where the lambda itself binds.
+ */
 private fun perFrameAlternative(name: String, ret: TypeRef): String = when (ret.fq) {
   "kotlin.Float", "kotlin.Double" ->
-    "Pass the value itself (`$name = 0.4f`), or an animated one from `animateFloatAsState`, which the host runs."
+    "Where the widget has an overload that takes the value itself (`$name = 0.4f`), pass that; an animated value (`animateFloatAsState`) comes with MS4-20."
   "androidx.compose.ui.unit.Dp" ->
-    "Pass the value itself (`$name = 8.dp`), or an animated one from `animateDpAsState`, which the host runs."
+    "Where the widget has an overload that takes the value itself (`$name = 8.dp`), pass that; an animated value (`animateDpAsState`) comes with MS4-20."
   "androidx.compose.ui.graphics.Color" ->
-    "Pass the value itself (`$name = Color.Red`), or an animated one from `animateColorAsState`, which the host runs."
+    "Where the widget has an overload that takes the value itself (`$name = Color.Red`), pass that; an animated value (`animateColorAsState`) comes with MS4-20."
   "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.geometry.Offset" ->
-    "Give the position as `Dp` values instead (`Modifier.offset(x = 8.dp, y = 4.dp)`), animated with `animateDpAsState`; the host runs the animation."
+    "Give the position as `Dp` values instead (`Modifier.offset(x = 8.dp, y = 4.dp)`); animating it (`animateDpAsState`) comes with MS4-20."
   "androidx.compose.ui.unit.IntSize", "androidx.compose.ui.geometry.Size" ->
-    "Give the size as `Dp` values instead (`Modifier.size(width, height)`), animated with `animateDpAsState`; the host runs the animation."
-  else -> "Pass the value itself (`$name = …`), or an animated one from an `animate*AsState` function, which the host runs."
+    "Give the size as `Dp` values instead (`Modifier.size(width, height)`); animating it (`animateDpAsState`) comes with MS4-20."
+  else -> "Pass the value itself (`$name = …`) where the widget has an overload for it; animated values (`animate*AsState`) come with MS4-20."
 }
 
 /** The main stub's signature without dropped parameters, to find overloads that would clash. */

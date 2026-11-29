@@ -108,13 +108,16 @@ class ErrorStubs(
    * kind has one, so `LinearProgressIndicator(progress = { … })`, `Modifier.offset { }` and `Slider(thumb = …)`
    * fail with the alternative that fits the parameter's type, not a generic text.
    */
-  private fun kindMessage(f: KmFunction): String? {
+  private fun kindMessage(f: KmFunction, generic: String): String? {
     for (p in f.valueParameters) {
       val t = p.type.toRef()
       if (!t.isFunction) continue
       if (slotKind(t) !in kindMessages) continue
       val why = slotMessage(p.name, t) ?: continue
-      return "Keliver: '${p.name}': $why"
+      // An optional parameter the caller may have left out: the stub also catches calls that never passed it, so the
+      // message says what is wrong with this overload first and adds the kind note for a call that does pass it
+      // (review of #351b, item 2).
+      return if (p.declaresDefaultValue) "$generic If you pass '${p.name}': $why" else "Keliver: '${p.name}': $why"
     }
     return null
   }
@@ -122,9 +125,10 @@ class ErrorStubs(
   private fun messageFor(pkg: String, name: String, category: String, typeNames: Set<String>, f: KmFunction? = null): Pair<String, String> {
     val byName = matchers.firstOrNull { (_, rs) -> rs.any { it.matches("$pkg.$name") } }?.first
     if (byName != null) return "Keliver: ${byName.message}" to byName.kind
-    f?.let(::kindMessage)?.let { return it to "slot" }
+    val generic = "Keliver: `$name` ($category in `$pkg`) is not in the generated API. Use a generated alternative, an app component or a bridge ($DESIGN §11)."
+    f?.let { kindMessage(it, generic) }?.let { return it to "slot" }
     curated("$pkg.$name", typeNames)?.let { return "Keliver: ${it.message}" to it.kind }
-    return "Keliver: `$name` ($category in `$pkg`) is not in the generated API. Use a generated alternative, an app component or a bridge ($DESIGN §11)." to "generic"
+    return generic to "generic"
   }
 
   /** `(pkg, name, receiver simple name or owner, parameter names)` of everything the group already stubs or generates. */

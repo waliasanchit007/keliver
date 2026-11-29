@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The host-measured paddings in scope, by the handle the guest named: what `HostPaddingValues` resolves to.
- * A handle that is not in it was used outside the slot it came from (the host refuses it: [resolveHostPadding]).
+ * A handle that is not in it was used outside the slot it came from (the host reports it once and draws zero padding: [resolveHostPadding]).
  */
 internal val LocalHostPaddings = compositionLocalOf<Map<Int, PaddingValues>> { emptyMap() }
 

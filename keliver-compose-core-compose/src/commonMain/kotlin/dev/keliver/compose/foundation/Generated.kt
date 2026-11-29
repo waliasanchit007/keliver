@@ -311,11 +311,11 @@ public fun dev.keliver.compose.ui.Modifier.indication(interactionSource: Any?, i
 @dev.keliver.compose.KeliverErrorStub
 public fun isSystemInDarkTheme(): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'keyboardModifiers': `androidx.compose.ui.input.pointer.PointerKeyboardModifiers.()->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `onClick` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'keyboardModifiers': `androidx.compose.ui.input.pointer.PointerKeyboardModifiers.()->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onClick(enabled: Any? = null, matcher: Any? = null, keyboardModifiers: Any? = null, onDoubleClick: Any? = null, onLongClick: Any? = null, onClick: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'keyboardModifiers': `androidx.compose.ui.input.pointer.PointerKeyboardModifiers.()->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `onClick` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'keyboardModifiers': `androidx.compose.ui.input.pointer.PointerKeyboardModifiers.()->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onClick(enabled: Any? = null, interactionSource: Any?, matcher: Any? = null, keyboardModifiers: Any? = null, onDoubleClick: Any? = null, onLongClick: Any? = null, onClick: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

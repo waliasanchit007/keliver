@@ -76,6 +76,28 @@ class SlotStubMessageTest {
   }
 
   /**
+   * Review of #351b, item 2: a stub whose slot parameter is OPTIONAL also catches calls that never passed it, so its
+   * message must not tell the caller to "leave out" what they left out. `TabRow(selectedTabIndex) { }` is the usual call.
+   */
+  @Test fun anOptionalSlotParameterTheCallerOmittedIsNotNamedAsTheProblem() {
+    val (code, text) = compile(
+      """
+      import dev.keliver.compose.material3.TabRow
+      fun omitted() {
+        TabRow(selectedTabIndex = 0) {}
+        TabRow(selectedTabIndex = 0, indicator = {}) {}
+      }
+      """.trimIndent(),
+    )
+    assertEquals(ExitCode.COMPILATION_ERROR, code, text)
+    val omitted = text.lines().first { "Snippet.kt:3:" in it }
+    assertTrue("not in the generated API" in omitted, omitted)
+    assertTrue("Keliver: 'indicator'" !in omitted, omitted)
+    val passed = text.lines().first { "Snippet.kt:4:" in it }
+    assertTrue("If you pass 'indicator'" in passed && "(K7)" in passed, passed)
+  }
+
+  /**
    * Maintainer ruling on #351: an `innerPadding` handle that reaches the host where it has no padding for it
    * (stale, or out of its slot) never crashes the host: it is reported once and draws zero padding.
    */

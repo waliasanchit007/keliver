@@ -36,6 +36,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /** The guest mirror of `androidx.compose.foundation.layout.PaddingValues`. Wire: `[s,t,e,b]`. */
 @Immutable
+@OptIn(KeliverGeneratedApi::class)
 @Serializable(with = PaddingValuesCodec::class)
 public abstract class PaddingValues internal constructor() {
   public abstract val start: Dp
@@ -107,11 +108,13 @@ public object PaddingValuesCodec : JsonCodec<PaddingValues>("dev.keliver.compose
  * the host sends the padding after layout. **Until the report arrives the values are predicted as zero**, and
  * the composition that read them runs again with the real ones (one round trip, only for a guest that reads
  * them). A handle that is used where the host has no padding for it (outside the slot it came from) is
- * refused by the host, never resolved to zero.
+ * reported to the mismatch channel once and draws zero padding on the host; it never crashes the host.
+ *
+ * `@Stable`, not `@Immutable`: it holds snapshot state (the measured values), and equality is the handle.
  */
-@Immutable
-@OptIn(KeliverGeneratedApi::class)
-public class HostPaddingValues(@KeliverGeneratedApi public val handle: Int) : PaddingValues() {
+@Stable
+@KeliverGeneratedApi
+public class HostPaddingValues(public val handle: Int) : PaddingValues() {
   private var measured: List<Dp>? by mutableStateOf(null)
 
   // A value has been read (plain: the first read can be in the composition that made this object).

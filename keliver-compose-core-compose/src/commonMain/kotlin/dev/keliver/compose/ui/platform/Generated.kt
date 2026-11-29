@@ -9,7 +9,7 @@ package dev.keliver.compose.ui.platform
 @dev.keliver.compose.KeliverErrorStub
 public fun InterceptPlatformTextInput(interceptor: Any?, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'getLeft': `()->kotlin.Int` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Pass the value itself (`getLeft = …`), or an animated one from an `animate*AsState` function, which the host runs. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `PlatformInsets` (function in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'getLeft': `()->kotlin.Int` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Pass the value itself (`getLeft = …`) where the widget has an overload for it; animated values (`animate*AsState`) come with MS4-20. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun PlatformInsets(getLeft: Any? = null, getTop: Any? = null, getRight: Any? = null, getBottom: Any? = null): Nothing = throw UnsupportedOperationException()
 

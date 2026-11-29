@@ -45,11 +45,11 @@ public fun Velocity(x: Any?, y: Any?): Nothing = throw UnsupportedOperationExcep
 @dev.keliver.compose.KeliverErrorStub
 public fun lerp(start: Any?, stop: Any?, fraction: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'block': `()->androidx.compose.ui.unit.Dp` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Pass the value itself (`block = 8.dp`), or an animated one from `animateDpAsState`, which the host runs. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'block': `()->androidx.compose.ui.unit.Dp` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Where the widget has an overload that takes the value itself (`block = 8.dp`), pass that; an animated value (`animateDpAsState`) comes with MS4-20. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.unit.Dp.takeOrElse(block: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'block': `()->androidx.compose.ui.unit.TextUnit` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Pass the value itself (`block = …`), or an animated one from an `animate*AsState` function, which the host runs. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'block': `()->androidx.compose.ui.unit.TextUnit` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Pass the value itself (`block = …`) where the widget has an overload for it; animated values (`animate*AsState`) come with MS4-20. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.unit.TextUnit.takeOrElse(block: Any?): Nothing = throw UnsupportedOperationException()
 
