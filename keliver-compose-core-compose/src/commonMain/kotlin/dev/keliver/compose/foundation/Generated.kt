@@ -8,6 +8,7 @@ import dev.keliver.compose.core.compose.GenBackground1Impl
 import dev.keliver.compose.core.compose.GenBorder1Impl
 import dev.keliver.compose.core.compose.GenBorder2Impl
 import dev.keliver.compose.core.compose.GenClickable1Impl
+import dev.keliver.compose.core.compose.GenFocusable1Impl
 import dev.keliver.compose.core.compose.GenHorizontalScroll1Impl
 import dev.keliver.compose.core.compose.GenImage1
 import dev.keliver.compose.core.compose.GenImage2
@@ -16,6 +17,19 @@ import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.graphics.DefaultAlpha
 import dev.keliver.compose.ui.graphics.RectangleShape
 import dev.keliver.compose.ui.layout.ContentScale
+
+/** Configure component to be focusable via focus system or accessibility "focus" event. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.focusable(
+  enabled: kotlin.Boolean = true,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenFocusable1Impl(enabled = enabled))
+}
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+public fun dev.keliver.compose.ui.Modifier.focusable(
+  enabled: kotlin.Boolean = true,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** Draws [shape] with a solid [color] behind the content. */
 @androidx.compose.runtime.Stable
@@ -284,10 +298,6 @@ public fun defaultScrollbarStyle(): Nothing = throw UnsupportedOperationExceptio
 @Deprecated("Keliver: `focusGroup` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.focusGroup(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `focusable` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.focusable(enabled: Any? = null, interactionSource: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `hoverable` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

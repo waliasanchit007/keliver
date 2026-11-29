@@ -21,18 +21,36 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredHeightIn
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.requiredSizeIn
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
@@ -70,6 +88,7 @@ import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.DefaultShadowColor
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -81,6 +100,7 @@ import dev.keliver.compose.core.modifier.ExtraPress
 import dev.keliver.compose.core.modifier.GenAlpha1
 import dev.keliver.compose.core.modifier.GenAnimateContentSize1
 import dev.keliver.compose.core.modifier.GenAnimateContentSize2
+import dev.keliver.compose.core.modifier.GenAspectRatio1
 import dev.keliver.compose.core.modifier.GenBackground1
 import dev.keliver.compose.core.modifier.GenBorder1
 import dev.keliver.compose.core.modifier.GenBorder2
@@ -90,10 +110,14 @@ import dev.keliver.compose.core.modifier.GenClickable1
 import dev.keliver.compose.core.modifier.GenClip1
 import dev.keliver.compose.core.modifier.GenColumnScopeAlign1
 import dev.keliver.compose.core.modifier.GenColumnScopeWeight1
+import dev.keliver.compose.core.modifier.GenDefaultMinSize1
 import dev.keliver.compose.core.modifier.GenFillMaxHeight1
 import dev.keliver.compose.core.modifier.GenFillMaxSize1
 import dev.keliver.compose.core.modifier.GenFillMaxWidth1
+import dev.keliver.compose.core.modifier.GenFocusable1
 import dev.keliver.compose.core.modifier.GenHeight1
+import dev.keliver.compose.core.modifier.GenHeight2
+import dev.keliver.compose.core.modifier.GenHeightIn1
 import dev.keliver.compose.core.modifier.GenHorizontalScroll1
 import dev.keliver.compose.core.modifier.GenLazyItemScopeAnimateItem1
 import dev.keliver.compose.core.modifier.GenLazyItemScopeFillParentMaxHeight1
@@ -104,20 +128,39 @@ import dev.keliver.compose.core.modifier.GenPadding1
 import dev.keliver.compose.core.modifier.GenPadding2
 import dev.keliver.compose.core.modifier.GenPadding3
 import dev.keliver.compose.core.modifier.GenPadding4
+import dev.keliver.compose.core.modifier.GenRequiredHeight1
+import dev.keliver.compose.core.modifier.GenRequiredHeight2
+import dev.keliver.compose.core.modifier.GenRequiredHeightIn1
+import dev.keliver.compose.core.modifier.GenRequiredSize1
+import dev.keliver.compose.core.modifier.GenRequiredSize2
+import dev.keliver.compose.core.modifier.GenRequiredSizeIn1
+import dev.keliver.compose.core.modifier.GenRequiredWidth1
+import dev.keliver.compose.core.modifier.GenRequiredWidth2
+import dev.keliver.compose.core.modifier.GenRequiredWidthIn1
 import dev.keliver.compose.core.modifier.GenRotate1
 import dev.keliver.compose.core.modifier.GenRowScopeAlign1
 import dev.keliver.compose.core.modifier.GenRowScopeWeight1
 import dev.keliver.compose.core.modifier.GenScale1
+import dev.keliver.compose.core.modifier.GenSelectable1
+import dev.keliver.compose.core.modifier.GenSelectableGroup1
 import dev.keliver.compose.core.modifier.GenShadow1
 import dev.keliver.compose.core.modifier.GenSize1
 import dev.keliver.compose.core.modifier.GenSize2
+import dev.keliver.compose.core.modifier.GenSizeIn1
+import dev.keliver.compose.core.modifier.GenToggleable1
 import dev.keliver.compose.core.modifier.GenVerticalScroll1
 import dev.keliver.compose.core.modifier.GenWidth1
+import dev.keliver.compose.core.modifier.GenWidth2
+import dev.keliver.compose.core.modifier.GenWidthIn1
+import dev.keliver.compose.core.modifier.GenWrapContentHeight1
+import dev.keliver.compose.core.modifier.GenWrapContentSize1
+import dev.keliver.compose.core.modifier.GenWrapContentWidth1
 import dev.keliver.compose.core.widget.ExtraLazyItem
 import dev.keliver.compose.core.widget.ExtraRetained
 import dev.keliver.compose.core.widget.ExtraRetainedEntry
 import dev.keliver.compose.core.widget.ExtraShimmer
 import dev.keliver.compose.core.widget.GenAnimatedVisibility1
+import dev.keliver.compose.core.widget.GenBasicText1
 import dev.keliver.compose.core.widget.GenBox1
 import dev.keliver.compose.core.widget.GenBox2
 import dev.keliver.compose.core.widget.GenButton1
@@ -125,6 +168,7 @@ import dev.keliver.compose.core.widget.GenCard1
 import dev.keliver.compose.core.widget.GenCard2
 import dev.keliver.compose.core.widget.GenColumn1
 import dev.keliver.compose.core.widget.GenColumnScopeAnimatedVisibility1
+import dev.keliver.compose.core.widget.GenFlowColumn1
 import dev.keliver.compose.core.widget.GenFlowRow1
 import dev.keliver.compose.core.widget.GenHorizontalDivider1
 import dev.keliver.compose.core.widget.GenIcon1
@@ -296,6 +340,86 @@ internal class ComposeUiGenFlowRow1 : GenFlowRow1<@Composable (Modifier) -> Unit
         maxItemsInEachRow = maxItemsInEachRow,
         maxLines = maxLines,
         content = { this@ComposeUiGenFlowRow1.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.foundation.layout.FlowColumn`. */
+internal class ComposeUiGenFlowColumn1 : GenFlowColumn1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  private var p_verticalArrangement: Any? = null
+  override fun verticalArrangement(verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical) { if (p_verticalArrangement != verticalArrangement) { p_verticalArrangement = verticalArrangement; version++ } }
+  private var p_horizontalArrangement: Any? = null
+  override fun horizontalArrangement(horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal) { if (p_horizontalArrangement != horizontalArrangement) { p_horizontalArrangement = horizontalArrangement; version++ } }
+  private var p_itemHorizontalAlignment: Any? = null
+  override fun itemHorizontalAlignment(itemHorizontalAlignment: dev.keliver.compose.ui.Alignment.Horizontal) { if (p_itemHorizontalAlignment != itemHorizontalAlignment) { p_itemHorizontalAlignment = itemHorizontalAlignment; version++ } }
+  private var p_maxItemsInEachColumn: Any? = null
+  override fun maxItemsInEachColumn(maxItemsInEachColumn: kotlin.Int) { if (p_maxItemsInEachColumn != maxItemsInEachColumn) { p_maxItemsInEachColumn = maxItemsInEachColumn; version++ } }
+  private var p_maxLines: Any? = null
+  override fun maxLines(maxLines: kotlin.Int) { if (p_maxLines != maxLines) { p_maxLines = maxLines; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val verticalArrangement = (p_verticalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Vertical?)?.toCompose() ?: Arrangement.Top
+      val horizontalArrangement = (p_horizontalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Horizontal?)?.toCompose() ?: Arrangement.Start
+      val itemHorizontalAlignment = (p_itemHorizontalAlignment as dev.keliver.compose.ui.Alignment.Horizontal?)?.toCompose() ?: Alignment.Start
+      val maxItemsInEachColumn = (p_maxItemsInEachColumn as kotlin.Int?) ?: Int.MAX_VALUE
+      val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
+      androidx.compose.foundation.layout.FlowColumn(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenFlowColumn1),
+        verticalArrangement = verticalArrangement,
+        horizontalArrangement = horizontalArrangement,
+        itemHorizontalAlignment = itemHorizontalAlignment,
+        maxItemsInEachColumn = maxItemsInEachColumn,
+        maxLines = maxLines,
+        content = { this@ComposeUiGenFlowColumn1.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.foundation.text.BasicText`. */
+internal class ComposeUiGenBasicText1 : GenBasicText1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  private var p_text: Any? = Unset
+  override fun text(text: kotlin.String) { if (p_text != text) { p_text = text; version++ } }
+  private var p_style: Any? = null
+  override fun style(style: dev.keliver.compose.ui.text.TextStyle?) { if (p_style != style) { p_style = style; version++ } }
+  private var p_overflow: Any? = null
+  override fun overflow(overflow: dev.keliver.compose.ui.text.style.TextOverflow) { if (p_overflow != overflow) { p_overflow = overflow; version++ } }
+  private var p_softWrap: Any? = null
+  override fun softWrap(softWrap: kotlin.Boolean) { if (p_softWrap != softWrap) { p_softWrap = softWrap; version++ } }
+  private var p_maxLines: Any? = null
+  override fun maxLines(maxLines: kotlin.Int) { if (p_maxLines != maxLines) { p_maxLines = maxLines; version++ } }
+  private var p_minLines: Any? = null
+  override fun minLines(minLines: kotlin.Int) { if (p_minLines != minLines) { p_minLines = minLines; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_text !== Unset) {
+      val text = (p_text as kotlin.String)
+      val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: TextStyle.Default
+      val overflow = (p_overflow as dev.keliver.compose.ui.text.style.TextOverflow?)?.toCompose() ?: TextOverflow.Clip
+      val softWrap = (p_softWrap as kotlin.Boolean?) ?: true
+      val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
+      val minLines = (p_minLines as kotlin.Int?) ?: 1
+      androidx.compose.foundation.text.BasicText(
+        text = text,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBasicText1),
+        style = style,
+        overflow = overflow,
+        softWrap = softWrap,
+        maxLines = maxLines,
+        minLines = minLines,
       )
     }
   }
@@ -1166,6 +1290,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenColumn1(): GenColumn1<@Composable (Modifier) -> Unit> = ComposeUiGenColumn1()
   override fun GenSpacer1(): GenSpacer1<@Composable (Modifier) -> Unit> = ComposeUiGenSpacer1()
   override fun GenFlowRow1(): GenFlowRow1<@Composable (Modifier) -> Unit> = ComposeUiGenFlowRow1()
+  override fun GenFlowColumn1(): GenFlowColumn1<@Composable (Modifier) -> Unit> = ComposeUiGenFlowColumn1()
+  override fun GenBasicText1(): GenBasicText1<@Composable (Modifier) -> Unit> = ComposeUiGenBasicText1()
   override fun GenText1(): GenText1<@Composable (Modifier) -> Unit> = ComposeUiGenText1()
   override fun GenIcon1(): GenIcon1<@Composable (Modifier) -> Unit> = ComposeUiGenIcon1()
   override fun GenImage1(): GenImage1<@Composable (Modifier) -> Unit> = ComposeUiGenImage1()
@@ -1191,6 +1317,29 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraLazyItem(): ExtraLazyItem<@Composable (Modifier) -> Unit> = ComposeUiExtraLazyItem()
   override fun ExtraRetained(): ExtraRetained<@Composable (Modifier) -> Unit> = ComposeUiExtraRetained()
   override fun ExtraRetainedEntry(): ExtraRetainedEntry<@Composable (Modifier) -> Unit> = ComposeUiExtraRetainedEntry()
+  override fun GenWrapContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentSize1) {}
+  override fun GenWrapContentWidth1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentWidth1) {}
+  override fun GenWrapContentHeight1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentHeight1) {}
+  override fun GenRequiredSize1(value: @Composable (Modifier) -> Unit, modifier: GenRequiredSize1) {}
+  override fun GenRequiredSize2(value: @Composable (Modifier) -> Unit, modifier: GenRequiredSize2) {}
+  override fun GenRequiredWidth1(value: @Composable (Modifier) -> Unit, modifier: GenRequiredWidth1) {}
+  override fun GenRequiredHeight1(value: @Composable (Modifier) -> Unit, modifier: GenRequiredHeight1) {}
+  override fun GenRequiredWidth2(value: @Composable (Modifier) -> Unit, modifier: GenRequiredWidth2) {}
+  override fun GenRequiredHeight2(value: @Composable (Modifier) -> Unit, modifier: GenRequiredHeight2) {}
+  override fun GenRequiredSizeIn1(value: @Composable (Modifier) -> Unit, modifier: GenRequiredSizeIn1) {}
+  override fun GenRequiredWidthIn1(value: @Composable (Modifier) -> Unit, modifier: GenRequiredWidthIn1) {}
+  override fun GenRequiredHeightIn1(value: @Composable (Modifier) -> Unit, modifier: GenRequiredHeightIn1) {}
+  override fun GenSizeIn1(value: @Composable (Modifier) -> Unit, modifier: GenSizeIn1) {}
+  override fun GenWidthIn1(value: @Composable (Modifier) -> Unit, modifier: GenWidthIn1) {}
+  override fun GenHeightIn1(value: @Composable (Modifier) -> Unit, modifier: GenHeightIn1) {}
+  override fun GenDefaultMinSize1(value: @Composable (Modifier) -> Unit, modifier: GenDefaultMinSize1) {}
+  override fun GenWidth2(value: @Composable (Modifier) -> Unit, modifier: GenWidth2) {}
+  override fun GenHeight2(value: @Composable (Modifier) -> Unit, modifier: GenHeight2) {}
+  override fun GenAspectRatio1(value: @Composable (Modifier) -> Unit, modifier: GenAspectRatio1) {}
+  override fun GenSelectable1(value: @Composable (Modifier) -> Unit, modifier: GenSelectable1) {}
+  override fun GenSelectableGroup1(value: @Composable (Modifier) -> Unit, modifier: GenSelectableGroup1) {}
+  override fun GenToggleable1(value: @Composable (Modifier) -> Unit, modifier: GenToggleable1) {}
+  override fun GenFocusable1(value: @Composable (Modifier) -> Unit, modifier: GenFocusable1) {}
   override fun GenPadding1(value: @Composable (Modifier) -> Unit, modifier: GenPadding1) {}
   override fun GenPadding2(value: @Composable (Modifier) -> Unit, modifier: GenPadding2) {}
   override fun GenPadding3(value: @Composable (Modifier) -> Unit, modifier: GenPadding3) {}
@@ -1240,6 +1389,29 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
   for ((e, pending) in paired) {
     m = androidx.compose.runtime.key(pending.map { it.ref.id }) {
       when (e) {
+        is GenWrapContentSize1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; m.wrapContentSize(align = align, unbounded = unbounded) }
+        is GenWrapContentWidth1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; m.wrapContentWidth(align = align, unbounded = unbounded) }
+        is GenWrapContentHeight1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; m.wrapContentHeight(align = align, unbounded = unbounded) }
+        is GenRequiredSize1 -> run { val size = e.size.toCompose(); m.requiredSize(size = size) }
+        is GenRequiredSize2 -> run { val width = e.width.toCompose(); val height = e.height.toCompose(); m.requiredSize(width = width, height = height) }
+        is GenRequiredWidth1 -> run { val width = e.width.toCompose(); m.requiredWidth(width = width) }
+        is GenRequiredHeight1 -> run { val height = e.height.toCompose(); m.requiredHeight(height = height) }
+        is GenRequiredWidth2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); m.requiredWidth(intrinsicSize = intrinsicSize) }
+        is GenRequiredHeight2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); m.requiredHeight(intrinsicSize = intrinsicSize) }
+        is GenRequiredSizeIn1 -> run { val minWidth = e.minWidth.toCompose(); val minHeight = e.minHeight.toCompose(); val maxWidth = e.maxWidth.toCompose(); val maxHeight = e.maxHeight.toCompose(); m.requiredSizeIn(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight) }
+        is GenRequiredWidthIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); m.requiredWidthIn(min = min, max = max) }
+        is GenRequiredHeightIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); m.requiredHeightIn(min = min, max = max) }
+        is GenSizeIn1 -> run { val minWidth = e.minWidth.toCompose(); val minHeight = e.minHeight.toCompose(); val maxWidth = e.maxWidth.toCompose(); val maxHeight = e.maxHeight.toCompose(); m.sizeIn(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight) }
+        is GenWidthIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); m.widthIn(min = min, max = max) }
+        is GenHeightIn1 -> run { val min = e.min.toCompose(); val max = e.max.toCompose(); m.heightIn(min = min, max = max) }
+        is GenDefaultMinSize1 -> run { val minWidth = e.minWidth.toCompose(); val minHeight = e.minHeight.toCompose(); m.defaultMinSize(minWidth = minWidth, minHeight = minHeight) }
+        is GenWidth2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); m.width(intrinsicSize = intrinsicSize) }
+        is GenHeight2 -> run { val intrinsicSize = e.intrinsicSize.toCompose(); m.height(intrinsicSize = intrinsicSize) }
+        is GenAspectRatio1 -> run { val ratio = e.ratio; val matchHeightConstraintsFirst = e.matchHeightConstraintsFirst; m.aspectRatio(ratio = ratio, matchHeightConstraintsFirst = matchHeightConstraintsFirst) }
+        is GenSelectable1 -> run { val selected = e.selected; val enabled = e.enabled; val handle = e.onClick; m.selectable(selected = selected, enabled = enabled, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenSelectableGroup1 -> m.selectableGroup()
+        is GenToggleable1 -> run { val value = e.value; val enabled = e.enabled; val handle = e.onValueChange; m.toggleable(value = value, enabled = enabled, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenFocusable1 -> run { val enabled = e.enabled; m.focusable(enabled = enabled) }
         is GenPadding1 -> run { val all = e.all.toCompose().animated(pending, "all"); m.padding(all = all) }
         is GenPadding2 -> run { val horizontal = e.horizontal.toCompose(); val vertical = e.vertical.toCompose(); m.padding(horizontal = horizontal, vertical = vertical) }
         is GenPadding3 -> run { val start = e.start.toCompose(); val top = e.top.toCompose(); val end = e.end.toCompose(); val bottom = e.bottom.toCompose(); m.padding(start = start, top = top, end = end, bottom = bottom) }

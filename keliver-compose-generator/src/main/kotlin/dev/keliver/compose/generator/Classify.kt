@@ -44,6 +44,8 @@ object TypeMap {
     "androidx.compose.ui.layout.ContentScale",
     "androidx.compose.ui.graphics.vector.ImageVector",
     "androidx.compose.ui.semantics.Role",
+    // MS4-12: width(IntrinsicSize.Max) and its siblings.
+    "androidx.compose.foundation.layout.IntrinsicSize",
     // Gate B, part a.
     "androidx.compose.foundation.BorderStroke",
     "androidx.compose.foundation.lazy.LazyListState",

@@ -18,6 +18,7 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -74,6 +75,7 @@ import dev.keliver.compose.ui.Alignment as K_Alignment
 import dev.keliver.compose.ui.graphics.BlendMode as K_BlendMode
 import dev.keliver.compose.ui.graphics.Color as K_Color
 import dev.keliver.compose.ui.graphics.ColorFilter as K_ColorFilter
+import dev.keliver.compose.foundation.layout.IntrinsicSize as K_IntrinsicSize
 import dev.keliver.compose.ui.graphics.FilterQuality as K_FilterQuality
 import dev.keliver.compose.ui.graphics.Shape as K_Shape
 import dev.keliver.compose.ui.graphics.ShapeReference as K_ShapeReference
@@ -302,6 +304,12 @@ public fun K_ContentScale.toCompose(): ContentScale = when (name) {
   "None" -> ContentScale.None
   "FillBounds" -> ContentScale.FillBounds
   else -> ContentScale.Fit
+}
+
+@RedwoodCodegenApi
+public fun K_IntrinsicSize.toCompose(): IntrinsicSize = when (this) {
+  K_IntrinsicSize.Min -> IntrinsicSize.Min
+  K_IntrinsicSize.Max -> IntrinsicSize.Max
 }
 
 @RedwoodCodegenApi
