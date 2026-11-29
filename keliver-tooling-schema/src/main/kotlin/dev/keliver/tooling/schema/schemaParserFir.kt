@@ -456,7 +456,12 @@ private fun FirContext.parseWidget(
             hasDefault = defaultExpression != null,
           )
           val markers = property.annotations.findFrameMarkers(
-            firSession, type, fqType.toString(), containsString, frameRule, "$memberType#$name",
+            firSession,
+            type,
+            fqType.toString(),
+            containsString,
+            frameRule,
+            "$memberType#$name",
           )
           ParsedProtocolProperty(
             tag = propertyAnnotation.tag,
@@ -661,7 +666,12 @@ private fun FirContext.parseModifier(
         hasDefault = defaultExpression != null,
       )
       val markers = property.annotations.findFrameMarkers(
-        firSession, resolvedType, parameterType.toString(), containsString, frameRule, "$memberType#$name",
+        firSession,
+        resolvedType,
+        parameterType.toString(),
+        containsString,
+        frameRule,
+        "$memberType#$name",
       )
 
       ParsedProtocolModifierProperty(

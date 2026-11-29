@@ -61,11 +61,13 @@ public object ExampleFrameRules {
  */
 internal fun ProtocolSchemaSet.declaresFrameRules(): Boolean = all.any { schema ->
   schema.widgets.any { w ->
-    w.replayable || w.scrolls ||
+    w.replayable ||
+      w.scrolls ||
       w.traits.any { it is ProtocolProperty && (it.frameRule != null || it.isUrl || it.isPositionKey || it.textPaths.isNotEmpty()) }
   } ||
     schema.modifiers.any { m ->
-      m.replayable || m.scrolls ||
+      m.replayable ||
+        m.scrolls ||
         m.properties.any { it.frameRule != null || it.isUrl || it.isPositionKey || it.textPaths.isNotEmpty() }
     }
 }
@@ -201,7 +203,6 @@ internal class FrameRules(schemaSet: ProtocolSchemaSet) {
   val neverCachedModifierProperties: Map<Int, List<String>> = replayableMods.associateNonEmpty { m ->
     m.properties.filter { it.frameRule == NeverCached }.map { it.name }
   }
-
 }
 
 /** A style token is kept as it is; a never-cached value is dropped: neither is replaced. */

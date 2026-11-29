@@ -512,7 +512,16 @@ class ChangeFolderTest {
     val reason = blockedReason(
       TestSchema.rules,
       "shell",
-      modifier(2, ModifierElement(ModifierTag(7), buildJsonObject { put("desc", "a"); put("newField", "leak") })),
+      modifier(
+        2,
+        ModifierElement(
+          ModifierTag(7),
+          buildJsonObject {
+            put("desc", "a")
+            put("newField", "leak")
+          },
+        ),
+      ),
     )
     assertThat(reason).isEqualTo("unknownModifierProperty:7:newField")
   }
@@ -542,8 +551,14 @@ class ChangeFolderTest {
         "rows",
         JsonArray(
           listOf(
-            buildJsonObject { put("label", "SECRETROW-1"); put("code", "ICON_A") },
-            buildJsonObject { put("label", "SECRETROW-2"); put("code", "ICON_B") },
+            buildJsonObject {
+              put("label", "SECRETROW-1")
+              put("code", "ICON_A")
+            },
+            buildJsonObject {
+              put("label", "SECRETROW-2")
+              put("code", "ICON_B")
+            },
           ),
         ),
       )
@@ -561,7 +576,26 @@ class ChangeFolderTest {
         addRoot(1),
         create(2, TestSchema.TEXT),
         prop(2, 2, 2, structured),
-        modifier(2, ModifierElement(ModifierTag(7), buildJsonObject { put("desc", buildJsonObject { put("a", buildJsonObject { put("b", "SECRETMOD"); put("c", "kept-code") }) }) })),
+        modifier(
+          2,
+          ModifierElement(
+            ModifierTag(7),
+            buildJsonObject {
+              put(
+                "desc",
+                buildJsonObject {
+                  put(
+                    "a",
+                    buildJsonObject {
+                      put("b", "SECRETMOD")
+                      put("c", "kept-code")
+                    },
+                  )
+                },
+              )
+            },
+          ),
+        ),
         add(1, 1, 2, 0),
       ),
     )
@@ -587,7 +621,15 @@ class ChangeFolderTest {
         modifier(1, cachedFrameElement("whole")),
         addRoot(1),
         create(2, TestSchema.TEXT),
-        prop(2, 2, 2, buildJsonObject { put("title", "VISIBLETITLE"); put("tone", "Loud") }),
+        prop(
+          2,
+          2,
+          2,
+          buildJsonObject {
+            put("title", "VISIBLETITLE")
+            put("tone", "Loud")
+          },
+        ),
         add(1, 1, 2, 0),
       ),
     )
