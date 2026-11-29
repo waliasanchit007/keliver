@@ -119,6 +119,7 @@
   ],
   "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry"],
   "frameRules": {
+    "notDrawnStrings": ["contentDescription"],
     "exceptions": [
       {"param": "maxLines", "rule": "NotData", "why": "a line limit: layout"},
       {"param": "minLines", "rule": "NotData", "why": "a line minimum: layout"},
