@@ -54,6 +54,18 @@ fun main(args: Array<String>) {
   val executor = Executors.newSingleThreadExecutor()
   val dispatcher = executor.asCoroutineDispatcher()
   val nf5 = a["nf5"]
+  if (a["serial"] != null) {
+    // Serialization share (docs/GUEST_PROFILE.md): `serial=0+1` (the detail weights), `replays=500`.
+    try {
+      runBlocking(dispatcher) {
+        serialShare(bundle, manifest, dispatcher, a["serial"]!!.split('+'), warmup, iterations, items, (a["replays"] ?: "500").toInt(), File(out, "$label.jsonl"))
+      }
+    } finally {
+      dispatcher.close()
+      executor.shutdown()
+    }
+    return
+  }
   if (nf5 != null) {
     // NF5's go/no-go (docs/SHOW_BEFORE_COMPUTE.md, appendix): `nf5=fresh+rebind+shown`, `heavy=0+1`.
     try {
