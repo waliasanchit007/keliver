@@ -23,8 +23,8 @@ import androidx.compose.runtime.setValue
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.LayoutDirection
 import dev.keliver.compose.ui.unit.dp
-import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.JsonCodec
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.toCompact
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
