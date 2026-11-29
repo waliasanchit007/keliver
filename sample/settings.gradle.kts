@@ -79,7 +79,7 @@ if (composePrototype) {
         version("kotlin", "2.4.21")
         version("ksp", "2.3.14")
         version("keliver", providers.gradleProperty("keliverVersion").getOrElse("0.0.0-gateb"))
-        version("zipline", "1.28.0-keliver.1")
+        version("zipline", "1.28.0-keliver.2")
         version("composeMultiplatform", "1.12.2")
         // main's Android artifacts require compileSdk 37 (AAR metadata).
         version("android-compileSdk", "37")

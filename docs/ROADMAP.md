@@ -519,6 +519,13 @@ the 2026-10-27 documentation audit. No security or data-loss defect is open
     release-signed APK and IPA, an iPhone): needs the owner's hardware and
     signing team.
 12. U19, U20 (editor re-render and frame rate), then the depth candidates.
+13. **A seed frame shipped in the bundle (NF5 (A) follow-on). Low priority: pick up only after everything
+    else.** NF5 (A)'s cached frame is recorded on the device, so the first launch after an install, and
+    the first after every over-the-air update (the key changes), has no frame. A Shell frame (placeholders,
+    no user data) built at publish time and shipped in the signed bundle would cover those launches. It
+    fits NF5's design: the fold's Shell level, and the store's key (`docs/SHOW_BEFORE_COMPUTE.md`; the
+    frame rules are in `docs/MS4_PLAN.md` 2.2). The owner, 2026-11-29: "add it in for further improvements; will pick only
+    once after everything is done; not a priority."
 
 ### Priorities of 2026-09-23 (superseded)
 

@@ -27,7 +27,7 @@ import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 class ZiplineForkTest {
   @Test fun upstreamModulesAreFoundSortedAndDistinct() {
     val ids = listOf(
-      module("dev.keliver.zipline", "zipline", "1.28.0-keliver.1"),
+      module("dev.keliver.zipline", "zipline", "1.28.0-keliver.2"),
       module("app.cash.zipline", "zipline-loader", "1.22.0"),
       module("org.jetbrains.kotlin", "kotlin-stdlib", "2.4.21"),
       module("app.cash.zipline", "zipline", "1.22.0"),
@@ -41,8 +41,8 @@ class ZiplineForkTest {
 
   @Test fun theForkAndOtherGroupsAreNotUpstream() {
     val ids = listOf(
-      module("dev.keliver.zipline", "zipline", "1.28.0-keliver.1"),
-      module("dev.keliver.zipline", "zipline-gradle-plugin", "1.28.0-keliver.1"),
+      module("dev.keliver.zipline", "zipline", "1.28.0-keliver.2"),
+      module("dev.keliver.zipline", "zipline-gradle-plugin", "1.28.0-keliver.2"),
       // Same prefix, a different group: not upstream Zipline.
       module("app.cash.ziplinex", "zipline", "1.0.0"),
       module("app.cash.paparazzi", "paparazzi", "2.0.0"),

@@ -1,7 +1,7 @@
 {
   "group": "core",
-  "level": 1,
-  "nextWidgetTag": 27,
+  "level": 2,
+  "nextWidgetTag": 28,
   "nextModifierTag": 36,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -549,6 +549,22 @@
         "content": 1
       }
     },
+    "androidx.compose.material3/TimeInput(state:androidx.compose.material3.TimePickerState,modifier:androidx.compose.ui.Modifier,colors:androidx.compose.material3.TimePickerColors)": {
+      "tag": 27,
+      "name": "GenTimeInput1",
+      "params": {
+        "state": 1,
+        "modifier": 2,
+        "colors": 3,
+        "state.report": 4
+      },
+      "since": 2,
+      "wire": {
+        "state": 2,
+        "colors": 2,
+        "state.report": 2
+      }
+    },
     "androidx.compose.material3/TopAppBar(title:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,navigationIcon:@Composable ()->kotlin.Unit,actions:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit,expandedHeight:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,colors:androidx.compose.material3.TopAppBarColors,scrollBehavior:androidx.compose.material3.TopAppBarScrollBehavior?)": {
       "tag": 23,
       "name": "GenTopAppBar1",
@@ -1016,7 +1032,7 @@
       }
     }
   },
-  "nextFactoryTag": 16,
+  "nextFactoryTag": 18,
   "factories": {
     "androidx.compose.material3/ButtonDefaults#buttonColors()": {
       "tag": 4,
@@ -1189,6 +1205,50 @@
         "disabledContentColor": 1
       }
     },
+    "androidx.compose.material3/TimePickerDefaults#colors()": {
+      "tag": 16,
+      "name": "TimePickerDefaults.colors1",
+      "params": {},
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.material3/TimePickerDefaults#colors(clockDialColor:androidx.compose.ui.graphics.Color,clockDialSelectedContentColor:androidx.compose.ui.graphics.Color,clockDialUnselectedContentColor:androidx.compose.ui.graphics.Color,selectorColor:androidx.compose.ui.graphics.Color,containerColor:androidx.compose.ui.graphics.Color,periodSelectorBorderColor:androidx.compose.ui.graphics.Color,periodSelectorSelectedContainerColor:androidx.compose.ui.graphics.Color,periodSelectorUnselectedContainerColor:androidx.compose.ui.graphics.Color,periodSelectorSelectedContentColor:androidx.compose.ui.graphics.Color,periodSelectorUnselectedContentColor:androidx.compose.ui.graphics.Color,timeSelectorSelectedContainerColor:androidx.compose.ui.graphics.Color,timeSelectorUnselectedContainerColor:androidx.compose.ui.graphics.Color,timeSelectorSelectedContentColor:androidx.compose.ui.graphics.Color,timeSelectorUnselectedContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 17,
+      "name": "TimePickerDefaults.colors2",
+      "params": {
+        "clockDialColor": 1,
+        "clockDialSelectedContentColor": 2,
+        "clockDialUnselectedContentColor": 3,
+        "selectorColor": 4,
+        "containerColor": 5,
+        "periodSelectorBorderColor": 6,
+        "periodSelectorSelectedContainerColor": 7,
+        "periodSelectorUnselectedContainerColor": 8,
+        "periodSelectorSelectedContentColor": 9,
+        "periodSelectorUnselectedContentColor": 10,
+        "timeSelectorSelectedContainerColor": 11,
+        "timeSelectorUnselectedContainerColor": 12,
+        "timeSelectorSelectedContentColor": 13,
+        "timeSelectorUnselectedContentColor": 14
+      },
+      "since": 2,
+      "wire": {
+        "clockDialColor": 2,
+        "clockDialSelectedContentColor": 2,
+        "clockDialUnselectedContentColor": 2,
+        "selectorColor": 2,
+        "containerColor": 2,
+        "periodSelectorBorderColor": 2,
+        "periodSelectorSelectedContainerColor": 2,
+        "periodSelectorUnselectedContainerColor": 2,
+        "periodSelectorSelectedContentColor": 2,
+        "periodSelectorUnselectedContentColor": 2,
+        "timeSelectorSelectedContainerColor": 2,
+        "timeSelectorUnselectedContainerColor": 2,
+        "timeSelectorSelectedContentColor": 2,
+        "timeSelectorUnselectedContentColor": 2
+      }
+    },
     "androidx.compose.material3/TopAppBarDefaults#topAppBarColors()": {
       "tag": 14,
       "name": "TopAppBarDefaults.topAppBarColors1",
@@ -1215,6 +1275,415 @@
         "titleContentColor": 1,
         "actionIconContentColor": 1,
         "subtitleContentColor": 1
+      }
+    }
+  },
+  "nextRemoteTag": 13,
+  "remotes": {
+    "androidx.compose.foundation.lazy.grid.LazyGridState": {
+      "tag": 2,
+      "name": "LazyGridState",
+      "params": {
+        "firstVisibleItemIndex": 1,
+        "firstVisibleItemScrollOffset": 2,
+        "isScrollInProgress": 3,
+        "canScrollForward": 4,
+        "canScrollBackward": 5,
+        "lastScrolledForward": 6,
+        "lastScrolledBackward": 7,
+        "scrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 8,
+        "requestScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 9,
+        "animateScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 10
+      },
+      "since": 2,
+      "wire": {
+        "firstVisibleItemIndex": 2,
+        "firstVisibleItemScrollOffset": 2,
+        "isScrollInProgress": 2,
+        "canScrollForward": 2,
+        "canScrollBackward": 2,
+        "lastScrolledForward": 2,
+        "lastScrolledBackward": 2,
+        "scrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 2,
+        "requestScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 2,
+        "animateScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 2
+      },
+      "types": {
+        "firstVisibleItemIndex": "kotlin.Int",
+        "firstVisibleItemScrollOffset": "kotlin.Int",
+        "isScrollInProgress": "kotlin.Boolean",
+        "canScrollForward": "kotlin.Boolean",
+        "canScrollBackward": "kotlin.Boolean",
+        "lastScrolledForward": "kotlin.Boolean",
+        "lastScrolledBackward": "kotlin.Boolean",
+        "scrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": "kotlin.Unit",
+        "requestScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": "kotlin.Unit",
+        "animateScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": "kotlin.Unit",
+        "@init.initialFirstVisibleItemIndex": "kotlin.Int",
+        "@init.initialFirstVisibleItemScrollOffset": "kotlin.Int"
+      }
+    },
+    "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState": {
+      "tag": 3,
+      "name": "LazyStaggeredGridState",
+      "params": {
+        "firstVisibleItemIndex": 1,
+        "firstVisibleItemScrollOffset": 2,
+        "canScrollForward": 3,
+        "canScrollBackward": 4,
+        "lastScrolledForward": 5,
+        "lastScrolledBackward": 6,
+        "isScrollInProgress": 7,
+        "scrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 8,
+        "animateScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 9,
+        "requestScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 10
+      },
+      "since": 2,
+      "wire": {
+        "firstVisibleItemIndex": 2,
+        "firstVisibleItemScrollOffset": 2,
+        "canScrollForward": 2,
+        "canScrollBackward": 2,
+        "lastScrolledForward": 2,
+        "lastScrolledBackward": 2,
+        "isScrollInProgress": 2,
+        "scrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 2,
+        "animateScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 2,
+        "requestScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": 2
+      },
+      "types": {
+        "firstVisibleItemIndex": "kotlin.Int",
+        "firstVisibleItemScrollOffset": "kotlin.Int",
+        "canScrollForward": "kotlin.Boolean",
+        "canScrollBackward": "kotlin.Boolean",
+        "lastScrolledForward": "kotlin.Boolean",
+        "lastScrolledBackward": "kotlin.Boolean",
+        "isScrollInProgress": "kotlin.Boolean",
+        "scrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": "kotlin.Unit",
+        "animateScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": "kotlin.Unit",
+        "requestScrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)": "kotlin.Unit",
+        "@init.initialFirstVisibleItemIndex": "kotlin.Int",
+        "@init.initialFirstVisibleItemScrollOffset": "kotlin.Int"
+      }
+    },
+    "androidx.compose.foundation.pager.PagerState": {
+      "tag": 1,
+      "name": "PagerState",
+      "params": {
+        "pageCount": 1,
+        "currentPage": 2,
+        "settledPage": 3,
+        "targetPage": 4,
+        "currentPageOffsetFraction": 5,
+        "isScrollInProgress": 6,
+        "canScrollForward": 7,
+        "canScrollBackward": 8,
+        "lastScrolledForward": 9,
+        "lastScrolledBackward": 10,
+        "scrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float)": 11,
+        "requestScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float)": 12,
+        "animateScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)": 13
+      },
+      "since": 2,
+      "wire": {
+        "pageCount": 2,
+        "currentPage": 2,
+        "settledPage": 2,
+        "targetPage": 2,
+        "currentPageOffsetFraction": 2,
+        "isScrollInProgress": 2,
+        "canScrollForward": 2,
+        "canScrollBackward": 2,
+        "lastScrolledForward": 2,
+        "lastScrolledBackward": 2,
+        "scrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float)": 2,
+        "requestScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float)": 2,
+        "animateScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)": 2
+      },
+      "types": {
+        "pageCount": "kotlin.Int",
+        "currentPage": "kotlin.Int",
+        "settledPage": "kotlin.Int",
+        "targetPage": "kotlin.Int",
+        "currentPageOffsetFraction": "kotlin.Float",
+        "isScrollInProgress": "kotlin.Boolean",
+        "canScrollForward": "kotlin.Boolean",
+        "canScrollBackward": "kotlin.Boolean",
+        "lastScrolledForward": "kotlin.Boolean",
+        "lastScrolledBackward": "kotlin.Boolean",
+        "scrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float)": "kotlin.Unit",
+        "requestScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float)": "kotlin.Unit",
+        "animateScrollToPage(page:kotlin.Int,pageOffsetFraction:kotlin.Float,animationSpec:androidx.compose.animation.core.AnimationSpec<kotlin.Float>)": "kotlin.Unit",
+        "@init.initialPage": "kotlin.Int",
+        "@init.initialPageOffsetFraction": "kotlin.Float",
+        "@init.pageCount": "()->kotlin.Int"
+      }
+    },
+    "androidx.compose.material3.DatePickerState": {
+      "tag": 5,
+      "name": "DatePickerState",
+      "params": {
+        "selectedDateMillis": 1,
+        "selectedDateMillis=": 2,
+        "displayedMonthMillis": 3,
+        "displayedMonthMillis=": 4
+      },
+      "since": 2,
+      "wire": {
+        "selectedDateMillis": 2,
+        "selectedDateMillis=": 2,
+        "displayedMonthMillis": 2,
+        "displayedMonthMillis=": 2
+      },
+      "types": {
+        "selectedDateMillis": "kotlin.Long?",
+        "selectedDateMillis=": "kotlin.Long?",
+        "displayedMonthMillis": "kotlin.Long",
+        "displayedMonthMillis=": "kotlin.Long",
+        "@init.initialSelectedDateMillis": "kotlin.Long?"
+      }
+    },
+    "androidx.compose.material3.DateRangePickerState": {
+      "tag": 6,
+      "name": "DateRangePickerState",
+      "params": {
+        "selectedStartDateMillis": 1,
+        "selectedEndDateMillis": 2,
+        "displayedMonthMillis": 3,
+        "displayedMonthMillis=": 4,
+        "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": 5
+      },
+      "since": 2,
+      "wire": {
+        "selectedStartDateMillis": 2,
+        "selectedEndDateMillis": 2,
+        "displayedMonthMillis": 2,
+        "displayedMonthMillis=": 2,
+        "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": 2
+      },
+      "types": {
+        "selectedStartDateMillis": "kotlin.Long?",
+        "selectedEndDateMillis": "kotlin.Long?",
+        "displayedMonthMillis": "kotlin.Long",
+        "displayedMonthMillis=": "kotlin.Long",
+        "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": "kotlin.Unit",
+        "@init.initialSelectedStartDateMillis": "kotlin.Long?",
+        "@init.initialSelectedEndDateMillis": "kotlin.Long?"
+      }
+    },
+    "androidx.compose.material3.RangeSliderState": {
+      "tag": 11,
+      "name": "RangeSliderState",
+      "params": {
+        "steps": 1,
+        "activeRangeStart": 2,
+        "activeRangeStart=": 3,
+        "activeRangeEnd": 4,
+        "activeRangeEnd=": 5
+      },
+      "since": 2,
+      "wire": {
+        "steps": 2,
+        "activeRangeStart": 2,
+        "activeRangeStart=": 2,
+        "activeRangeEnd": 2,
+        "activeRangeEnd=": 2
+      },
+      "types": {
+        "steps": "kotlin.Int",
+        "activeRangeStart": "kotlin.Float",
+        "activeRangeStart=": "kotlin.Float",
+        "activeRangeEnd": "kotlin.Float",
+        "activeRangeEnd=": "kotlin.Float",
+        "@init.activeRangeStart": "kotlin.Float",
+        "@init.activeRangeEnd": "kotlin.Float",
+        "@init.steps": "kotlin.Int"
+      }
+    },
+    "androidx.compose.material3.SheetState": {
+      "tag": 4,
+      "name": "SheetState",
+      "params": {
+        "isVisible": 1,
+        "isAnimationRunning": 2,
+        "hasExpandedState": 3,
+        "hasPartiallyExpandedState": 4,
+        "expand()": 5,
+        "partialExpand()": 6,
+        "show()": 7,
+        "hide()": 8
+      },
+      "since": 2,
+      "wire": {
+        "isVisible": 2,
+        "isAnimationRunning": 2,
+        "hasExpandedState": 2,
+        "hasPartiallyExpandedState": 2,
+        "expand()": 2,
+        "partialExpand()": 2,
+        "show()": 2,
+        "hide()": 2
+      },
+      "types": {
+        "isVisible": "kotlin.Boolean",
+        "isAnimationRunning": "kotlin.Boolean",
+        "hasExpandedState": "kotlin.Boolean",
+        "hasPartiallyExpandedState": "kotlin.Boolean",
+        "expand()": "kotlin.Unit",
+        "partialExpand()": "kotlin.Unit",
+        "show()": "kotlin.Unit",
+        "hide()": "kotlin.Unit",
+        "@init.skipPartiallyExpanded": "kotlin.Boolean"
+      }
+    },
+    "androidx.compose.material3.SliderState": {
+      "tag": 10,
+      "name": "SliderState",
+      "params": {
+        "steps": 1,
+        "value": 2,
+        "value=": 3,
+        "shouldAutoSnap": 4,
+        "shouldAutoSnap=": 5,
+        "coercedValueAsFraction": 6,
+        "isDragging": 7,
+        "dispatchRawDelta(delta:kotlin.Float)": 8
+      },
+      "since": 2,
+      "wire": {
+        "steps": 2,
+        "value": 2,
+        "value=": 2,
+        "shouldAutoSnap": 2,
+        "shouldAutoSnap=": 2,
+        "coercedValueAsFraction": 2,
+        "isDragging": 2,
+        "dispatchRawDelta(delta:kotlin.Float)": 2
+      },
+      "types": {
+        "steps": "kotlin.Int",
+        "value": "kotlin.Float",
+        "value=": "kotlin.Float",
+        "shouldAutoSnap": "kotlin.Boolean",
+        "shouldAutoSnap=": "kotlin.Boolean",
+        "coercedValueAsFraction": "kotlin.Float",
+        "isDragging": "kotlin.Boolean",
+        "dispatchRawDelta(delta:kotlin.Float)": "kotlin.Unit",
+        "@init.value": "kotlin.Float",
+        "@init.steps": "kotlin.Int"
+      }
+    },
+    "androidx.compose.material3.SwipeToDismissBoxState": {
+      "tag": 9,
+      "name": "SwipeToDismissBoxState",
+      "params": {
+        "progress": 1,
+        "reset()": 2
+      },
+      "since": 2,
+      "wire": {
+        "progress": 2,
+        "reset()": 2
+      },
+      "types": {
+        "progress": "kotlin.Float",
+        "reset()": "kotlin.Unit"
+      }
+    },
+    "androidx.compose.material3.TimePickerState": {
+      "tag": 7,
+      "name": "TimePickerState",
+      "params": {
+        "minute": 1,
+        "minute=": 2,
+        "hour": 3,
+        "hour=": 4,
+        "is24hour": 5,
+        "is24hour=": 6
+      },
+      "since": 2,
+      "wire": {
+        "minute": 2,
+        "minute=": 2,
+        "hour": 2,
+        "hour=": 2,
+        "is24hour": 2,
+        "is24hour=": 2
+      },
+      "types": {
+        "minute": "kotlin.Int",
+        "minute=": "kotlin.Int",
+        "hour": "kotlin.Int",
+        "hour=": "kotlin.Int",
+        "is24hour": "kotlin.Boolean",
+        "is24hour=": "kotlin.Boolean",
+        "@init.initialHour": "kotlin.Int",
+        "@init.initialMinute": "kotlin.Int"
+      }
+    },
+    "androidx.compose.material3.TooltipState": {
+      "tag": 8,
+      "name": "TooltipState",
+      "params": {
+        "isVisible": 1,
+        "isPersistent": 2,
+        "show(mutatePriority:androidx.compose.foundation.MutatePriority)": 3,
+        "dismiss()": 4,
+        "onDispose()": 5
+      },
+      "since": 2,
+      "wire": {
+        "isVisible": 2,
+        "isPersistent": 2,
+        "show(mutatePriority:androidx.compose.foundation.MutatePriority)": 2,
+        "dismiss()": 2,
+        "onDispose()": 2
+      },
+      "types": {
+        "isVisible": "kotlin.Boolean",
+        "isPersistent": "kotlin.Boolean",
+        "show(mutatePriority:androidx.compose.foundation.MutatePriority)": "kotlin.Unit",
+        "dismiss()": "kotlin.Unit",
+        "onDispose()": "kotlin.Unit",
+        "@init.initialIsVisible": "kotlin.Boolean",
+        "@init.isPersistent": "kotlin.Boolean"
+      }
+    },
+    "androidx.compose.material3.TopAppBarState": {
+      "tag": 12,
+      "name": "TopAppBarState",
+      "params": {
+        "heightOffsetLimit": 1,
+        "heightOffsetLimit=": 2,
+        "heightOffset": 3,
+        "heightOffset=": 4,
+        "contentOffset": 5,
+        "contentOffset=": 6,
+        "collapsedFraction": 7,
+        "overlappedFraction": 8
+      },
+      "since": 2,
+      "wire": {
+        "heightOffsetLimit": 2,
+        "heightOffsetLimit=": 2,
+        "heightOffset": 2,
+        "heightOffset=": 2,
+        "contentOffset": 2,
+        "contentOffset=": 2,
+        "collapsedFraction": 2,
+        "overlappedFraction": 2
+      },
+      "types": {
+        "heightOffsetLimit": "kotlin.Float",
+        "heightOffsetLimit=": "kotlin.Float",
+        "heightOffset": "kotlin.Float",
+        "heightOffset=": "kotlin.Float",
+        "contentOffset": "kotlin.Float",
+        "contentOffset=": "kotlin.Float",
+        "collapsedFraction": "kotlin.Float",
+        "overlappedFraction": "kotlin.Float",
+        "@init.initialHeightOffset": "kotlin.Float",
+        "@init.initialContentOffset": "kotlin.Float"
       }
     }
   }

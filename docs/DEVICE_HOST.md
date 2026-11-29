@@ -183,7 +183,7 @@ the version and its line in their summary.
 
 | | 0.4 line (before 0.5.0) | 0.5 line (0.5.x, pre-releases too) | why the 0.5 value |
 |---|---|---|---|
-| Zipline | `app.cash.zipline` 1.22.0 | `dev.keliver.zipline` 1.28.0-keliver.1 | the fork (NF2) |
+| Zipline | `app.cash.zipline` 1.22.0 | `dev.keliver.zipline` 1.28.0-keliver.2 | the fork (NF2) |
 | Kotlin | 2.2.0 | 2.4.21 | Keliver's catalog (not 2.4.20, whose Kotlin/JS production builds do not minify member names; the fork's README, "Kotlin compatibility") (the column of the version this checkout builds next, CHANGELOG.md's "Unreleased (X.Y.Z)", must match it: `keliver-runtime-line-selftest.sh`) |
 | Compose Multiplatform | 1.8.2 | 1.12.2 | the same |
 | coroutines, serialization | 1.10.2, 1.9.0 | 1.11.0, 1.13.0 | the same |
