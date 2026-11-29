@@ -78,6 +78,7 @@ class CodecTest {
     roundTrip(PaddingValues.serializer(), PaddingValues(start = 1.dp, top = 2.dp, end = 3.dp, bottom = 4.dp), "[1,2,3,4]")
     roundTrip(ScrollStateWire.serializer(), ScrollStateWire(0, null), "0")
     roundTrip(ScrollStateWire.serializer(), ScrollStateWire(10, ScrollStateCommand(2, 300, true)), "{\"i\":10,\"c\":[2,300,true]}")
+    roundTrip(ScrollStateWire.serializer(), ScrollStateWire(10, ScrollStateCommand(2, 300, true), stateId = 77), "{\"i\":10,\"s\":77,\"c\":[2,300,true]}")
   }
 
   @Test fun shapesAndText() {
@@ -96,6 +97,7 @@ class CodecTest {
     roundTrip(ColorFilter.serializer(), ColorFilter.tint(Color.White), "{\"tint\":4294967295,\"bm\":5}")
     roundTrip(LazyListStateWire.serializer(), LazyListStateWire(3, 0, null), "{\"i\":3,\"o\":0}")
     roundTrip(LazyListStateWire.serializer(), LazyListStateWire(0, 0, ScrollCommand(2, 42, 8, true)), "{\"i\":0,\"o\":0,\"c\":[2,42,8,true]}")
+    roundTrip(LazyListStateWire.serializer(), LazyListStateWire(0, 0, ScrollCommand(2, 42, 8, true), stateId = 9), "{\"i\":0,\"o\":0,\"s\":9,\"c\":[2,42,8,true]}")
   }
 
   @Test fun defaultsCallArguments() {

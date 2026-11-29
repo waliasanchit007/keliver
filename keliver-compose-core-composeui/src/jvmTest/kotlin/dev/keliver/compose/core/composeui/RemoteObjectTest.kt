@@ -280,8 +280,11 @@ class RemoteObjectTest {
     drain(guest)
   }
 
-  /** The guest's composition outlives the test: leave it with no invalidation waiting for a frame (`RetainedHostBackTest` counts running recomposers' pending work). */
-  private fun ComposeUiTest.drain(guest: Guest) = repeat(5) { sync(guest) }
+  /** The guest's composition outlives the test unless closed: settle it, then cancel it (`RetainedHostBackTest` counts running recomposers' pending work). */
+  private fun ComposeUiTest.drain(guest: Guest) {
+    repeat(5) { sync(guest) }
+    guest.host.close()
+  }
 
   @Test fun aSetterUpdatesTheValueTheSaverSaves() = runComposeUiTest {
     val real = Real().also(::probe)

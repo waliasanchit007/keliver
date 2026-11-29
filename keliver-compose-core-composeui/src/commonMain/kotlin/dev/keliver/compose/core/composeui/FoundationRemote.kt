@@ -32,6 +32,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
 // The hand-written remote objects of foundation (MS4-15), on the host: what the generator cannot write
@@ -43,8 +44,8 @@ import kotlinx.serialization.json.jsonPrimitive
 internal object TextFieldStateRemote : RemoteDispatcher<TextFieldState> {
   override fun read(state: TextFieldState, member: Int): JsonElement? = when (member) {
     TextFieldStateMembers.Text -> JsonPrimitive(state.text.toString())
-    TextFieldStateMembers.SelectionStart -> JsonPrimitive(state.selection.min)
-    TextFieldStateMembers.SelectionEnd -> JsonPrimitive(state.selection.max)
+    TextFieldStateMembers.SelectionStart -> JsonPrimitive(state.selection.start)
+    TextFieldStateMembers.SelectionEnd -> JsonPrimitive(state.selection.end)
     else -> null
   }
 
@@ -80,7 +81,15 @@ internal object TextFieldStateRemote : RemoteDispatcher<TextFieldState> {
 @Composable
 internal fun handWrittenRemoteHost(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): Any? = when (wire.type) {
   HandWrittenRemoteTypes.TextFieldState -> key(wire.id) {
-    val state = rememberTextFieldState(initialText = (wire.init["initialText"] as? JsonPrimitive)?.contentOrNull ?: "")
+    val text = (wire.init["initialText"] as? JsonPrimitive)?.contentOrNull ?: ""
+    val start = (wire.init["initialSelectionStart"] as? JsonPrimitive)?.intOrNull
+    val end = (wire.init["initialSelectionEnd"] as? JsonPrimitive)?.intOrNull
+    val selection = if (start != null && end != null) {
+      TextRange(start.coerceIn(0, text.length), end.coerceIn(0, text.length))
+    } else {
+      TextRange(text.length)
+    }
+    val state = rememberTextFieldState(initialText = text, initialSelection = selection)
     RemoteHost(wire, state, TextFieldStateRemote, report)
     state
   }

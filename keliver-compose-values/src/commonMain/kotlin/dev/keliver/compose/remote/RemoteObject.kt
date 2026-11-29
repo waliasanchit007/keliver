@@ -117,16 +117,23 @@ public class RemoteObject(
   public val name: String = "state",
   /** The tags of the restorable fields ([RemoteObjectWire.restore]). */
   private val restore: List<Int> = emptyList(),
+  /**
+   * The tags observed from the object's creation, not from their first read (the restorable fields by
+   * default): a screen that first reads a field in an event handler (`onClick = { next(state.currentPage + 1) }`,
+   * `submit(textState.text)`) sees the host's current value, not the seed, because the host has been reporting
+   * it all along.
+   */
+  observeAtStart: List<Int> = restore,
   private val init: RemoteObject.() -> JsonObject = { JsonObject(emptyMap()) },
 ) {
   private val fields = mutableStateMapOf<Int, JsonElement>()
 
   // What the field's first read recorded (plain, so a read can run in a read-only snapshot), and what has
   // been moved to [observed] by the binding's effect. A field is in [seen] only once it is in [observed].
-  private val seen = HashSet<Int>()
+  private val seen = HashSet<Int>(observeAtStart)
   private val queued = LinkedHashSet<Int>()
   private val signal = Channel<Unit>(Channel.CONFLATED)
-  private val observed = mutableStateListOf<Int>()
+  private val observed = mutableStateListOf<Int>().apply { addAll(observeAtStart.distinct()) }
 
   private val pending = mutableStateListOf<RemoteCommand>()
   private val waiting = HashMap<Int, CompletableDeferred<JsonElement>>()
@@ -260,7 +267,11 @@ public class RemoteObject(
       fields[k] = v
       if (k in restore) settled[k] = v
     }
-    for ((k, v) in report.settled) settled[k] = v
+    // A settled value is the newest the host knows of the field: a read before any `fields` report sees it too.
+    for ((k, v) in report.settled) {
+      settled[k] = v
+      fields[k] = v
+    }
     for ((s, result) in report.done) {
       pending.removeAll { it.seq == s }
       waiting.remove(s)?.complete(result)

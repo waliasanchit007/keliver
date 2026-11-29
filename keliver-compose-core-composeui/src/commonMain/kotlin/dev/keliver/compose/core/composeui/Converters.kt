@@ -356,8 +356,13 @@ internal fun K_ScrollStateWire.toCompose(): ScrollState {
   var ran by rememberSaveable { mutableIntStateOf(0) }
   val command = command
   LaunchedEffect(command?.id) {
-    if (command == null || command.id == ran) return@LaunchedEffect
-    ran = command.id
+    if (command == null) return@LaunchedEffect
+    if (stateId == 0) {
+      if (command.id == ran) return@LaunchedEffect
+      ran = command.id
+    } else if (!dev.keliver.compose.remote.CommandLedger.claim(stateId, command.id)) {
+      return@LaunchedEffect
+    }
     if (command.animated) state.animateScrollTo(command.value) else state.scrollTo(command.value)
   }
   return state
@@ -378,8 +383,13 @@ internal fun K_LazyListStateWire.toCompose(): LazyListState {
   var ran by rememberSaveable { mutableIntStateOf(0) }
   val command = command
   LaunchedEffect(command?.id) {
-    if (command == null || command.id == ran) return@LaunchedEffect
-    ran = command.id
+    if (command == null) return@LaunchedEffect
+    if (stateId == 0) {
+      if (command.id == ran) return@LaunchedEffect
+      ran = command.id
+    } else if (!dev.keliver.compose.remote.CommandLedger.claim(stateId, command.id)) {
+      return@LaunchedEffect
+    }
     if (command.animated) state.animateScrollToItem(command.index, command.offset) else state.scrollToItem(command.index, command.offset)
   }
   return state

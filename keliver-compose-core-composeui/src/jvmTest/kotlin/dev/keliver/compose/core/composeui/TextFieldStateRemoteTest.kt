@@ -84,10 +84,42 @@ class TextFieldStateRemoteTest {
     assertEquals("seed", run.proxy.text, "before the host's first report the field reads the factory's text")
     assertEquals("seed", run.real!!.text.toString(), "the host made its state from the factory's argument")
     assertEquals(4, run.proxy.selectionEnd)
-    until("the fields are observed") { run.proxy.remote.wire.observed.size == 2 }
+    assertEquals(3, run.proxy.remote.wire.observed.size, "the text and the selection are observed from creation")
     onNodeWithTag("field").performTextInput("ing")
     until("the typed text reaches the guest") { run.proxy.text == "seeding" }
     until("and the cursor") { run.proxy.selectionEnd == 7 }
+  }
+
+  /** H2: a screen that never reads `text` in composition (a click handler's first read) sees what was typed, not the seed. */
+  @Test fun aFirstReadInAClickSeesTheTypedText() = runComposeUiTest {
+    val run = Run()
+    start(run)
+    idle()
+    onNodeWithTag("field").performTextInput("ing")
+    until("the host has it") { run.real!!.text.toString() == "seeding" }
+    // Let the host's report cross, with no read of the proxy's fields on the guest's side yet.
+    repeat(5) { idle() }
+    assertEquals("seeding", run.proxy.text, "the first read, as in an onClick, is the typed text")
+    assertEquals(7, run.proxy.selectionEnd)
+  }
+
+  @Test fun theSelectionKeepsItsDirection() = runComposeUiTest {
+    val run = Run()
+    start(run)
+    idle()
+    run.proxy.selectCharsIn(4, 1)
+    until("the host's reversed selection") { run.real!!.selection.start == 4 && run.real!!.selection.end == 1 }
+    repeat(5) { idle() }
+    assertEquals(4, run.proxy.selectionStart, "start is where the selection began, not its minimum")
+    assertEquals(1, run.proxy.selectionEnd)
+  }
+
+  @Test fun theGuestConstructorSeedsTextAndSelection() {
+    val s = GuestTextFieldState("hello", 1, 3)
+    assertEquals("hello", s.text)
+    assertEquals(1, s.selectionStart)
+    assertEquals(3, s.selectionEnd)
+    assertEquals(5, GuestTextFieldState("abcde").selectionEnd, "the cursor starts at the end")
   }
 
   @Test fun theGuestsCommandsReachTheHostsState() = runComposeUiTest {
@@ -134,6 +166,8 @@ class TextFieldStateRemoteTest {
       assertEquals("seedtyped", run.proxy.text, "the field reads the restored text before the host's first report")
       idle()
       until("the host's state is created on the restored text") { run.real?.text?.toString() == "seedtyped" }
+      assertEquals(9, run.proxy.selectionEnd, "the selection is restored too")
+      assertEquals(9, run.real!!.selection.end, "and the host's state starts with it")
     }
   }
 }

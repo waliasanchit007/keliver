@@ -49,22 +49,37 @@ import kotlinx.serialization.json.put
  * - **Guest to host (MS4-15):** [scrollTo] and [animateScrollTo] are commands carried in the modifier's
  *   `state` property ([wire]); the host runs each once on the real state. Like `LazyListState`'s, each
  *   suspends for one frame, not until the host has scrolled.
- * - **Host to guest:** none. A modifier has no event back, so `value`, `maxValue` and the other fields
- *   are errors that say so (a field report needs a widget that takes the state: MS4-38's `Scroll`
- *   containers, or `LazyColumn` for lists). Use a [LazyListState][dev.keliver.compose.foundation.lazy.LazyListState]
- *   where the screen needs the position.
+ * - **Host to guest:** none yet. Every widget has a `modifierEvent` back to the guest, but it carries no
+ *   payload today, so `value`, `maxValue` and the other members are errors that say so. Making this state
+ *   a remote object whose report rides a payload on that event is the way to give the guest its position
+ *   (and a restore on the guest's side); until then use a
+ *   [LazyListState][dev.keliver.compose.foundation.lazy.LazyListState] where the screen needs the position.
+ * - **Re-created host state:** each command carries a sequence the guest increments, and the host
+ *   remembers the last one it ran per [stateId] (`CommandLedger`), so a host state made afresh under this
+ *   live guest does not run the last command again. Such a state starts at [initial] (or where Compose's
+ *   own saver restores it).
  */
 @Stable
 public class ScrollState(public val initial: Int) {
   private var command: ScrollStateCommand? by mutableStateOf(null)
 
-  /** As [dev.keliver.compose.foundation.lazy.LazyListState]'s: a random start, so a restored guest never repeats an id the host ran. */
-  private var lastCommandId = Random.nextInt()
+  /**
+   * The guest's name for this state (never 0): the host remembers the last command sequence it ran per
+   * state id, so a host state made afresh under this live guest does not run [command] again.
+   */
+  private val stateId: Int = Random.nextInt().let { if (it == 0) 1 else it }
+
+  /** The sequence of the last command this state issued (1, 2, 3, ...; the host runs each once). */
+  private var lastCommandId = 0
 
   /** What the scroll modifier sends as its `state` property; reading it subscribes to new commands. */
-  public val wire: ScrollStateWire get() = ScrollStateWire(initial, command)
+  public val wire: ScrollStateWire get() = ScrollStateWire(initial, command, stateId)
 
-  /** Scrolls the host's state to [value] (px, clamped by the host); the result is [value]: the host's consumed amount is not reported back. */
+  /**
+   * Scrolls the host's state to [value] (px, clamped by the host). Returns [value]: the host cannot report
+   * back how much it consumed (a scroll modifier's event has no payload yet), so this is the request, not
+   * Compose's consumed amount.
+   */
   public suspend fun scrollTo(value: Int): Float {
     scroll(value, animated = false)
     return value.toFloat()
@@ -76,19 +91,52 @@ public class ScrollState(public val initial: Int) {
   }
 
   private suspend fun scroll(value: Int, animated: Boolean) {
-    lastCommandId = (lastCommandId + 1).let { if (it == 0) 1 else it }
+    lastCommandId++
     command = ScrollStateCommand(lastCommandId, value, animated)
     withFrameNanos { }
   }
 
-  @Deprecated("Keliver: ScrollState.value is not reported back to the guest (a scroll modifier has no event); use LazyListState where the screen needs the position", level = DeprecationLevel.ERROR)
+  @Deprecated(NOT_REPORTED, level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("not remote")
 
-  @Deprecated("Keliver: ScrollState.maxValue is not reported back to the guest (a scroll modifier has no event)", level = DeprecationLevel.ERROR)
+  @Deprecated(NOT_REPORTED, level = DeprecationLevel.ERROR)
   public val maxValue: Nothing get() = error("not remote")
 
-  @Deprecated("Keliver: ScrollState.isScrollInProgress is not reported back to the guest (a scroll modifier has no event)", level = DeprecationLevel.ERROR)
+  @Deprecated(NOT_REPORTED, level = DeprecationLevel.ERROR)
   public val isScrollInProgress: Nothing get() = error("not remote")
+
+  @Deprecated(NOT_REPORTED, level = DeprecationLevel.ERROR)
+  public val canScrollForward: Nothing get() = error("not remote")
+
+  @Deprecated(NOT_REPORTED, level = DeprecationLevel.ERROR)
+  public val canScrollBackward: Nothing get() = error("not remote")
+
+  @Deprecated(NOT_REPORTED, level = DeprecationLevel.ERROR)
+  public val lastScrolledForward: Nothing get() = error("not remote")
+
+  @Deprecated(NOT_REPORTED, level = DeprecationLevel.ERROR)
+  public val lastScrolledBackward: Nothing get() = error("not remote")
+
+  @Deprecated(NOT_REPORTED, level = DeprecationLevel.ERROR)
+  public val viewportSize: Nothing get() = error("not remote")
+
+  @Deprecated(NOT_REPORTED, level = DeprecationLevel.ERROR)
+  public val interactionSource: Nothing get() = error("not remote")
+
+  @Deprecated(NOT_REPORTED, level = DeprecationLevel.ERROR)
+  public fun dispatchRawDelta(delta: Float): Nothing = error("not remote")
+
+  @Deprecated(NOT_REPORTED, level = DeprecationLevel.ERROR)
+  public suspend fun scroll(block: suspend () -> Unit): Nothing = error("not remote")
+
+  public companion object {
+    private const val NOT_REPORTED =
+      "Keliver: this ScrollState member is not available to the guest: the host's state is not reported back " +
+        "(a scroll modifier's event has no payload yet); use scrollTo/animateScrollTo, or a LazyListState where the screen needs the position"
+
+    @Deprecated(NOT_REPORTED, level = DeprecationLevel.ERROR)
+    public val Saver: Nothing get() = error("not remote")
+  }
 }
 
 @Composable
@@ -108,10 +156,11 @@ public class ScrollStateCommand(public val id: Int, public val value: Int, publi
  */
 @Immutable
 @Serializable(with = ScrollStateWireCodec::class)
-public class ScrollStateWire(public val initial: Int, public val command: ScrollStateCommand?) {
-  override fun equals(other: Any?): Boolean = other is ScrollStateWire && other.initial == initial && other.command == command
-  override fun hashCode(): Int = initial * 31 + (command?.hashCode() ?: 0)
-  override fun toString(): String = "ScrollStateWire($initial, $command)"
+public class ScrollStateWire(public val initial: Int, public val command: ScrollStateCommand?, public val stateId: Int = 0) {
+  override fun equals(other: Any?): Boolean =
+    other is ScrollStateWire && other.initial == initial && other.command == command && other.stateId == stateId
+  override fun hashCode(): Int = (initial * 31 + (command?.hashCode() ?: 0)) * 31 + stateId
+  override fun toString(): String = "ScrollStateWire($initial, $command, state=$stateId)"
 }
 
 public object ScrollStateWireCodec : JsonCodec<ScrollStateWire>("dev.keliver.compose.ScrollState") {
@@ -119,7 +168,8 @@ public object ScrollStateWireCodec : JsonCodec<ScrollStateWire>("dev.keliver.com
     val c = value.command ?: return JsonPrimitive(value.initial)
     return buildJsonObject {
       put("i", value.initial)
-      put("c", JsonArray(listOf(JsonPrimitive(c.id), JsonPrimitive(c.value), JsonPrimitive(c.animated))))
+      if (value.stateId != 0) put("s", value.stateId)
+      put("c",JsonArray(listOf(JsonPrimitive(c.id), JsonPrimitive(c.value), JsonPrimitive(c.animated))))
     }
   }
 
@@ -127,7 +177,7 @@ public object ScrollStateWireCodec : JsonCodec<ScrollStateWire>("dev.keliver.com
     if (json is JsonPrimitive) return ScrollStateWire(json.jsonPrimitive.int, null)
     val o: JsonObject = json.jsonObject
     val c = o["c"]?.takeIf { it != JsonNull }?.jsonArray?.let { ScrollStateCommand(it[0].jsonPrimitive.int, it[1].jsonPrimitive.int, it[2].jsonPrimitive.boolean) }
-    return ScrollStateWire(o.getValue("i").jsonPrimitive.int, c)
+    return ScrollStateWire(o.getValue("i").jsonPrimitive.int, c, o["s"]?.jsonPrimitive?.int ?: 0)
   }
 }
 

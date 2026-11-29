@@ -198,6 +198,21 @@ class FoundationStatesRemoteTest {
     }
   }
 
+  /** H2: a position read for the first time in an event handler (`onClick = { next(currentPage + 1) }`) is the host's, not the seed. */
+  private fun <G : Any> firstReadInAClick(case: Case<G>) = runComposeUiTest {
+    val run = Run<G>()
+    start(case, run)
+    idle()
+    case.hostMove(run.real!!, case.hostTarget)
+    until("the host moved") { case.hostPosition(run.real!!) == case.hostTarget }
+    repeat(5) { idle() }
+    assertEquals(case.hostTarget, case.field(run.proxy), "the first read of the field, outside composition, is the host's position")
+  }
+
+  @Test fun pagerFirstReadInAClickSeesTheHostsPage() = firstReadInAClick(pager)
+
+  @Test fun lazyGridFirstReadInAClickSeesTheHostsPosition() = firstReadInAClick(grid)
+
   @Test fun pagerStateRoundTripsBothWays() = roundTrips(pager)
 
   @Test fun lazyGridStateRoundTripsBothWays() = roundTrips(grid)

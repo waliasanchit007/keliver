@@ -72,6 +72,23 @@ public object TextFieldStateMembers {
  */
 @Stable
 public class TextFieldState(public val remote: RemoteObject) {
+  /**
+   * As Compose's `TextFieldState(initialText, initialSelection)`, with the selection as two offsets (an
+   * interim form: the real `TextRange` mirror comes before the freeze). A state made here is not saved
+   * for process death (use [rememberTextFieldState]); it works once a widget binds it.
+   */
+  public constructor(
+    initialText: String = "",
+    initialSelectionStart: Int = initialText.length,
+    initialSelectionEnd: Int = initialSelectionStart,
+  ) : this(
+    newRemote().also { r ->
+      r.seed(TextFieldStateMembers.Text, JsonPrimitive(initialText))
+      r.seed(TextFieldStateMembers.SelectionStart, JsonPrimitive(initialSelectionStart.coerceIn(0, initialText.length)))
+      r.seed(TextFieldStateMembers.SelectionEnd, JsonPrimitive(initialSelectionEnd.coerceIn(0, initialText.length)))
+    },
+  )
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 
@@ -83,11 +100,17 @@ public class TextFieldState(public val remote: RemoteObject) {
   /** The host's text, as last reported (what the user typed). */
   public val text: String get() = remote.read(TextFieldStateMembers.Text)?.jsonPrimitive?.contentOrNull ?: ""
 
-  /** The start of the host's selection (the cursor, when equal to [selectionEnd]). */
+  /**
+   * The start of the host's selection (where it began: after [selectionEnd] for a reversed one; the cursor
+   * when equal to it). Interim: it becomes `selection: TextRange` before the freeze.
+   */
   public val selectionStart: Int get() = remote.read(TextFieldStateMembers.SelectionStart)?.jsonPrimitive?.intOrNull ?: text.length
 
-  /** The end of the host's selection. */
+  /** The end of the host's selection (where the cursor is). Interim, as [selectionStart]. */
   public val selectionEnd: Int get() = remote.read(TextFieldStateMembers.SelectionEnd)?.jsonPrimitive?.intOrNull ?: text.length
+
+  @Deprecated("Keliver: TextFieldState.selection is a TextRange, which the wire does not carry yet; use selectionStart and selectionEnd", level = DeprecationLevel.ERROR)
+  public val selection: Nothing get() = error("not remote")
 
   /** Replaces the text and places the cursor after it. */
   public fun setTextAndPlaceCursorAtEnd(text: String) {
@@ -139,13 +162,34 @@ public class TextFieldState(public val remote: RemoteObject) {
 public fun rememberTextFieldState(initialText: String = ""): TextFieldState {
   val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
   val remote = remember {
-    RemoteObject(RemoteObject.nextId(), HandWrittenRemoteTypes.TextFieldState, "TextFieldState", listOf(TextFieldStateMembers.Text)) {
-      buildJsonObject { put("initialText", peek(TextFieldStateMembers.Text) ?: JsonPrimitive(initialText)) }
-    }.also { r ->
+    newRemote(initialText).also { r ->
       r.seed(TextFieldStateMembers.Text, restore.saved?.get("initialText") ?: JsonPrimitive(initialText))
+      restore.saved?.get("initialSelectionStart")?.let { r.seed(TextFieldStateMembers.SelectionStart, it) }
+      restore.saved?.get("initialSelectionEnd")?.let { r.seed(TextFieldStateMembers.SelectionEnd, it) }
       restore.saved = null
-      restore.live = { buildJsonObject { r.peek(TextFieldStateMembers.Text)?.let { put("initialText", it) } } }
+      restore.live = {
+        buildJsonObject {
+          r.peek(TextFieldStateMembers.Text)?.let { put("initialText", it) }
+          r.peek(TextFieldStateMembers.SelectionStart)?.let { put("initialSelectionStart", it) }
+          r.peek(TextFieldStateMembers.SelectionEnd)?.let { put("initialSelectionEnd", it) }
+        }
+      }
     }
   }
   return remember(remote) { TextFieldState(remote) }
 }
+
+/**
+ * The fields the guest saves and the host reports once still: the text and the selection. All three are
+ * observed from creation, so a click handler's first read of `text` sees what the user typed.
+ */
+private val RestoredFields = listOf(TextFieldStateMembers.Text, TextFieldStateMembers.SelectionStart, TextFieldStateMembers.SelectionEnd)
+
+private fun newRemote(initialText: String = ""): RemoteObject =
+  RemoteObject(RemoteObject.nextId(), HandWrittenRemoteTypes.TextFieldState, "TextFieldState", RestoredFields) {
+    buildJsonObject {
+      put("initialText", peek(TextFieldStateMembers.Text) ?: JsonPrimitive(initialText))
+      peek(TextFieldStateMembers.SelectionStart)?.let { put("initialSelectionStart", it) }
+      peek(TextFieldStateMembers.SelectionEnd)?.let { put("initialSelectionEnd", it) }
+    }
+  }

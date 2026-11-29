@@ -33,7 +33,10 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.foundation.ScrollState
 import dev.keliver.compose.foundation.layout.Column
@@ -81,8 +84,11 @@ class ScrollStateCommandsTest {
     }
   }
 
-  /** The guest's composition outlives the test: leave it with no invalidation waiting for a frame (`RetainedHostBackTest` counts running recomposers' pending work). */
-  private fun ComposeUiTest.drain(guest: GuestOnHost) = repeat(5) { sync(guest) }
+  /** The guest's composition outlives the test unless closed: settle it, then cancel it (`RetainedHostBackTest` counts running recomposers' pending work). */
+  private fun ComposeUiTest.drain(guest: GuestOnHost) {
+    repeat(5) { sync(guest) }
+    guest.close()
+  }
 
   private fun ComposeUiTest.until(guest: GuestOnHost, what: String, done: () -> Boolean) {
     repeat(300) {
@@ -124,11 +130,78 @@ class ScrollStateCommandsTest {
     until(guest, "the command returned") { first.isCompleted }
     first.getCompleted()
     until(guest, "scrolled") { isShown("row 20") }
-    // The host's own scroll (the user's) is not undone by recomposition: the old command is not run again.
-    onNodeWithText("row 20").assertIsDisplayed()
+    // A recomposition does not run the old command again: the user's own scroll back to the top stays there.
+    onRoot().performTouchInput { repeat(6) { swipeDown() } }
+    sync(guest)
+    assertTrue(!isShown("row 20"), "the host's own scroll moved away from the command's target")
+    drainSync(guest)
+    assertTrue(!isShown("row 20"), "and nothing sent it back")
     drain(guest)
-    onNodeWithText("row 20").assertIsDisplayed()
   }
+
+  /**
+   * M2 (hoisted state): a state hoisted above an `if`. When the column leaves and returns the host makes a
+   * fresh state at the top; the guest's last command (`scrollTo(2000)`) must not run on it again (Compose
+   * would run nothing).
+   */
+  @Test fun aFreshHostStateDoesNotRunTheLastCommandAgain() = runComposeUiTest {
+    lateinit var state: ScrollState
+    var show by mutableStateOf(true)
+    val guest = guestOnHost {
+      val s = rememberScrollState()
+      state = s
+      if (show) {
+        Column(GuestModifier.fillMaxSize().verticalScroll(s)) {
+          repeat(30) { GuestText("row $it", GuestModifier.height(100.guestDp)) }
+        }
+      }
+    }
+    hostContent(guest)
+    sync(guest)
+    val scrolled = GlobalScope.async(Dispatchers.Unconfined + guest.clock) { state.scrollTo(2000) }
+    until(guest, "the command returned") { scrolled.isCompleted }
+    until(guest, "scrolled") { isShown("row 20") }
+    show = false
+    drainSync(guest)
+    assertTrue(!isShown("row 20"), "the column is gone")
+    show = true
+    drainSync(guest)
+    assertTrue(isShown("row 0"), "the new host state starts at the top")
+    assertTrue(!isShown("row 20"), "and did not run the old scrollTo(2000) again")
+    guest.close()
+  }
+
+  /**
+   * M2 (chain change): a modifier inserted before `verticalScroll` rebuilds the generated chain, so the
+   * host's scroll state is made afresh. The host is first moved away from the command's target by the user's
+   * own swipe; the fresh state must not be sent back to the target.
+   */
+  @Test fun insertingAModifierDoesNotReplayTheLastCommand() = runComposeUiTest {
+    lateinit var state: ScrollState
+    var wrapped by mutableStateOf(false)
+    val guest = guestOnHost {
+      val s = rememberScrollState()
+      state = s
+      val base = GuestModifier.fillMaxSize()
+      Column((if (wrapped) base.height(300.guestDp) else base).verticalScroll(s)) {
+        repeat(30) { GuestText("row $it", GuestModifier.height(100.guestDp)) }
+      }
+    }
+    hostContent(guest)
+    sync(guest)
+    val scrolled = GlobalScope.async(Dispatchers.Unconfined + guest.clock) { state.scrollTo(2000) }
+    until(guest, "the command returned") { scrolled.isCompleted }
+    until(guest, "scrolled") { isShown("row 20") }
+    onRoot().performTouchInput { repeat(6) { swipeDown() } }
+    sync(guest)
+    assertTrue(!isShown("row 20"), "the user moved the host away from the target")
+    wrapped = true
+    drainSync(guest)
+    assertTrue(!isShown("row 20"), "a re-made state, or the same one, is not sent back to row 20")
+    guest.close()
+  }
+
+  private fun ComposeUiTest.drainSync(guest: GuestOnHost) = repeat(5) { sync(guest) }
 
   /**
    * The host's saver restores the position when the host's composition is re-created over the same
