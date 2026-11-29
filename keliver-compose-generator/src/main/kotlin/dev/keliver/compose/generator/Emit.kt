@@ -1138,7 +1138,7 @@ class Emitter(
     // A host-state handle that travels as its wire value (`LazyListState`) is never a document
     // value: the canvas always takes the stub's default (a fresh state), as a new screen does.
     // So is an animation spec (Gate B-e): the canvas draws the start state, with the stub's default.
-    if (t.fq in TypeMap.wireValue || t.fq in TypeMap.generic) {
+    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic) {
       if (default == null) return missing
       imports += expressionImports(default, d, mirror = true)
       return "($default)"

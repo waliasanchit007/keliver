@@ -16,7 +16,8 @@
 package dev.keliver.compose.wire
 
 import dev.keliver.compose.foundation.BorderStroke
-import dev.keliver.compose.foundation.ScrollState
+import dev.keliver.compose.foundation.ScrollStateCommand
+import dev.keliver.compose.foundation.ScrollStateWire
 import dev.keliver.compose.foundation.layout.Arrangement
 import dev.keliver.compose.foundation.layout.PaddingValues
 import dev.keliver.compose.foundation.lazy.LazyListStateWire
@@ -75,7 +76,8 @@ class CodecTest {
     roundTrip(Arrangement.Horizontal.serializer(), Arrangement.SpaceBetween, "\"sb\"")
     roundTrip(Arrangement.Vertical.serializer(), Arrangement.spacedBy(8.dp), "{\"sp\":8}")
     roundTrip(PaddingValues.serializer(), PaddingValues(start = 1.dp, top = 2.dp, end = 3.dp, bottom = 4.dp), "[1,2,3,4]")
-    roundTrip(ScrollState.serializer(), ScrollState(0), "0")
+    roundTrip(ScrollStateWire.serializer(), ScrollStateWire(0, null), "0")
+    roundTrip(ScrollStateWire.serializer(), ScrollStateWire(10, ScrollStateCommand(2, 300, true)), "{\"i\":10,\"c\":[2,300,true]}")
   }
 
   @Test fun shapesAndText() {

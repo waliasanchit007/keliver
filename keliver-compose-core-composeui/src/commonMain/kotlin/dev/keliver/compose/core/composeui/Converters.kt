@@ -63,7 +63,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.foundation.BorderStroke as K_BorderStroke
-import dev.keliver.compose.foundation.ScrollState as K_ScrollState
+import dev.keliver.compose.foundation.ScrollStateWire as K_ScrollStateWire
 import dev.keliver.compose.foundation.layout.Arrangement as K_Arrangement
 import dev.keliver.compose.foundation.layout.PaddingValues as K_PaddingValues
 import dev.keliver.compose.foundation.lazy.LazyListStateWire as K_LazyListStateWire
@@ -344,9 +344,24 @@ internal fun reportMismatchOnce(message: String) = GeneratedMismatches.report(me
 internal fun K_ImageVector.toCompose(): ImageVector = iconByName(name)
   ?: Icons.Filled.Info.also { reportMismatchOnce("icon $name: not in this host's icon groups; a placeholder instead") }
 
-/** Host-owned state (§10): the real ScrollState lives where the scroll modifier renders. */
+/**
+ * Host-owned state (§10): the real ScrollState lives where the scroll modifier renders (Compose's own
+ * `rememberScrollState` saves its position across process death); each new command from the guest runs
+ * once on it. As the list's, the id of the last command run is saved beside it, so a state recreated from
+ * saved state does not run the guest's last command again.
+ */
 @Composable
-internal fun K_ScrollState.toCompose(): ScrollState = rememberScrollState(initial)
+internal fun K_ScrollStateWire.toCompose(): ScrollState {
+  val state = rememberScrollState(initial)
+  var ran by rememberSaveable { mutableIntStateOf(0) }
+  val command = command
+  LaunchedEffect(command?.id) {
+    if (command == null || command.id == ran) return@LaunchedEffect
+    ran = command.id
+    if (command.animated) state.animateScrollTo(command.value) else state.scrollTo(command.value)
+  }
+  return state
+}
 
 /**
  * Host-owned state (§10): the real LazyListState lives where the list renders; each new scroll
