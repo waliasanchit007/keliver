@@ -45,6 +45,8 @@ internal fun <G : Any> ComposeUiTest.fakeHost(
   make: @Composable () -> G,
   remoteOf: (G) -> RemoteObject,
   onReport: (RemoteReport) -> Unit = {},
+  /** The host's registry: the generated one, or the hand-written one for a class with a hand-written proxy. */
+  hostOf: @Composable (RemoteObjectWire, (RemoteReport) -> Unit) -> Any? = { w, r -> GeneratedRemoteObjects.host(w, r) },
   widget: @Composable (state: Any) -> Unit,
 ) {
   setContent {
@@ -53,7 +55,7 @@ internal fun <G : Any> ComposeUiTest.fakeHost(
     CompositionLocalProvider(LocalSaveableStateRegistry provides registry) { proxy = make() }
     val remote = remoteOf(proxy)
     val wire = viaJson(RemoteObjectWire.serializer(), remote.bind())
-    val state = GeneratedRemoteObjects.host(wire) { report ->
+    val state = hostOf(wire) { report ->
       onReport(report)
       remote.onHostReport(viaJson(RemoteReport.serializer(), report))
     } ?: error("this host does not know the class of $wire")

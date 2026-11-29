@@ -156,8 +156,16 @@ public class RemoteObject(
   /** A setter: the new value is read back at once, and the host's field is set by [member]'s command (not awaited). */
   public fun assign(field: Int, value: JsonElement, setter: Int, args: JsonObject) {
     send(setter, args)
+    preset(field, value)
+  }
+
+  /**
+   * Reads back [value] for [field] at once, before the host's report (a command that changes several
+   * fields: [assign] for one, this for the others). A restorable field's newest value is the one just
+   * set, not the older settled one the saver would otherwise save.
+   */
+  public fun preset(field: Int, value: JsonElement) {
     fields[field] = value
-    // A restorable field's newest value is the one just set, not the older settled one the saver would otherwise save.
     if (field in restore) settled[field] = value
   }
 

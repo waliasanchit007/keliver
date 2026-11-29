@@ -1,0 +1,149 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.foundation.text.input
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import dev.keliver.compose.remote.RemoteObject
+import dev.keliver.compose.remote.RemoteObjectWire
+import dev.keliver.compose.remote.RemoteReport
+import dev.keliver.compose.remote.RemoteRestore
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+
+/**
+ * The tags of the hand-written remote objects' classes (`RemoteObjectWire.type`). The generated ones take
+ * the lock's small tags (`remotes` in each group's lock); these start at 1000 so the two never meet, and
+ * are not in a lock: a hand-written class's wire is as stable as this file (the dispatcher on the host,
+ * `TextFieldStateRemote`, reads the same numbers).
+ */
+public object HandWrittenRemoteTypes {
+  public const val TextFieldState: Int = 1001
+}
+
+/** The members of [TextFieldState] by tag: fields 1–3, commands 4–7. Shared with the host's dispatcher. */
+public object TextFieldStateMembers {
+  public const val Text: Int = 1
+  public const val SelectionStart: Int = 2
+  public const val SelectionEnd: Int = 3
+  public const val SetTextAndPlaceCursorAtEnd: Int = 4
+  public const val SetTextAndSelectAll: Int = 5
+  public const val ClearText: Int = 6
+  public const val SelectCharsIn: Int = 7
+}
+
+/**
+ * The guest's proxy of the host's `androidx.compose.foundation.text.input.TextFieldState` (MS4-15), a remote
+ * object (docs/COMPOSE_GENERIC_MECHANISMS.md section 1.2) written by hand: `edit { }` takes a lambda and
+ * `text` is a `CharSequence`, which the generator's primitive wire does not carry, so the members the guest
+ * needs are mapped by hand onto the same runtime ([RemoteObject]):
+ *
+ * - **Host to guest:** [text], [selectionStart] and [selectionEnd] follow what the user types on the host
+ *   (observed from their first read, as the generated fields are: at most once a frame).
+ * - **Guest to host:** [setTextAndPlaceCursorAtEnd], [setTextAndSelectAll], [clearText] and [selectCharsIn]
+ *   are commands that are not awaited (as Compose's are synchronous); the new text reads back at once.
+ * - **Process death:** the text is what the factory saves (once the host reports it still), and the host's
+ *   state is created from it after a restore.
+ *
+ * Not mirrored: `edit { }`, `undoState`, `textAsFlow`, `selection` as a `TextRange`: a lambda and the
+ * types the wire does not carry yet. A text field on this state is MS4-17's `TextField`/`BasicTextField`,
+ * which binds the proxy with [wire] and [onHostReport] as every remote object's widget does.
+ */
+@Stable
+public class TextFieldState(public val remote: RemoteObject) {
+  /** The property the state's widget sends. */
+  public val wire: RemoteObjectWire get() = remote.wire
+
+  /** The widget's event: the host's report. */
+  public fun onHostReport(report: RemoteReport) {
+    remote.onHostReport(report)
+  }
+
+  /** The host's text, as last reported (what the user typed). */
+  public val text: String get() = remote.read(TextFieldStateMembers.Text)?.jsonPrimitive?.contentOrNull ?: ""
+
+  /** The start of the host's selection (the cursor, when equal to [selectionEnd]). */
+  public val selectionStart: Int get() = remote.read(TextFieldStateMembers.SelectionStart)?.jsonPrimitive?.intOrNull ?: text.length
+
+  /** The end of the host's selection. */
+  public val selectionEnd: Int get() = remote.read(TextFieldStateMembers.SelectionEnd)?.jsonPrimitive?.intOrNull ?: text.length
+
+  /** Replaces the text and places the cursor after it. */
+  public fun setTextAndPlaceCursorAtEnd(text: String) {
+    set(TextFieldStateMembers.SetTextAndPlaceCursorAtEnd, text, text.length, text.length)
+  }
+
+  /** Replaces the text and selects all of it. */
+  public fun setTextAndSelectAll(text: String) {
+    set(TextFieldStateMembers.SetTextAndSelectAll, text, 0, text.length)
+  }
+
+  /** Empties the text. */
+  public fun clearText() {
+    remote.send(TextFieldStateMembers.ClearText, buildJsonObject {})
+    readBack("", 0, 0)
+  }
+
+  /** Selects [start] until [end] (clamped by the host to the text). */
+  public fun selectCharsIn(start: Int, end: Int) {
+    remote.send(
+      TextFieldStateMembers.SelectCharsIn,
+      buildJsonObject {
+        put("start", start)
+        put("end", end)
+      },
+    )
+    val length = text.length
+    remote.preset(TextFieldStateMembers.SelectionStart, JsonPrimitive(start.coerceIn(0, length)))
+    remote.preset(TextFieldStateMembers.SelectionEnd, JsonPrimitive(end.coerceIn(0, length)))
+  }
+
+  private fun set(command: Int, text: String, start: Int, end: Int) {
+    remote.send(command, buildJsonObject { put("text", text) })
+    readBack(text, start, end)
+  }
+
+  private fun readBack(text: String, start: Int, end: Int) {
+    remote.preset(TextFieldStateMembers.Text, JsonPrimitive(text))
+    remote.preset(TextFieldStateMembers.SelectionStart, JsonPrimitive(start))
+    remote.preset(TextFieldStateMembers.SelectionEnd, JsonPrimitive(end))
+  }
+}
+
+/**
+ * Creates the proxy of a host `TextFieldState`, made there by `rememberTextFieldState(initialText)`. The
+ * saved state keeps the text the host last reported still, and passes it back as `initialText` after a restore.
+ */
+@Composable
+public fun rememberTextFieldState(initialText: String = ""): TextFieldState {
+  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember {
+    RemoteObject(RemoteObject.nextId(), HandWrittenRemoteTypes.TextFieldState, "TextFieldState", listOf(TextFieldStateMembers.Text)) {
+      buildJsonObject { put("initialText", peek(TextFieldStateMembers.Text) ?: JsonPrimitive(initialText)) }
+    }.also { r ->
+      r.seed(TextFieldStateMembers.Text, restore.saved?.get("initialText") ?: JsonPrimitive(initialText))
+      restore.saved = null
+      restore.live = { buildJsonObject { r.peek(TextFieldStateMembers.Text)?.let { put("initialText", it) } } }
+    }
+  }
+  return remember(remote) { TextFieldState(remote) }
+}
