@@ -49,6 +49,8 @@ kotlin {
         implementation projects.keliverComposeGateaCompose
         implementation projects.keliverComposeGateaProtocolGuest
         implementation projects.keliverNav
+        implementation projects.keliverTreehouse // serialization share: the real ChangesSinkService bridge
+        implementation libs.zipline
         implementation libs.jetbrains.compose.runtime
         implementation libs.kotlinx.serialization.json
         implementation libs.kotlinx.coroutines.core
@@ -63,6 +65,10 @@ kotlin {
       dependencies {
         implementation libs.zipline
         implementation libs.zipline.loader
+        // Serialization share: the host's side of the bridge (decode, UiChange.fromProtocol).
+        implementation projects.keliverTreehouse
+        implementation projects.keliverProtocolHost
+        implementation projects.keliverComposeGateaProtocolHost
         implementation libs.jetbrains.compose.runtime // only because the Compose compiler plugin requires it
         implementation libs.kotlinx.serialization.json
         implementation libs.kotlinx.coroutines.core

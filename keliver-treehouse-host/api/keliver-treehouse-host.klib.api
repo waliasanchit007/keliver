@@ -14,6 +14,18 @@ open annotation class dev.keliver.treehouse/KeliverFrameFoldApi : kotlin/Annotat
     constructor <init>() // dev.keliver.treehouse/KeliverFrameFoldApi.<init>|<init>(){}[0]
 }
 
+final enum class dev.keliver.treehouse/FrameAccounts : kotlin/Enum<dev.keliver.treehouse/FrameAccounts> { // dev.keliver.treehouse/FrameAccounts|null[0]
+    enum entry GUEST // dev.keliver.treehouse/FrameAccounts.GUEST|null[0]
+    enum entry HOST // dev.keliver.treehouse/FrameAccounts.HOST|null[0]
+    enum entry NONE // dev.keliver.treehouse/FrameAccounts.NONE|null[0]
+
+    final val entries // dev.keliver.treehouse/FrameAccounts.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.keliver.treehouse/FrameAccounts> // dev.keliver.treehouse/FrameAccounts.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.keliver.treehouse/FrameAccounts // dev.keliver.treehouse/FrameAccounts.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.keliver.treehouse/FrameAccounts> // dev.keliver.treehouse/FrameAccounts.values|values#static(){}[0]
+}
+
 final enum class dev.keliver.treehouse/FrameFoldContent : kotlin/Enum<dev.keliver.treehouse/FrameFoldContent> { // dev.keliver.treehouse/FrameFoldContent|null[0]
     enum entry Shell // dev.keliver.treehouse/FrameFoldContent.Shell|null[0]
     enum entry Whole // dev.keliver.treehouse/FrameFoldContent.Whole|null[0]
@@ -25,8 +37,47 @@ final enum class dev.keliver.treehouse/FrameFoldContent : kotlin/Enum<dev.kelive
     final fun values(): kotlin/Array<dev.keliver.treehouse/FrameFoldContent> // dev.keliver.treehouse/FrameFoldContent.values|values#static(){}[0]
 }
 
+final enum class dev.keliver.treehouse/FrameMiss : kotlin/Enum<dev.keliver.treehouse/FrameMiss> { // dev.keliver.treehouse/FrameMiss|null[0]
+    enum entry Absent // dev.keliver.treehouse/FrameMiss.Absent|null[0]
+    enum entry Closed // dev.keliver.treehouse/FrameMiss.Closed|null[0]
+    enum entry Corrupt // dev.keliver.treehouse/FrameMiss.Corrupt|null[0]
+    enum entry Expired // dev.keliver.treehouse/FrameMiss.Expired|null[0]
+    enum entry Format // dev.keliver.treehouse/FrameMiss.Format|null[0]
+    enum entry Io // dev.keliver.treehouse/FrameMiss.Io|null[0]
+    enum entry KeyMismatch // dev.keliver.treehouse/FrameMiss.KeyMismatch|null[0]
+    enum entry UnknownContent // dev.keliver.treehouse/FrameMiss.UnknownContent|null[0]
+
+    final val entries // dev.keliver.treehouse/FrameMiss.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.keliver.treehouse/FrameMiss> // dev.keliver.treehouse/FrameMiss.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.keliver.treehouse/FrameMiss // dev.keliver.treehouse/FrameMiss.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.keliver.treehouse/FrameMiss> // dev.keliver.treehouse/FrameMiss.values|values#static(){}[0]
+}
+
+final enum class dev.keliver.treehouse/FrameReject : kotlin/Enum<dev.keliver.treehouse/FrameReject> { // dev.keliver.treehouse/FrameReject|null[0]
+    enum entry Closed // dev.keliver.treehouse/FrameReject.Closed|null[0]
+    enum entry Io // dev.keliver.treehouse/FrameReject.Io|null[0]
+    enum entry SessionChanged // dev.keliver.treehouse/FrameReject.SessionChanged|null[0]
+    enum entry TooLarge // dev.keliver.treehouse/FrameReject.TooLarge|null[0]
+
+    final val entries // dev.keliver.treehouse/FrameReject.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.keliver.treehouse/FrameReject> // dev.keliver.treehouse/FrameReject.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.keliver.treehouse/FrameReject // dev.keliver.treehouse/FrameReject.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.keliver.treehouse/FrameReject> // dev.keliver.treehouse/FrameReject.values|values#static(){}[0]
+}
+
 abstract fun interface <#A: dev.keliver.treehouse/AppService> dev.keliver.treehouse/TreehouseContentSource { // dev.keliver.treehouse/TreehouseContentSource|null[0]
     abstract fun get(#A): dev.keliver.treehouse/ZiplineTreehouseUi // dev.keliver.treehouse/TreehouseContentSource.get|get(1:0){}[0]
+}
+
+abstract fun interface dev.keliver.treehouse/FrameWriteExecutor { // dev.keliver.treehouse/FrameWriteExecutor|null[0]
+    abstract fun execute(kotlin/Function0<kotlin/Unit>) // dev.keliver.treehouse/FrameWriteExecutor.execute|execute(kotlin.Function0<kotlin.Unit>){}[0]
+
+    final object Companion { // dev.keliver.treehouse/FrameWriteExecutor.Companion|null[0]
+        final val Inline // dev.keliver.treehouse/FrameWriteExecutor.Companion.Inline|{}Inline[0]
+            final fun <get-Inline>(): dev.keliver.treehouse/FrameWriteExecutor // dev.keliver.treehouse/FrameWriteExecutor.Companion.Inline.<get-Inline>|<get-Inline>(){}[0]
+    }
 }
 
 abstract fun interface dev.keliver.treehouse/HiddenEntryPolicy { // dev.keliver.treehouse/HiddenEntryPolicy|null[0]
@@ -38,8 +89,21 @@ abstract fun interface dev.keliver.treehouse/HiddenEntryPolicy { // dev.keliver.
     }
 }
 
+abstract fun interface dev.keliver.treehouse/HostedWidgets { // dev.keliver.treehouse/HostedWidgets|null[0]
+    abstract fun widgetsUnder(dev.keliver.protocol/Id): kotlin.collections/Map<kotlin/Int, dev.keliver.widget/Widget<*>> // dev.keliver.treehouse/HostedWidgets.widgetsUnder|widgetsUnder(dev.keliver.protocol.Id){}[0]
+}
+
+abstract fun interface dev.keliver.treehouse/RetainedNavigation { // dev.keliver.treehouse/RetainedNavigation|null[0]
+    abstract fun isNavigatedInside(dev.keliver.treehouse/FoldNode, kotlin/Int): kotlin/Boolean // dev.keliver.treehouse/RetainedNavigation.isNavigatedInside|isNavigatedInside(dev.keliver.treehouse.FoldNode;kotlin.Int){}[0]
+
+    final object Companion { // dev.keliver.treehouse/RetainedNavigation.Companion|null[0]
+        final val NeverNavigated // dev.keliver.treehouse/RetainedNavigation.Companion.NeverNavigated|{}NeverNavigated[0]
+            final fun <get-NeverNavigated>(): dev.keliver.treehouse/RetainedNavigation // dev.keliver.treehouse/RetainedNavigation.Companion.NeverNavigated.<get-NeverNavigated>|<get-NeverNavigated>(){}[0]
+    }
+}
+
 abstract fun interface dev.keliver.treehouse/TextLineShapes { // dev.keliver.treehouse/TextLineShapes|null[0]
-    abstract fun lineLengths(dev.keliver.protocol/Id, kotlin/Int, kotlin/String): kotlin.collections/List<kotlin/Int>? // dev.keliver.treehouse/TextLineShapes.lineLengths|lineLengths(dev.keliver.protocol.Id;kotlin.Int;kotlin.String){}[0]
+    abstract fun lineLengths(dev.keliver.protocol/Id, kotlin/Int, kotlin/Int, kotlin/String): kotlin.collections/List<kotlin/Int>? // dev.keliver.treehouse/TextLineShapes.lineLengths|lineLengths(dev.keliver.protocol.Id;kotlin.Int;kotlin.Int;kotlin.String){}[0]
 
     final object Companion { // dev.keliver.treehouse/TextLineShapes.Companion|null[0]
         final val OwnLines // dev.keliver.treehouse/TextLineShapes.Companion.OwnLines|{}OwnLines[0]
@@ -117,12 +181,32 @@ abstract interface dev.keliver.treehouse/Content { // dev.keliver.treehouse/Cont
 }
 
 abstract interface dev.keliver.treehouse/FoldNode { // dev.keliver.treehouse/FoldNode|null[0]
+    abstract val childrenTags // dev.keliver.treehouse/FoldNode.childrenTags|{}childrenTags[0]
+        abstract fun <get-childrenTags>(): kotlin.collections/Set<kotlin/Int> // dev.keliver.treehouse/FoldNode.childrenTags.<get-childrenTags>|<get-childrenTags>(){}[0]
     abstract val id // dev.keliver.treehouse/FoldNode.id|{}id[0]
         abstract fun <get-id>(): dev.keliver.protocol/Id // dev.keliver.treehouse/FoldNode.id.<get-id>|<get-id>(){}[0]
+    abstract val modifierElements // dev.keliver.treehouse/FoldNode.modifierElements|{}modifierElements[0]
+        abstract fun <get-modifierElements>(): kotlin.collections/List<dev.keliver.protocol/ModifierElement> // dev.keliver.treehouse/FoldNode.modifierElements.<get-modifierElements>|<get-modifierElements>(){}[0]
     abstract val widgetTag // dev.keliver.treehouse/FoldNode.widgetTag|{}widgetTag[0]
         abstract fun <get-widgetTag>(): dev.keliver.protocol/WidgetTag // dev.keliver.treehouse/FoldNode.widgetTag.<get-widgetTag>|<get-widgetTag>(){}[0]
 
+    abstract fun children(kotlin/Int): kotlin.collections/List<dev.keliver.treehouse/FoldNode> // dev.keliver.treehouse/FoldNode.children|children(kotlin.Int){}[0]
     abstract fun property(kotlin/Int): kotlinx.serialization.json/JsonElement? // dev.keliver.treehouse/FoldNode.property|property(kotlin.Int){}[0]
+}
+
+abstract interface dev.keliver.treehouse/FrameRecorderListener { // dev.keliver.treehouse/FrameRecorderListener|null[0]
+    open fun writeSkipped(kotlin/String) // dev.keliver.treehouse/FrameRecorderListener.writeSkipped|writeSkipped(kotlin.String){}[0]
+    open fun written(kotlin/Int) // dev.keliver.treehouse/FrameRecorderListener.written|written(kotlin.Int){}[0]
+
+    final object Companion { // dev.keliver.treehouse/FrameRecorderListener.Companion|null[0]
+        final val None // dev.keliver.treehouse/FrameRecorderListener.Companion.None|{}None[0]
+            final fun <get-None>(): dev.keliver.treehouse/FrameRecorderListener // dev.keliver.treehouse/FrameRecorderListener.Companion.None.<get-None>|<get-None>(){}[0]
+    }
+}
+
+abstract interface dev.keliver.treehouse/FrameStoreClock { // dev.keliver.treehouse/FrameStoreClock|null[0]
+    abstract fun bootMillis(): kotlin/Long // dev.keliver.treehouse/FrameStoreClock.bootMillis|bootMillis(){}[0]
+    abstract fun wallMillis(): kotlin/Long // dev.keliver.treehouse/FrameStoreClock.wallMillis|wallMillis(){}[0]
 }
 
 abstract interface dev.keliver.treehouse/StateStore { // dev.keliver.treehouse/StateStore|null[0]
@@ -162,6 +246,54 @@ sealed interface dev.keliver.treehouse/FoldResult { // dev.keliver.treehouse/Fol
             final fun <get-ready>(): kotlin/Boolean // dev.keliver.treehouse/FoldResult.Folded.ready.<get-ready>|<get-ready>(){}[0]
         final val snapshot // dev.keliver.treehouse/FoldResult.Folded.snapshot|{}snapshot[0]
             final fun <get-snapshot>(): dev.keliver.protocol/SnapshotChangeList // dev.keliver.treehouse/FoldResult.Folded.snapshot.<get-snapshot>|<get-snapshot>(){}[0]
+    }
+}
+
+sealed interface dev.keliver.treehouse/FrameRead { // dev.keliver.treehouse/FrameRead|null[0]
+    final class Hit : dev.keliver.treehouse/FrameRead { // dev.keliver.treehouse/FrameRead.Hit|null[0]
+        constructor <init>(dev.keliver.treehouse/StoredFrame) // dev.keliver.treehouse/FrameRead.Hit.<init>|<init>(dev.keliver.treehouse.StoredFrame){}[0]
+
+        final val frame // dev.keliver.treehouse/FrameRead.Hit.frame|{}frame[0]
+            final fun <get-frame>(): dev.keliver.treehouse/StoredFrame // dev.keliver.treehouse/FrameRead.Hit.frame.<get-frame>|<get-frame>(){}[0]
+    }
+
+    final class Miss : dev.keliver.treehouse/FrameRead { // dev.keliver.treehouse/FrameRead.Miss|null[0]
+        constructor <init>(dev.keliver.treehouse/FrameMiss) // dev.keliver.treehouse/FrameRead.Miss.<init>|<init>(dev.keliver.treehouse.FrameMiss){}[0]
+
+        final val reason // dev.keliver.treehouse/FrameRead.Miss.reason|{}reason[0]
+            final fun <get-reason>(): dev.keliver.treehouse/FrameMiss // dev.keliver.treehouse/FrameRead.Miss.reason.<get-reason>|<get-reason>(){}[0]
+    }
+}
+
+sealed interface dev.keliver.treehouse/FrameRecording { // dev.keliver.treehouse/FrameRecording|null[0]
+    final class Skipped : dev.keliver.treehouse/FrameRecording { // dev.keliver.treehouse/FrameRecording.Skipped|null[0]
+        constructor <init>(kotlin/String) // dev.keliver.treehouse/FrameRecording.Skipped.<init>|<init>(kotlin.String){}[0]
+
+        final val reason // dev.keliver.treehouse/FrameRecording.Skipped.reason|{}reason[0]
+            final fun <get-reason>(): kotlin/String // dev.keliver.treehouse/FrameRecording.Skipped.reason.<get-reason>|<get-reason>(){}[0]
+    }
+
+    final class Written : dev.keliver.treehouse/FrameRecording { // dev.keliver.treehouse/FrameRecording.Written|null[0]
+        constructor <init>(kotlin/Int) // dev.keliver.treehouse/FrameRecording.Written.<init>|<init>(kotlin.Int){}[0]
+
+        final val bytes // dev.keliver.treehouse/FrameRecording.Written.bytes|{}bytes[0]
+            final fun <get-bytes>(): kotlin/Int // dev.keliver.treehouse/FrameRecording.Written.bytes.<get-bytes>|<get-bytes>(){}[0]
+    }
+}
+
+sealed interface dev.keliver.treehouse/FrameWrite { // dev.keliver.treehouse/FrameWrite|null[0]
+    final class Rejected : dev.keliver.treehouse/FrameWrite { // dev.keliver.treehouse/FrameWrite.Rejected|null[0]
+        constructor <init>(dev.keliver.treehouse/FrameReject) // dev.keliver.treehouse/FrameWrite.Rejected.<init>|<init>(dev.keliver.treehouse.FrameReject){}[0]
+
+        final val reason // dev.keliver.treehouse/FrameWrite.Rejected.reason|{}reason[0]
+            final fun <get-reason>(): dev.keliver.treehouse/FrameReject // dev.keliver.treehouse/FrameWrite.Rejected.reason.<get-reason>|<get-reason>(){}[0]
+    }
+
+    final class Stored : dev.keliver.treehouse/FrameWrite { // dev.keliver.treehouse/FrameWrite.Stored|null[0]
+        constructor <init>(kotlin/Int) // dev.keliver.treehouse/FrameWrite.Stored.<init>|<init>(kotlin.Int){}[0]
+
+        final val bytes // dev.keliver.treehouse/FrameWrite.Stored.bytes|{}bytes[0]
+            final fun <get-bytes>(): kotlin/Int // dev.keliver.treehouse/FrameWrite.Stored.bytes.<get-bytes>|<get-bytes>(){}[0]
     }
 }
 
@@ -223,8 +355,14 @@ final class <#A: kotlin/Any> dev.keliver.treehouse/ChangeListRenderer { // dev.k
 final class dev.keliver.treehouse/ChangeFolder { // dev.keliver.treehouse/ChangeFolder|null[0]
     constructor <init>(dev.keliver.treehouse/FrameFoldRules, dev.keliver.treehouse/HiddenEntryPolicy, dev.keliver.treehouse/TextLineShapes) // dev.keliver.treehouse/ChangeFolder.<init>|<init>(dev.keliver.treehouse.FrameFoldRules;dev.keliver.treehouse.HiddenEntryPolicy;dev.keliver.treehouse.TextLineShapes){}[0]
 
+    final val isInconsistent // dev.keliver.treehouse/ChangeFolder.isInconsistent|{}isInconsistent[0]
+        final fun <get-isInconsistent>(): kotlin/Boolean // dev.keliver.treehouse/ChangeFolder.isInconsistent.<get-isInconsistent>|<get-isInconsistent>(){}[0]
+
     final fun apply(kotlin.collections/List<dev.keliver.protocol/Change>) // dev.keliver.treehouse/ChangeFolder.apply|apply(kotlin.collections.List<dev.keliver.protocol.Change>){}[0]
     final fun fold(): dev.keliver.treehouse/FoldResult // dev.keliver.treehouse/ChangeFolder.fold|fold(){}[0]
+    final fun marks(): kotlin.collections/List<dev.keliver.treehouse/MarkedNode> // dev.keliver.treehouse/ChangeFolder.marks|marks(){}[0]
+    final fun shownSubtree(dev.keliver.protocol/Id): kotlin.collections/List<dev.keliver.treehouse/FoldNode> // dev.keliver.treehouse/ChangeFolder.shownSubtree|shownSubtree(dev.keliver.protocol.Id){}[0]
+    final fun widgetTagOf(dev.keliver.protocol/Id): dev.keliver.protocol/WidgetTag? // dev.keliver.treehouse/ChangeFolder.widgetTagOf|widgetTagOf(dev.keliver.protocol.Id){}[0]
 }
 
 final class dev.keliver.treehouse/FrameFoldRules { // dev.keliver.treehouse/FrameFoldRules|null[0]
@@ -252,6 +390,129 @@ final class dev.keliver.treehouse/FrameFoldRules { // dev.keliver.treehouse/Fram
         final fun <get-urlWidgetProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> // dev.keliver.treehouse/FrameFoldRules.urlWidgetProperties.<get-urlWidgetProperties>|<get-urlWidgetProperties>(){}[0]
 }
 
+final class dev.keliver.treehouse/FrameKey { // dev.keliver.treehouse/FrameKey|null[0]
+    constructor <init>(dev.keliver.treehouse/FrameRelease, kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/String) // dev.keliver.treehouse/FrameKey.<init>|<init>(dev.keliver.treehouse.FrameRelease;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String){}[0]
+
+    final val configuration // dev.keliver.treehouse/FrameKey.configuration|{}configuration[0]
+        final fun <get-configuration>(): kotlin/String // dev.keliver.treehouse/FrameKey.configuration.<get-configuration>|<get-configuration>(){}[0]
+    final val engine // dev.keliver.treehouse/FrameKey.engine|{}engine[0]
+        final fun <get-engine>(): kotlin/String // dev.keliver.treehouse/FrameKey.engine.<get-engine>|<get-engine>(){}[0]
+    final val release // dev.keliver.treehouse/FrameKey.release|{}release[0]
+        final fun <get-release>(): dev.keliver.treehouse/FrameRelease // dev.keliver.treehouse/FrameKey.release.<get-release>|<get-release>(){}[0]
+    final val route // dev.keliver.treehouse/FrameKey.route|{}route[0]
+        final fun <get-route>(): kotlin/String // dev.keliver.treehouse/FrameKey.route.<get-route>|<get-route>(){}[0]
+    final val schemaHash // dev.keliver.treehouse/FrameKey.schemaHash|{}schemaHash[0]
+        final fun <get-schemaHash>(): kotlin/String // dev.keliver.treehouse/FrameKey.schemaHash.<get-schemaHash>|<get-schemaHash>(){}[0]
+    final val variant // dev.keliver.treehouse/FrameKey.variant|{}variant[0]
+        final fun <get-variant>(): kotlin/String // dev.keliver.treehouse/FrameKey.variant.<get-variant>|<get-variant>(){}[0]
+    final val widgetVersion // dev.keliver.treehouse/FrameKey.widgetVersion|{}widgetVersion[0]
+        final fun <get-widgetVersion>(): kotlin/String // dev.keliver.treehouse/FrameKey.widgetVersion.<get-widgetVersion>|<get-widgetVersion>(){}[0]
+
+    final fun component1(): dev.keliver.treehouse/FrameRelease // dev.keliver.treehouse/FrameKey.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.keliver.treehouse/FrameKey.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.keliver.treehouse/FrameKey.component3|component3(){}[0]
+    final fun component4(): kotlin/String // dev.keliver.treehouse/FrameKey.component4|component4(){}[0]
+    final fun component5(): kotlin/String // dev.keliver.treehouse/FrameKey.component5|component5(){}[0]
+    final fun component6(): kotlin/String // dev.keliver.treehouse/FrameKey.component6|component6(){}[0]
+    final fun component7(): kotlin/String // dev.keliver.treehouse/FrameKey.component7|component7(){}[0]
+    final fun copy(dev.keliver.treehouse/FrameRelease = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ...): dev.keliver.treehouse/FrameKey // dev.keliver.treehouse/FrameKey.copy|copy(dev.keliver.treehouse.FrameRelease;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.treehouse/FrameKey.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.treehouse/FrameKey.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.treehouse/FrameKey.toString|toString(){}[0]
+}
+
+final class dev.keliver.treehouse/FrameRecorder { // dev.keliver.treehouse/FrameRecorder|null[0]
+    constructor <init>(dev.keliver.treehouse/RecordingRules, dev.keliver.treehouse/FrameStore, kotlin/String, kotlin/Function0<dev.keliver.treehouse/FrameKey>, dev.keliver.treehouse/HostedWidgets, dev.keliver.treehouse/HiddenEntryPolicy, dev.keliver.treehouse/RetainedNavigation, kotlin/Function0<kotlin/Boolean>, dev.keliver.treehouse/FrameWriteExecutor, kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> = ..., dev.keliver.treehouse/FrameRecorderListener = ...) // dev.keliver.treehouse/FrameRecorder.<init>|<init>(dev.keliver.treehouse.RecordingRules;dev.keliver.treehouse.FrameStore;kotlin.String;kotlin.Function0<dev.keliver.treehouse.FrameKey>;dev.keliver.treehouse.HostedWidgets;dev.keliver.treehouse.HiddenEntryPolicy;dev.keliver.treehouse.RetainedNavigation;kotlin.Function0<kotlin.Boolean>;dev.keliver.treehouse.FrameWriteExecutor;kotlin.collections.Map<kotlin.Int,kotlin.collections.Set<kotlin.Int>>;dev.keliver.treehouse.FrameRecorderListener){}[0]
+
+    final val finished // dev.keliver.treehouse/FrameRecorder.finished|{}finished[0]
+        final fun <get-finished>(): kotlin/Boolean // dev.keliver.treehouse/FrameRecorder.finished.<get-finished>|<get-finished>(){}[0]
+    final val recording // dev.keliver.treehouse/FrameRecorder.recording|{}recording[0]
+        final fun <get-recording>(): dev.keliver.treehouse/FrameRecording? // dev.keliver.treehouse/FrameRecorder.recording.<get-recording>|<get-recording>(){}[0]
+
+    final fun batchApplied() // dev.keliver.treehouse/FrameRecorder.batchApplied|batchApplied(){}[0]
+    final fun batchReceived(kotlin.collections/List<dev.keliver.protocol/Change>) // dev.keliver.treehouse/FrameRecorder.batchReceived|batchReceived(kotlin.collections.List<dev.keliver.protocol.Change>){}[0]
+    final fun eventSink(dev.keliver.protocol.host/UiEventSink): dev.keliver.protocol.host/UiEventSink // dev.keliver.treehouse/FrameRecorder.eventSink|eventSink(dev.keliver.protocol.host.UiEventSink){}[0]
+    final fun inputSeen() // dev.keliver.treehouse/FrameRecorder.inputSeen|inputSeen(){}[0]
+    final fun laidOut() // dev.keliver.treehouse/FrameRecorder.laidOut|laidOut(){}[0]
+    final inline fun onBatch(kotlin.collections/List<dev.keliver.protocol/Change>, kotlin/Function0<kotlin/Unit>) // dev.keliver.treehouse/FrameRecorder.onBatch|onBatch(kotlin.collections.List<dev.keliver.protocol.Change>;kotlin.Function0<kotlin.Unit>){}[0]
+}
+
+final class dev.keliver.treehouse/FrameRelease { // dev.keliver.treehouse/FrameRelease|null[0]
+    constructor <init>(kotlin/Long, kotlin/String, kotlin/String) // dev.keliver.treehouse/FrameRelease.<init>|<init>(kotlin.Long;kotlin.String;kotlin.String){}[0]
+
+    final val manifestSha256 // dev.keliver.treehouse/FrameRelease.manifestSha256|{}manifestSha256[0]
+        final fun <get-manifestSha256>(): kotlin/String // dev.keliver.treehouse/FrameRelease.manifestSha256.<get-manifestSha256>|<get-manifestSha256>(){}[0]
+    final val moduleDigest // dev.keliver.treehouse/FrameRelease.moduleDigest|{}moduleDigest[0]
+        final fun <get-moduleDigest>(): kotlin/String // dev.keliver.treehouse/FrameRelease.moduleDigest.<get-moduleDigest>|<get-moduleDigest>(){}[0]
+    final val sequence // dev.keliver.treehouse/FrameRelease.sequence|{}sequence[0]
+        final fun <get-sequence>(): kotlin/Long // dev.keliver.treehouse/FrameRelease.sequence.<get-sequence>|<get-sequence>(){}[0]
+
+    final fun component1(): kotlin/Long // dev.keliver.treehouse/FrameRelease.component1|component1(){}[0]
+    final fun component2(): kotlin/String // dev.keliver.treehouse/FrameRelease.component2|component2(){}[0]
+    final fun component3(): kotlin/String // dev.keliver.treehouse/FrameRelease.component3|component3(){}[0]
+    final fun copy(kotlin/Long = ..., kotlin/String = ..., kotlin/String = ...): dev.keliver.treehouse/FrameRelease // dev.keliver.treehouse/FrameRelease.copy|copy(kotlin.Long;kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.treehouse/FrameRelease.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.treehouse/FrameRelease.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.treehouse/FrameRelease.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.keliver.treehouse/FrameRelease> { // dev.keliver.treehouse/FrameRelease.$serializer|null[0]
+        final val descriptor // dev.keliver.treehouse/FrameRelease.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.keliver.treehouse/FrameRelease.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.keliver.treehouse/FrameRelease.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.keliver.treehouse/FrameRelease // dev.keliver.treehouse/FrameRelease.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.keliver.treehouse/FrameRelease) // dev.keliver.treehouse/FrameRelease.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.keliver.treehouse.FrameRelease){}[0]
+    }
+
+    final object Companion { // dev.keliver.treehouse/FrameRelease.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.treehouse/FrameRelease> // dev.keliver.treehouse/FrameRelease.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.keliver.treehouse/FrameStore { // dev.keliver.treehouse/FrameStore|null[0]
+    constructor <init>(okio/FileSystem, okio/Path, kotlin/String, dev.keliver.treehouse/FrameStoreClock, kotlin/Function1<kotlin/Int, kotlin/ByteArray>, dev.keliver.treehouse/FrameStoreLimits = ...) // dev.keliver.treehouse/FrameStore.<init>|<init>(okio.FileSystem;okio.Path;kotlin.String;dev.keliver.treehouse.FrameStoreClock;kotlin.Function1<kotlin.Int,kotlin.ByteArray>;dev.keliver.treehouse.FrameStoreLimits){}[0]
+
+    final fun clear(kotlin/String) // dev.keliver.treehouse/FrameStore.clear|clear(kotlin.String){}[0]
+    final fun clearAll() // dev.keliver.treehouse/FrameStore.clearAll|clearAll(){}[0]
+    final fun clearRoute(kotlin/String, kotlin/String) // dev.keliver.treehouse/FrameStore.clearRoute|clearRoute(kotlin.String;kotlin.String){}[0]
+    final fun declareNoAccounts() // dev.keliver.treehouse/FrameStore.declareNoAccounts|declareNoAccounts(){}[0]
+    final fun open(dev.keliver.treehouse/FrameAccounts) // dev.keliver.treehouse/FrameStore.open|open(dev.keliver.treehouse.FrameAccounts){}[0]
+    final fun openFromRecordedSession() // dev.keliver.treehouse/FrameStore.openFromRecordedSession|openFromRecordedSession(){}[0]
+    final fun read(kotlin/String, dev.keliver.treehouse/FrameKey): dev.keliver.treehouse/FrameRead // dev.keliver.treehouse/FrameStore.read|read(kotlin.String;dev.keliver.treehouse.FrameKey){}[0]
+    final fun session(kotlin/String?) // dev.keliver.treehouse/FrameStore.session|session(kotlin.String?){}[0]
+    final fun setOff(kotlin/String, kotlin/Boolean) // dev.keliver.treehouse/FrameStore.setOff|setOff(kotlin.String;kotlin.Boolean){}[0]
+    final fun variantChanged(kotlin/String) // dev.keliver.treehouse/FrameStore.variantChanged|variantChanged(kotlin.String){}[0]
+    final fun write(kotlin/String, dev.keliver.treehouse/FrameKey, dev.keliver.protocol/SnapshotChangeList, dev.keliver.treehouse/FrameFoldContent, kotlin/Long): dev.keliver.treehouse/FrameWrite // dev.keliver.treehouse/FrameStore.write|write(kotlin.String;dev.keliver.treehouse.FrameKey;dev.keliver.protocol.SnapshotChangeList;dev.keliver.treehouse.FrameFoldContent;kotlin.Long){}[0]
+}
+
+final class dev.keliver.treehouse/FrameStoreLimits { // dev.keliver.treehouse/FrameStoreLimits|null[0]
+    constructor <init>(kotlin/Int = ..., kotlin/Long = ..., kotlin/Long = ..., kotlin/Long = ...) // dev.keliver.treehouse/FrameStoreLimits.<init>|<init>(kotlin.Int;kotlin.Long;kotlin.Long;kotlin.Long){}[0]
+
+    final val maxAgeCapMillis // dev.keliver.treehouse/FrameStoreLimits.maxAgeCapMillis|{}maxAgeCapMillis[0]
+        final fun <get-maxAgeCapMillis>(): kotlin/Long // dev.keliver.treehouse/FrameStoreLimits.maxAgeCapMillis.<get-maxAgeCapMillis>|<get-maxAgeCapMillis>(){}[0]
+    final val maxCacheNameBytes // dev.keliver.treehouse/FrameStoreLimits.maxCacheNameBytes|{}maxCacheNameBytes[0]
+        final fun <get-maxCacheNameBytes>(): kotlin/Long // dev.keliver.treehouse/FrameStoreLimits.maxCacheNameBytes.<get-maxCacheNameBytes>|<get-maxCacheNameBytes>(){}[0]
+    final val maxDecodedBytes // dev.keliver.treehouse/FrameStoreLimits.maxDecodedBytes|{}maxDecodedBytes[0]
+        final fun <get-maxDecodedBytes>(): kotlin/Long // dev.keliver.treehouse/FrameStoreLimits.maxDecodedBytes.<get-maxDecodedBytes>|<get-maxDecodedBytes>(){}[0]
+    final val maxFrameBytes // dev.keliver.treehouse/FrameStoreLimits.maxFrameBytes|{}maxFrameBytes[0]
+        final fun <get-maxFrameBytes>(): kotlin/Int // dev.keliver.treehouse/FrameStoreLimits.maxFrameBytes.<get-maxFrameBytes>|<get-maxFrameBytes>(){}[0]
+}
+
+final class dev.keliver.treehouse/MarkedNode { // dev.keliver.treehouse/MarkedNode|null[0]
+    constructor <init>(dev.keliver.protocol/Id, dev.keliver.protocol/WidgetTag, kotlin/Boolean, kotlin/Boolean, kotlin/Boolean) // dev.keliver.treehouse/MarkedNode.<init>|<init>(dev.keliver.protocol.Id;dev.keliver.protocol.WidgetTag;kotlin.Boolean;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val id // dev.keliver.treehouse/MarkedNode.id|{}id[0]
+        final fun <get-id>(): dev.keliver.protocol/Id // dev.keliver.treehouse/MarkedNode.id.<get-id>|<get-id>(){}[0]
+    final val ready // dev.keliver.treehouse/MarkedNode.ready|{}ready[0]
+        final fun <get-ready>(): kotlin/Boolean // dev.keliver.treehouse/MarkedNode.ready.<get-ready>|<get-ready>(){}[0]
+    final val rootChild // dev.keliver.treehouse/MarkedNode.rootChild|{}rootChild[0]
+        final fun <get-rootChild>(): kotlin/Boolean // dev.keliver.treehouse/MarkedNode.rootChild.<get-rootChild>|<get-rootChild>(){}[0]
+    final val shown // dev.keliver.treehouse/MarkedNode.shown|{}shown[0]
+        final fun <get-shown>(): kotlin/Boolean // dev.keliver.treehouse/MarkedNode.shown.<get-shown>|<get-shown>(){}[0]
+    final val widgetTag // dev.keliver.treehouse/MarkedNode.widgetTag|{}widgetTag[0]
+        final fun <get-widgetTag>(): dev.keliver.protocol/WidgetTag // dev.keliver.treehouse/MarkedNode.widgetTag.<get-widgetTag>|<get-widgetTag>(){}[0]
+}
+
 final class dev.keliver.treehouse/MemoryStateStore : dev.keliver.treehouse/StateStore { // dev.keliver.treehouse/MemoryStateStore|null[0]
     constructor <init>() // dev.keliver.treehouse/MemoryStateStore.<init>|<init>(){}[0]
 
@@ -262,6 +523,54 @@ final class dev.keliver.treehouse/MemoryStateStore : dev.keliver.treehouse/State
 final class dev.keliver.treehouse/MissingSerializerException : kotlin/RuntimeException { // dev.keliver.treehouse/MissingSerializerException|null[0]
     constructor <init>(kotlin.reflect/KClass<*>, kotlinx.serialization/SerializationException) // dev.keliver.treehouse/MissingSerializerException.<init>|<init>(kotlin.reflect.KClass<*>;kotlinx.serialization.SerializationException){}[0]
     constructor <init>(kotlin/String, kotlinx.serialization/SerializationException) // dev.keliver.treehouse/MissingSerializerException.<init>|<init>(kotlin.String;kotlinx.serialization.SerializationException){}[0]
+}
+
+final class dev.keliver.treehouse/RecordingRules { // dev.keliver.treehouse/RecordingRules|null[0]
+    constructor <init>(kotlin.collections/Set<kotlin/Int> = ..., kotlin.collections/Set<kotlin/Int> = ..., kotlin.collections/Set<kotlin/Int> = ..., kotlin.collections/Set<kotlin/Int> = ..., kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> = ..., kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> = ..., kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> = ..., kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> = ..., kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> = ..., kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> = ..., kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> = ..., kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> = ..., kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> = ..., kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> = ...) // dev.keliver.treehouse/RecordingRules.<init>|<init>(kotlin.collections.Set<kotlin.Int>;kotlin.collections.Set<kotlin.Int>;kotlin.collections.Set<kotlin.Int>;kotlin.collections.Set<kotlin.Int>;kotlin.collections.Map<kotlin.Int,kotlin.collections.Set<kotlin.Int>>;kotlin.collections.Map<kotlin.Int,kotlin.collections.Set<kotlin.String>>;kotlin.collections.Map<kotlin.Int,kotlin.collections.Set<kotlin.Int>>;kotlin.collections.Map<kotlin.Int,kotlin.collections.Set<kotlin.String>>;kotlin.collections.Map<kotlin.Int,kotlin.collections.Set<kotlin.Int>>;kotlin.collections.Map<kotlin.Int,kotlin.collections.Set<kotlin.String>>;kotlin.collections.Map<kotlin.Int,kotlin.collections.Set<kotlin.Int>>;kotlin.collections.Map<kotlin.Int,kotlin.collections.Set<kotlin.String>>;kotlin.collections.Map<kotlin.Int,kotlin.collections.Set<kotlin.Int>>;kotlin.collections.Map<kotlin.Int,kotlin.collections.Set<kotlin.String>>){}[0]
+
+    final val blockingModifierProperties // dev.keliver.treehouse/RecordingRules.blockingModifierProperties|{}blockingModifierProperties[0]
+        final fun <get-blockingModifierProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> // dev.keliver.treehouse/RecordingRules.blockingModifierProperties.<get-blockingModifierProperties>|<get-blockingModifierProperties>(){}[0]
+    final val blockingWidgetProperties // dev.keliver.treehouse/RecordingRules.blockingWidgetProperties|{}blockingWidgetProperties[0]
+        final fun <get-blockingWidgetProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> // dev.keliver.treehouse/RecordingRules.blockingWidgetProperties.<get-blockingWidgetProperties>|<get-blockingWidgetProperties>(){}[0]
+    final val neverCachedModifierProperties // dev.keliver.treehouse/RecordingRules.neverCachedModifierProperties|{}neverCachedModifierProperties[0]
+        final fun <get-neverCachedModifierProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> // dev.keliver.treehouse/RecordingRules.neverCachedModifierProperties.<get-neverCachedModifierProperties>|<get-neverCachedModifierProperties>(){}[0]
+    final val neverCachedWidgetProperties // dev.keliver.treehouse/RecordingRules.neverCachedWidgetProperties|{}neverCachedWidgetProperties[0]
+        final fun <get-neverCachedWidgetProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> // dev.keliver.treehouse/RecordingRules.neverCachedWidgetProperties.<get-neverCachedWidgetProperties>|<get-neverCachedWidgetProperties>(){}[0]
+    final val positionKeyModifierProperties // dev.keliver.treehouse/RecordingRules.positionKeyModifierProperties|{}positionKeyModifierProperties[0]
+        final fun <get-positionKeyModifierProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> // dev.keliver.treehouse/RecordingRules.positionKeyModifierProperties.<get-positionKeyModifierProperties>|<get-positionKeyModifierProperties>(){}[0]
+    final val positionKeyWidgetProperties // dev.keliver.treehouse/RecordingRules.positionKeyWidgetProperties|{}positionKeyWidgetProperties[0]
+        final fun <get-positionKeyWidgetProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> // dev.keliver.treehouse/RecordingRules.positionKeyWidgetProperties.<get-positionKeyWidgetProperties>|<get-positionKeyWidgetProperties>(){}[0]
+    final val replayableModifiers // dev.keliver.treehouse/RecordingRules.replayableModifiers|{}replayableModifiers[0]
+        final fun <get-replayableModifiers>(): kotlin.collections/Set<kotlin/Int> // dev.keliver.treehouse/RecordingRules.replayableModifiers.<get-replayableModifiers>|<get-replayableModifiers>(){}[0]
+    final val replayableWidgets // dev.keliver.treehouse/RecordingRules.replayableWidgets|{}replayableWidgets[0]
+        final fun <get-replayableWidgets>(): kotlin.collections/Set<kotlin/Int> // dev.keliver.treehouse/RecordingRules.replayableWidgets.<get-replayableWidgets>|<get-replayableWidgets>(){}[0]
+    final val scrollingModifiers // dev.keliver.treehouse/RecordingRules.scrollingModifiers|{}scrollingModifiers[0]
+        final fun <get-scrollingModifiers>(): kotlin.collections/Set<kotlin/Int> // dev.keliver.treehouse/RecordingRules.scrollingModifiers.<get-scrollingModifiers>|<get-scrollingModifiers>(){}[0]
+    final val scrollingWidgets // dev.keliver.treehouse/RecordingRules.scrollingWidgets|{}scrollingWidgets[0]
+        final fun <get-scrollingWidgets>(): kotlin.collections/Set<kotlin/Int> // dev.keliver.treehouse/RecordingRules.scrollingWidgets.<get-scrollingWidgets>|<get-scrollingWidgets>(){}[0]
+    final val textModifierProperties // dev.keliver.treehouse/RecordingRules.textModifierProperties|{}textModifierProperties[0]
+        final fun <get-textModifierProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> // dev.keliver.treehouse/RecordingRules.textModifierProperties.<get-textModifierProperties>|<get-textModifierProperties>(){}[0]
+    final val textWidgetProperties // dev.keliver.treehouse/RecordingRules.textWidgetProperties|{}textWidgetProperties[0]
+        final fun <get-textWidgetProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> // dev.keliver.treehouse/RecordingRules.textWidgetProperties.<get-textWidgetProperties>|<get-textWidgetProperties>(){}[0]
+    final val urlModifierProperties // dev.keliver.treehouse/RecordingRules.urlModifierProperties|{}urlModifierProperties[0]
+        final fun <get-urlModifierProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/String>> // dev.keliver.treehouse/RecordingRules.urlModifierProperties.<get-urlModifierProperties>|<get-urlModifierProperties>(){}[0]
+    final val urlWidgetProperties // dev.keliver.treehouse/RecordingRules.urlWidgetProperties|{}urlWidgetProperties[0]
+        final fun <get-urlWidgetProperties>(): kotlin.collections/Map<kotlin/Int, kotlin.collections/Set<kotlin/Int>> // dev.keliver.treehouse/RecordingRules.urlWidgetProperties.<get-urlWidgetProperties>|<get-urlWidgetProperties>(){}[0]
+
+    final fun foldRules(): dev.keliver.treehouse/FrameFoldRules // dev.keliver.treehouse/RecordingRules.foldRules|foldRules(){}[0]
+}
+
+final class dev.keliver.treehouse/StoredFrame { // dev.keliver.treehouse/StoredFrame|null[0]
+    constructor <init>(dev.keliver.protocol/SnapshotChangeList, dev.keliver.treehouse/FrameFoldContent, kotlin/Long, kotlin/Long) // dev.keliver.treehouse/StoredFrame.<init>|<init>(dev.keliver.protocol.SnapshotChangeList;dev.keliver.treehouse.FrameFoldContent;kotlin.Long;kotlin.Long){}[0]
+
+    final val content // dev.keliver.treehouse/StoredFrame.content|{}content[0]
+        final fun <get-content>(): dev.keliver.treehouse/FrameFoldContent // dev.keliver.treehouse/StoredFrame.content.<get-content>|<get-content>(){}[0]
+    final val createdAtMillis // dev.keliver.treehouse/StoredFrame.createdAtMillis|{}createdAtMillis[0]
+        final fun <get-createdAtMillis>(): kotlin/Long // dev.keliver.treehouse/StoredFrame.createdAtMillis.<get-createdAtMillis>|<get-createdAtMillis>(){}[0]
+    final val maxAgeMillis // dev.keliver.treehouse/StoredFrame.maxAgeMillis|{}maxAgeMillis[0]
+        final fun <get-maxAgeMillis>(): kotlin/Long // dev.keliver.treehouse/StoredFrame.maxAgeMillis.<get-maxAgeMillis>|<get-maxAgeMillis>(){}[0]
+    final val snapshot // dev.keliver.treehouse/StoredFrame.snapshot|{}snapshot[0]
+        final fun <get-snapshot>(): dev.keliver.protocol/SnapshotChangeList // dev.keliver.treehouse/StoredFrame.snapshot.<get-snapshot>|<get-snapshot>(){}[0]
 }
 
 final class dev.keliver.treehouse/ZiplineBindTimeoutException : kotlin/RuntimeException // dev.keliver.treehouse/ZiplineBindTimeoutException|null[0]
@@ -402,3 +711,4 @@ sealed class dev.keliver.treehouse/SchemaMismatch { // dev.keliver.treehouse/Sch
 final fun <#A: dev.keliver.treehouse/AppService, #B: kotlin/Any> (dev.keliver.treehouse/TreehouseContentSource<#A>).dev.keliver.treehouse/bindWhenReady(dev.keliver.treehouse/TreehouseView<#B>, dev.keliver.treehouse/TreehouseApp<#A>): okio/Closeable // dev.keliver.treehouse/bindWhenReady|bindWhenReady@dev.keliver.treehouse.TreehouseContentSource<0:0>(dev.keliver.treehouse.TreehouseView<0:1>;dev.keliver.treehouse.TreehouseApp<0:0>){0§<dev.keliver.treehouse.AppService>;1§<kotlin.Any>}[0]
 final fun <#A: kotlin/Any> (dev.keliver.treehouse/Content).dev.keliver.treehouse/bindWhenReady(dev.keliver.treehouse/TreehouseView<#A>): okio/Closeable // dev.keliver.treehouse/bindWhenReady|bindWhenReady@dev.keliver.treehouse.Content(dev.keliver.treehouse.TreehouseView<0:0>){0§<kotlin.Any>}[0]
 final fun dev.keliver.treehouse/TreehouseAppFactory(app.cash.zipline.loader/ZiplineHttpClient, app.cash.zipline.loader/ManifestVerifier, okio/FileSystem? = ..., okio/Path? = ..., kotlin/String = ..., kotlin/Long = ..., kotlin/Int = ..., app.cash.zipline.loader/LoaderEventListener = ..., dev.keliver.treehouse/StateStore = ..., dev.keliver.leaks/LeakDetector = ..., dev.keliver.protocol.host/HostProtocol.Factory): dev.keliver.treehouse/TreehouseApp.Factory // dev.keliver.treehouse/TreehouseAppFactory|TreehouseAppFactory(app.cash.zipline.loader.ZiplineHttpClient;app.cash.zipline.loader.ManifestVerifier;okio.FileSystem?;okio.Path?;kotlin.String;kotlin.Long;kotlin.Int;app.cash.zipline.loader.LoaderEventListener;dev.keliver.treehouse.StateStore;dev.keliver.leaks.LeakDetector;dev.keliver.protocol.host.HostProtocol.Factory){}[0]
+final fun dev.keliver.treehouse/iosFrameStore(dev.keliver.treehouse/FrameStoreLimits = ...): dev.keliver.treehouse/FrameStore // dev.keliver.treehouse/iosFrameStore|iosFrameStore(dev.keliver.treehouse.FrameStoreLimits){}[0]
