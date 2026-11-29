@@ -13,6 +13,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraRetained ()Ldev/keliver/compose/core/widget/ExtraRetained;
 	public fun ExtraRetainedEntry ()Ldev/keliver/compose/core/widget/ExtraRetainedEntry;
 	public fun ExtraShimmer ()Ldev/keliver/compose/core/widget/ExtraShimmer;
+	public fun ExtraSlotPlaceholder ()Ldev/keliver/compose/core/widget/ExtraSlotPlaceholder;
 	public synthetic fun GenAlpha1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAlpha1;)V
 	public fun GenAlpha1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenAlpha1;)V
 	public synthetic fun GenAnimateContentSize1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAnimateContentSize1;)V
@@ -22,12 +23,14 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenAnimatedVisibility1 ()Ldev/keliver/compose/core/widget/GenAnimatedVisibility1;
 	public synthetic fun GenBackground1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenBackground1;)V
 	public fun GenBackground1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenBackground1;)V
+	public fun GenBasicTextField1 ()Ldev/keliver/compose/core/widget/GenBasicTextField1;
 	public synthetic fun GenBorder1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenBorder1;)V
 	public fun GenBorder1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenBorder1;)V
 	public synthetic fun GenBorder2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenBorder2;)V
 	public fun GenBorder2 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenBorder2;)V
 	public fun GenBox1 ()Ldev/keliver/compose/core/widget/GenBox1;
 	public fun GenBox2 ()Ldev/keliver/compose/core/widget/GenBox2;
+	public fun GenBoxWithConstraints1 ()Ldev/keliver/compose/core/widget/GenBoxWithConstraints1;
 	public fun GenButton1 ()Ldev/keliver/compose/core/widget/GenButton1;
 	public fun GenCard1 ()Ldev/keliver/compose/core/widget/GenCard1;
 	public fun GenCard2 ()Ldev/keliver/compose/core/widget/GenCard2;
@@ -43,6 +46,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenFillMaxSize1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenFillMaxSize1;)V
 	public synthetic fun GenFillMaxWidth1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenFillMaxWidth1;)V
 	public fun GenFillMaxWidth1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenFillMaxWidth1;)V
+	public fun GenFloatingActionButton1 ()Ldev/keliver/compose/core/widget/GenFloatingActionButton1;
 	public fun GenFlowRow1 ()Ldev/keliver/compose/core/widget/GenFlowRow1;
 	public synthetic fun GenHeight1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenHeight1;)V
 	public fun GenHeight1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenHeight1;)V
@@ -56,6 +60,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenImage2 ()Ldev/keliver/compose/core/widget/GenImage2;
 	public fun GenLazyColumn1 ()Ldev/keliver/compose/core/widget/GenLazyColumn1;
 	public fun GenLazyRow1 ()Ldev/keliver/compose/core/widget/GenLazyRow1;
+	public fun GenListItem1 ()Ldev/keliver/compose/core/widget/GenListItem1;
 	public synthetic fun GenOffset1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOffset1;)V
 	public fun GenOffset1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenOffset1;)V
 	public fun GenOutlinedButton1 ()Ldev/keliver/compose/core/widget/GenOutlinedButton1;
@@ -71,6 +76,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenRotate1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenRotate1;)V
 	public fun GenRow1 ()Ldev/keliver/compose/core/widget/GenRow1;
 	public fun GenRowScopeAnimatedVisibility1 ()Ldev/keliver/compose/core/widget/GenRowScopeAnimatedVisibility1;
+	public fun GenScaffold1 ()Ldev/keliver/compose/core/widget/GenScaffold1;
 	public synthetic fun GenScale1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenScale1;)V
 	public fun GenScale1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenScale1;)V
 	public synthetic fun GenShadow1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenShadow1;)V

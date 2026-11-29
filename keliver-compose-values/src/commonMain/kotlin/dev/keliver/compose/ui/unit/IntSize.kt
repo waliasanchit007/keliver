@@ -25,7 +25,10 @@ import androidx.compose.runtime.Stable
  */
 @Immutable
 @kotlinx.serialization.Serializable // MS4-09 (K11): the guest now also receives one, as an event's argument
-public data class IntSize(public val width: Int, public val height: Int) {
+public data class IntSize(
+  public val width: Int,
+  public val height: Int,
+) {
   public companion object {
     @Stable public val Zero: IntSize = IntSize(0, 0)
   }

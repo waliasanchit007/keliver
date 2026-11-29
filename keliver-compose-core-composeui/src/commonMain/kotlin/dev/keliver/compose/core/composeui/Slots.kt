@@ -21,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.unit.Dp
 
 /*
@@ -48,10 +50,11 @@ internal fun ProvideHostPadding(handle: Int, padding: PaddingValues, content: @C
  */
 @Composable
 internal fun ReportConstraints(scope: BoxWithConstraintsScope, report: (Float, Float, Float, Float) -> Unit) {
+  val latest by rememberUpdatedState(report)
   with(scope) {
     LaunchedEffect(minWidth, minHeight, maxWidth, maxHeight) {
       fun Dp.wire() = if (this == Dp.Infinity) -1f else value
-      report(minWidth.wire(), minHeight.wire(), maxWidth.wire(), maxHeight.wire())
+      latest(minWidth.wire(), minHeight.wire(), maxWidth.wire(), maxHeight.wire())
     }
   }
 }
