@@ -406,6 +406,8 @@ internal class ComposeUiGenBasicText1 : GenBasicText1<@Composable (Modifier) -> 
     1 -> frameHooks?.drawnLines((p_text as? kotlin.String))
     else -> null
   }
+  override fun unmeasuredReason(propertyTag: Int): String? =
+    if (propertyTag == 1) frameHooks?.unmeasuredReason else null
   private var p_text: Any? = Unset
   override fun text(text: kotlin.String) { if (p_text != text) { p_text = text; version++ } }
   private var p_style: Any? = null
@@ -429,6 +431,7 @@ internal class ComposeUiGenBasicText1 : GenBasicText1<@Composable (Modifier) -> 
       val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenBasicText1.frameHooks?.dispose() } }
       androidx.compose.foundation.text.BasicText(
         text = text,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenBasicText1),
