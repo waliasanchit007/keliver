@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -38,6 +39,7 @@ import dev.keliver.treehouse.FrameTap
 import dev.keliver.treehouse.KeliverFrameFoldApi
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.compose.LocalContentShown
+import kotlinx.coroutines.delay
 
 /** How long after the guest's first batch the frame may stay before the guest's tree goes on top as it is (2.7). */
 @KeliverFrameFoldApi
@@ -116,6 +118,11 @@ public class FrameHandOff(
   public var paneTitle: String? by mutableStateOf(null)
     private set
 
+  /** Counts the limits that have started, so the composable's wait is recomputed when one does. */
+  private var timers: Int by mutableIntStateOf(0)
+
+  internal val limitsStarted: Int get() = timers
+
   private var frameDrawnAt: Long? = null
   private var firstBatchAt: Long? = null
   private var sawFirstBatch = false
@@ -124,7 +131,10 @@ public class FrameHandOff(
 
   /** The frame has been drawn once: its [frameLimitMillis] starts now. Later calls change nothing. */
   public fun frameDrawn() {
-    if (isFrameUp && frameDrawnAt == null) frameDrawnAt = nowMillis()
+    if (isFrameUp && frameDrawnAt == null) {
+      frameDrawnAt = nowMillis()
+      timers++
+    }
   }
 
   override fun batchReceived(changes: List<Change>) {
@@ -140,6 +150,7 @@ public class FrameHandOff(
     if (!sawFirstBatch) {
       sawFirstBatch = true
       firstBatchAt = nowMillis()
+      timers++
       // Marker-less first batch: the release dropped the opt-in. (A marker in a later batch of the
       // same composition's first frame cannot happen: the first batch carries the whole first tree.)
       if (!marked) end(HandOffReason.NoMarker)
@@ -151,7 +162,21 @@ public class FrameHandOff(
     if (readyInBatch) end(HandOffReason.Ready)
   }
 
-  /** Checks both limits against the clock; call it once per frame while the frame is up. */
+  /**
+   * How long until the next limit is due, counting from now; null while neither limit has started
+   * (nothing to wait for but an event). The composable sleeps for this long and then calls [poll].
+   * Read in a composition's effect, so it also reads [timers], which changes when a limit starts.
+   */
+  public fun millisUntilNextLimit(): Long? {
+    if (!isFrameUp) return null
+    val now = nowMillis()
+    val frame = frameDrawnAt?.let { it + frameLimitMillis - now }
+    val handoff = firstBatchAt?.let { it + handoffLimitMillis - now }
+    val next = listOfNotNull(frame, handoff).minOrNull() ?: return null
+    return next.coerceAtLeast(0)
+  }
+
+  /** Checks both limits against the clock. The composable calls it when a limit is due. */
   public fun poll() {
     if (!isFrameUp) return
     val now = nowMillis()
@@ -213,9 +238,12 @@ public fun FrameHandOff(
 ) {
   val up = state.isFrameUp
   if (up) {
-    LaunchedEffect(state) {
+    // Sleeps until a limit is due, not frame by frame (a per-frame loop would keep the screen
+    // redrawing, and a test's idle check from ever settling). A limit that starts restarts the wait.
+    val started = state.limitsStarted
+    LaunchedEffect(state, started) {
       while (state.isFrameUp) {
-        androidx.compose.runtime.withFrameNanos { }
+        delay(state.millisUntilNextLimit() ?: break)
         state.poll()
       }
     }
