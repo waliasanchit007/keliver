@@ -486,6 +486,8 @@ public final class dev/keliver/compose/foundation/layout/HostPaddingValues : dev
 	public fun getStart-2cwfqtY ()F
 	public fun getTop-2cwfqtY ()F
 	public fun hashCode ()I
+	public final fun reporter ()Lkotlin/jvm/functions/Function4;
+	public final fun settle ()V
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -496,6 +498,12 @@ public final class dev/keliver/compose/foundation/layout/HostPaddingValues$Compa
 public abstract class dev/keliver/compose/foundation/layout/PaddingValues {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/foundation/layout/PaddingValues$Companion;
+	public final fun calculateBottomPadding-2cwfqtY ()F
+	public final fun calculateEndPadding-WKBSDYA (Ldev/keliver/compose/ui/unit/LayoutDirection;)F
+	public final fun calculateLeftPadding-WKBSDYA (Ldev/keliver/compose/ui/unit/LayoutDirection;)F
+	public final fun calculateRightPadding-WKBSDYA (Ldev/keliver/compose/ui/unit/LayoutDirection;)F
+	public final fun calculateStartPadding-WKBSDYA (Ldev/keliver/compose/ui/unit/LayoutDirection;)F
+	public final fun calculateTopPadding-2cwfqtY ()F
 	public fun equals (Ljava/lang/Object;)Z
 	public abstract fun getBottom-2cwfqtY ()F
 	public abstract fun getEnd-2cwfqtY ()F
@@ -1913,20 +1921,19 @@ public final class dev/keliver/compose/ui/unit/IntOffset {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final synthetic class dev/keliver/compose/ui/unit/IntOffset$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/ui/unit/IntOffset$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/keliver/compose/ui/unit/IntOffset;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/keliver/compose/ui/unit/IntOffset;)V
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-}
-
 public final class dev/keliver/compose/ui/unit/IntOffset$Companion {
 	public final fun getZero ()Ldev/keliver/compose/ui/unit/IntOffset;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/ui/unit/IntOffsetSerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/unit/IntOffsetSerializer;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/keliver/compose/ui/unit/IntOffset;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/keliver/compose/ui/unit/IntOffset;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
 }
 
 public final class dev/keliver/compose/ui/unit/IntSize {
@@ -1944,20 +1951,27 @@ public final class dev/keliver/compose/ui/unit/IntSize {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final synthetic class dev/keliver/compose/ui/unit/IntSize$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/ui/unit/IntSize$$serializer;
-	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
-	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/keliver/compose/ui/unit/IntSize;
-	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
-	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/keliver/compose/ui/unit/IntSize;)V
-	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
-}
-
 public final class dev/keliver/compose/ui/unit/IntSize$Companion {
 	public final fun getZero ()Ldev/keliver/compose/ui/unit/IntSize;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/ui/unit/IntSizeSerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/unit/IntSizeSerializer;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/keliver/compose/ui/unit/IntSize;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/keliver/compose/ui/unit/IntSize;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
+public final class dev/keliver/compose/ui/unit/LayoutDirection : java/lang/Enum {
+	public static final field Ltr Ldev/keliver/compose/ui/unit/LayoutDirection;
+	public static final field Rtl Ldev/keliver/compose/ui/unit/LayoutDirection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/ui/unit/LayoutDirection;
+	public static fun values ()[Ldev/keliver/compose/ui/unit/LayoutDirection;
 }
 
 public final class dev/keliver/compose/ui/unit/TextUnit {

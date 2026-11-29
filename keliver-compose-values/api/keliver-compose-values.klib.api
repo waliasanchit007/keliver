@@ -33,6 +33,17 @@ final enum class dev.keliver.compose.animation.core/AnimationEndReason : kotlin/
     final fun values(): kotlin/Array<dev.keliver.compose.animation.core/AnimationEndReason> // dev.keliver.compose.animation.core/AnimationEndReason.values|values#static(){}[0]
 }
 
+final enum class dev.keliver.compose.ui.unit/LayoutDirection : kotlin/Enum<dev.keliver.compose.ui.unit/LayoutDirection> { // dev.keliver.compose.ui.unit/LayoutDirection|null[0]
+    enum entry Ltr // dev.keliver.compose.ui.unit/LayoutDirection.Ltr|null[0]
+    enum entry Rtl // dev.keliver.compose.ui.unit/LayoutDirection.Rtl|null[0]
+
+    final val entries // dev.keliver.compose.ui.unit/LayoutDirection.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.keliver.compose.ui.unit/LayoutDirection> // dev.keliver.compose.ui.unit/LayoutDirection.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.keliver.compose.ui.unit/LayoutDirection // dev.keliver.compose.ui.unit/LayoutDirection.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.keliver.compose.ui.unit/LayoutDirection> // dev.keliver.compose.ui.unit/LayoutDirection.values|values#static(){}[0]
+}
+
 abstract fun interface dev.keliver.compose.animation.core/Easing { // dev.keliver.compose.animation.core/Easing|null[0]
     abstract fun transform(kotlin/Float): kotlin/Float // dev.keliver.compose.animation.core/Easing.transform|transform(kotlin.Float){}[0]
 }
@@ -173,6 +184,12 @@ abstract class dev.keliver.compose.foundation.layout/PaddingValues { // dev.keli
     abstract val top // dev.keliver.compose.foundation.layout/PaddingValues.top|{}top[0]
         abstract fun <get-top>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.foundation.layout/PaddingValues.top.<get-top>|<get-top>(){}[0]
 
+    final fun calculateBottomPadding(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.foundation.layout/PaddingValues.calculateBottomPadding|calculateBottomPadding(){}[0]
+    final fun calculateEndPadding(dev.keliver.compose.ui.unit/LayoutDirection): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.foundation.layout/PaddingValues.calculateEndPadding|calculateEndPadding(dev.keliver.compose.ui.unit.LayoutDirection){}[0]
+    final fun calculateLeftPadding(dev.keliver.compose.ui.unit/LayoutDirection): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.foundation.layout/PaddingValues.calculateLeftPadding|calculateLeftPadding(dev.keliver.compose.ui.unit.LayoutDirection){}[0]
+    final fun calculateRightPadding(dev.keliver.compose.ui.unit/LayoutDirection): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.foundation.layout/PaddingValues.calculateRightPadding|calculateRightPadding(dev.keliver.compose.ui.unit.LayoutDirection){}[0]
+    final fun calculateStartPadding(dev.keliver.compose.ui.unit/LayoutDirection): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.foundation.layout/PaddingValues.calculateStartPadding|calculateStartPadding(dev.keliver.compose.ui.unit.LayoutDirection){}[0]
+    final fun calculateTopPadding(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.foundation.layout/PaddingValues.calculateTopPadding|calculateTopPadding(){}[0]
     open fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.foundation.layout/PaddingValues.equals|equals(kotlin.Any?){}[0]
     open fun hashCode(): kotlin/Int // dev.keliver.compose.foundation.layout/PaddingValues.hashCode|hashCode(){}[0]
 
@@ -413,6 +430,8 @@ final class dev.keliver.compose.foundation.layout/HostPaddingValues : dev.kelive
 
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.foundation.layout/HostPaddingValues.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.foundation.layout/HostPaddingValues.hashCode|hashCode(){}[0]
+    final fun reporter(): kotlin/Function4<kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Unit>? // dev.keliver.compose.foundation.layout/HostPaddingValues.reporter|reporter(){}[0]
+    final fun settle() // dev.keliver.compose.foundation.layout/HostPaddingValues.settle|settle(){}[0]
     final fun toString(): kotlin/String // dev.keliver.compose.foundation.layout/HostPaddingValues.toString|toString(){}[0]
 
     final object Companion { // dev.keliver.compose.foundation.layout/HostPaddingValues.Companion|null[0]
@@ -1068,15 +1087,6 @@ final class dev.keliver.compose.ui.unit/IntOffset { // dev.keliver.compose.ui.un
     final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.unit/IntOffset.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.keliver.compose.ui.unit/IntOffset.toString|toString(){}[0]
 
-    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.keliver.compose.ui.unit/IntOffset> { // dev.keliver.compose.ui.unit/IntOffset.$serializer|null[0]
-        final val descriptor // dev.keliver.compose.ui.unit/IntOffset.$serializer.descriptor|{}descriptor[0]
-            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.keliver.compose.ui.unit/IntOffset.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
-
-        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.keliver.compose.ui.unit/IntOffset.$serializer.childSerializers|childSerializers(){}[0]
-        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.keliver.compose.ui.unit/IntOffset // dev.keliver.compose.ui.unit/IntOffset.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
-        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.keliver.compose.ui.unit/IntOffset) // dev.keliver.compose.ui.unit/IntOffset.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.keliver.compose.ui.unit.IntOffset){}[0]
-    }
-
     final object Companion { // dev.keliver.compose.ui.unit/IntOffset.Companion|null[0]
         final val Zero // dev.keliver.compose.ui.unit/IntOffset.Companion.Zero|{}Zero[0]
             final fun <get-Zero>(): dev.keliver.compose.ui.unit/IntOffset // dev.keliver.compose.ui.unit/IntOffset.Companion.Zero.<get-Zero>|<get-Zero>(){}[0]
@@ -1099,15 +1109,6 @@ final class dev.keliver.compose.ui.unit/IntSize { // dev.keliver.compose.ui.unit
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.unit/IntSize.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.unit/IntSize.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.keliver.compose.ui.unit/IntSize.toString|toString(){}[0]
-
-    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.keliver.compose.ui.unit/IntSize> { // dev.keliver.compose.ui.unit/IntSize.$serializer|null[0]
-        final val descriptor // dev.keliver.compose.ui.unit/IntSize.$serializer.descriptor|{}descriptor[0]
-            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.keliver.compose.ui.unit/IntSize.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
-
-        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.keliver.compose.ui.unit/IntSize.$serializer.childSerializers|childSerializers(){}[0]
-        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.keliver.compose.ui.unit/IntSize // dev.keliver.compose.ui.unit/IntSize.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
-        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.keliver.compose.ui.unit/IntSize) // dev.keliver.compose.ui.unit/IntSize.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.keliver.compose.ui.unit.IntSize){}[0]
-    }
 
     final object Companion { // dev.keliver.compose.ui.unit/IntSize.Companion|null[0]
         final val Zero // dev.keliver.compose.ui.unit/IntSize.Companion.Zero|{}Zero[0]
@@ -2013,6 +2014,22 @@ final object dev.keliver.compose.ui.unit/DpCodec : dev.keliver.compose.wire/Json
     final fun toJson(dev.keliver.compose.ui.unit/Dp): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.unit/DpCodec.toJson|toJson(dev.keliver.compose.ui.unit.Dp){}[0]
 }
 
+final object dev.keliver.compose.ui.unit/IntOffsetSerializer : kotlinx.serialization/KSerializer<dev.keliver.compose.ui.unit/IntOffset> { // dev.keliver.compose.ui.unit/IntOffsetSerializer|null[0]
+    final val descriptor // dev.keliver.compose.ui.unit/IntOffsetSerializer.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.keliver.compose.ui.unit/IntOffsetSerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.keliver.compose.ui.unit/IntOffset // dev.keliver.compose.ui.unit/IntOffsetSerializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, dev.keliver.compose.ui.unit/IntOffset) // dev.keliver.compose.ui.unit/IntOffsetSerializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.keliver.compose.ui.unit.IntOffset){}[0]
+}
+
+final object dev.keliver.compose.ui.unit/IntSizeSerializer : kotlinx.serialization/KSerializer<dev.keliver.compose.ui.unit/IntSize> { // dev.keliver.compose.ui.unit/IntSizeSerializer|null[0]
+    final val descriptor // dev.keliver.compose.ui.unit/IntSizeSerializer.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.keliver.compose.ui.unit/IntSizeSerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.keliver.compose.ui.unit/IntSize // dev.keliver.compose.ui.unit/IntSizeSerializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, dev.keliver.compose.ui.unit/IntSize) // dev.keliver.compose.ui.unit/IntSizeSerializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.keliver.compose.ui.unit.IntSize){}[0]
+}
+
 final object dev.keliver.compose.ui.unit/TextUnitCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.ui.unit/TextUnit> { // dev.keliver.compose.ui.unit/TextUnitCodec|null[0]
     final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.unit/TextUnit // dev.keliver.compose.ui.unit/TextUnitCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
     final fun toJson(dev.keliver.compose.ui.unit/TextUnit): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.unit/TextUnitCodec.toJson|toJson(dev.keliver.compose.ui.unit.TextUnit){}[0]
@@ -2194,9 +2211,9 @@ final val dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextStyle$stab
 final val dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextStyleCodec$stableprop // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextStyleCodec$stableprop|#static{}dev_keliver_compose_ui_text_TextStyleCodec$stableprop[0]
 final val dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpCodec$stableprop // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpCodec$stableprop|#static{}dev_keliver_compose_ui_unit_DpCodec$stableprop[0]
 final val dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffset$stableprop // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffset$stableprop|#static{}dev_keliver_compose_ui_unit_IntOffset$stableprop[0]
-final val dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffset_$serializer$stableprop // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffset_$serializer$stableprop|#static{}dev_keliver_compose_ui_unit_IntOffset_$serializer$stableprop[0]
+final val dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffsetSerializer$stableprop // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffsetSerializer$stableprop|#static{}dev_keliver_compose_ui_unit_IntOffsetSerializer$stableprop[0]
 final val dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntSize$stableprop // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntSize$stableprop|#static{}dev_keliver_compose_ui_unit_IntSize$stableprop[0]
-final val dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntSize_$serializer$stableprop // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntSize_$serializer$stableprop|#static{}dev_keliver_compose_ui_unit_IntSize_$serializer$stableprop[0]
+final val dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntSizeSerializer$stableprop // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntSizeSerializer$stableprop|#static{}dev_keliver_compose_ui_unit_IntSizeSerializer$stableprop[0]
 final val dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_TextUnitCodec$stableprop // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_TextUnitCodec$stableprop|#static{}dev_keliver_compose_ui_unit_TextUnitCodec$stableprop[0]
 final val dev.keliver.compose.ui.unit/dp // dev.keliver.compose.ui.unit/dp|@kotlin.Double{}dp[0]
     final fun (kotlin/Double).<get-dp>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.ui.unit/dp.<get-dp>|<get-dp>@kotlin.Double(){}[0]
@@ -2409,9 +2426,9 @@ final fun dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextStyleCodec
 final fun dev.keliver.compose.ui.unit/TextUnit(kotlin/Float, dev.keliver.compose.ui.unit/TextUnitType): dev.keliver.compose.ui.unit/TextUnit // dev.keliver.compose.ui.unit/TextUnit|TextUnit(kotlin.Float;dev.keliver.compose.ui.unit.TextUnitType){}[0]
 final fun dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpCodec$stableprop_getter|dev_keliver_compose_ui_unit_DpCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffset$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffset$stableprop_getter|dev_keliver_compose_ui_unit_IntOffset$stableprop_getter(){}[0]
-final fun dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffset_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffset_$serializer$stableprop_getter|dev_keliver_compose_ui_unit_IntOffset_$serializer$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffsetSerializer$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntOffsetSerializer$stableprop_getter|dev_keliver_compose_ui_unit_IntOffsetSerializer$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntSize$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntSize$stableprop_getter|dev_keliver_compose_ui_unit_IntSize$stableprop_getter(){}[0]
-final fun dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntSize_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntSize_$serializer$stableprop_getter|dev_keliver_compose_ui_unit_IntSize_$serializer$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntSizeSerializer$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_IntSizeSerializer$stableprop_getter|dev_keliver_compose_ui_unit_IntSizeSerializer$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_TextUnitCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_TextUnitCodec$stableprop_getter|dev_keliver_compose_ui_unit_TextUnitCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.unit/max(dev.keliver.compose.ui.unit/Dp, dev.keliver.compose.ui.unit/Dp): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.ui.unit/max|max(dev.keliver.compose.ui.unit.Dp;dev.keliver.compose.ui.unit.Dp){}[0]
 final fun dev.keliver.compose.ui.unit/min(dev.keliver.compose.ui.unit/Dp, dev.keliver.compose.ui.unit/Dp): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.ui.unit/min|min(dev.keliver.compose.ui.unit.Dp;dev.keliver.compose.ui.unit.Dp){}[0]

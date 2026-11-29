@@ -167,7 +167,7 @@ public final class dev/keliver/compose/core/compose/GenRowScopeAnimatedVisibilit
 }
 
 public final class dev/keliver/compose/core/compose/GenScaffold1Kt {
-	public static final fun GenScaffold1-77EPYSs (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenScaffold1-PNZrijQ (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/core/compose/GenSpacer1Kt {
@@ -238,10 +238,6 @@ public final class dev/keliver/compose/extras/PressKt {
 
 public final class dev/keliver/compose/extras/ShimmerKt {
 	public static final fun Shimmer (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;Landroidx/compose/runtime/Composer;II)V
-}
-
-public final class dev/keliver/compose/extras/SlotPlaceholderKt {
-	public static final fun SlotPlaceholder (Ljava/lang/String;Landroidx/compose/runtime/Composer;I)V
 }
 
 public final class dev/keliver/compose/foundation/GeneratedKt {
