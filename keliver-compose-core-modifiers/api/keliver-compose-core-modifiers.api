@@ -3,6 +3,21 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraAnimated 
 	public abstract fun getRef ()Ldev/keliver/compose/animation/core/AnimatedRef;
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/ExtraDrawBehind : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getBlock ()Ljava/lang/String;
+	public abstract fun getOnSize ()I
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/ExtraDrawWithContent : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getBlock ()Ljava/lang/String;
+	public abstract fun getOnSize ()I
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/ExtraGraphicsLayer : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getBlock ()Ljava/lang/String;
+	public abstract fun getOnSize ()I
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/ExtraPress : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getOnCancel ()I
 	public abstract fun getOnPress ()I
