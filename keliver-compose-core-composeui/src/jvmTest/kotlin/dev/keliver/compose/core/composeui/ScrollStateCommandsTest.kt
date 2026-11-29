@@ -81,6 +81,9 @@ class ScrollStateCommandsTest {
     }
   }
 
+  /** The guest's composition outlives the test: leave it with no invalidation waiting for a frame (`RetainedHostBackTest` counts running recomposers' pending work). */
+  private fun ComposeUiTest.drain(guest: GuestOnHost) = repeat(5) { sync(guest) }
+
   private fun ComposeUiTest.until(guest: GuestOnHost, what: String, done: () -> Boolean) {
     repeat(300) {
       if (done()) return
@@ -109,6 +112,7 @@ class ScrollStateCommandsTest {
     val back = GlobalScope.async(Dispatchers.Unconfined + guest.clock) { state.animateScrollTo(0) }
     until(guest, "the animated command returned") { back.isCompleted }
     until(guest, "the host animated back to the top") { isShown("row 0") }
+    drain(guest)
   }
 
   @Test fun theHostRunsEachCommandOnce() = runComposeUiTest {
@@ -122,7 +126,7 @@ class ScrollStateCommandsTest {
     until(guest, "scrolled") { isShown("row 20") }
     // The host's own scroll (the user's) is not undone by recomposition: the old command is not run again.
     onNodeWithText("row 20").assertIsDisplayed()
-    repeat(5) { sync(guest) }
+    drain(guest)
     onNodeWithText("row 20").assertIsDisplayed()
   }
 
@@ -155,7 +159,7 @@ class ScrollStateCommandsTest {
     assertTrue(saved.values.any { "2000" in it.toString() }, "the host saved its position: $saved")
 
     registry = SaveableStateRegistry(saved) { true }
-    repeat(5) { sync(guest) }
+    drain(guest)
     assertTrue(isShown("row 20"), "the re-created host is where it was, and did not run the old command again from the top")
   }
 }

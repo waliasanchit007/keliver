@@ -277,7 +277,11 @@ class RemoteObjectTest {
     }
     assertEquals(batches, guest.host.wire.size, "the factory's `init` is read without observation: the property is not re-sent per change")
     assertEquals(20, guest.states[0].remote.wire.init.getValue("initialHour").jsonPrimitive.content.toInt(), "and still the newest value when it is read")
+    drain(guest)
   }
+
+  /** The guest's composition outlives the test: leave it with no invalidation waiting for a frame (`RetainedHostBackTest` counts running recomposers' pending work). */
+  private fun ComposeUiTest.drain(guest: Guest) = repeat(5) { sync(guest) }
 
   @Test fun aSetterUpdatesTheValueTheSaverSaves() = runComposeUiTest {
     val real = Real().also(::probe)
@@ -294,6 +298,7 @@ class RemoteObjectTest {
     assertEquals("9", guest.states[0].remote.wire.init.getValue("initialHour").jsonPrimitive.content)
     val saved = registry.performSave().toString()
     assertTrue("\"initialHour\":9" in saved, "the saver saves the new hour: $saved")
+    drain(guest)
   }
 
   // ---------------------------------------------------------------------------------------------
