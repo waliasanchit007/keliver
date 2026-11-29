@@ -41,8 +41,13 @@ import dev.keliver.schema.Url
 import dev.keliver.schema.Widget
 import dev.keliver.tooling.schema.ProtocolWidget.ProtocolProperty
 import kotlin.jvm.JvmInline
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonElement
 import org.junit.Test
 
@@ -448,6 +453,81 @@ class FrameRulesParserTest {
     val properties = widget.traits.filterIsInstance<ProtocolProperty>().associateBy { it.name }
     assertThat(properties.getValue("named").textPaths).isEqualTo(listOf("shown"))
     assertThat(properties.getValue("variants").textPaths).isEqualTo(listOf("[].title", "[].subtitle"))
+  }
+
+  @Schema(members = [PathsEndKinds::class])
+  interface PathsEndKindsSchema
+
+  @JvmInline value class Code(val v: String)
+
+  class Ends(val code: Code, val label: FrameRulesTitle)
+
+  @Widget(1)
+  data class PathsEndKinds(@Property(1) @TextPaths("code", "label") val ends: Ends)
+
+  @Test fun textPathsMayEndAtAValueClassOrTypealiasOfString() {
+    val widget = parseTestSchema(PathsEndKindsSchema::class).schema.widgets.single()
+    val property = widget.traits.filterIsInstance<ProtocolProperty>().single()
+    assertThat(property.textPaths).isEqualTo(listOf("code", "label"))
+  }
+
+  @Schema(members = [PathsKotlinName::class])
+  interface PathsKotlinNameSchema
+
+  @Widget(1)
+  data class PathsKotlinName(@Property(1) @TextPaths("label") val named: Named)
+
+  @Schema(members = [PathsMapNoBrackets::class])
+  interface PathsMapNoBracketsSchema
+
+  @Widget(1)
+  data class PathsMapNoBrackets(@Property(1) @TextPaths("a") val byKey: Map<String, String>)
+
+  @Schema(members = [PathsSealedNoMatch::class])
+  interface PathsSealedNoMatchSchema
+
+  @Widget(1)
+  data class PathsSealedNoMatch(@Property(1) @TextPaths("[].nothing") val variants: List<Variant>)
+
+  @Schema(members = [PathsCustomSerializer::class])
+  interface PathsCustomSerializerSchema
+
+  @Serializable(with = CustomLabelSerializer::class)
+  class CustomLabel(val text: String)
+
+  object CustomLabelSerializer : KSerializer<CustomLabel> {
+    override val descriptor = PrimitiveSerialDescriptor("CustomLabel", PrimitiveKind.STRING)
+
+    override fun serialize(encoder: Encoder, value: CustomLabel) = encoder.encodeString(value.text)
+
+    override fun deserialize(decoder: Decoder) = CustomLabel(decoder.decodeString())
+  }
+
+  @Widget(1)
+  data class PathsCustomSerializer(@Property(1) @TextPaths("text") val label: CustomLabel)
+
+  @Test fun textPathsRefuseAKotlinNameWhereSerialNameDiffers() {
+    assertFailure { parseTestSchema(PathsKotlinNameSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("\"label\" does not lead to a String")
+  }
+
+  @Test fun textPathsRefuseAMapWithoutBrackets() {
+    assertFailure { parseTestSchema(PathsMapNoBracketsSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("\"a\" does not lead to a String")
+  }
+
+  @Test fun textPathsRefuseASealedPathNoSubclassHas() {
+    assertFailure { parseTestSchema(PathsSealedNoMatchSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("\"[].nothing\" does not lead to a String")
+  }
+
+  @Test fun textPathsRefuseAClassWithACustomSerializer() {
+    assertFailure { parseTestSchema(PathsCustomSerializerSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("\"text\" does not lead to a String")
   }
 
   @Test fun textPathsRefuseAMalformedPath() {

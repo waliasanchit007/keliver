@@ -115,7 +115,9 @@ public interface FrameRecorderListener {
  * `knownWidgetProperties` / `knownModifierProperties` makes every property block (they are the
  * allowlist); but an empty `urlWidgetProperties`, `positionKeyWidgetProperties` or
  * `neverCachedWidgetProperties` (and the modifier forms) is OPEN: a URL or a key is then stored as
- * it is, and a never-cached property too. `textWidgetProperties` empty keeps every string. So pass
+ * it is, and a never-cached property too. An empty `blockingWidgetProperties` (and the modifier form)
+ * means a `@BlocksFrameWhenTrue` property never blocks, and empty `scrollingWidgets` /
+ * `scrollingModifiers` mean nothing counts as scrolling. `textWidgetProperties` empty keeps every string. So pass
  * the generated object's lists whole, and never a subset.
  */
 @KeliverFrameFoldApi

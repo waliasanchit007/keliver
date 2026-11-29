@@ -159,13 +159,14 @@ internal fun FirSession.pathEndsAtString(type: ConeKotlinType, segments: List<St
   val t = if (type is ConeFlexibleType) type.lowerBound else type
   val classType = t as? ConeClassLikeType ?: return false
   val classId = classType.lookupTag.classId
-  if (segments.isEmpty()) return classId == STRING
-  if (classId in LIST_LIKE_TYPES && segments.first() == "[]") {
+  if (segments.isEmpty() && classId == STRING) return true
+  val first = segments.firstOrNull()
+  if (classId in LIST_LIKE_TYPES && first == "[]") {
     val element = classType.typeArguments.singleOrNull()?.type ?: return false
     return pathEndsAtString(element, segments.drop(1))
   }
   if (classId in MAP_TYPES) {
-    if (segments.first() != "[]") return false
+    if (first != "[]") return false
     val value = classType.typeArguments.getOrNull(1)?.type ?: return false
     return pathEndsAtString(value, segments.drop(1))
   }
@@ -178,6 +179,8 @@ private fun FirSession.classPathEndsAtString(classId: ClassId, segments: List<St
   if (symbol is FirTypeAliasSymbol) return pathEndsAtString(symbol.resolvedExpandedTypeRef.coneType, segments)
   val klass = (symbol as? FirRegularClassSymbol)?.fir ?: return false
   if (klass.classKind == ClassKind.ENUM_CLASS || klass.classKind == ClassKind.OBJECT) return false
+  // A custom serializer can write anything, so the declared properties say nothing about the JSON.
+  if (klass.annotations.any { hasCustomSerializer(it) }) return false
   if (klass.status.modality == Modality.SEALED) {
     return klass.getSealedClassInheritors(this).any { classPathEndsAtString(it, segments) }
   }
@@ -185,15 +188,23 @@ private fun FirSession.classPathEndsAtString(classId: ClassId, segments: List<St
     val underlying = klass.primaryConstructorIfAny(this)?.valueParameterSymbols?.singleOrNull() ?: return false
     return pathEndsAtString(underlying.resolvedReturnType, segments)
   }
-  if (segments.first() == "[]") return false
-  val property = serializedProperties(klass).firstOrNull { it.first == segments.first() } ?: return false
+  val first = segments.firstOrNull() ?: return false
+  if (first == "[]") return false
+  val property = serializedProperties(klass).firstOrNull { it.first == first } ?: return false
   return pathEndsAtString(property.second, segments.drop(1))
 }
+
+private fun FirSession.hasCustomSerializer(annotation: FirAnnotation): Boolean =
+  annotation.fqName(this) == SERIALIZABLE && annotation.argumentMapping.mapping.containsKey(Name.identifier("with"))
 
 /** [klass]'s serialized properties (its superclasses' too) as serialized name to type. */
 private fun FirSession.serializedProperties(klass: FirRegularClass): List<Pair<String, ConeKotlinType>> {
   val own = klass.symbol.declaredProperties(this)
-    .filter { it.fir.receiverParameter == null && it.annotations.none { a -> a.fqName(this) == SERIAL_TRANSIENT } }
+    .filter {
+      it.fir.receiverParameter == null &&
+        // @Contextual and a property's own serializer: its JSON is not its declared type's.
+        it.annotations.none { a -> a.fqName(this) == SERIAL_TRANSIENT || a.fqName(this) == CONTEXTUAL || hasCustomSerializer(a) }
+    }
     .map { property ->
       val serialName = property.annotations.firstOrNull { it.fqName(this) == SERIAL_NAME }
         ?.argumentMapping?.mapping?.get(Name.identifier("value"))
@@ -328,7 +339,9 @@ private val LONG = classIdOf("kotlin.Long")
 private val ANY = classIdOf("kotlin.Any")
 private val JVM_INLINE = FqName("kotlin.jvm.JvmInline")
 private val JSON_PACKAGE = FqName("kotlinx.serialization.json")
-private val SERIAL_NAME = FqName("kotlinx.serialization.SerialName")
+private val SERIALIZABLE = FqName("kotlinx.serialization.Serializable")
+private val CONTEXTUAL = FqName("kotlinx.serialization.Contextual")
+private val SERIAL_NAME =FqName("kotlinx.serialization.SerialName")
 private val SERIAL_TRANSIENT = FqName("kotlinx.serialization.Transient")
 
 private val LIST_LIKE_TYPES = listOf(

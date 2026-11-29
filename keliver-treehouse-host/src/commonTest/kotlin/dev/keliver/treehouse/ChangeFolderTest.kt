@@ -653,6 +653,27 @@ class ChangeFolderTest {
     assertThat((folder.fold() as FoldResult.Blocked).reason).isEqualTo("nonObjectModifier:7")
   }
 
+  @Test fun aReplayableModifierWithNoKnownEntryAndANonObjectValueBlocks() {
+    val rules = FrameFoldRules(
+      replayableWidgets = setOf(TestSchema.BOX, TestSchema.TEXT),
+      replayableModifiers = setOf(7, 8),
+      knownWidgetProperties = TestSchema.knownWidgetProperties,
+      knownModifierProperties = emptyMap(), // no entry for 8
+    )
+    val folder = testFolder(rules)
+    folder.apply(
+      listOf(
+        create(1, TestSchema.BOX),
+        modifier(1, cachedFrameElement("shell")),
+        addRoot(1),
+        create(2, TestSchema.TEXT),
+        modifier(2, ModifierElement(ModifierTag(8), JsonPrimitive(secretText))),
+        add(1, 1, 2, 0),
+      ),
+    )
+    assertThat((folder.fold() as FoldResult.Blocked).reason).isEqualTo("nonObjectModifier:8")
+  }
+
   @Test fun anIdCanBeCreatedAgainAfterARemoveWithoutDetach() {
     val batches = screen("whole").toMutableList()
     batches += listOf(

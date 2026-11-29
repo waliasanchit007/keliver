@@ -63,7 +63,8 @@ import kotlinx.serialization.json.JsonPrimitive
  * - **[FrameFoldContent.Shell]:** every string of a text property (at its text paths, if it has them) is
  *   replaced by a placeholder with the same line count, and a `@Url` property is written as null (not
  *   left out: a widget without a required value draws nothing), unless its node is `cached()`. A modifier whose value is not an
- *   object, but whose tag the rules name properties of, blocks (`nonObjectModifier:<tag>`). For a
+ *   object blocks (`nonObjectModifier:<tag>`) when the rules name properties of its tag, and also when
+ *   the known-property lists have no entry for the tag at all. For a
  *   structured value (a `RichText`'s spans) each string inside is replaced and the rest kept, so the
  *   widget keeps its height. Every property the lists do not name is kept as it is, `@StyleToken`
  *   ones included.
