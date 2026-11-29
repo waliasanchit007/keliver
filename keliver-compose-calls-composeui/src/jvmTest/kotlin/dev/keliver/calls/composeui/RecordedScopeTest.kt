@@ -63,6 +63,7 @@ import dev.keliver.calls.compose.ui.geometry.Rect
 import dev.keliver.calls.compose.ui.geometry.Size
 import dev.keliver.calls.compose.ui.graphics.Brush
 import dev.keliver.calls.compose.ui.graphics.Path
+import dev.keliver.calls.compose.ui.graphics.PathFillType
 import dev.keliver.calls.compose.ui.graphics.RecordingGraphicsLayerScope
 import dev.keliver.calls.compose.ui.graphics.StrokeCap
 import dev.keliver.calls.compose.ui.graphics.TileMode
@@ -71,14 +72,13 @@ import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingContentDrawScope
 import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingDrawScope
 import dev.keliver.calls.compose.ui.graphics.drawscope.Stroke
 import dev.keliver.calls.compose.ui.graphics.drawscope.clipPath
+import dev.keliver.calls.compose.ui.graphics.drawscope.clipRect
+import dev.keliver.calls.compose.ui.graphics.drawscope.inset
 import dev.keliver.calls.compose.ui.graphics.drawscope.rotate
 import dev.keliver.calls.compose.ui.graphics.drawscope.translate
 import dev.keliver.calls.compose.ui.graphics.drawscope.withTransform
 import dev.keliver.calls.compose.ui.text.TextStyle
 import dev.keliver.calls.compose.ui.text.drawText
-import dev.keliver.calls.compose.ui.graphics.PathFillType
-import dev.keliver.calls.compose.ui.graphics.drawscope.clipRect
-import dev.keliver.calls.compose.ui.graphics.drawscope.inset
 import dev.keliver.calls.runtime.CommandStack
 import dev.keliver.calls.runtime.InternalCallApi
 import dev.keliver.compose.ui.graphics.Color

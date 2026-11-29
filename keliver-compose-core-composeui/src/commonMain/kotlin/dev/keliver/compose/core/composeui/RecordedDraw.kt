@@ -77,13 +77,13 @@ private fun Modifier.reportSize(handle: Int, owner: GeneratedWidget?): Modifier 
  * channel as the other mismatches the host's converters report (M1).
  */
 @Composable
-private fun reportUnknownCommandsToTheHost() {
+private fun ReportUnknownCommandsToTheHost() {
   remember { ScopeReplayMismatches.sink = { reportMismatchOnce(it) } }
 }
 
 @Composable
 internal fun Modifier.applyExtraDrawBehind(draw: ExtraDrawBehind, owner: GeneratedWidget?): Modifier {
-  reportUnknownCommandsToTheHost()
+  ReportUnknownCommandsToTheHost()
   val commands by rememberUpdatedState(remember(draw.block) { parseBlock(draw.block) })
   val measurer: TextMeasurer = rememberTextMeasurer()
   // The commands are read in the draw phase: a new recording redraws, and does not recompose.
@@ -92,7 +92,7 @@ internal fun Modifier.applyExtraDrawBehind(draw: ExtraDrawBehind, owner: Generat
 
 @Composable
 internal fun Modifier.applyExtraDrawWithContent(draw: ExtraDrawWithContent, owner: GeneratedWidget?): Modifier {
-  reportUnknownCommandsToTheHost()
+  ReportUnknownCommandsToTheHost()
   val commands by rememberUpdatedState(remember(draw.block) { parseBlock(draw.block) })
   val measurer: TextMeasurer = rememberTextMeasurer()
   return reportSize(draw.onSize, owner).drawWithContent {
@@ -103,7 +103,7 @@ internal fun Modifier.applyExtraDrawWithContent(draw: ExtraDrawWithContent, owne
 
 @Composable
 internal fun Modifier.applyExtraGraphicsLayer(layer: ExtraGraphicsLayer, owner: GeneratedWidget?): Modifier {
-  reportUnknownCommandsToTheHost()
+  ReportUnknownCommandsToTheHost()
   val commands by rememberUpdatedState(remember(layer.block) { parseBlock(layer.block) })
   val measurer: TextMeasurer = rememberTextMeasurer()
   return reportSize(layer.onSize, owner).graphicsLayer { commands?.let { replayGraphicsLayerScope(it, measurer) } }
