@@ -17,3 +17,13 @@ public final class dev/keliver/calls/composeui/GeneratedScopeReplayKt {
 	public static synthetic fun replayPath$default (Landroidx/compose/ui/graphics/Path;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;ILjava/lang/Object;)V
 }
 
+public final class dev/keliver/calls/composeui/ScopeReplayMismatches {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/calls/composeui/ScopeReplayMismatches;
+	public final fun getSink ()Lkotlin/jvm/functions/Function1;
+	public final fun getSkipped ()Ljava/util/Set;
+	public final fun reset ()V
+	public final fun setSink (Lkotlin/jvm/functions/Function1;)V
+	public final fun unknownCommand (Ljava/lang/String;I)V
+}
+

@@ -528,6 +528,13 @@ public final class dev/keliver/compose/internal/AnimatedKt {
 	public static final fun untag-s8iZJM4 (J)J
 }
 
+public final class dev/keliver/compose/internal/BlockRecording {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Z)V
+	public final fun getJson ()Ljava/lang/String;
+	public final fun getReadSize ()Z
+}
+
 public final class dev/keliver/compose/internal/ModifierEventElement : dev/keliver/Modifier$UnscopedElement {
 	public static final field $stable I
 	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
