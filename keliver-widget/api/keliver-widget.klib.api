@@ -52,6 +52,10 @@ abstract interface dev.keliver.widget/ChangeListener { // dev.keliver.widget/Cha
     abstract fun onEndChanges() // dev.keliver.widget/ChangeListener.onEndChanges|onEndChanges(){}[0]
 }
 
+abstract interface dev.keliver.widget/LaidOutItems { // dev.keliver.widget/LaidOutItems|null[0]
+    abstract fun laidOutItems(kotlin/Int): kotlin.ranges/IntRange? // dev.keliver.widget/LaidOutItems.laidOutItems|laidOutItems(kotlin.Int){}[0]
+}
+
 abstract interface dev.keliver.widget/SavedStateRegistry { // dev.keliver.widget/SavedStateRegistry|null[0]
     abstract fun canBeSaved(kotlin/Any): kotlin/Boolean // dev.keliver.widget/SavedStateRegistry.canBeSaved|canBeSaved(kotlin.Any){}[0]
     abstract fun consumeRestoredState(): kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/Any?>>? // dev.keliver.widget/SavedStateRegistry.consumeRestoredState|consumeRestoredState(){}[0]
@@ -66,6 +70,7 @@ abstract interface dev.keliver.widget/ScrollOrigin { // dev.keliver.widget/Scrol
 
 abstract interface dev.keliver.widget/TextLines { // dev.keliver.widget/TextLines|null[0]
     abstract fun lines(kotlin/Int): kotlin.collections/List<kotlin.collections/List<dev.keliver.widget/TextLine>>? // dev.keliver.widget/TextLines.lines|lines(kotlin.Int){}[0]
+    open fun unmeasuredReason(kotlin/Int): kotlin/String? // dev.keliver.widget/TextLines.unmeasuredReason|unmeasuredReason(kotlin.Int){}[0]
 }
 
 final class <#A: kotlin/Any> dev.keliver.widget/MutableListChildren : dev.keliver.widget/Widget.Children<#A>, kotlin.collections/MutableList<dev.keliver.widget/Widget<#A>> { // dev.keliver.widget/MutableListChildren|null[0]

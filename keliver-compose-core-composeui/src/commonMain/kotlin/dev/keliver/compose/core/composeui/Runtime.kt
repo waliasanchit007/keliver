@@ -180,11 +180,12 @@ public class FrameHooks {
 public fun plainTextLines(text: String?): List<List<TextLine>> =
   if (text == null) emptyList() else listOf(text.split('\n').map { TextLine(0f, it.length, it.length) })
 
-private fun ScrollableState.atOrigin(): Boolean = !isScrollInProgress && when (this) {
-  is ScrollState -> value == 0
-  is LazyListState -> firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
-  else -> false
-}
+private fun ScrollableState.atOrigin(): Boolean = !isScrollInProgress &&
+  when (this) {
+    is ScrollState -> value == 0
+    is LazyListState -> firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
+    else -> false
+  }
 
 /** How much of the line a placeholder may fill: below 1, so the placeholder never wraps where the text did not. */
 private const val FILL = 0.95f

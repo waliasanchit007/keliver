@@ -75,8 +75,10 @@ public class TextLine(
    */
   public val placeholderChars: Int,
 ) {
-  override fun equals(other: Any?): Boolean = other is TextLine && other.widthPx == widthPx &&
-    other.characterCount == characterCount && other.placeholderChars == placeholderChars
+  override fun equals(other: Any?): Boolean = other is TextLine &&
+    other.widthPx == widthPx &&
+    other.characterCount == characterCount &&
+    other.placeholderChars == placeholderChars
 
   override fun hashCode(): Int = 31 * (31 * widthPx.hashCode() + characterCount) + placeholderChars
 

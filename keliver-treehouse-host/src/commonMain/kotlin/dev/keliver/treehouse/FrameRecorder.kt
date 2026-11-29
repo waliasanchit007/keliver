@@ -469,7 +469,9 @@ public class FrameRecorder(
   }
 
   /** The fold's window onto the widgets' `TextLines`, and which widget could not say. */
-  private inner class MeasuredText : TextLineShapes, LaidOutRows {
+  private inner class MeasuredText :
+    TextLineShapes,
+    LaidOutRows {
     var widgets: Map<Int, Widget<*>> = emptyMap()
 
     /** The suffix of `notMeasured:`: the first widget that could not say (`<tag>`, or `height:<tag>`). */
