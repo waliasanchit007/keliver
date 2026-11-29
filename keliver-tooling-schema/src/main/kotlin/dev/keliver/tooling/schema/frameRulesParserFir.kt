@@ -341,7 +341,7 @@ private val JVM_INLINE = FqName("kotlin.jvm.JvmInline")
 private val JSON_PACKAGE = FqName("kotlinx.serialization.json")
 private val SERIALIZABLE = FqName("kotlinx.serialization.Serializable")
 private val CONTEXTUAL = FqName("kotlinx.serialization.Contextual")
-private val SERIAL_NAME =FqName("kotlinx.serialization.SerialName")
+private val SERIAL_NAME = FqName("kotlinx.serialization.SerialName")
 private val SERIAL_TRANSIENT = FqName("kotlinx.serialization.Transient")
 
 private val LIST_LIKE_TYPES = listOf(
