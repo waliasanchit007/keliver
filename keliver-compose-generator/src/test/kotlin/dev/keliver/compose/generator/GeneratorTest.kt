@@ -628,6 +628,9 @@ class GeneratorTest {
       text,
     )
     assertTrue("-> frameHooks?.drawnLines((p_text as? kotlin.String))\n" in text, text)
+    // A text that leaves the composition lets its layout go; the unmeasured reason is told per tag.
+    assertTrue("if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@" in text, text)
+    assertTrue(Regex("override fun unmeasuredReason\\(propertyTag: Int\\): String\\? =\n    if \\(propertyTag == \\d+\\) frameHooks\\?\\.unmeasuredReason else null\n").containsMatchIn(text), text)
 
     // A string the config lists as never drawn (`notDrawnStrings`): its own line lengths.
     val iconSpec = config.declarations.first { it.startsWith("androidx.compose.material3.Icon(") && "contentDescription" in it }
@@ -690,7 +693,7 @@ class GeneratorTest {
     val spec = config.declarations.first { it.startsWith("androidx.compose.foundation.lazy.LazyColumn(") }
     val lazy = Emitter(config, plan(config, listOf(api.find(spec).also(src::complete)), LockBuilder(Lock("g")))).host().second
     assertTrue("  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)\n" in lazy, lazy)
-    assertTrue(Regex("SideEffect \\{ this@ComposeUiGenLazyColumn1\\.hooks\\(\\)\\.registerLazyRows\\(\\d+\\) \\{ laidOutRows_content\\(lazyHost_content\\) \\} \\}\n").containsMatchIn(lazy), lazy)
+    assertTrue(Regex("if \\(frameListening != null\\) SideEffect \\{ this@ComposeUiGenLazyColumn1\\.hooks\\(\\)\\.registerLazyRows\\(\\d+\\) \\{ laidOutRows_content\\(lazyHost_content\\) \\} \\}\n").containsMatchIn(lazy), lazy)
     assertTrue("import androidx.compose.runtime.SideEffect\n" in lazy, lazy)
   }
 

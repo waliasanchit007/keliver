@@ -55,6 +55,7 @@ import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -319,6 +320,8 @@ internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, Gen
     1 -> frameHooks?.drawnLines((p_text as? kotlin.String))
     else -> null
   }
+  override fun unmeasuredReason(propertyTag: Int): String? =
+    if (propertyTag == 1) frameHooks?.unmeasuredReason else null
   private var p_text: Any? = Unset
   override fun text(text: kotlin.String) { if (p_text != text) { p_text = text; version++ } }
   private var p_color: Any? = null
@@ -369,6 +372,7 @@ internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, Gen
       val minLines = (p_minLines as kotlin.Int?) ?: 1
       val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
       val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@ComposeUiGenText1.frameHooks?.dispose() } }
       androidx.compose.material3.Text(
         text = text,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenText1),
@@ -543,8 +547,9 @@ internal class ComposeUiGenLazyColumn1 : GenLazyColumn1<@Composable (Modifier) -
       val verticalArrangement = (p_verticalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Vertical?)?.toCompose() ?: if (!reverseLayout) Arrangement.Top else Arrangement.Bottom
       val horizontalAlignment = (p_horizontalAlignment as dev.keliver.compose.ui.Alignment.Horizontal?)?.toCompose() ?: Alignment.Start
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       val lazyHost_content = rememberLazyHost(state)
-      SideEffect { this@ComposeUiGenLazyColumn1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
+      if (frameListening != null) SideEffect { this@ComposeUiGenLazyColumn1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.foundation.lazy.LazyColumn(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLazyColumn1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenLazyColumn1),
         state = state,
@@ -598,8 +603,9 @@ internal class ComposeUiGenLazyRow1 : GenLazyRow1<@Composable (Modifier) -> Unit
       val horizontalArrangement = (p_horizontalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Horizontal?)?.toCompose() ?: if (!reverseLayout) Arrangement.Start else Arrangement.End
       val verticalAlignment = (p_verticalAlignment as dev.keliver.compose.ui.Alignment.Vertical?)?.toCompose() ?: Alignment.Top
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       val lazyHost_content = rememberLazyHost(state, vertical = false)
-      SideEffect { this@ComposeUiGenLazyRow1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
+      if (frameListening != null) SideEffect { this@ComposeUiGenLazyRow1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
       androidx.compose.foundation.lazy.LazyRow(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLazyRow1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenLazyRow1),
         state = state,

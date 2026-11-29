@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -32,8 +33,8 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import dev.keliver.protocol.Change
-import dev.keliver.protocol.KeliverFrameMarksApi
 import dev.keliver.protocol.FrameMarks
+import dev.keliver.protocol.KeliverFrameMarksApi
 import dev.keliver.protocol.ModifierChange
 import dev.keliver.treehouse.FrameTap
 import dev.keliver.treehouse.KeliverFrameFoldApi
@@ -248,8 +249,9 @@ public fun FrameHandOff(
       }
     }
   }
+  val currentOnSwap by rememberUpdatedState(onSwap)
   LaunchedEffect(state, up) {
-    if (!up && state.reason != null) onSwap()
+    if (!up && state.reason != null) currentOnSwap()
   }
   Box(modifier) {
     CompositionLocalProvider(LocalContentShown provides !up) {

@@ -527,6 +527,12 @@ class Emitter(
         }
         body.append("    else -> null\n  }\n")
       }
+      if (drawsText) {
+        // The reason belongs to the property the text draws; no other property is told it.
+        val textTag = w.entry.params.getValue("text")
+        body.append("  override fun unmeasuredReason(propertyTag: Int): String? =\n")
+        body.append("    if (propertyTag == $textTag) frameHooks?.unmeasuredReason else null\n")
+      }
       for (c in w.wire) {
         val n = c.param.name
         when (c.kind) {
@@ -593,16 +599,23 @@ class Emitter(
       // horizontal list (it takes a horizontalArrangement, not a verticalArrangement) says so.
       val horizontal = d.params.any { it.name == "horizontalArrangement" } && d.params.none { it.name == "verticalArrangement" }
       val orientation = if (horizontal) ", vertical = false" else ""
+      // NF5 A4a (M1): a text hooks its layout only while a recorder listens to this content; a lazy
+      // list registers its rows only then too.
+      val hooksText = drawsText && w.called.none { it.param.name == "onTextLayout" && it.kind != ParamKind.DROP }
+      if (hooksText || lazyParams.isNotEmpty()) {
+        body.append("      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current\n")
+      }
       for (c in lazyParams) {
         val n = c.param.name
         imports += "androidx.compose.runtime.SideEffect"
         body.append("      val lazyHost_$n = rememberLazyHost(${w.lazyState!!.param.name}$orientation)\n")
         // NF5 A4a (H1): which rows of the window the host laid out, for the recorder (LaidOutItems).
-        body.append("      SideEffect { this@$cls.hooks().registerLazyRows(${w.entry.params.getValue(n)}) { laidOutRows_$n(lazyHost_$n) } }\n")
+        body.append("      if (frameListening != null) SideEffect { this@$cls.hooks().registerLazyRows(${w.entry.params.getValue(n)}) { laidOutRows_$n(lazyHost_$n) } }\n")
       }
-      // NF5 A4a (M1): a text hooks its layout only while a recorder listens to this content.
-      if (drawsText && w.called.none { it.param.name == "onTextLayout" && it.kind != ParamKind.DROP }) {
-        body.append("      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current\n")
+      if (hooksText) {
+        // A text that leaves the composition takes its kept layout and its place in the listening with it.
+        imports += "androidx.compose.runtime.DisposableEffect"
+        body.append("      if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@$cls.frameHooks?.dispose() } }\n")
       }
       body.append("      ${d.pkg}.${d.name}(\n")
       for (c in w.called) {

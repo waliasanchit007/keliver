@@ -198,10 +198,17 @@ private fun <A : AppService> GatedTreehouseContent(
 ) {
   if (frameObserver != null) FrameLayoutWatch(frameObserver)
   // Texts hook their layout only while a recorder listens, and let it go when the recorder is done.
-  val listening = remember(frameObserver) { frameObserver?.let { observer -> FrameListening { !observer.finished } } }
+  // Snapshot state, so a text composed while listening recomposes without its hook when listening ends.
+  val listeningOpen = remember(frameObserver) { mutableStateOf(true) }
+  val listening = remember(frameObserver) {
+    frameObserver?.let { observer -> FrameListening { listeningOpen.value && !observer.finished } }
+  }
   if (frameObserver != null && listening != null) {
     DisposableEffect(frameObserver, listening) {
-      frameObserver.onFinished = { listening.releaseAll() }
+      frameObserver.onFinished = {
+        listeningOpen.value = false
+        listening.releaseAll()
+      }
       onDispose {
         frameObserver.onFinished = null
         listening.releaseAll()

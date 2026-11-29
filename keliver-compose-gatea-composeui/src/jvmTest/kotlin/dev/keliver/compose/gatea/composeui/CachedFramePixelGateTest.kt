@@ -43,13 +43,13 @@ import dev.keliver.compose.cachedFrame
 import dev.keliver.compose.foundation.layout.Box as GuestBox
 import dev.keliver.compose.foundation.layout.Column as GuestColumn
 import dev.keliver.compose.foundation.layout.fillMaxSize
+import dev.keliver.compose.foundation.lazy.LazyListState as GuestLazyListState
 import dev.keliver.compose.gatea.composeui.samples.guest.ItemDetail
 import dev.keliver.compose.gatea.composeui.samples.guest.LongList
 import dev.keliver.compose.gatea.composeui.samples.guest.SampleCard
 import dev.keliver.compose.gatea.composeui.samples.guest.SampleOrders
 import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAFrameRules as Rules
 import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
-import dev.keliver.compose.foundation.lazy.LazyListState as GuestLazyListState
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.layout.composeui.ComposeUiRedwoodLayoutWidgetFactory
@@ -374,4 +374,5 @@ class CachedFramePixelGateTest {
 }
 
 private fun <W : Any> HostProtocolAdapter<W>.widgetsUnderForTest(id: dev.keliver.protocol.Id): Map<Int, dev.keliver.widget.Widget<*>> =
-  @OptIn(dev.keliver.protocol.KeliverFrameMarksApi::class) widgetsUnder(id).associate { it.id.value to it.widget }
+  @OptIn(dev.keliver.protocol.KeliverFrameMarksApi::class)
+  widgetsUnder(id).associate { it.id.value to it.widget }

@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -200,6 +199,7 @@ class FrameHandOffTest {
 
   // The composable.
 
+  @Suppress("ktlint:compose:mutable-params-check")
   @Composable
   private fun Screen(state: FrameHandOff, shownLog: MutableList<Boolean>, backLog: MutableList<Boolean>, swaps: () -> Unit) {
     FrameHandOff(

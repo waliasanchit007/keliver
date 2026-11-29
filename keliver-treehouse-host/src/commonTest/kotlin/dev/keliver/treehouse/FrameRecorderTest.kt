@@ -774,6 +774,18 @@ class FrameRecorderTest {
     assertThat(skippedFinished).isEqualTo(1)
   }
 
+  @Test fun listeningEndsAtTheFirstInputAndTheSkipIsStillReportedAtTheEdge() {
+    var finished = 0
+    val recorder = recorder().also { it.onFinished = { finished++ } }
+    recorder.inputSeen()
+    assertThat(finished).isEqualTo(1)
+    assertThat(recorder.recording).isNull() // the reason is still told at the ready edge
+    recorder.inputSeen()
+    assertThat(finished).isEqualTo(1) // once
+    recorder.feed(screen(ready = true))
+    assertThat(recorder.skippedFor()).isEqualTo("input")
+  }
+
   // ---- the writer refuses
 
   @Test fun aWriterThatRefusesTheTaskFinishesWithIo() {

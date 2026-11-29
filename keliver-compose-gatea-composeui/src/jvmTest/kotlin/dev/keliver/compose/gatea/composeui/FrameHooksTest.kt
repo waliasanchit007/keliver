@@ -79,7 +79,9 @@ class FrameHooksTest {
 
   private fun ComposeUiTest.show(content: @Composable () -> Unit): GuestOnHost {
     val host = guestOnHost { content() }.also { hosts += it }
-    setContent { MaterialTheme { Box(Modifier.size(300.dp, 400.dp)) { host.root.Render(null) } } }
+    // Lazy rows register only while a recorder listens to the content.
+    val listener = Listener()
+    setContent { Listened(listener) { MaterialTheme { Box(Modifier.size(300.dp, 400.dp)) { host.root.Render(null) } } } }
     settle(host)
     return host
   }
@@ -247,6 +249,22 @@ class FrameHooksTest {
     width = 150.dp
     waitForIdle()
     assertNull((text as TextLines).lines(1), "nothing is kept once the recorder is done")
+  }
+
+  @Test fun aTextThatLeavesTheCompositionLetsItsLayoutGoWhileTheRecorderStillListens() = runComposeUiTest {
+    val text = ComposeUiGenText2()
+    text.text("a row scrolled away")
+    var shown by mutableStateOf(true)
+    val listener = Listener()
+    setContent { Listened(listener) { Box(Modifier.size(200.dp, 100.dp)) { if (shown) text.value(Modifier) } } }
+    waitForIdle()
+    assertNotNull((text as TextLines).lines(1), "kept while shown")
+
+    shown = false
+    waitForIdle()
+    assertNull((text as TextLines).lines(1), "a disposed text keeps no layout")
+    // And the listening no longer holds it: releasing everything later has nothing of it to run.
+    listener.listening.releaseAll()
   }
 
   @Test fun aLazyListReportsTheRowsTheHostLaidOutNotTheWindowTheGuestComposed() = runComposeUiTest {

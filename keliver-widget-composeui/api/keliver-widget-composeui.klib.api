@@ -28,6 +28,7 @@ final class dev.keliver.widget.compose/FrameListening { // dev.keliver.widget.co
 
     final fun releaseAll() // dev.keliver.widget.compose/FrameListening.releaseAll|releaseAll(){}[0]
     final fun track(kotlin/Function0<kotlin/Unit>) // dev.keliver.widget.compose/FrameListening.track|track(kotlin.Function0<kotlin.Unit>){}[0]
+    final fun untrack(kotlin/Function0<kotlin/Unit>) // dev.keliver.widget.compose/FrameListening.untrack|untrack(kotlin.Function0<kotlin.Unit>){}[0]
 }
 
 final val dev.keliver.widget.compose/LocalContentShown // dev.keliver.widget.compose/LocalContentShown|{}LocalContentShown[0]

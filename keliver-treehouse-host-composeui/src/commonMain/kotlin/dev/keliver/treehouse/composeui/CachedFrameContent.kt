@@ -48,12 +48,12 @@ import dev.keliver.leaks.LeakDetector
 import dev.keliver.protocol.ChildrenTag
 import dev.keliver.protocol.ModifierTag
 import dev.keliver.protocol.PropertyTag
+import dev.keliver.protocol.RedwoodVersion
 import dev.keliver.protocol.WidgetTag
 import dev.keliver.protocol.host.HostProtocol
 import dev.keliver.protocol.host.HostProtocolAdapter
 import dev.keliver.protocol.host.ProtocolMismatchHandler
 import dev.keliver.protocol.host.UiChange
-import dev.keliver.protocol.RedwoodVersion
 import dev.keliver.treehouse.FrameKey
 import dev.keliver.treehouse.FrameRead
 import dev.keliver.treehouse.FrameStore
@@ -185,10 +185,18 @@ private class PreparedFrame(
       var unknown = false
       // Any unknown tag discards the frame; it never throws (I1).
       val handler = object : ProtocolMismatchHandler {
-        override fun onUnknownWidget(tag: WidgetTag) { unknown = true }
-        override fun onUnknownModifier(tag: ModifierTag) { unknown = true }
-        override fun onUnknownChildren(widgetTag: WidgetTag, tag: ChildrenTag) { unknown = true }
-        override fun onUnknownProperty(widgetTag: WidgetTag, tag: PropertyTag) { unknown = true }
+        override fun onUnknownWidget(tag: WidgetTag) {
+          unknown = true
+        }
+        override fun onUnknownModifier(tag: ModifierTag) {
+          unknown = true
+        }
+        override fun onUnknownChildren(widgetTag: WidgetTag, tag: ChildrenTag) {
+          unknown = true
+        }
+        override fun onUnknownProperty(widgetTag: WidgetTag, tag: PropertyTag) {
+          unknown = true
+        }
       }
       val protocol = factory.create(json, handler)
       val container = ComposeWidgetChildren()

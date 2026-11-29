@@ -23,6 +23,7 @@ public final class dev/keliver/widget/compose/FrameListening {
 	public final fun isListening ()Z
 	public final fun releaseAll ()V
 	public final fun track (Lkotlin/jvm/functions/Function0;)V
+	public final fun untrack (Lkotlin/jvm/functions/Function0;)V
 }
 
 public final class dev/keliver/widget/compose/FrameListeningKt {
