@@ -92,7 +92,7 @@ public fun dev.keliver.compose.ui.Modifier.horizontalScroll(
   enabled: kotlin.Boolean = true,
   reverseScrolling: kotlin.Boolean = false,
 ): dev.keliver.compose.ui.Modifier {
-  return then(GenHorizontalScroll1Impl(state = state, enabled = enabled, reverseScrolling = reverseScrolling))
+  return then(GenHorizontalScroll1Impl(state = state.wire, enabled = enabled, reverseScrolling = reverseScrolling))
 }
 @Deprecated("Keliver: 'flingBehavior': custom fling behaviour runs per frame on the host.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.compose.ui.Modifier.horizontalScroll(
@@ -118,7 +118,7 @@ public fun dev.keliver.compose.ui.Modifier.verticalScroll(
   enabled: kotlin.Boolean = true,
   reverseScrolling: kotlin.Boolean = false,
 ): dev.keliver.compose.ui.Modifier {
-  return then(GenVerticalScroll1Impl(state = state, enabled = enabled, reverseScrolling = reverseScrolling))
+  return then(GenVerticalScroll1Impl(state = state.wire, enabled = enabled, reverseScrolling = reverseScrolling))
 }
 @Deprecated("Keliver: 'flingBehavior': custom fling behaviour runs per frame on the host.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.compose.ui.Modifier.verticalScroll(

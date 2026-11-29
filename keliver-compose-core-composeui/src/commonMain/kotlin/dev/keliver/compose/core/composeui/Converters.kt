@@ -346,7 +346,7 @@ internal fun K_ImageVector.toCompose(): ImageVector = iconByName(name)
 
 /**
  * Host-owned state (§10): the real ScrollState lives where the scroll modifier renders (Compose's own
- * `rememberScrollState` saves its position across process death); each new command from the guest runs
+ * `rememberScrollState` saves its position, restored when the host is re-created over the same widgets); each new command from the guest runs
  * once on it. As the list's, the id of the last command run is saved beside it, so a state recreated from
  * saved state does not run the guest's last command again.
  */

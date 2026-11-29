@@ -673,7 +673,7 @@ public data class GenClickable2(
 @Scrolls
 @Modifier(21)
 public data class GenHorizontalScroll1(
-  @NotData val state: dev.keliver.compose.foundation.ScrollState,
+  @NotData val state: dev.keliver.compose.foundation.ScrollStateWire,
   val enabled: kotlin.Boolean = true,
   @NotData val reverseScrolling: kotlin.Boolean = false,
 )
@@ -683,7 +683,7 @@ public data class GenHorizontalScroll1(
 @Scrolls
 @Modifier(22)
 public data class GenVerticalScroll1(
-  @NotData val state: dev.keliver.compose.foundation.ScrollState,
+  @NotData val state: dev.keliver.compose.foundation.ScrollStateWire,
   val enabled: kotlin.Boolean = true,
   @NotData val reverseScrolling: kotlin.Boolean = false,
 )

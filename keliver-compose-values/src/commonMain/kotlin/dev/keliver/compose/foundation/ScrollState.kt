@@ -42,8 +42,9 @@ import kotlinx.serialization.json.put
 /**
  * The guest's handle on a host-owned `androidx.compose.foundation.ScrollState`
  * (docs/COMPOSE_GENERATOR_DESIGN.md §10). The host creates the real state where the scroll modifier
- * renders, from [initial], and saves it across process death itself (Compose's own `rememberScrollState`
- * saver, in the host's saved state).
+ * renders, from [initial], with Compose's own `rememberScrollState` saver (the position survives the host
+ * being re-created in one process; across a new process the host's saved keys do not match yet, because the
+ * host keys each widget by identity, and this state's position is not reported to the guest to restore from).
  *
  * - **Guest to host (MS4-15):** [scrollTo] and [animateScrollTo] are commands carried in the modifier's
  *   `state` property ([wire]); the host runs each once on the real state. Like `LazyListState`'s, each

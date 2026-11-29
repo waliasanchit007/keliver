@@ -558,7 +558,7 @@ public data class GenClickable1(
 /** `androidx.compose.foundation.horizontalScroll`: Modify element to allow to scroll horizontally when width of the content is bigger than max constraints allow. */
 @Modifier(22)
 public data class GenHorizontalScroll1(
-  val state: dev.keliver.compose.foundation.ScrollState,
+  val state: dev.keliver.compose.foundation.ScrollStateWire,
   val enabled: kotlin.Boolean = true,
   val reverseScrolling: kotlin.Boolean = false,
 )
@@ -566,7 +566,7 @@ public data class GenHorizontalScroll1(
 /** `androidx.compose.foundation.verticalScroll`: Modify element to allow to scroll vertically when height of the content is bigger than max constraints allow. */
 @Modifier(23)
 public data class GenVerticalScroll1(
-  val state: dev.keliver.compose.foundation.ScrollState,
+  val state: dev.keliver.compose.foundation.ScrollStateWire,
   val enabled: kotlin.Boolean = true,
   val reverseScrolling: kotlin.Boolean = false,
 )
