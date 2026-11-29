@@ -18,12 +18,10 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TimePickerState
 import androidx.compose.runtime.Composable
@@ -45,7 +43,6 @@ import dev.keliver.compose.material3.TimeInput
 import dev.keliver.compose.material3.TimePickerState as GuestTimePickerState
 import dev.keliver.compose.material3.rememberTimePickerState as guestRememberTimePickerState
 import dev.keliver.compose.remote.RemoteCommandException
-import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -61,7 +58,6 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -73,9 +69,9 @@ import kotlinx.serialization.json.jsonPrimitive
  * Part one drives the generated `TimePickerState` through its widget, `TimeInput`, over the real protocol:
  * the guest's composition emits the widget (the proxy's wire is its property, the host's report its
  * event), as JSON text through the same adapters a Zipline guest uses; the renderer makes the real state.
- * Part two puts the generated `PagerState` proxy and dispatcher through the failure, cancellation and
- * restore cases, with the guest's wire and the host's reports passed as JSON text in one composition
- * (no generated product widget takes a pager yet: MS4-15).
+ * Part two puts the generated `PagerState` proxy and the host's registry through the failure,
+ * cancellation and restore cases, with the guest's wire and the host's reports passed as JSON text in one
+ * composition ([fakeHost]: no generated widget takes a pager before MS4-38).
  */
 class RemoteObjectTest {
   @AfterTest fun resetProbe() {
@@ -263,10 +259,46 @@ class RemoteObjectTest {
     assertEquals(25, real.byId.values.single().minute)
   }
 
+  @Test fun aScreenReadingARestorableFieldDoesNotResendTheWireOnEveryChange() = runComposeUiTest {
+    val real = Real().also(::probe)
+    var shown = -1
+    // The screen reads `hour` in composition (as a page indicator reads the pager's offset): it recomposes on each change.
+    val guest = startGuest { s ->
+      shown = s[0].hour
+      TimeInput(s[0])
+    }
+    hostContent { guest }
+    syncUntil(guest, "the field is observed") { guest.states[0].remote.wire.observed.size == 1 }
+    val real0 = real.byId.values.single()
+    val batches = guest.host.wire.size
+    for (h in 4..20) {
+      real0.hour = h
+      syncUntil(guest, "the screen shows $h") { shown == h }
+    }
+    assertEquals(batches, guest.host.wire.size, "the factory's `init` is read without observation: the property is not re-sent per change")
+    assertEquals(20, guest.states[0].remote.wire.init.getValue("initialHour").jsonPrimitive.content.toInt(), "and still the newest value when it is read")
+  }
+
+  @Test fun aSetterUpdatesTheValueTheSaverSaves() = runComposeUiTest {
+    val real = Real().also(::probe)
+    val registry = SaveableStateRegistry(null) { true }
+    val guest = startGuest(registry) { s -> TimeInput(s[0]) }
+    hostContent { guest }
+    sync(guest)
+    val real0 = real.byId.values.single()
+    real0.hour = 14
+    mainClock.advanceTimeBy(SETTLE_MILLIS + 100)
+    syncUntil(guest, "the position settled") { "14" in registry.performSave().toString() }
+    // The guest sets the hour: the older settled value (14) must not be what is saved or sent as `init`.
+    guest.states[0].hour = 9
+    assertEquals("9", guest.states[0].remote.wire.init.getValue("initialHour").jsonPrimitive.content)
+    val saved = registry.performSave().toString()
+    assertTrue("\"initialHour\":9" in saved, "the saver saves the new hour: $saved")
+  }
+
   // ---------------------------------------------------------------------------------------------
   // Part two: the pager proxy and dispatcher, failure, cancellation and unknown tags.
 
-  /** The guest's proxy and the host's real pager in one composition, joined by JSON text both ways. */
   private class PagerHarness {
     lateinit var proxy: GuestPagerState
     var real: PagerState? = null
@@ -275,23 +307,17 @@ class RemoteObjectTest {
   }
 
   private fun ComposeUiTest.pagerContent(h: PagerHarness, restore: SaveableStateRegistry? = null) {
-    setContent {
-      val proxy = guestRememberPagerState(pageCount = { h.pageCount })
-      h.proxy = proxy
-      val wire = Json.decodeFromString(RemoteObjectWire.serializer(), Json.encodeToString(RemoteObjectWire.serializer(), proxy.remote.bind()))
-      Column {
-        val state = rememberPagerState(
-          initialPage = wire.init["initialPage"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
-          pageCount = { h.pageCount },
-        )
+    fakeHost(
+      registry = restore,
+      make = { guestRememberPagerState(pageCount = { h.pageCount }).also { h.proxy = it } },
+      remoteOf = { it.remote },
+      onReport = { h.reports += it },
+      widget = { state ->
+        state as PagerState
         h.real = state
-        RemoteHost(wire, state, PagerStateRemote) { report ->
-          h.reports += report
-          proxy.remote.onHostReport(Json.decodeFromString(RemoteReport.serializer(), Json.encodeToString(RemoteReport.serializer(), report)))
-        }
         HorizontalPager(state, Modifier.size(100.dp)) { Box(Modifier.fillMaxSize()) }
-      }
-    }
+      },
+    )
   }
 
   private fun ComposeUiTest.idle() {

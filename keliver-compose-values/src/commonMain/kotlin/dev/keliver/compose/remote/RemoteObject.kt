@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -101,6 +102,13 @@ public class RemoteCommandException(message: String) : RuntimeException(message)
  *   that reads it recomposes, and re-sends the property, when any of them changes.
  * - Without a widget bound ([bind] composed) a command cannot reach any host state: it fails at once
  *   with a message saying so, where it would otherwise wait for ever.
+ * - One proxy belongs to one widget at a time. Passed to two widgets at once (or toggled between two
+ *   widgets that take the same class), each widget's renderer makes its own host state, and a command
+ *   the guest takes off the wire when one host finishes it is cancelled partway on the other. Pass the
+ *   proxy to one widget; to share a position, share the fields (a page index) instead of the state.
+ * - A call pending when its widget leaves composition ([bind] forgotten) keeps waiting, on the wire,
+ *   until a widget binds this object again (as in Compose, where a scroll waits for layout); cancel the
+ *   caller to stop it.
  */
 public class RemoteObject(
   public val id: String,
@@ -142,12 +150,15 @@ public class RemoteObject(
   }
 
   /** The newest value known of [member], without observing it: the last settled or reported one, else its seed. */
-  public fun peek(member: Int): JsonElement? = settled[member] ?: fields[member] ?: seeds[member]
+  public fun peek(member: Int): JsonElement? =
+    Snapshot.withoutReadObservation { settled[member] ?: fields[member] ?: seeds[member] }
 
   /** A setter: the new value is read back at once, and the host's field is set by [member]'s command (not awaited). */
   public fun assign(field: Int, value: JsonElement, setter: Int, args: JsonObject) {
     send(setter, args)
     fields[field] = value
+    // A restorable field's newest value is the one just set, not the older settled one the saver would otherwise save.
+    if (field in restore) settled[field] = value
   }
 
   /** A command the guest awaits: returns the host's result when the host's call returned. */
