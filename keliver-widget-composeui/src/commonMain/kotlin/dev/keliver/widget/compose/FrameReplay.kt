@@ -16,6 +16,7 @@
 package dev.keliver.widget.compose
 
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import dev.keliver.widget.KeliverFrameWidgetApi
 
@@ -35,4 +36,4 @@ public val LocalFrameReplay: ProvidableCompositionLocal<Boolean> = staticComposi
  * when this turns true, not when the widget is composed.
  */
 @KeliverFrameWidgetApi
-public val LocalContentShown: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { true }
+public val LocalContentShown: ProvidableCompositionLocal<Boolean> = compositionLocalOf { true }

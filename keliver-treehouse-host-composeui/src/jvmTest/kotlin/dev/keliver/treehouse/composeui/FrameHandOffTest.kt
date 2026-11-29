@@ -18,6 +18,11 @@
 package dev.keliver.treehouse.composeui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -181,8 +186,11 @@ class FrameHandOffTest {
     assertThat(log).isEqualTo(emptyList())
     state.batchReceived(listOf(mark(ready = true)))
     state.batchApplied()
+    // M1: the frame is gone but the swap frame has not been drawn: still waiting.
+    assertThat(log).isEqualTo(emptyList())
+    state.swapDrawn()
     assertThat(log).isEqualTo(listOf("first", "second"))
-    // Once the frame is gone an update runs at once.
+    // Once the swap frame has been drawn an update runs at once.
     state.deferUpdate { log += "third" }
     assertThat(log).isEqualTo(listOf("first", "second", "third"))
   }
@@ -194,7 +202,20 @@ class FrameHandOffTest {
     state.deferUpdate { ran = true }
     now = 5_000
     state.poll()
+    state.swapDrawn()
     assertThat(ran).isTrue()
+  }
+
+  @Test fun aHandOffThatNeverGetsAFrameEndsAtTheFrameLimitFromWhenItWasArmed() {
+    val state = handOff()
+    now = 1_000
+    state.armed()
+    now = 5_999
+    state.poll()
+    assertThat(state.isFrameUp).isTrue()
+    now = 6_000
+    state.poll()
+    assertThat(state.reason).isEqualTo(HandOffReason.FrameTimeout)
   }
 
   // The composable.
@@ -276,6 +297,48 @@ class FrameHandOffTest {
     mainClock.advanceTimeByFrame()
     onAllNodesWithTag("frame").assertCountEquals(0)
     assertThat(state.reason).isEqualTo(HandOffReason.FrameTimeout)
+  }
+
+  @Test fun theSwapFrameDoesNotRunTheDeferredUpdateButTheNextFrameDoes() = runComposeUiTest {
+    val state = FrameHandOff(nowMillis = { now })
+    var ran = false
+    setContent { Screen(state, mutableListOf(), mutableListOf()) {} }
+    waitForIdle()
+    runOnUiThread {
+      state.deferUpdate { ran = true }
+      state.batchReceived(listOf(mark(ready = true)))
+      state.batchApplied()
+    }
+    waitForIdle()
+    assertThat(ran).isTrue()
+    assertThat(state.reason).isEqualTo(HandOffReason.Ready)
+  }
+
+  @Test fun theHiddenLiveTreeGetsNoTapsAndNoFocusWhereTheFrameDoesNotCoverIt() = runComposeUiTest {
+    val state = FrameHandOff(nowMillis = { now })
+    var liveClicks = 0
+    var liveFocused = false
+    setContent {
+      FrameHandOff(
+        state = state,
+        // A frame much smaller than the live tree.
+        frame = { Box(Modifier.testTag("frame").size(10.dp).background(Color.Red)) },
+        live = {
+          Box(
+            Modifier.testTag("live").size(100.dp)
+              .onFocusChanged { liveFocused = it.isFocused }
+              .focusable()
+              .clickable { liveClicks++ },
+          )
+        },
+        modifier = Modifier.size(100.dp).testTag("host"),
+      )
+    }
+    waitForIdle()
+    onNodeWithTag("host").performTouchInput { click(androidx.compose.ui.geometry.Offset(90f, 90f)) }
+    waitForIdle()
+    assertThat(liveClicks).isEqualTo(0)
+    assertThat(liveFocused).isFalse()
   }
 
   private fun androidx.compose.ui.test.ComposeUiTest.paneTitles(): List<String> =

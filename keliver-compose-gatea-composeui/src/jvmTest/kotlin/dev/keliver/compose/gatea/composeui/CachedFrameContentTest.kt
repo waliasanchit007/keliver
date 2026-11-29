@@ -228,6 +228,8 @@ class CachedFrameContentTest {
     waitForIdle()
     onAllNodes(hasText("Hello, orders")).assertCountEquals(0)
     onAllNodes(hasContentDescription("Loading")).assertCountEquals(0)
+    // M4: with no frame the hand-off ends at once, so the live tree is not held hidden.
+    assertThat(handOff.reason).isEqualTo(HandOffReason.Discarded)
   }
 
   // The store side: a restored binding draws no frame (I1, 2.10).

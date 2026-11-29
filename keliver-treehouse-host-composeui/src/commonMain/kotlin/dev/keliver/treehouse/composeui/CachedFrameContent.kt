@@ -85,6 +85,15 @@ public fun readCachedFrame(
   return (store.read(cacheName, key) as? FrameRead.Hit)?.frame
 }
 
+/** The same read, answering the miss's reason too, for the host's telemetry (never content). */
+@KeliverFrameFoldApi
+public fun readCachedFrameResult(
+  store: FrameStore,
+  cacheName: String,
+  key: FrameKey,
+  stateSnapshotId: StateSnapshot.Id,
+): FrameRead? = if (stateSnapshotId.value != null) null else store.read(cacheName, key)
+
 /**
  * NF5 A4b: draws a stored frame (docs/SHOW_BEFORE_COMPUTE.md 2.5, 2.6; invariants I3, I5, I11).
  *
@@ -116,7 +125,11 @@ public fun CachedFrameContent(
   loadingLabel: String = "Loading",
   indicator: @Composable () -> Unit = { FrameIndicator() },
 ) {
-  if (frame == null) return
+  if (frame == null) {
+    // Nothing to draw: the live tree is not held hidden for it (M4); the hand-off ends at once.
+    LaunchedEffect(Unit) { handOff?.discarded() }
+    return
+  }
   val prepared = remember(frame, widgetSystem, hostProtocolFactory) {
     PreparedFrame.prepare(frame, widgetSystem, hostProtocolFactory, guestVersion, json)
   }

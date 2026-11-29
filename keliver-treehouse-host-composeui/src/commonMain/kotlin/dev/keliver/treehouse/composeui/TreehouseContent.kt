@@ -27,6 +27,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -234,9 +235,12 @@ private fun <A : AppService> GatedTreehouseContent(
       LayoutDirection.Rtl -> RedwoodLayoutDirection.Rtl
     },
   )
-  val treehouseView = remember(widgetSystem, frameTap) {
+  // Read through updated state, not a key: a host that builds its tap inline (a new object when its
+  // `live` lambda recomposes at the swap) must not unbind and rebind the content, which would restart the guest.
+  val currentTap by rememberUpdatedState(frameTap)
+  val treehouseView = remember(widgetSystem, frameTap != null) {
     object : TreehouseView<@Composable (Modifier) -> Unit> {
-      override val frameTap: FrameTap? = frameTap
+      override val frameTap: FrameTap? get() = currentTap
 
       override val children: ComposeWidgetChildren = ComposeWidgetChildren()
 

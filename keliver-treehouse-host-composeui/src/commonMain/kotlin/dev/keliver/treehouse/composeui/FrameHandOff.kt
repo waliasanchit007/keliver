@@ -18,6 +18,10 @@
 package dev.keliver.treehouse.composeui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -91,10 +95,10 @@ public enum class HandOffReason {
  * | the frame could not be drawn ([discarded]) | [HandOffReason.Discarded] |
  *
  * So the frame is on screen for at most [frameLimitMillis] after its first draw. The limits are
- * checked by [poll] (the composable [FrameHandOff] calls it every frame while the frame is up, so a
- * stopped host, which draws no frames, does not run them down). **A deferred update** ([deferUpdate]):
+ * checked by [poll] (the composable [FrameHandOff] sleeps with `delay` until one is due, so they keep
+ * counting while the host is stopped). **A deferred update** ([deferUpdate]):
  * under `cache-first` or `parallel` a newer release may load while the frame is up; its swap is queued
- * and runs when the frame is gone, so the frame never hands off to an app whose release it was not
+ * and runs after the swap frame has been drawn ([swapDrawn]), so the frame never hands off to an app whose release it was not
  * recorded from. UI thread only.
  *
  * @param nowMillis a monotonic clock in milliseconds.
@@ -125,6 +129,8 @@ public class FrameHandOff(
   internal val limitsStarted: Int get() = timers
 
   private var frameDrawnAt: Long? = null
+  private var armedAt: Long? = null
+  private var swapShown = false
   private var firstBatchAt: Long? = null
   private var sawFirstBatch = false
   private var readyInBatch = false
@@ -171,7 +177,7 @@ public class FrameHandOff(
   public fun millisUntilNextLimit(): Long? {
     if (!isFrameUp) return null
     val now = nowMillis()
-    val frame = frameDrawnAt?.let { it + frameLimitMillis - now }
+    val frame = (frameDrawnAt ?: armedAt)?.let { it + frameLimitMillis - now }
     val handoff = firstBatchAt?.let { it + handoffLimitMillis - now }
     val next = listOfNotNull(frame, handoff).minOrNull() ?: return null
     return next.coerceAtLeast(0)
@@ -181,7 +187,7 @@ public class FrameHandOff(
   public fun poll() {
     if (!isFrameUp) return
     val now = nowMillis()
-    val frameStart = frameDrawnAt
+    val frameStart = frameDrawnAt ?: armedAt
     if (frameStart != null && now - frameStart >= frameLimitMillis) return end(HandOffReason.FrameTimeout)
     val batchStart = firstBatchAt
     if (batchStart != null && now - batchStart >= handoffLimitMillis) end(HandOffReason.HandoffTimeout)
@@ -201,8 +207,32 @@ public class FrameHandOff(
    * template's update swap goes through this.
    */
   public fun deferUpdate(update: () -> Unit) {
-    if (!isFrameUp) return update()
+    if (swapShown) return update()
     (deferred ?: mutableListOf<() -> Unit>().also { deferred = it }) += update
+  }
+
+  /**
+   * The swap frame (the live tree shown, the frame gone) has been drawn: the deferred updates run now,
+   * in a later frame, so the old app is on screen for one frame before a newer release replaces it (2.7).
+   * The composable [FrameHandOff] calls it after one frame; a host without the composable calls it itself.
+   */
+  public fun swapDrawn() {
+    if (isFrameUp || swapShown) return
+    swapShown = true
+    val queued = deferred
+    deferred = null
+    queued?.forEach { it() }
+  }
+
+  /**
+   * The composable is on screen: with no frame ever drawn (none stored, or it was never composed) the
+   * [frameLimitMillis] runs from here, so a hand-off cannot hold the live tree hidden for ever (M4).
+   */
+  internal fun armed() {
+    if (armedAt == null && isFrameUp) {
+      armedAt = nowMillis()
+      timers++
+    }
   }
 
   private fun end(why: HandOffReason) {
@@ -210,9 +240,6 @@ public class FrameHandOff(
     isFrameUp = false
     reason = why
     onHandOff(why)
-    val queued = deferred
-    deferred = null
-    queued?.forEach { it() }
   }
 }
 
@@ -238,6 +265,7 @@ public fun FrameHandOff(
   onSwap: () -> Unit = { announceScreenChanged() },
 ) {
   val up = state.isFrameUp
+  LaunchedEffect(state) { state.armed() }
   if (up) {
     // Sleeps until a limit is due, not frame by frame (a per-frame loop would keep the screen
     // redrawing, and a test's idle check from ever settling). A limit that starts restarts the wait.
@@ -251,14 +279,26 @@ public fun FrameHandOff(
   }
   val currentOnSwap by rememberUpdatedState(onSwap)
   LaunchedEffect(state, up) {
-    if (!up && state.reason != null) currentOnSwap()
+    if (!up && state.reason != null) {
+      currentOnSwap()
+      // Deferred updates wait for the swap frame to be drawn: the old app shows for one frame first.
+      withFrameNanos { }
+      state.swapDrawn()
+    }
   }
   Box(modifier) {
     CompositionLocalProvider(LocalContentShown provides !up) {
       val title = state.paneTitle
       Box(
         Modifier
-          .then(if (up) Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics { } else Modifier)
+          // Inert while hidden: alpha 0, no semantics, and unfocusable (no keyboard, no D-pad focus).
+          .then(
+            if (up) {
+              Modifier.graphicsLayer { alpha = 0f }.focusProperties { canFocus = false }.clearAndSetSemantics { }
+            } else {
+              Modifier
+            },
+          )
           .semantics {
             isTraversalGroup = true
             if (!up && title != null) paneTitle = title
@@ -267,7 +307,17 @@ public fun FrameHandOff(
         live(!up)
       }
     }
-    if (up) frame()
+    if (up) {
+      // Under the frame, over the live tree: taps where the frame does not cover never reach hidden widgets.
+      Box(
+        Modifier.matchParentSize().pointerInput(Unit) {
+          awaitPointerEventScope {
+            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+          }
+        },
+      )
+      frame()
+    }
   }
 }
 

@@ -109,7 +109,7 @@ class HindiCorpusTest {
 
     var recorded = 0
     var blocked = 0
-    val blockedByReason = sortedMapOf<String, Int>()
+    val blockedByReason = mutableMapOf<String, Int>()
     val rows = mutableListOf<String>()
     var latinBlocked = 0
     var wrong = 0
@@ -158,7 +158,7 @@ class HindiCorpusTest {
     val report = buildList {
       add("Hindi corpus on this font stack (docs/NF5_HINDI_CORPUS.md)")
       addAll(rows)
-      add("total devanagari: recorded $recorded, blocked $blocked; blocked by reason: $blockedByReason")
+      add("total devanagari: recorded $recorded, blocked $blocked; blocked by reason: ${blockedByReason.toList().sortedBy { it.first }}")
       add("latin control blocked: $latinBlocked; placeholders of a different height than their text: $wrong")
     }
     report.forEach(::println)
