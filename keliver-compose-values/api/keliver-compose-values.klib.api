@@ -6,6 +6,10 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:keliver-compose-values>
+open annotation class dev.keliver.compose.animation.core/KeliverGuestClockedAnimation : kotlin/Annotation { // dev.keliver.compose.animation.core/KeliverGuestClockedAnimation|null[0]
+    constructor <init>() // dev.keliver.compose.animation.core/KeliverGuestClockedAnimation.<init>|<init>(){}[0]
+}
+
 open annotation class dev.keliver.compose.material3/ExperimentalMaterial3Api : kotlin/Annotation { // dev.keliver.compose.material3/ExperimentalMaterial3Api|null[0]
     constructor <init>() // dev.keliver.compose.material3/ExperimentalMaterial3Api.<init>|<init>(){}[0]
 }

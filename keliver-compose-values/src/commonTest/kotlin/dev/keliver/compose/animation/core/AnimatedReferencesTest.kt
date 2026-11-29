@@ -136,7 +136,13 @@ class AnimatedReferencesTest {
     val h = FloatHandle().also { handles += it }
     val state = ReadCountingState(0f, h)
     state.set(h.tag(Float.NaN, labelled(h, "nan")))
-    assertEquals(emptyList(), reports { state.value; h.audit() })
+    assertEquals(
+      emptyList(),
+      reports {
+        state.value
+        h.audit()
+      },
+    )
   }
 
   @Test fun aCallSiteIsReportedOnceAndAColorNamesItsFunction() {

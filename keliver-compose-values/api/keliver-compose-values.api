@@ -300,6 +300,9 @@ public abstract interface class dev/keliver/compose/animation/core/Easing {
 public abstract interface class dev/keliver/compose/animation/core/FiniteAnimationSpec : dev/keliver/compose/animation/core/AnimationSpec {
 }
 
+public abstract interface annotation class dev/keliver/compose/animation/core/KeliverGuestClockedAnimation : java/lang/annotation/Annotation {
+}
+
 public final class dev/keliver/compose/animation/core/SnapSpec : dev/keliver/compose/animation/core/DurationBasedAnimationSpec {
 	public static final field $stable I
 	public fun <init> ()V
