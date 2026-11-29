@@ -213,7 +213,8 @@ class GeneratorTest {
     assertEquals(emptyList(), gatea.errors.map { it.first } - core.errors.map { it.first }.toSet())
     // The product also carries the remote-object runtime (MS4-43, G2); the prototype has none.
     assertEquals(gatea.extras, core.extras - "RemoteObject")
-    assertEquals(gatea.extraModifiers, core.extraModifiers)
+    // ...and the recorded draw scopes (MS4-22, G3), which the prototype never had.
+    assertEquals(gatea.extraModifiers, core.extraModifiers - setOf("DrawBehind", "DrawWithContent", "GraphicsLayer"))
     // The product's group has no legacy schema dependency (the prototype has layout, lazy layout and material).
     assertEquals(emptyList(), core.dependencies, "core depends on no legacy schema")
     assertTrue(gatea.dependencies.any { it.second == "dev.keliver.material.KeliverMaterial" })
