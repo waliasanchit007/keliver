@@ -25,6 +25,10 @@ import org.jetbrains.kotlin.fir.declarations.declaredProperties
 import org.jetbrains.kotlin.fir.declarations.getSealedClassInheritors
 import org.jetbrains.kotlin.fir.declarations.primaryConstructorIfAny
 import org.jetbrains.kotlin.fir.expressions.FirAnnotation
+import org.jetbrains.kotlin.fir.expressions.FirCollectionLiteral
+import org.jetbrains.kotlin.fir.expressions.FirLiteralExpression
+import org.jetbrains.kotlin.fir.expressions.FirVarargArgumentsExpression
+import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.fir.resolve.fqName
 import org.jetbrains.kotlin.fir.resolve.providers.symbolProvider
 import org.jetbrains.kotlin.fir.resolve.toSymbol
@@ -50,6 +54,9 @@ private object FrameFqNames {
   val BlocksFrameWhenTrue = FqName("dev.keliver.schema.BlocksFrameWhenTrue")
   val StyleToken = FqName("dev.keliver.schema.StyleToken")
   val NotData = FqName("dev.keliver.schema.NotData")
+  val Url = FqName("dev.keliver.schema.Url")
+  val PositionKey = FqName("dev.keliver.schema.PositionKey")
+  val TextPaths = FqName("dev.keliver.schema.TextPaths")
 }
 
 internal fun List<FirAnnotation>.hasReplayable(session: FirSession): Boolean =
@@ -57,6 +64,9 @@ internal fun List<FirAnnotation>.hasReplayable(session: FirSession): Boolean =
 
 internal fun List<FirAnnotation>.hasScrolls(session: FirSession): Boolean =
   any { it.fqName(session) == FrameFqNames.Scrolls }
+
+internal fun List<FirAnnotation>.hasFrameMarker(session: FirSession): Boolean =
+  any { it.fqName(session) in setOf(FrameFqNames.Url, FrameFqNames.PositionKey, FrameFqNames.TextPaths) }
 
 /** The one frame-rule annotation in [this], or null; more than one is an error naming [where]. */
 internal fun List<FirAnnotation>.findFrameRule(session: FirSession, where: String): FramePropertyRule? {
@@ -74,8 +84,64 @@ internal fun List<FirAnnotation>.findFrameRule(session: FirSession, where: Strin
   return rules.singleOrNull()
 }
 
+/** The `@Url`, `@PositionKey` and `@TextPaths` markers of one property, checked against its type. */
+internal class FrameMarkers(val isUrl: Boolean, val isPositionKey: Boolean, val textPaths: List<String>) {
+  val any: Boolean get() = isUrl || isPositionKey || textPaths.isNotEmpty()
+}
+
 /**
- * Checks that [rule] fits the property's [type]: `@BlocksFrameWhenTrue` on a non-null Boolean,
+ * Reads the markers in [this] and refuses the ones that do not fit: `@Url` on anything but a
+ * nullable `String`, `@PositionKey` on anything but a String, Int or Long, `@TextPaths` on a type
+ * with no String or with an empty or malformed path, and any marker beside another marker or a
+ * frame-rule annotation ([rule]).
+ */
+internal fun List<FirAnnotation>.findFrameMarkers(
+  session: FirSession,
+  type: ConeKotlinType,
+  typeName: String,
+  containsString: Boolean,
+  rule: FramePropertyRule?,
+  where: String,
+): FrameMarkers {
+  val url = any { it.fqName(session) == FrameFqNames.Url }
+  val key = any { it.fqName(session) == FrameFqNames.PositionKey }
+  val paths = firstOrNull { it.fqName(session) == FrameFqNames.TextPaths }?.let { annotation ->
+    val argument = annotation.argumentMapping.mapping[Name.identifier("paths")]
+    val values = when (argument) {
+      null -> emptyList()
+      is FirVarargArgumentsExpression -> argument.arguments
+      is FirCollectionLiteral -> argument.arguments
+      else -> listOf(argument)
+    }
+    values.map { (it as? FirLiteralExpression)?.value as? String ?: error("@TextPaths $where: a path must be a string literal") }
+  }
+  val count = listOf(url, key, paths != null).count { it }
+  if (count == 0) return FrameMarkers(false, false, emptyList())
+  require(count == 1) { "$where has more than one of @Url, @PositionKey and @TextPaths" }
+  require(rule == null) { "@$rule $where: @Url, @PositionKey and @TextPaths stand alone, with no other frame-rule annotation" }
+  val classId = (type as? ConeClassLikeType)?.lookupTag?.classId
+  if (url) {
+    require(classId == STRING && type.isMarkedNullable) { "@Url $where must be a nullable String. Found: $typeName" }
+  }
+  if (key) {
+    require(classId == STRING || classId == INT || classId == LONG) {
+      "@PositionKey $where must be a String, Int or Long (nullable or not). Found: $typeName"
+    }
+  }
+  if (paths != null) {
+    require(paths.isNotEmpty()) { "@TextPaths $where lists no path" }
+    require(containsString) { "@TextPaths $where: $typeName contains no String" }
+    for (path in paths) {
+      require(path.isNotEmpty() && path.split('.').none { it.isEmpty() }) {
+        "@TextPaths $where: \"$path\" is not a path of names joined by '.' (with [] for every element)"
+      }
+    }
+  }
+  return FrameMarkers(url, key, paths.orEmpty())
+}
+
+/**
+ * Checks that [rule] fits the property's [type]:`@BlocksFrameWhenTrue` on a non-null Boolean,
  * `@StyleToken` only where the type carries a String, `@NotData` only where it does not. [typeName]
  * is the type as messages name it.
  */
@@ -190,6 +256,9 @@ private fun FirSession.stateContainsString(klass: FirRegularClass, seen: Mutable
 private fun classIdOf(fqName: String) = ClassId.topLevel(FqName(fqName))
 
 private val BOOLEAN = classIdOf("kotlin.Boolean")
+private val STRING = classIdOf("kotlin.String")
+private val INT = classIdOf("kotlin.Int")
+private val LONG = classIdOf("kotlin.Long")
 private val ANY = classIdOf("kotlin.Any")
 private val JVM_INLINE = FqName("kotlin.jvm.JvmInline")
 private val JSON_PACKAGE = FqName("kotlinx.serialization.json")

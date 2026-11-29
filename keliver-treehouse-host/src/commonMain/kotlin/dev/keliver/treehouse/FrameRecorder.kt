@@ -110,9 +110,10 @@ public interface FrameRecorderListener {
  * )
  * ```
  *
- * The generated object does not list URL-bearing properties apart from text ones, nor lazy item key
- * properties, so those two lists have empty defaults here (a URL is then replaced by a placeholder in
- * `Shell`, which a cache-only image loader misses, as for any unknown URL).
+ * Every list has an empty default, which is closed: nothing replayable, and (with `knownWidgetProperties`
+ * empty) any property blocks the fold. Pass every list the generated object has; a list left out
+ * silently weakens the frame (URLs replaced instead of nulled, keys kept), which
+ * `FrameRecorderGeneratedRulesTest` checks against the generated object.
  */
 @KeliverFrameFoldApi
 public class RecordingRules(
@@ -130,6 +131,10 @@ public class RecordingRules(
   public val urlModifierProperties: Map<Int, Set<String>> = emptyMap(),
   public val positionKeyWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
   public val positionKeyModifierProperties: Map<Int, Set<String>> = emptyMap(),
+  public val knownWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
+  public val knownModifierProperties: Map<Int, Set<String>> = emptyMap(),
+  public val textPathWidgetProperties: Map<Int, Map<Int, Set<String>>> = emptyMap(),
+  public val textPathModifierProperties: Map<Int, Map<String, Set<String>>> = emptyMap(),
 ) {
   /** The lists [ChangeFolder] reads. */
   public fun foldRules(): FrameFoldRules = FrameFoldRules(
@@ -143,6 +148,10 @@ public class RecordingRules(
     urlModifierProperties = urlModifierProperties,
     positionKeyWidgetProperties = positionKeyWidgetProperties,
     positionKeyModifierProperties = positionKeyModifierProperties,
+    knownWidgetProperties = knownWidgetProperties,
+    knownModifierProperties = knownModifierProperties,
+    textPathWidgetProperties = textPathWidgetProperties,
+    textPathModifierProperties = textPathModifierProperties,
   )
 }
 
