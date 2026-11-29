@@ -5,6 +5,10 @@ public abstract interface class dev/keliver/widget/ChangeListener {
 public abstract interface annotation class dev/keliver/widget/KeliverFrameWidgetApi : java/lang/annotation/Annotation {
 }
 
+public abstract interface class dev/keliver/widget/LaidOutItems {
+	public abstract fun laidOutItems (I)Lkotlin/ranges/IntRange;
+}
+
 public final class dev/keliver/widget/MutableListChildren : dev/keliver/widget/Widget$Children, java/util/List, kotlin/jvm/internal/markers/KMutableList {
 	public fun <init> ()V
 	public fun <init> (Ljava/util/List;Lkotlin/jvm/functions/Function0;)V
@@ -51,6 +55,12 @@ public final class dev/keliver/widget/MutableListChildren : dev/keliver/widget/W
 	public fun toArray ([Ljava/lang/Object;)[Ljava/lang/Object;
 }
 
+public final class dev/keliver/widget/PlaceholderText {
+	public static final field INSTANCE Ldev/keliver/widget/PlaceholderText;
+	public final fun getFigureSpace ()C
+	public final fun line (I)Ljava/lang/String;
+}
+
 public abstract interface class dev/keliver/widget/RedwoodView {
 	public abstract fun getChildren ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getOnBackPressedDispatcher ()Ldev/keliver/ui/OnBackPressedDispatcher;
@@ -82,6 +92,7 @@ public final class dev/keliver/widget/TextLine {
 
 public abstract interface class dev/keliver/widget/TextLines {
 	public abstract fun lines (I)Ljava/util/List;
+	public fun unmeasuredReason (I)Ljava/lang/String;
 }
 
 public abstract interface class dev/keliver/widget/Widget {

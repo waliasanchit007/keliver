@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(RedwoodCodegenApi::class)
+
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.gestures.ScrollableState
@@ -35,6 +37,7 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.TraversableNode
 import androidx.compose.ui.node.traverseAncestors
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.core.modifier.ExtraPress
 import kotlinx.coroutines.CancellationException
 
@@ -175,30 +178,58 @@ internal fun Modifier.pressSignal(key: Any?, onPress: () -> Unit, onCancel: () -
  * waits ([PressSignalTiming]). The generated renderers add it after every scroll container they
  * render (core.json's `scrollContainers`: `verticalScroll`, `horizontalScroll`, the lazy lists),
  * with the container's [state] (is it moving?) and whether the user may scroll it ([enabled]).
+ *
+ * It is also how a scroller tells NF5's recorder where it is (docs/SHOW_BEFORE_COMPUTE.md 2.3,
+ * condition 5): while attached, the node registers [state] with its [owner] (the generated widget
+ * that carries the scroller), whose `ScrollOrigin` reads it. [owner] is required, so a call site that
+ * forgets it does not read as "at its origin"; pass null only for a scroller no widget owns (a test's).
  */
-internal fun Modifier.pressScrollContainer(state: ScrollableState, enabled: Boolean): Modifier =
-  this then PressScrollContainerElement(state, enabled)
+internal fun Modifier.pressScrollContainer(state: ScrollableState, enabled: Boolean, owner: GeneratedWidget?): Modifier =
+  this then PressScrollContainerElement(state, enabled, owner)
 
 private object PressScrollContainerKey
 
 private data class PressScrollContainerElement(
   val state: ScrollableState,
   val enabled: Boolean,
+  val owner: GeneratedWidget?,
 ) : ModifierNodeElement<PressScrollContainerNode>() {
-  override fun create() = PressScrollContainerNode(state, enabled)
+  override fun create() = PressScrollContainerNode(state, enabled, owner)
 
   override fun update(node: PressScrollContainerNode) {
-    node.state = state
-    node.enabled = enabled
+    node.update(state, enabled, owner)
   }
 }
 
 private class PressScrollContainerNode(
-  var state: ScrollableState,
+  state: ScrollableState,
   var enabled: Boolean,
+  owner: GeneratedWidget?,
 ) : Modifier.Node(),
   TraversableNode {
+  var state: ScrollableState = state
+    private set
+  private var owner: GeneratedWidget? = owner
+
   override val traverseKey: Any get() = PressScrollContainerKey
+
+  override fun onAttach() {
+    (owner as? FrameReporting)?.hooks()?.registerScroll(state)
+  }
+
+  override fun onDetach() {
+    (owner as? FrameReporting)?.frameHooks?.unregisterScroll(state)
+  }
+
+  fun update(state: ScrollableState, enabled: Boolean, owner: GeneratedWidget?) {
+    this.enabled = enabled
+    if (state !== this.state || owner !== this.owner) {
+      if (isAttached) onDetach()
+      this.state = state
+      this.owner = owner
+      if (isAttached) onAttach()
+    }
+  }
 }
 
 /** Finds, when asked, the nearest enabled scroll container above the element it is attached to. */
