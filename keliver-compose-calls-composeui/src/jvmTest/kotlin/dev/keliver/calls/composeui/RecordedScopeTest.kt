@@ -342,6 +342,22 @@ class RecordedScopeTest {
     assertEquals(maps[1], maps[0], "differing pixels")
   }
 
+  /**
+   * Bytes per frame for a typical Canvas (a gauge: track arc, value arc, needle, label-free), as the
+   * protocol carries it (JSON text). A frame is one recording of the whole block; the guest re-records
+   * and re-sends only when state the block reads changes or the host reports a new size.
+   */
+  @Test fun bytesPerFrame() {
+    val bytes = record {
+      drawArc(color = Color.Gray, startAngle = 135f, sweepAngle = 270f, useCenter = false, topLeft = Offset(10f, 10f), size = Size(80f, 80f), style = Stroke(width = 8f, cap = StrokeCap.Round))
+      drawArc(color = Color.Red, startAngle = 135f, sweepAngle = 180f, useCenter = false, topLeft = Offset(10f, 10f), size = Size(80f, 80f), style = Stroke(width = 8f, cap = StrokeCap.Round))
+      drawLine(color = Color.Blue, start = Offset(50f, 50f), end = Offset(80f, 30f), strokeWidth = 3f)
+      drawCircle(color = Color.Blue, radius = 5f, center = Offset(50f, 50f))
+    }.toString().encodeToByteArray().size
+    println("bytes per frame (4 commands): $bytes")
+    assertTrue(bytes < 1500, "a gauge frame is $bytes bytes")
+  }
+
   /** The comparison itself can fail: a native drawing one pixel off differs. */
   @Test fun theComparisonDetectsADifference() {
     val commands = record { drawRect(color = Color.Red, topLeft = Offset(10f, 10f), size = Size(40f, 40f)) }
