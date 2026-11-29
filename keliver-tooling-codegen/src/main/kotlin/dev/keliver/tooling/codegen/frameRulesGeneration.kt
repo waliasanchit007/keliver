@@ -255,14 +255,14 @@ internal fun frameRulesReview(schemaSet: ProtocolSchemaSet): List<String> = buil
     members(
       "widget",
       schema.widgets.filter { it.replayable }.groupBy({ reviewName(it.type.flatName) }) { w ->
-        w.traits.filterIsInstance<ProtocolProperty>().filter { !it.containsString && it.frameRule == null }
+        w.traits.filterIsInstance<ProtocolProperty>().filter { !it.containsString && it.frameRule == null && !it.isPositionKey }
           .map { it.name to it.type.toString() }
       },
     )
     members(
       "modifier",
       schema.modifiers.filter { it.replayable }.groupBy({ reviewName(it.type.flatName) }) { m ->
-        m.properties.filter { !it.containsString && it.frameRule == null }.map { it.name to it.type.toString() }
+        m.properties.filter { !it.containsString && it.frameRule == null && !it.isPositionKey }.map { it.name to it.type.toString() }
       },
     )
   }

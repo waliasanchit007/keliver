@@ -30,11 +30,14 @@ import dev.keliver.schema.Children
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.NeverCached
 import dev.keliver.schema.NotData
+import dev.keliver.schema.PositionKey
 import dev.keliver.schema.Property
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Scrolls
 import dev.keliver.schema.StyleToken
+import dev.keliver.schema.TextPaths
+import dev.keliver.schema.Url
 import dev.keliver.schema.Widget
 import dev.keliver.tooling.schema.ProtocolWidget.ProtocolProperty
 import kotlin.jvm.JvmInline
@@ -245,6 +248,139 @@ class FrameRulesParserTest {
     assertFailure { parseTestSchema(RuleOnEventSchema::class) }
       .isInstanceOf<IllegalArgumentException>()
       .message().isNotNull().contains("frame-rule annotations go on a value @Property only")
+  }
+
+  class Row(val label: String, val kind: String)
+
+  @Schema(members = [Marked::class, MarkedModifier::class])
+  interface MarkedSchema
+
+  @Replayable
+  @Widget(1)
+  data class Marked(
+    @Property(1) @Url val model: String?,
+    @Property(2) @PositionKey val key: String?,
+    @Property(3) @PositionKey val number: Long,
+    @Property(4) @TextPaths("title", "rows.[].label") val body: List<Row>,
+    @Property(5) val plain: String,
+  )
+
+  @Replayable
+  @Modifier(1)
+  data class MarkedModifier(@Url val src: String?, @TextPaths("a.b") val rows: List<Row>)
+
+  @Test fun urlKeyAndTextPathMarkersAreRead() {
+    val schema = parseTestSchema(MarkedSchema::class).schema
+    val properties = schema.widgets.single().traits.filterIsInstance<ProtocolProperty>().associateBy { it.name }
+    assertThat(properties.getValue("model").isUrl).isTrue()
+    assertThat(properties.getValue("model").containsString).isTrue()
+    assertThat(properties.getValue("key").isPositionKey).isTrue()
+    assertThat(properties.getValue("number").isPositionKey).isTrue()
+    assertThat(properties.getValue("body").textPaths).isEqualTo(listOf("title", "rows.[].label"))
+    assertThat(properties.getValue("plain").isUrl).isFalse()
+    assertThat(properties.getValue("plain").textPaths).isEqualTo(emptyList())
+    val modifier = schema.modifiers.single().properties.associateBy { it.name }
+    assertThat(modifier.getValue("src").isUrl).isTrue()
+    assertThat(modifier.getValue("rows").textPaths).isEqualTo(listOf("a.b"))
+    // They survive the embedded JSON the host reads.
+    val parsed = ParsedProtocolSchema.parseEmbeddedJson(schema.toEmbeddedSchema().json)
+    assertThat(parsed).isEqualTo(schema)
+  }
+
+  @Schema(members = [UrlNotNull::class])
+  interface UrlNotNullSchema
+
+  @Widget(1)
+  data class UrlNotNull(@Property(1) @Url val model: String)
+
+  @Test fun urlNeedsANullableString() {
+    assertFailure { parseTestSchema(UrlNotNullSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("@Url dev.keliver.tooling.schema.FrameRulesParserTest.UrlNotNull#model must be a nullable String")
+  }
+
+  @Schema(members = [UrlOnInt::class])
+  interface UrlOnIntSchema
+
+  @Widget(1)
+  data class UrlOnInt(@Property(1) @Url val model: Int?)
+
+  @Test fun urlRefusesAnythingButAString() {
+    assertFailure { parseTestSchema(UrlOnIntSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("@Url dev.keliver.tooling.schema.FrameRulesParserTest.UrlOnInt#model must be a nullable String")
+  }
+
+  @Schema(members = [KeyOnBoolean::class])
+  interface KeyOnBooleanSchema
+
+  @Widget(1)
+  data class KeyOnBoolean(@Property(1) @PositionKey val key: Boolean)
+
+  @Test fun positionKeyNeedsAStringIntOrLong() {
+    assertFailure { parseTestSchema(KeyOnBooleanSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("@PositionKey dev.keliver.tooling.schema.FrameRulesParserTest.KeyOnBoolean#key must be a String, Int or Long")
+  }
+
+  @Schema(members = [PathsOnInt::class])
+  interface PathsOnIntSchema
+
+  @Widget(1)
+  data class PathsOnInt(@Property(1) @TextPaths("a") val n: Int)
+
+  @Test fun textPathsNeedAStringInTheType() {
+    assertFailure { parseTestSchema(PathsOnIntSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("@TextPaths dev.keliver.tooling.schema.FrameRulesParserTest.PathsOnInt#n: kotlin.Int contains no String")
+  }
+
+  @Schema(members = [BadPath::class])
+  interface BadPathSchema
+
+  @Widget(1)
+  data class BadPath(@Property(1) @TextPaths("a..b") val rows: List<Row>)
+
+  @Test fun textPathsRefuseAMalformedPath() {
+    assertFailure { parseTestSchema(BadPathSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("\"a..b\" is not a path")
+  }
+
+  @Schema(members = [UrlAndRule::class])
+  interface UrlAndRuleSchema
+
+  @Widget(1)
+  data class UrlAndRule(@Property(1) @Url @StyleToken val model: String?)
+
+  @Test fun aMarkerStandsAloneWithoutAnotherRule() {
+    assertFailure { parseTestSchema(UrlAndRuleSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("stand alone")
+  }
+
+  @Schema(members = [UrlAndKey::class])
+  interface UrlAndKeySchema
+
+  @Widget(1)
+  data class UrlAndKey(@Property(1) @Url @PositionKey val model: String?)
+
+  @Test fun aPropertyCarriesOneMarker() {
+    assertFailure { parseTestSchema(UrlAndKeySchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("more than one of @Url, @PositionKey and @TextPaths")
+  }
+
+  @Schema(members = [UrlOnEvent::class])
+  interface UrlOnEventSchema
+
+  @Widget(1)
+  data class UrlOnEvent(@Property(1) @Url val onClick: () -> Unit)
+
+  @Test fun markersGoOnValuesOnly() {
+    assertFailure { parseTestSchema(UrlOnEventSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("go on a value @Property only")
   }
 }
 

@@ -30,12 +30,15 @@ import dev.keliver.schema.Children
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.NeverCached
 import dev.keliver.schema.NotData
+import dev.keliver.schema.PositionKey
 import dev.keliver.schema.Property
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
 import dev.keliver.schema.Scrolls
 import dev.keliver.schema.StyleToken
+import dev.keliver.schema.TextPaths
+import dev.keliver.schema.Url
 import dev.keliver.schema.Widget
 import dev.keliver.tooling.schema.parseTestSchema
 import org.junit.Test
@@ -74,7 +77,9 @@ class FrameRulesGenerationTest {
     @Property(9) @NeverCached val secret: Long?,
     @Property(10) val onClick: () -> Unit,
     @Property(11) val outline: Outline,
-    @Property(12) val url: String?,
+    @Property(12) @Url val url: String?,
+    @Property(13) @PositionKey val key: String?,
+    @Property(14) @TextPaths("text") val rows: List<Span>,
   )
 
   @Replayable
@@ -100,7 +105,13 @@ class FrameRulesGenerationTest {
 
   @Replayable
   @Modifier(2)
-  data class Tap(val label: String, val enabled: Boolean)
+  data class Tap(
+    val label: String,
+    val enabled: Boolean,
+    @Url val src: String?,
+    @PositionKey val id: Long,
+    @TextPaths("text") val spans: List<Span>,
+  )
 
   @Replayable
   @Scrolls
@@ -122,12 +133,33 @@ class FrameRulesGenerationTest {
     assertThat(rules.blockingWidgetProperties).isEqualTo(mapOf(2 to listOf(1)))
     assertThat(rules.blockingModifierProperties).isEqualTo(emptyMap())
     // A String, a structure with a String inside (a list of spans, a sealed type with a String in a
-    // subclass, a map keyed by String), an abstract type (its subclasses are unknown) and a URL; not
-    // the style token, the never-cached value, the enum or the event.
-    assertThat(rules.textWidgetProperties).isEqualTo(mapOf(1 to listOf(1, 2, 7, 11, 12), 2 to listOf(2)))
-    assertThat(rules.textModifierProperties).isEqualTo(mapOf(2 to listOf("label")))
+    // subclass, a map keyed by String), an abstract type (its subclasses are unknown) and a structured
+    // text with paths; not the style token, the never-cached value, the enum or the event, nor the URL
+    // and the key (listed apart).
+    assertThat(rules.textWidgetProperties).isEqualTo(mapOf(1 to listOf(1, 2, 7, 11, 14), 2 to listOf(2)))
+    assertThat(rules.textModifierProperties).isEqualTo(mapOf(2 to listOf("label", "spans")))
     assertThat(rules.neverCachedWidgetProperties).isEqualTo(mapOf(1 to listOf(9)))
     assertThat(rules.neverCachedModifierProperties).isEqualTo(emptyMap())
+    assertThat(rules.urlWidgetProperties).isEqualTo(mapOf(1 to listOf(12)))
+    assertThat(rules.urlModifierProperties).isEqualTo(mapOf(2 to listOf("src")))
+    assertThat(rules.positionKeyWidgetProperties).isEqualTo(mapOf(1 to listOf(13)))
+    assertThat(rules.positionKeyModifierProperties).isEqualTo(mapOf(2 to listOf("id")))
+    assertThat(rules.textPathWidgetProperties).isEqualTo(mapOf(1 to mapOf(14 to listOf("text"))))
+    assertThat(rules.textPathModifierProperties).isEqualTo(mapOf(2 to mapOf("spans" to listOf("text"))))
+  }
+
+  @Test fun everyReplayableMemberKnowsEveryTagOfTheSchema() {
+    val rules = FrameRules(parseTestSchema(Frames::class))
+    // Properties and events (the click), not children; a widget with no property would still have an entry.
+    assertThat(rules.knownWidgetProperties)
+      .isEqualTo(mapOf(1 to (1..14).toList(), 2 to listOf(1, 2, 3)))
+    assertThat(rules.knownModifierProperties).isEqualTo(
+      mapOf(
+        1 to listOf("all"),
+        2 to listOf("enabled", "id", "label", "spans", "src"),
+        3 to listOf("offset"),
+      ),
+    )
   }
 
   @Test fun aDependencyWithoutAnnotationsReplaysNothing() {
@@ -147,8 +179,14 @@ class FrameRulesGenerationTest {
       contains("public val scrollingModifiers: Set<Int> = setOf(3)")
       contains("public val blockingModifierProperties: Map<Int, Set<String>> = emptyMap()")
       contains("public val textWidgetProperties: Map<Int, Set<Int>> =")
-      contains("mapOf(1 to setOf(1, 2, 7, 11, 12), 2 to setOf(2))")
-      contains("public val textModifierProperties: Map<Int, Set<String>> = mapOf(2 to setOf(\"label\"))")
+      contains("mapOf(1 to setOf(1, 2, 7, 11, 14), 2 to setOf(2))")
+      contains("public val textModifierProperties: Map<Int, Set<String>> = mapOf(2 to setOf(\"label\", \"spans\"))")
+      contains("public val urlWidgetProperties: Map<Int, Set<Int>> = mapOf(1 to setOf(12))")
+      contains("public val positionKeyModifierProperties: Map<Int, Set<String>> = mapOf(2 to setOf(\"id\"))")
+      contains("public val knownWidgetProperties: Map<Int, Set<Int>> =")
+      contains("public val textPathWidgetProperties: Map<Int, Map<Int, Set<String>>> =")
+      contains("mapOf(1 to mapOf(14 to setOf(\"text\")))")
+      contains("mapOf(2 to mapOf(\"spans\" to setOf(\"text\")))")
     }
   }
 
