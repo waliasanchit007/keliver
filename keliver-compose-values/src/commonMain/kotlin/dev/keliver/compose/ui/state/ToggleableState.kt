@@ -25,6 +25,9 @@ import kotlinx.serialization.json.jsonPrimitive
 @Serializable(with = ToggleableStateCodec::class)
 public enum class ToggleableState { On, Off, Indeterminate }
 
+/** Compose's `ToggleableState(value: Boolean)`: `On` for true, `Off` for false. */
+public fun ToggleableState(value: Boolean): ToggleableState = if (value) ToggleableState.On else ToggleableState.Off
+
 public object ToggleableStateCodec : JsonCodec<ToggleableState>("dev.keliver.compose.ToggleableState") {
   override fun toJson(value: ToggleableState): JsonElement = JsonPrimitive(value.name)
   override fun fromJson(json: JsonElement): ToggleableState = ToggleableState.valueOf(json.jsonPrimitive.content)

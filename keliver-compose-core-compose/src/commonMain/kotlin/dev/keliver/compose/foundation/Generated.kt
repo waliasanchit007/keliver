@@ -355,11 +355,11 @@ public fun rememberScrollState(initial: Any?): Nothing = throw UnsupportedOperat
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberScrollbarAdapter(scrollState: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `scrollableArea` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Modifier.scrollable and scrollableArea read scroll state and per-frame deltas on the host. They come with MS4-15. Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.scrollableArea(state: Any?, orientation: Any?, enabled: Any? = null, reverseScrolling: Any? = null, flingBehavior: Any? = null, interactionSource: Any? = null, bringIntoViewSpec: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `scrollableArea` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Modifier.scrollable and scrollableArea read scroll state and per-frame deltas on the host. They come with MS4-15. Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.scrollableArea(state: Any?, orientation: Any?, overscrollEffect: Any?, enabled: Any? = null, reverseScrolling: Any? = null, flingBehavior: Any? = null, interactionSource: Any? = null, bringIntoViewSpec: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

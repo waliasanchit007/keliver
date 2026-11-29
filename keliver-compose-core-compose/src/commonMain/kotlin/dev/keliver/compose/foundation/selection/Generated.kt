@@ -69,15 +69,33 @@ public fun dev.keliver.compose.ui.Modifier.triStateToggleable(
   onClick: () -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'role': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §8). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
-@Deprecated("Keliver: `selectable` (modifier in `androidx.compose.foundation.selection`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.selectable(selected: Any?, interactionSource: Any?, indication: Any?, enabled: Any? = null, role: Any? = null, onClick: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+public fun dev.keliver.compose.ui.Modifier.selectable(
+  selected: kotlin.Boolean,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource?,
+  indication: dev.keliver.compose.foundation.Indication?,
+  enabled: kotlin.Boolean = true,
+  role: dev.keliver.compose.ui.semantics.Role? = null,
+  onClick: () -> kotlin.Unit,
+): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
-@Deprecated("Keliver: `toggleable` (modifier in `androidx.compose.foundation.selection`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.toggleable(value: Any?, interactionSource: Any?, indication: Any?, enabled: Any? = null, role: Any? = null, onValueChange: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+public fun dev.keliver.compose.ui.Modifier.toggleable(
+  value: kotlin.Boolean,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource?,
+  indication: dev.keliver.compose.foundation.Indication?,
+  enabled: kotlin.Boolean = true,
+  role: dev.keliver.compose.ui.semantics.Role? = null,
+  onValueChange: (kotlin.Boolean) -> kotlin.Unit,
+): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
-@Deprecated("Keliver: `triStateToggleable` (modifier in `androidx.compose.foundation.selection`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.triStateToggleable(state: Any?, interactionSource: Any?, indication: Any?, enabled: Any? = null, role: Any? = null, onClick: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+public fun dev.keliver.compose.ui.Modifier.triStateToggleable(
+  state: dev.keliver.compose.ui.state.ToggleableState,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource?,
+  indication: dev.keliver.compose.foundation.Indication?,
+  enabled: kotlin.Boolean = true,
+  role: dev.keliver.compose.ui.semantics.Role? = null,
+  onClick: () -> kotlin.Unit,
+): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 

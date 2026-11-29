@@ -51,4 +51,31 @@ class FoundationWithoutStateTest {
     val selection = File(guestRoot, "foundation/selection/Generated.kt").readText()
     assertEquals(1, Regex("""ModifierEventElement\(\{ onValueChange\(!value\) \}\)""").findAll(selection).count())
   }
+
+  @Test fun theIndicationOverloadsGetTheHostStateMessage() {
+    val selection = File(guestRoot, "foundation/selection/Generated.kt").readText()
+    for (name in listOf("selectable", "toggleable", "triStateToggleable")) {
+      val stubs = Regex("""Modifier\.$name\((?:[^)]*)indication: [^)]*\)""").findAll(selection).toList()
+      assertTrue(stubs.isNotEmpty(), "$name has an indication overload")
+    }
+    assertTrue("`selectable` (modifier in `androidx.compose.foundation.selection`) is not in the generated API" !in selection, "no generic message left for selectable")
+  }
+
+  @Test fun scrollableNamesMS4_15() {
+    val gestures = File(guestRoot, "foundation/gestures/Generated.kt").readText()
+    assertTrue("MS4-15" in gestures, "scrollable's message names MS4-15")
+  }
+
+  @Test fun anEventArgumentIsRefusedOutsideToggleable() {
+    val decl = DeclInfo(
+      spec = "x.y.other(value,onChange)", pkg = "x.y", name = "other", owner = null, receiver = null,
+      params = emptyList(), returns = TypeRef("androidx.compose.ui.Modifier"), isInline = false,
+    )
+    val bool = TypeRef("kotlin.Boolean")
+    val message = negatedEventRefusal(decl, bool, hasBooleanValue = true)
+    assertTrue(message != null && "androidx.compose.foundation.selection.toggleable" in message, "refusal names toggleable: $message")
+    val toggleable = decl.copy(pkg = "androidx.compose.foundation.selection", name = "toggleable")
+    assertEquals(null, negatedEventRefusal(toggleable, bool, hasBooleanValue = true))
+    assertTrue(negatedEventRefusal(toggleable, TypeRef("kotlin.Int"), hasBooleanValue = true) != null, "toggleable's argument must be Boolean")
+  }
 }

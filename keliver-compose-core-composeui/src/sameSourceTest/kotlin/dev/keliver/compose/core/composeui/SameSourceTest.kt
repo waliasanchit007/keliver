@@ -37,6 +37,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
@@ -472,8 +473,9 @@ class SameSourceTest {
 
   /**
    * MS4-12: the foundation names that need no host state (FlowRow/FlowColumn, BasicText, the sizing
-   * modifiers, IntrinsicSize, selectable, toggleable, triStateToggleable, focusable) draw the same
-   * pixels as native Compose, before and after taps that flip the guest's state.
+   * modifiers, IntrinsicSize, selectable, toggleable, triStateToggleable; focusable is only
+   * composed) draw the same pixels as native Compose, before and after a selectable tap, two
+   * toggleable taps and a triStateToggleable tap, and two toggleable taps in one frame.
    */
   @Test fun samePixelsForTheFoundationSample() = runComposeUiTest {
     val picked = mutableListOf<Int>()
@@ -528,6 +530,49 @@ class SameSourceTest {
       differingPixels(nativeAfter, onNodeWithTag("slot").captureToImage(), "ms4-12/foundation-after-diff.png"),
       "pixels that differ after selecting the second option",
     )
+
+    // The toggles: the guest's toggleable sends a bare handle and negates its own value, and
+    // triStateToggleable sends `ToggleableState` over the wire. The guest's state accumulates; the
+    // native panel is rebuilt on every switch, so it replays the same taps (nodes 0 and 1 are the
+    // toggleable and the triStateToggleable box; `focusable` draws nothing until it is focused,
+    // and focus cannot be requested before MS4-44, so it is only composed here).
+    val replay = mutableListOf<Int>()
+    fun checkAfter(guestTaps: List<Int>, nativeTaps: List<Int>, label: String) {
+      showGuest = true
+      repeat(2) {
+        waitForIdle()
+        host.pump()
+      }
+      for (t in guestTaps) onAllNodes(isToggleable())[t].performClick()
+      // All the taps reach the guest before it recomposes, as when it is busy (see below).
+      waitForIdle()
+      repeat(3) {
+        host.pump()
+        waitForIdle()
+      }
+      val guestImage = onNodeWithTag("slot").captureToImage()
+      replay += nativeTaps
+      showGuest = false
+      waitForIdle()
+      onNodeWithText("Second option").performClick()
+      waitForIdle()
+      for (t in replay) {
+        onAllNodes(isToggleable())[t].performClick()
+        waitForIdle()
+      }
+      assertEquals(
+        0,
+        differingPixels(onNodeWithTag("slot").captureToImage(), guestImage, "ms4-12/foundation-$label-diff.png"),
+        "pixels that differ after: $label",
+      )
+    }
+    checkAfter(listOf(0), listOf(0), "toggleable on")
+    checkAfter(listOf(0), listOf(0), "toggleable off again")
+    checkAfter(listOf(1), listOf(1), "triStateToggleable on")
+    // The stale-value window (docs/COMPOSE_GENERATOR_DESIGN.md, MS4-12): two taps arrive before the
+    // guest recomposes, so both send the negation of the value it last composed with and the second
+    // is lost. Native Compose does the same within one frame. The guest ends where ONE tap leaves it.
+    checkAfter(listOf(0, 0), listOf(0), "two toggleable taps before the guest recomposes")
   }
 
   @Composable
