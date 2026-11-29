@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
@@ -215,10 +214,12 @@ class ScrollStateCommandsTest {
     val first = SaveableStateRegistry(null) { true }
     var registry by mutableStateOf(first)
     val guest = startGuest(register = { state = it })
+    // The host's content leaves and returns at the same place, as a recreated activity's does: the saved
+    // keys derive from the position in the composition, so they match the second time.
+    var shown by mutableStateOf(true)
     setContent {
-      val current = registry
-      key(current) {
-        CompositionLocalProvider(LocalSaveableStateRegistry provides current) {
+      if (shown) {
+        CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
           Box(Modifier.size(400.dp, 300.dp)) { guest.root.Render(null) }
         }
       }
@@ -231,8 +232,12 @@ class ScrollStateCommandsTest {
     val saved = first.performSave()
     assertTrue(saved.values.any { "2000" in it.toString() }, "the host saved its position: $saved")
 
+    shown = false
+    drainSync(guest)
     registry = SaveableStateRegistry(saved) { true }
-    drain(guest)
-    assertTrue(isShown("row 20"), "the re-created host is where it was, and did not run the old command again from the top")
+    shown = true
+    drainSync(guest)
+    assertTrue(isShown("row 20"), "the re-created host restored its position from the saver (no old command was needed to get there)")
+    guest.close()
   }
 }

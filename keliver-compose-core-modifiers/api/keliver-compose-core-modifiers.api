@@ -83,7 +83,7 @@ public abstract interface class dev/keliver/compose/core/modifier/GenHeight1 : d
 public abstract interface class dev/keliver/compose/core/modifier/GenHorizontalScroll1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
 	public abstract fun getReverseScrolling ()Z
-	public abstract fun getState ()Ldev/keliver/compose/foundation/ScrollState;
+	public abstract fun getState ()Ldev/keliver/compose/foundation/ScrollStateWire;
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenLazyItemScopeAnimateItem1 : dev/keliver/Modifier$ScopedElement {
@@ -166,7 +166,7 @@ public abstract interface class dev/keliver/compose/core/modifier/GenSize2 : dev
 public abstract interface class dev/keliver/compose/core/modifier/GenVerticalScroll1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
 	public abstract fun getReverseScrolling ()Z
-	public abstract fun getState ()Ldev/keliver/compose/foundation/ScrollState;
+	public abstract fun getState ()Ldev/keliver/compose/foundation/ScrollStateWire;
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenWidth1 : dev/keliver/Modifier$UnscopedElement {

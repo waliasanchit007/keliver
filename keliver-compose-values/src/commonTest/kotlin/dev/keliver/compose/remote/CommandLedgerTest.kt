@@ -15,6 +15,7 @@
  */
 package dev.keliver.compose.remote
 
+import androidx.compose.runtime.BroadcastFrameClock
 import dev.keliver.compose.foundation.ScrollState
 import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.foundation.text.input.TextFieldStateMembers
@@ -23,7 +24,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
 
+@OptIn(DelicateCoroutinesApi::class)
 class CommandLedgerTest {
   @Test fun aSequenceRunsOncePerState() {
     CommandLedger.reset()
@@ -36,8 +42,15 @@ class CommandLedgerTest {
   }
 
   @Test fun eachGuestScrollStateHasItsOwnId() {
-    val a = ScrollState(0).wire.stateId
-    val b = ScrollState(0).wire.stateId
+    val x = ScrollState(0)
+    assertEquals(0, x.wire.stateId, "a state with no command sends no id: its wire is as before")
+    val y = ScrollState(0)
+    // A command is set before the call suspends for its frame.
+    val clock = BroadcastFrameClock()
+    GlobalScope.launch(Dispatchers.Unconfined + clock) { x.scrollTo(1) }
+    GlobalScope.launch(Dispatchers.Unconfined + clock) { y.scrollTo(1) }
+    val a = x.wire.stateId
+    val b = y.wire.stateId
     assertNotEquals(0, a)
     assertNotEquals(a, b)
   }

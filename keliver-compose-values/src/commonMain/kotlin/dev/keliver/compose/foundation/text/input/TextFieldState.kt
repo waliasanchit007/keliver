@@ -186,7 +186,7 @@ public fun rememberTextFieldState(initialText: String = ""): TextFieldState {
 private val RestoredFields = listOf(TextFieldStateMembers.Text, TextFieldStateMembers.SelectionStart, TextFieldStateMembers.SelectionEnd)
 
 private fun newRemote(initialText: String = ""): RemoteObject =
-  RemoteObject(RemoteObject.nextId(), HandWrittenRemoteTypes.TextFieldState, "TextFieldState", RestoredFields) {
+  RemoteObject(RemoteObject.nextId(), HandWrittenRemoteTypes.TextFieldState, "TextFieldState", RestoredFields, observeAtStart = RestoredFields) {
     buildJsonObject {
       put("initialText", peek(TextFieldStateMembers.Text) ?: JsonPrimitive(initialText))
       peek(TextFieldStateMembers.SelectionStart)?.let { put("initialSelectionStart", it) }

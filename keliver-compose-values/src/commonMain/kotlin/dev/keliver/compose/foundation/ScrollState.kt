@@ -73,7 +73,7 @@ public class ScrollState(public val initial: Int) {
   private var lastCommandId = 0
 
   /** What the scroll modifier sends as its `state` property; reading it subscribes to new commands. */
-  public val wire: ScrollStateWire get() = ScrollStateWire(initial, command, stateId)
+  public val wire: ScrollStateWire get() = ScrollStateWire(initial, command, if (command != null) stateId else 0)
 
   /**
    * Scrolls the host's state to [value] (px, clamped by the host). Returns [value]: the host cannot report
@@ -169,7 +169,7 @@ public object ScrollStateWireCodec : JsonCodec<ScrollStateWire>("dev.keliver.com
     return buildJsonObject {
       put("i", value.initial)
       if (value.stateId != 0) put("s", value.stateId)
-      put("c",JsonArray(listOf(JsonPrimitive(c.id), JsonPrimitive(c.value), JsonPrimitive(c.animated))))
+      put("c", JsonArray(listOf(JsonPrimitive(c.id), JsonPrimitive(c.value), JsonPrimitive(c.animated))))
     }
   }
 

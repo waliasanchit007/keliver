@@ -118,12 +118,14 @@ public class RemoteObject(
   /** The tags of the restorable fields ([RemoteObjectWire.restore]). */
   private val restore: List<Int> = emptyList(),
   /**
-   * The tags observed from the object's creation, not from their first read (the restorable fields by
-   * default): a screen that first reads a field in an event handler (`onClick = { next(state.currentPage + 1) }`,
-   * `submit(textState.text)`) sees the host's current value, not the seed, because the host has been reporting
-   * it all along.
+   * The tags observed from the object's creation, not from their first read (none by default: a pager
+   * nobody reads is not reported per frame, only settled). For a field that changes in small steps the
+   * user makes (`TextFieldState.text`): a screen that first reads it in an event handler
+   * (`submit(textState.text)`) sees what was typed, not the seed. A restorable field read first in a
+   * handler sees the host's settled value (the host reports it once the state has been still, and that
+   * report also sets the field), so `onClick = { next(state.currentPage + 1) }` is right once a scroll ends.
    */
-  observeAtStart: List<Int> = restore,
+  observeAtStart: List<Int> = emptyList(),
   private val init: RemoteObject.() -> JsonObject = { JsonObject(emptyMap()) },
 ) {
   private val fields = mutableStateMapOf<Int, JsonElement>()

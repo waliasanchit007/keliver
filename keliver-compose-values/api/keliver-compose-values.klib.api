@@ -425,7 +425,7 @@ final class dev.keliver.compose.foundation.lazy/LazyListState { // dev.keliver.c
 }
 
 final class dev.keliver.compose.foundation.lazy/LazyListStateWire { // dev.keliver.compose.foundation.lazy/LazyListStateWire|null[0]
-    constructor <init>(kotlin/Int, kotlin/Int, dev.keliver.compose.foundation.lazy/ScrollCommand?) // dev.keliver.compose.foundation.lazy/LazyListStateWire.<init>|<init>(kotlin.Int;kotlin.Int;dev.keliver.compose.foundation.lazy.ScrollCommand?){}[0]
+    constructor <init>(kotlin/Int, kotlin/Int, dev.keliver.compose.foundation.lazy/ScrollCommand?, kotlin/Int = ...) // dev.keliver.compose.foundation.lazy/LazyListStateWire.<init>|<init>(kotlin.Int;kotlin.Int;dev.keliver.compose.foundation.lazy.ScrollCommand?;kotlin.Int){}[0]
 
     final val command // dev.keliver.compose.foundation.lazy/LazyListStateWire.command|{}command[0]
         final fun <get-command>(): dev.keliver.compose.foundation.lazy/ScrollCommand? // dev.keliver.compose.foundation.lazy/LazyListStateWire.command.<get-command>|<get-command>(){}[0]
@@ -433,6 +433,8 @@ final class dev.keliver.compose.foundation.lazy/LazyListStateWire { // dev.keliv
         final fun <get-initialIndex>(): kotlin/Int // dev.keliver.compose.foundation.lazy/LazyListStateWire.initialIndex.<get-initialIndex>|<get-initialIndex>(){}[0]
     final val initialOffset // dev.keliver.compose.foundation.lazy/LazyListStateWire.initialOffset|{}initialOffset[0]
         final fun <get-initialOffset>(): kotlin/Int // dev.keliver.compose.foundation.lazy/LazyListStateWire.initialOffset.<get-initialOffset>|<get-initialOffset>(){}[0]
+    final val stateId // dev.keliver.compose.foundation.lazy/LazyListStateWire.stateId|{}stateId[0]
+        final fun <get-stateId>(): kotlin/Int // dev.keliver.compose.foundation.lazy/LazyListStateWire.stateId.<get-stateId>|<get-stateId>(){}[0]
 
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.foundation.lazy/LazyListStateWire.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.foundation.lazy/LazyListStateWire.hashCode|hashCode(){}[0]
@@ -480,9 +482,12 @@ final class dev.keliver.compose.foundation.shape/RoundedCornerShape : dev.kelive
 
 final class dev.keliver.compose.foundation.text.input/TextFieldState { // dev.keliver.compose.foundation.text.input/TextFieldState|null[0]
     constructor <init>(dev.keliver.compose.remote/RemoteObject) // dev.keliver.compose.foundation.text.input/TextFieldState.<init>|<init>(dev.keliver.compose.remote.RemoteObject){}[0]
+    constructor <init>(kotlin/String = ..., kotlin/Int = ..., kotlin/Int = ...) // dev.keliver.compose.foundation.text.input/TextFieldState.<init>|<init>(kotlin.String;kotlin.Int;kotlin.Int){}[0]
 
     final val remote // dev.keliver.compose.foundation.text.input/TextFieldState.remote|{}remote[0]
         final fun <get-remote>(): dev.keliver.compose.remote/RemoteObject // dev.keliver.compose.foundation.text.input/TextFieldState.remote.<get-remote>|<get-remote>(){}[0]
+    final val selection // dev.keliver.compose.foundation.text.input/TextFieldState.selection|{}selection[0]
+        final fun <get-selection>(): kotlin/Nothing // dev.keliver.compose.foundation.text.input/TextFieldState.selection.<get-selection>|<get-selection>(){}[0]
     final val selectionEnd // dev.keliver.compose.foundation.text.input/TextFieldState.selectionEnd|{}selectionEnd[0]
         final fun <get-selectionEnd>(): kotlin/Int // dev.keliver.compose.foundation.text.input/TextFieldState.selectionEnd.<get-selectionEnd>|<get-selectionEnd>(){}[0]
     final val selectionStart // dev.keliver.compose.foundation.text.input/TextFieldState.selectionStart|{}selectionStart[0]
@@ -526,19 +531,38 @@ final class dev.keliver.compose.foundation/BorderStroke { // dev.keliver.compose
 final class dev.keliver.compose.foundation/ScrollState { // dev.keliver.compose.foundation/ScrollState|null[0]
     constructor <init>(kotlin/Int) // dev.keliver.compose.foundation/ScrollState.<init>|<init>(kotlin.Int){}[0]
 
+    final val canScrollBackward // dev.keliver.compose.foundation/ScrollState.canScrollBackward|{}canScrollBackward[0]
+        final fun <get-canScrollBackward>(): kotlin/Nothing // dev.keliver.compose.foundation/ScrollState.canScrollBackward.<get-canScrollBackward>|<get-canScrollBackward>(){}[0]
+    final val canScrollForward // dev.keliver.compose.foundation/ScrollState.canScrollForward|{}canScrollForward[0]
+        final fun <get-canScrollForward>(): kotlin/Nothing // dev.keliver.compose.foundation/ScrollState.canScrollForward.<get-canScrollForward>|<get-canScrollForward>(){}[0]
     final val initial // dev.keliver.compose.foundation/ScrollState.initial|{}initial[0]
         final fun <get-initial>(): kotlin/Int // dev.keliver.compose.foundation/ScrollState.initial.<get-initial>|<get-initial>(){}[0]
+    final val interactionSource // dev.keliver.compose.foundation/ScrollState.interactionSource|{}interactionSource[0]
+        final fun <get-interactionSource>(): kotlin/Nothing // dev.keliver.compose.foundation/ScrollState.interactionSource.<get-interactionSource>|<get-interactionSource>(){}[0]
     final val isScrollInProgress // dev.keliver.compose.foundation/ScrollState.isScrollInProgress|{}isScrollInProgress[0]
         final fun <get-isScrollInProgress>(): kotlin/Nothing // dev.keliver.compose.foundation/ScrollState.isScrollInProgress.<get-isScrollInProgress>|<get-isScrollInProgress>(){}[0]
+    final val lastScrolledBackward // dev.keliver.compose.foundation/ScrollState.lastScrolledBackward|{}lastScrolledBackward[0]
+        final fun <get-lastScrolledBackward>(): kotlin/Nothing // dev.keliver.compose.foundation/ScrollState.lastScrolledBackward.<get-lastScrolledBackward>|<get-lastScrolledBackward>(){}[0]
+    final val lastScrolledForward // dev.keliver.compose.foundation/ScrollState.lastScrolledForward|{}lastScrolledForward[0]
+        final fun <get-lastScrolledForward>(): kotlin/Nothing // dev.keliver.compose.foundation/ScrollState.lastScrolledForward.<get-lastScrolledForward>|<get-lastScrolledForward>(){}[0]
     final val maxValue // dev.keliver.compose.foundation/ScrollState.maxValue|{}maxValue[0]
         final fun <get-maxValue>(): kotlin/Nothing // dev.keliver.compose.foundation/ScrollState.maxValue.<get-maxValue>|<get-maxValue>(){}[0]
     final val value // dev.keliver.compose.foundation/ScrollState.value|{}value[0]
         final fun <get-value>(): kotlin/Nothing // dev.keliver.compose.foundation/ScrollState.value.<get-value>|<get-value>(){}[0]
+    final val viewportSize // dev.keliver.compose.foundation/ScrollState.viewportSize|{}viewportSize[0]
+        final fun <get-viewportSize>(): kotlin/Nothing // dev.keliver.compose.foundation/ScrollState.viewportSize.<get-viewportSize>|<get-viewportSize>(){}[0]
     final val wire // dev.keliver.compose.foundation/ScrollState.wire|{}wire[0]
         final fun <get-wire>(): dev.keliver.compose.foundation/ScrollStateWire // dev.keliver.compose.foundation/ScrollState.wire.<get-wire>|<get-wire>(){}[0]
 
+    final fun dispatchRawDelta(kotlin/Float): kotlin/Nothing // dev.keliver.compose.foundation/ScrollState.dispatchRawDelta|dispatchRawDelta(kotlin.Float){}[0]
     final suspend fun animateScrollTo(kotlin/Int) // dev.keliver.compose.foundation/ScrollState.animateScrollTo|animateScrollTo(kotlin.Int){}[0]
+    final suspend fun scroll(kotlin.coroutines/SuspendFunction0<kotlin/Unit>): kotlin/Nothing // dev.keliver.compose.foundation/ScrollState.scroll|scroll(kotlin.coroutines.SuspendFunction0<kotlin.Unit>){}[0]
     final suspend fun scrollTo(kotlin/Int): kotlin/Float // dev.keliver.compose.foundation/ScrollState.scrollTo|scrollTo(kotlin.Int){}[0]
+
+    final object Companion { // dev.keliver.compose.foundation/ScrollState.Companion|null[0]
+        final val Saver // dev.keliver.compose.foundation/ScrollState.Companion.Saver|{}Saver[0]
+            final fun <get-Saver>(): kotlin/Nothing // dev.keliver.compose.foundation/ScrollState.Companion.Saver.<get-Saver>|<get-Saver>(){}[0]
+    }
 }
 
 final class dev.keliver.compose.foundation/ScrollStateCommand { // dev.keliver.compose.foundation/ScrollStateCommand|null[0]
@@ -557,12 +581,14 @@ final class dev.keliver.compose.foundation/ScrollStateCommand { // dev.keliver.c
 }
 
 final class dev.keliver.compose.foundation/ScrollStateWire { // dev.keliver.compose.foundation/ScrollStateWire|null[0]
-    constructor <init>(kotlin/Int, dev.keliver.compose.foundation/ScrollStateCommand?) // dev.keliver.compose.foundation/ScrollStateWire.<init>|<init>(kotlin.Int;dev.keliver.compose.foundation.ScrollStateCommand?){}[0]
+    constructor <init>(kotlin/Int, dev.keliver.compose.foundation/ScrollStateCommand?, kotlin/Int = ...) // dev.keliver.compose.foundation/ScrollStateWire.<init>|<init>(kotlin.Int;dev.keliver.compose.foundation.ScrollStateCommand?;kotlin.Int){}[0]
 
     final val command // dev.keliver.compose.foundation/ScrollStateWire.command|{}command[0]
         final fun <get-command>(): dev.keliver.compose.foundation/ScrollStateCommand? // dev.keliver.compose.foundation/ScrollStateWire.command.<get-command>|<get-command>(){}[0]
     final val initial // dev.keliver.compose.foundation/ScrollStateWire.initial|{}initial[0]
         final fun <get-initial>(): kotlin/Int // dev.keliver.compose.foundation/ScrollStateWire.initial.<get-initial>|<get-initial>(){}[0]
+    final val stateId // dev.keliver.compose.foundation/ScrollStateWire.stateId|{}stateId[0]
+        final fun <get-stateId>(): kotlin/Int // dev.keliver.compose.foundation/ScrollStateWire.stateId.<get-stateId>|<get-stateId>(){}[0]
 
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.foundation/ScrollStateWire.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.foundation/ScrollStateWire.hashCode|hashCode(){}[0]
@@ -701,7 +727,7 @@ final class dev.keliver.compose.remote/RemoteCommandException : kotlin/RuntimeEx
 }
 
 final class dev.keliver.compose.remote/RemoteObject { // dev.keliver.compose.remote/RemoteObject|null[0]
-    constructor <init>(kotlin/String, kotlin/Int, kotlin/String = ..., kotlin.collections/List<kotlin/Int> = ..., kotlin/Function1<dev.keliver.compose.remote/RemoteObject, kotlinx.serialization.json/JsonObject> = ...) // dev.keliver.compose.remote/RemoteObject.<init>|<init>(kotlin.String;kotlin.Int;kotlin.String;kotlin.collections.List<kotlin.Int>;kotlin.Function1<dev.keliver.compose.remote.RemoteObject,kotlinx.serialization.json.JsonObject>){}[0]
+    constructor <init>(kotlin/String, kotlin/Int, kotlin/String = ..., kotlin.collections/List<kotlin/Int> = ..., kotlin.collections/List<kotlin/Int> = ..., kotlin/Function1<dev.keliver.compose.remote/RemoteObject, kotlinx.serialization.json/JsonObject> = ...) // dev.keliver.compose.remote/RemoteObject.<init>|<init>(kotlin.String;kotlin.Int;kotlin.String;kotlin.collections.List<kotlin.Int>;kotlin.collections.List<kotlin.Int>;kotlin.Function1<dev.keliver.compose.remote.RemoteObject,kotlinx.serialization.json.JsonObject>){}[0]
 
     final val id // dev.keliver.compose.remote/RemoteObject.id|{}id[0]
         final fun <get-id>(): kotlin/String // dev.keliver.compose.remote/RemoteObject.id.<get-id>|<get-id>(){}[0]
@@ -1918,6 +1944,11 @@ final object dev.keliver.compose.material3/Typography { // dev.keliver.compose.m
         final fun <get-titleSmall>(): dev.keliver.compose.ui.text/TextStyle // dev.keliver.compose.material3/Typography.titleSmall.<get-titleSmall>|<get-titleSmall>(){}[0]
 }
 
+final object dev.keliver.compose.remote/CommandLedger { // dev.keliver.compose.remote/CommandLedger|null[0]
+    final fun claim(kotlin/Int, kotlin/Int): kotlin/Boolean // dev.keliver.compose.remote/CommandLedger.claim|claim(kotlin.Int;kotlin.Int){}[0]
+    final fun reset() // dev.keliver.compose.remote/CommandLedger.reset|reset(){}[0]
+}
+
 final object dev.keliver.compose.ui.graphics.painter/PainterCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.ui.graphics.painter/Painter> { // dev.keliver.compose.ui.graphics.painter/PainterCodec|null[0]
     final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.graphics.painter/Painter // dev.keliver.compose.ui.graphics.painter/PainterCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
     final fun toJson(dev.keliver.compose.ui.graphics.painter/Painter): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.graphics.painter/PainterCodec.toJson|toJson(dev.keliver.compose.ui.graphics.painter.Painter){}[0]
@@ -2137,6 +2168,7 @@ final val dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarC
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarColors_Codec$stableprop|#static{}dev_keliver_compose_material3_TopAppBarColors_Codec$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarDefaults$stableprop|#static{}dev_keliver_compose_material3_TopAppBarDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_Typography$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_Typography$stableprop|#static{}dev_keliver_compose_material3_Typography$stableprop[0]
+final val dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop|#static{}dev_keliver_compose_remote_CommandLedger$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand$stableprop|#static{}dev_keliver_compose_remote_RemoteCommand$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommandException$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommandException$stableprop|#static{}dev_keliver_compose_remote_RemoteCommandException$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand_$serializer$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand_$serializer$stableprop|#static{}dev_keliver_compose_remote_RemoteCommand_$serializer$stableprop[0]
@@ -2351,6 +2383,7 @@ final fun dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarC
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarColors_Codec$stableprop_getter|dev_keliver_compose_material3_TopAppBarColors_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarDefaults$stableprop_getter|dev_keliver_compose_material3_TopAppBarDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_Typography$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_Typography$stableprop_getter|dev_keliver_compose_material3_Typography$stableprop_getter(){}[0]
+final fun dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_CommandLedger$stableprop_getter|dev_keliver_compose_remote_CommandLedger$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand$stableprop_getter|dev_keliver_compose_remote_RemoteCommand$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommandException$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommandException$stableprop_getter|dev_keliver_compose_remote_RemoteCommandException$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteCommand_$serializer$stableprop_getter|dev_keliver_compose_remote_RemoteCommand_$serializer$stableprop_getter(){}[0]

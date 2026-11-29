@@ -205,6 +205,9 @@ class FoundationStatesRemoteTest {
     idle()
     case.hostMove(run.real!!, case.hostTarget)
     until("the host moved") { case.hostPosition(run.real!!) == case.hostTarget }
+    // Still for a moment: the host reports the restorable field settled, which also sets the guest's field.
+    idle()
+    mainClock.advanceTimeBy(SETTLE_MILLIS + 100)
     repeat(5) { idle() }
     assertEquals(case.hostTarget, case.field(run.proxy), "the first read of the field, outside composition, is the host's position")
   }

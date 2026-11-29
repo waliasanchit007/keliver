@@ -94,7 +94,7 @@ public class LazyListState(
 
   /** What the list sends as its `state` property; reading it subscribes to new commands. */
   @KeliverGeneratedApi
-  public val wire: LazyListStateWire get() = LazyListStateWire(initialIndex, initialOffset, command, stateId)
+  public val wire: LazyListStateWire get() = LazyListStateWire(initialIndex, initialOffset, command, if (command != null) stateId else 0)
 
   /** The guest's name for this state (never 0): the host remembers the last command it ran per id (`CommandLedger`). */
   private val stateId: Int = Random.nextInt().let { if (it == 0) 1 else it }
@@ -169,8 +169,11 @@ public class LazyListStateWire(
   public val stateId: Int = 0,
 ) {
   override fun equals(other: Any?): Boolean =
-    other is LazyListStateWire && other.initialIndex == initialIndex && other.initialOffset == initialOffset &&
-      other.command == command && other.stateId == stateId
+    other is LazyListStateWire &&
+      other.initialIndex == initialIndex &&
+      other.initialOffset == initialOffset &&
+      other.command == command &&
+      other.stateId == stateId
   override fun hashCode(): Int = ((initialIndex * 31 + initialOffset) * 31 + (command?.hashCode() ?: 0)) * 31 + stateId
   override fun toString(): String = "LazyListStateWire($initialIndex, $initialOffset, $command, state=$stateId)"
 }

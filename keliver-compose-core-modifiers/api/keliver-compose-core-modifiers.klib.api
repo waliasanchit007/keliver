@@ -121,7 +121,7 @@ abstract interface dev.keliver.compose.core.modifier/GenHorizontalScroll1 : dev.
     abstract val reverseScrolling // dev.keliver.compose.core.modifier/GenHorizontalScroll1.reverseScrolling|{}reverseScrolling[0]
         abstract fun <get-reverseScrolling>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenHorizontalScroll1.reverseScrolling.<get-reverseScrolling>|<get-reverseScrolling>(){}[0]
     abstract val state // dev.keliver.compose.core.modifier/GenHorizontalScroll1.state|{}state[0]
-        abstract fun <get-state>(): dev.keliver.compose.foundation/ScrollState // dev.keliver.compose.core.modifier/GenHorizontalScroll1.state.<get-state>|<get-state>(){}[0]
+        abstract fun <get-state>(): dev.keliver.compose.foundation/ScrollStateWire // dev.keliver.compose.core.modifier/GenHorizontalScroll1.state.<get-state>|<get-state>(){}[0]
 }
 
 abstract interface dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1 : dev.keliver/Modifier.ScopedElement // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1|null[0]
@@ -235,7 +235,7 @@ abstract interface dev.keliver.compose.core.modifier/GenVerticalScroll1 : dev.ke
     abstract val reverseScrolling // dev.keliver.compose.core.modifier/GenVerticalScroll1.reverseScrolling|{}reverseScrolling[0]
         abstract fun <get-reverseScrolling>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenVerticalScroll1.reverseScrolling.<get-reverseScrolling>|<get-reverseScrolling>(){}[0]
     abstract val state // dev.keliver.compose.core.modifier/GenVerticalScroll1.state|{}state[0]
-        abstract fun <get-state>(): dev.keliver.compose.foundation/ScrollState // dev.keliver.compose.core.modifier/GenVerticalScroll1.state.<get-state>|<get-state>(){}[0]
+        abstract fun <get-state>(): dev.keliver.compose.foundation/ScrollStateWire // dev.keliver.compose.core.modifier/GenVerticalScroll1.state.<get-state>|<get-state>(){}[0]
 }
 
 abstract interface dev.keliver.compose.core.modifier/GenWidth1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenWidth1|null[0]
