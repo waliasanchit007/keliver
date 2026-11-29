@@ -133,17 +133,18 @@ host must refuse production mode).
 *Zipline fork* (`dev.keliver.zipline:<upstream name>:<RELEASE_VERSION>` on Maven
 Central, NF2's QuickJS 2026 engine; the version is `RELEASE_VERSION` in
 `keliver-compose-gatea-profile/engine/zipline-fork/apply.sh`, e.g.
-`1.28.0-keliver.2`, the next release, with `libquickjs.so` stripped; `.1` stays the published one): tag **`zipline-fork-vX`** on `main` (matches neither `v*`
+`1.28.0-keliver.2`, the current release, with `libquickjs.so` stripped; `.1` stays published): tag **`zipline-fork-vX`** on `main` (matches neither `v*`
 nor `portal-tools-v*`), then dispatch `zipline-fork.yml` from `main` with the
 tag, `publish` ticked and the version typed out. It uploads in **review mode**:
 nothing is released until someone compares the Portal's deployment with the
 run's `zipline-fork-sha1-<tag>` artifact (the uploaded bundle's sha1 manifest,
 with the bundle) and presses Publish; Drop it unless every job is green, and
 whenever the upload step failed. Procedure: the fork's README, "Publishing the
-fork". **Published 2026-11-24:** `dev.keliver.zipline:*:1.28.0-keliver.1` (run
-45176623004). Checked by the maintainer after the release, 2026-11-24: all 311
-artifacts and 311 signatures on Maven Central matched the run's SHA1SUMS manifest (sha1);
-recorded in `docs/DELIVERY_PLAN.md`'s 2026-11-24 entry.
+fork". **Published 2026-11-29:** `dev.keliver.zipline:*:1.28.0-keliver.2` (run
+46167539682, tag `zipline-fork-v1.28.0-keliver.2`; `libquickjs.so` without debug information, 1.1–1.6 MB
+less per ABI); the maintainer checked all 622 files on Maven Central against the run's sha1 manifest.
+**Keliver is on `.2`.** `.1` was published 2026-11-24 (run 45176623004; all 311 artifacts and 311
+signatures matched the SHA1SUMS manifest, recorded in `docs/DELIVERY_PLAN.md`'s 2026-11-24 entry).
 
 **Store identity** is a contract with one authority (`PortalConfig.storeDir()`)
 and one shell mirror (`scripts/keliver-store-path.sh`), written down in
