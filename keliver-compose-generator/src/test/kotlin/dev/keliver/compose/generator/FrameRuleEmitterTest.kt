@@ -96,6 +96,32 @@ class FrameRuleEmitterTest {
     assertTrue("import dev.keliver.schema.NotData\nimport dev.keliver.schema.Replayable\nimport dev.keliver.schema.StyleToken\n\n" in schema, schema)
   }
 
+  @Test fun anImageModelIsAUrl() {
+    val image = DeclInfo(
+      "androidx.compose.ui.Image(model,contentDescription)",
+      "androidx.compose.ui",
+      "Image",
+      null,
+      null,
+      listOf(
+        ParamInfo("model", TypeRef(TypeMap.IMAGE_MODEL), false),
+        ParamInfo("contentDescription", TypeRef("kotlin.String"), false),
+      ),
+      unit,
+      false,
+      isComposable = true,
+    )
+    val config = Config(
+      "g", "dev.example.schema", "S", emptyList(), listOf(image.spec), emptyList(), emptyMap(), emptyList(), emptyList(),
+      frameRules = rules(),
+    )
+    val schema = Emitter(config, plan(config, listOf(image), LockBuilder(Lock("g")))).schema().second
+    assertTrue("  @Property(1) @Url val model: kotlin.String?,\n" in schema, schema)
+    assertTrue("  @Property(2) val contentDescription: kotlin.String,\n" in schema, "text: none")
+    assertTrue("import dev.keliver.schema.Url\n" in schema, schema)
+    assertTrue("@Replayable\n@Widget(1)" in schema, schema)
+  }
+
   @Test fun aModifiersBookkeepingIsNotData() {
     val schema = schemaOf(config(rules()))
     assertTrue("@Replayable\n@Modifier(1)\npublic data class GenTap1(\n" in schema, schema)

@@ -444,6 +444,8 @@ class ChangeFolderTest {
     val rules = FrameFoldRules(
       replayableWidgets = setOf(TestSchema.BOX, TestSchema.TEXT),
       replayableModifiers = setOf(7, 8),
+      knownWidgetProperties = TestSchema.knownWidgetProperties,
+      knownModifierProperties = TestSchema.knownModifierProperties,
       textWidgetProperties = mapOf(TestSchema.TEXT to setOf(1, 2)), // 4 is not here
       urlWidgetProperties = mapOf(TestSchema.TEXT to setOf(4)),
       urlModifierProperties = mapOf(7 to setOf("img")),
@@ -468,6 +470,174 @@ class ChangeFolderTest {
     assertThat((element.value as JsonObject).getValue("img")).isEqualTo(JsonNull)
   }
 
+  private fun blockedReason(rules: FrameFoldRules, content: String = "shell", vararg changes: Change): String {
+    val folder = testFolder(rules)
+    folder.apply(
+      listOf(
+        create(1, TestSchema.BOX),
+        modifier(1, cachedFrameElement(content)),
+        addRoot(1),
+        create(2, TestSchema.TEXT),
+      ) + changes + add(1, 1, 2, 0),
+    )
+    return (folder.fold() as FoldResult.Blocked).reason
+  }
+
+  @Test fun aPropertyTheSchemaDoesNotKnowBlocksInBothLevels() {
+    for (content in listOf("shell", "whole")) {
+      assertThat(blockedReason(TestSchema.rules, content, prop(2, 2, 99, str("new")))).isEqualTo("unknownProperty:2:99")
+    }
+  }
+
+  @Test fun aWidgetWithNoKnownEntryKnowsNoProperty() {
+    val rules = FrameFoldRules(
+      replayableWidgets = setOf(TestSchema.BOX, TestSchema.TEXT),
+      knownWidgetProperties = mapOf(TestSchema.BOX to setOf(1, 2)), // TEXT has no entry
+    )
+    assertThat(blockedReason(rules, "whole", prop(2, 2, 1, str("x")))).isEqualTo("unknownProperty:2:1")
+  }
+
+  @Test fun anUnknownPropertyIsNotSavedByBeingNeverCachedOrText() {
+    // An unknown tag is blocked before any list classifies it, whatever the other lists say.
+    val rules = FrameFoldRules(
+      replayableWidgets = setOf(TestSchema.BOX, TestSchema.TEXT),
+      knownWidgetProperties = mapOf(TestSchema.BOX to setOf(1, 2), TestSchema.TEXT to setOf(1)),
+      neverCachedWidgetProperties = mapOf(TestSchema.TEXT to setOf(5)),
+      textWidgetProperties = mapOf(TestSchema.TEXT to setOf(5)),
+    )
+    assertThat(blockedReason(rules, "shell", prop(2, 2, 5, str("x")))).isEqualTo("unknownProperty:2:5")
+  }
+
+  @Test fun aModifierPropertyTheSchemaDoesNotKnowBlocks() {
+    val reason = blockedReason(
+      TestSchema.rules,
+      "shell",
+      modifier(
+        2,
+        ModifierElement(
+          ModifierTag(7),
+          buildJsonObject {
+            put("desc", "a")
+            put("newField", "leak")
+          },
+        ),
+      ),
+    )
+    assertThat(reason).isEqualTo("unknownModifierProperty:7:newField")
+  }
+
+  @Test fun everyKnownPropertyOfTheTestScreenStillFolds() {
+    // The allowlist lets the whole screen through: nothing in `screen()` is unknown.
+    val folded = roundTrip(screen("whole")) { DumpRules(shell = false) }
+    assertThat(folded.content).isEqualTo(FrameFoldContent.Whole)
+  }
+
+  private val structuredRules = FrameFoldRules(
+    replayableWidgets = setOf(TestSchema.BOX, TestSchema.TEXT),
+    replayableModifiers = setOf(7),
+    knownWidgetProperties = TestSchema.knownWidgetProperties,
+    knownModifierProperties = TestSchema.knownModifierProperties,
+    textWidgetProperties = mapOf(TestSchema.TEXT to setOf(2)),
+    textModifierProperties = mapOf(7 to setOf("desc")),
+    textPathWidgetProperties = mapOf(TestSchema.TEXT to mapOf(2 to setOf("title", "rows.[].label"))),
+    textPathModifierProperties = mapOf(7 to mapOf("desc" to setOf("a.b"))),
+  )
+
+  @Test fun shellReplacesAndCountsOnlyTheTextPathsOfAStructuredValue() {
+    val structured = buildJsonObject {
+      put("title", "SECRETTITLE")
+      put("tone", "Loud") // an enum name: kept
+      put(
+        "rows",
+        JsonArray(
+          listOf(
+            buildJsonObject {
+              put("label", "SECRETROW-1")
+              put("code", "ICON_A")
+            },
+            buildJsonObject {
+              put("label", "SECRETROW-2")
+              put("code", "ICON_B")
+            },
+          ),
+        ),
+      )
+    }
+    val seen = mutableListOf<Pair<Int, String>>()
+    val shapes = TextLineShapes { _, _, index, text ->
+      seen += index to text
+      null
+    }
+    val folder = ChangeFolder(structuredRules, HiddenEntryPolicy.NothingHidden, shapes)
+    folder.apply(
+      listOf(
+        create(1, TestSchema.BOX),
+        modifier(1, cachedFrameElement("shell")),
+        addRoot(1),
+        create(2, TestSchema.TEXT),
+        prop(2, 2, 2, structured),
+        modifier(
+          2,
+          ModifierElement(
+            ModifierTag(7),
+            buildJsonObject {
+              put(
+                "desc",
+                buildJsonObject {
+                  put(
+                    "a",
+                    buildJsonObject {
+                      put("b", "SECRETMOD")
+                      put("c", "kept-code")
+                    },
+                  )
+                },
+              )
+            },
+          ),
+        ),
+        add(1, 1, 2, 0),
+      ),
+    )
+    val folded = folder.fold() as FoldResult.Folded
+    val bytes = bytesOf(folded.snapshot)
+    assertThat(bytes).doesNotContain("SECRETTITLE")
+    assertThat(bytes).doesNotContain("SECRETROW")
+    assertThat(bytes).doesNotContain("SECRETMOD")
+    assertThat(bytes).contains("Loud")
+    assertThat(bytes).contains("ICON_A")
+    assertThat(bytes).contains("ICON_B")
+    assertThat(bytes).contains("kept-code")
+    // Counted in document order, only the three text strings.
+    assertThat(seen.map { it.first }).isEqualTo(listOf(0, 1, 2))
+    assertThat(seen.map { it.second }).isEqualTo(listOf("SECRETTITLE", "SECRETROW-1", "SECRETROW-2"))
+  }
+
+  @Test fun wholeKeepsEveryStringOfAStructuredValue() {
+    val folder = testFolder(structuredRules)
+    folder.apply(
+      listOf(
+        create(1, TestSchema.BOX),
+        modifier(1, cachedFrameElement("whole")),
+        addRoot(1),
+        create(2, TestSchema.TEXT),
+        prop(
+          2,
+          2,
+          2,
+          buildJsonObject {
+            put("title", "VISIBLETITLE")
+            put("tone", "Loud")
+          },
+        ),
+        add(1, 1, 2, 0),
+      ),
+    )
+    val bytes = bytesOf((folder.fold() as FoldResult.Folded).snapshot)
+    assertThat(bytes).contains("VISIBLETITLE")
+    assertThat(bytes).contains("Loud")
+  }
+
   @Test fun aNonObjectModifierValueBlocksWhereTheRulesNameItsProperties() {
     val folder = testFolder()
     folder.apply(
@@ -481,6 +651,27 @@ class ChangeFolderTest {
       ),
     )
     assertThat((folder.fold() as FoldResult.Blocked).reason).isEqualTo("nonObjectModifier:7")
+  }
+
+  @Test fun aReplayableModifierWithNoKnownEntryAndANonObjectValueBlocks() {
+    val rules = FrameFoldRules(
+      replayableWidgets = setOf(TestSchema.BOX, TestSchema.TEXT),
+      replayableModifiers = setOf(7, 8),
+      knownWidgetProperties = TestSchema.knownWidgetProperties,
+      knownModifierProperties = emptyMap(), // no entry for 8
+    )
+    val folder = testFolder(rules)
+    folder.apply(
+      listOf(
+        create(1, TestSchema.BOX),
+        modifier(1, cachedFrameElement("shell")),
+        addRoot(1),
+        create(2, TestSchema.TEXT),
+        modifier(2, ModifierElement(ModifierTag(8), JsonPrimitive(secretText))),
+        add(1, 1, 2, 0),
+      ),
+    )
+    assertThat((folder.fold() as FoldResult.Blocked).reason).isEqualTo("nonObjectModifier:8")
   }
 
   @Test fun anIdCanBeCreatedAgainAfterARemoveWithoutDetach() {

@@ -33,8 +33,8 @@ public class FrameFoldRules(
   public val replayableWidgets: Set<Int> = emptySet(),
   public val replayableModifiers: Set<Int> = emptySet(),
   /**
-   * Per widget, the properties whose strings `Shell` replaces (text and URLs; `@StyleToken` and
-   * `@NeverCached` ones are not in it, so `Shell` keeps style tokens).
+   * Per widget, the properties whose strings `Shell` replaces (text; `@StyleToken`, `@NeverCached`
+   * and `@Url` ones are not in it, so `Shell` keeps style tokens).
    */
   public val textWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
   public val textModifierProperties: Map<Int, Set<String>> = emptyMap(),
@@ -42,7 +42,7 @@ public class FrameFoldRules(
   public val neverCachedWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
   public val neverCachedModifierProperties: Map<Int, Set<String>> = emptyMap(),
   /**
-   * Per widget, the URL-bearing properties. In `Shell` they are written as null instead of replaced
+   * Per widget, the `@Url` properties. In `Shell` they are written as null instead of replaced
    * (the property must be a nullable `String`; the widget draws its placeholder). They are not
    * omitted: a generated widget leaves a left-out required parameter Unset and draws nothing. A URL
    * has no line count to keep. A URL listed here but not in [textWidgetProperties] is still replaced.
@@ -56,6 +56,23 @@ public class FrameFoldRules(
    */
   public val positionKeyWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
   public val positionKeyModifierProperties: Map<Int, Set<String>> = emptyMap(),
+  /**
+   * Per widget, every property (and event) tag the schema knows. The fold blocks a property the guest
+   * sent whose tag is not in its widget's set (`unknownProperty:<widget>:<property>`), and a widget
+   * with no entry knows none: a schema newer than the lists (a property the lists were not
+   * regenerated for) can then never reach the disk unclassified, so `Shell` is an allowlist.
+   */
+  public val knownWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
+  /** Per modifier, every property name the schema knows (`unknownModifierProperty:<tag>:<name>`). */
+  public val knownModifierProperties: Map<Int, Set<String>> = emptyMap(),
+  /**
+   * Per widget, of a structured text property, the paths of its text strings (`@TextPaths`). `Shell`
+   * replaces and counts (`stringIndex`) only the strings at those paths and keeps the others (enum
+   * names, codes). A path is the serialized names joined by `.`, with `[]` for every list element (or
+   * object value). A text property without an entry here has every string replaced.
+   */
+  public val textPathWidgetProperties: Map<Int, Map<Int, Set<String>>> = emptyMap(),
+  public val textPathModifierProperties: Map<Int, Map<String, Set<String>>> = emptyMap(),
 )
 
 /** A node of the tree the fold has built from the raw batches, as the entry policy sees it. */
@@ -173,8 +190,9 @@ public sealed interface FoldResult {
   /**
    * Nothing may be recorded, for [reason]: `inconsistent` (a batch the fold could not follow),
    * `noMark`, `multipleMarks`, `notRootChild`, `notCachedRoot`, `notReplayable:widget:<tag>` or
-   * `notReplayable:modifier:<tag>`, `nonObjectModifier:<tag>` or `unsupportedKey:<widget|modifier>:...`
-   * (a position key that is neither a string nor an integer).
+   * `notReplayable:modifier:<tag>`, `nonObjectModifier:<tag>`, `unsupportedKey:<widget|modifier>:...`
+   * (a position key that is neither a string nor an integer), `unknownProperty:<widget>:<property>` or
+   * `unknownModifierProperty:<modifier>:<name>` (a property the lists do not know).
    */
   public class Blocked(public val reason: String) : FoldResult
 }

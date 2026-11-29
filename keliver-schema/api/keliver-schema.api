@@ -16,6 +16,9 @@ public abstract interface annotation class dev/keliver/schema/NeverCached : java
 public abstract interface annotation class dev/keliver/schema/NotData : java/lang/annotation/Annotation {
 }
 
+public abstract interface annotation class dev/keliver/schema/PositionKey : java/lang/annotation/Annotation {
+}
+
 public abstract interface annotation class dev/keliver/schema/Property : java/lang/annotation/Annotation {
 	public abstract fun tag ()I
 }
@@ -39,6 +42,13 @@ public abstract interface annotation class dev/keliver/schema/Scrolls : java/lan
 }
 
 public abstract interface annotation class dev/keliver/schema/StyleToken : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class dev/keliver/schema/TextPaths : java/lang/annotation/Annotation {
+	public abstract fun paths ()[Ljava/lang/String;
+}
+
+public abstract interface annotation class dev/keliver/schema/Url : java/lang/annotation/Annotation {
 }
 
 public abstract interface annotation class dev/keliver/schema/Widget : java/lang/annotation/Annotation {

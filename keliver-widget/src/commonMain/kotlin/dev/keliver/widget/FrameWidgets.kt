@@ -99,7 +99,8 @@ public class TextLine(
 public interface TextLines {
   /**
    * The lines of each string inside [propertyTag]'s value, in document order (a plain string is one
-   * entry; a structured value lists its strings in the order they appear in the value's JSON). Null
+   * entry; a structured value reports the strings at the fold's text paths, in document order: only
+   * those, so a property with `@TextPaths` skips the strings its paths do not reach). Null
    * when the widget has not laid the property out.
    */
   public fun lines(propertyTag: Int): List<List<TextLine>>?

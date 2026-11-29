@@ -81,7 +81,8 @@ fun loadFrameRules(o: JsonObject): FrameRulesConfig = FrameRulesConfig(
  * replayable by default, so an unclassified type fails closed. A declaration in `scrollContainers`
  * is `@Scrolls`. Each value parameter gets its category's annotation:
  *
- * - text (`String`) and URLs (an image's `model`): none, so `Shell` replaces them;
+ * - text (`String`): none, so `Shell` replaces it; a URL (an image's `model`): `@Url`, so `Shell`
+ *   writes null;
  * - a mirror whose wire form names a style, an asset or a call (a shape, an arrangement, an icon, a
  *   `*Defaults` value, an animation spec): `@StyleToken`, so `Shell` keeps it;
  * - a mirror of a number-like layout or style value (a `Dp`, a `Color`, a `TextAlign`) and the host's
@@ -181,7 +182,8 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
     exception?.rule?.let { return it }
     val t = c.param.type
     return when {
-      t.fq == "kotlin.String" || t.fq == TypeMap.IMAGE_MODEL -> ""
+      t.fq == TypeMap.IMAGE_MODEL -> "Url" // a nullable String in the schema
+      t.fq == "kotlin.String" -> ""
       t.fq in TypeMap.hostState || t.fq in NOT_DATA -> "NotData"
       t.fq in STYLE_TOKENS || t.fq in TypeMap.opaque || t.fq in TypeMap.generic -> "StyleToken"
       TypeMap.isPrimitive(t) -> ""

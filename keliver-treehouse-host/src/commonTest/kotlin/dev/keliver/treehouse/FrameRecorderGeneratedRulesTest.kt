@@ -51,18 +51,7 @@ class FrameRecorderGeneratedRulesTest {
     FileSystem.SYSTEM.deleteRecursively(parent, mustExist = false)
   }
 
-  private val rules = RecordingRules(
-    replayableWidgets = Generated.replayableWidgets,
-    replayableModifiers = Generated.replayableModifiers,
-    scrollingWidgets = Generated.scrollingWidgets,
-    scrollingModifiers = Generated.scrollingModifiers,
-    blockingWidgetProperties = Generated.blockingWidgetProperties,
-    blockingModifierProperties = Generated.blockingModifierProperties,
-    textWidgetProperties = Generated.textWidgetProperties,
-    textModifierProperties = Generated.textModifierProperties,
-    neverCachedWidgetProperties = Generated.neverCachedWidgetProperties,
-    neverCachedModifierProperties = Generated.neverCachedModifierProperties,
-  )
+  private val rules = gateaRecordingRules()
 
   private fun recorder(hosted: Map<Int, Widget<*>>): FrameRecorder {
     val store = FrameStore(FileSystem.SYSTEM, dir, "build-1", FakeFrameClock(), SequentialRandom().bytes)
@@ -99,6 +88,29 @@ class FrameRecorderGeneratedRulesTest {
     assertThat(fold.replayableModifiers).isEqualTo(Generated.replayableModifiers)
     assertThat(fold.textWidgetProperties).isEqualTo(Generated.textWidgetProperties)
     assertThat(fold.neverCachedWidgetProperties).isEqualTo(Generated.neverCachedWidgetProperties)
+    // Every list of the generated object, so one the wiring forgets fails here.
+    assertThat(fold.neverCachedModifierProperties).isEqualTo(Generated.neverCachedModifierProperties)
+    assertThat(fold.textModifierProperties).isEqualTo(Generated.textModifierProperties)
+    assertThat(fold.urlWidgetProperties).isEqualTo(Generated.urlWidgetProperties)
+    assertThat(fold.urlModifierProperties).isEqualTo(Generated.urlModifierProperties)
+    assertThat(fold.positionKeyWidgetProperties).isEqualTo(Generated.positionKeyWidgetProperties)
+    assertThat(fold.positionKeyModifierProperties).isEqualTo(Generated.positionKeyModifierProperties)
+    assertThat(fold.knownWidgetProperties).isEqualTo(Generated.knownWidgetProperties)
+    assertThat(fold.knownModifierProperties).isEqualTo(Generated.knownModifierProperties)
+    assertThat(fold.textPathWidgetProperties).isEqualTo(Generated.textPathWidgetProperties)
+    assertThat(fold.textPathModifierProperties).isEqualTo(Generated.textPathModifierProperties)
+  }
+
+  @Test fun theGatesImageUrlsAndListKeysAreClassified() {
+    // GenAsyncImage's model is a URL; the hand-written lazy item and retained entry keys are position keys.
+    assertThat(Generated.urlWidgetProperties.values.flatten()).isNotEmpty()
+    assertThat(Generated.urlWidgetProperties.keys.all { it in Generated.replayableWidgets }).isTrue()
+    assertThat(Generated.positionKeyWidgetProperties.size).isEqualTo(2) // ExtraLazyItem, ExtraRetainedEntry
+    // Every replayable widget knows its tags, and none is empty-handed about a text property.
+    assertThat(Generated.knownWidgetProperties.keys).isEqualTo(Generated.replayableWidgets)
+    for ((tag, text) in Generated.textWidgetProperties) {
+      assertThat(Generated.knownWidgetProperties.getValue(tag).containsAll(text)).isTrue()
+    }
   }
 
   @Test fun aReplayableTagOfTheSchemaIsRecorded() {

@@ -152,8 +152,10 @@ public final class dev/keliver/treehouse/FrameFoldContent : java/lang/Enum {
 
 public final class dev/keliver/treehouse/FrameFoldRules {
 	public fun <init> ()V
-	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
-	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getKnownModifierProperties ()Ljava/util/Map;
+	public final fun getKnownWidgetProperties ()Ljava/util/Map;
 	public final fun getNeverCachedModifierProperties ()Ljava/util/Map;
 	public final fun getNeverCachedWidgetProperties ()Ljava/util/Map;
 	public final fun getPositionKeyModifierProperties ()Ljava/util/Map;
@@ -161,6 +163,8 @@ public final class dev/keliver/treehouse/FrameFoldRules {
 	public final fun getReplayableModifiers ()Ljava/util/Set;
 	public final fun getReplayableWidgets ()Ljava/util/Set;
 	public final fun getTextModifierProperties ()Ljava/util/Map;
+	public final fun getTextPathModifierProperties ()Ljava/util/Map;
+	public final fun getTextPathWidgetProperties ()Ljava/util/Map;
 	public final fun getTextWidgetProperties ()Ljava/util/Map;
 	public final fun getUrlModifierProperties ()Ljava/util/Map;
 	public final fun getUrlWidgetProperties ()Ljava/util/Map;
@@ -414,12 +418,12 @@ public final class dev/keliver/treehouse/MissingSerializerException : java/lang/
 }
 
 public final class dev/keliver/treehouse/RecordingRules {
-	public fun <init> ()V
-	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
-	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
 	public final fun foldRules ()Ldev/keliver/treehouse/FrameFoldRules;
 	public final fun getBlockingModifierProperties ()Ljava/util/Map;
 	public final fun getBlockingWidgetProperties ()Ljava/util/Map;
+	public final fun getKnownModifierProperties ()Ljava/util/Map;
+	public final fun getKnownWidgetProperties ()Ljava/util/Map;
 	public final fun getNeverCachedModifierProperties ()Ljava/util/Map;
 	public final fun getNeverCachedWidgetProperties ()Ljava/util/Map;
 	public final fun getPositionKeyModifierProperties ()Ljava/util/Map;
@@ -429,6 +433,8 @@ public final class dev/keliver/treehouse/RecordingRules {
 	public final fun getScrollingModifiers ()Ljava/util/Set;
 	public final fun getScrollingWidgets ()Ljava/util/Set;
 	public final fun getTextModifierProperties ()Ljava/util/Map;
+	public final fun getTextPathModifierProperties ()Ljava/util/Map;
+	public final fun getTextPathWidgetProperties ()Ljava/util/Map;
 	public final fun getTextWidgetProperties ()Ljava/util/Map;
 	public final fun getUrlModifierProperties ()Ljava/util/Map;
 	public final fun getUrlWidgetProperties ()Ljava/util/Map;

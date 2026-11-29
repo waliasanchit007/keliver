@@ -401,6 +401,11 @@ private fun FirContext.parseWidget(
         "@$frameRule $memberType#$name: frame-rule annotations go on a value @Property only, not on an " +
           "event or @Children"
       }
+      val onValue = propertyAnnotation != null && !type.isBasicFunctionType(firSession)
+      require(!property.annotations.hasFrameMarker(firSession) || onValue) {
+        "@Url, @PositionKey and @TextPaths $memberType#$name: go on a value @Property only, not on an " +
+          "event or @Children"
+      }
 
       if (propertyAnnotation != null) {
         if (type.isBasicFunctionType(firSession)) {
@@ -439,7 +444,8 @@ private fun FirContext.parseWidget(
             deprecation = deprecation,
           )
         } else {
-          val containsString = (replayable || frameRule != null) && firSession.containsString(type)
+          val marked = frameRule != null || property.annotations.hasFrameMarker(firSession)
+          val containsString = (replayable || marked) && firSession.containsString(type)
           val fqType = type.toFqType()
           checkFrameRule(
             frameRule,
@@ -448,6 +454,14 @@ private fun FirContext.parseWidget(
             containsString,
             "$memberType#$name",
             hasDefault = defaultExpression != null,
+          )
+          val markers = property.annotations.findFrameMarkers(
+            firSession,
+            type,
+            fqType.toString(),
+            containsString,
+            frameRule,
+            "$memberType#$name",
           )
           ParsedProtocolProperty(
             tag = propertyAnnotation.tag,
@@ -458,6 +472,9 @@ private fun FirContext.parseWidget(
             deprecation = deprecation,
             frameRule = frameRule,
             containsString = containsString,
+            isUrl = markers.isUrl,
+            isPositionKey = markers.isPositionKey,
+            textPaths = markers.textPaths,
           )
         }
       } else if (childrenAnnotation != null) {
@@ -638,7 +655,8 @@ private fun FirContext.parseModifier(
         .any { it.fqName(firSession) == FqNames.Serializable }
 
       val frameRule = property.annotations.findFrameRule(firSession, "$memberType#$name")
-      val containsString = (replayable || frameRule != null) && firSession.containsString(resolvedType)
+      val marked = frameRule != null || property.annotations.hasFrameMarker(firSession)
+      val containsString = (replayable || marked) && firSession.containsString(resolvedType)
       checkFrameRule(
         frameRule,
         resolvedType,
@@ -646,6 +664,14 @@ private fun FirContext.parseModifier(
         containsString,
         "$memberType#$name",
         hasDefault = defaultExpression != null,
+      )
+      val markers = property.annotations.findFrameMarkers(
+        firSession,
+        resolvedType,
+        parameterType.toString(),
+        containsString,
+        frameRule,
+        "$memberType#$name",
       )
 
       ParsedProtocolModifierProperty(
@@ -657,6 +683,9 @@ private fun FirContext.parseModifier(
         deprecation = deprecation,
         frameRule = frameRule,
         containsString = containsString,
+        isUrl = markers.isUrl,
+        isPositionKey = markers.isPositionKey,
+        textPaths = markers.textPaths,
       )
     }
   } else {
