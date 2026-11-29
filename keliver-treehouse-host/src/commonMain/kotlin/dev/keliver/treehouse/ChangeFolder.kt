@@ -30,6 +30,8 @@ import dev.keliver.protocol.PropertyChange
 import dev.keliver.protocol.PropertyTag
 import dev.keliver.protocol.SnapshotChangeList
 import dev.keliver.protocol.WidgetTag
+import dev.keliver.widget.KeliverFrameWidgetApi
+import dev.keliver.widget.PlaceholderText
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -50,6 +52,9 @@ import kotlinx.serialization.json.JsonPrimitive
  * - **Pruning.** Children the entry policy calls hidden (NF1's retained entries below the top, (B)'s
  *   prepared entries) are dropped with their subtrees. So are `notCached()` subtrees, in both
  *   levels. Detached nodes are not attached, so they never appear.
+ * - **Only what is shown.** A lazy list's rows the host did not lay out ([LaidOutRows]) are dropped
+ *   with their subtrees, in both levels; the list's counts of rows before and after its window are
+ *   kept, so the replayed list is at its origin with the same rows in view.
  * - **Replayable only.** A widget or modifier that the rules do not list blocks the fold
  *   ([FoldResult.Blocked]); nothing is replayable by default. The framework markers and the reuse
  *   modifier are not written.
@@ -78,6 +83,7 @@ public class ChangeFolder(
   private val rules: FrameFoldRules,
   private val entryPolicy: HiddenEntryPolicy,
   private val textShapes: TextLineShapes,
+  private val laidOutRows: LaidOutRows = LaidOutRows.All,
 ) {
   private val nodes = mutableMapOf<Int, Node>()
   private val root = Node(Id.Root, WidgetTag(-1), attached = true)
@@ -225,7 +231,9 @@ public class ChangeFolder(
   private fun collectShown(node: Node, into: MutableList<FoldNode>) {
     into += node
     for ((tag, list) in node.children) {
+      val laidOut = laidOutRows.laidOut(node.id, tag)
       for ((index, child) in list.withIndex()) {
+        if (laidOut != null && index !in laidOut) continue
         if (entryPolicy.isHidden(node, tag, child, index)) continue
         if (marksOf(child)?.notCached == true) continue
         collectShown(child, into)
@@ -312,7 +320,10 @@ public class ChangeFolder(
       }
 
       for (childrenTag in node.children.keys.sorted()) {
+        // Only what is shown: a lazy list's rows the host did not lay out were never on screen.
+        val laidOut = laidOutRows.laidOut(node.id, childrenTag)
         val kept = node.children.getValue(childrenTag).withIndex()
+          .filter { (index, _) -> laidOut == null || index in laidOut }
           .filter { (index, child) -> !entryPolicy.isHidden(node, childrenTag, child, index) }
           .map { it.value }
           .filter { marksOf(it)?.notCached != true }
@@ -381,9 +392,6 @@ public class ChangeFolder(
 /** The host adapter's widget-reuse modifier; a recycling hint, not part of the drawn tree. */
 private const val REUSE_MODIFIER_TAG = -4_543_827
 
-/** The figure space (the code point 0x2007), as wide as a digit and not collapsed. Spelled as a number. */
-private val FIGURE_SPACE: Char = 0x2007.toChar()
-
 private fun replaceStrings(value: JsonElement, replace: (String) -> String): JsonElement = when (value) {
   is JsonPrimitive -> if (value.isString) JsonPrimitive(replace(value.content)) else value
   is JsonArray -> JsonArray(value.map { replaceStrings(it, replace) })
@@ -403,18 +411,8 @@ private fun positionKey(value: JsonElement, position: Int): JsonElement? = when 
  * figure spaces joined by spaces, with at most that line's own characters. Empty lines stay empty,
  * so the line count survives and nothing else of the text does.
  */
+@OptIn(KeliverFrameWidgetApi::class)
 private fun placeholder(text: String, lineLengths: List<Int>?): String {
   val lengths = lineLengths ?: text.split('\n').map { it.length }
-  return lengths.joinToString("\n") { placeholderLine(it) }
-}
-
-private fun placeholderLine(length: Int): String {
-  val builder = StringBuilder()
-  var i = 0
-  while (builder.length < length) {
-    builder.append(if (i % 5 == 4) ' ' else FIGURE_SPACE)
-    i++
-  }
-  if (builder.isNotEmpty() && builder.last() == ' ') builder.setLength(builder.length - 1)
-  return builder.toString()
+  return lengths.joinToString("\n") { PlaceholderText.line(it) }
 }

@@ -17,3 +17,15 @@ public final class dev/keliver/widget/compose/ComposeWidgetChildrenKt {
 	public static final fun setKeliverVisualModifierApplier (Lkotlin/jvm/functions/Function2;)V
 }
 
+public final class dev/keliver/widget/compose/FrameListening {
+	public static final field $stable I
+	public fun <init> (Lkotlin/jvm/functions/Function0;)V
+	public final fun isListening ()Z
+	public final fun releaseAll ()V
+	public final fun track (Lkotlin/jvm/functions/Function0;)V
+}
+
+public final class dev/keliver/widget/compose/FrameListeningKt {
+	public static final fun getLocalFrameListening ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+

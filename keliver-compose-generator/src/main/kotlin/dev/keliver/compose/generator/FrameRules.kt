@@ -29,7 +29,16 @@ import kotlinx.serialization.json.jsonPrimitive
  * parameter's category, with these [exceptions]. A group without them (the product's groups until
  * MS4-36) gets no annotation, so a host replays nothing of it (fail closed).
  */
-class FrameRulesConfig(val exceptions: List<FrameRuleException>)
+class FrameRulesConfig(
+  val exceptions: List<FrameRuleException>,
+  /**
+   * String parameters (by name) that a renderer never draws as text (`contentDescription`): its
+   * `TextLines.lines` answers for them with the string's own line lengths. Every other String property
+   * a renderer does not draw through `onTextLayout` answers null, which blocks the write (fail closed:
+   * a member that draws a `title` must be listed, not get placeholders from its character count).
+   */
+  val notDrawnStrings: Set<String> = emptySet(),
+)
 
 /** One exception to the category default, with the reason the config gives for it. */
 class FrameRuleException(
@@ -62,6 +71,7 @@ fun loadFrameRules(o: JsonObject): FrameRulesConfig = FrameRulesConfig(
     }
     FrameRuleException(spec, param, rule, notReplayable, why)
   },
+  notDrawnStrings = o["notDrawnStrings"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }.toSet(),
 )
 
 /**
@@ -94,6 +104,11 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
    */
   fun checkExceptions() {
     val rules = rules ?: return
+    // A name in notDrawnStrings that names no String parameter would list nothing (a rename went unseen).
+    for (name in rules.notDrawnStrings) {
+      val some = generated.any { p -> p.params.any { it.param.name == name && it.param.type.fq == "kotlin.String" } }
+      require(some) { "${config.group}.json frameRules: notDrawnStrings names no String parameter: $name" }
+    }
     val specs = generated.map { it.decl.spec }.toSet()
     val params = generated.associate { it.decl.spec to it.params.map { c -> c.param.name }.toSet() }
     for (e in rules.exceptions) {
@@ -122,6 +137,9 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
     if (rules == null) return ""
     return category(p, c)?.takeIf { it.isNotEmpty() }?.let { "${use(it)} " } ?: ""
   }
+
+  /** True when the config lists the String parameter [name] as one no renderer draws (`notDrawnStrings`). */
+  fun isNotDrawnString(name: String): Boolean = rules?.notDrawnStrings?.contains(name) == true
 
   /** The annotation of wire bookkeeping (`…IsDefault`, an event handle, a window count), or "". */
   fun bookkeepingAnnotation(): String = if (rules == null) "" else "${use("NotData")} "
