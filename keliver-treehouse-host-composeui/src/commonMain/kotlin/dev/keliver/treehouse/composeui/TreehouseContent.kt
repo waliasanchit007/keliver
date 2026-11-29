@@ -38,6 +38,7 @@ import dev.keliver.composeui.safeAreaInsets
 import dev.keliver.treehouse.AppService
 import dev.keliver.treehouse.DynamicContentWidgetFactory
 import dev.keliver.treehouse.FrameObserver
+import dev.keliver.treehouse.FrameTap
 import dev.keliver.treehouse.KeliverFrameFoldApi
 import dev.keliver.treehouse.StateSnapshot
 import dev.keliver.treehouse.TreehouseApp
@@ -149,7 +150,41 @@ public fun <A : AppService> TreehouseContent(
   )
 }
 
-/** Both overloads: the content, its guest's back handlers registered through a [BackGate]. */
+/**
+ * The overload above with a [frameTap] as well (NF5 A4b): the content's binding calls it with every
+ * batch the guest sends (before and after the host applies it) and passes the content's event sink
+ * through it ([FrameTap.eventSink]), so a recorder's `RecordingFrameTap` sees every event a widget
+ * sends, from a dialog or popup window and from an accessibility action too, and a [FrameHandOff]
+ * sees the marker's `ready`. Either may be null. [frameObserver] is the recorder (it is also what
+ * `RecordingFrameTap` wraps) and [frameTap] its tap, so a host wires both.
+ */
+@ExperimentalKeliverBackApi
+@KeliverFrameFoldApi
+@Composable
+public fun <A : AppService> TreehouseContent(
+  treehouseApp: TreehouseApp<A>,
+  widgetSystem: WidgetSystem<@Composable (Modifier) -> Unit>,
+  contentSource: TreehouseContentSource<A>,
+  backEnabled: Boolean,
+  frameObserver: FrameObserver?,
+  frameTap: FrameTap?,
+  modifier: Modifier = Modifier,
+  dynamicContentWidgetFactory: DynamicContentWidgetFactory<@Composable (Modifier) -> Unit> =
+    EmptyDynamicContentWidgetFactory,
+) {
+  GatedTreehouseContent(
+    treehouseApp = treehouseApp,
+    widgetSystem = widgetSystem,
+    contentSource = contentSource,
+    backEnabled = backEnabled,
+    modifier = modifier,
+    dynamicContentWidgetFactory = dynamicContentWidgetFactory,
+    frameObserver = frameObserver,
+    frameTap = frameTap,
+  )
+}
+
+/** Every overload: the content, its guest's back handlers registered through a [BackGate]. */
 @Composable
 private fun <A : AppService> GatedTreehouseContent(
   treehouseApp: TreehouseApp<A>,
@@ -159,6 +194,7 @@ private fun <A : AppService> GatedTreehouseContent(
   dynamicContentWidgetFactory: DynamicContentWidgetFactory<@Composable (Modifier) -> Unit>,
   modifier: Modifier = Modifier,
   frameObserver: FrameObserver? = null,
+  frameTap: FrameTap? = null,
 ) {
   if (frameObserver != null) FrameLayoutWatch(frameObserver)
   // Texts hook their layout only while a recorder listens, and let it go when the recorder is done.
@@ -191,8 +227,10 @@ private fun <A : AppService> GatedTreehouseContent(
       LayoutDirection.Rtl -> RedwoodLayoutDirection.Rtl
     },
   )
-  val treehouseView = remember(widgetSystem) {
+  val treehouseView = remember(widgetSystem, frameTap) {
     object : TreehouseView<@Composable (Modifier) -> Unit> {
+      override val frameTap: FrameTap? = frameTap
+
       override val children: ComposeWidgetChildren = ComposeWidgetChildren()
 
       override val value: @Composable (Modifier) -> Unit = {

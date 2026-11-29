@@ -1,0 +1,245 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(KeliverFrameFoldApi::class, KeliverFrameWidgetApi::class, KeliverFrameMarksApi::class)
+
+package dev.keliver.treehouse.composeui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import dev.keliver.protocol.Change
+import dev.keliver.protocol.KeliverFrameMarksApi
+import dev.keliver.protocol.FrameMarks
+import dev.keliver.protocol.ModifierChange
+import dev.keliver.treehouse.FrameTap
+import dev.keliver.treehouse.KeliverFrameFoldApi
+import dev.keliver.widget.KeliverFrameWidgetApi
+import dev.keliver.widget.compose.LocalContentShown
+
+/** How long after the guest's first batch the frame may stay before the guest's tree goes on top as it is (2.7). */
+@KeliverFrameFoldApi
+public const val HANDOFF_LIMIT_MILLIS: Long = 3_000
+
+/** How long after its first draw a frame may stay on screen, whatever the guest does (2.7, I12). */
+@KeliverFrameFoldApi
+public const val FRAME_LIMIT_MILLIS: Long = 5_000
+
+/** Why a cached frame left the screen (2.7). */
+@KeliverFrameFoldApi
+public enum class HandOffReason {
+  /** The marker's `ready` became true in an applied batch. */
+  Ready,
+
+  /** [HANDOFF_LIMIT_MILLIS] after the guest's first batch: its tree as it is (`cachedFrame.handoffTimeout`). */
+  HandoffTimeout,
+
+  /** [FRAME_LIMIT_MILLIS] after the frame's first draw (`cachedFrame.frameTimeout`). */
+  FrameTimeout,
+
+  /** The guest's first batch has no marker: the release dropped the opt-in. The frame is to be deleted. */
+  NoMarker,
+
+  /** The guest crashed, or its code failed to load: the live tree shows today's unavailable. */
+  GuestStopped,
+
+  /** The code that loaded is not the release the frame was recorded from. The frame is to be deleted. */
+  ReleaseMismatch,
+
+  /** The frame could not be drawn (an unknown tag, a decode failure): it is discarded. */
+  Discarded,
+}
+
+/**
+ * NF5 A4b: the swap from a cached first frame to the live content (docs/SHOW_BEFORE_COMPUTE.md 2.7;
+ * invariants I4, I12). It is a [FrameTap] on the live content: it watches the guest's batches for the
+ * cached-frame marker, and the frame goes at the first of these (the reason is [reason]):
+ *
+ * | event | reason |
+ * |---|---|
+ * | an applied batch whose marker says `ready` | [HandOffReason.Ready] |
+ * | [handoffLimitMillis] after the guest's first batch | [HandOffReason.HandoffTimeout] |
+ * | [frameLimitMillis] after the frame's first draw ([frameDrawn]) | [HandOffReason.FrameTimeout] |
+ * | the guest's first batch has no marker | [HandOffReason.NoMarker] |
+ * | the guest crashed or its code failed ([guestStopped]) | [HandOffReason.GuestStopped] |
+ * | another release loaded ([releaseMismatch]) | [HandOffReason.ReleaseMismatch] |
+ * | the frame could not be drawn ([discarded]) | [HandOffReason.Discarded] |
+ *
+ * So the frame is on screen for at most [frameLimitMillis] after its first draw. The limits are
+ * checked by [poll] (the composable [FrameHandOff] calls it every frame while the frame is up, so a
+ * stopped host, which draws no frames, does not run them down). **A deferred update** ([deferUpdate]):
+ * under `cache-first` or `parallel` a newer release may load while the frame is up; its swap is queued
+ * and runs when the frame is gone, so the frame never hands off to an app whose release it was not
+ * recorded from. UI thread only.
+ *
+ * @param nowMillis a monotonic clock in milliseconds.
+ */
+@KeliverFrameFoldApi
+public class FrameHandOff(
+  private val nowMillis: () -> Long,
+  public val handoffLimitMillis: Long = HANDOFF_LIMIT_MILLIS,
+  public val frameLimitMillis: Long = FRAME_LIMIT_MILLIS,
+  /** Called once, when the frame leaves; the host counts `cachedFrame.*` records from it. */
+  private val onHandOff: (HandOffReason) -> Unit = {},
+) : FrameTap {
+  /** True while the frame is on top. Starts true: a [FrameHandOff] exists for a frame that is about to be drawn. */
+  public var isFrameUp: Boolean by mutableStateOf(true)
+    private set
+
+  /** Why the frame left; null while it is up. */
+  public var reason: HandOffReason? by mutableStateOf(null)
+    private set
+
+  /** The marker's pane title, once the guest's batches have shown one (announced at the swap, 2.6). */
+  public var paneTitle: String? by mutableStateOf(null)
+    private set
+
+  private var frameDrawnAt: Long? = null
+  private var firstBatchAt: Long? = null
+  private var sawFirstBatch = false
+  private var readyInBatch = false
+  private var deferred: MutableList<() -> Unit>? = null
+
+  /** The frame has been drawn once: its [frameLimitMillis] starts now. Later calls change nothing. */
+  public fun frameDrawn() {
+    if (isFrameUp && frameDrawnAt == null) frameDrawnAt = nowMillis()
+  }
+
+  override fun batchReceived(changes: List<Change>) {
+    if (!isFrameUp) return
+    var marked = false
+    for (change in changes) {
+      if (change !is ModifierChange) continue
+      val mark = FrameMarks.read(change.elements)?.cachedFrame ?: continue
+      marked = true
+      paneTitle = mark.paneTitle
+      if (mark.ready) readyInBatch = true
+    }
+    if (!sawFirstBatch) {
+      sawFirstBatch = true
+      firstBatchAt = nowMillis()
+      // Marker-less first batch: the release dropped the opt-in. (A marker in a later batch of the
+      // same composition's first frame cannot happen: the first batch carries the whole first tree.)
+      if (!marked) end(HandOffReason.NoMarker)
+    }
+  }
+
+  override fun batchApplied() {
+    if (!isFrameUp) return
+    if (readyInBatch) end(HandOffReason.Ready)
+  }
+
+  /** Checks both limits against the clock; call it once per frame while the frame is up. */
+  public fun poll() {
+    if (!isFrameUp) return
+    val now = nowMillis()
+    val frameStart = frameDrawnAt
+    if (frameStart != null && now - frameStart >= frameLimitMillis) return end(HandOffReason.FrameTimeout)
+    val batchStart = firstBatchAt
+    if (batchStart != null && now - batchStart >= handoffLimitMillis) end(HandOffReason.HandoffTimeout)
+  }
+
+  /** The guest crashed, or the code failed to load: the frame goes, and today's unavailable shows. */
+  public fun guestStopped(): Unit = end(HandOffReason.GuestStopped)
+
+  /** `codeLoadSuccess` reported another release than the frame's (2.8): the frame goes at once. */
+  public fun releaseMismatch(): Unit = end(HandOffReason.ReleaseMismatch)
+
+  /** The frame could not be drawn. */
+  public fun discarded(): Unit = end(HandOffReason.Discarded)
+
+  /**
+   * Runs [update] now if the frame is gone, otherwise when it goes (in the order deferred). The
+   * template's update swap goes through this.
+   */
+  public fun deferUpdate(update: () -> Unit) {
+    if (!isFrameUp) return update()
+    (deferred ?: mutableListOf<() -> Unit>().also { deferred = it }) += update
+  }
+
+  private fun end(why: HandOffReason) {
+    if (!isFrameUp) return
+    isFrameUp = false
+    reason = why
+    onHandOff(why)
+    val queued = deferred
+    deferred = null
+    queued?.forEach { it() }
+  }
+}
+
+/**
+ * The cached frame over the live content (2.7). [live] is composed from the start, beneath the frame,
+ * laid out but not drawn and with its semantics cleared, with [LocalContentShown] false; it is given
+ * `backEnabled = false` while the frame is up (a back press goes to the activity, as on today's
+ * loading screen, I3). [frame] is drawn over it until [state] says it goes; in that one frame the live
+ * tree is drawn, shown (`LocalContentShown` true) and, on Android, carries its `paneTitle`, so the
+ * screen reader announces the new pane (2.6). [onSwap] runs in that frame (iOS posts
+ * `.screenChanged` from it). No crossfade: the swap is one frame, with both trees laid out.
+ *
+ * [state] is also the live content's [FrameTap] ([FrameHandOff] is one): give it to the content, next
+ * to the recorder's tap (a `CompositeFrameTap`).
+ */
+@KeliverFrameFoldApi
+@Composable
+public fun FrameHandOff(
+  state: FrameHandOff,
+  frame: @Composable () -> Unit,
+  live: @Composable (backEnabled: Boolean) -> Unit,
+  modifier: Modifier = Modifier,
+  onSwap: () -> Unit = { announceScreenChanged() },
+) {
+  val up = state.isFrameUp
+  if (up) {
+    LaunchedEffect(state) {
+      while (state.isFrameUp) {
+        androidx.compose.runtime.withFrameNanos { }
+        state.poll()
+      }
+    }
+  }
+  LaunchedEffect(state, up) {
+    if (!up && state.reason != null) onSwap()
+  }
+  Box(modifier) {
+    CompositionLocalProvider(LocalContentShown provides !up) {
+      val title = state.paneTitle
+      Box(
+        Modifier
+          .then(if (up) Modifier.graphicsLayer { alpha = 0f }.clearAndSetSemantics { } else Modifier)
+          .semantics {
+            isTraversalGroup = true
+            if (!up && title != null) paneTitle = title
+          },
+      ) {
+        live(!up)
+      }
+    }
+    if (up) frame()
+  }
+}
+
+/** Tells the platform's screen reader that the screen has changed (iOS: `.screenChanged`); nothing elsewhere. */
+internal expect fun announceScreenChanged()
