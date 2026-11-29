@@ -100,7 +100,29 @@ class ErrorStubs(
     return null
   }
 
-  private fun messageFor(pkg: String, name: String, category: String, typeNames: Set<String>): Pair<String, String> {
+  /** Slot kinds whose message names the alternative (MS4-09: K12 and K7 are the owner's 2026-11-26 decision, MS4-51b). */
+  private val kindMessages = setOf(SlotKind.K5, SlotKind.K7, SlotKind.K10, SlotKind.K12, SlotKind.K13, SlotKind.K14)
+
+  /**
+   * MS4-09 (review of #351, H2): the kind-specific message of the first function-typed parameter of [f] whose
+   * kind has one, so `LinearProgressIndicator(progress = { … })`, `Modifier.offset { }` and `Slider(thumb = …)`
+   * fail with the alternative that fits the parameter's type, not a generic text.
+   */
+  private fun kindMessage(f: KmFunction): String? {
+    for (p in f.valueParameters) {
+      val t = p.type.toRef()
+      if (!t.isFunction) continue
+      if (slotKind(t) !in kindMessages) continue
+      val why = slotMessage(p.name, t) ?: continue
+      return "Keliver: '${p.name}': $why"
+    }
+    return null
+  }
+
+  private fun messageFor(pkg: String, name: String, category: String, typeNames: Set<String>, f: KmFunction? = null): Pair<String, String> {
+    val byName = matchers.firstOrNull { (_, rs) -> rs.any { it.matches("$pkg.$name") } }?.first
+    if (byName != null) return "Keliver: ${byName.message}" to byName.kind
+    f?.let(::kindMessage)?.let { return it to "slot" }
     curated("$pkg.$name", typeNames)?.let { return "Keliver: ${it.message}" to it.kind }
     return "Keliver: `$name` ($category in `$pkg`) is not in the generated API. Use a generated alternative, an app component or a bridge ($DESIGN §11)." to "generic"
   }
@@ -208,7 +230,7 @@ class ErrorStubs(
     // no parameters would be the real one's twin.
     val nameTaken = f.name in existing[mirrorPackage(pkg)].orEmpty() || "$pkg|${f.name}" in handledNames
     if (nameTaken && f.valueParameters.isEmpty()) return null
-    val (msg, kind) = messageFor(pkg, f.name, category(f, receiverSimple), typeNames(f))
+    val (msg, kind) = messageFor(pkg, f.name, category(f, receiverSimple), typeNames(f), f)
     val receiverType = f.receiverParameterType
     val receiverName = receiverType?.let { receiverOf(it) }
     if (receiverType != null && receiverName == null) {

@@ -93,7 +93,7 @@ class SlotEmitTest {
     val (schema, guest, host) = emit(param("onSized", fn(TypeRef("androidx.compose.ui.unit.IntSize"), composable = false)))
     assertTrue("val onSized: ((dev.keliver.compose.ui.unit.IntSize) -> Unit)?," in schema, schema)
     assertTrue("onSized = onSized," in guest, guest)
-    assertTrue("(p_onSized as ((dev.keliver.compose.ui.unit.IntSize) -> Unit)?)?.let { send -> { a: androidx.compose.ui.unit.IntSize -> send(dev.keliver.compose.ui.unit.IntSize(a.width, a.height)) } } ?: { _ -> }" in host, host)
+    assertTrue("(p_onSized as ((dev.keliver.compose.ui.unit.IntSize) -> Unit)?)?.let { send -> { a: androidx.compose.ui.unit.IntSize -> send(a.toGuest()) } } ?: { _ -> }" in host, host)
   }
 
   @Test fun anEventWithAValueThatHasNoDecoderIsAnErrorWithItsKind() {
@@ -119,6 +119,11 @@ class SlotEmitTest {
     assertTrue("K12" in k12 && "progress = 0.4f" in k12 && "MS4-51b" in k12, k12)
     val k7 = message(fn(TypeRef("androidx.compose.material3.SliderState")), "thumb")
     assertTrue("K7" in k7 && "cannot choose a composable" in k7, k7)
+    // K12's alternative is in the parameter's own type (review of #351, H2): not a Float for an offset.
+    val offset = message(fn(composable = false, receiver = TypeRef("androidx.compose.ui.unit.Density"), ret = TypeRef("androidx.compose.ui.unit.IntOffset")), "offset")
+    assertTrue("K12" in offset && "Modifier.offset(x = 8.dp" in offset && "0.4f" !in offset, offset)
+    assertTrue("animateDpAsState" in message(fn(composable = false, ret = TypeRef("androidx.compose.ui.unit.Dp")), "p"))
+    assertTrue("animateColorAsState" in message(fn(composable = false, ret = TypeRef("androidx.compose.ui.graphics.Color")), "p"))
     assertTrue("K13" in message(fn(TypeRef("T0"), composable = false, ret = TypeRef("kotlin.Boolean"))))
     assertTrue("K14" in message(fn(TypeRef("androidx.compose.ui.input.pointer.PointerEvent"), composable = false)))
     assertTrue("K5" in message(fn(TypeRef("T0"))))

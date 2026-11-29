@@ -906,7 +906,6 @@ class Emitter(
         val arg = t.functionParams.singleOrNull()?.takeIf { it.fq in TypeMap.reverse }
         if (arg != null) {
           // K11, the reverse decoder: the host's value becomes the guest's mirror on its way out.
-          if (arg.fq == "androidx.compose.ui.graphics.Color") imports += "androidx.compose.ui.graphics.toArgb"
           "val $n = (p_$n as ((${TypeMap.eventWireType(arg)}) -> Unit)?)?.let { send -> { a: ${arg.fq} -> send(${TypeMap.reverse.getValue(arg.fq)}) } }" +
             if (t.nullable) "" else " ?: { _ -> }"
         } else {

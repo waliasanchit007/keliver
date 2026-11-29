@@ -49,7 +49,9 @@ class SlotKindTest {
     assertEquals(SlotKind.K6, slotKind(fn(padding, composable = true)))
     assertEquals(SlotKind.K6, slotKind(fn(composable = true, receiver = t("androidx.compose.foundation.layout.BoxWithConstraintsScope"))))
     assertEquals(SlotKind.K7, slotKind(fn(t("androidx.compose.material3.SliderState"), composable = true)))
-    assertEquals(SlotKind.K7, slotKind(fn(t("androidx.compose.material3.SwipeToDismissBoxValue"), composable = true, receiver = t("androidx.compose.foundation.layout.RowScope"))))
+    // The host decides which page (or overflow item) the slot is called for: K7, not guest data.
+    assertEquals(SlotKind.K7, slotKind(fn(t("kotlin.Int"), composable = true, receiver = t("androidx.compose.foundation.pager.PagerScope"))))
+    assertEquals(SlotKind.K5, slotKind(fn(t("T0"), composable = true, receiver = t("androidx.compose.animation.AnimatedContentScope"))))
     assertEquals(SlotKind.K8, slotKind(fn(fn(composable = true), composable = true)))
   }
 
@@ -69,8 +71,23 @@ class SlotKindTest {
     assertEquals(SlotKind.K12, slotKind(fn(ret = t("kotlin.Float"))))
     assertEquals(SlotKind.K12, slotKind(fn(ret = t("androidx.compose.ui.unit.IntOffset"), receiver = t("androidx.compose.ui.unit.Density"))))
     assertEquals(SlotKind.K13, slotKind(fn(t("T0"), ret = t("kotlin.Boolean"))))
-    assertEquals(SlotKind.K13, slotKind(fn(suspend = true)))
+    assertEquals(SlotKind.K13, slotKind(fn(suspend = true, ret = t("kotlin.Boolean"))))
     assertEquals(SlotKind.K13, slotKind(fn(composable = true, ret = t("androidx.compose.ui.graphics.Color"))))
+    // One-shot answers are K13, not per-frame values.
+    assertEquals(SlotKind.K13, slotKind(fn(ret = t("kotlin.Boolean"))))
+    assertEquals(SlotKind.K13, slotKind(fn(ret = t("kotlin.collections.List"))))
+    assertEquals(SlotKind.K13, slotKind(fn(ret = t("androidx.compose.ui.focus.FocusRequester", nullable = true))))
+    // A callback that asks the host for something (`onTextLayout`'s `() -> TextLayoutResult?`) is a synchronous read.
+    assertEquals(SlotKind.K13, slotKind(fn(fn(ret = t("androidx.compose.ui.text.TextLayoutResult", nullable = true)), receiver = t("androidx.compose.ui.unit.Density"))))
+    assertEquals(SlotKind.K12, slotKind(fn(ret = t("androidx.compose.ui.unit.Dp"))))
+  }
+
+  @Test fun suspendEventsAreEventsAndNonComposableItemBlocksAreLazyContent() {
+    val scope = t("kotlinx.coroutines.CoroutineScope")
+    assertEquals(SlotKind.K1, slotKind(fn(t("kotlin.Float"), suspend = true, receiver = scope)))
+    assertEquals(SlotKind.K11, slotKind(fn(t("androidx.compose.ui.geometry.Offset"), suspend = true, receiver = scope)))
+    assertEquals(SlotKind.K9, slotKind(fn(receiver = t("androidx.compose.material3.AppBarRowScope"))))
+    assertEquals(SlotKind.K9, slotKind(fn(receiver = t("androidx.compose.material3.AppBarColumnScope"))))
   }
 
   @Test fun pointerCode() {
@@ -85,7 +102,7 @@ class SlotKindTest {
       slotKind(fn(t("a.SliderState"), composable = true)), slotKind(fn(fn(composable = true), composable = true)),
       slotKind(fn(receiver = t("androidx.compose.foundation.lazy.LazyListScope"))), slotKind(fn(receiver = t("androidx.compose.ui.graphics.GraphicsLayerScope"))),
       slotKind(fn(t("androidx.compose.ui.unit.IntSize"))), slotKind(fn(ret = t("kotlin.Float"))),
-      slotKind(fn(suspend = true)), slotKind(fn(t("androidx.compose.ui.input.pointer.PointerEvent"))),
+      slotKind(fn(ret = t("kotlin.Boolean"))), slotKind(fn(t("androidx.compose.ui.input.pointer.PointerEvent"))),
     )
     assertEquals(SlotKind.entries.toSet(), seen)
   }

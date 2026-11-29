@@ -28,7 +28,7 @@ package dev.keliver.compose.generator
  * | K2 | plain slot: `@Composable () -> Unit` | `content` of `Box` |
  * | K3 | scoped slot: `@Composable Scope.() -> Unit` | `RowScope.() -> Unit` |
  * | K4 | optional slot: a K2/K3 that may be null (the "present" flag, design §9) | `ListItem`'s `leadingContent` |
- * | K5 | slot with a guest-data parameter, composed in the guest | `AnimatedContent`'s `(S) -> Unit` |
+ * | K5 | slot with a guest-data parameter, composed in the guest (**not built**: MS4-20) | `AnimatedContent`'s `(S) -> Unit` |
  * | K6 | slot with a host-measured parameter or receiver (a handle, or an event) | `Scaffold`'s `(PaddingValues)`, `BoxWithConstraintsScope` |
  * | K7 | slot parameterised by host state: a composable chosen by a host value | `Slider`'s `thumb: (SliderState)` |
  * | K8 | slot that takes a composable to place: a placeholder child the host fills | `decorationBox`'s `innerTextField` |
@@ -44,13 +44,13 @@ enum class SlotKind(val summary: String, val handling: Handling) {
   K2("plain slot", Handling.GENERATED),
   K3("scoped slot", Handling.GENERATED),
   K4("optional slot", Handling.GENERATED),
-  K5("slot with a guest-data parameter", Handling.GENERATED),
-  K6("slot with a host-measured parameter", Handling.GENERATED),
+  K5("slot with a guest-data parameter", Handling.NOT_BUILT),
+  K6("slot with a host-measured parameter", Handling.PARTLY),
   K7("slot parameterised by host state", Handling.ERROR_UNTIL_NEVER),
-  K8("slot placing a composable", Handling.GENERATED),
-  K9("lazy content", Handling.GENERATED),
+  K8("slot placing a composable", Handling.PARTLY),
+  K9("lazy content", Handling.PARTLY),
   K10("recorded scope block", Handling.LATER),
-  K11("event with host-value arguments", Handling.GENERATED),
+  K11("event with host-value arguments", Handling.PARTLY),
   K12("per-frame value lambda", Handling.ERROR_UNTIL_BOUND),
   K13("synchronous answer", Handling.ERROR_BY_DESIGN),
   K14("per-pointer-event code", Handling.ERROR_BY_DESIGN),
@@ -59,6 +59,20 @@ enum class SlotKind(val summary: String, val handling: Handling) {
   enum class Handling(val text: String) {
     /** The generator builds a producer for it (when a configured declaration uses one). */
     GENERATED("generated"),
+
+    /**
+     * Built for the shapes the producers know (K6: `PaddingValues` and `BoxWithConstraintsScope`; K8: a single
+     * `innerTextField`; K9: `LazyListScope`; K11: an argument with a reverse decoder); every other shape of the
+     * kind is the generic error stub.
+     */
+    PARTLY("generated for the shapes it knows; the rest are error stubs"),
+
+    /**
+     * Classified, but no producer exists yet: a K5 slot needs the host to keep the old content alive for a
+     * transition and report when it is gone (`AnimatedContent`), a mechanism MS4-09 did not build. The
+     * declaration stays the generic error stub; MS4-20 builds it with the animation family.
+     */
+    NOT_BUILT("not built yet (MS4-20)"),
 
     /** Another PR's mechanism (recorded scopes, G3: MS4-22). */
     LATER("another mechanism (G3)"),
@@ -74,7 +88,7 @@ enum class SlotKind(val summary: String, val handling: Handling) {
   }
 
   /** The kind builds a producer or a consumer today. */
-  val isBuilt: Boolean get() = handling == Handling.GENERATED
+  val isBuilt: Boolean get() = handling == Handling.GENERATED || handling == Handling.PARTLY
 }
 
 private val HOST_MEASURED = setOf(
@@ -113,6 +127,33 @@ private val POINTER = setOf(
 
 private val DENSITY = setOf("androidx.compose.ui.unit.Density")
 
+/** Receivers an event may run with: the host's density (`onTextLayout`), a coroutine scope (`draggable`'s `suspend` events). */
+private val EVENT_RECEIVERS = DENSITY + "kotlinx.coroutines.CoroutineScope"
+
+/**
+ * Non-composable DSL blocks the host runs to collect items, like a lazy list's content (K9): Material's
+ * `AppBarRow` and `AppBarColumn` build their action items in one.
+ */
+private val ITEM_DSL_SCOPES = setOf(
+  "androidx.compose.material3.AppBarRowScope",
+  "androidx.compose.material3.AppBarColumnScope",
+)
+
+/** Composable scopes whose slot the host calls for the item it decides to show (a pager's page, a flow's overflow). */
+private val HOST_CHOOSES = setOf(
+  "androidx.compose.foundation.pager.PagerScope",
+  "androidx.compose.foundation.layout.ContextualFlowRowScope",
+  "androidx.compose.foundation.layout.ContextualFlowColumnScope",
+)
+
+/** What a value lambda may return and still be a per-frame value (K12): a number, a size, an offset, a colour. */
+private val PER_FRAME_VALUES = setOf(
+  "kotlin.Float", "kotlin.Double", "kotlin.Int", "kotlin.Long",
+  "androidx.compose.ui.unit.Dp", "androidx.compose.ui.unit.TextUnit", "androidx.compose.ui.unit.IntOffset",
+  "androidx.compose.ui.unit.IntSize", "androidx.compose.ui.geometry.Offset", "androidx.compose.ui.geometry.Size",
+  "androidx.compose.ui.graphics.Color",
+)
+
 private fun TypeRef.mentionsAny(set: Set<String>): Boolean =
   fq in set || receiver?.mentionsAny(set) == true || args.any { it.mentionsAny(set) }
 
@@ -133,7 +174,8 @@ fun slotKind(t: TypeRef): SlotKind {
   val returnsUnit = ret.fq == "kotlin.Unit"
   val receiver = t.receiver
   if (t.mentionsAny(POINTER)) return SlotKind.K14
-  if (t.suspend) return SlotKind.K13
+  // A suspend lambda that answers is K13; one that returns Unit is an event the host launches (`draggable.onDragStopped`).
+  if (t.suspend && !returnsUnit) return SlotKind.K13
   if (t.composable) {
     if (!returnsUnit) return SlotKind.K13
     return when {
@@ -148,22 +190,25 @@ fun slotKind(t: TypeRef): SlotKind {
           SlotKind.K3
         }
       params.all { it.fq in HOST_MEASURED } -> SlotKind.K6
+      // The host decides which item the slot is called for (`HorizontalPager.pageContent`): K7, not guest data.
+      receiver != null && receiver.fq in HOST_CHOOSES -> SlotKind.K7
       params.all { it.isTypeParameter() || it.fq in GUEST_DATA_PRIMITIVES } -> SlotKind.K5
       else -> SlotKind.K7
     }
   }
   if (t.mentionsAny(RECORDED)) return SlotKind.K10
-  if (receiver != null && receiver.fq in LAZY_SCOPES) return SlotKind.K9
+  if (receiver != null && (receiver.fq in LAZY_SCOPES || receiver.fq in ITEM_DSL_SCOPES)) return SlotKind.K9
   if (returnsUnit) {
     return when {
-      // `Density.(…) -> Unit` is an event the host calls with its density in scope (`onTextLayout`).
-      receiver != null && receiver.fq in DENSITY -> SlotKind.K11
-      receiver != null -> SlotKind.K10
+      // A callback that takes a function is a synchronous host read: `onTextLayout`'s `() -> TextLayoutResult?`.
       params.any { it.isFunction } -> SlotKind.K13
+      receiver != null && receiver.fq !in EVENT_RECEIVERS -> SlotKind.K10
       params.all { it.fq in EVENT_PRIMITIVES } -> SlotKind.K1
       else -> SlotKind.K11
     }
   }
-  // A value result.
-  return if (params.isEmpty() && (receiver == null || receiver.fq in DENSITY)) SlotKind.K12 else SlotKind.K13
+  // A value result: K12 only for a value the host would re-read every frame; any other answer (a `Boolean`,
+  // a list, a focus target) is asked once, and the host waits for it.
+  val perFrame = ret.fq in PER_FRAME_VALUES && !ret.nullable
+  return if (params.isEmpty() && (receiver == null || receiver.fq in DENSITY) && perFrame) SlotKind.K12 else SlotKind.K13
 }

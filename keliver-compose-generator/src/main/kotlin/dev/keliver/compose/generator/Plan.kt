@@ -137,8 +137,8 @@ fun slotMessage(name: String, t: TypeRef): String? {
   return when (slotKind(t)) {
     SlotKind.K12 ->
       "`$shape` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). " +
-        "Pass the value itself (`$name = 0.4f`), or an animated one from `animateFloatAsState` or `animateDpAsState`, which the host runs; " +
-        "a lambda that follows host values each frame binds in MS4-51b ($DESIGN §10)."
+        perFrameAlternative(name, t.functionReturn!!) +
+        " A lambda that follows host values each frame binds in MS4-51b ($DESIGN §10)."
     SlotKind.K7 ->
       "`$shape` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. " +
         "Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds ($DESIGN §9)."
@@ -155,6 +155,21 @@ fun slotMessage(name: String, t: TypeRef): String? {
       "`$shape` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet ($DESIGN §9)."
     else -> null
   }
+}
+
+/** The declarative alternative to a K12 lambda returning [ret], in that type's own terms (MS4-51b is where the lambda binds). */
+private fun perFrameAlternative(name: String, ret: TypeRef): String = when (ret.fq) {
+  "kotlin.Float", "kotlin.Double" ->
+    "Pass the value itself (`$name = 0.4f`), or an animated one from `animateFloatAsState`, which the host runs."
+  "androidx.compose.ui.unit.Dp" ->
+    "Pass the value itself (`$name = 8.dp`), or an animated one from `animateDpAsState`, which the host runs."
+  "androidx.compose.ui.graphics.Color" ->
+    "Pass the value itself (`$name = Color.Red`), or an animated one from `animateColorAsState`, which the host runs."
+  "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.geometry.Offset" ->
+    "Give the position as `Dp` values instead (`Modifier.offset(x = 8.dp, y = 4.dp)`), animated with `animateDpAsState`; the host runs the animation."
+  "androidx.compose.ui.unit.IntSize", "androidx.compose.ui.geometry.Size" ->
+    "Give the size as `Dp` values instead (`Modifier.size(width, height)`), animated with `animateDpAsState`; the host runs the animation."
+  else -> "Pass the value itself (`$name = …`), or an animated one from an `animate*AsState` function, which the host runs."
 }
 
 /** The main stub's signature without dropped parameters, to find overloads that would clash. */

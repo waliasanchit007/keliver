@@ -16,6 +16,7 @@
 package dev.keliver.compose.generator
 
 import java.io.File
+import kotlin.metadata.KmValueParameter
 import kotlin.metadata.Visibility
 import kotlin.metadata.declaresDefaultValue
 import kotlin.metadata.isSuspend
@@ -23,6 +24,10 @@ import kotlin.metadata.visibility
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Spike (docs/COMPOSE_GENERIC_MECHANISMS.md, part a): the three generic mechanisms against the real
@@ -60,35 +65,58 @@ class GenericSurveyTest {
     assertTrue(draw.functions.any { f -> f.name == "drawPath" && f.valueParameters.any { survey.typeText(it.type) == "Brush" } })
   }
 
+  /** The Compose packages the core group includes whole (`core.json`): what the slot-kind report must cover, every one. */
+  private val corePackages: List<String> by lazy {
+    Json.parseToJsonElement(File("core.json").readText()).jsonObject.getValue("includePackages").jsonArray.map { it.jsonPrimitive.content }
+  }
+
+  /** Where a function-typed parameter was found: a top-level function, a constructor, or a member of a class or scope. */
+  private class Item(val source: String, val owner: String, val params: List<KmValueParameter>)
+
+  /** Every public, non-hidden function, constructor and member with parameters, in [packages]. */
+  private fun surfaceItems(packages: List<String>): List<Item> = buildList {
+    for (pkg in packages) {
+      for (pf in index.packageFunctions[pkg].orEmpty()) {
+        if (index.isHidden(pf.facade, pf.fn) || pf.fn.name.contains('$') || pf.fn.name.contains('-')) continue
+        add(Item("function", "$pkg.${pf.fn.name}", pf.fn.valueParameters))
+      }
+      val path = pkg.replace('.', '/')
+      for ((fq, c) in index.classes) {
+        if (c.name.substringBeforeLast('/', "") != path || '.' in c.name.substringAfterLast('/') || c.visibility != Visibility.PUBLIC) continue
+        val jvm = index.jvmName(fq)
+        for (k in c.constructors.filter { it.visibility == Visibility.PUBLIC && !index.isHidden(jvm, it) }) add(Item("constructor", fq, k.valueParameters))
+        for (f in c.functions.filter { it.visibility == Visibility.PUBLIC && !index.isHidden(jvm, it) && !it.name.contains('$') && !it.name.contains('-') }) {
+          add(Item("member", "$fq.${f.name}", f.valueParameters))
+        }
+      }
+    }
+  }
+
   /**
-   * MS4-09: every function-typed parameter of the API surface, by slot kind (K1-K14), written to
-   * `build/slot-kinds.md`. Each is exactly one kind; the report lists what each kind does today.
+   * MS4-09 (M4 of the review of #351): every function-typed parameter of every package `core.json` includes,
+   * whatever declares it (a composable, a modifier, a `remember*State` function, a constructor such as
+   * `KeyboardActions`, a scope member such as `LazyListScope.items`), by slot kind (K1-K14), written to
+   * `build/slot-kinds.md`. Each is exactly one kind. The checked-in `slot-kinds.counts` is the floor per kind:
+   * the surface only grows with Compose, so a count below it means the survey stopped seeing something.
    */
   @Test fun slotKindReport() {
-    val packages = listOf(
-      "androidx.compose.foundation", "androidx.compose.foundation.layout", "androidx.compose.foundation.lazy",
-      "androidx.compose.foundation.lazy.grid", "androidx.compose.foundation.lazy.staggeredgrid", "androidx.compose.foundation.pager",
-      "androidx.compose.foundation.text", "androidx.compose.foundation.text.input", "androidx.compose.foundation.selection",
-      "androidx.compose.foundation.gestures", "androidx.compose.material3", "androidx.compose.animation",
-      "androidx.compose.ui.draw", "androidx.compose.ui.graphics", "androidx.compose.ui.input.pointer", "androidx.compose.ui.layout",
-      "androidx.compose.ui.semantics", "androidx.compose.ui.focus", "androidx.compose.ui.input.nestedscroll", "androidx.compose.ui.platform",
-    )
-    class Hit(val kind: SlotKind, val owner: String, val param: String, val type: String, val nullable: Boolean)
+    val packages = corePackages
+    class Hit(val kind: SlotKind, val source: String, val owner: String, val param: String, val type: TypeRef) {
+      val nullable: Boolean get() = type.nullable
+    }
     val hits = mutableListOf<Hit>()
-    var functionParams = 0
-    for ((name, f) in survey.apiSurface(packages)) {
-      for (p in f.valueParameters) {
+    val items = surfaceItems(packages)
+    for (item in items) {
+      for (p in item.params) {
         val t = p.type.toRef()
-        if (!t.isFunction) continue
-        functionParams++
-        hits += Hit(slotKind(t), name.removePrefix("androidx.compose."), p.name, t.canonical(), t.nullable)
+        if (t.isFunction) hits += Hit(slotKind(t), item.source, item.owner.removePrefix("androidx.compose."), p.name, t)
       }
     }
     val report = StringBuilder()
     fun line(s: String = "") = report.appendLine(s)
     line("# Function-typed parameters by slot kind")
     line()
-    line("$functionParams function-typed parameters of ${survey.apiSurface(packages).size} public, non-hidden composables and Modifier extensions in ${packages.size} packages.")
+    line("${hits.size} function-typed parameters of ${items.size} public, non-hidden functions, constructors and members in ${packages.size} packages (every package of core.json).")
     line()
     line("| Kind | What | Parameters | Of them nullable | What the generator does |")
     line("|---|---|---|---|---|")
@@ -97,28 +125,53 @@ class GenericSurveyTest {
       line("| $k | ${k.summary} | ${h.size} | ${h.count { it.nullable }} | ${k.handling.text} |")
     }
     line("| **total** | | ${hits.size} | ${hits.count { it.nullable }} | |")
+    line()
+    line("By declaration: " + hits.groupingBy { it.source }.eachCount().toSortedMap().entries.joinToString { "${it.key} ${it.value}" })
     for (k in SlotKind.entries) {
       val h = hits.filter { it.kind == k }
       if (h.isEmpty()) continue
       line()
       line("## $k: ${k.summary} (${h.size})")
       line()
-      val byType = h.groupBy { it.type }.toSortedMap()
+      val byType = h.groupBy { it.type.canonical() }.toSortedMap()
       for ((type, ms) in byType) line("- `$type` ×${ms.size}: " + ms.take(6).joinToString(", ") { "${it.owner.substringAfterLast('.')}.${it.param}" } + if (ms.size > 6) ", …" else "")
     }
     val out = File("build/slot-kinds.md")
     out.parentFile.mkdirs()
     out.writeText(report.toString())
+    val counts = SlotKind.entries.joinToString("\n") { k -> "$k ${hits.count { it.kind == k }}" } + "\ntotal ${hits.size}\n"
+    File("build/slot-kinds.counts").writeText(counts)
     println(report)
-    // Every function-typed parameter is classified, and exactly once.
-    assertEquals(functionParams, hits.size)
-    assertTrue(functionParams > 200, "the surface has hundreds of function-typed parameters")
+
+    // Functions, constructors and scope members are all surveyed.
+    assertEquals(setOf("function", "constructor", "member"), hits.map { it.source }.toSet())
+    assertTrue(hits.size > 500, "the surface has hundreds of function-typed parameters: ${hits.size}")
+    // The counts do not shrink (update slot-kinds.counts from build/slot-kinds.counts when Compose grows them).
+    val floor = File("slot-kinds.counts").readLines().filter { it.isNotBlank() }.associate { it.substringBefore(' ') to it.substringAfter(' ').toInt() }
+    for (k in SlotKind.entries) assertTrue(hits.count { it.kind == k } >= floor.getValue(k.name), "$k: fewer parameters than the floor ${floor[k.name]}; see build/slot-kinds.counts")
+    assertTrue(hits.size >= floor.getValue("total"), "total: fewer than the floor ${floor["total"]}")
+
     // The kinds the plan names appear where it says.
-    fun kindOf(owner: String, param: String) = hits.first { it.owner.endsWith(".$owner") && it.param == param }.kind
-    assertEquals(SlotKind.K1, kindOf("Button", "onClick"))
-    assertEquals(SlotKind.K3, kindOf("Row", "content"))
-    assertEquals(SlotKind.K4, kindOf("ListItem", "leadingContent"))
-    assertEquals(SlotKind.K12, kindOf("LinearProgressIndicator", "progress"))
+    fun kindsOf(owner: String, param: String, typeHas: String = "") =
+      hits.filter { it.owner.endsWith(".$owner") && it.param == param && typeHas in it.type.canonical() }.map { it.kind }.toSet()
+    assertEquals(setOf(SlotKind.K1), kindsOf("Button", "onClick"))
+    assertEquals(setOf(SlotKind.K3), kindsOf("Row", "content"))
+    assertEquals(setOf(SlotKind.K4), kindsOf("ListItem", "leadingContent"))
+    assertEquals(setOf(SlotKind.K12), kindsOf("LinearProgressIndicator", "progress"))
+    assertEquals(setOf(SlotKind.K12), kindsOf("offset", "offset"))
+    assertEquals(setOf(SlotKind.K6), kindsOf("Scaffold", "content"))
+    assertEquals(setOf(SlotKind.K7), kindsOf("Slider", "thumb"))
+    // The review's misclassifications (M5), on the real signatures.
+    assertEquals(setOf(SlotKind.K11), kindsOf("draggable", "onDragStarted"), "a suspend event, not an answer")
+    assertEquals(setOf(SlotKind.K1), kindsOf("draggable", "onDragStopped"))
+    assertEquals(setOf(SlotKind.K13), kindsOf("pointerMoveFilter", "onEnter"), "a one-shot answer, not a per-frame value")
+    assertEquals(setOf(SlotKind.K13), kindsOf("ContextMenuArea", "items"))
+    assertEquals(setOf(SlotKind.K13), kindsOf("focusRestorer", "onRestoreFailed"))
+    assertEquals(setOf(SlotKind.K9), kindsOf("AppBarRow", "content"), "a non-composable DSL the host collects")
+    assertEquals(setOf(SlotKind.K7), kindsOf("HorizontalPager", "pageContent"), "the host chooses the page")
+    assertEquals(setOf(SlotKind.K13), kindsOf("BasicTextField", "onTextLayout", typeHas = "Density.(()"), "a synchronous host read")
+    // Swipe backgrounds take no state in Compose's own signature (the plan's K7 example was a guess): K3.
+    assertEquals(setOf(SlotKind.K3), kindsOf("SwipeToDismissBox", "backgroundContent"))
   }
 
   @Test fun coverageReport() {

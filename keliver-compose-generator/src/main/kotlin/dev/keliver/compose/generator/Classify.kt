@@ -101,10 +101,10 @@ object TypeMap {
    * receives (an argument, never a parameter); more arrive with the types' own PRs (MS4-44, MS4-46).
    */
   val reverse: Map<String, String> = mapOf(
-    "androidx.compose.ui.unit.Dp" to "dev.keliver.compose.ui.unit.Dp(a.value)",
-    "androidx.compose.ui.unit.IntSize" to "dev.keliver.compose.ui.unit.IntSize(a.width, a.height)",
-    "androidx.compose.ui.unit.IntOffset" to "dev.keliver.compose.ui.unit.IntOffset(a.x, a.y)",
-    "androidx.compose.ui.graphics.Color" to "dev.keliver.compose.ui.graphics.Color(a.toArgb())",
+    "androidx.compose.ui.unit.Dp" to "a.toGuest()",
+    "androidx.compose.ui.unit.IntSize" to "a.toGuest()",
+    "androidx.compose.ui.unit.IntOffset" to "a.toGuest()",
+    "androidx.compose.ui.graphics.Color" to "a.toGuest()",
   )
 
   /** An event argument the host can send: a primitive, or a value with a reverse decoder. */
