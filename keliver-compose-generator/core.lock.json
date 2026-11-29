@@ -1,8 +1,8 @@
 {
   "group": "core",
   "level": 4,
-  "nextWidgetTag": 33,
-  "nextModifierTag": 36,
+  "nextWidgetTag": 30,
+  "nextModifierTag": 60,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
       "tag": 24,
@@ -89,24 +89,6 @@
         "content": 1
       }
     },
-    "androidx.compose.foundation.layout/BoxWithConstraints(modifier:androidx.compose.ui.Modifier,contentAlignment:androidx.compose.ui.Alignment,propagateMinConstraints:kotlin.Boolean,content:@Composable androidx.compose.foundation.layout.BoxWithConstraintsScope.()->kotlin.Unit)": {
-      "tag": 31,
-      "name": "GenBoxWithConstraints1",
-      "params": {
-        "modifier": 1,
-        "contentAlignment": 2,
-        "propagateMinConstraints": 3,
-        "content": 4,
-        "content.constraints": 5
-      },
-      "since": 3,
-      "wire": {
-        "contentAlignment": 3,
-        "propagateMinConstraints": 3,
-        "content": 3,
-        "content.constraints": 3
-      }
-    },
     "androidx.compose.foundation.layout/Column(modifier:androidx.compose.ui.Modifier,verticalArrangement:androidx.compose.foundation.layout.Arrangement.Vertical,horizontalAlignment:androidx.compose.ui.Alignment.Horizontal,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
       "tag": 4,
       "name": "GenColumn1",
@@ -121,6 +103,29 @@
         "verticalArrangement": 1,
         "horizontalAlignment": 1,
         "content": 1
+      }
+    },
+    "androidx.compose.foundation.layout/FlowColumn(modifier:androidx.compose.ui.Modifier,verticalArrangement:androidx.compose.foundation.layout.Arrangement.Vertical,horizontalArrangement:androidx.compose.foundation.layout.Arrangement.Horizontal,itemHorizontalAlignment:androidx.compose.ui.Alignment.Horizontal,maxItemsInEachColumn:kotlin.Int,maxLines:kotlin.Int,overflow:androidx.compose.foundation.layout.FlowColumnOverflow,content:@Composable androidx.compose.foundation.layout.FlowColumnScope.()->kotlin.Unit)": {
+      "tag": 28,
+      "name": "GenFlowColumn1",
+      "params": {
+        "modifier": 1,
+        "verticalArrangement": 2,
+        "horizontalArrangement": 3,
+        "itemHorizontalAlignment": 4,
+        "maxItemsInEachColumn": 5,
+        "maxLines": 6,
+        "overflow": 7,
+        "content": 8
+      },
+      "since": 3,
+      "wire": {
+        "verticalArrangement": 3,
+        "horizontalArrangement": 3,
+        "itemHorizontalAlignment": 3,
+        "maxItemsInEachColumn": 3,
+        "maxLines": 3,
+        "content": 3
       }
     },
     "androidx.compose.foundation.layout/FlowRow(modifier:androidx.compose.ui.Modifier,horizontalArrangement:androidx.compose.foundation.layout.Arrangement.Horizontal,verticalArrangement:androidx.compose.foundation.layout.Arrangement.Vertical,itemVerticalAlignment:androidx.compose.ui.Alignment.Vertical,maxItemsInEachRow:kotlin.Int,maxLines:kotlin.Int,overflow:androidx.compose.foundation.layout.FlowRowOverflow,content:@Composable androidx.compose.foundation.layout.FlowRowScope.()->kotlin.Unit)": {
@@ -235,38 +240,29 @@
         "content.viewport": 1
       }
     },
-    "androidx.compose.foundation.text/BasicTextField(value:kotlin.String,onValueChange:(kotlin.String)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,keyboardActions:androidx.compose.foundation.text.KeyboardActions,singleLine:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,visualTransformation:androidx.compose.ui.text.input.VisualTransformation,onTextLayout:(androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,cursorBrush:androidx.compose.ui.graphics.Brush,decorationBox:@Composable (@Composable ()->kotlin.Unit)->kotlin.Unit)": {
-      "tag": 32,
-      "name": "GenBasicTextField1",
+    "androidx.compose.foundation.text/BasicText(text:kotlin.String,modifier:androidx.compose.ui.Modifier,style:androidx.compose.ui.text.TextStyle,onTextLayout:((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)?,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,color:androidx.compose.ui.graphics.ColorProducer?,autoSize:androidx.compose.foundation.text.TextAutoSize?)": {
+      "tag": 29,
+      "name": "GenBasicText1",
       "params": {
-        "value": 1,
-        "onValueChange": 2,
-        "modifier": 3,
-        "enabled": 4,
-        "readOnly": 5,
-        "textStyle": 6,
-        "keyboardOptions": 7,
-        "keyboardActions": 8,
-        "singleLine": 9,
-        "maxLines": 10,
-        "minLines": 11,
-        "visualTransformation": 12,
-        "onTextLayout": 13,
-        "interactionSource": 14,
-        "cursorBrush": 15,
-        "decorationBox": 16
+        "text": 1,
+        "modifier": 2,
+        "style": 3,
+        "onTextLayout": 4,
+        "overflow": 5,
+        "softWrap": 6,
+        "maxLines": 7,
+        "minLines": 8,
+        "color": 9,
+        "autoSize": 10
       },
       "since": 3,
       "wire": {
-        "value": 3,
-        "onValueChange": 3,
-        "enabled": 3,
-        "readOnly": 3,
-        "textStyle": 3,
-        "singleLine": 3,
+        "text": 3,
+        "style": 3,
+        "overflow": 3,
+        "softWrap": 3,
         "maxLines": 3,
-        "minLines": 3,
-        "decorationBox": 3
+        "minLines": 3
       }
     },
     "androidx.compose.foundation/Image(imageVector:androidx.compose.ui.graphics.vector.ImageVector,contentDescription:kotlin.String?,modifier:androidx.compose.ui.Modifier,alignment:androidx.compose.ui.Alignment,contentScale:androidx.compose.ui.layout.ContentScale,alpha:kotlin.Float,colorFilter:androidx.compose.ui.graphics.ColorFilter?)": {
@@ -385,29 +381,6 @@
         "content": 1
       }
     },
-    "androidx.compose.material3/FloatingActionButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,elevation:androidx.compose.material3.FloatingActionButtonElevation,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
-      "tag": 29,
-      "name": "GenFloatingActionButton1",
-      "params": {
-        "onClick": 1,
-        "modifier": 2,
-        "shape": 3,
-        "containerColor": 4,
-        "contentColor": 5,
-        "elevation": 6,
-        "interactionSource": 7,
-        "content": 8
-      },
-      "since": 3,
-      "wire": {
-        "onClick": 3,
-        "shape": 3,
-        "containerColor": 3,
-        "contentColor": 3,
-        "elevation": 3,
-        "content": 3
-      }
-    },
     "androidx.compose.material3/HorizontalDivider(modifier:androidx.compose.ui.Modifier,thickness:androidx.compose.ui.unit.Dp,color:androidx.compose.ui.graphics.Color)": {
       "tag": 22,
       "name": "GenHorizontalDivider1",
@@ -475,40 +448,6 @@
         "content": 1
       }
     },
-    "androidx.compose.material3/ListItem(headlineContent:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,overlineContent:(@Composable ()->kotlin.Unit)?,supportingContent:(@Composable ()->kotlin.Unit)?,leadingContent:(@Composable ()->kotlin.Unit)?,trailingContent:(@Composable ()->kotlin.Unit)?,colors:androidx.compose.material3.ListItemColors,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp)": {
-      "tag": 30,
-      "name": "GenListItem1",
-      "params": {
-        "headlineContent": 1,
-        "modifier": 2,
-        "overlineContent": 3,
-        "supportingContent": 4,
-        "leadingContent": 5,
-        "trailingContent": 6,
-        "colors": 7,
-        "tonalElevation": 8,
-        "shadowElevation": 9,
-        "overlineContent.present": 10,
-        "supportingContent.present": 11,
-        "leadingContent.present": 12,
-        "trailingContent.present": 13
-      },
-      "since": 3,
-      "wire": {
-        "headlineContent": 3,
-        "overlineContent": 3,
-        "supportingContent": 3,
-        "leadingContent": 3,
-        "trailingContent": 3,
-        "colors": 3,
-        "tonalElevation": 3,
-        "shadowElevation": 3,
-        "overlineContent.present": 3,
-        "supportingContent.present": 3,
-        "leadingContent.present": 3,
-        "trailingContent.present": 3
-      }
-    },
     "androidx.compose.material3/OutlinedButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ButtonColors,elevation:androidx.compose.material3.ButtonElevation?,border:androidx.compose.foundation.BorderStroke?,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit)": {
       "tag": 20,
       "name": "GenOutlinedButton1",
@@ -534,36 +473,6 @@
         "border": 1,
         "contentPadding": 1,
         "content": 1
-      }
-    },
-    "androidx.compose.material3/Scaffold(modifier:androidx.compose.ui.Modifier,topBar:@Composable ()->kotlin.Unit,bottomBar:@Composable ()->kotlin.Unit,snackbarHost:@Composable ()->kotlin.Unit,floatingActionButton:@Composable ()->kotlin.Unit,floatingActionButtonPosition:androidx.compose.material3.FabPosition,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,contentWindowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable (androidx.compose.foundation.layout.PaddingValues)->kotlin.Unit)": {
-      "tag": 28,
-      "name": "GenScaffold1",
-      "params": {
-        "modifier": 1,
-        "topBar": 2,
-        "bottomBar": 3,
-        "snackbarHost": 4,
-        "floatingActionButton": 5,
-        "floatingActionButtonPosition": 6,
-        "containerColor": 7,
-        "contentColor": 8,
-        "contentWindowInsets": 9,
-        "content": 10,
-        "content.padding": 11,
-        "content.paddingReport": 12
-      },
-      "since": 3,
-      "wire": {
-        "topBar": 3,
-        "bottomBar": 3,
-        "snackbarHost": 3,
-        "floatingActionButton": 3,
-        "containerColor": 3,
-        "contentColor": 3,
-        "content": 3,
-        "content.padding": 3,
-        "content.paddingReport": 4
       }
     },
     "androidx.compose.material3/Surface(modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,color:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,border:androidx.compose.foundation.BorderStroke?,content:@Composable ()->kotlin.Unit)": {
@@ -820,6 +729,32 @@
         "fill": 1
       }
     },
+    "androidx.compose.foundation.layout/aspectRatio(ratio:kotlin.Float,matchHeightConstraintsFirst:kotlin.Boolean)": {
+      "tag": 54,
+      "name": "GenAspectRatio1",
+      "params": {
+        "ratio": 1,
+        "matchHeightConstraintsFirst": 2
+      },
+      "since": 3,
+      "wire": {
+        "ratio": 3,
+        "matchHeightConstraintsFirst": 3
+      }
+    },
+    "androidx.compose.foundation.layout/defaultMinSize(minWidth:androidx.compose.ui.unit.Dp,minHeight:androidx.compose.ui.unit.Dp)": {
+      "tag": 51,
+      "name": "GenDefaultMinSize1",
+      "params": {
+        "minWidth": 1,
+        "minHeight": 2
+      },
+      "since": 3,
+      "wire": {
+        "minWidth": 3,
+        "minHeight": 3
+      }
+    },
     "androidx.compose.foundation.layout/fillMaxHeight(fraction:kotlin.Float)": {
       "tag": 10,
       "name": "GenFillMaxHeight1",
@@ -864,6 +799,30 @@
         "height": 1
       },
       "animated": true
+    },
+    "androidx.compose.foundation.layout/height(intrinsicSize:androidx.compose.foundation.layout.IntrinsicSize)": {
+      "tag": 53,
+      "name": "GenHeight2",
+      "params": {
+        "intrinsicSize": 1
+      },
+      "since": 3,
+      "wire": {
+        "intrinsicSize": 3
+      }
+    },
+    "androidx.compose.foundation.layout/heightIn(min:androidx.compose.ui.unit.Dp,max:androidx.compose.ui.unit.Dp)": {
+      "tag": 50,
+      "name": "GenHeightIn1",
+      "params": {
+        "min": 1,
+        "max": 2
+      },
+      "since": 3,
+      "wire": {
+        "min": 3,
+        "max": 3
+      }
     },
     "androidx.compose.foundation.layout/offset(x:androidx.compose.ui.unit.Dp,y:androidx.compose.ui.unit.Dp)": {
       "tag": 31,
@@ -932,6 +891,117 @@
         "bottom": 1
       }
     },
+    "androidx.compose.foundation.layout/requiredHeight(height:androidx.compose.ui.unit.Dp)": {
+      "tag": 42,
+      "name": "GenRequiredHeight1",
+      "params": {
+        "height": 1
+      },
+      "since": 3,
+      "wire": {
+        "height": 3
+      }
+    },
+    "androidx.compose.foundation.layout/requiredHeight(intrinsicSize:androidx.compose.foundation.layout.IntrinsicSize)": {
+      "tag": 44,
+      "name": "GenRequiredHeight2",
+      "params": {
+        "intrinsicSize": 1
+      },
+      "since": 3,
+      "wire": {
+        "intrinsicSize": 3
+      }
+    },
+    "androidx.compose.foundation.layout/requiredHeightIn(min:androidx.compose.ui.unit.Dp,max:androidx.compose.ui.unit.Dp)": {
+      "tag": 47,
+      "name": "GenRequiredHeightIn1",
+      "params": {
+        "min": 1,
+        "max": 2
+      },
+      "since": 3,
+      "wire": {
+        "min": 3,
+        "max": 3
+      }
+    },
+    "androidx.compose.foundation.layout/requiredSize(size:androidx.compose.ui.unit.Dp)": {
+      "tag": 39,
+      "name": "GenRequiredSize1",
+      "params": {
+        "size": 1
+      },
+      "since": 3,
+      "wire": {
+        "size": 3
+      }
+    },
+    "androidx.compose.foundation.layout/requiredSize(width:androidx.compose.ui.unit.Dp,height:androidx.compose.ui.unit.Dp)": {
+      "tag": 40,
+      "name": "GenRequiredSize2",
+      "params": {
+        "width": 1,
+        "height": 2
+      },
+      "since": 3,
+      "wire": {
+        "width": 3,
+        "height": 3
+      }
+    },
+    "androidx.compose.foundation.layout/requiredSizeIn(minWidth:androidx.compose.ui.unit.Dp,minHeight:androidx.compose.ui.unit.Dp,maxWidth:androidx.compose.ui.unit.Dp,maxHeight:androidx.compose.ui.unit.Dp)": {
+      "tag": 45,
+      "name": "GenRequiredSizeIn1",
+      "params": {
+        "minWidth": 1,
+        "minHeight": 2,
+        "maxWidth": 3,
+        "maxHeight": 4
+      },
+      "since": 3,
+      "wire": {
+        "minWidth": 3,
+        "minHeight": 3,
+        "maxWidth": 3,
+        "maxHeight": 3
+      }
+    },
+    "androidx.compose.foundation.layout/requiredWidth(intrinsicSize:androidx.compose.foundation.layout.IntrinsicSize)": {
+      "tag": 43,
+      "name": "GenRequiredWidth2",
+      "params": {
+        "intrinsicSize": 1
+      },
+      "since": 3,
+      "wire": {
+        "intrinsicSize": 3
+      }
+    },
+    "androidx.compose.foundation.layout/requiredWidth(width:androidx.compose.ui.unit.Dp)": {
+      "tag": 41,
+      "name": "GenRequiredWidth1",
+      "params": {
+        "width": 1
+      },
+      "since": 3,
+      "wire": {
+        "width": 3
+      }
+    },
+    "androidx.compose.foundation.layout/requiredWidthIn(min:androidx.compose.ui.unit.Dp,max:androidx.compose.ui.unit.Dp)": {
+      "tag": 46,
+      "name": "GenRequiredWidthIn1",
+      "params": {
+        "min": 1,
+        "max": 2
+      },
+      "since": 3,
+      "wire": {
+        "min": 3,
+        "max": 3
+      }
+    },
     "androidx.compose.foundation.layout/size(size:androidx.compose.ui.unit.Dp)": {
       "tag": 5,
       "name": "GenSize1",
@@ -958,6 +1028,34 @@
       },
       "animated": true
     },
+    "androidx.compose.foundation.layout/sizeIn(minWidth:androidx.compose.ui.unit.Dp,minHeight:androidx.compose.ui.unit.Dp,maxWidth:androidx.compose.ui.unit.Dp,maxHeight:androidx.compose.ui.unit.Dp)": {
+      "tag": 48,
+      "name": "GenSizeIn1",
+      "params": {
+        "minWidth": 1,
+        "minHeight": 2,
+        "maxWidth": 3,
+        "maxHeight": 4
+      },
+      "since": 3,
+      "wire": {
+        "minWidth": 3,
+        "minHeight": 3,
+        "maxWidth": 3,
+        "maxHeight": 3
+      }
+    },
+    "androidx.compose.foundation.layout/width(intrinsicSize:androidx.compose.foundation.layout.IntrinsicSize)": {
+      "tag": 52,
+      "name": "GenWidth2",
+      "params": {
+        "intrinsicSize": 1
+      },
+      "since": 3,
+      "wire": {
+        "intrinsicSize": 3
+      }
+    },
     "androidx.compose.foundation.layout/width(width:androidx.compose.ui.unit.Dp)": {
       "tag": 7,
       "name": "GenWidth1",
@@ -969,6 +1067,58 @@
         "width": 1
       },
       "animated": true
+    },
+    "androidx.compose.foundation.layout/widthIn(min:androidx.compose.ui.unit.Dp,max:androidx.compose.ui.unit.Dp)": {
+      "tag": 49,
+      "name": "GenWidthIn1",
+      "params": {
+        "min": 1,
+        "max": 2
+      },
+      "since": 3,
+      "wire": {
+        "min": 3,
+        "max": 3
+      }
+    },
+    "androidx.compose.foundation.layout/wrapContentHeight(align:androidx.compose.ui.Alignment.Vertical,unbounded:kotlin.Boolean)": {
+      "tag": 38,
+      "name": "GenWrapContentHeight1",
+      "params": {
+        "align": 1,
+        "unbounded": 2
+      },
+      "since": 3,
+      "wire": {
+        "align": 3,
+        "unbounded": 3
+      }
+    },
+    "androidx.compose.foundation.layout/wrapContentSize(align:androidx.compose.ui.Alignment,unbounded:kotlin.Boolean)": {
+      "tag": 36,
+      "name": "GenWrapContentSize1",
+      "params": {
+        "align": 1,
+        "unbounded": 2
+      },
+      "since": 3,
+      "wire": {
+        "align": 3,
+        "unbounded": 3
+      }
+    },
+    "androidx.compose.foundation.layout/wrapContentWidth(align:androidx.compose.ui.Alignment.Horizontal,unbounded:kotlin.Boolean)": {
+      "tag": 37,
+      "name": "GenWrapContentWidth1",
+      "params": {
+        "align": 1,
+        "unbounded": 2
+      },
+      "since": 3,
+      "wire": {
+        "align": 3,
+        "unbounded": 3
+      }
     },
     "androidx.compose.foundation.lazy/LazyItemScope#animateItem(fadeInSpec:androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?,placementSpec:androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?,fadeOutSpec:androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?)": {
       "tag": 30,
@@ -1012,6 +1162,64 @@
       "since": 1,
       "wire": {
         "fraction": 1
+      }
+    },
+    "androidx.compose.foundation.selection/selectable(selected:kotlin.Boolean,enabled:kotlin.Boolean,role:androidx.compose.ui.semantics.Role?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,onClick:()->kotlin.Unit)": {
+      "tag": 55,
+      "name": "GenSelectable1",
+      "params": {
+        "selected": 1,
+        "enabled": 2,
+        "role": 3,
+        "interactionSource": 4,
+        "onClick": 5
+      },
+      "since": 3,
+      "wire": {
+        "selected": 3,
+        "enabled": 3,
+        "onClick": 3
+      }
+    },
+    "androidx.compose.foundation.selection/selectableGroup()": {
+      "tag": 56,
+      "name": "GenSelectableGroup1",
+      "params": {},
+      "since": 3,
+      "wire": {}
+    },
+    "androidx.compose.foundation.selection/toggleable(value:kotlin.Boolean,enabled:kotlin.Boolean,role:androidx.compose.ui.semantics.Role?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,onValueChange:(kotlin.Boolean)->kotlin.Unit)": {
+      "tag": 57,
+      "name": "GenToggleable1",
+      "params": {
+        "value": 1,
+        "enabled": 2,
+        "role": 3,
+        "interactionSource": 4,
+        "onValueChange": 5
+      },
+      "since": 3,
+      "wire": {
+        "value": 3,
+        "enabled": 3,
+        "onValueChange": 3
+      }
+    },
+    "androidx.compose.foundation.selection/triStateToggleable(state:androidx.compose.ui.state.ToggleableState,enabled:kotlin.Boolean,role:androidx.compose.ui.semantics.Role?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,onClick:()->kotlin.Unit)": {
+      "tag": 59,
+      "name": "GenTriStateToggleable1",
+      "params": {
+        "state": 1,
+        "enabled": 2,
+        "role": 3,
+        "interactionSource": 4,
+        "onClick": 5
+      },
+      "since": 4,
+      "wire": {
+        "state": 4,
+        "enabled": 4,
+        "onClick": 4
       }
     },
     "androidx.compose.foundation/background(color:androidx.compose.ui.graphics.Color,shape:androidx.compose.ui.graphics.Shape)": {
@@ -1070,6 +1278,18 @@
       "wire": {
         "enabled": 1,
         "onClick": 1
+      }
+    },
+    "androidx.compose.foundation/focusable(enabled:kotlin.Boolean,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 58,
+      "name": "GenFocusable1",
+      "params": {
+        "enabled": 1,
+        "interactionSource": 2
+      },
+      "since": 3,
+      "wire": {
+        "enabled": 3
       }
     },
     "androidx.compose.foundation/horizontalScroll(state:androidx.compose.foundation.ScrollState,enabled:kotlin.Boolean,flingBehavior:androidx.compose.foundation.gestures.FlingBehavior?,reverseScrolling:kotlin.Boolean)": {
@@ -1171,7 +1391,7 @@
       }
     }
   },
-  "nextFactoryTag": 21,
+  "nextFactoryTag": 18,
   "factories": {
     "androidx.compose.material3/ButtonDefaults#buttonColors()": {
       "tag": 4,
@@ -1320,23 +1540,6 @@
         "disabledElevation": 1
       }
     },
-    "androidx.compose.material3/FloatingActionButtonDefaults#elevation(defaultElevation:androidx.compose.ui.unit.Dp,pressedElevation:androidx.compose.ui.unit.Dp,focusedElevation:androidx.compose.ui.unit.Dp,hoveredElevation:androidx.compose.ui.unit.Dp)": {
-      "tag": 18,
-      "name": "FloatingActionButtonDefaults.elevation1",
-      "params": {
-        "defaultElevation": 1,
-        "pressedElevation": 2,
-        "focusedElevation": 3,
-        "hoveredElevation": 4
-      },
-      "since": 3,
-      "wire": {
-        "defaultElevation": 3,
-        "pressedElevation": 3,
-        "focusedElevation": 3,
-        "hoveredElevation": 3
-      }
-    },
     "androidx.compose.material3/IconButtonDefaults#iconButtonColors()": {
       "tag": 12,
       "name": "IconButtonDefaults.iconButtonColors1",
@@ -1359,40 +1562,6 @@
         "contentColor": 1,
         "disabledContainerColor": 1,
         "disabledContentColor": 1
-      }
-    },
-    "androidx.compose.material3/ListItemDefaults#colors()": {
-      "tag": 19,
-      "name": "ListItemDefaults.colors1",
-      "params": {},
-      "since": 3,
-      "wire": {}
-    },
-    "androidx.compose.material3/ListItemDefaults#colors(containerColor:androidx.compose.ui.graphics.Color,headlineColor:androidx.compose.ui.graphics.Color,leadingIconColor:androidx.compose.ui.graphics.Color,overlineColor:androidx.compose.ui.graphics.Color,supportingColor:androidx.compose.ui.graphics.Color,trailingIconColor:androidx.compose.ui.graphics.Color,disabledHeadlineColor:androidx.compose.ui.graphics.Color,disabledLeadingIconColor:androidx.compose.ui.graphics.Color,disabledTrailingIconColor:androidx.compose.ui.graphics.Color)": {
-      "tag": 20,
-      "name": "ListItemDefaults.colors2",
-      "params": {
-        "containerColor": 1,
-        "headlineColor": 2,
-        "leadingIconColor": 3,
-        "overlineColor": 4,
-        "supportingColor": 5,
-        "trailingIconColor": 6,
-        "disabledHeadlineColor": 7,
-        "disabledLeadingIconColor": 8,
-        "disabledTrailingIconColor": 9
-      },
-      "since": 3,
-      "wire": {
-        "containerColor": 3,
-        "headlineColor": 3,
-        "leadingIconColor": 3,
-        "overlineColor": 3,
-        "supportingColor": 3,
-        "trailingIconColor": 3,
-        "disabledHeadlineColor": 3,
-        "disabledLeadingIconColor": 3,
-        "disabledTrailingIconColor": 3
       }
     },
     "androidx.compose.material3/TimePickerDefaults#colors()": {

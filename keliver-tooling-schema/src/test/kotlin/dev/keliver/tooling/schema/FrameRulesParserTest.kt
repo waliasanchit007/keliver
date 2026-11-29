@@ -30,14 +30,24 @@ import dev.keliver.schema.Children
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.NeverCached
 import dev.keliver.schema.NotData
+import dev.keliver.schema.PositionKey
 import dev.keliver.schema.Property
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Scrolls
 import dev.keliver.schema.StyleToken
+import dev.keliver.schema.TextPaths
+import dev.keliver.schema.Url
 import dev.keliver.schema.Widget
 import dev.keliver.tooling.schema.ProtocolWidget.ProtocolProperty
 import kotlin.jvm.JvmInline
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonElement
 import org.junit.Test
 
@@ -245,6 +255,321 @@ class FrameRulesParserTest {
     assertFailure { parseTestSchema(RuleOnEventSchema::class) }
       .isInstanceOf<IllegalArgumentException>()
       .message().isNotNull().contains("frame-rule annotations go on a value @Property only")
+  }
+
+  class Row(val label: String, val kind: String)
+
+  class Body(val title: String, val rows: List<Row>, val kind: String)
+
+  class Inner(val b: String, val code: String)
+
+  class Nest(val a: Inner)
+
+  @Schema(members = [Marked::class, MarkedModifier::class])
+  interface MarkedSchema
+
+  @Replayable
+  @Widget(1)
+  data class Marked(
+    @Property(1) @Url val model: String?,
+    @Property(2) @PositionKey val key: String?,
+    @Property(3) @PositionKey val number: Long,
+    @Property(4) @TextPaths("title", "rows.[].label") val body: Body,
+    @Property(5) val plain: String,
+  )
+
+  @Replayable
+  @Modifier(1)
+  data class MarkedModifier(@Url val src: String?, @TextPaths("a.b") val rows: Nest)
+
+  @Test fun urlKeyAndTextPathMarkersAreRead() {
+    val schema = parseTestSchema(MarkedSchema::class).schema
+    val properties = schema.widgets.single().traits.filterIsInstance<ProtocolProperty>().associateBy { it.name }
+    assertThat(properties.getValue("model").isUrl).isTrue()
+    assertThat(properties.getValue("model").containsString).isTrue()
+    assertThat(properties.getValue("key").isPositionKey).isTrue()
+    assertThat(properties.getValue("number").isPositionKey).isTrue()
+    assertThat(properties.getValue("body").textPaths).isEqualTo(listOf("title", "rows.[].label"))
+    assertThat(properties.getValue("plain").isUrl).isFalse()
+    assertThat(properties.getValue("plain").textPaths).isEqualTo(emptyList())
+    val modifier = schema.modifiers.single().properties.associateBy { it.name }
+    assertThat(modifier.getValue("src").isUrl).isTrue()
+    assertThat(modifier.getValue("rows").textPaths).isEqualTo(listOf("a.b"))
+    // They survive the embedded JSON the host reads.
+    val parsed = ParsedProtocolSchema.parseEmbeddedJson(schema.toEmbeddedSchema().json)
+    assertThat(parsed).isEqualTo(schema)
+  }
+
+  @Schema(members = [UrlNotNull::class])
+  interface UrlNotNullSchema
+
+  @Widget(1)
+  data class UrlNotNull(@Property(1) @Url val model: String)
+
+  @Test fun urlNeedsANullableString() {
+    assertFailure { parseTestSchema(UrlNotNullSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("@Url dev.keliver.tooling.schema.FrameRulesParserTest.UrlNotNull#model must be a nullable String")
+  }
+
+  @Schema(members = [UrlOnInt::class])
+  interface UrlOnIntSchema
+
+  @Widget(1)
+  data class UrlOnInt(@Property(1) @Url val model: Int?)
+
+  @Test fun urlRefusesAnythingButAString() {
+    assertFailure { parseTestSchema(UrlOnIntSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("@Url dev.keliver.tooling.schema.FrameRulesParserTest.UrlOnInt#model must be a nullable String")
+  }
+
+  @Schema(members = [KeyOnBoolean::class])
+  interface KeyOnBooleanSchema
+
+  @Widget(1)
+  data class KeyOnBoolean(@Property(1) @PositionKey val key: Boolean)
+
+  @Test fun positionKeyNeedsAStringIntOrLong() {
+    assertFailure { parseTestSchema(KeyOnBooleanSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("@PositionKey dev.keliver.tooling.schema.FrameRulesParserTest.KeyOnBoolean#key must be a String, Int or Long")
+  }
+
+  @Schema(members = [PathsOnInt::class])
+  interface PathsOnIntSchema
+
+  @Widget(1)
+  data class PathsOnInt(@Property(1) @TextPaths("a") val n: Int)
+
+  @Test fun textPathsNeedAStringInTheType() {
+    assertFailure { parseTestSchema(PathsOnIntSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("@TextPaths dev.keliver.tooling.schema.FrameRulesParserTest.PathsOnInt#n: kotlin.Int contains no String")
+  }
+
+  @Schema(members = [BadPath::class])
+  interface BadPathSchema
+
+  @Widget(1)
+  data class BadPath(@Property(1) @TextPaths("a..b") val rows: Body)
+
+  @Schema(members = [PathsOnString::class])
+  interface PathsOnStringSchema
+
+  @Widget(1)
+  data class PathsOnString(@Property(1) @TextPaths("a") val title: String)
+
+  @Schema(members = [PathsOnStrings::class])
+  interface PathsOnStringsSchema
+
+  @Widget(1)
+  data class PathsOnStrings(@Property(1) @TextPaths("tags") val tags: List<String>)
+
+  @Schema(members = [PathsTypo::class])
+  interface PathsTypoSchema
+
+  @Widget(1)
+  data class PathsTypo(@Property(1) @TextPaths("titel") val body: Body)
+
+  @Schema(members = [PathsToObject::class])
+  interface PathsToObjectSchema
+
+  @Widget(1)
+  data class PathsToObject(@Property(1) @TextPaths("rows") val body: Body)
+
+  @Schema(members = [PathsListOnClass::class])
+  interface PathsListOnClassSchema
+
+  @Widget(1)
+  data class PathsListOnClass(@Property(1) @TextPaths("[].title") val body: Body)
+
+  @Schema(members = [PathsToNonString::class])
+  interface PathsToNonStringSchema
+
+  @Widget(1)
+  data class PathsToNonString(@Property(1) @TextPaths("rows.[].label", "n") val body: WithNumber)
+
+  class WithNumber(val rows: List<Row>, val n: Int, val s: String)
+
+  @Test fun textPathsRefuseAStringType() {
+    assertFailure { parseTestSchema(PathsOnStringSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("kotlin.String is itself a String")
+  }
+
+  @Test fun textPathsRefuseAListOfStringsWithoutBrackets() {
+    assertFailure { parseTestSchema(PathsOnStringsSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("\"tags\" does not lead to a String")
+  }
+
+  @Test fun textPathsRefuseAnUnknownName() {
+    assertFailure { parseTestSchema(PathsTypoSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("\"titel\" does not lead to a String")
+  }
+
+  @Test fun textPathsMustEndAtAString() {
+    assertFailure { parseTestSchema(PathsToObjectSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("\"rows\" does not lead to a String")
+    assertFailure { parseTestSchema(PathsToNonStringSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("\"n\" does not lead to a String")
+  }
+
+  @Test fun textPathsRefuseBracketsOnAClass() {
+    assertFailure { parseTestSchema(PathsListOnClassSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("\"[].title\" does not lead to a String")
+  }
+
+  @Schema(members = [PathsResolved::class])
+  interface PathsResolvedSchema
+
+  @Serializable
+  class Named(@SerialName("shown") val label: String, val code: String)
+
+  sealed interface Variant {
+    class A(val title: String) : Variant
+
+    class B(val subtitle: String) : Variant
+  }
+
+  @Widget(1)
+  data class PathsResolved(
+    @Property(1) @TextPaths("shown") val named: Named,
+    @Property(2) @TextPaths("[].title", "[].subtitle") val variants: List<Variant>,
+    @Property(3) @TextPaths("[]") val byKey: Map<String, String>,
+    @Property(4) @TextPaths("[].[]") val grid: Array<List<String>>,
+    @Property(5) @TextPaths("title") val wrapped: Name2?,
+  )
+
+  @JvmInline value class Name2(val inner: Body)
+
+  @Test fun textPathsResolveSerializedNamesListsMapsSealedAndValueClasses() {
+    val widget = parseTestSchema(PathsResolvedSchema::class).schema.widgets.single()
+    val properties = widget.traits.filterIsInstance<ProtocolProperty>().associateBy { it.name }
+    assertThat(properties.getValue("named").textPaths).isEqualTo(listOf("shown"))
+    assertThat(properties.getValue("variants").textPaths).isEqualTo(listOf("[].title", "[].subtitle"))
+  }
+
+  @Schema(members = [PathsEndKinds::class])
+  interface PathsEndKindsSchema
+
+  @JvmInline value class Code(val v: String)
+
+  class Ends(val code: Code, val label: FrameRulesTitle)
+
+  @Widget(1)
+  data class PathsEndKinds(@Property(1) @TextPaths("code", "label") val ends: Ends)
+
+  @Test fun textPathsMayEndAtAValueClassOrTypealiasOfString() {
+    val widget = parseTestSchema(PathsEndKindsSchema::class).schema.widgets.single()
+    val property = widget.traits.filterIsInstance<ProtocolProperty>().single()
+    assertThat(property.textPaths).isEqualTo(listOf("code", "label"))
+  }
+
+  @Schema(members = [PathsKotlinName::class])
+  interface PathsKotlinNameSchema
+
+  @Widget(1)
+  data class PathsKotlinName(@Property(1) @TextPaths("label") val named: Named)
+
+  @Schema(members = [PathsMapNoBrackets::class])
+  interface PathsMapNoBracketsSchema
+
+  @Widget(1)
+  data class PathsMapNoBrackets(@Property(1) @TextPaths("a") val byKey: Map<String, String>)
+
+  @Schema(members = [PathsSealedNoMatch::class])
+  interface PathsSealedNoMatchSchema
+
+  @Widget(1)
+  data class PathsSealedNoMatch(@Property(1) @TextPaths("[].nothing") val variants: List<Variant>)
+
+  @Schema(members = [PathsCustomSerializer::class])
+  interface PathsCustomSerializerSchema
+
+  @Serializable(with = CustomLabelSerializer::class)
+  class CustomLabel(val text: String)
+
+  object CustomLabelSerializer : KSerializer<CustomLabel> {
+    override val descriptor = PrimitiveSerialDescriptor("CustomLabel", PrimitiveKind.STRING)
+
+    override fun serialize(encoder: Encoder, value: CustomLabel) = encoder.encodeString(value.text)
+
+    override fun deserialize(decoder: Decoder) = CustomLabel(decoder.decodeString())
+  }
+
+  @Widget(1)
+  data class PathsCustomSerializer(@Property(1) @TextPaths("text") val label: CustomLabel)
+
+  @Test fun textPathsRefuseAKotlinNameWhereSerialNameDiffers() {
+    assertFailure { parseTestSchema(PathsKotlinNameSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("\"label\" does not lead to a String")
+  }
+
+  @Test fun textPathsRefuseAMapWithoutBrackets() {
+    assertFailure { parseTestSchema(PathsMapNoBracketsSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("\"a\" does not lead to a String")
+  }
+
+  @Test fun textPathsRefuseASealedPathNoSubclassHas() {
+    assertFailure { parseTestSchema(PathsSealedNoMatchSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("\"[].nothing\" does not lead to a String")
+  }
+
+  @Test fun textPathsRefuseAClassWithACustomSerializer() {
+    assertFailure { parseTestSchema(PathsCustomSerializerSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("\"text\" does not lead to a String")
+  }
+
+  @Test fun textPathsRefuseAMalformedPath() {
+    assertFailure { parseTestSchema(BadPathSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("\"a..b\" is not a path")
+  }
+
+  @Schema(members = [UrlAndRule::class])
+  interface UrlAndRuleSchema
+
+  @Widget(1)
+  data class UrlAndRule(@Property(1) @Url @StyleToken val model: String?)
+
+  @Test fun aMarkerStandsAloneWithoutAnotherRule() {
+    assertFailure { parseTestSchema(UrlAndRuleSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("stand alone")
+  }
+
+  @Schema(members = [UrlAndKey::class])
+  interface UrlAndKeySchema
+
+  @Widget(1)
+  data class UrlAndKey(@Property(1) @Url @PositionKey val model: String?)
+
+  @Test fun aPropertyCarriesOneMarker() {
+    assertFailure { parseTestSchema(UrlAndKeySchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("more than one of @Url, @PositionKey and @TextPaths")
+  }
+
+  @Schema(members = [UrlOnEvent::class])
+  interface UrlOnEventSchema
+
+  @Widget(1)
+  data class UrlOnEvent(@Property(1) @Url val onClick: () -> Unit)
+
+  @Test fun markersGoOnValuesOnly() {
+    assertFailure { parseTestSchema(UrlOnEventSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("go on a value @Property only")
   }
 }
 

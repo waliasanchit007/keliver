@@ -8,6 +8,9 @@ package dev.keliver.compose.ui.graphics
 /** Placeholder: Compose's `Brush` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class Brush private constructor()
 
+/** Placeholder: Compose's `ColorProducer` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
+public class ColorProducer private constructor()
+
 @Deprecated("Keliver: `BlurEffect` (function in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun BlurEffect(radiusX: Any?, radiusY: Any?, edgeTreatment: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -218,10 +221,6 @@ public class ColorMatrix private constructor()
 @Deprecated("Keliver: `ColorMatrixColorFilter` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ColorMatrixColorFilter private constructor()
-
-@Deprecated("Keliver: `ColorProducer` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface ColorProducer
 
 @Deprecated("Keliver: `CompositingStrategy` (class in `androidx.compose.ui.graphics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

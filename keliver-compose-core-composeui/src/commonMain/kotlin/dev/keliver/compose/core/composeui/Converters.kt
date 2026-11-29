@@ -18,6 +18,7 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -50,6 +51,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -65,6 +67,7 @@ import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.foundation.BorderStroke as K_BorderStroke
 import dev.keliver.compose.foundation.ScrollState as K_ScrollState
 import dev.keliver.compose.foundation.layout.Arrangement as K_Arrangement
+import dev.keliver.compose.foundation.layout.IntrinsicSize as K_IntrinsicSize
 import dev.keliver.compose.foundation.layout.PaddingValues as K_PaddingValues
 import dev.keliver.compose.foundation.lazy.LazyListStateWire as K_LazyListStateWire
 import dev.keliver.compose.foundation.shape.CornerBasedShape as K_CornerBasedShape
@@ -83,6 +86,7 @@ import dev.keliver.compose.ui.graphics.painter.VectorPainter as K_VectorPainter
 import dev.keliver.compose.ui.graphics.vector.ImageVector as K_ImageVector
 import dev.keliver.compose.ui.layout.ContentScale as K_ContentScale
 import dev.keliver.compose.ui.semantics.Role as K_Role
+import dev.keliver.compose.ui.state.ToggleableState as K_ToggleableState
 import dev.keliver.compose.ui.text.TextStyle as K_TextStyle
 import dev.keliver.compose.ui.text.font.FontFamily as K_FontFamily
 import dev.keliver.compose.ui.text.font.FontStyle as K_FontStyle
@@ -309,6 +313,19 @@ public fun K_ContentScale.toCompose(): ContentScale = when (name) {
   "None" -> ContentScale.None
   "FillBounds" -> ContentScale.FillBounds
   else -> ContentScale.Fit
+}
+
+@RedwoodCodegenApi
+public fun K_IntrinsicSize.toCompose(): IntrinsicSize = when (this) {
+  K_IntrinsicSize.Min -> IntrinsicSize.Min
+  K_IntrinsicSize.Max -> IntrinsicSize.Max
+}
+
+@RedwoodCodegenApi
+public fun K_ToggleableState.toCompose(): ToggleableState = when (this) {
+  K_ToggleableState.On -> ToggleableState.On
+  K_ToggleableState.Off -> ToggleableState.Off
+  K_ToggleableState.Indeterminate -> ToggleableState.Indeterminate
 }
 
 @RedwoodCodegenApi

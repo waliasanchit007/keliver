@@ -41,6 +41,13 @@ abstract interface dev.keliver.compose.core.modifier/GenAnimateContentSize2 : de
         abstract fun <get-animationSpecIsDefault>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenAnimateContentSize2.animationSpecIsDefault.<get-animationSpecIsDefault>|<get-animationSpecIsDefault>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/GenAspectRatio1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenAspectRatio1|null[0]
+    abstract val matchHeightConstraintsFirst // dev.keliver.compose.core.modifier/GenAspectRatio1.matchHeightConstraintsFirst|{}matchHeightConstraintsFirst[0]
+        abstract fun <get-matchHeightConstraintsFirst>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenAspectRatio1.matchHeightConstraintsFirst.<get-matchHeightConstraintsFirst>|<get-matchHeightConstraintsFirst>(){}[0]
+    abstract val ratio // dev.keliver.compose.core.modifier/GenAspectRatio1.ratio|{}ratio[0]
+        abstract fun <get-ratio>(): kotlin/Float // dev.keliver.compose.core.modifier/GenAspectRatio1.ratio.<get-ratio>|<get-ratio>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/GenBackground1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenBackground1|null[0]
     abstract val color // dev.keliver.compose.core.modifier/GenBackground1.color|{}color[0]
         abstract fun <get-color>(): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.core.modifier/GenBackground1.color.<get-color>|<get-color>(){}[0]
@@ -95,6 +102,13 @@ abstract interface dev.keliver.compose.core.modifier/GenColumnScopeWeight1 : dev
         abstract fun <get-weight>(): kotlin/Float // dev.keliver.compose.core.modifier/GenColumnScopeWeight1.weight.<get-weight>|<get-weight>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/GenDefaultMinSize1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenDefaultMinSize1|null[0]
+    abstract val minHeight // dev.keliver.compose.core.modifier/GenDefaultMinSize1.minHeight|{}minHeight[0]
+        abstract fun <get-minHeight>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenDefaultMinSize1.minHeight.<get-minHeight>|<get-minHeight>(){}[0]
+    abstract val minWidth // dev.keliver.compose.core.modifier/GenDefaultMinSize1.minWidth|{}minWidth[0]
+        abstract fun <get-minWidth>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenDefaultMinSize1.minWidth.<get-minWidth>|<get-minWidth>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/GenFillMaxHeight1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenFillMaxHeight1|null[0]
     abstract val fraction // dev.keliver.compose.core.modifier/GenFillMaxHeight1.fraction|{}fraction[0]
         abstract fun <get-fraction>(): kotlin/Float // dev.keliver.compose.core.modifier/GenFillMaxHeight1.fraction.<get-fraction>|<get-fraction>(){}[0]
@@ -110,9 +124,26 @@ abstract interface dev.keliver.compose.core.modifier/GenFillMaxWidth1 : dev.keli
         abstract fun <get-fraction>(): kotlin/Float // dev.keliver.compose.core.modifier/GenFillMaxWidth1.fraction.<get-fraction>|<get-fraction>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/GenFocusable1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenFocusable1|null[0]
+    abstract val enabled // dev.keliver.compose.core.modifier/GenFocusable1.enabled|{}enabled[0]
+        abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenFocusable1.enabled.<get-enabled>|<get-enabled>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/GenHeight1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenHeight1|null[0]
     abstract val height // dev.keliver.compose.core.modifier/GenHeight1.height|{}height[0]
         abstract fun <get-height>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenHeight1.height.<get-height>|<get-height>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenHeight2 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenHeight2|null[0]
+    abstract val intrinsicSize // dev.keliver.compose.core.modifier/GenHeight2.intrinsicSize|{}intrinsicSize[0]
+        abstract fun <get-intrinsicSize>(): dev.keliver.compose.foundation.layout/IntrinsicSize // dev.keliver.compose.core.modifier/GenHeight2.intrinsicSize.<get-intrinsicSize>|<get-intrinsicSize>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenHeightIn1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenHeightIn1|null[0]
+    abstract val max // dev.keliver.compose.core.modifier/GenHeightIn1.max|{}max[0]
+        abstract fun <get-max>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenHeightIn1.max.<get-max>|<get-max>(){}[0]
+    abstract val min // dev.keliver.compose.core.modifier/GenHeightIn1.min|{}min[0]
+        abstract fun <get-min>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenHeightIn1.min.<get-min>|<get-min>(){}[0]
 }
 
 abstract interface dev.keliver.compose.core.modifier/GenHorizontalScroll1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenHorizontalScroll1|null[0]
@@ -176,6 +207,63 @@ abstract interface dev.keliver.compose.core.modifier/GenPadding4 : dev.keliver/M
         abstract fun <get-paddingValues>(): dev.keliver.compose.foundation.layout/PaddingValues // dev.keliver.compose.core.modifier/GenPadding4.paddingValues.<get-paddingValues>|<get-paddingValues>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/GenRequiredHeight1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenRequiredHeight1|null[0]
+    abstract val height // dev.keliver.compose.core.modifier/GenRequiredHeight1.height|{}height[0]
+        abstract fun <get-height>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenRequiredHeight1.height.<get-height>|<get-height>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenRequiredHeight2 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenRequiredHeight2|null[0]
+    abstract val intrinsicSize // dev.keliver.compose.core.modifier/GenRequiredHeight2.intrinsicSize|{}intrinsicSize[0]
+        abstract fun <get-intrinsicSize>(): dev.keliver.compose.foundation.layout/IntrinsicSize // dev.keliver.compose.core.modifier/GenRequiredHeight2.intrinsicSize.<get-intrinsicSize>|<get-intrinsicSize>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenRequiredHeightIn1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenRequiredHeightIn1|null[0]
+    abstract val max // dev.keliver.compose.core.modifier/GenRequiredHeightIn1.max|{}max[0]
+        abstract fun <get-max>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenRequiredHeightIn1.max.<get-max>|<get-max>(){}[0]
+    abstract val min // dev.keliver.compose.core.modifier/GenRequiredHeightIn1.min|{}min[0]
+        abstract fun <get-min>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenRequiredHeightIn1.min.<get-min>|<get-min>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenRequiredSize1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenRequiredSize1|null[0]
+    abstract val size // dev.keliver.compose.core.modifier/GenRequiredSize1.size|{}size[0]
+        abstract fun <get-size>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenRequiredSize1.size.<get-size>|<get-size>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenRequiredSize2 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenRequiredSize2|null[0]
+    abstract val height // dev.keliver.compose.core.modifier/GenRequiredSize2.height|{}height[0]
+        abstract fun <get-height>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenRequiredSize2.height.<get-height>|<get-height>(){}[0]
+    abstract val width // dev.keliver.compose.core.modifier/GenRequiredSize2.width|{}width[0]
+        abstract fun <get-width>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenRequiredSize2.width.<get-width>|<get-width>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenRequiredSizeIn1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenRequiredSizeIn1|null[0]
+    abstract val maxHeight // dev.keliver.compose.core.modifier/GenRequiredSizeIn1.maxHeight|{}maxHeight[0]
+        abstract fun <get-maxHeight>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenRequiredSizeIn1.maxHeight.<get-maxHeight>|<get-maxHeight>(){}[0]
+    abstract val maxWidth // dev.keliver.compose.core.modifier/GenRequiredSizeIn1.maxWidth|{}maxWidth[0]
+        abstract fun <get-maxWidth>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenRequiredSizeIn1.maxWidth.<get-maxWidth>|<get-maxWidth>(){}[0]
+    abstract val minHeight // dev.keliver.compose.core.modifier/GenRequiredSizeIn1.minHeight|{}minHeight[0]
+        abstract fun <get-minHeight>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenRequiredSizeIn1.minHeight.<get-minHeight>|<get-minHeight>(){}[0]
+    abstract val minWidth // dev.keliver.compose.core.modifier/GenRequiredSizeIn1.minWidth|{}minWidth[0]
+        abstract fun <get-minWidth>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenRequiredSizeIn1.minWidth.<get-minWidth>|<get-minWidth>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenRequiredWidth1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenRequiredWidth1|null[0]
+    abstract val width // dev.keliver.compose.core.modifier/GenRequiredWidth1.width|{}width[0]
+        abstract fun <get-width>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenRequiredWidth1.width.<get-width>|<get-width>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenRequiredWidth2 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenRequiredWidth2|null[0]
+    abstract val intrinsicSize // dev.keliver.compose.core.modifier/GenRequiredWidth2.intrinsicSize|{}intrinsicSize[0]
+        abstract fun <get-intrinsicSize>(): dev.keliver.compose.foundation.layout/IntrinsicSize // dev.keliver.compose.core.modifier/GenRequiredWidth2.intrinsicSize.<get-intrinsicSize>|<get-intrinsicSize>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenRequiredWidthIn1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenRequiredWidthIn1|null[0]
+    abstract val max // dev.keliver.compose.core.modifier/GenRequiredWidthIn1.max|{}max[0]
+        abstract fun <get-max>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenRequiredWidthIn1.max.<get-max>|<get-max>(){}[0]
+    abstract val min // dev.keliver.compose.core.modifier/GenRequiredWidthIn1.min|{}min[0]
+        abstract fun <get-min>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenRequiredWidthIn1.min.<get-min>|<get-min>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/GenRotate1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenRotate1|null[0]
     abstract val degrees // dev.keliver.compose.core.modifier/GenRotate1.degrees|{}degrees[0]
         abstract fun <get-degrees>(): kotlin/Float // dev.keliver.compose.core.modifier/GenRotate1.degrees.<get-degrees>|<get-degrees>(){}[0]
@@ -197,6 +285,17 @@ abstract interface dev.keliver.compose.core.modifier/GenScale1 : dev.keliver/Mod
     abstract val scale // dev.keliver.compose.core.modifier/GenScale1.scale|{}scale[0]
         abstract fun <get-scale>(): kotlin/Float // dev.keliver.compose.core.modifier/GenScale1.scale.<get-scale>|<get-scale>(){}[0]
 }
+
+abstract interface dev.keliver.compose.core.modifier/GenSelectable1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenSelectable1|null[0]
+    abstract val enabled // dev.keliver.compose.core.modifier/GenSelectable1.enabled|{}enabled[0]
+        abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenSelectable1.enabled.<get-enabled>|<get-enabled>(){}[0]
+    abstract val onClick // dev.keliver.compose.core.modifier/GenSelectable1.onClick|{}onClick[0]
+        abstract fun <get-onClick>(): kotlin/Int // dev.keliver.compose.core.modifier/GenSelectable1.onClick.<get-onClick>|<get-onClick>(){}[0]
+    abstract val selected // dev.keliver.compose.core.modifier/GenSelectable1.selected|{}selected[0]
+        abstract fun <get-selected>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenSelectable1.selected.<get-selected>|<get-selected>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenSelectableGroup1 : dev.keliver/Modifier.UnscopedElement // dev.keliver.compose.core.modifier/GenSelectableGroup1|null[0]
 
 abstract interface dev.keliver.compose.core.modifier/GenShadow1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenShadow1|null[0]
     abstract val ambientColor // dev.keliver.compose.core.modifier/GenShadow1.ambientColor|{}ambientColor[0]
@@ -229,6 +328,35 @@ abstract interface dev.keliver.compose.core.modifier/GenSize2 : dev.keliver/Modi
         abstract fun <get-width>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenSize2.width.<get-width>|<get-width>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/GenSizeIn1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenSizeIn1|null[0]
+    abstract val maxHeight // dev.keliver.compose.core.modifier/GenSizeIn1.maxHeight|{}maxHeight[0]
+        abstract fun <get-maxHeight>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenSizeIn1.maxHeight.<get-maxHeight>|<get-maxHeight>(){}[0]
+    abstract val maxWidth // dev.keliver.compose.core.modifier/GenSizeIn1.maxWidth|{}maxWidth[0]
+        abstract fun <get-maxWidth>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenSizeIn1.maxWidth.<get-maxWidth>|<get-maxWidth>(){}[0]
+    abstract val minHeight // dev.keliver.compose.core.modifier/GenSizeIn1.minHeight|{}minHeight[0]
+        abstract fun <get-minHeight>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenSizeIn1.minHeight.<get-minHeight>|<get-minHeight>(){}[0]
+    abstract val minWidth // dev.keliver.compose.core.modifier/GenSizeIn1.minWidth|{}minWidth[0]
+        abstract fun <get-minWidth>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenSizeIn1.minWidth.<get-minWidth>|<get-minWidth>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenToggleable1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenToggleable1|null[0]
+    abstract val enabled // dev.keliver.compose.core.modifier/GenToggleable1.enabled|{}enabled[0]
+        abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenToggleable1.enabled.<get-enabled>|<get-enabled>(){}[0]
+    abstract val onValueChange // dev.keliver.compose.core.modifier/GenToggleable1.onValueChange|{}onValueChange[0]
+        abstract fun <get-onValueChange>(): kotlin/Int // dev.keliver.compose.core.modifier/GenToggleable1.onValueChange.<get-onValueChange>|<get-onValueChange>(){}[0]
+    abstract val value // dev.keliver.compose.core.modifier/GenToggleable1.value|{}value[0]
+        abstract fun <get-value>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenToggleable1.value.<get-value>|<get-value>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenTriStateToggleable1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenTriStateToggleable1|null[0]
+    abstract val enabled // dev.keliver.compose.core.modifier/GenTriStateToggleable1.enabled|{}enabled[0]
+        abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenTriStateToggleable1.enabled.<get-enabled>|<get-enabled>(){}[0]
+    abstract val onClick // dev.keliver.compose.core.modifier/GenTriStateToggleable1.onClick|{}onClick[0]
+        abstract fun <get-onClick>(): kotlin/Int // dev.keliver.compose.core.modifier/GenTriStateToggleable1.onClick.<get-onClick>|<get-onClick>(){}[0]
+    abstract val state // dev.keliver.compose.core.modifier/GenTriStateToggleable1.state|{}state[0]
+        abstract fun <get-state>(): dev.keliver.compose.ui.state/ToggleableState // dev.keliver.compose.core.modifier/GenTriStateToggleable1.state.<get-state>|<get-state>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/GenVerticalScroll1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenVerticalScroll1|null[0]
     abstract val enabled // dev.keliver.compose.core.modifier/GenVerticalScroll1.enabled|{}enabled[0]
         abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenVerticalScroll1.enabled.<get-enabled>|<get-enabled>(){}[0]
@@ -241,4 +369,37 @@ abstract interface dev.keliver.compose.core.modifier/GenVerticalScroll1 : dev.ke
 abstract interface dev.keliver.compose.core.modifier/GenWidth1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenWidth1|null[0]
     abstract val width // dev.keliver.compose.core.modifier/GenWidth1.width|{}width[0]
         abstract fun <get-width>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenWidth1.width.<get-width>|<get-width>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenWidth2 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenWidth2|null[0]
+    abstract val intrinsicSize // dev.keliver.compose.core.modifier/GenWidth2.intrinsicSize|{}intrinsicSize[0]
+        abstract fun <get-intrinsicSize>(): dev.keliver.compose.foundation.layout/IntrinsicSize // dev.keliver.compose.core.modifier/GenWidth2.intrinsicSize.<get-intrinsicSize>|<get-intrinsicSize>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenWidthIn1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenWidthIn1|null[0]
+    abstract val max // dev.keliver.compose.core.modifier/GenWidthIn1.max|{}max[0]
+        abstract fun <get-max>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenWidthIn1.max.<get-max>|<get-max>(){}[0]
+    abstract val min // dev.keliver.compose.core.modifier/GenWidthIn1.min|{}min[0]
+        abstract fun <get-min>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenWidthIn1.min.<get-min>|<get-min>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenWrapContentHeight1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenWrapContentHeight1|null[0]
+    abstract val align // dev.keliver.compose.core.modifier/GenWrapContentHeight1.align|{}align[0]
+        abstract fun <get-align>(): dev.keliver.compose.ui/Alignment.Vertical // dev.keliver.compose.core.modifier/GenWrapContentHeight1.align.<get-align>|<get-align>(){}[0]
+    abstract val unbounded // dev.keliver.compose.core.modifier/GenWrapContentHeight1.unbounded|{}unbounded[0]
+        abstract fun <get-unbounded>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenWrapContentHeight1.unbounded.<get-unbounded>|<get-unbounded>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenWrapContentSize1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenWrapContentSize1|null[0]
+    abstract val align // dev.keliver.compose.core.modifier/GenWrapContentSize1.align|{}align[0]
+        abstract fun <get-align>(): dev.keliver.compose.ui/Alignment // dev.keliver.compose.core.modifier/GenWrapContentSize1.align.<get-align>|<get-align>(){}[0]
+    abstract val unbounded // dev.keliver.compose.core.modifier/GenWrapContentSize1.unbounded|{}unbounded[0]
+        abstract fun <get-unbounded>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenWrapContentSize1.unbounded.<get-unbounded>|<get-unbounded>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenWrapContentWidth1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenWrapContentWidth1|null[0]
+    abstract val align // dev.keliver.compose.core.modifier/GenWrapContentWidth1.align|{}align[0]
+        abstract fun <get-align>(): dev.keliver.compose.ui/Alignment.Horizontal // dev.keliver.compose.core.modifier/GenWrapContentWidth1.align.<get-align>|<get-align>(){}[0]
+    abstract val unbounded // dev.keliver.compose.core.modifier/GenWrapContentWidth1.unbounded|{}unbounded[0]
+        abstract fun <get-unbounded>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenWrapContentWidth1.unbounded.<get-unbounded>|<get-unbounded>(){}[0]
 }

@@ -534,7 +534,29 @@ class Emitter(
     // An animated reference travels as an `ExtraAnimated` element just before the element it animates.
     val before = animated.joinToString("") { "then(animated_${it.param.name})." }
     if (event != null) {
-      append("  return ${before}then(dev.keliver.compose.internal.ModifierEventElement(${event.param.name}) { handle -> $construct })\n}\n")
+      // A modifier's event travels as a bare handle, with no arguments (MS4-12). The one with an
+      // argument is `toggleable`'s `onValueChange(Boolean)`: Compose calls it with the negation of
+      // the `value` it was composed with, so the guest says so.
+      //
+      // Stale-value window: the lambda captures the `value` of the guest's last composition, and
+      // each recomposition sends a fresh lambda. Compose does the same, but only within one frame.
+      // If the guest is busy (garbage collection, first load, a long frame) and two taps arrive
+      // before it recomposes, both call `onValueChange(!old)` and the second tap is lost. A caller
+      // written `{ x = !x }` is immune. Sending the host's Boolean instead would be worse: the host
+      // lags the guest. See docs/COMPOSE_GENERATOR_DESIGN.md.
+      val eventType = event.param.type
+      val lambda = when (eventType.functionParams.size) {
+        0 -> event.param.name
+        else -> {
+          val arg = eventType.functionParams.single()
+          // Keyed on the declaration itself: another modifier shaped like toggleable would not
+          // necessarily call its event with the negation.
+          negatedEventRefusal(p.decl, arg, p.params.any { it.param.name == "value" && it.param.type.fq == "kotlin.Boolean" })
+            ?.let { error(it) }
+          "{ ${event.param.name}(!value) }"
+        }
+      }
+      append("  return ${before}then(dev.keliver.compose.internal.ModifierEventElement($lambda) { handle -> $construct })\n}\n")
     } else {
       append("  return ${before}then($construct)\n}\n")
     }
@@ -1329,6 +1351,18 @@ fun codecFq(mirror: String): String {
   val classes = mirror.removePrefix("$pkg.").split('.')
   return "$pkg." + (if (classes.size == 2) classes[1] + classes[0] else classes.last()) + "Codec"
 }
+
+/**
+ * MS4-12: why a modifier's event may not take an argument, or null when it may. Only
+ * `androidx.compose.foundation.selection.toggleable` does: its `onValueChange` receives the negation
+ * of its Boolean `value`. Another modifier with the same shape would not necessarily negate.
+ */
+internal fun negatedEventRefusal(decl: DeclInfo, arg: TypeRef, hasBooleanValue: Boolean): String? =
+  if (decl.pkg == "androidx.compose.foundation.selection" && decl.name == "toggleable" && arg.fq == "kotlin.Boolean" && hasBooleanValue) {
+    null
+  } else {
+    "${decl.spec}: a modifier's event can take an argument only for androidx.compose.foundation.selection.toggleable (onValueChange receives the negation of `value`)"
+  }
 
 fun kotlinString(s: String): String = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$") + "\""
 fun jsonString(s: String): String = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""

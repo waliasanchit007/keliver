@@ -60,10 +60,11 @@ import kotlinx.serialization.json.JsonPrimitive
  *   modifier are not written.
  * - **`@NeverCached`** values are never written, in either level.
  * - **Position keys:** lazy item keys are replaced by the node's position, in both levels.
- * - **[FrameFoldContent.Shell]:** every string of a text- or URL-bearing property is replaced by a
- *   placeholder with the same line count (a URL is written as null, not left out: a widget without
- *   a required value draws nothing), unless its node is `cached()`. A modifier whose value is not an
- *   object, but whose tag the rules name properties of, blocks (`nonObjectModifier:<tag>`). For a
+ * - **[FrameFoldContent.Shell]:** every string of a text property (at its text paths, if it has them) is
+ *   replaced by a placeholder with the same line count, and a `@Url` property is written as null (not
+ *   left out: a widget without a required value draws nothing), unless its node is `cached()`. A modifier whose value is not an
+ *   object blocks (`nonObjectModifier:<tag>`) when the rules name properties of its tag, and also when
+ *   the known-property lists have no entry for the tag at all. For a
  *   structured value (a `RichText`'s spans) each string inside is replaced and the rest kept, so the
  *   widget keeps its height. Every property the lists do not name is kept as it is, `@StyleToken`
  *   ones included.
@@ -301,7 +302,12 @@ public class ChangeFolder(
       val text = rules.textWidgetProperties[tag].orEmpty()
       val urls = rules.urlWidgetProperties[tag].orEmpty()
       val keys = rules.positionKeyWidgetProperties[tag].orEmpty()
+      val known = rules.knownWidgetProperties[tag].orEmpty()
+      val textPaths = rules.textPathWidgetProperties[tag].orEmpty()
       for (propertyTag in node.properties.keys.sorted()) {
+        // An allowlist: a property the lists were not made for is classified by nothing, so it is
+        // neither stored nor skipped (the review of #341, Medium 2).
+        if (propertyTag !in known) throw BlockedException("unknownProperty:$tag:$propertyTag")
         if (propertyTag in never) continue
         var value = node.properties.getValue(propertyTag)
         if (propertyTag in keys) {
@@ -312,9 +318,11 @@ public class ChangeFolder(
           value = JsonNull
         } else if (shell && !cached && propertyTag in text) {
           var stringIndex = 0
-          value = replaceStrings(value) { string ->
+          val replace = { string: String ->
             placeholder(string, textShapes.lineLengths(node.id, propertyTag, stringIndex++, string))
           }
+          val paths = textPaths[propertyTag]
+          value = if (paths == null) replaceStrings(value, replace) else replaceStringsAt(value, paths, replace)
         }
         out += PropertyChange(node.id, node.widgetTag, PropertyTag(propertyTag), value)
       }
@@ -345,10 +353,19 @@ public class ChangeFolder(
         val text = rules.textModifierProperties[tag].orEmpty()
         val urls = rules.urlModifierProperties[tag].orEmpty()
         val keys = rules.positionKeyModifierProperties[tag].orEmpty()
+        val known = rules.knownModifierProperties[tag].orEmpty()
+        val textPaths = rules.textPathModifierProperties[tag].orEmpty()
         if (value !is JsonObject) {
           // The rules name properties of this modifier, but the value has none to look at: it could
           // hold text the lists never get to replace, so nothing is stored.
-          if (never.isNotEmpty() || text.isNotEmpty() || urls.isNotEmpty() || keys.isNotEmpty()) {
+          // A modifier the lists have no entry for is unknown, like a widget: it blocks too.
+          if (tag !in rules.knownModifierProperties ||
+            never.isNotEmpty() ||
+            text.isNotEmpty() ||
+            urls.isNotEmpty() ||
+            keys.isNotEmpty() ||
+            known.isNotEmpty()
+          ) {
             throw BlockedException("nonObjectModifier:$tag")
           }
           kept += element
@@ -356,11 +373,19 @@ public class ChangeFolder(
         }
         val entries = LinkedHashMap<String, JsonElement>()
         for ((name, v) in value) {
+          if (name !in known) throw BlockedException("unknownModifierProperty:$tag:$name")
           if (name in never) continue
           entries[name] = when {
             name in keys -> positionKey(v, position) ?: throw BlockedException("unsupportedKey:modifier:$tag:$name")
             shell && !cached && name in urls -> JsonNull
-            shell && !cached && name in text -> replaceStrings(v) { string -> placeholder(string, null) }
+            shell && !cached && name in text -> {
+              val paths = textPaths[name]
+              if (paths == null) {
+                replaceStrings(v) { string -> placeholder(string, null) }
+              } else {
+                replaceStringsAt(v, paths) { string -> placeholder(string, null) }
+              }
+            }
             else -> v
           }
         }
@@ -397,6 +422,28 @@ private fun replaceStrings(value: JsonElement, replace: (String) -> String): Jso
   is JsonArray -> JsonArray(value.map { replaceStrings(it, replace) })
   is JsonObject -> JsonObject(value.mapValues { (_, v) -> replaceStrings(v, replace) })
 }
+
+/**
+ * [replaceStrings] for the strings at [paths] only (`a.b`, `items.[].label`; `[]` is every element of
+ * a list or value of an object), in document order. Every other string stays.
+ */
+private fun replaceStringsAt(value: JsonElement, paths: Set<String>, replace: (String) -> String): JsonElement =
+  replaceStringsAt(value, paths.map { it.split('.') }, replace)
+
+private fun replaceStringsAt(value: JsonElement, paths: List<List<String>>, replace: (String) -> String): JsonElement =
+  when (value) {
+    is JsonPrimitive -> if (value.isString && paths.any { it.isEmpty() }) JsonPrimitive(replace(value.content)) else value
+    is JsonArray -> {
+      val next = paths.filter { it.firstOrNull() == "[]" }.map { it.drop(1) }
+      if (next.isEmpty()) value else JsonArray(value.map { replaceStringsAt(it, next, replace) })
+    }
+    is JsonObject -> JsonObject(
+      value.mapValues { (key, v) ->
+        val next = paths.filter { it.firstOrNull() == key || it.firstOrNull() == "[]" }.map { it.drop(1) }
+        if (next.isEmpty()) v else replaceStringsAt(v, next, replace)
+      },
+    )
+  }
 
 /** The key as its position, in the kind it had (an integer or a string); null for any other kind. */
 private fun positionKey(value: JsonElement, position: Int): JsonElement? = when {
