@@ -132,9 +132,16 @@ internal fun List<FirAnnotation>.findFrameMarkers(
   if (paths != null) {
     require(paths.isNotEmpty()) { "@TextPaths $where lists no path" }
     require(containsString) { "@TextPaths $where: $typeName contains no String" }
+    require(classId != STRING) {
+      "@TextPaths $where: $typeName is itself a String, so it is text with no path to name"
+    }
     for (path in paths) {
       require(path.isNotEmpty() && path.split('.').none { it.isEmpty() }) {
         "@TextPaths $where: \"$path\" is not a path of names joined by '.' (with [] for every element)"
+      }
+      require(session.pathEndsAtString(type, path.split('.'))) {
+        "@TextPaths $where: \"$path\" does not lead to a String in $typeName " +
+          "(names are the serialized ones; [] goes into a list, array or a map's values)"
       }
     }
   }
@@ -142,7 +149,65 @@ internal fun List<FirAnnotation>.findFrameMarkers(
 }
 
 /**
- * Checks that [rule] fits the property's [type]:`@BlocksFrameWhenTrue` on a non-null Boolean,
+ * Whether [segments] lead from a value of [type] to a String, as the JSON the fold reads is shaped:
+ * a name is a property's serialized name (`@SerialName` or the property's), `[]` goes into every
+ * element of a list, set or array, or every value of a map, and a value class is its underlying
+ * value. A sealed type resolves when any of its subclasses does. Anything it cannot see into does
+ * not resolve (a path that matches nothing would leave the text stored).
+ */
+internal fun FirSession.pathEndsAtString(type: ConeKotlinType, segments: List<String>): Boolean {
+  val t = if (type is ConeFlexibleType) type.lowerBound else type
+  val classType = t as? ConeClassLikeType ?: return false
+  val classId = classType.lookupTag.classId
+  if (segments.isEmpty()) return classId == STRING
+  if (classId in LIST_LIKE_TYPES && segments.first() == "[]") {
+    val element = classType.typeArguments.singleOrNull()?.type ?: return false
+    return pathEndsAtString(element, segments.drop(1))
+  }
+  if (classId in MAP_TYPES) {
+    if (segments.first() != "[]") return false
+    val value = classType.typeArguments.getOrNull(1)?.type ?: return false
+    return pathEndsAtString(value, segments.drop(1))
+  }
+  if (classId in LIST_LIKE_TYPES || classId in STRING_TYPES || classId in NO_STRING_TYPES) return false
+  return classPathEndsAtString(classId, segments)
+}
+
+private fun FirSession.classPathEndsAtString(classId: ClassId, segments: List<String>): Boolean {
+  val symbol = symbolProvider.getClassLikeSymbolByClassId(classId)
+  if (symbol is FirTypeAliasSymbol) return pathEndsAtString(symbol.resolvedExpandedTypeRef.coneType, segments)
+  val klass = (symbol as? FirRegularClassSymbol)?.fir ?: return false
+  if (klass.classKind == ClassKind.ENUM_CLASS || klass.classKind == ClassKind.OBJECT) return false
+  if (klass.status.modality == Modality.SEALED) {
+    return klass.getSealedClassInheritors(this).any { classPathEndsAtString(it, segments) }
+  }
+  if (klass.status.isInline || klass.annotations.any { it.fqName(this) == JVM_INLINE }) {
+    val underlying = klass.primaryConstructorIfAny(this)?.valueParameterSymbols?.singleOrNull() ?: return false
+    return pathEndsAtString(underlying.resolvedReturnType, segments)
+  }
+  if (segments.first() == "[]") return false
+  val property = serializedProperties(klass).firstOrNull { it.first == segments.first() } ?: return false
+  return pathEndsAtString(property.second, segments.drop(1))
+}
+
+/** [klass]'s serialized properties (its superclasses' too) as serialized name to type. */
+private fun FirSession.serializedProperties(klass: FirRegularClass): List<Pair<String, ConeKotlinType>> {
+  val own = klass.symbol.declaredProperties(this)
+    .filter { it.fir.receiverParameter == null && it.annotations.none { a -> a.fqName(this) == SERIAL_TRANSIENT } }
+    .map { property ->
+      val serialName = property.annotations.firstOrNull { it.fqName(this) == SERIAL_NAME }
+        ?.argumentMapping?.mapping?.get(Name.identifier("value"))
+        ?.let { (it as? FirLiteralExpression)?.value as? String }
+      (serialName ?: property.name.asString()) to property.resolvedReturnType
+    }
+  val inherited = klass.superTypeRefs.mapNotNull { (it.coneType.toSymbol(this) as? FirRegularClassSymbol)?.fir }
+    .filter { it.classKind == ClassKind.CLASS && it.symbol.classId != ANY }
+    .flatMap { serializedProperties(it) }
+  return own + inherited
+}
+
+/**
+ * Checks that [rule] fits the property's [type]: `@BlocksFrameWhenTrue` on a non-null Boolean,
  * `@StyleToken` only where the type carries a String, `@NotData` only where it does not. [typeName]
  * is the type as messages name it.
  */
@@ -263,6 +328,18 @@ private val LONG = classIdOf("kotlin.Long")
 private val ANY = classIdOf("kotlin.Any")
 private val JVM_INLINE = FqName("kotlin.jvm.JvmInline")
 private val JSON_PACKAGE = FqName("kotlinx.serialization.json")
+private val SERIAL_NAME = FqName("kotlinx.serialization.SerialName")
+private val SERIAL_TRANSIENT = FqName("kotlinx.serialization.Transient")
+
+private val LIST_LIKE_TYPES = listOf(
+  "kotlin.Array",
+  "kotlin.collections.Iterable", "kotlin.collections.MutableIterable",
+  "kotlin.collections.Collection", "kotlin.collections.MutableCollection",
+  "kotlin.collections.List", "kotlin.collections.MutableList",
+  "kotlin.collections.Set", "kotlin.collections.MutableSet",
+).map(::classIdOf).toSet()
+
+private val MAP_TYPES = listOf("kotlin.collections.Map", "kotlin.collections.MutableMap").map(::classIdOf).toSet()
 
 private val STRING_TYPES = listOf("kotlin.String", "kotlin.CharSequence", "kotlin.Char", "kotlin.CharArray")
   .map(::classIdOf).toSet()
