@@ -80,6 +80,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
@@ -524,7 +525,13 @@ internal class GuestOnHost(
   private val protocol: KeliverComposeHostProtocol,
   val root: ScopedChildren,
   val clock: BroadcastFrameClock,
+  private val scope: CoroutineScope? = null,
 ) {
+  /** Stops the guest's composition: its recomposer would otherwise outlive the test and show as pending work. */
+  fun close() {
+    scope?.cancel()
+  }
+
   private val json = Json
   val wire = mutableListOf<String>()
 
@@ -609,8 +616,9 @@ internal fun guestOnHost(
   LazyWindowSizing.forgetMeasuredViewports()
   val guestAdapter = DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory)
   val clock = BroadcastFrameClock()
+  val scope = CoroutineScope(Dispatchers.Unconfined + clock)
   val composition = ProtocolRedwoodComposition(
-    scope = CoroutineScope(Dispatchers.Unconfined + clock),
+    scope = scope,
     guestAdapter = guestAdapter,
     widgetVersion = UInt.MAX_VALUE,
     onBackPressedDispatcher = backDispatcher ?: object : OnBackPressedDispatcher {
@@ -634,5 +642,5 @@ internal fun guestOnHost(
   )
   tap?.deliver = guestAdapter::sendEvent
   composition.setContent(content)
-  return GuestOnHost(guestAdapter, hostAdapter, protocol, root, clock).also { it.pump() }
+  return GuestOnHost(guestAdapter, hostAdapter, protocol, root, clock, scope).also { it.pump() }
 }

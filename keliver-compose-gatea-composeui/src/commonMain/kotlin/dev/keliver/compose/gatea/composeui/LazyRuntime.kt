@@ -140,6 +140,19 @@ internal class LazyHost(private val state: LazyListState, internal val vertical:
   private val measured = HashSet<Any>()
   private var measuredSum = 0f
 
+  /**
+   * The positions, among the guest's [windowSize] rows (placed after [before] placeholders), of the
+   * rows the list laid out: those in view, partly or wholly (NF5's "only what is shown"). Empty when
+   * none is. The guest's window reaches past the viewport; the list lays out only what it shows.
+   */
+  internal fun laidOutPositions(before: Int, windowSize: Int): IntRange {
+    val visible = state.layoutInfo.visibleItemsInfo
+    val firstIndex = visible.firstOrNull()?.index ?: return IntRange.EMPTY
+    val from = maxOf(firstIndex - before, 0)
+    val to = minOf(visible.last().index - before, windowSize - 1)
+    return if (to < from) IntRange.EMPTY else from..to
+  }
+
   /** Folds the visible guest rows into [itemExtentPx]: a running mean over distinct rows, so it settles. */
   internal fun measure(info: LazyListLayoutInfo) {
     val visible = info.visibleItemsInfo

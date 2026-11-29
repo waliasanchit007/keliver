@@ -183,7 +183,7 @@ class PressHostTest {
         .let { if (withSignal) it.signal() else it }
       if (inScroll) {
         val state = rememberScrollState()
-        Column(Modifier.verticalScroll(state).pressScrollContainer(state, enabled = true)) {
+        Column(Modifier.verticalScroll(state).pressScrollContainer(state, enabled = true, owner = null)) {
           Row("row", row)
           repeat(20) { Box(Modifier.fillMaxWidth().height(80.dp)) }
         }
@@ -227,7 +227,7 @@ class PressHostTest {
     setContent {
       val state = rememberScrollState()
       scroll = state
-      Column(Modifier.testTag("list").verticalScroll(state).pressScrollContainer(state, enabled)) {
+      Column(Modifier.testTag("list").verticalScroll(state).pressScrollContainer(state, enabled, owner = null)) {
         repeat(30) { i -> Row("row $i", Modifier.clickable { log += "click $i" }.signal()) }
       }
     }
@@ -294,7 +294,7 @@ class PressHostTest {
     setContent {
       androidx.compose.runtime.CompositionLocalProvider(LocalPressSignalTiming provides PressSignalTiming(scrollDelayMillis = 200)) {
         val state = rememberScrollState()
-        Column(Modifier.verticalScroll(state).pressScrollContainer(state, enabled = true)) {
+        Column(Modifier.verticalScroll(state).pressScrollContainer(state, enabled = true, owner = null)) {
           repeat(30) { i -> Row("row $i", Modifier.clickable { log += "click $i" }.signal()) }
         }
       }
