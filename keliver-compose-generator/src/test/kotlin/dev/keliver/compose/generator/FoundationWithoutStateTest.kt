@@ -68,8 +68,14 @@ class FoundationWithoutStateTest {
 
   @Test fun anEventArgumentIsRefusedOutsideToggleable() {
     val decl = DeclInfo(
-      spec = "x.y.other(value,onChange)", pkg = "x.y", name = "other", owner = null, receiver = null,
-      params = emptyList(), returns = TypeRef("androidx.compose.ui.Modifier"), isInline = false,
+      spec = "x.y.other(value,onChange)",
+      pkg = "x.y",
+      name = "other",
+      owner = null,
+      receiver = null,
+      params = emptyList(),
+      returns = TypeRef("androidx.compose.ui.Modifier"),
+      isInline = false,
     )
     val bool = TypeRef("kotlin.Boolean")
     val message = negatedEventRefusal(decl, bool, hasBooleanValue = true)

@@ -1583,6 +1583,10 @@ public final class dev/keliver/compose/ui/state/ToggleableStateCodec : dev/keliv
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
+public final class dev/keliver/compose/ui/state/ToggleableStateKt {
+	public static final fun ToggleableState (Z)Ldev/keliver/compose/ui/state/ToggleableState;
+}
+
 public final class dev/keliver/compose/ui/text/TextStyle {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/ui/text/TextStyle$Companion;
