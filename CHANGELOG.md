@@ -209,6 +209,12 @@ New:
   frame rules, and checks a `<Schema>FrameRules.review.txt` list of the values a `Shell` frame keeps
   (`redwoodFrameRulesCheck`/`redwoodFrameRulesGenerate`; `redwoodSchema { frameRules { strict = true } }`
   fails the build until each is reviewed) (#331).
+- Experimental guest API for the cached first frame (NF5): `Modifier.cachedFrame(policy, ready, paneTitle)`, `Modifier.cached()`, `Modifier.notCached()`, `FrameScope`, host features `keliver.cachedFrame@1` and `keliver.frameScope@1`; the host drops the reserved marker tags before widget dispatch. Nothing is emitted on hosts without the features (#334).
+- Generated remote objects: guest proxies and host dispatchers for host-owned Compose state (PagerState, LazyGridState, SheetState, pickers, sliders, …) with `remember*` factories, settable primitives as `var`s, command failure and cancellation, and process-death restore; `TimeInput(state)` binds a `TimePickerState` to its widget (#337).
+- Guest API (core): `dev.keliver.compose.KeliverExperimentalApi` (`Shimmer` and `Modifier.pressSignal` of keliver-compose-core-compose need `@OptIn(KeliverExperimentalApi::class)`) and the non-public marker `dev.keliver.compose.KeliverErrorStub` (#338).
+- keliver-treehouse-host: `ChangeFolder` (experimental, opt-in `@KeliverFrameFoldApi`) folds a content's raw change batches into a snapshot of the cached-frame-marked subtree (NF5 A3a) (#341).
+- keliver-treehouse-host: `FrameStore` (experimental, opt-in `@KeliverFrameFoldApi`), the cached-frame file format, `androidFrameStore` and `iosFrameStore` (NF5 A3b) (#344).
+- keliver-treehouse-host: `FrameRecorder` (experimental, host only, opt-in `@KeliverFrameFoldApi` and `@KeliverFrameWidgetApi`), `ScrollOrigin`, `TextLine`/`TextLines`, and `HostProtocolAdapter.widgetsUnder` (NF5 A3c) (#345).
 
 Changed:
 
@@ -240,7 +246,9 @@ Changed:
 - Host templates (0.5 line): a bundle's unknown tag is reported once per tag, with the outcome and reason
   `schema-mismatch` (the tag in the report's app-only `detail`), instead of being ignored silently. The
   0.4 line is unchanged (#330).
-- Zipline fork 1.28.0-keliver.2 (next release; Keliver's own dependency stays on `.1` until its bump):
+- Guest API (core): every public declaration of the included Compose packages that has a guest type for its receiver and is not generated is now a compile error that names the alternative, not "unresolved reference"; FlexBox, Grid and Style say they come in a 0.5.x once Compose stabilises them (#338).
+- keliver-tooling-schema: the frame-rule parser refuses a `@NeverCached` property that is neither nullable nor has a default value (NF5 A3a) (#341).
+- Zipline fork 1.28.0-keliver.2 (published 2026-11-29; Keliver's own dependency moved to it in #340):
   `libquickjs.so` ships without debug information (1.1–1.6 MB less per ABI, 1.6 MB on arm64-v8a;
   49–63% smaller) (#332).
 
