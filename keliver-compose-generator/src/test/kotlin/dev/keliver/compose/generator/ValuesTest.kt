@@ -30,15 +30,46 @@ import kotlin.test.assertTrue
  * "not passed" apart from an explicit null and reads only what is provably the argument.
  */
 class ValuesTest {
-  private val classpath = (System.getProperty("keliver.composeApi") ?: error("the test task passes keliver.composeApi")).split(File.pathSeparator).map(::File)
-  private val sources = (System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")).split(File.pathSeparator).map(::File)
-  private val index by lazy { GenericIndex(classpath) }
-  private val config by lazy { loadValuesConfig(File("values.json")) }
+  // JUnit 4 builds a new instance per test method, so state shared between the tests lives here.
+  private companion object {
+    val classpath = (System.getProperty("keliver.composeApi") ?: error("the test task passes keliver.composeApi")).split(File.pathSeparator).map(::File)
+    val sources = (System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")).split(File.pathSeparator).map(::File)
+    val index by lazy { GenericIndex(classpath) }
+    val config by lazy { loadValuesConfig(File("values.json")) }
 
-  private fun generate(old: ValuesLock = ValuesLock()) = CallRecordEmitter(index, SourceReader(sources), config, old).generate()
+    fun generate(old: ValuesLock = ValuesLock()) = CallRecordEmitter(index, SourceReader(sources), config, old).generate()
 
-  /** One generation from an empty lock, shared (it takes seconds). */
-  private val first by lazy { generate() }
+    /** One generation from an empty lock, shared by every test (it takes minutes). */
+    val first by lazy { generate() }
+  }
+
+  @Test fun noRemoteObjectOfAnyGroupGetsAProducer() {
+    // G2's classification (`remoteObjects` in each group's config): the host owns these, so no call record builds one.
+    val remote = listOf("core.json", "coil.json", "gatea.json").flatMap { loadConfig(File(it)).remoteObjects }
+      .map { it.substringBefore('|').substringBefore('#') }.toSet()
+    assertTrue(remote.size >= 12, "the groups' remoteObjects were read: $remote")
+    for (fq in remote) {
+      assertTrue(first.lock.producers.keys.none { it.startsWith("$fq#") || it.startsWith("$fq.Companion#") }, "$fq has a producer in the lock")
+      assertFalse(first.editor.contains("\"$fq\""), "$fq is mirrored")
+    }
+  }
+
+  @Test fun excludedHostObjectsAreNotValues() {
+    val keys = first.lock.producers.keys
+    // Identity keys, a stateful editor and host drawing objects: a replay would build a fresh one each time.
+    val excluded = listOf(
+      "androidx.compose.ui.text.input.EditProcessor",
+      "androidx.compose.ui.layout.HorizontalRuler",
+      "androidx.compose.ui.layout.VerticalRuler",
+      "androidx.compose.ui.layout.RectRulers",
+      "androidx.compose.ui.graphics.Canvas",
+      "androidx.compose.ui.graphics.ImageBitmap",
+      "androidx.compose.ui.graphics.PathMeasure",
+      "androidx.compose.ui.graphics.PathHitTester",
+    )
+    for (fq in excluded) assertTrue(keys.none { it.startsWith("$fq#") || it.startsWith("$fq(") }, "$fq has a producer")
+    assertTrue(keys.any { it.startsWith("androidx.compose.ui.layout.WindowInsetsRulers.Companion#") }, "the WindowInsetsRulers constants stay")
+  }
 
   private fun guestClass(out: ValuesOutput, path: String, name: String): String {
     val text = out.guest.getValue(path)

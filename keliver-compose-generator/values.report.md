@@ -1,9 +1,9 @@
 # Call records: what crosses (generated; do not edit)
 
-Written by `:keliver-compose-generator:generateComposeApiValues` from `values.json`. Every key of the values lock has a replay case (a producer, a member, or a hidden overload's alias), and the lock only appends, so the producer and member counts below never shrink (ValuesLockTest).
+Written by `:keliver-compose-generator:generateComposeApiValues` from `values.json`. Every key of the values lock has a replay case (a producer, a member, or a hidden overload's alias), and the lock only appends, so the producer and member counts below never shrink (ValuesTest).
 
-- 228 mirrored types, 685 producers (constructors, factories, constants), 126 receiver members, 0 hidden overloads kept through their successors
-- 323 readable constructor-backed properties; 225 property error stubs (computed by Compose on the host)
+- 219 mirrored types, 672 producers (constructors, factories, constants), 124 receiver members, 0 hidden overloads kept through their successors
+- 323 readable constructor-backed properties; 215 property error stubs (computed by Compose on the host)
 
 ## Does not cross
 
@@ -12,7 +12,7 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.text.AnnotatedString#flatMapAnnotations(transform:Function1<AnnotatedString.Range<AnnotatedString.Annotation>,List<AnnotatedString.Range<AnnotatedString.Annotation>>>)`
 - `androidx.compose.ui.text.AnnotatedString#mapAnnotations(transform:Function1<AnnotatedString.Range<AnnotatedString.Annotation>,AnnotatedString.Range<AnnotatedString.Annotation>>)`
 
-### a required parameter's type has no producer (71)
+### a required parameter's type has no producer (69)
 
 - `androidx.compose.animation.SplineBasedFloatDecayAnimationSpec#<init>(density:Density)`
 - `androidx.compose.animation.core.PathEasing#<init>(path:Path)`
@@ -44,19 +44,17 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.material3.TextFieldColors#<init>(focusedTextColor:Color,unfocusedTextColor:Color,disabledTextColor:Color,errorTextColor:Color,focusedContainerColor:Color,unfocusedContainerColor:Color,disabledContainerColor:Color,errorContainerColor:Color,cursorColor:Color,errorCursorColor:Color,textSelectionColors:TextSelectionColors,focusedIndicatorColor:Color,unfocusedIndicatorColor:Color,disabledIndicatorColor:Color,errorIndicatorColor:Color,focusedLeadingIconColor:Color,unfocusedLeadingIconColor:Color,disabledLeadingIconColor:Color,errorLeadingIconColor:Color,focusedTrailingIconColor:Color,unfocusedTrailingIconColor:Color,disabledTrailingIconColor:Color,errorTrailingIconColor:Color,focusedLabelColor:Color,unfocusedLabelColor:Color,disabledLabelColor:Color,errorLabelColor:Color,focusedPlaceholderColor:Color,unfocusedPlaceholderColor:Color,disabledPlaceholderColor:Color,errorPlaceholderColor:Color,focusedSupportingTextColor:Color,unfocusedSupportingTextColor:Color,disabledSupportingTextColor:Color,errorSupportingTextColor:Color,focusedPrefixColor:Color,unfocusedPrefixColor:Color,disabledPrefixColor:Color,errorPrefixColor:Color,focusedSuffixColor:Color,unfocusedSuffixColor:Color,disabledSuffixColor:Color,errorSuffixColor:Color)`
 - `androidx.compose.material3.ripple(color:ColorProducer,bounded:Boolean,radius:Dp)`
 - `androidx.compose.ui.CombinedModifier#<init>(outer:Modifier,inner:Modifier)`
+- `androidx.compose.ui.graphics.ImageShader(image:ImageBitmap,tileModeX:TileMode,tileModeY:TileMode)`
 - `androidx.compose.ui.graphics.MeshGradientPainter#<init>(rows:Int,columns:Int,hasBicubicColor:Boolean,block:Function1<MeshGradientScope,Unit>)`
 - `androidx.compose.ui.graphics.PathEffect.Companion#dashPathEffect(intervals:FloatArray,phase:Float)`
 - `androidx.compose.ui.graphics.PathEffect.Companion#stampedPathEffect(shape:Path,advance:Float,phase:Float,style:StampedPathEffectStyle)`
-- `androidx.compose.ui.graphics.PathHitTester(path:Path,tolerance:Float)`
 - `androidx.compose.ui.graphics.PathIterator(path:Path,conicEvaluation:PathIterator.ConicEvaluation,tolerance:Float)`
 - `androidx.compose.ui.graphics.PixelMap#<init>(buffer:IntArray,width:Int,height:Int,bufferOffset:Int,stride:Int)`
 - `androidx.compose.ui.graphics.computeCubicVerticalBounds(p0y:Float,p1y:Float,p2y:Float,p3y:Float,roots:FloatArray,index:Int)`
 - `androidx.compose.ui.graphics.computeHorizontalBounds(segment:PathSegment,roots:FloatArray,index:Int)`
 - `androidx.compose.ui.layout.HorizontalAlignmentLine#<init>(merger:Function2<Int,Int,Int>)`
-- `androidx.compose.ui.layout.HorizontalRuler.Companion#derived(calculation:Function2<Placeable.PlacementScope,Float,Float>)`
 - `androidx.compose.ui.layout.ModifierInfo#<init>(modifier:Modifier,coordinates:LayoutCoordinates,extra:Any?)`
 - `androidx.compose.ui.layout.VerticalAlignmentLine#<init>(merger:Function2<Int,Int,Int>)`
-- `androidx.compose.ui.layout.VerticalRuler.Companion#derived(calculation:Function2<Placeable.PlacementScope,Float,Float>)`
 - `androidx.compose.ui.layout.onVisibilityChangedNode(minDurationMs:Long,minFractionVisible:Float,viewportBounds:LayoutBoundsHolder?,callback:Function1<Boolean,Unit>)`
 - `androidx.compose.ui.text.MultiParagraph#<init>(annotatedString:AnnotatedString,style:TextStyle,constraints:Constraints,density:Density,fontFamilyResolver:FontFamily.Resolver,placeholders:List<AnnotatedString.Range<Placeholder>>,maxLines:Int,overflow:TextOverflow)`
 - `androidx.compose.ui.text.MultiParagraph#<init>(annotatedString:AnnotatedString,style:TextStyle,placeholders:List<AnnotatedString.Range<Placeholder>>,maxLines:Int,ellipsis:Boolean,width:Float,density:Density,resourceLoader:Font.ResourceLoader)`
@@ -147,7 +145,7 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.material3.darkColorScheme(primary:Color,onPrimary:Color,primaryContainer:Color,onPrimaryContainer:Color,inversePrimary:Color,secondary:Color,onSecondary:Color,secondaryContainer:Color,onSecondaryContainer:Color,tertiary:Color,onTertiary:Color,tertiaryContainer:Color,onTertiaryContainer:Color,background:Color,onBackground:Color,surface:Color,onSurface:Color,surfaceVariant:Color,onSurfaceVariant:Color,surfaceTint:Color,inverseSurface:Color,inverseOnSurface:Color,error:Color,onError:Color,errorContainer:Color,onErrorContainer:Color,outline:Color,outlineVariant:Color,scrim:Color,surfaceBright:Color,surfaceContainer:Color,surfaceContainerHigh:Color,surfaceContainerHighest:Color,surfaceContainerLow:Color,surfaceContainerLowest:Color,surfaceDim:Color,primaryFixed:Color,primaryFixedDim:Color,onPrimaryFixed:Color,onPrimaryFixedVariant:Color,secondaryFixed:Color,secondaryFixedDim:Color,onSecondaryFixed:Color,onSecondaryFixedVariant:Color,tertiaryFixed:Color,tertiaryFixedDim:Color,onTertiaryFixed:Color,onTertiaryFixedVariant:Color)`
 - `androidx.compose.material3.lightColorScheme(primary:Color,onPrimary:Color,primaryContainer:Color,onPrimaryContainer:Color,inversePrimary:Color,secondary:Color,onSecondary:Color,secondaryContainer:Color,onSecondaryContainer:Color,tertiary:Color,onTertiary:Color,tertiaryContainer:Color,onTertiaryContainer:Color,background:Color,onBackground:Color,surface:Color,onSurface:Color,surfaceVariant:Color,onSurfaceVariant:Color,surfaceTint:Color,inverseSurface:Color,inverseOnSurface:Color,error:Color,onError:Color,errorContainer:Color,onErrorContainer:Color,outline:Color,outlineVariant:Color,scrim:Color,surfaceBright:Color,surfaceContainer:Color,surfaceContainerHigh:Color,surfaceContainerHighest:Color,surfaceContainerLow:Color,surfaceContainerLowest:Color,surfaceDim:Color,primaryFixed:Color,primaryFixedDim:Color,onPrimaryFixed:Color,onPrimaryFixedVariant:Color,secondaryFixed:Color,secondaryFixedDim:Color,onSecondaryFixed:Color,onSecondaryFixedVariant:Color,tertiaryFixed:Color,tertiaryFixedDim:Color,onTertiaryFixed:Color,onTertiaryFixedVariant:Color)`
 
-### the type is nested, hidden, excluded or a hand codec (265)
+### the type is nested, hidden, excluded or a hand codec (280)
 
 - `androidx.compose.animation.core.Animatable#<init>(initialValue:T,typeConverter:TwoWayConverter<T,T>,visibilityThreshold:T?,label:String)`
 - `androidx.compose.animation.core.AnimationResult#<init>(endState:AnimationState<T,T>,endReason:AnimationEndReason)`
@@ -298,6 +296,7 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.geometry.Size.Companion#Zero`
 - `androidx.compose.ui.geometry.lerp(start:Offset,stop:Offset,fraction:Float)`
 - `androidx.compose.ui.geometry.lerp(start:Size,stop:Size,fraction:Float)`
+- `androidx.compose.ui.graphics.Canvas(image:ImageBitmap)`
 - `androidx.compose.ui.graphics.Color#<init>(value:ULong)`
 - `androidx.compose.ui.graphics.Color(color:Int)`
 - `androidx.compose.ui.graphics.Color(color:Long)`
@@ -330,18 +329,27 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.graphics.Float16.Companion#PositiveInfinity`
 - `androidx.compose.ui.graphics.Float16.Companion#PositiveZero`
 - `androidx.compose.ui.graphics.GraphicsLayerScope()`
+- `androidx.compose.ui.graphics.ImageBitmap(width:Int,height:Int,config:ImageBitmapConfig,hasAlpha:Boolean,colorSpace:ColorSpace)`
 - `androidx.compose.ui.graphics.Interval#<init>(start:Float,end:Float,data:T?)`
 - `androidx.compose.ui.graphics.IntervalTree#<init>()`
 - `androidx.compose.ui.graphics.Paint()`
 - `androidx.compose.ui.graphics.Path()`
 - `androidx.compose.ui.graphics.Path.Companion#combine(operation:PathOperation,path1:Path,path2:Path)`
+- `androidx.compose.ui.graphics.PathHitTester#<init>()`
+- `androidx.compose.ui.graphics.PathHitTester(path:Path,tolerance:Float)`
+- `androidx.compose.ui.graphics.PathMeasure()`
 - `androidx.compose.ui.graphics.ShaderBrush(shader:Shader)`
 - `androidx.compose.ui.graphics.SkiaGraphicsContext#<init>(measureDrawBounds:Boolean)`
 - `androidx.compose.ui.graphics.drawscope.CanvasDrawScope#<init>()`
 - `androidx.compose.ui.graphics.drawscope.DrawScope.Companion#DefaultBlendMode`
 - `androidx.compose.ui.graphics.drawscope.DrawScope.Companion#DefaultFilterQuality`
 - `androidx.compose.ui.graphics.lerp(start:Color,stop:Color,fraction:Float)`
+- `androidx.compose.ui.layout.HorizontalRuler#<init>()`
+- `androidx.compose.ui.layout.HorizontalRuler.Companion#derived(calculation:Function2<Placeable.PlacementScope,Float,Float>)`
+- `androidx.compose.ui.layout.HorizontalRuler.Companion#maxOf(rulers:HorizontalRuler...)`
+- `androidx.compose.ui.layout.HorizontalRuler.Companion#minOf(rulers:HorizontalRuler...)`
 - `androidx.compose.ui.layout.LayoutBoundsHolder#<init>()`
+- `androidx.compose.ui.layout.RectRulers()`
 - `androidx.compose.ui.layout.SLOperation.Companion#ApplyPaused`
 - `androidx.compose.ui.layout.SLOperation.Companion#CancelPausedPrecomposition`
 - `androidx.compose.ui.layout.SLOperation.Companion#DeactivateOutOfFrame`
@@ -363,6 +371,10 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.layout.SubcomposeLayoutState#<init>()`
 - `androidx.compose.ui.layout.SubcomposeLayoutState#<init>(maxSlotsToRetainForReuse:Int)`
 - `androidx.compose.ui.layout.SubcomposeLayoutState#<init>(slotReusePolicy:SubcomposeSlotReusePolicy)`
+- `androidx.compose.ui.layout.VerticalRuler#<init>()`
+- `androidx.compose.ui.layout.VerticalRuler.Companion#derived(calculation:Function2<Placeable.PlacementScope,Float,Float>)`
+- `androidx.compose.ui.layout.VerticalRuler.Companion#maxOf(rulers:VerticalRuler...)`
+- `androidx.compose.ui.layout.VerticalRuler.Companion#minOf(rulers:VerticalRuler...)`
 - `androidx.compose.ui.text.Bullet.Companion#DefaultIndentation`
 - `androidx.compose.ui.text.Bullet.Companion#DefaultPadding`
 - `androidx.compose.ui.text.Bullet.Companion#DefaultSize`
@@ -397,6 +409,7 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.text.font.FontListFontFamilyTypefaceAdapter.Companion#fontMatcher`
 - `androidx.compose.ui.text.font.createFontFamilyResolver()`
 - `androidx.compose.ui.text.font.createFontFamilyResolver(coroutineContext:CoroutineContext)`
+- `androidx.compose.ui.text.input.EditProcessor#<init>()`
 - `androidx.compose.ui.text.input.PartialGapBuffer#<init>(text:String)`
 - `androidx.compose.ui.text.input.PlatformImeOptions#<init>()`
 - `androidx.compose.ui.text.lerp(start:PlatformParagraphStyle,stop:PlatformParagraphStyle,fraction:Float)`

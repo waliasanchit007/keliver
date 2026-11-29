@@ -69,7 +69,7 @@ class ValuesReport(
   fun text(): String = buildString {
     appendLine("# Call records: what crosses (generated; do not edit)")
     appendLine()
-    appendLine("Written by `:keliver-compose-generator:generateComposeApiValues` from `values.json`. Every key of the values lock has a replay case (a producer, a member, or a hidden overload's alias), and the lock only appends, so the producer and member counts below never shrink (ValuesLockTest).")
+    appendLine("Written by `:keliver-compose-generator:generateComposeApiValues` from `values.json`. Every key of the values lock has a replay case (a producer, a member, or a hidden overload's alias), and the lock only appends, so the producer and member counts below never shrink (ValuesTest).")
     appendLine()
     appendLine("- $types mirrored types, $producers producers (constructors, factories, constants), $members receiver members, $aliases hidden overloads kept through their successors")
     appendLine("- $readableProperties readable constructor-backed properties; $propertyStubs property error stubs (computed by Compose on the host)")
