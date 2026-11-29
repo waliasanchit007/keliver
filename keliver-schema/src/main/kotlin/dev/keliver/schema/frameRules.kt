@@ -29,8 +29,8 @@ import kotlin.annotation.AnnotationTarget.PROPERTY
 //
 // The two content levels a screen chooses (`FrameContent`, docs/SHOW_BEFORE_COMPUTE.md 2.2):
 // - `Whole` keeps every value, except [NeverCached] ones (and subtrees the guest marks `notCached()`).
-// - `Shell` also replaces every text- and URL-bearing value with a placeholder: every property whose
-//   type is or contains a String, except [StyleToken] ones (and texts the guest marks `cached()`).
+// - `Shell` also replaces every text value with a placeholder (and writes every [Url] as null): every
+//   property whose type is or contains a String, except [StyleToken] ones (and texts the guest marks `cached()`).
 //   `Shell` removes strings only: the structure and every non-text value remain. Codegen therefore
 //   lists every replayable widget and modifier, and every non-String value of one that is neither
 //   [NotData], [NeverCached] nor [BlocksFrameWhenTrue] (`<Schema>FrameRules.review.txt`, keyed by

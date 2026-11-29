@@ -51,26 +51,7 @@ class FrameRecorderGeneratedRulesTest {
     FileSystem.SYSTEM.deleteRecursively(parent, mustExist = false)
   }
 
-  private val rules = RecordingRules(
-    replayableWidgets = Generated.replayableWidgets,
-    replayableModifiers = Generated.replayableModifiers,
-    scrollingWidgets = Generated.scrollingWidgets,
-    scrollingModifiers = Generated.scrollingModifiers,
-    blockingWidgetProperties = Generated.blockingWidgetProperties,
-    blockingModifierProperties = Generated.blockingModifierProperties,
-    textWidgetProperties = Generated.textWidgetProperties,
-    textModifierProperties = Generated.textModifierProperties,
-    neverCachedWidgetProperties = Generated.neverCachedWidgetProperties,
-    neverCachedModifierProperties = Generated.neverCachedModifierProperties,
-    urlWidgetProperties = Generated.urlWidgetProperties,
-    urlModifierProperties = Generated.urlModifierProperties,
-    positionKeyWidgetProperties = Generated.positionKeyWidgetProperties,
-    positionKeyModifierProperties = Generated.positionKeyModifierProperties,
-    knownWidgetProperties = Generated.knownWidgetProperties,
-    knownModifierProperties = Generated.knownModifierProperties,
-    textPathWidgetProperties = Generated.textPathWidgetProperties,
-    textPathModifierProperties = Generated.textPathModifierProperties,
-  )
+  private val rules = gateaRecordingRules()
 
   private fun recorder(hosted: Map<Int, Widget<*>>): FrameRecorder {
     val store = FrameStore(FileSystem.SYSTEM, dir, "build-1", FakeFrameClock(), SequentialRandom().bytes)

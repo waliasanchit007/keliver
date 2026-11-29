@@ -33,8 +33,8 @@ public class FrameFoldRules(
   public val replayableWidgets: Set<Int> = emptySet(),
   public val replayableModifiers: Set<Int> = emptySet(),
   /**
-   * Per widget, the properties whose strings `Shell` replaces (text and URLs; `@StyleToken` and
-   * `@NeverCached` ones are not in it, so `Shell` keeps style tokens).
+   * Per widget, the properties whose strings `Shell` replaces (text; `@StyleToken`, `@NeverCached`
+   * and `@Url` ones are not in it, so `Shell` keeps style tokens).
    */
   public val textWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
   public val textModifierProperties: Map<Int, Set<String>> = emptyMap(),
@@ -42,7 +42,7 @@ public class FrameFoldRules(
   public val neverCachedWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
   public val neverCachedModifierProperties: Map<Int, Set<String>> = emptyMap(),
   /**
-   * Per widget, the URL-bearing properties. In `Shell` they are written as null instead of replaced
+   * Per widget, the `@Url` properties. In `Shell` they are written as null instead of replaced
    * (the property must be a nullable `String`; the widget draws its placeholder). They are not
    * omitted: a generated widget leaves a left-out required parameter Unset and draws nothing. A URL
    * has no line count to keep. A URL listed here but not in [textWidgetProperties] is still replaced.

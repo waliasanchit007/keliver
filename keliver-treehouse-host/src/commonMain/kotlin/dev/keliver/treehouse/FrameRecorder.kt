@@ -110,31 +110,34 @@ public interface FrameRecorderListener {
  * )
  * ```
  *
- * Every list has an empty default, which is closed: nothing replayable, and (with `knownWidgetProperties`
- * empty) any property blocks the fold. Pass every list the generated object has; a list left out
- * silently weakens the frame (URLs replaced instead of nulled, keys kept), which
- * `FrameRecorderGeneratedRulesTest` checks against the generated object.
+ * No parameter has a default, so a list the caller leaves out does not compile. What an empty list
+ * means: empty `replayableWidgets` and `replayableModifiers` make everything block; an empty
+ * `knownWidgetProperties` / `knownModifierProperties` makes every property block (they are the
+ * allowlist); but an empty `urlWidgetProperties`, `positionKeyWidgetProperties` or
+ * `neverCachedWidgetProperties` (and the modifier forms) is OPEN: a URL or a key is then stored as
+ * it is, and a never-cached property too. `textWidgetProperties` empty keeps every string. So pass
+ * the generated object's lists whole, and never a subset.
  */
 @KeliverFrameFoldApi
 public class RecordingRules(
-  public val replayableWidgets: Set<Int> = emptySet(),
-  public val replayableModifiers: Set<Int> = emptySet(),
-  public val scrollingWidgets: Set<Int> = emptySet(),
-  public val scrollingModifiers: Set<Int> = emptySet(),
-  public val blockingWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
-  public val blockingModifierProperties: Map<Int, Set<String>> = emptyMap(),
-  public val textWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
-  public val textModifierProperties: Map<Int, Set<String>> = emptyMap(),
-  public val neverCachedWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
-  public val neverCachedModifierProperties: Map<Int, Set<String>> = emptyMap(),
-  public val urlWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
-  public val urlModifierProperties: Map<Int, Set<String>> = emptyMap(),
-  public val positionKeyWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
-  public val positionKeyModifierProperties: Map<Int, Set<String>> = emptyMap(),
-  public val knownWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
-  public val knownModifierProperties: Map<Int, Set<String>> = emptyMap(),
-  public val textPathWidgetProperties: Map<Int, Map<Int, Set<String>>> = emptyMap(),
-  public val textPathModifierProperties: Map<Int, Map<String, Set<String>>> = emptyMap(),
+  public val replayableWidgets: Set<Int>,
+  public val replayableModifiers: Set<Int>,
+  public val scrollingWidgets: Set<Int>,
+  public val scrollingModifiers: Set<Int>,
+  public val blockingWidgetProperties: Map<Int, Set<Int>>,
+  public val blockingModifierProperties: Map<Int, Set<String>>,
+  public val textWidgetProperties: Map<Int, Set<Int>>,
+  public val textModifierProperties: Map<Int, Set<String>>,
+  public val neverCachedWidgetProperties: Map<Int, Set<Int>>,
+  public val neverCachedModifierProperties: Map<Int, Set<String>>,
+  public val urlWidgetProperties: Map<Int, Set<Int>>,
+  public val urlModifierProperties: Map<Int, Set<String>>,
+  public val positionKeyWidgetProperties: Map<Int, Set<Int>>,
+  public val positionKeyModifierProperties: Map<Int, Set<String>>,
+  public val knownWidgetProperties: Map<Int, Set<Int>>,
+  public val knownModifierProperties: Map<Int, Set<String>>,
+  public val textPathWidgetProperties: Map<Int, Map<Int, Set<String>>>,
+  public val textPathModifierProperties: Map<Int, Map<String, Set<String>>>,
 ) {
   /** The lists [ChangeFolder] reads. */
   public fun foldRules(): FrameFoldRules = FrameFoldRules(

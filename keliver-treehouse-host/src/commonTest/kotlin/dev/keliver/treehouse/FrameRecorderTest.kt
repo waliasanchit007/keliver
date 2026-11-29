@@ -127,7 +127,7 @@ class FrameRecorderTest {
     FileSystem.SYSTEM.deleteRecursively(parent, mustExist = false)
   }
 
-  private val rules = RecordingRules(
+  private val rules = testRecordingRules(
     replayableWidgets = setOf(TestSchema.BOX, TestSchema.TEXT),
     replayableModifiers = setOf(7, 8),
     knownWidgetProperties = TestSchema.knownWidgetProperties,
@@ -377,7 +377,7 @@ class FrameRecorderTest {
   }
 
   @Test fun condition5AWidgetTagThatScrolls() {
-    val recorder = recorder(rules = RecordingRules(replayableWidgets = setOf(1, 2), scrollingWidgets = setOf(TestSchema.TEXT)))
+    val recorder = recorder(rules = testRecordingRules(replayableWidgets = setOf(1, 2), scrollingWidgets = setOf(TestSchema.TEXT)))
     recorder.feed(screen(ready = true))
     assertThat(recorder.skippedFor()).isEqualTo("noScrollOrigin:${TestSchema.TEXT}")
   }

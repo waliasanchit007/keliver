@@ -19,6 +19,7 @@ package dev.keliver.treehouse
 
 import dev.keliver.Modifier
 import dev.keliver.RedwoodCodegenApi
+import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAFrameRules as GateaFrameRules
 import dev.keliver.leaks.LeakDetector
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.ChildrenTag
@@ -88,6 +89,62 @@ object TestSchema {
     child.widgetTag.value == BOX && child.property(2) == JsonPrimitive(true)
   }
 }
+
+/**
+ * [RecordingRules] for a hand-written test: the lists a test names, every other one empty said out
+ * loud here (the production class has no defaults, so a forgotten list cannot compile there).
+ */
+fun testRecordingRules(
+  replayableWidgets: Set<Int> = emptySet(),
+  replayableModifiers: Set<Int> = emptySet(),
+  scrollingWidgets: Set<Int> = emptySet(),
+  scrollingModifiers: Set<Int> = emptySet(),
+  blockingWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
+  blockingModifierProperties: Map<Int, Set<String>> = emptyMap(),
+  textWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
+  textModifierProperties: Map<Int, Set<String>> = emptyMap(),
+  neverCachedWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
+  neverCachedModifierProperties: Map<Int, Set<String>> = emptyMap(),
+  urlWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
+  urlModifierProperties: Map<Int, Set<String>> = emptyMap(),
+  positionKeyWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
+  positionKeyModifierProperties: Map<Int, Set<String>> = emptyMap(),
+  knownWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
+  knownModifierProperties: Map<Int, Set<String>> = emptyMap(),
+  textPathWidgetProperties: Map<Int, Map<Int, Set<String>>> = emptyMap(),
+  textPathModifierProperties: Map<Int, Map<String, Set<String>>> = emptyMap(),
+): RecordingRules = RecordingRules(
+  replayableWidgets, replayableModifiers, scrollingWidgets, scrollingModifiers,
+  blockingWidgetProperties, blockingModifierProperties, textWidgetProperties, textModifierProperties,
+  neverCachedWidgetProperties, neverCachedModifierProperties, urlWidgetProperties, urlModifierProperties,
+  positionKeyWidgetProperties, positionKeyModifierProperties, knownWidgetProperties, knownModifierProperties,
+  textPathWidgetProperties, textPathModifierProperties,
+)
+
+/**
+ * THE shared helper: [RecordingRules] from the generated `gatea` `<Schema>FrameRules`, all 18 lists.
+ * A test that records gatea frames uses this and never names the lists itself.
+ */
+fun gateaRecordingRules(): RecordingRules = RecordingRules(
+  replayableWidgets = GateaFrameRules.replayableWidgets,
+  replayableModifiers = GateaFrameRules.replayableModifiers,
+  scrollingWidgets = GateaFrameRules.scrollingWidgets,
+  scrollingModifiers = GateaFrameRules.scrollingModifiers,
+  blockingWidgetProperties = GateaFrameRules.blockingWidgetProperties,
+  blockingModifierProperties = GateaFrameRules.blockingModifierProperties,
+  textWidgetProperties = GateaFrameRules.textWidgetProperties,
+  textModifierProperties = GateaFrameRules.textModifierProperties,
+  neverCachedWidgetProperties = GateaFrameRules.neverCachedWidgetProperties,
+  neverCachedModifierProperties = GateaFrameRules.neverCachedModifierProperties,
+  urlWidgetProperties = GateaFrameRules.urlWidgetProperties,
+  urlModifierProperties = GateaFrameRules.urlModifierProperties,
+  positionKeyWidgetProperties = GateaFrameRules.positionKeyWidgetProperties,
+  positionKeyModifierProperties = GateaFrameRules.positionKeyModifierProperties,
+  knownWidgetProperties = GateaFrameRules.knownWidgetProperties,
+  knownModifierProperties = GateaFrameRules.knownModifierProperties,
+  textPathWidgetProperties = GateaFrameRules.textPathWidgetProperties,
+  textPathModifierProperties = GateaFrameRules.textPathModifierProperties,
+)
 
 /** A fold with nothing hidden and no measurement (each string keeps its own lines), said out loud. */
 fun testFolder(

@@ -60,9 +60,9 @@ import kotlinx.serialization.json.JsonPrimitive
  *   modifier are not written.
  * - **`@NeverCached`** values are never written, in either level.
  * - **Position keys:** lazy item keys are replaced by the node's position, in both levels.
- * - **[FrameFoldContent.Shell]:** every string of a text- or URL-bearing property is replaced by a
- *   placeholder with the same line count (a URL is written as null, not left out: a widget without
- *   a required value draws nothing), unless its node is `cached()`. A modifier whose value is not an
+ * - **[FrameFoldContent.Shell]:** every string of a text property (at its text paths, if it has them) is
+ *   replaced by a placeholder with the same line count, and a `@Url` property is written as null (not
+ *   left out: a widget without a required value draws nothing), unless its node is `cached()`. A modifier whose value is not an
  *   object, but whose tag the rules name properties of, blocks (`nonObjectModifier:<tag>`). For a
  *   structured value (a `RichText`'s spans) each string inside is replaced and the rest kept, so the
  *   widget keeps its height. Every property the lists do not name is kept as it is, `@StyleToken`
@@ -357,7 +357,10 @@ public class ChangeFolder(
         if (value !is JsonObject) {
           // The rules name properties of this modifier, but the value has none to look at: it could
           // hold text the lists never get to replace, so nothing is stored.
-          if (never.isNotEmpty() || text.isNotEmpty() || urls.isNotEmpty() || keys.isNotEmpty() || known.isNotEmpty()) {
+          // A modifier the lists have no entry for is unknown, like a widget: it blocks too.
+          if (tag !in rules.knownModifierProperties || never.isNotEmpty() || text.isNotEmpty() || urls.isNotEmpty() ||
+            keys.isNotEmpty() || known.isNotEmpty()
+          ) {
             throw BlockedException("nonObjectModifier:$tag")
           }
           kept += element
