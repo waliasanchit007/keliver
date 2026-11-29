@@ -884,6 +884,17 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
+### U42. Tools 0.3.18's `keliver-new-editor` wrote a dead JetBrains Space repository, so a new editor could not resolve its plugins — FIXED ON MAIN (#335), in the next tools release (found 2026-11-28)
+
+`keliver-new-editor.sh` wrote `maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")` twice
+into the settings it generated. That host no longer resolves (NXDOMAIN; JetBrains Space was shut down),
+and Gradle fails plugin resolution on an unreachable repository. An editor scaffolded from the
+published 0.3.18 zip therefore could not build.
+- **Workaround until the next tools release:** delete the two `jetbrains.space` lines from the
+  editor's generated settings file.
+- **Fix:** #335 removes the four lines (the sample's two and the generator's two). It reaches adopters
+  in the next tools release; 0.3.18 stays as published.
+
 ### U41. Four library JS/wasm test tasks did not run in CI — FIXED (found 2026-11-10, fixed 2026-11-11)
 
 PR #229 made CI run every library's `jsTest` and `wasmJsTest`, except four that failed for reasons

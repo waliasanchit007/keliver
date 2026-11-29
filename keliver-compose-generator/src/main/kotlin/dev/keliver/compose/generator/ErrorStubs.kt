@@ -152,6 +152,18 @@ class ErrorStubs(
     }
   }
 
+  /**
+   * A stub on a guest value type (`Dp`, `ColorScheme`, …; not `Modifier`, a scope or a built-in) outranks, under a `*` import
+   * of its package, a standard-library extension of the same name that applies to that type (`Comparable<T>.coerceAtLeast`)
+   * and a top-level function the guest declares (`contentColorFor(Color)` beside `ColorScheme.contentColorFor`). Such a name is
+   * skipped (review of #338, fix 2).
+   */
+  private fun shadowsOnGuestType(receiverType: KmType?, pkg: String, name: String): Boolean {
+    val fq = receiverType?.let(::classNameOf) ?: return false
+    if (fq == MODIFIER || fq in scopes || fq.startsWith("kotlin.") || !hasMirror(fq)) return false
+    return name in stdlibFunctionNames || name in existing[mirrorPackage(pkg)].orEmpty()
+  }
+
   private fun typeNames(f: KmFunction): Set<String> = buildSet {
     classNameOf(f.receiverParameterType)?.let(::add)
     f.valueParameters.forEach { p -> collect(p.type, this) }
@@ -209,6 +221,10 @@ class ErrorStubs(
       skipped += "$pkg.${f.name} (the standard library has the name)"
       return null
     }
+    if (shadowsOnGuestType(receiverType, pkg, f.name)) {
+      skipped += "$pkg.${f.name} (on a guest type; the standard library or the guest already has the name)"
+      return null
+    }
     val receiver = receiverName?.let { "$it." } ?: ""
     val ret = returnText(f)
     val text = render(msg, "public fun $receiver${id(f.name)}(${paramList(f, requireFirst = nameTaken)}): $ret = ${body()}")
@@ -240,6 +256,10 @@ class ErrorStubs(
     }
     if (receiverName != null && receiverName.startsWith("kotlin.") && p.name in stdlibFunctionNames) {
       skipped += "$pkg.${p.name} (the standard library has the name)"
+      return null
+    }
+    if (shadowsOnGuestType(receiverType, pkg, p.name)) {
+      skipped += "$pkg.${p.name} (on a guest type; the standard library or the guest already has the name)"
       return null
     }
     val receiver = receiverName?.let { "$it." } ?: ""

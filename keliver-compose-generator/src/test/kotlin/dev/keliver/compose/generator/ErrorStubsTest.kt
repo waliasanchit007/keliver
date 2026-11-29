@@ -128,7 +128,7 @@ class ErrorStubsTest {
     val snippets = listOf(
       Snippet("Layout(modifier = null, measurePolicy = 1)", listOf("$ui.layout.Layout"), layout),
       Snippet("SubcomposeLayout(modifier = null, measurePolicy = 1)", listOf("$ui.layout.SubcomposeLayout"), layout),
-      Snippet("m.layout(measure = 1)", listOf("$ui.layout.layout"), "Modifier.layout, layoutId and onPlaced belong to custom layouts"),
+      Snippet("m.layout(measure = 1)", listOf("$ui.layout.layout"), "Modifier.layout and layoutId belong to custom layouts"),
       Snippet("m.pointerInput(Unit) { }", listOf("$ui.input.pointer.pointerInput"), pointer),
       Snippet("ptr.detectTapGestures(onTap = null)", listOf("dev.keliver.compose.foundation.gestures.detectTapGestures"), gestures),
       Snippet("ptr.detectDragGestures(onDrag = 1)", listOf("dev.keliver.compose.foundation.gestures.detectDragGestures"), gestures),
@@ -262,8 +262,13 @@ class ErrorStubsTest {
         "interface ColumnScope\nfun Column(modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier, content: ColumnScope.() -> Unit) {}",
       "dev.keliver.compose.animation" to "interface AnimatedVisibilityScope\nfun dev.keliver.compose.foundation.layout.ColumnScope.AnimatedVisibility(visible: Boolean, content: AnimatedVisibilityScope.() -> Unit) {}",
       "dev.keliver.compose.ui.graphics" to "class Color",
+      // The real `Dp` is `Comparable<Dp>`, so the standard library's `Comparable<T>.coerceAtLeast` applies to it.
+      "dev.keliver.compose.ui.unit" to "class Dp(val value: Float) : Comparable<Dp> { override fun compareTo(other: Dp): Int = 0 }\nval Int.dp: Dp get() = Dp(0f)",
     )
-    val reserved = setOf("dev.keliver.compose.foundation.layout.ColumnScope", "dev.keliver.compose.animation.AnimatedVisibilityScope", color)
+    val reserved = setOf(
+      "dev.keliver.compose.foundation.layout.ColumnScope", "dev.keliver.compose.animation.AnimatedVisibilityScope", color,
+      "dev.keliver.compose.ui.unit.Dp",
+    )
     val imports = (stubPackages + fixtures.keys).toSortedSet().joinToString("\n") { "import $it.*" }
     val text = """
       @file:Suppress("UNUSED_VARIABLE", "UNUSED_PARAMETER", "UNREACHABLE_CODE")
@@ -272,8 +277,12 @@ class ErrorStubsTest {
       import dev.keliver.compose.ui.Modifier
 
       class Holder { fun boom(): Nothing = error("boom") }
-      fun stdlib(count: Int, a: Set<Int>, b: Set<Int>, l: List<Int>, m: Map<String, Int>, s: String, c: java.io.Closeable, f: Float, bg: $color) {
+      fun stdlib(count: Int, a: Set<Int>, b: Set<Int>, l: List<Int>, m: Map<String, Int>, s: String, c: java.io.Closeable, f: Float, bg: $color, d: dev.keliver.compose.ui.unit.Dp, colorScheme: dev.keliver.compose.material3.ColorScheme) {
         count.coerceAtLeast(0)
+        d.coerceAtLeast(0.dp)
+        d.coerceAtMost(8.dp)
+        d.coerceIn(0.dp, 8.dp)
+        with(colorScheme) { contentColorFor(bg) }
         f.coerceIn(0f, 1f)
         a.union(b)
         l.getOrNull(0)
