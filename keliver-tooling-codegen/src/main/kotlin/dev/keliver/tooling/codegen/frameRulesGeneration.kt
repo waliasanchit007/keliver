@@ -30,6 +30,7 @@ import com.squareup.kotlinpoet.joinToCode
 import dev.keliver.tooling.schema.FramePropertyRule
 import dev.keliver.tooling.schema.FramePropertyRule.NeverCached
 import dev.keliver.tooling.schema.FramePropertyRule.StyleToken
+import dev.keliver.tooling.schema.Modifier
 import dev.keliver.tooling.schema.ProtocolModifier
 import dev.keliver.tooling.schema.ProtocolSchemaSet
 import dev.keliver.tooling.schema.ProtocolWidget
@@ -60,9 +61,15 @@ public object ExampleFrameRules {
  */
 internal fun ProtocolSchemaSet.declaresFrameRules(): Boolean = all.any { schema ->
   schema.widgets.any { w ->
-    w.replayable || w.scrolls || w.traits.any { it is ProtocolProperty && it.frameRule != null }
+    w.replayable ||
+      w.scrolls ||
+      w.traits.any { it is ProtocolProperty && (it.frameRule != null || it.isUrl || it.isPositionKey || it.textPaths.isNotEmpty()) }
   } ||
-    schema.modifiers.any { m -> m.replayable || m.scrolls || m.properties.any { it.frameRule != null } }
+    schema.modifiers.any { m ->
+      m.replayable ||
+        m.scrolls ||
+        m.properties.any { it.frameRule != null || it.isUrl || it.isPositionKey || it.textPaths.isNotEmpty() }
+    }
 }
 
 internal fun generateFrameRules(schemaSet: ProtocolSchemaSet): FileSpec {
@@ -72,6 +79,8 @@ internal fun generateFrameRules(schemaSet: ProtocolSchemaSet): FileSpec {
   val tags = SET.parameterizedBy(INT)
   val widgetProperties = MAP.parameterizedBy(INT, SET.parameterizedBy(INT))
   val modifierProperties = MAP.parameterizedBy(INT, SET.parameterizedBy(STRING))
+  val textPathWidgetProperties = MAP.parameterizedBy(INT, MAP.parameterizedBy(INT, SET.parameterizedBy(STRING)))
+  val textPathModifierProperties = MAP.parameterizedBy(INT, MAP.parameterizedBy(STRING, SET.parameterizedBy(STRING)))
   return buildFileSpec(type) {
     addType(
       TypeSpec.objectBuilder(type)
@@ -89,10 +98,18 @@ internal fun generateFrameRules(schemaSet: ProtocolSchemaSet): FileSpec {
         .addProperty(property("scrollingModifiers", tags, intSet(rules.scrollingModifiers), "Modifiers that make their node scroll (`@Scrolls`)."))
         .addProperty(property("blockingWidgetProperties", widgetProperties, intMap(rules.blockingWidgetProperties), "Per widget, the `@BlocksFrameWhenTrue` properties: nothing is recorded while one is true."))
         .addProperty(property("blockingModifierProperties", modifierProperties, nameMap(rules.blockingModifierProperties), "Per modifier, its `@BlocksFrameWhenTrue` properties."))
-        .addProperty(property("textWidgetProperties", widgetProperties, intMap(rules.textWidgetProperties), "Per replayable widget, its text- and URL-bearing properties (a type that is or contains a String, `@StyleToken` and `@NeverCached` aside): `Shell` replaces their strings."))
-        .addProperty(property("textModifierProperties", modifierProperties, nameMap(rules.textModifierProperties), "Per replayable modifier, its text- and URL-bearing properties."))
+        .addProperty(property("textWidgetProperties", widgetProperties, intMap(rules.textWidgetProperties), "Per replayable widget, its text properties (a type that is or contains a String, `@StyleToken`, `@NeverCached` and `@Url` aside): `Shell` replaces their strings."))
+        .addProperty(property("textModifierProperties", modifierProperties, nameMap(rules.textModifierProperties), "Per replayable modifier, its text properties."))
         .addProperty(property("neverCachedWidgetProperties", widgetProperties, intMap(rules.neverCachedWidgetProperties), "Per replayable widget, its `@NeverCached` properties: never stored."))
         .addProperty(property("neverCachedModifierProperties", modifierProperties, nameMap(rules.neverCachedModifierProperties), "Per replayable modifier, its `@NeverCached` properties."))
+        .addProperty(property("urlWidgetProperties", widgetProperties, intMap(rules.urlWidgetProperties), "Per replayable widget, its `@Url` properties: `Shell` writes them as null."))
+        .addProperty(property("urlModifierProperties", modifierProperties, nameMap(rules.urlModifierProperties), "Per replayable modifier, its `@Url` properties."))
+        .addProperty(property("positionKeyWidgetProperties", widgetProperties, intMap(rules.positionKeyWidgetProperties), "Per replayable widget, its `@PositionKey` properties: both levels store the node's position instead."))
+        .addProperty(property("positionKeyModifierProperties", modifierProperties, nameMap(rules.positionKeyModifierProperties), "Per replayable modifier, its `@PositionKey` properties."))
+        .addProperty(property("knownWidgetProperties", widgetProperties, intMap(rules.knownWidgetProperties), "Per replayable widget, every property and event tag the schema knows: the fold blocks any other (`unknownProperty`), so `Shell` is an allowlist."))
+        .addProperty(property("knownModifierProperties", modifierProperties, nameMap(rules.knownModifierProperties), "Per replayable modifier, every property name the schema knows: the fold blocks any other (`unknownModifierProperty`)."))
+        .addProperty(property("textPathWidgetProperties", textPathWidgetProperties, textPathMap(rules.textPathWidgetProperties), "Per replayable widget, of a structured text property, the paths of its text strings (`@TextPaths`): `Shell` replaces and counts only those."))
+        .addProperty(property("textPathModifierProperties", textPathModifierProperties, textPathMap(rules.textPathModifierProperties), "Per replayable modifier, of a structured text property, the paths of its text strings."))
         .build(),
     )
   }
@@ -115,6 +132,21 @@ private fun intMap(map: Map<Int, List<Int>>): CodeBlock =
 private fun nameMap(map: Map<Int, List<String>>): CodeBlock =
   if (map.isEmpty()) CodeBlock.of("emptyMap()") else map.entries.map { (tag, values) -> CodeBlock.of("%L to %L", tag, nameSet(values)) }.joinToCode(prefix = "mapOf(", suffix = ")")
 
+private fun <K> textPathMap(map: Map<Int, Map<K, List<String>>>): CodeBlock =
+  if (map.isEmpty()) {
+    CodeBlock.of("emptyMap()")
+  } else {
+    map.entries.map { (tag, properties) ->
+      CodeBlock.of(
+        "%L to %L",
+        tag,
+        properties.entries.map { (property, paths) ->
+          CodeBlock.of(if (property is String) "%S to %L" else "%L to %L", property, nameSet(paths))
+        }.joinToCode(prefix = "mapOf(", suffix = ")"),
+      )
+    }.joinToCode(prefix = "mapOf(", suffix = ")")
+  }
+
 /** The lists of `<Schema>FrameRules`, for a schema and its dependencies, in tag order. */
 internal class FrameRules(schemaSet: ProtocolSchemaSet) {
   private val widgets = schemaSet.all.flatMap { it.widgets }.sortedBy { it.tag }
@@ -134,23 +166,54 @@ internal class FrameRules(schemaSet: ProtocolSchemaSet) {
     m.properties.filter { it.frameRule == FramePropertyRule.BlocksFrameWhenTrue }.map { it.name }
   }
   val textWidgetProperties: Map<Int, List<Int>> = replayable.associateNonEmpty { w ->
-    w.traits.filterIsInstance<ProtocolProperty>().filter { it.containsString && it.frameRule !in KEPT_OR_DROPPED }.map { it.tag }
+    w.traits.filterIsInstance<ProtocolProperty>().filter { it.isText }.map { it.tag }
   }
   val textModifierProperties: Map<Int, List<String>> = replayableMods.associateNonEmpty { m ->
-    m.properties.filter { it.containsString && it.frameRule !in KEPT_OR_DROPPED }.map { it.name }
+    m.properties.filter { it.isText }.map { it.name }
   }
+  val urlWidgetProperties: Map<Int, List<Int>> = replayable.associateNonEmpty { w ->
+    w.traits.filterIsInstance<ProtocolProperty>().filter { it.isUrl }.map { it.tag }
+  }
+  val urlModifierProperties: Map<Int, List<String>> = replayableMods.associateNonEmpty { m ->
+    m.properties.filter { it.isUrl }.map { it.name }
+  }
+  val positionKeyWidgetProperties: Map<Int, List<Int>> = replayable.associateNonEmpty { w ->
+    w.traits.filterIsInstance<ProtocolProperty>().filter { it.isPositionKey }.map { it.tag }
+  }
+  val positionKeyModifierProperties: Map<Int, List<String>> = replayableMods.associateNonEmpty { m ->
+    m.properties.filter { it.isPositionKey }.map { it.name }
+  }
+
+  /** Every replayable widget has an entry, even with no property: a widget absent here knows none. */
+  val knownWidgetProperties: Map<Int, List<Int>> = replayable.associate { w ->
+    w.tag to w.traits.filter { it is ProtocolProperty || it is ProtocolWidget.ProtocolEvent }.map { it.tag }.sorted()
+  }
+  val knownModifierProperties: Map<Int, List<String>> = replayableMods.associate { m ->
+    m.tag to m.properties.map { it.name }.sorted()
+  }
+  val textPathWidgetProperties: Map<Int, Map<Int, List<String>>> = replayable.associateNonEmpty { w ->
+    w.traits.filterIsInstance<ProtocolProperty>().filter { it.textPaths.isNotEmpty() }.map { it.tag to it.textPaths }
+  }.mapValues { (_, pairs) -> pairs.toMap() }
+  val textPathModifierProperties: Map<Int, Map<String, List<String>>> = replayableMods.associateNonEmpty { m ->
+    m.properties.filter { it.textPaths.isNotEmpty() }.map { it.name to it.textPaths }
+  }.mapValues { (_, pairs) -> pairs.toMap() }
   val neverCachedWidgetProperties: Map<Int, List<Int>> = replayable.associateNonEmpty { w ->
     w.traits.filterIsInstance<ProtocolProperty>().filter { it.frameRule == NeverCached }.map { it.tag }
   }
   val neverCachedModifierProperties: Map<Int, List<String>> = replayableMods.associateNonEmpty { m ->
     m.properties.filter { it.frameRule == NeverCached }.map { it.name }
   }
-
-  private companion object {
-    /** A style token is kept as it is; a never-cached value is dropped: neither is replaced. */
-    val KEPT_OR_DROPPED = setOf(StyleToken, NeverCached)
-  }
 }
+
+/** A style token is kept as it is; a never-cached value is dropped: neither is replaced. */
+private val KEPT_OR_DROPPED = setOf(StyleToken, NeverCached)
+
+/** Text: a String-bearing value that is none of the above, nor a URL or a key (listed apart). */
+private val ProtocolProperty.isText: Boolean
+  get() = containsString && frameRule !in KEPT_OR_DROPPED && !isUrl && !isPositionKey
+
+private val Modifier.Property.isText: Boolean
+  get() = containsString && frameRule !in KEPT_OR_DROPPED && !isUrl && !isPositionKey
 
 @JvmName("associateWidgets")
 private inline fun <V> List<ProtocolWidget>.associateNonEmpty(values: (ProtocolWidget) -> List<V>): Map<Int, List<V>> =
@@ -193,14 +256,14 @@ internal fun frameRulesReview(schemaSet: ProtocolSchemaSet): List<String> = buil
     members(
       "widget",
       schema.widgets.filter { it.replayable }.groupBy({ reviewName(it.type.flatName) }) { w ->
-        w.traits.filterIsInstance<ProtocolProperty>().filter { !it.containsString && it.frameRule == null }
+        w.traits.filterIsInstance<ProtocolProperty>().filter { !it.containsString && it.frameRule == null && !it.isPositionKey }
           .map { it.name to it.type.toString() }
       },
     )
     members(
       "modifier",
       schema.modifiers.filter { it.replayable }.groupBy({ reviewName(it.type.flatName) }) { m ->
-        m.properties.filter { !it.containsString && it.frameRule == null }.map { it.name to it.type.toString() }
+        m.properties.filter { !it.containsString && it.frameRule == null && !it.isPositionKey }.map { it.name to it.type.toString() }
       },
     )
   }

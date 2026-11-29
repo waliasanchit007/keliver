@@ -25,6 +25,10 @@ import org.jetbrains.kotlin.fir.declarations.declaredProperties
 import org.jetbrains.kotlin.fir.declarations.getSealedClassInheritors
 import org.jetbrains.kotlin.fir.declarations.primaryConstructorIfAny
 import org.jetbrains.kotlin.fir.expressions.FirAnnotation
+import org.jetbrains.kotlin.fir.expressions.FirCollectionLiteral
+import org.jetbrains.kotlin.fir.expressions.FirLiteralExpression
+import org.jetbrains.kotlin.fir.expressions.FirVarargArgumentsExpression
+import org.jetbrains.kotlin.fir.expressions.arguments
 import org.jetbrains.kotlin.fir.resolve.fqName
 import org.jetbrains.kotlin.fir.resolve.providers.symbolProvider
 import org.jetbrains.kotlin.fir.resolve.toSymbol
@@ -40,6 +44,7 @@ import org.jetbrains.kotlin.fir.types.isMarkedNullable
 import org.jetbrains.kotlin.fir.types.type
 import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.name.FqName
+import org.jetbrains.kotlin.name.Name
 
 // NF5's frame-rule annotations (dev.keliver.schema's frameRules.kt; docs/SHOW_BEFORE_COMPUTE.md 2.4).
 
@@ -50,6 +55,9 @@ private object FrameFqNames {
   val BlocksFrameWhenTrue = FqName("dev.keliver.schema.BlocksFrameWhenTrue")
   val StyleToken = FqName("dev.keliver.schema.StyleToken")
   val NotData = FqName("dev.keliver.schema.NotData")
+  val Url = FqName("dev.keliver.schema.Url")
+  val PositionKey = FqName("dev.keliver.schema.PositionKey")
+  val TextPaths = FqName("dev.keliver.schema.TextPaths")
 }
 
 internal fun List<FirAnnotation>.hasReplayable(session: FirSession): Boolean =
@@ -57,6 +65,9 @@ internal fun List<FirAnnotation>.hasReplayable(session: FirSession): Boolean =
 
 internal fun List<FirAnnotation>.hasScrolls(session: FirSession): Boolean =
   any { it.fqName(session) == FrameFqNames.Scrolls }
+
+internal fun List<FirAnnotation>.hasFrameMarker(session: FirSession): Boolean =
+  any { it.fqName(session) in setOf(FrameFqNames.Url, FrameFqNames.PositionKey, FrameFqNames.TextPaths) }
 
 /** The one frame-rule annotation in [this], or null; more than one is an error naming [where]. */
 internal fun List<FirAnnotation>.findFrameRule(session: FirSession, where: String): FramePropertyRule? {
@@ -72,6 +83,138 @@ internal fun List<FirAnnotation>.findFrameRule(session: FirSession, where: Strin
       "@NeverCached, @BlocksFrameWhenTrue, @StyleToken and @NotData"
   }
   return rules.singleOrNull()
+}
+
+/** The `@Url`, `@PositionKey` and `@TextPaths` markers of one property, checked against its type. */
+internal class FrameMarkers(val isUrl: Boolean, val isPositionKey: Boolean, val textPaths: List<String>) {
+  val any: Boolean get() = isUrl || isPositionKey || textPaths.isNotEmpty()
+}
+
+/**
+ * Reads the markers in [this] and refuses the ones that do not fit: `@Url` on anything but a
+ * nullable `String`, `@PositionKey` on anything but a String, Int or Long, `@TextPaths` on a type
+ * with no String or with an empty or malformed path, and any marker beside another marker or a
+ * frame-rule annotation ([rule]).
+ */
+internal fun List<FirAnnotation>.findFrameMarkers(
+  session: FirSession,
+  type: ConeKotlinType,
+  typeName: String,
+  containsString: Boolean,
+  rule: FramePropertyRule?,
+  where: String,
+): FrameMarkers {
+  val url = any { it.fqName(session) == FrameFqNames.Url }
+  val key = any { it.fqName(session) == FrameFqNames.PositionKey }
+  val paths = firstOrNull { it.fqName(session) == FrameFqNames.TextPaths }?.let { annotation ->
+    val argument = annotation.argumentMapping.mapping[Name.identifier("paths")]
+    val values = when (argument) {
+      null -> emptyList()
+      is FirVarargArgumentsExpression -> argument.arguments
+      is FirCollectionLiteral -> argument.arguments
+      else -> listOf(argument)
+    }
+    values.map { (it as? FirLiteralExpression)?.value as? String ?: error("@TextPaths $where: a path must be a string literal") }
+  }
+  val count = listOf(url, key, paths != null).count { it }
+  if (count == 0) return FrameMarkers(false, false, emptyList())
+  require(count == 1) { "$where has more than one of @Url, @PositionKey and @TextPaths" }
+  require(rule == null) { "@$rule $where: @Url, @PositionKey and @TextPaths stand alone, with no other frame-rule annotation" }
+  val classId = (type as? ConeClassLikeType)?.lookupTag?.classId
+  if (url) {
+    require(classId == STRING && type.isMarkedNullable) { "@Url $where must be a nullable String. Found: $typeName" }
+  }
+  if (key) {
+    require(classId == STRING || classId == INT || classId == LONG) {
+      "@PositionKey $where must be a String, Int or Long (nullable or not). Found: $typeName"
+    }
+  }
+  if (paths != null) {
+    require(paths.isNotEmpty()) { "@TextPaths $where lists no path" }
+    require(containsString) { "@TextPaths $where: $typeName contains no String" }
+    require(classId != STRING) {
+      "@TextPaths $where: $typeName is itself a String, so it is text with no path to name"
+    }
+    for (path in paths) {
+      require(path.isNotEmpty() && path.split('.').none { it.isEmpty() }) {
+        "@TextPaths $where: \"$path\" is not a path of names joined by '.' (with [] for every element)"
+      }
+      require(session.pathEndsAtString(type, path.split('.'))) {
+        "@TextPaths $where: \"$path\" does not lead to a String in $typeName " +
+          "(names are the serialized ones; [] goes into a list, array or a map's values)"
+      }
+    }
+  }
+  return FrameMarkers(url, key, paths.orEmpty())
+}
+
+/**
+ * Whether [segments] lead from a value of [type] to a String, as the JSON the fold reads is shaped:
+ * a name is a property's serialized name (`@SerialName` or the property's), `[]` goes into every
+ * element of a list, set or array, or every value of a map, and a value class is its underlying
+ * value. A sealed type resolves when any of its subclasses does. Anything it cannot see into does
+ * not resolve (a path that matches nothing would leave the text stored).
+ */
+internal fun FirSession.pathEndsAtString(type: ConeKotlinType, segments: List<String>): Boolean {
+  val t = if (type is ConeFlexibleType) type.lowerBound else type
+  val classType = t as? ConeClassLikeType ?: return false
+  val classId = classType.lookupTag.classId
+  if (segments.isEmpty() && classId == STRING) return true
+  val first = segments.firstOrNull()
+  if (classId in LIST_LIKE_TYPES && first == "[]") {
+    val element = classType.typeArguments.singleOrNull()?.type ?: return false
+    return pathEndsAtString(element, segments.drop(1))
+  }
+  if (classId in MAP_TYPES) {
+    if (first != "[]") return false
+    val value = classType.typeArguments.getOrNull(1)?.type ?: return false
+    return pathEndsAtString(value, segments.drop(1))
+  }
+  if (classId in LIST_LIKE_TYPES || classId in STRING_TYPES || classId in NO_STRING_TYPES) return false
+  return classPathEndsAtString(classId, segments)
+}
+
+private fun FirSession.classPathEndsAtString(classId: ClassId, segments: List<String>): Boolean {
+  val symbol = symbolProvider.getClassLikeSymbolByClassId(classId)
+  if (symbol is FirTypeAliasSymbol) return pathEndsAtString(symbol.resolvedExpandedTypeRef.coneType, segments)
+  val klass = (symbol as? FirRegularClassSymbol)?.fir ?: return false
+  if (klass.classKind == ClassKind.ENUM_CLASS || klass.classKind == ClassKind.OBJECT) return false
+  // A custom serializer can write anything, so the declared properties say nothing about the JSON.
+  if (klass.annotations.any { hasCustomSerializer(it) }) return false
+  if (klass.status.modality == Modality.SEALED) {
+    return klass.getSealedClassInheritors(this).any { classPathEndsAtString(it, segments) }
+  }
+  if (klass.status.isInline || klass.annotations.any { it.fqName(this) == JVM_INLINE }) {
+    val underlying = klass.primaryConstructorIfAny(this)?.valueParameterSymbols?.singleOrNull() ?: return false
+    return pathEndsAtString(underlying.resolvedReturnType, segments)
+  }
+  val first = segments.firstOrNull() ?: return false
+  if (first == "[]") return false
+  val property = serializedProperties(klass).firstOrNull { it.first == first } ?: return false
+  return pathEndsAtString(property.second, segments.drop(1))
+}
+
+private fun FirSession.hasCustomSerializer(annotation: FirAnnotation): Boolean =
+  annotation.fqName(this) == SERIALIZABLE && annotation.argumentMapping.mapping.containsKey(Name.identifier("with"))
+
+/** [klass]'s serialized properties (its superclasses' too) as serialized name to type. */
+private fun FirSession.serializedProperties(klass: FirRegularClass): List<Pair<String, ConeKotlinType>> {
+  val own = klass.symbol.declaredProperties(this)
+    .filter {
+      it.fir.receiverParameter == null &&
+        // @Contextual and a property's own serializer: its JSON is not its declared type's.
+        it.annotations.none { a -> a.fqName(this) == SERIAL_TRANSIENT || a.fqName(this) == CONTEXTUAL || hasCustomSerializer(a) }
+    }
+    .map { property ->
+      val serialName = property.annotations.firstOrNull { it.fqName(this) == SERIAL_NAME }
+        ?.argumentMapping?.mapping?.get(Name.identifier("value"))
+        ?.let { (it as? FirLiteralExpression)?.value as? String }
+      (serialName ?: property.name.asString()) to property.resolvedReturnType
+    }
+  val inherited = klass.superTypeRefs.mapNotNull { (it.coneType.toSymbol(this) as? FirRegularClassSymbol)?.fir }
+    .filter { it.classKind == ClassKind.CLASS && it.symbol.classId != ANY }
+    .flatMap { serializedProperties(it) }
+  return own + inherited
 }
 
 /**
@@ -190,9 +333,26 @@ private fun FirSession.stateContainsString(klass: FirRegularClass, seen: Mutable
 private fun classIdOf(fqName: String) = ClassId.topLevel(FqName(fqName))
 
 private val BOOLEAN = classIdOf("kotlin.Boolean")
+private val STRING = classIdOf("kotlin.String")
+private val INT = classIdOf("kotlin.Int")
+private val LONG = classIdOf("kotlin.Long")
 private val ANY = classIdOf("kotlin.Any")
 private val JVM_INLINE = FqName("kotlin.jvm.JvmInline")
 private val JSON_PACKAGE = FqName("kotlinx.serialization.json")
+private val SERIALIZABLE = FqName("kotlinx.serialization.Serializable")
+private val CONTEXTUAL = FqName("kotlinx.serialization.Contextual")
+private val SERIAL_NAME = FqName("kotlinx.serialization.SerialName")
+private val SERIAL_TRANSIENT = FqName("kotlinx.serialization.Transient")
+
+private val LIST_LIKE_TYPES = listOf(
+  "kotlin.Array",
+  "kotlin.collections.Iterable", "kotlin.collections.MutableIterable",
+  "kotlin.collections.Collection", "kotlin.collections.MutableCollection",
+  "kotlin.collections.List", "kotlin.collections.MutableList",
+  "kotlin.collections.Set", "kotlin.collections.MutableSet",
+).map(::classIdOf).toSet()
+
+private val MAP_TYPES = listOf("kotlin.collections.Map", "kotlin.collections.MutableMap").map(::classIdOf).toSet()
 
 private val STRING_TYPES = listOf("kotlin.String", "kotlin.CharSequence", "kotlin.Char", "kotlin.CharArray")
   .map(::classIdOf).toSet()

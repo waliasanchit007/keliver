@@ -18,6 +18,7 @@ package dev.keliver.compose.gatea
 import dev.keliver.schema.Children
 import dev.keliver.schema.Modifier
 import dev.keliver.schema.NotData
+import dev.keliver.schema.PositionKey
 import dev.keliver.schema.Property
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.StyleToken
@@ -47,13 +48,13 @@ public data class ExtraShimmer(
 /**
  * One item of a generated lazy list's window (docs/COMPOSE_GENERATOR_DESIGN.md §16): the guest's
  * item key (typed, as a string) and the item's content, which the host renders in the real
- * `LazyItemScope`. Structure only; screens never name it. Its key is a String, so `Shell` replaces it
- * (the fold stores keys by position in both levels, docs/SHOW_BEFORE_COMPUTE.md 2.4).
+ * `LazyItemScope`. Structure only; screens never name it. Its key is a `@PositionKey`: both levels
+ * store the item's position instead (docs/SHOW_BEFORE_COMPUTE.md 2.4).
  */
 @Replayable
 @Widget(501)
 public data class ExtraLazyItem(
-  @Property(1) val key: String?,
+  @Property(1) @PositionKey val key: String?,
   @Children(1) val content: GenLazyItemScope.() -> Unit,
 )
 
@@ -136,7 +137,7 @@ public data class ExtraRetained(
 @Widget(503)
 public data class ExtraRetainedEntry(
   /** The guest's key for this entry, unique in its stack. */
-  @Property(1) val key: String,
+  @Property(1) @PositionKey val key: String,
   /**
    * Whether the host may go back from this entry on its own: the guest can pop it, and no
    * `BackHandler` in it was enabled when it was last shown. Back bookkeeping.
