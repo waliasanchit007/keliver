@@ -44,32 +44,6 @@ public class DeleteSurroundingTextInCodePointsCommand @dev.keliver.calls.runtime
 public interface EditCommand : dev.keliver.calls.runtime.CallRecorded {
 }
 
-/** Guest mirror of `androidx.compose.ui.text.input.EditProcessor`: a recorded call the host replays (MS4-42, call records). */
-public class EditProcessor @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
-  /** `androidx.compose.ui.text.input.EditProcessor#apply(editCommands:List<EditCommand>)` on a recorded value: the call carries the receiver (lock tag 621). */
-  public fun apply(
-    editCommands: kotlin.collections.List<dev.keliver.calls.compose.ui.text.input.EditCommand>,
-  ): dev.keliver.calls.compose.ui.text.input.TextFieldValue = dev.keliver.calls.compose.ui.text.input.TextFieldValue(
-    dev.keliver.calls.runtime.CallRecord(
-      621,
-      kotlinx.serialization.json.buildJsonObject {
-        put("editCommands", kotlinx.serialization.json.JsonArray(editCommands.map { it.call.toJson() }))
-      },
-      on = call,
-    ),
-  )
-  /** `androidx.compose.ui.text.input.EditProcessor#toTextFieldValue()` on a recorded value: the call carries the receiver (lock tag 622). */
-  public fun toTextFieldValue(
-  ): dev.keliver.calls.compose.ui.text.input.TextFieldValue = dev.keliver.calls.compose.ui.text.input.TextFieldValue(
-    dev.keliver.calls.runtime.CallRecord(
-      622,
-      kotlinx.serialization.json.buildJsonObject {
-      },
-      on = call,
-    ),
-  )
-}
-
 /** Guest mirror of `androidx.compose.ui.text.input.EditingBuffer`: a recorded call the host replays (MS4-42, call records). */
 public class EditingBuffer @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
 }
@@ -81,24 +55,24 @@ public class FinishComposingTextCommand @dev.keliver.calls.runtime.InternalCallA
 /** Guest mirror of `androidx.compose.ui.text.input.ImeAction`: a recorded call the host replays (MS4-42, call records). */
 public class ImeAction @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.text.input.ImeAction.Companion#Default`, recorded: the host makes the same call (lock tag 625). */
-    public val Default: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(625))
-    /** `androidx.compose.ui.text.input.ImeAction.Companion#Done`, recorded: the host makes the same call (lock tag 626). */
-    public val Done: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(626))
-    /** `androidx.compose.ui.text.input.ImeAction.Companion#Go`, recorded: the host makes the same call (lock tag 627). */
-    public val Go: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(627))
-    /** `androidx.compose.ui.text.input.ImeAction.Companion#Next`, recorded: the host makes the same call (lock tag 628). */
-    public val Next: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(628))
-    /** `androidx.compose.ui.text.input.ImeAction.Companion#None`, recorded: the host makes the same call (lock tag 629). */
-    public val None: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(629))
-    /** `androidx.compose.ui.text.input.ImeAction.Companion#Previous`, recorded: the host makes the same call (lock tag 630). */
-    public val Previous: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(630))
-    /** `androidx.compose.ui.text.input.ImeAction.Companion#Search`, recorded: the host makes the same call (lock tag 631). */
-    public val Search: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(631))
-    /** `androidx.compose.ui.text.input.ImeAction.Companion#Send`, recorded: the host makes the same call (lock tag 632). */
-    public val Send: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(632))
-    /** `androidx.compose.ui.text.input.ImeAction.Companion#Unspecified`, recorded: the host makes the same call (lock tag 633). */
-    public val Unspecified: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(633))
+    /** `androidx.compose.ui.text.input.ImeAction.Companion#Default`, recorded: the host makes the same call (lock tag 610). */
+    public val Default: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(610))
+    /** `androidx.compose.ui.text.input.ImeAction.Companion#Done`, recorded: the host makes the same call (lock tag 611). */
+    public val Done: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(611))
+    /** `androidx.compose.ui.text.input.ImeAction.Companion#Go`, recorded: the host makes the same call (lock tag 612). */
+    public val Go: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(612))
+    /** `androidx.compose.ui.text.input.ImeAction.Companion#Next`, recorded: the host makes the same call (lock tag 613). */
+    public val Next: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(613))
+    /** `androidx.compose.ui.text.input.ImeAction.Companion#None`, recorded: the host makes the same call (lock tag 614). */
+    public val None: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(614))
+    /** `androidx.compose.ui.text.input.ImeAction.Companion#Previous`, recorded: the host makes the same call (lock tag 615). */
+    public val Previous: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(615))
+    /** `androidx.compose.ui.text.input.ImeAction.Companion#Search`, recorded: the host makes the same call (lock tag 616). */
+    public val Search: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(616))
+    /** `androidx.compose.ui.text.input.ImeAction.Companion#Send`, recorded: the host makes the same call (lock tag 617). */
+    public val Send: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(617))
+    /** `androidx.compose.ui.text.input.ImeAction.Companion#Unspecified`, recorded: the host makes the same call (lock tag 618). */
+    public val Unspecified: dev.keliver.calls.compose.ui.text.input.ImeAction get() = dev.keliver.calls.compose.ui.text.input.ImeAction(dev.keliver.calls.runtime.CallRecord(618))
   }
 }
 
@@ -118,7 +92,7 @@ public class ImeOptions @dev.keliver.calls.runtime.InternalCallApi constructor(c
   public val platformImeOptions: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `ImeOptions.hintLocales` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val hintLocales: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.text.input.ImeOptions#copy(singleLine:Boolean,capitalization:KeyboardCapitalization,autoCorrect:Boolean,keyboardType:KeyboardType,imeAction:ImeAction,platformImeOptions:PlatformImeOptions?,hintLocales:LocaleList)` on a recorded value: the call carries the receiver (lock tag 635). */
+  /** `androidx.compose.ui.text.input.ImeOptions#copy(singleLine:Boolean,capitalization:KeyboardCapitalization,autoCorrect:Boolean,keyboardType:KeyboardType,imeAction:ImeAction,platformImeOptions:PlatformImeOptions?,hintLocales:LocaleList)` on a recorded value: the call carries the receiver (lock tag 620). */
   public fun copy(
     singleLine: kotlin.Boolean? = null,
     capitalization: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization? = null,
@@ -127,7 +101,7 @@ public class ImeOptions @dev.keliver.calls.runtime.InternalCallApi constructor(c
     imeAction: dev.keliver.calls.compose.ui.text.input.ImeAction? = null,
   ): dev.keliver.calls.compose.ui.text.input.ImeOptions = dev.keliver.calls.compose.ui.text.input.ImeOptions(
     dev.keliver.calls.runtime.CallRecord(
-      635,
+      620,
       kotlinx.serialization.json.buildJsonObject {
         if (singleLine != null) put("singleLine", kotlinx.serialization.json.JsonPrimitive(singleLine))
         if (capitalization != null) put("capitalization", capitalization.call.toJson())
@@ -140,82 +114,82 @@ public class ImeOptions @dev.keliver.calls.runtime.InternalCallApi constructor(c
     fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (singleLine != null) put("singleLine", singleLine); if (capitalization != null) put("capitalization", capitalization); if (autoCorrect != null) put("autoCorrect", autoCorrect); if (keyboardType != null) put("keyboardType", keyboardType); if (imeAction != null) put("imeAction", imeAction) } },
   )
   public companion object {
-    /** `androidx.compose.ui.text.input.ImeOptions.Companion#Default`, recorded: the host makes the same call (lock tag 636). */
-    public val Default: dev.keliver.calls.compose.ui.text.input.ImeOptions get() = dev.keliver.calls.compose.ui.text.input.ImeOptions(dev.keliver.calls.runtime.CallRecord(636))
+    /** `androidx.compose.ui.text.input.ImeOptions.Companion#Default`, recorded: the host makes the same call (lock tag 621). */
+    public val Default: dev.keliver.calls.compose.ui.text.input.ImeOptions get() = dev.keliver.calls.compose.ui.text.input.ImeOptions(dev.keliver.calls.runtime.CallRecord(621))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.text.input.KeyboardCapitalization`: a recorded call the host replays (MS4-42, call records). */
 public class KeyboardCapitalization @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.text.input.KeyboardCapitalization.Companion#Characters`, recorded: the host makes the same call (lock tag 637). */
-    public val Characters: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization get() = dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization(dev.keliver.calls.runtime.CallRecord(637))
-    /** `androidx.compose.ui.text.input.KeyboardCapitalization.Companion#None`, recorded: the host makes the same call (lock tag 638). */
-    public val None: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization get() = dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization(dev.keliver.calls.runtime.CallRecord(638))
-    /** `androidx.compose.ui.text.input.KeyboardCapitalization.Companion#Sentences`, recorded: the host makes the same call (lock tag 639). */
-    public val Sentences: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization get() = dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization(dev.keliver.calls.runtime.CallRecord(639))
-    /** `androidx.compose.ui.text.input.KeyboardCapitalization.Companion#Unspecified`, recorded: the host makes the same call (lock tag 640). */
-    public val Unspecified: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization get() = dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization(dev.keliver.calls.runtime.CallRecord(640))
-    /** `androidx.compose.ui.text.input.KeyboardCapitalization.Companion#Words`, recorded: the host makes the same call (lock tag 641). */
-    public val Words: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization get() = dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization(dev.keliver.calls.runtime.CallRecord(641))
+    /** `androidx.compose.ui.text.input.KeyboardCapitalization.Companion#Characters`, recorded: the host makes the same call (lock tag 622). */
+    public val Characters: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization get() = dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization(dev.keliver.calls.runtime.CallRecord(622))
+    /** `androidx.compose.ui.text.input.KeyboardCapitalization.Companion#None`, recorded: the host makes the same call (lock tag 623). */
+    public val None: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization get() = dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization(dev.keliver.calls.runtime.CallRecord(623))
+    /** `androidx.compose.ui.text.input.KeyboardCapitalization.Companion#Sentences`, recorded: the host makes the same call (lock tag 624). */
+    public val Sentences: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization get() = dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization(dev.keliver.calls.runtime.CallRecord(624))
+    /** `androidx.compose.ui.text.input.KeyboardCapitalization.Companion#Unspecified`, recorded: the host makes the same call (lock tag 625). */
+    public val Unspecified: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization get() = dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization(dev.keliver.calls.runtime.CallRecord(625))
+    /** `androidx.compose.ui.text.input.KeyboardCapitalization.Companion#Words`, recorded: the host makes the same call (lock tag 626). */
+    public val Words: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization get() = dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization(dev.keliver.calls.runtime.CallRecord(626))
   }
 }
 
 /** Guest mirror of `androidx.compose.ui.text.input.KeyboardType`: a recorded call the host replays (MS4-42, call records). */
 public class KeyboardType @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Ascii`, recorded: the host makes the same call (lock tag 642). */
-    public val Ascii: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(642))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Date`, recorded: the host makes the same call (lock tag 643). */
-    public val Date: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(643))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#DateTime`, recorded: the host makes the same call (lock tag 644). */
-    public val DateTime: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(644))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Decimal`, recorded: the host makes the same call (lock tag 645). */
-    public val Decimal: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(645))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#DecimalPassword`, recorded: the host makes the same call (lock tag 646). */
-    public val DecimalPassword: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(646))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#DecimalPasswordSigned`, recorded: the host makes the same call (lock tag 647). */
-    public val DecimalPasswordSigned: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(647))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#DecimalSigned`, recorded: the host makes the same call (lock tag 648). */
-    public val DecimalSigned: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(648))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Email`, recorded: the host makes the same call (lock tag 649). */
-    public val Email: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(649))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#EmailSubject`, recorded: the host makes the same call (lock tag 650). */
-    public val EmailSubject: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(650))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Filter`, recorded: the host makes the same call (lock tag 651). */
-    public val Filter: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(651))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#LongMessage`, recorded: the host makes the same call (lock tag 652). */
-    public val LongMessage: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(652))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Number`, recorded: the host makes the same call (lock tag 653). */
-    public val Number: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(653))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#NumberPassword`, recorded: the host makes the same call (lock tag 654). */
-    public val NumberPassword: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(654))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#NumberPasswordSigned`, recorded: the host makes the same call (lock tag 655). */
-    public val NumberPasswordSigned: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(655))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#NumberSigned`, recorded: the host makes the same call (lock tag 656). */
-    public val NumberSigned: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(656))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Password`, recorded: the host makes the same call (lock tag 657). */
-    public val Password: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(657))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#PasswordVisible`, recorded: the host makes the same call (lock tag 658). */
-    public val PasswordVisible: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(658))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#PersonName`, recorded: the host makes the same call (lock tag 659). */
-    public val PersonName: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(659))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Phone`, recorded: the host makes the same call (lock tag 660). */
-    public val Phone: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(660))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Phonetic`, recorded: the host makes the same call (lock tag 661). */
-    public val Phonetic: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(661))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#PostalAddress`, recorded: the host makes the same call (lock tag 662). */
-    public val PostalAddress: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(662))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#ShortMessage`, recorded: the host makes the same call (lock tag 663). */
-    public val ShortMessage: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(663))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Text`, recorded: the host makes the same call (lock tag 664). */
-    public val Text: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(664))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Time`, recorded: the host makes the same call (lock tag 665). */
-    public val Time: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(665))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Unspecified`, recorded: the host makes the same call (lock tag 666). */
-    public val Unspecified: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(666))
-    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Uri`, recorded: the host makes the same call (lock tag 667). */
-    public val Uri: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(667))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Ascii`, recorded: the host makes the same call (lock tag 627). */
+    public val Ascii: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(627))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Date`, recorded: the host makes the same call (lock tag 628). */
+    public val Date: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(628))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#DateTime`, recorded: the host makes the same call (lock tag 629). */
+    public val DateTime: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(629))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Decimal`, recorded: the host makes the same call (lock tag 630). */
+    public val Decimal: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(630))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#DecimalPassword`, recorded: the host makes the same call (lock tag 631). */
+    public val DecimalPassword: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(631))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#DecimalPasswordSigned`, recorded: the host makes the same call (lock tag 632). */
+    public val DecimalPasswordSigned: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(632))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#DecimalSigned`, recorded: the host makes the same call (lock tag 633). */
+    public val DecimalSigned: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(633))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Email`, recorded: the host makes the same call (lock tag 634). */
+    public val Email: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(634))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#EmailSubject`, recorded: the host makes the same call (lock tag 635). */
+    public val EmailSubject: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(635))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Filter`, recorded: the host makes the same call (lock tag 636). */
+    public val Filter: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(636))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#LongMessage`, recorded: the host makes the same call (lock tag 637). */
+    public val LongMessage: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(637))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Number`, recorded: the host makes the same call (lock tag 638). */
+    public val Number: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(638))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#NumberPassword`, recorded: the host makes the same call (lock tag 639). */
+    public val NumberPassword: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(639))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#NumberPasswordSigned`, recorded: the host makes the same call (lock tag 640). */
+    public val NumberPasswordSigned: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(640))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#NumberSigned`, recorded: the host makes the same call (lock tag 641). */
+    public val NumberSigned: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(641))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Password`, recorded: the host makes the same call (lock tag 642). */
+    public val Password: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(642))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#PasswordVisible`, recorded: the host makes the same call (lock tag 643). */
+    public val PasswordVisible: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(643))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#PersonName`, recorded: the host makes the same call (lock tag 644). */
+    public val PersonName: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(644))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Phone`, recorded: the host makes the same call (lock tag 645). */
+    public val Phone: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(645))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Phonetic`, recorded: the host makes the same call (lock tag 646). */
+    public val Phonetic: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(646))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#PostalAddress`, recorded: the host makes the same call (lock tag 647). */
+    public val PostalAddress: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(647))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#ShortMessage`, recorded: the host makes the same call (lock tag 648). */
+    public val ShortMessage: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(648))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Text`, recorded: the host makes the same call (lock tag 649). */
+    public val Text: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(649))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Time`, recorded: the host makes the same call (lock tag 650). */
+    public val Time: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(650))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Unspecified`, recorded: the host makes the same call (lock tag 651). */
+    public val Unspecified: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(651))
+    /** `androidx.compose.ui.text.input.KeyboardType.Companion#Uri`, recorded: the host makes the same call (lock tag 652). */
+    public val Uri: dev.keliver.calls.compose.ui.text.input.KeyboardType get() = dev.keliver.calls.compose.ui.text.input.KeyboardType(dev.keliver.calls.runtime.CallRecord(652))
   }
 }
 
@@ -228,8 +202,8 @@ public class MoveCursorCommand @dev.keliver.calls.runtime.InternalCallApi constr
 /** Guest mirror of `androidx.compose.ui.text.input.OffsetMapping`: a recorded call the host replays (MS4-42, call records). */
 public interface OffsetMapping : dev.keliver.calls.runtime.CallRecorded {
   public companion object {
-    /** `androidx.compose.ui.text.input.OffsetMapping.Companion#Identity`, recorded: the host makes the same call (lock tag 669). */
-    public val Identity: dev.keliver.calls.compose.ui.text.input.OffsetMapping get() = dev.keliver.calls.compose.ui.text.input.OffsetMappingCall(dev.keliver.calls.runtime.CallRecord(669))
+    /** `androidx.compose.ui.text.input.OffsetMapping.Companion#Identity`, recorded: the host makes the same call (lock tag 654). */
+    public val Identity: dev.keliver.calls.compose.ui.text.input.OffsetMapping get() = dev.keliver.calls.compose.ui.text.input.OffsetMappingCall(dev.keliver.calls.runtime.CallRecord(654))
   }
 }
 @dev.keliver.calls.runtime.InternalCallApi
@@ -277,14 +251,14 @@ public class TextFieldValue @dev.keliver.calls.runtime.InternalCallApi construct
   public val selection: dev.keliver.calls.compose.ui.text.TextRange get() = readValues("TextFieldValue.selection").let { v -> if (v.containsKey("selection")) v["selection"] as dev.keliver.calls.compose.ui.text.TextRange else dev.keliver.calls.compose.ui.text.TextRange.Zero }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val composition: dev.keliver.calls.compose.ui.text.TextRange? get() = readValues("TextFieldValue.composition").let { v -> if (v.containsKey("composition")) v["composition"] as dev.keliver.calls.compose.ui.text.TextRange? else null }
-  /** `androidx.compose.ui.text.input.TextFieldValue#copy(annotatedString:AnnotatedString,selection:TextRange,composition:TextRange?)` on a recorded value: the call carries the receiver (lock tag 677). */
+  /** `androidx.compose.ui.text.input.TextFieldValue#copy(annotatedString:AnnotatedString,selection:TextRange,composition:TextRange?)` on a recorded value: the call carries the receiver (lock tag 662). */
   public fun copy(
     annotatedString: dev.keliver.calls.compose.ui.text.AnnotatedString? = null,
     selection: dev.keliver.calls.compose.ui.text.TextRange? = null,
     composition: dev.keliver.calls.compose.ui.text.TextRange? = dev.keliver.calls.compose.ui.text.NotPassedTextRange,
   ): dev.keliver.calls.compose.ui.text.input.TextFieldValue = dev.keliver.calls.compose.ui.text.input.TextFieldValue(
     dev.keliver.calls.runtime.CallRecord(
-      677,
+      662,
       kotlinx.serialization.json.buildJsonObject {
         if (annotatedString != null) put("annotatedString", annotatedString.call.toJson())
         if (selection != null) put("selection", selection.call.toJson())
@@ -294,14 +268,14 @@ public class TextFieldValue @dev.keliver.calls.runtime.InternalCallApi construct
     ),
     fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> { if (selection != null) put("selection", selection); if (composition !== dev.keliver.calls.compose.ui.text.NotPassedTextRange) put("composition", composition) } },
   )
-  /** `androidx.compose.ui.text.input.TextFieldValue#copy(text:String,selection:TextRange,composition:TextRange?)` on a recorded value: the call carries the receiver (lock tag 678). */
+  /** `androidx.compose.ui.text.input.TextFieldValue#copy(text:String,selection:TextRange,composition:TextRange?)` on a recorded value: the call carries the receiver (lock tag 663). */
   public fun copy(
     text: kotlin.String,
     selection: dev.keliver.calls.compose.ui.text.TextRange? = null,
     composition: dev.keliver.calls.compose.ui.text.TextRange? = dev.keliver.calls.compose.ui.text.NotPassedTextRange,
   ): dev.keliver.calls.compose.ui.text.input.TextFieldValue = dev.keliver.calls.compose.ui.text.input.TextFieldValue(
     dev.keliver.calls.runtime.CallRecord(
-      678,
+      663,
       kotlinx.serialization.json.buildJsonObject {
         put("text", kotlinx.serialization.json.JsonPrimitive(text))
         if (selection != null) put("selection", selection.call.toJson())
@@ -323,12 +297,12 @@ public class TransformedText @dev.keliver.calls.runtime.InternalCallApi construc
 
 /** Guest mirror of `androidx.compose.ui.text.input.VisualTransformation`: a recorded call the host replays (MS4-42, call records). */
 public interface VisualTransformation : dev.keliver.calls.runtime.CallRecorded {
-  /** `androidx.compose.ui.text.input.VisualTransformation#filter(text:AnnotatedString)` on a recorded value: the call carries the receiver (lock tag 680). */
+  /** `androidx.compose.ui.text.input.VisualTransformation#filter(text:AnnotatedString)` on a recorded value: the call carries the receiver (lock tag 665). */
   public fun filter(
     text: dev.keliver.calls.compose.ui.text.AnnotatedString,
   ): dev.keliver.calls.compose.ui.text.input.TransformedText = dev.keliver.calls.compose.ui.text.input.TransformedText(
     dev.keliver.calls.runtime.CallRecord(
-      680,
+      665,
       kotlinx.serialization.json.buildJsonObject {
         put("text", text.call.toJson())
       },
@@ -336,30 +310,30 @@ public interface VisualTransformation : dev.keliver.calls.runtime.CallRecorded {
     ),
   )
   public companion object {
-    /** `androidx.compose.ui.text.input.VisualTransformation.Companion#None`, recorded: the host makes the same call (lock tag 681). */
-    public val None: dev.keliver.calls.compose.ui.text.input.VisualTransformation get() = dev.keliver.calls.compose.ui.text.input.VisualTransformationCall(dev.keliver.calls.runtime.CallRecord(681))
+    /** `androidx.compose.ui.text.input.VisualTransformation.Companion#None`, recorded: the host makes the same call (lock tag 666). */
+    public val None: dev.keliver.calls.compose.ui.text.input.VisualTransformation get() = dev.keliver.calls.compose.ui.text.input.VisualTransformationCall(dev.keliver.calls.runtime.CallRecord(666))
   }
 }
 @dev.keliver.calls.runtime.InternalCallApi
 internal class VisualTransformationCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), VisualTransformation
 
-/** `androidx.compose.ui.text.input.BackspaceCommand#<init>()`, recorded: the host makes the same call (lock tag 614). */
+/** `androidx.compose.ui.text.input.BackspaceCommand#<init>()`, recorded: the host makes the same call (lock tag 602). */
 public fun BackspaceCommand(
 ): dev.keliver.calls.compose.ui.text.input.BackspaceCommand = dev.keliver.calls.compose.ui.text.input.BackspaceCommand(
   dev.keliver.calls.runtime.CallRecord(
-    614,
+    602,
     kotlinx.serialization.json.buildJsonObject {
     },
   ),
 )
 
-/** `androidx.compose.ui.text.input.CommitTextCommand#<init>(annotatedString:AnnotatedString,newCursorPosition:Int)`, recorded: the host makes the same call (lock tag 615). */
+/** `androidx.compose.ui.text.input.CommitTextCommand#<init>(annotatedString:AnnotatedString,newCursorPosition:Int)`, recorded: the host makes the same call (lock tag 603). */
 public fun CommitTextCommand(
   annotatedString: dev.keliver.calls.compose.ui.text.AnnotatedString,
   newCursorPosition: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.input.CommitTextCommand = dev.keliver.calls.compose.ui.text.input.CommitTextCommand(
   dev.keliver.calls.runtime.CallRecord(
-    615,
+    603,
     kotlinx.serialization.json.buildJsonObject {
       put("annotatedString", annotatedString.call.toJson())
       put("newCursorPosition", kotlinx.serialization.json.JsonPrimitive(newCursorPosition))
@@ -368,13 +342,13 @@ public fun CommitTextCommand(
   fieldValues = buildMap<String, Any?> { put("newCursorPosition", newCursorPosition) },
 )
 
-/** `androidx.compose.ui.text.input.CommitTextCommand#<init>(text:String,newCursorPosition:Int)`, recorded: the host makes the same call (lock tag 616). */
+/** `androidx.compose.ui.text.input.CommitTextCommand#<init>(text:String,newCursorPosition:Int)`, recorded: the host makes the same call (lock tag 604). */
 public fun CommitTextCommand(
   text: kotlin.String,
   newCursorPosition: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.input.CommitTextCommand = dev.keliver.calls.compose.ui.text.input.CommitTextCommand(
   dev.keliver.calls.runtime.CallRecord(
-    616,
+    604,
     kotlinx.serialization.json.buildJsonObject {
       put("text", kotlinx.serialization.json.JsonPrimitive(text))
       put("newCursorPosition", kotlinx.serialization.json.JsonPrimitive(newCursorPosition))
@@ -383,23 +357,23 @@ public fun CommitTextCommand(
   fieldValues = buildMap<String, Any?> { put("newCursorPosition", newCursorPosition) },
 )
 
-/** `androidx.compose.ui.text.input.DeleteAllCommand#<init>()`, recorded: the host makes the same call (lock tag 617). */
+/** `androidx.compose.ui.text.input.DeleteAllCommand#<init>()`, recorded: the host makes the same call (lock tag 605). */
 public fun DeleteAllCommand(
 ): dev.keliver.calls.compose.ui.text.input.DeleteAllCommand = dev.keliver.calls.compose.ui.text.input.DeleteAllCommand(
   dev.keliver.calls.runtime.CallRecord(
-    617,
+    605,
     kotlinx.serialization.json.buildJsonObject {
     },
   ),
 )
 
-/** `androidx.compose.ui.text.input.DeleteSurroundingTextCommand#<init>(lengthBeforeCursor:Int,lengthAfterCursor:Int)`, recorded: the host makes the same call (lock tag 618). */
+/** `androidx.compose.ui.text.input.DeleteSurroundingTextCommand#<init>(lengthBeforeCursor:Int,lengthAfterCursor:Int)`, recorded: the host makes the same call (lock tag 606). */
 public fun DeleteSurroundingTextCommand(
   lengthBeforeCursor: kotlin.Int,
   lengthAfterCursor: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.input.DeleteSurroundingTextCommand = dev.keliver.calls.compose.ui.text.input.DeleteSurroundingTextCommand(
   dev.keliver.calls.runtime.CallRecord(
-    618,
+    606,
     kotlinx.serialization.json.buildJsonObject {
       put("lengthBeforeCursor", kotlinx.serialization.json.JsonPrimitive(lengthBeforeCursor))
       put("lengthAfterCursor", kotlinx.serialization.json.JsonPrimitive(lengthAfterCursor))
@@ -408,13 +382,13 @@ public fun DeleteSurroundingTextCommand(
   fieldValues = buildMap<String, Any?> { put("lengthBeforeCursor", lengthBeforeCursor); put("lengthAfterCursor", lengthAfterCursor) },
 )
 
-/** `androidx.compose.ui.text.input.DeleteSurroundingTextInCodePointsCommand#<init>(lengthBeforeCursor:Int,lengthAfterCursor:Int)`, recorded: the host makes the same call (lock tag 619). */
+/** `androidx.compose.ui.text.input.DeleteSurroundingTextInCodePointsCommand#<init>(lengthBeforeCursor:Int,lengthAfterCursor:Int)`, recorded: the host makes the same call (lock tag 607). */
 public fun DeleteSurroundingTextInCodePointsCommand(
   lengthBeforeCursor: kotlin.Int,
   lengthAfterCursor: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.input.DeleteSurroundingTextInCodePointsCommand = dev.keliver.calls.compose.ui.text.input.DeleteSurroundingTextInCodePointsCommand(
   dev.keliver.calls.runtime.CallRecord(
-    619,
+    607,
     kotlinx.serialization.json.buildJsonObject {
       put("lengthBeforeCursor", kotlinx.serialization.json.JsonPrimitive(lengthBeforeCursor))
       put("lengthAfterCursor", kotlinx.serialization.json.JsonPrimitive(lengthAfterCursor))
@@ -423,23 +397,13 @@ public fun DeleteSurroundingTextInCodePointsCommand(
   fieldValues = buildMap<String, Any?> { put("lengthBeforeCursor", lengthBeforeCursor); put("lengthAfterCursor", lengthAfterCursor) },
 )
 
-/** `androidx.compose.ui.text.input.EditProcessor#<init>()`, recorded: the host makes the same call (lock tag 620). */
-public fun EditProcessor(
-): dev.keliver.calls.compose.ui.text.input.EditProcessor = dev.keliver.calls.compose.ui.text.input.EditProcessor(
-  dev.keliver.calls.runtime.CallRecord(
-    620,
-    kotlinx.serialization.json.buildJsonObject {
-    },
-  ),
-)
-
-/** `androidx.compose.ui.text.input.EditingBuffer#<init>(text:AnnotatedString,selection:TextRange)`, recorded: the host makes the same call (lock tag 623). */
+/** `androidx.compose.ui.text.input.EditingBuffer#<init>(text:AnnotatedString,selection:TextRange)`, recorded: the host makes the same call (lock tag 608). */
 public fun EditingBuffer(
   text: dev.keliver.calls.compose.ui.text.AnnotatedString,
   selection: dev.keliver.calls.compose.ui.text.TextRange,
 ): dev.keliver.calls.compose.ui.text.input.EditingBuffer = dev.keliver.calls.compose.ui.text.input.EditingBuffer(
   dev.keliver.calls.runtime.CallRecord(
-    623,
+    608,
     kotlinx.serialization.json.buildJsonObject {
       put("text", text.call.toJson())
       put("selection", selection.call.toJson())
@@ -447,17 +411,17 @@ public fun EditingBuffer(
   ),
 )
 
-/** `androidx.compose.ui.text.input.FinishComposingTextCommand#<init>()`, recorded: the host makes the same call (lock tag 624). */
+/** `androidx.compose.ui.text.input.FinishComposingTextCommand#<init>()`, recorded: the host makes the same call (lock tag 609). */
 public fun FinishComposingTextCommand(
 ): dev.keliver.calls.compose.ui.text.input.FinishComposingTextCommand = dev.keliver.calls.compose.ui.text.input.FinishComposingTextCommand(
   dev.keliver.calls.runtime.CallRecord(
-    624,
+    609,
     kotlinx.serialization.json.buildJsonObject {
     },
   ),
 )
 
-/** `androidx.compose.ui.text.input.ImeOptions#<init>(singleLine:Boolean,capitalization:KeyboardCapitalization,autoCorrect:Boolean,keyboardType:KeyboardType,imeAction:ImeAction,platformImeOptions:PlatformImeOptions?,hintLocales:LocaleList)`, recorded: the host makes the same call (lock tag 634). */
+/** `androidx.compose.ui.text.input.ImeOptions#<init>(singleLine:Boolean,capitalization:KeyboardCapitalization,autoCorrect:Boolean,keyboardType:KeyboardType,imeAction:ImeAction,platformImeOptions:PlatformImeOptions?,hintLocales:LocaleList)`, recorded: the host makes the same call (lock tag 619). */
 public fun ImeOptions(
   singleLine: kotlin.Boolean? = null,
   capitalization: dev.keliver.calls.compose.ui.text.input.KeyboardCapitalization? = null,
@@ -466,7 +430,7 @@ public fun ImeOptions(
   imeAction: dev.keliver.calls.compose.ui.text.input.ImeAction? = null,
 ): dev.keliver.calls.compose.ui.text.input.ImeOptions = dev.keliver.calls.compose.ui.text.input.ImeOptions(
   dev.keliver.calls.runtime.CallRecord(
-    634,
+    619,
     kotlinx.serialization.json.buildJsonObject {
       if (singleLine != null) put("singleLine", kotlinx.serialization.json.JsonPrimitive(singleLine))
       if (capitalization != null) put("capitalization", capitalization.call.toJson())
@@ -478,12 +442,12 @@ public fun ImeOptions(
   fieldValues = buildMap<String, Any?> { if (singleLine != null) put("singleLine", singleLine); if (capitalization != null) put("capitalization", capitalization); if (autoCorrect != null) put("autoCorrect", autoCorrect); if (keyboardType != null) put("keyboardType", keyboardType); if (imeAction != null) put("imeAction", imeAction) },
 )
 
-/** `androidx.compose.ui.text.input.MoveCursorCommand#<init>(amount:Int)`, recorded: the host makes the same call (lock tag 668). */
+/** `androidx.compose.ui.text.input.MoveCursorCommand#<init>(amount:Int)`, recorded: the host makes the same call (lock tag 653). */
 public fun MoveCursorCommand(
   amount: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.input.MoveCursorCommand = dev.keliver.calls.compose.ui.text.input.MoveCursorCommand(
   dev.keliver.calls.runtime.CallRecord(
-    668,
+    653,
     kotlinx.serialization.json.buildJsonObject {
       put("amount", kotlinx.serialization.json.JsonPrimitive(amount))
     },
@@ -491,23 +455,23 @@ public fun MoveCursorCommand(
   fieldValues = buildMap<String, Any?> { put("amount", amount) },
 )
 
-/** `androidx.compose.ui.text.input.PasswordVisualTransformation#<init>(mask:Char)`, recorded: the host makes the same call (lock tag 670). */
+/** `androidx.compose.ui.text.input.PasswordVisualTransformation#<init>(mask:Char)`, recorded: the host makes the same call (lock tag 655). */
 public fun PasswordVisualTransformation(
 ): dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation = dev.keliver.calls.compose.ui.text.input.PasswordVisualTransformation(
   dev.keliver.calls.runtime.CallRecord(
-    670,
+    655,
     kotlinx.serialization.json.buildJsonObject {
     },
   ),
 )
 
-/** `androidx.compose.ui.text.input.SetComposingRegionCommand#<init>(start:Int,end:Int)`, recorded: the host makes the same call (lock tag 671). */
+/** `androidx.compose.ui.text.input.SetComposingRegionCommand#<init>(start:Int,end:Int)`, recorded: the host makes the same call (lock tag 656). */
 public fun SetComposingRegionCommand(
   start: kotlin.Int,
   end: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.input.SetComposingRegionCommand = dev.keliver.calls.compose.ui.text.input.SetComposingRegionCommand(
   dev.keliver.calls.runtime.CallRecord(
-    671,
+    656,
     kotlinx.serialization.json.buildJsonObject {
       put("start", kotlinx.serialization.json.JsonPrimitive(start))
       put("end", kotlinx.serialization.json.JsonPrimitive(end))
@@ -516,13 +480,13 @@ public fun SetComposingRegionCommand(
   fieldValues = buildMap<String, Any?> { put("start", start); put("end", end) },
 )
 
-/** `androidx.compose.ui.text.input.SetComposingTextCommand#<init>(annotatedString:AnnotatedString,newCursorPosition:Int)`, recorded: the host makes the same call (lock tag 672). */
+/** `androidx.compose.ui.text.input.SetComposingTextCommand#<init>(annotatedString:AnnotatedString,newCursorPosition:Int)`, recorded: the host makes the same call (lock tag 657). */
 public fun SetComposingTextCommand(
   annotatedString: dev.keliver.calls.compose.ui.text.AnnotatedString,
   newCursorPosition: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.input.SetComposingTextCommand = dev.keliver.calls.compose.ui.text.input.SetComposingTextCommand(
   dev.keliver.calls.runtime.CallRecord(
-    672,
+    657,
     kotlinx.serialization.json.buildJsonObject {
       put("annotatedString", annotatedString.call.toJson())
       put("newCursorPosition", kotlinx.serialization.json.JsonPrimitive(newCursorPosition))
@@ -531,13 +495,13 @@ public fun SetComposingTextCommand(
   fieldValues = buildMap<String, Any?> { put("newCursorPosition", newCursorPosition) },
 )
 
-/** `androidx.compose.ui.text.input.SetComposingTextCommand#<init>(text:String,newCursorPosition:Int)`, recorded: the host makes the same call (lock tag 673). */
+/** `androidx.compose.ui.text.input.SetComposingTextCommand#<init>(text:String,newCursorPosition:Int)`, recorded: the host makes the same call (lock tag 658). */
 public fun SetComposingTextCommand(
   text: kotlin.String,
   newCursorPosition: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.input.SetComposingTextCommand = dev.keliver.calls.compose.ui.text.input.SetComposingTextCommand(
   dev.keliver.calls.runtime.CallRecord(
-    673,
+    658,
     kotlinx.serialization.json.buildJsonObject {
       put("text", kotlinx.serialization.json.JsonPrimitive(text))
       put("newCursorPosition", kotlinx.serialization.json.JsonPrimitive(newCursorPosition))
@@ -546,13 +510,13 @@ public fun SetComposingTextCommand(
   fieldValues = buildMap<String, Any?> { put("newCursorPosition", newCursorPosition) },
 )
 
-/** `androidx.compose.ui.text.input.SetSelectionCommand#<init>(start:Int,end:Int)`, recorded: the host makes the same call (lock tag 674). */
+/** `androidx.compose.ui.text.input.SetSelectionCommand#<init>(start:Int,end:Int)`, recorded: the host makes the same call (lock tag 659). */
 public fun SetSelectionCommand(
   start: kotlin.Int,
   end: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.input.SetSelectionCommand = dev.keliver.calls.compose.ui.text.input.SetSelectionCommand(
   dev.keliver.calls.runtime.CallRecord(
-    674,
+    659,
     kotlinx.serialization.json.buildJsonObject {
       put("start", kotlinx.serialization.json.JsonPrimitive(start))
       put("end", kotlinx.serialization.json.JsonPrimitive(end))
@@ -561,14 +525,14 @@ public fun SetSelectionCommand(
   fieldValues = buildMap<String, Any?> { put("start", start); put("end", end) },
 )
 
-/** `androidx.compose.ui.text.input.TextFieldValue#<init>(annotatedString:AnnotatedString,selection:TextRange,composition:TextRange?)`, recorded: the host makes the same call (lock tag 675). */
+/** `androidx.compose.ui.text.input.TextFieldValue#<init>(annotatedString:AnnotatedString,selection:TextRange,composition:TextRange?)`, recorded: the host makes the same call (lock tag 660). */
 public fun TextFieldValue(
   annotatedString: dev.keliver.calls.compose.ui.text.AnnotatedString,
   selection: dev.keliver.calls.compose.ui.text.TextRange? = null,
   composition: dev.keliver.calls.compose.ui.text.TextRange? = null,
 ): dev.keliver.calls.compose.ui.text.input.TextFieldValue = dev.keliver.calls.compose.ui.text.input.TextFieldValue(
   dev.keliver.calls.runtime.CallRecord(
-    675,
+    660,
     kotlinx.serialization.json.buildJsonObject {
       put("annotatedString", annotatedString.call.toJson())
       if (selection != null) put("selection", selection.call.toJson())
@@ -578,14 +542,14 @@ public fun TextFieldValue(
   fieldValues = buildMap<String, Any?> { if (selection != null) put("selection", selection); if (composition != null) put("composition", composition) },
 )
 
-/** `androidx.compose.ui.text.input.TextFieldValue#<init>(text:String,selection:TextRange,composition:TextRange?)`, recorded: the host makes the same call (lock tag 676). */
+/** `androidx.compose.ui.text.input.TextFieldValue#<init>(text:String,selection:TextRange,composition:TextRange?)`, recorded: the host makes the same call (lock tag 661). */
 public fun TextFieldValue(
   text: kotlin.String? = null,
   selection: dev.keliver.calls.compose.ui.text.TextRange? = null,
   composition: dev.keliver.calls.compose.ui.text.TextRange? = null,
 ): dev.keliver.calls.compose.ui.text.input.TextFieldValue = dev.keliver.calls.compose.ui.text.input.TextFieldValue(
   dev.keliver.calls.runtime.CallRecord(
-    676,
+    661,
     kotlinx.serialization.json.buildJsonObject {
       if (text != null) put("text", kotlinx.serialization.json.JsonPrimitive(text))
       if (selection != null) put("selection", selection.call.toJson())
@@ -595,13 +559,13 @@ public fun TextFieldValue(
   fieldValues = buildMap<String, Any?> { if (selection != null) put("selection", selection); if (composition != null) put("composition", composition) },
 )
 
-/** `androidx.compose.ui.text.input.TransformedText#<init>(text:AnnotatedString,offsetMapping:OffsetMapping)`, recorded: the host makes the same call (lock tag 679). */
+/** `androidx.compose.ui.text.input.TransformedText#<init>(text:AnnotatedString,offsetMapping:OffsetMapping)`, recorded: the host makes the same call (lock tag 664). */
 public fun TransformedText(
   text: dev.keliver.calls.compose.ui.text.AnnotatedString,
   offsetMapping: dev.keliver.calls.compose.ui.text.input.OffsetMapping,
 ): dev.keliver.calls.compose.ui.text.input.TransformedText = dev.keliver.calls.compose.ui.text.input.TransformedText(
   dev.keliver.calls.runtime.CallRecord(
-    679,
+    664,
     kotlinx.serialization.json.buildJsonObject {
       put("text", text.call.toJson())
       put("offsetMapping", offsetMapping.call.toJson())

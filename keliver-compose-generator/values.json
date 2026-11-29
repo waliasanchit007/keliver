@@ -42,7 +42,15 @@
     "androidx.compose.ui.unit.DpInsets",
     "androidx.compose.ui.layout.SubcomposeLayoutState",
     "androidx.compose.ui.graphics.drawscope.CanvasDrawScope",
-    "androidx.compose.ui.graphics.drawscope.DrawScope"
+    "androidx.compose.ui.graphics.drawscope.DrawScope",
+    "androidx.compose.ui.text.input.EditProcessor",
+    "androidx.compose.ui.layout.HorizontalRuler",
+    "androidx.compose.ui.layout.VerticalRuler",
+    "androidx.compose.ui.layout.RectRulers",
+    "androidx.compose.ui.graphics.Canvas",
+    "androidx.compose.ui.graphics.ImageBitmap",
+    "androidx.compose.ui.graphics.PathMeasure",
+    "androidx.compose.ui.graphics.PathHitTester"
   ],
   "allowMutable": [
     "androidx.compose.animation.ContentTransform"

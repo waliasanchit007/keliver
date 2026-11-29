@@ -16,6 +16,7 @@
 package dev.keliver.treehouse
 
 import dev.keliver.protocol.Id
+import dev.keliver.protocol.ModifierElement
 import dev.keliver.protocol.SnapshotChangeList
 import dev.keliver.protocol.WidgetTag
 import kotlinx.serialization.json.JsonElement
@@ -65,6 +66,15 @@ public interface FoldNode {
 
   /** The latest value the guest sent for this property, or null if none was sent. */
   public fun property(tag: Int): JsonElement?
+
+  /** The node's current modifier elements, as the guest sent them (markers included). */
+  public val modifierElements: List<ModifierElement>
+
+  /** The tags of the node's children groups that hold at least one child. */
+  public val childrenTags: Set<Int>
+
+  /** The children of group [tag], in order, hidden entries included. */
+  public fun children(tag: Int): List<FoldNode>
 }
 
 /**
@@ -92,20 +102,34 @@ public fun interface HiddenEntryPolicy {
 @KeliverFrameFoldApi
 public fun interface TextLineShapes {
   /**
-   * The laid-out line count is the list's size; each entry is the most characters that line's
-   * placeholder may have. Null when the widget did not report (the fold then uses the string's own
-   * lines).
+   * For the string number [stringIndex] (document order) inside [propertyTag]'s value: the laid-out
+   * line count is the list's size; each entry is the placeholder characters that line needs
+   * (`TextLine.placeholderChars`). Null when the widget did not report (the fold then uses the
+   * string's own lines).
    */
-  public fun lineLengths(nodeId: Id, propertyTag: Int, text: String): List<Int>?
+  public fun lineLengths(nodeId: Id, propertyTag: Int, stringIndex: Int, text: String): List<Int>?
 
   public companion object {
     /**
      * No measurement: each string keeps the lines it has. A caller that takes this says so; the
      * recorder measures instead (the review of #341, L: no silent open default).
      */
-    public val OwnLines: TextLineShapes = TextLineShapes { _, _, _ -> null }
+    public val OwnLines: TextLineShapes = TextLineShapes { _, _, _, _ -> null }
   }
 }
+
+/** A node that carries the `cachedFrame` marker, as [ChangeFolder.marks] reports it. */
+@KeliverFrameFoldApi
+public class MarkedNode(
+  public val id: Id,
+  public val widgetTag: WidgetTag,
+  /** The marker's current `ready`. */
+  public val ready: Boolean,
+  /** False when the node is inside a hidden entry (a retained entry below the top, a prepared one). */
+  public val shown: Boolean,
+  /** The node is a direct child of the content's root. */
+  public val rootChild: Boolean,
+)
 
 /** How much of the strings the fold keeps. */
 @KeliverFrameFoldApi

@@ -71,7 +71,7 @@ class ValuesReport(
   fun text(): String = buildString {
     appendLine("# Call records: what crosses (generated; do not edit)")
     appendLine()
-    appendLine("Written by `:keliver-compose-generator:generateComposeApiValues` from `values.json`. Every key of the values lock has a replay case (a producer, a member, or a hidden overload's alias), and the lock only appends, so the producer and member counts below never shrink (ValuesLockTest).")
+    appendLine("Written by `:keliver-compose-generator:generateComposeApiValues` from `values.json`. Every key of the values lock has a replay case (a producer, a member, or a hidden overload's alias), and the lock only appends, so the producer and member counts below never shrink (ValuesTest).")
     appendLine()
     appendLine("- $types mirrored types, $producers producers (constructors, factories, constants), $members receiver members, $aliases hidden overloads kept through their successors")
     appendLine("- $readableProperties readable constructor-backed properties; $propertyStubs property error stubs (computed by Compose on the host)")
@@ -495,7 +495,11 @@ class CallRecordEmitter(
     for (key in oldLock.producers.keys - finalKeys) {
       val h = hiddenCands.firstOrNull { it.key == key } ?: continue
       val successor = final.firstOrNull { v ->
-        v.kind == h.kind && v.pkg == h.pkg && v.ownerFq == h.ownerFq && v.name == h.name && v.returns == h.returns &&
+        v.kind == h.kind &&
+          v.pkg == h.pkg &&
+          v.ownerFq == h.ownerFq &&
+          v.name == h.name &&
+          v.returns == h.returns &&
           h.params.all { hp -> v.params.any { it.name == hp.name && typeText(it.type) == typeText(hp.type) && (it.varargElementType != null) == (hp.varargElementType != null) } } &&
           v.params.filter { vp -> h.params.none { it.name == vp.name } }.all { it.declaresDefaultValue }
       } ?: continue
@@ -516,7 +520,10 @@ class CallRecordEmitter(
    * an explicit `null` as JSON null and "not passed" as absence, and the host tells them apart.
    */
   private fun nullableWithDefault(c: Cand, p: KmValueParameter): Boolean =
-    p.declaresDefaultValue && p.varargElementType == null && p.type.isNullable && supported(p.type) &&
+    p.declaresDefaultValue &&
+      p.varargElementType == null &&
+      p.type.isNullable &&
+      supported(p.type) &&
       (copyRead(c, p) != null || (c.defaults[p.name]?.trim() ?: "?") != "null")
 
   /** The guest's sentinel expression for [p], or null when [p] has no explicit-null/not-passed ambiguity (or its type has no sentinel, see [unreachableNull]). */

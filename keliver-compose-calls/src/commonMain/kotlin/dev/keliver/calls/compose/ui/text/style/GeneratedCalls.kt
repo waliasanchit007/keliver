@@ -11,14 +11,14 @@ public class BaselineShift @dev.keliver.calls.runtime.InternalCallApi constructo
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val multiplier: kotlin.Float get() = (readValues("BaselineShift.multiplier")["multiplier"] as kotlin.Float)
   public companion object {
-    /** `androidx.compose.ui.text.style.BaselineShift.Companion#None`, recorded: the host makes the same call (lock tag 687). */
-    public val None: dev.keliver.calls.compose.ui.text.style.BaselineShift get() = dev.keliver.calls.compose.ui.text.style.BaselineShift(dev.keliver.calls.runtime.CallRecord(687))
-    /** `androidx.compose.ui.text.style.BaselineShift.Companion#Subscript`, recorded: the host makes the same call (lock tag 688). */
-    public val Subscript: dev.keliver.calls.compose.ui.text.style.BaselineShift get() = dev.keliver.calls.compose.ui.text.style.BaselineShift(dev.keliver.calls.runtime.CallRecord(688))
-    /** `androidx.compose.ui.text.style.BaselineShift.Companion#Superscript`, recorded: the host makes the same call (lock tag 689). */
-    public val Superscript: dev.keliver.calls.compose.ui.text.style.BaselineShift get() = dev.keliver.calls.compose.ui.text.style.BaselineShift(dev.keliver.calls.runtime.CallRecord(689))
-    /** `androidx.compose.ui.text.style.BaselineShift.Companion#Unspecified`, recorded: the host makes the same call (lock tag 690). */
-    public val Unspecified: dev.keliver.calls.compose.ui.text.style.BaselineShift get() = dev.keliver.calls.compose.ui.text.style.BaselineShift(dev.keliver.calls.runtime.CallRecord(690))
+    /** `androidx.compose.ui.text.style.BaselineShift.Companion#None`, recorded: the host makes the same call (lock tag 672). */
+    public val None: dev.keliver.calls.compose.ui.text.style.BaselineShift get() = dev.keliver.calls.compose.ui.text.style.BaselineShift(dev.keliver.calls.runtime.CallRecord(672))
+    /** `androidx.compose.ui.text.style.BaselineShift.Companion#Subscript`, recorded: the host makes the same call (lock tag 673). */
+    public val Subscript: dev.keliver.calls.compose.ui.text.style.BaselineShift get() = dev.keliver.calls.compose.ui.text.style.BaselineShift(dev.keliver.calls.runtime.CallRecord(673))
+    /** `androidx.compose.ui.text.style.BaselineShift.Companion#Superscript`, recorded: the host makes the same call (lock tag 674). */
+    public val Superscript: dev.keliver.calls.compose.ui.text.style.BaselineShift get() = dev.keliver.calls.compose.ui.text.style.BaselineShift(dev.keliver.calls.runtime.CallRecord(674))
+    /** `androidx.compose.ui.text.style.BaselineShift.Companion#Unspecified`, recorded: the host makes the same call (lock tag 675). */
+    public val Unspecified: dev.keliver.calls.compose.ui.text.style.BaselineShift get() = dev.keliver.calls.compose.ui.text.style.BaselineShift(dev.keliver.calls.runtime.CallRecord(675))
   }
 }
 /** "Not passed", for a nullable parameter whose default is not null: compared by identity, never sent (M3). */
@@ -30,18 +30,18 @@ public class Hyphens @dev.keliver.calls.runtime.InternalCallApi constructor(call
   @Deprecated("Keliver: `Hyphens.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("call-recorded")
   public companion object {
-    /** `androidx.compose.ui.text.style.Hyphens.Companion#Auto`, recorded: the host makes the same call (lock tag 691). */
-    public val Auto: dev.keliver.calls.compose.ui.text.style.Hyphens get() = dev.keliver.calls.compose.ui.text.style.Hyphens(dev.keliver.calls.runtime.CallRecord(691))
-    /** `androidx.compose.ui.text.style.Hyphens.Companion#None`, recorded: the host makes the same call (lock tag 692). */
-    public val None: dev.keliver.calls.compose.ui.text.style.Hyphens get() = dev.keliver.calls.compose.ui.text.style.Hyphens(dev.keliver.calls.runtime.CallRecord(692))
-    /** `androidx.compose.ui.text.style.Hyphens.Companion#Unspecified`, recorded: the host makes the same call (lock tag 693). */
-    public val Unspecified: dev.keliver.calls.compose.ui.text.style.Hyphens get() = dev.keliver.calls.compose.ui.text.style.Hyphens(dev.keliver.calls.runtime.CallRecord(693))
-    /** `androidx.compose.ui.text.style.Hyphens.Companion#valueOf(value:Int)`, recorded: the host makes the same call (lock tag 694). */
+    /** `androidx.compose.ui.text.style.Hyphens.Companion#Auto`, recorded: the host makes the same call (lock tag 676). */
+    public val Auto: dev.keliver.calls.compose.ui.text.style.Hyphens get() = dev.keliver.calls.compose.ui.text.style.Hyphens(dev.keliver.calls.runtime.CallRecord(676))
+    /** `androidx.compose.ui.text.style.Hyphens.Companion#None`, recorded: the host makes the same call (lock tag 677). */
+    public val None: dev.keliver.calls.compose.ui.text.style.Hyphens get() = dev.keliver.calls.compose.ui.text.style.Hyphens(dev.keliver.calls.runtime.CallRecord(677))
+    /** `androidx.compose.ui.text.style.Hyphens.Companion#Unspecified`, recorded: the host makes the same call (lock tag 678). */
+    public val Unspecified: dev.keliver.calls.compose.ui.text.style.Hyphens get() = dev.keliver.calls.compose.ui.text.style.Hyphens(dev.keliver.calls.runtime.CallRecord(678))
+    /** `androidx.compose.ui.text.style.Hyphens.Companion#valueOf(value:Int)`, recorded: the host makes the same call (lock tag 679). */
     public fun valueOf(
       value: kotlin.Int,
     ): dev.keliver.calls.compose.ui.text.style.Hyphens = dev.keliver.calls.compose.ui.text.style.Hyphens(
       dev.keliver.calls.runtime.CallRecord(
-        694,
+        679,
         kotlinx.serialization.json.buildJsonObject {
           put("value", kotlinx.serialization.json.JsonPrimitive(value))
         },
@@ -53,14 +53,14 @@ public class Hyphens @dev.keliver.calls.runtime.InternalCallApi constructor(call
 /** Guest mirror of `androidx.compose.ui.text.style.LineBreak`: a recorded call the host replays (MS4-42, call records). */
 public class LineBreak @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.text.style.LineBreak.Companion#Heading`, recorded: the host makes the same call (lock tag 695). */
-    public val Heading: dev.keliver.calls.compose.ui.text.style.LineBreak get() = dev.keliver.calls.compose.ui.text.style.LineBreak(dev.keliver.calls.runtime.CallRecord(695))
-    /** `androidx.compose.ui.text.style.LineBreak.Companion#Paragraph`, recorded: the host makes the same call (lock tag 696). */
-    public val Paragraph: dev.keliver.calls.compose.ui.text.style.LineBreak get() = dev.keliver.calls.compose.ui.text.style.LineBreak(dev.keliver.calls.runtime.CallRecord(696))
-    /** `androidx.compose.ui.text.style.LineBreak.Companion#Simple`, recorded: the host makes the same call (lock tag 697). */
-    public val Simple: dev.keliver.calls.compose.ui.text.style.LineBreak get() = dev.keliver.calls.compose.ui.text.style.LineBreak(dev.keliver.calls.runtime.CallRecord(697))
-    /** `androidx.compose.ui.text.style.LineBreak.Companion#Unspecified`, recorded: the host makes the same call (lock tag 698). */
-    public val Unspecified: dev.keliver.calls.compose.ui.text.style.LineBreak get() = dev.keliver.calls.compose.ui.text.style.LineBreak(dev.keliver.calls.runtime.CallRecord(698))
+    /** `androidx.compose.ui.text.style.LineBreak.Companion#Heading`, recorded: the host makes the same call (lock tag 680). */
+    public val Heading: dev.keliver.calls.compose.ui.text.style.LineBreak get() = dev.keliver.calls.compose.ui.text.style.LineBreak(dev.keliver.calls.runtime.CallRecord(680))
+    /** `androidx.compose.ui.text.style.LineBreak.Companion#Paragraph`, recorded: the host makes the same call (lock tag 681). */
+    public val Paragraph: dev.keliver.calls.compose.ui.text.style.LineBreak get() = dev.keliver.calls.compose.ui.text.style.LineBreak(dev.keliver.calls.runtime.CallRecord(681))
+    /** `androidx.compose.ui.text.style.LineBreak.Companion#Simple`, recorded: the host makes the same call (lock tag 682). */
+    public val Simple: dev.keliver.calls.compose.ui.text.style.LineBreak get() = dev.keliver.calls.compose.ui.text.style.LineBreak(dev.keliver.calls.runtime.CallRecord(682))
+    /** `androidx.compose.ui.text.style.LineBreak.Companion#Unspecified`, recorded: the host makes the same call (lock tag 683). */
+    public val Unspecified: dev.keliver.calls.compose.ui.text.style.LineBreak get() = dev.keliver.calls.compose.ui.text.style.LineBreak(dev.keliver.calls.runtime.CallRecord(683))
   }
 }
 
@@ -72,19 +72,19 @@ public class LineHeightStyle @dev.keliver.calls.runtime.InternalCallApi construc
   public val trim: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `LineHeightStyle.mode` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val mode: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.text.style.LineHeightStyle#copy(alignment:LineHeightStyle.Alignment,trim:LineHeightStyle.Trim,mode:LineHeightStyle.Mode)` on a recorded value: the call carries the receiver (lock tag 699). */
+  /** `androidx.compose.ui.text.style.LineHeightStyle#copy(alignment:LineHeightStyle.Alignment,trim:LineHeightStyle.Trim,mode:LineHeightStyle.Mode)` on a recorded value: the call carries the receiver (lock tag 684). */
   public fun copy(
   ): dev.keliver.calls.compose.ui.text.style.LineHeightStyle = dev.keliver.calls.compose.ui.text.style.LineHeightStyle(
     dev.keliver.calls.runtime.CallRecord(
-      699,
+      684,
       kotlinx.serialization.json.buildJsonObject {
       },
       on = call,
     ),
   )
   public companion object {
-    /** `androidx.compose.ui.text.style.LineHeightStyle.Companion#Default`, recorded: the host makes the same call (lock tag 700). */
-    public val Default: dev.keliver.calls.compose.ui.text.style.LineHeightStyle get() = dev.keliver.calls.compose.ui.text.style.LineHeightStyle(dev.keliver.calls.runtime.CallRecord(700))
+    /** `androidx.compose.ui.text.style.LineHeightStyle.Companion#Default`, recorded: the host makes the same call (lock tag 685). */
+    public val Default: dev.keliver.calls.compose.ui.text.style.LineHeightStyle get() = dev.keliver.calls.compose.ui.text.style.LineHeightStyle(dev.keliver.calls.runtime.CallRecord(685))
   }
 }
 /** "Not passed", for a nullable parameter whose default is not null: compared by identity, never sent (M3). */
@@ -94,10 +94,10 @@ internal val NotPassedLineHeightStyle: LineHeightStyle = LineHeightStyle(dev.kel
 /** Guest mirror of `androidx.compose.ui.text.style.ResolvedTextDirection`: a recorded call the host replays (MS4-42, call records). */
 public class ResolvedTextDirection @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.text.style.ResolvedTextDirection#Ltr`, recorded: the host makes the same call (lock tag 701). */
-    public val Ltr: dev.keliver.calls.compose.ui.text.style.ResolvedTextDirection get() = dev.keliver.calls.compose.ui.text.style.ResolvedTextDirection(dev.keliver.calls.runtime.CallRecord(701))
-    /** `androidx.compose.ui.text.style.ResolvedTextDirection#Rtl`, recorded: the host makes the same call (lock tag 702). */
-    public val Rtl: dev.keliver.calls.compose.ui.text.style.ResolvedTextDirection get() = dev.keliver.calls.compose.ui.text.style.ResolvedTextDirection(dev.keliver.calls.runtime.CallRecord(702))
+    /** `androidx.compose.ui.text.style.ResolvedTextDirection#Ltr`, recorded: the host makes the same call (lock tag 686). */
+    public val Ltr: dev.keliver.calls.compose.ui.text.style.ResolvedTextDirection get() = dev.keliver.calls.compose.ui.text.style.ResolvedTextDirection(dev.keliver.calls.runtime.CallRecord(686))
+    /** `androidx.compose.ui.text.style.ResolvedTextDirection#Rtl`, recorded: the host makes the same call (lock tag 687). */
+    public val Rtl: dev.keliver.calls.compose.ui.text.style.ResolvedTextDirection get() = dev.keliver.calls.compose.ui.text.style.ResolvedTextDirection(dev.keliver.calls.runtime.CallRecord(687))
   }
 }
 
@@ -106,26 +106,26 @@ public class TextAlign @dev.keliver.calls.runtime.InternalCallApi constructor(ca
   @Deprecated("Keliver: `TextAlign.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("call-recorded")
   public companion object {
-    /** `androidx.compose.ui.text.style.TextAlign.Companion#Center`, recorded: the host makes the same call (lock tag 703). */
-    public val Center: dev.keliver.calls.compose.ui.text.style.TextAlign get() = dev.keliver.calls.compose.ui.text.style.TextAlign(dev.keliver.calls.runtime.CallRecord(703))
-    /** `androidx.compose.ui.text.style.TextAlign.Companion#End`, recorded: the host makes the same call (lock tag 704). */
-    public val End: dev.keliver.calls.compose.ui.text.style.TextAlign get() = dev.keliver.calls.compose.ui.text.style.TextAlign(dev.keliver.calls.runtime.CallRecord(704))
-    /** `androidx.compose.ui.text.style.TextAlign.Companion#Justify`, recorded: the host makes the same call (lock tag 705). */
-    public val Justify: dev.keliver.calls.compose.ui.text.style.TextAlign get() = dev.keliver.calls.compose.ui.text.style.TextAlign(dev.keliver.calls.runtime.CallRecord(705))
-    /** `androidx.compose.ui.text.style.TextAlign.Companion#Left`, recorded: the host makes the same call (lock tag 706). */
-    public val Left: dev.keliver.calls.compose.ui.text.style.TextAlign get() = dev.keliver.calls.compose.ui.text.style.TextAlign(dev.keliver.calls.runtime.CallRecord(706))
-    /** `androidx.compose.ui.text.style.TextAlign.Companion#Right`, recorded: the host makes the same call (lock tag 707). */
-    public val Right: dev.keliver.calls.compose.ui.text.style.TextAlign get() = dev.keliver.calls.compose.ui.text.style.TextAlign(dev.keliver.calls.runtime.CallRecord(707))
-    /** `androidx.compose.ui.text.style.TextAlign.Companion#Start`, recorded: the host makes the same call (lock tag 708). */
-    public val Start: dev.keliver.calls.compose.ui.text.style.TextAlign get() = dev.keliver.calls.compose.ui.text.style.TextAlign(dev.keliver.calls.runtime.CallRecord(708))
-    /** `androidx.compose.ui.text.style.TextAlign.Companion#Unspecified`, recorded: the host makes the same call (lock tag 709). */
-    public val Unspecified: dev.keliver.calls.compose.ui.text.style.TextAlign get() = dev.keliver.calls.compose.ui.text.style.TextAlign(dev.keliver.calls.runtime.CallRecord(709))
-    /** `androidx.compose.ui.text.style.TextAlign.Companion#valueOf(value:Int)`, recorded: the host makes the same call (lock tag 710). */
+    /** `androidx.compose.ui.text.style.TextAlign.Companion#Center`, recorded: the host makes the same call (lock tag 688). */
+    public val Center: dev.keliver.calls.compose.ui.text.style.TextAlign get() = dev.keliver.calls.compose.ui.text.style.TextAlign(dev.keliver.calls.runtime.CallRecord(688))
+    /** `androidx.compose.ui.text.style.TextAlign.Companion#End`, recorded: the host makes the same call (lock tag 689). */
+    public val End: dev.keliver.calls.compose.ui.text.style.TextAlign get() = dev.keliver.calls.compose.ui.text.style.TextAlign(dev.keliver.calls.runtime.CallRecord(689))
+    /** `androidx.compose.ui.text.style.TextAlign.Companion#Justify`, recorded: the host makes the same call (lock tag 690). */
+    public val Justify: dev.keliver.calls.compose.ui.text.style.TextAlign get() = dev.keliver.calls.compose.ui.text.style.TextAlign(dev.keliver.calls.runtime.CallRecord(690))
+    /** `androidx.compose.ui.text.style.TextAlign.Companion#Left`, recorded: the host makes the same call (lock tag 691). */
+    public val Left: dev.keliver.calls.compose.ui.text.style.TextAlign get() = dev.keliver.calls.compose.ui.text.style.TextAlign(dev.keliver.calls.runtime.CallRecord(691))
+    /** `androidx.compose.ui.text.style.TextAlign.Companion#Right`, recorded: the host makes the same call (lock tag 692). */
+    public val Right: dev.keliver.calls.compose.ui.text.style.TextAlign get() = dev.keliver.calls.compose.ui.text.style.TextAlign(dev.keliver.calls.runtime.CallRecord(692))
+    /** `androidx.compose.ui.text.style.TextAlign.Companion#Start`, recorded: the host makes the same call (lock tag 693). */
+    public val Start: dev.keliver.calls.compose.ui.text.style.TextAlign get() = dev.keliver.calls.compose.ui.text.style.TextAlign(dev.keliver.calls.runtime.CallRecord(693))
+    /** `androidx.compose.ui.text.style.TextAlign.Companion#Unspecified`, recorded: the host makes the same call (lock tag 694). */
+    public val Unspecified: dev.keliver.calls.compose.ui.text.style.TextAlign get() = dev.keliver.calls.compose.ui.text.style.TextAlign(dev.keliver.calls.runtime.CallRecord(694))
+    /** `androidx.compose.ui.text.style.TextAlign.Companion#valueOf(value:Int)`, recorded: the host makes the same call (lock tag 695). */
     public fun valueOf(
       value: kotlin.Int,
     ): dev.keliver.calls.compose.ui.text.style.TextAlign = dev.keliver.calls.compose.ui.text.style.TextAlign(
       dev.keliver.calls.runtime.CallRecord(
-        710,
+        695,
         kotlinx.serialization.json.buildJsonObject {
           put("value", kotlinx.serialization.json.JsonPrimitive(value))
         },
@@ -138,12 +138,12 @@ public class TextAlign @dev.keliver.calls.runtime.InternalCallApi constructor(ca
 public class TextDecoration @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @Deprecated("Keliver: `TextDecoration.mask` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val mask: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.text.style.TextDecoration#plus(decoration:TextDecoration)` on a recorded value: the call carries the receiver (lock tag 711). */
+  /** `androidx.compose.ui.text.style.TextDecoration#plus(decoration:TextDecoration)` on a recorded value: the call carries the receiver (lock tag 696). */
   public operator fun plus(
     decoration: dev.keliver.calls.compose.ui.text.style.TextDecoration,
   ): dev.keliver.calls.compose.ui.text.style.TextDecoration = dev.keliver.calls.compose.ui.text.style.TextDecoration(
     dev.keliver.calls.runtime.CallRecord(
-      711,
+      696,
       kotlinx.serialization.json.buildJsonObject {
         put("decoration", decoration.call.toJson())
       },
@@ -151,29 +151,29 @@ public class TextDecoration @dev.keliver.calls.runtime.InternalCallApi construct
     ),
   )
   public companion object {
-    /** `androidx.compose.ui.text.style.TextDecoration.Companion#LineThrough`, recorded: the host makes the same call (lock tag 712). */
-    public val LineThrough: dev.keliver.calls.compose.ui.text.style.TextDecoration get() = dev.keliver.calls.compose.ui.text.style.TextDecoration(dev.keliver.calls.runtime.CallRecord(712))
-    /** `androidx.compose.ui.text.style.TextDecoration.Companion#None`, recorded: the host makes the same call (lock tag 713). */
-    public val None: dev.keliver.calls.compose.ui.text.style.TextDecoration get() = dev.keliver.calls.compose.ui.text.style.TextDecoration(dev.keliver.calls.runtime.CallRecord(713))
-    /** `androidx.compose.ui.text.style.TextDecoration.Companion#Underline`, recorded: the host makes the same call (lock tag 714). */
-    public val Underline: dev.keliver.calls.compose.ui.text.style.TextDecoration get() = dev.keliver.calls.compose.ui.text.style.TextDecoration(dev.keliver.calls.runtime.CallRecord(714))
-    /** `androidx.compose.ui.text.style.TextDecoration.Companion#combine(decorations:List<TextDecoration>)`, recorded: the host makes the same call (lock tag 715). */
+    /** `androidx.compose.ui.text.style.TextDecoration.Companion#LineThrough`, recorded: the host makes the same call (lock tag 697). */
+    public val LineThrough: dev.keliver.calls.compose.ui.text.style.TextDecoration get() = dev.keliver.calls.compose.ui.text.style.TextDecoration(dev.keliver.calls.runtime.CallRecord(697))
+    /** `androidx.compose.ui.text.style.TextDecoration.Companion#None`, recorded: the host makes the same call (lock tag 698). */
+    public val None: dev.keliver.calls.compose.ui.text.style.TextDecoration get() = dev.keliver.calls.compose.ui.text.style.TextDecoration(dev.keliver.calls.runtime.CallRecord(698))
+    /** `androidx.compose.ui.text.style.TextDecoration.Companion#Underline`, recorded: the host makes the same call (lock tag 699). */
+    public val Underline: dev.keliver.calls.compose.ui.text.style.TextDecoration get() = dev.keliver.calls.compose.ui.text.style.TextDecoration(dev.keliver.calls.runtime.CallRecord(699))
+    /** `androidx.compose.ui.text.style.TextDecoration.Companion#combine(decorations:List<TextDecoration>)`, recorded: the host makes the same call (lock tag 700). */
     public fun combine(
       decorations: kotlin.collections.List<dev.keliver.calls.compose.ui.text.style.TextDecoration>,
     ): dev.keliver.calls.compose.ui.text.style.TextDecoration = dev.keliver.calls.compose.ui.text.style.TextDecoration(
       dev.keliver.calls.runtime.CallRecord(
-        715,
+        700,
         kotlinx.serialization.json.buildJsonObject {
           put("decorations", kotlinx.serialization.json.JsonArray(decorations.map { it.call.toJson() }))
         },
       ),
     )
-    /** `androidx.compose.ui.text.style.TextDecoration.Companion#valueOf(mask:Int)`, recorded: the host makes the same call (lock tag 716). */
+    /** `androidx.compose.ui.text.style.TextDecoration.Companion#valueOf(mask:Int)`, recorded: the host makes the same call (lock tag 701). */
     public fun valueOf(
       mask: kotlin.Int,
     ): dev.keliver.calls.compose.ui.text.style.TextDecoration = dev.keliver.calls.compose.ui.text.style.TextDecoration(
       dev.keliver.calls.runtime.CallRecord(
-        716,
+        701,
         kotlinx.serialization.json.buildJsonObject {
           put("mask", kotlinx.serialization.json.JsonPrimitive(mask))
         },
@@ -190,24 +190,24 @@ public class TextDirection @dev.keliver.calls.runtime.InternalCallApi constructo
   @Deprecated("Keliver: `TextDirection.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("call-recorded")
   public companion object {
-    /** `androidx.compose.ui.text.style.TextDirection.Companion#Content`, recorded: the host makes the same call (lock tag 717). */
-    public val Content: dev.keliver.calls.compose.ui.text.style.TextDirection get() = dev.keliver.calls.compose.ui.text.style.TextDirection(dev.keliver.calls.runtime.CallRecord(717))
-    /** `androidx.compose.ui.text.style.TextDirection.Companion#ContentOrLtr`, recorded: the host makes the same call (lock tag 718). */
-    public val ContentOrLtr: dev.keliver.calls.compose.ui.text.style.TextDirection get() = dev.keliver.calls.compose.ui.text.style.TextDirection(dev.keliver.calls.runtime.CallRecord(718))
-    /** `androidx.compose.ui.text.style.TextDirection.Companion#ContentOrRtl`, recorded: the host makes the same call (lock tag 719). */
-    public val ContentOrRtl: dev.keliver.calls.compose.ui.text.style.TextDirection get() = dev.keliver.calls.compose.ui.text.style.TextDirection(dev.keliver.calls.runtime.CallRecord(719))
-    /** `androidx.compose.ui.text.style.TextDirection.Companion#Ltr`, recorded: the host makes the same call (lock tag 720). */
-    public val Ltr: dev.keliver.calls.compose.ui.text.style.TextDirection get() = dev.keliver.calls.compose.ui.text.style.TextDirection(dev.keliver.calls.runtime.CallRecord(720))
-    /** `androidx.compose.ui.text.style.TextDirection.Companion#Rtl`, recorded: the host makes the same call (lock tag 721). */
-    public val Rtl: dev.keliver.calls.compose.ui.text.style.TextDirection get() = dev.keliver.calls.compose.ui.text.style.TextDirection(dev.keliver.calls.runtime.CallRecord(721))
-    /** `androidx.compose.ui.text.style.TextDirection.Companion#Unspecified`, recorded: the host makes the same call (lock tag 722). */
-    public val Unspecified: dev.keliver.calls.compose.ui.text.style.TextDirection get() = dev.keliver.calls.compose.ui.text.style.TextDirection(dev.keliver.calls.runtime.CallRecord(722))
-    /** `androidx.compose.ui.text.style.TextDirection.Companion#valueOf(value:Int)`, recorded: the host makes the same call (lock tag 723). */
+    /** `androidx.compose.ui.text.style.TextDirection.Companion#Content`, recorded: the host makes the same call (lock tag 702). */
+    public val Content: dev.keliver.calls.compose.ui.text.style.TextDirection get() = dev.keliver.calls.compose.ui.text.style.TextDirection(dev.keliver.calls.runtime.CallRecord(702))
+    /** `androidx.compose.ui.text.style.TextDirection.Companion#ContentOrLtr`, recorded: the host makes the same call (lock tag 703). */
+    public val ContentOrLtr: dev.keliver.calls.compose.ui.text.style.TextDirection get() = dev.keliver.calls.compose.ui.text.style.TextDirection(dev.keliver.calls.runtime.CallRecord(703))
+    /** `androidx.compose.ui.text.style.TextDirection.Companion#ContentOrRtl`, recorded: the host makes the same call (lock tag 704). */
+    public val ContentOrRtl: dev.keliver.calls.compose.ui.text.style.TextDirection get() = dev.keliver.calls.compose.ui.text.style.TextDirection(dev.keliver.calls.runtime.CallRecord(704))
+    /** `androidx.compose.ui.text.style.TextDirection.Companion#Ltr`, recorded: the host makes the same call (lock tag 705). */
+    public val Ltr: dev.keliver.calls.compose.ui.text.style.TextDirection get() = dev.keliver.calls.compose.ui.text.style.TextDirection(dev.keliver.calls.runtime.CallRecord(705))
+    /** `androidx.compose.ui.text.style.TextDirection.Companion#Rtl`, recorded: the host makes the same call (lock tag 706). */
+    public val Rtl: dev.keliver.calls.compose.ui.text.style.TextDirection get() = dev.keliver.calls.compose.ui.text.style.TextDirection(dev.keliver.calls.runtime.CallRecord(706))
+    /** `androidx.compose.ui.text.style.TextDirection.Companion#Unspecified`, recorded: the host makes the same call (lock tag 707). */
+    public val Unspecified: dev.keliver.calls.compose.ui.text.style.TextDirection get() = dev.keliver.calls.compose.ui.text.style.TextDirection(dev.keliver.calls.runtime.CallRecord(707))
+    /** `androidx.compose.ui.text.style.TextDirection.Companion#valueOf(value:Int)`, recorded: the host makes the same call (lock tag 708). */
     public fun valueOf(
       value: kotlin.Int,
     ): dev.keliver.calls.compose.ui.text.style.TextDirection = dev.keliver.calls.compose.ui.text.style.TextDirection(
       dev.keliver.calls.runtime.CallRecord(
-        723,
+        708,
         kotlinx.serialization.json.buildJsonObject {
           put("value", kotlinx.serialization.json.JsonPrimitive(value))
         },
@@ -222,13 +222,13 @@ public class TextGeometricTransform @dev.keliver.calls.runtime.InternalCallApi c
   public val scaleX: kotlin.Float get() = readValues("TextGeometricTransform.scaleX").let { v -> if (v.containsKey("scaleX")) v["scaleX"] as kotlin.Float else 1.0f }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val skewX: kotlin.Float get() = readValues("TextGeometricTransform.skewX").let { v -> if (v.containsKey("skewX")) v["skewX"] as kotlin.Float else 0f }
-  /** `androidx.compose.ui.text.style.TextGeometricTransform#copy(scaleX:Float,skewX:Float)` on a recorded value: the call carries the receiver (lock tag 725). */
+  /** `androidx.compose.ui.text.style.TextGeometricTransform#copy(scaleX:Float,skewX:Float)` on a recorded value: the call carries the receiver (lock tag 710). */
   public fun copy(
     scaleX: kotlin.Float? = null,
     skewX: kotlin.Float? = null,
   ): dev.keliver.calls.compose.ui.text.style.TextGeometricTransform = dev.keliver.calls.compose.ui.text.style.TextGeometricTransform(
     dev.keliver.calls.runtime.CallRecord(
-      725,
+      710,
       kotlinx.serialization.json.buildJsonObject {
         if (scaleX != null) put("scaleX", dev.keliver.calls.runtime.floatWire(scaleX))
         if (skewX != null) put("skewX", dev.keliver.calls.runtime.floatWire(skewX))
@@ -248,13 +248,13 @@ public class TextIndent @dev.keliver.calls.runtime.InternalCallApi constructor(c
   public val firstLine: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `TextIndent.restLine` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val restLine: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.text.style.TextIndent#copy(firstLine:TextUnit,restLine:TextUnit)` on a recorded value: the call carries the receiver (lock tag 727). */
+  /** `androidx.compose.ui.text.style.TextIndent#copy(firstLine:TextUnit,restLine:TextUnit)` on a recorded value: the call carries the receiver (lock tag 712). */
   public fun copy(
     firstLine: dev.keliver.compose.ui.unit.TextUnit? = null,
     restLine: dev.keliver.compose.ui.unit.TextUnit? = null,
   ): dev.keliver.calls.compose.ui.text.style.TextIndent = dev.keliver.calls.compose.ui.text.style.TextIndent(
     dev.keliver.calls.runtime.CallRecord(
-      727,
+      712,
       kotlinx.serialization.json.buildJsonObject {
         if (firstLine != null) put("firstLine", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(firstLine))
         if (restLine != null) put("restLine", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(restLine))
@@ -263,8 +263,8 @@ public class TextIndent @dev.keliver.calls.runtime.InternalCallApi constructor(c
     ),
   )
   public companion object {
-    /** `androidx.compose.ui.text.style.TextIndent.Companion#None`, recorded: the host makes the same call (lock tag 728). */
-    public val None: dev.keliver.calls.compose.ui.text.style.TextIndent get() = dev.keliver.calls.compose.ui.text.style.TextIndent(dev.keliver.calls.runtime.CallRecord(728))
+    /** `androidx.compose.ui.text.style.TextIndent.Companion#None`, recorded: the host makes the same call (lock tag 713). */
+    public val None: dev.keliver.calls.compose.ui.text.style.TextIndent get() = dev.keliver.calls.compose.ui.text.style.TextIndent(dev.keliver.calls.runtime.CallRecord(713))
   }
 }
 /** "Not passed", for a nullable parameter whose default is not null: compared by identity, never sent (M3). */
@@ -274,10 +274,10 @@ internal val NotPassedTextIndent: TextIndent = TextIndent(dev.keliver.calls.runt
 /** Guest mirror of `androidx.compose.ui.text.style.TextMotion`: a recorded call the host replays (MS4-42, call records). */
 public class TextMotion @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.text.style.TextMotion.Companion#Animated`, recorded: the host makes the same call (lock tag 729). */
-    public val Animated: dev.keliver.calls.compose.ui.text.style.TextMotion get() = dev.keliver.calls.compose.ui.text.style.TextMotion(dev.keliver.calls.runtime.CallRecord(729))
-    /** `androidx.compose.ui.text.style.TextMotion.Companion#Static`, recorded: the host makes the same call (lock tag 730). */
-    public val Static: dev.keliver.calls.compose.ui.text.style.TextMotion get() = dev.keliver.calls.compose.ui.text.style.TextMotion(dev.keliver.calls.runtime.CallRecord(730))
+    /** `androidx.compose.ui.text.style.TextMotion.Companion#Animated`, recorded: the host makes the same call (lock tag 714). */
+    public val Animated: dev.keliver.calls.compose.ui.text.style.TextMotion get() = dev.keliver.calls.compose.ui.text.style.TextMotion(dev.keliver.calls.runtime.CallRecord(714))
+    /** `androidx.compose.ui.text.style.TextMotion.Companion#Static`, recorded: the host makes the same call (lock tag 715). */
+    public val Static: dev.keliver.calls.compose.ui.text.style.TextMotion get() = dev.keliver.calls.compose.ui.text.style.TextMotion(dev.keliver.calls.runtime.CallRecord(715))
   }
 }
 /** "Not passed", for a nullable parameter whose default is not null: compared by identity, never sent (M3). */
@@ -287,25 +287,25 @@ internal val NotPassedTextMotion: TextMotion = TextMotion(dev.keliver.calls.runt
 /** Guest mirror of `androidx.compose.ui.text.style.TextOverflow`: a recorded call the host replays (MS4-42, call records). */
 public class TextOverflow @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   public companion object {
-    /** `androidx.compose.ui.text.style.TextOverflow.Companion#Clip`, recorded: the host makes the same call (lock tag 731). */
-    public val Clip: dev.keliver.calls.compose.ui.text.style.TextOverflow get() = dev.keliver.calls.compose.ui.text.style.TextOverflow(dev.keliver.calls.runtime.CallRecord(731))
-    /** `androidx.compose.ui.text.style.TextOverflow.Companion#Ellipsis`, recorded: the host makes the same call (lock tag 732). */
-    public val Ellipsis: dev.keliver.calls.compose.ui.text.style.TextOverflow get() = dev.keliver.calls.compose.ui.text.style.TextOverflow(dev.keliver.calls.runtime.CallRecord(732))
-    /** `androidx.compose.ui.text.style.TextOverflow.Companion#MiddleEllipsis`, recorded: the host makes the same call (lock tag 733). */
-    public val MiddleEllipsis: dev.keliver.calls.compose.ui.text.style.TextOverflow get() = dev.keliver.calls.compose.ui.text.style.TextOverflow(dev.keliver.calls.runtime.CallRecord(733))
-    /** `androidx.compose.ui.text.style.TextOverflow.Companion#StartEllipsis`, recorded: the host makes the same call (lock tag 734). */
-    public val StartEllipsis: dev.keliver.calls.compose.ui.text.style.TextOverflow get() = dev.keliver.calls.compose.ui.text.style.TextOverflow(dev.keliver.calls.runtime.CallRecord(734))
-    /** `androidx.compose.ui.text.style.TextOverflow.Companion#Visible`, recorded: the host makes the same call (lock tag 735). */
-    public val Visible: dev.keliver.calls.compose.ui.text.style.TextOverflow get() = dev.keliver.calls.compose.ui.text.style.TextOverflow(dev.keliver.calls.runtime.CallRecord(735))
+    /** `androidx.compose.ui.text.style.TextOverflow.Companion#Clip`, recorded: the host makes the same call (lock tag 716). */
+    public val Clip: dev.keliver.calls.compose.ui.text.style.TextOverflow get() = dev.keliver.calls.compose.ui.text.style.TextOverflow(dev.keliver.calls.runtime.CallRecord(716))
+    /** `androidx.compose.ui.text.style.TextOverflow.Companion#Ellipsis`, recorded: the host makes the same call (lock tag 717). */
+    public val Ellipsis: dev.keliver.calls.compose.ui.text.style.TextOverflow get() = dev.keliver.calls.compose.ui.text.style.TextOverflow(dev.keliver.calls.runtime.CallRecord(717))
+    /** `androidx.compose.ui.text.style.TextOverflow.Companion#MiddleEllipsis`, recorded: the host makes the same call (lock tag 718). */
+    public val MiddleEllipsis: dev.keliver.calls.compose.ui.text.style.TextOverflow get() = dev.keliver.calls.compose.ui.text.style.TextOverflow(dev.keliver.calls.runtime.CallRecord(718))
+    /** `androidx.compose.ui.text.style.TextOverflow.Companion#StartEllipsis`, recorded: the host makes the same call (lock tag 719). */
+    public val StartEllipsis: dev.keliver.calls.compose.ui.text.style.TextOverflow get() = dev.keliver.calls.compose.ui.text.style.TextOverflow(dev.keliver.calls.runtime.CallRecord(719))
+    /** `androidx.compose.ui.text.style.TextOverflow.Companion#Visible`, recorded: the host makes the same call (lock tag 720). */
+    public val Visible: dev.keliver.calls.compose.ui.text.style.TextOverflow get() = dev.keliver.calls.compose.ui.text.style.TextOverflow(dev.keliver.calls.runtime.CallRecord(720))
   }
 }
 
-/** `androidx.compose.ui.text.style.BaselineShift#<init>(multiplier:Float)`, recorded: the host makes the same call (lock tag 686). */
+/** `androidx.compose.ui.text.style.BaselineShift#<init>(multiplier:Float)`, recorded: the host makes the same call (lock tag 671). */
 public fun BaselineShift(
   multiplier: kotlin.Float,
 ): dev.keliver.calls.compose.ui.text.style.BaselineShift = dev.keliver.calls.compose.ui.text.style.BaselineShift(
   dev.keliver.calls.runtime.CallRecord(
-    686,
+    671,
     kotlinx.serialization.json.buildJsonObject {
       put("multiplier", dev.keliver.calls.runtime.floatWire(multiplier))
     },
@@ -313,13 +313,13 @@ public fun BaselineShift(
   fieldValues = buildMap<String, Any?> { put("multiplier", multiplier) },
 )
 
-/** `androidx.compose.ui.text.style.TextGeometricTransform#<init>(scaleX:Float,skewX:Float)`, recorded: the host makes the same call (lock tag 724). */
+/** `androidx.compose.ui.text.style.TextGeometricTransform#<init>(scaleX:Float,skewX:Float)`, recorded: the host makes the same call (lock tag 709). */
 public fun TextGeometricTransform(
   scaleX: kotlin.Float? = null,
   skewX: kotlin.Float? = null,
 ): dev.keliver.calls.compose.ui.text.style.TextGeometricTransform = dev.keliver.calls.compose.ui.text.style.TextGeometricTransform(
   dev.keliver.calls.runtime.CallRecord(
-    724,
+    709,
     kotlinx.serialization.json.buildJsonObject {
       if (scaleX != null) put("scaleX", dev.keliver.calls.runtime.floatWire(scaleX))
       if (skewX != null) put("skewX", dev.keliver.calls.runtime.floatWire(skewX))
@@ -328,13 +328,13 @@ public fun TextGeometricTransform(
   fieldValues = buildMap<String, Any?> { if (scaleX != null) put("scaleX", scaleX); if (skewX != null) put("skewX", skewX) },
 )
 
-/** `androidx.compose.ui.text.style.TextIndent#<init>(firstLine:TextUnit,restLine:TextUnit)`, recorded: the host makes the same call (lock tag 726). */
+/** `androidx.compose.ui.text.style.TextIndent#<init>(firstLine:TextUnit,restLine:TextUnit)`, recorded: the host makes the same call (lock tag 711). */
 public fun TextIndent(
   firstLine: dev.keliver.compose.ui.unit.TextUnit? = null,
   restLine: dev.keliver.compose.ui.unit.TextUnit? = null,
 ): dev.keliver.calls.compose.ui.text.style.TextIndent = dev.keliver.calls.compose.ui.text.style.TextIndent(
   dev.keliver.calls.runtime.CallRecord(
-    726,
+    711,
     kotlinx.serialization.json.buildJsonObject {
       if (firstLine != null) put("firstLine", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(firstLine))
       if (restLine != null) put("restLine", dev.keliver.compose.ui.unit.TextUnitCodec.toJson(restLine))
@@ -342,14 +342,14 @@ public fun TextIndent(
   ),
 )
 
-/** `androidx.compose.ui.text.style.lerp(start:BaselineShift,stop:BaselineShift,fraction:Float)`, recorded: the host makes the same call (lock tag 736). */
+/** `androidx.compose.ui.text.style.lerp(start:BaselineShift,stop:BaselineShift,fraction:Float)`, recorded: the host makes the same call (lock tag 721). */
 public fun lerp(
   start: dev.keliver.calls.compose.ui.text.style.BaselineShift,
   stop: dev.keliver.calls.compose.ui.text.style.BaselineShift,
   fraction: kotlin.Float,
 ): dev.keliver.calls.compose.ui.text.style.BaselineShift = dev.keliver.calls.compose.ui.text.style.BaselineShift(
   dev.keliver.calls.runtime.CallRecord(
-    736,
+    721,
     kotlinx.serialization.json.buildJsonObject {
       put("start", start.call.toJson())
       put("stop", stop.call.toJson())
@@ -358,14 +358,14 @@ public fun lerp(
   ),
 )
 
-/** `androidx.compose.ui.text.style.lerp(start:TextGeometricTransform,stop:TextGeometricTransform,fraction:Float)`, recorded: the host makes the same call (lock tag 737). */
+/** `androidx.compose.ui.text.style.lerp(start:TextGeometricTransform,stop:TextGeometricTransform,fraction:Float)`, recorded: the host makes the same call (lock tag 722). */
 public fun lerp(
   start: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform,
   stop: dev.keliver.calls.compose.ui.text.style.TextGeometricTransform,
   fraction: kotlin.Float,
 ): dev.keliver.calls.compose.ui.text.style.TextGeometricTransform = dev.keliver.calls.compose.ui.text.style.TextGeometricTransform(
   dev.keliver.calls.runtime.CallRecord(
-    737,
+    722,
     kotlinx.serialization.json.buildJsonObject {
       put("start", start.call.toJson())
       put("stop", stop.call.toJson())
@@ -374,14 +374,14 @@ public fun lerp(
   ),
 )
 
-/** `androidx.compose.ui.text.style.lerp(start:TextIndent,stop:TextIndent,fraction:Float)`, recorded: the host makes the same call (lock tag 738). */
+/** `androidx.compose.ui.text.style.lerp(start:TextIndent,stop:TextIndent,fraction:Float)`, recorded: the host makes the same call (lock tag 723). */
 public fun lerp(
   start: dev.keliver.calls.compose.ui.text.style.TextIndent,
   stop: dev.keliver.calls.compose.ui.text.style.TextIndent,
   fraction: kotlin.Float,
 ): dev.keliver.calls.compose.ui.text.style.TextIndent = dev.keliver.calls.compose.ui.text.style.TextIndent(
   dev.keliver.calls.runtime.CallRecord(
-    738,
+    723,
     kotlinx.serialization.json.buildJsonObject {
       put("start", start.call.toJson())
       put("stop", stop.call.toJson())

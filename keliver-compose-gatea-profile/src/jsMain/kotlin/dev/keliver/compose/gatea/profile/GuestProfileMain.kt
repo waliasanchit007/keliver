@@ -12,6 +12,10 @@
 package dev.keliver.compose.gatea.profile
 
 import androidx.compose.runtime.BroadcastFrameClock
+import app.cash.zipline.Zipline
+import app.cash.zipline.asDynamicFunction
+import app.cash.zipline.sourceType
+import dev.keliver.treehouse.ChangesSinkService
 import androidx.compose.runtime.CompositionLocalProvider
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
@@ -163,6 +167,14 @@ internal class ProfileRun(
   private val heavy: Boolean = false,
   /** NF5: the heavy detail, its structure depending on the item (`heavy=2`). */
   private val varied: Boolean = false,
+  /**
+   * Serialization share (docs/GUEST_PROFILE.md, "Serialization share"): `none` is the harness's
+   * stand-in (a timed `JSON.stringify`); `real` sends every batch through Zipline's bridge to a
+   * host-bound [ChangesSinkService] exactly as the production guest does (`asDynamicFunction`); `off`
+   * drops the batch with no stringify (the baseline for `real`). `real` and `off` keep the batch in
+   * [lastChanges] for the `replay` and `wire` commands.
+   */
+  private val bridge: String = "none",
 ) {
   private val preparedStack = if (prepared >= 0) PreparedThreewayStack(prepared) else null
   private val nf5Stack = nf5?.let(::Nf5Stack)
@@ -190,14 +202,58 @@ internal class ProfileRun(
     encoding = encoding,
     timeCalls = timeCalls,
     sendChanges = { changes ->
-      val start = now()
-      val s = JSON.stringify(changes)
-      stringifyMs += now() - start
-      lastWire = s
-      bytes += s.length
-      hash = 31 * hash + s.hashCode()
+      if (bridge == "none") {
+        val start = now()
+        val s = JSON.stringify(changes)
+        stringifyMs += now() - start
+        lastWire = s
+        bytes += s.length
+        hash = 31 * hash + s.hashCode()
+      } else {
+        // The adapter clears its array after this returns; keep a copy for replay and wire.
+        if (bridge == "real") bridgeSend!!(arrayOf(changes))
+        lastChanges = changes.unsafeCast<dynamic>().slice()
+      }
     },
   )
+
+  /** The last batch (`bridge=real|off`), as the adapter handed it over. */
+  private var lastChanges: dynamic = js("[]")
+  private var cachedWire: String = ""
+
+  /** The production guest's call into the host's sink: Zipline's dynamic function for `sendChanges`. */
+  private val bridgeSend: ((Array<*>) -> Any?)? = if (bridge == "real") {
+    val service = Zipline.get().take<ChangesSinkService>("sink")
+    val fn = service.sourceType!!.functions.single { "sendChanges" in it.signature }.asDynamicFunction()
+    val send: (Array<*>) -> Any? = { args -> fn(service, args) }
+    send
+  } else {
+    null
+  }
+
+  /** The last batch as JSON (changes only; the call's wrapper adds about 150 bytes). */
+  fun wireJson(): String = if (bridge == "none") lastWire else JSON.stringify(lastChanges)
+
+  /** Caches the last batch's JSON, so `wirecached` returns a string without producing it. */
+  fun cacheWire(): Int {
+    cachedWire = wireJson()
+    return cachedWire.length
+  }
+
+  fun cachedWireText(): String = cachedWire
+
+  /**
+   * Sends the last batch (or an empty one, [empty]) [n] more times through the bridge, one timer
+   * around the loop: QuickJS's clock steps in milliseconds, so one call cannot be timed.
+   */
+  fun replay(n: Int, empty: Boolean): String {
+    val send = checkNotNull(bridgeSend) { "replay needs bridge=real" }
+    val args: Array<*> = arrayOf(if (empty) js("[]") else lastChanges)
+    val start = now()
+    repeat(n) { send(args) }
+    val ms = now() - start
+    return """{"n":$n,"empty":$empty,"totalMs":${ms.r()},"batchChanges":${lastChanges.length}}"""
+  }
 
   private val composition: RedwoodComposition
   private val page = smallPage(items)
@@ -532,9 +588,17 @@ private fun command(c: String): String {
         nf5 = a["nf5"]?.let { Nf5Stack.Variant.valueOf(it.uppercase()) },
         heavy = a["heavy"] == "1" || a["heavy"] == "2",
         varied = a["heavy"] == "2",
+        bridge = a["bridge"] ?: "none",
       )
       "{}"
     }
+    // Serialization share: the last batch through the bridge n more times; the host's own counters
+    // (QuickJsProfile.kt's sink) are read around it.
+    "replay" -> current!!.replay(arg.toInt(), empty = false)
+    "replay0" -> current!!.replay(arg.toInt(), empty = true)
+    "cachewire" -> current!!.cacheWire().toString()
+    "wirecached" -> current!!.cachedWireText()
+    "nop" -> "0"
     "first" -> current!!.first().toJson()
     // NF3: "{}" when there is nothing to report (no `viewport=`, or no new list).
     "viewport" -> current!!.viewport()?.toJson() ?: "{}"
@@ -545,7 +609,7 @@ private fun command(c: String): String {
     "reload" -> current!!.reload().toJson()
     "nf5prepare" -> current!!.nf5Prepare(arg.toInt()).toJson()
     // NF5: the last batch's wire JSON (after `first`: the list screen's first batch).
-    "wire" -> current!!.lastWire
+    "wire" -> current!!.wireJson()
     "counts" -> current?.adapter?.counts() ?: "{}"
     "close" -> {
       current?.close()
