@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /*
  * MS4-09: what a slot that takes a value needs on the host (docs/COMPOSE_GENERATOR_DESIGN.md §9).
@@ -52,14 +53,18 @@ internal fun ProvideHostPadding(handle: Int, padding: PaddingValues, content: @C
 /**
  * The padding the guest's [handle] names, in the slot that was passed it. A handle the host has no padding for
  * (the guest used `innerPadding` outside the slot it came from, or after its `Scaffold` left) is a contract
- * violation of the guest's: it is refused with a message that says so, never resolved to zero padding.
+ * violation of the guest's, but never a crash of the host: it is reported once to the mismatch channel
+ * ([reportMismatchOnce]) and draws zero padding.
  */
 @Composable
 internal fun resolveHostPadding(handle: Int): PaddingValues = LocalHostPaddings.current[handle]
-  ?: error(
-    "Keliver: this screen used a PaddingValues the host measured (Scaffold's innerPadding, handle $handle) where the host has no padding for it. " +
-      "innerPadding is valid only inside the Scaffold content it was passed to; do not keep it or hand it to another slot.",
-  )
+  ?: run {
+    reportMismatchOnce(
+      "Scaffold innerPadding (handle $handle): the host has no padding for it; zero padding instead. " +
+        "innerPadding is valid only inside the Scaffold content it was passed to; do not keep it or hand it to another slot.",
+    )
+    PaddingValues(0.dp)
+  }
 
 /**
  * K6, the host's report back to the guest (review of #351, M2): when the guest asked for it ([asked]: it read a

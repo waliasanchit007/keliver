@@ -22,7 +22,6 @@ import java.io.PrintStream
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import org.jetbrains.kotlin.cli.common.ExitCode
 import org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
@@ -77,17 +76,28 @@ class SlotStubMessageTest {
   }
 
   /**
-   * M2: an `innerPadding` handle that reaches the host where it has no padding for it is refused with a
-   * message, never resolved to zero padding.
+   * Maintainer ruling on #351: an `innerPadding` handle that reaches the host where it has no padding for it
+   * (stale, or out of its slot) never crashes the host: it is reported once and draws zero padding.
    */
-  @Test fun aPaddingHandleUsedOutsideItsSlotIsRefused() {
-    val failure = assertFailsWith<IllegalStateException> {
-      runComposeUiTest {
-        setContent { resolveHostPadding(42) }
-        waitForIdle()
+  @Test fun aPaddingHandleUsedOutsideItsSlotReportsAndDrawsZeroPadding() = runComposeUiTest {
+    val reports = mutableListOf<String>()
+    val oldSink = GeneratedMismatches.sink
+    GeneratedMismatches.reset()
+    GeneratedMismatches.sink = { reports += it }
+    try {
+      var resolved: androidx.compose.foundation.layout.PaddingValues? = null
+      setContent {
+        resolved = resolveHostPadding(42)
+        resolveHostPadding(42) // a second read reports nothing more
       }
+      waitForIdle()
+      assertEquals(androidx.compose.foundation.layout.PaddingValues(0.dpForTest()), resolved)
+      assertEquals(1, reports.size, reports.toString())
+      assertTrue("innerPadding" in reports[0] && "42" in reports[0] && "zero padding" in reports[0], reports[0])
+    } finally {
+      GeneratedMismatches.sink = oldSink
+      GeneratedMismatches.reset()
     }
-    assertTrue("innerPadding" in failure.message.orEmpty() && "42" in failure.message.orEmpty(), failure.message)
   }
 
   @Test fun aPaddingHandleInsideItsSlotResolves() = runComposeUiTest {
