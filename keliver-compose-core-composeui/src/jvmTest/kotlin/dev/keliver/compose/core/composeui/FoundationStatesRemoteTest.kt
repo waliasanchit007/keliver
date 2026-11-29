@@ -58,7 +58,7 @@ import kotlinx.coroutines.async
  */
 class FoundationStatesRemoteTest {
   /** One state class: how to make the guest proxy, draw the real state, and read and move the position. */
-  private class Case<G>(
+  private class Case<G : Any>(
     val make: @Composable () -> G,
     val remote: (G) -> RemoteObject,
     val widget: @Composable (Any) -> Unit,
@@ -138,12 +138,12 @@ class FoundationStatesRemoteTest {
   }
 
   /** A run of one case: the proxy and the real state, once composed. */
-  private class Run<G> {
+  private class Run<G : Any> {
     lateinit var proxy: G
     var real: Any? = null
   }
 
-  private fun <G> ComposeUiTest.start(case: Case<G>, run: Run<G>, registry: SaveableStateRegistry? = null) {
+  private fun <G : Any> ComposeUiTest.start(case: Case<G>, run: Run<G>, registry: SaveableStateRegistry? = null) {
     fakeHost(
       registry = registry,
       make = { case.make().also { run.proxy = it } },
@@ -155,7 +155,7 @@ class FoundationStatesRemoteTest {
     )
   }
 
-  private fun <G> roundTrips(case: Case<G>) = runComposeUiTest {
+  private fun <G : Any> roundTrips(case: Case<G>) = runComposeUiTest {
     val run = Run<G>()
     start(case, run)
     idle()
@@ -174,7 +174,7 @@ class FoundationStatesRemoteTest {
     until("and the guest's field follows") { case.field(run.proxy) == case.guestTarget }
   }
 
-  private fun <G> restores(case: Case<G>) {
+  private fun <G : Any> restores(case: Case<G>) {
     var saved: Map<String, List<Any?>> = emptyMap()
     runComposeUiTest {
       val registry = SaveableStateRegistry(null) { true }

@@ -40,7 +40,7 @@ import kotlinx.serialization.json.Json
  * What the fake leaves out is the widget's own protocol hop (a property out, an event back), which
  * a generated widget adds around exactly these two calls.
  */
-internal fun <G> ComposeUiTest.fakeHost(
+internal fun <G : Any> ComposeUiTest.fakeHost(
   registry: SaveableStateRegistry? = null,
   make: @Composable () -> G,
   remoteOf: (G) -> RemoteObject,
