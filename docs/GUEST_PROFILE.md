@@ -1350,75 +1350,117 @@ more than half of the trip; the host side ((c)+(d)) is about 28%. Decode run alo
 in-bridge cost (the sink's own (d) is 14–64 µs per batch in the bridge, 10–55 µs alone).
 
 **The A12 estimate.** Guest-side parts (compose, recording, (a), F) at the measured 12.5× of
-"Phone ratio" (above). (b) is native code and (c)(d) run on ART, which was not measured: the table
-uses 12.5× for everything, and a host-side 25× as the upper figure.
+"Phone ratio" (above). (b) is native code and (c)(d) run on ART, which was not measured. The table
+uses 12.5× for everything, so its bridge and share columns are a **lower bound**, not a range: the
+host-side parts are very likely slower than the guest ratio.
 
-| Case | A12 step (×12.5) | A12 bridge (×12.5) | A12 bridge, host parts ×25 | Share |
-|---|---|---|---|---|
-| Open, simple (retained) | 94 ms | 4.3 ms | 5.4 ms | 4.6–5.8% |
-| Open, heavy (retained) | 347 ms | 16.7 ms | 21.7 ms | 4.8–6.3% |
-| Open, simple (plain) | 117 ms | 4.4 ms | 5.6 ms | 3.8–4.8% |
-| Back (plain) | 463 ms | 19.3 ms | 25.0 ms | 4.2–5.4% |
-| Back (retained) | 20–32 ms | 0.6 ms | 0.6 ms | 2–3% |
+| Case | A12 step (×12.5) | A12 bridge (×12.5, lower bound) | Share (lower bound) |
+|---|---|---|---|
+| Open, simple (retained) | 94 ms | 4.3 ms | 4.6% |
+| Open, heavy (retained) | 347 ms | 16.7 ms | 4.8% |
+| Open, simple (plain) | 117 ms | 4.4 ms | 3.8% |
+| Back (plain) | 463 ms | 19.3 ms | 4.2% |
+| Back (retained) | 20–32 ms | 0.6 ms | 2–3% |
+
+**The one A12 data point for the host side.** `reference/inventory/m2/results-2026-11-02-a12-m4-m5/README.md`
+(lines 41–49; the benchmark build, compiled to `speed`) timed the host's `sink` (`fromProtocol` plus the
+hand-off to the main thread) at 650 µs for 130 changes, 855 µs for 127, and 218 µs for 2: about 3.4 µs
+per change. This PR's (d) on the Mac is about 0.04 µs per change (13.5 µs / 314, 54.5 µs / 1,457), so
+A12/Mac is near **85×** for (d). Caveats: another schema (material) and host (0.3.17), and `sink`
+includes the main-thread posts. Still, it is the only A12 figure, and it is far above 12.5×.
+If (c)+(d) scale 50–90× on ART and the guest parts and (b) stay at 12.5×, the A12 bridge is about
+**30–45 ms for the fresh heavy open and 35–50 ms for the plain back**, 8–13% of the step: over the 20 ms
+bar below, but under the 15% share bar.
 
 **Free device data.** The NF5 R1 traces on the A12 (`keliver-scratch/nf5/r1-a12/r1/*.pftrace`, and
 `rerun/`) carry Zipline-thread sections from the app's `EventListener`, named
 `zl:sendFrame`, `zl:sendEvent`, `zl:runJob`, `zl:composed` and **`zl:sendChanges n=<changes>`**
 (`docs/nf5-r0/prelude.sql`, `docs/nf5-r1/prelude.sql`: `zl_sl`; `zl:sendChanges` nests inside
 `zl:sendFrame`). `n=` is the batch's change count. No query in the kit reads `zl:sendChanges` yet and
-the trace processor runs only on the phone, so nothing was read here. It should give the host's
-(d) plus the sink's own work on the A12 for every open, but not (a), (b) or (c): Zipline reports an
-inbound call after it has decoded it (expected from its sources, **not verified**). To read it, after
-`prelude.sql` and `measure.sql` on the phone:
+the trace processor runs only on the phone, so nothing was read here. The section is reported by
+`ThreewayActivity.kt:1086` (`callStart` reads `call.args.firstOrNull() as? List<*>` to print `n=`), so
+the arguments are already decoded: **`zl:sendChanges` excludes (a), (b) and (c)** and covers (d) plus the
+sink's own work and queueing.
+
+**What the existing traces can and cannot settle.** Every R1 guest arm runs `r1prep`
+(`docs/nf5-r1/README.md`): the detail is composed once and then only rebound, and each open is the floor
+step, with batches of about 154 B to 2 KB. So they hold no fresh heavy open and no plain back. The one
+usable cold sample per trace is the detail's first composition. It is free to read. Which prelude a
+query needs: the first uses R1's `opens` (`u_ts`, `w_end`, from `docs/nf5-r1/prelude.sql`); R0's `opens`
+has `g_start`/`g_end` instead (`docs/nf5-r0/prelude.sql`). Both need `zl_sl` and `measure.sql` loaded
+first, on the phone:
 
 ```sql
--- per open: the batches the guest sent while the open's frame ran (host side, ms) and their size
+-- R1 prelude: the batches the guest sent while an open's frame ran (host side, ms) and their size
 select o.i, count(*) as batches, round(sum(s.dur) / 1e6, 2) as sink_ms,
   sum(cast(substr(s.name, 18) as int)) as changes
 from opens o join zl_sl s on s.name glob 'zl:sendChanges*' and s.ts >= o.u_ts and s.ts < o.w_end
 group by o.i order by o.i;
--- the same, against the frame that carried it: sendFrame's duration minus the guest's composed mark
--- is the tail after composition (emit, (a), (b), (c), (d))
-select f.ts, round(f.dur / 1e6, 2) as frame_ms,
-  round(((select max(c.ts) from zl_sl c where c.name = 'zl:composed' and c.ts >= f.ts and c.ts < f.ts + f.dur) - f.ts) / 1e6, 2) as to_composed_ms
-from zl_sl f where f.name glob 'zl:sendFrame*';
+-- either prelude: per sendChanges, the gap from the guest's composed mark to the start of the
+-- host's section ((a)+(b)+(c) plus emit) and the section's own length ((d) plus queueing)
+select s.ts, s.name,
+  round((s.ts - (select c.ts + c.dur from zl_sl c where c.name = 'zl:composed' and c.ts <= s.ts
+                 order by c.ts desc limit 1)) / 1e6, 2) as after_composed_ms,
+  round(s.dur / 1e6, 2) as sink_ms
+from zl_sl s where s.name glob 'zl:sendChanges*' order by s.ts;
 ```
 
-If the sink's A12 time is near 4–5% of the open's frame, the Mac ratio holds; if it is several times
-larger, the 25× column is the right one. Either way it is the one number this section could not get.
+**The measurement that settles it:** a fresh guest arm on the A12 (`-e form guest -e bench nav`, with
+and without `-e x heavy`, call tracing on, **no `r1prep`**), reading per open
+`sendChanges.ts − (composed.ts + composed.dur)` (that is (a)+(b)+(c), plus any apply work after the
+mark) and `sendChanges.dur` (that is (d) plus queueing); and the same for the plain back on the
+as-shipped stack. If `sendChanges.dur` is near 4–5% of the step the Mac ratio holds; if it is tens of
+milliseconds, the 85× reading above is right. It is the one number this section could not get.
 
 **Recommendation: NO-GO on a binary batch format.**
 - The most a binary format could save is the whole trip: 0.3–1.5 ms on the Mac (4–5% of an open or
-  back), **4–19 ms on the A12 (up to 22–25 ms if the host runs slower than the guest ratio)**. A real
-  format saves part of that: (a) is JSON text that QuickJS builds natively (`JSON.stringify` is C);
-  a binary writer in Kotlin/JS runs in the interpreter and would have to beat it, which is not
-  obvious (the harness's own guest side is 1.3–6.5 ms of recording that BigInt already shrank).
-  Realistically the saving is the host's (c)+(d) (28%) and part of (b): about **0.4 ms on the Mac,
-  5–10 ms on the A12 for the heavy open, 1–3 ms on a simple open**.
-- What would count as worth it: a bridge share above **15% of a step**, or **20 ms on the A12 on a
-  step the user still waits for**, because NF5's measured margin is "less than one frame" (16.7 ms) on
-  the A12 and a protocol change is a Zipline fork patch plus two adapters. Neither holds: 4–6% and
-  4–19 ms (up to 25), on the unretained back and the fresh heavy open, the two largest.
-- After NF1/NF5 the steps the user waits for carry little data: a retained back sends 104 bytes (2
-  changes), and a pre-composed open reveals what the idle frame already sent. The big batches move off
-  the critical path, so a cheaper serialization would be saving on work that is no longer waited for.
-- **Cheaper alternatives, if the bridge ever matters:** (1) read the A12's `zl:sendChanges` first
-  (above); (2) send fewer bytes: the heavy open is 82 KB for 1,457 changes (about 57 bytes each), so
-  fewer or shorter changes (shared modifier chains, default values left out) cut (a), (b) and (c)
-  together and need no new format; (3) host work: `UiChange.fromProtocol` is 3–4% of the bridge, (c) is
-  25%, and both already run on the Zipline thread, not the UI thread, so only a pipeline that overlaps
-  decode with the guest's next frame would hide them (a larger change than a format).
-- **Cost if GO, for the record (guesses):** a Zipline fork patch on the call path (Zipline's
-  `CallCodec` encodes and decodes the whole call with `encodeToStringFast`/`decodeFromStringFast`; the
-  fork's patches so far are the engine and the native layer), a guest encoder and a host decoder for
-  `Change` (about 2–3 weeks each), and a way for host and guest to agree on the format. Not built.
+  back), **at least 4–19 ms on the A12, and about 30–50 ms if the host parts scale like the one A12
+  data point (above)**. A real format saves part of that: (a) is JSON text that QuickJS builds natively
+  (`JSON.stringify` is C); a binary writer in Kotlin/JS runs in the interpreter and would have to beat
+  it, which is not obvious (the harness's own guest side is 1.3–6.5 ms of recording that BigInt already
+  shrank). Realistically the saving is the host's (c)+(d) (28%) and part of (b), and a binary format
+  still decodes the values: about **0.4 ms on the Mac, 5–25 ms on the A12 for the heavy open**.
+- **The NO-GO rests on three grounds** (not on the A12 host scaling, which is open):
+  1. The bridge stays **under 15% of a step** even with pessimistic host scaling (8–13% at 50–90×).
+  2. After NF1/NF5 the steps users wait for carry tiny batches (104–2,063 B; a retained back sends 104
+     bytes for 2 changes, and a pre-composed open reveals what the idle frame already sent). There the
+     bridge is the fixed call cost F (about 0.5 ms on the A12), and no format changes that. The big
+     batches move off the critical path.
+  3. The heavy fresh open is about **347 ms of guest work against a 150 ms target**, so a 5–25 ms
+     saving cannot change its outcome. (This replaces the old "less than one frame" bar, which was
+     R0's simple open, where any 1–3 ms counts.)
+  What would change the verdict: a fresh-arm A12 trace (above) that puts `sendChanges.dur` above 20 ms
+  on a step users still wait for *and* a plan that leaves that step on the critical path.
+- **Cheaper alternatives, if the bridge ever matters:** (1) read the A12 first: the fresh-arm trace
+  above; (2) **positional or short-key JSON**: it stays JSON, the guest keeps native stringify, and no
+  Zipline patch is needed; it takes a host serializer and a protocol version. A property change carries
+  about 46 B of fixed keys (`["property",{"id":…,"widget":…,"tag":…,"value":…}]`) plus about 7 B of ids
+  (from the adapter's literals, `ProtocolBridgeJs.kt:146`; the captured wire file was not found), and
+  1,144 of the heavy open's 1,457 changes are property changes, so the batch is mostly envelope: this
+  would cut about 2.5–3× of the bytes and with them (a), (b) and (c). Leaving default values out is
+  **not** cheap: every host widget on every platform would have to apply the schema's defaults;
+  (3) host work: `UiChange.fromProtocol` is 3–4% of the bridge and (c) 25%, both on the Zipline thread.
+  Overlapping decode with the guest's next frame would not shorten a single open (the UI waits for the
+  decoded changes whatever thread decodes them), and moving (c) off the thread needs a Zipline change
+  (Zipline decodes the arguments before it calls the service).
+- **Cost if GO, for the record (guesses):** a binary format needs a guest encoder and a host decoder for
+  `Change` (about 2–3 weeks each) and a way for host and guest to agree on the format. It does not
+  necessarily need a Zipline patch: a compact payload with no quotes, passed as one `String` argument,
+  uses the existing call path (Zipline's `CallCodec` encodes the call with
+  `encodeToStringFast`/`decodeFromStringFast`; a truly binary payload would need the fork). Not built.
 
 **Not verified.** Everything is the Mac's JVM (HotSpot, warmed). ART and iOS are slower than the ×12.5
-guest ratio at host work by an unknown factor; the A12's `zl:sendChanges` is the only way to know,
-and the traces were not read. (a) is a residual, not a timer; the step differences cross-check it to
+guest ratio at host work by an unknown factor (the one A12 data point suggests about 85× for (d));
+the fresh-arm `zl:sendChanges` trace is the only way to know, and the existing traces cannot answer it.
+(a) is a residual, not a timer (`bridge=none`, or a timed stringify loop over the captured batch, would
+time it directly; not run); the step differences cross-check it to
 within a factor of two (the replay is steady state, a step is not). (c) is the list decode, without
-Zipline's call wrapper. The bundle's `Long`-as-BigInt link was assumed from the build's default, and
-the plain back's total (37.1 ms) matches this document's BigInt row (37.0 ms), which supports it.
+Zipline's call wrapper. The bundle's `Long`-as-BigInt link was assumed from the build's default. The
+plain back's total (37.1 ms) is close to this document's standalone `qjs` BigInt row (37.0 ms) and
+to the like-for-like row, the fork in the JVM harness, 39.69 ms (the table above, "Back"). The
+heavy fresh open is 27.7 ms here (full bridge) against 30.77 ms in the earlier NF5 BigInt run, about
+10% lower; that is not explained (a different run day and a different step mix are the candidates),
+while the simple open (7.2–7.6 vs 7.68) and the backs (1.5–1.7 and 2.5 vs 1.44 and 2.46) agree.
 The 10-row window, the viewport-sized first window and press were not part of these runs. Rerun:
 `./gradlew -Pkeliver.guestProfile :keliver-compose-gatea-profile:profileQuickJs
 "-PprofileArgs=serial=plain+0+1,warmup=8,iterations=40,replays=500,label=run" -PprofileOut=<dir>`.
