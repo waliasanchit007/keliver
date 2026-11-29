@@ -33,6 +33,39 @@ final enum class dev.keliver.compose.animation.core/AnimationEndReason : kotlin/
     final fun values(): kotlin/Array<dev.keliver.compose.animation.core/AnimationEndReason> // dev.keliver.compose.animation.core/AnimationEndReason.values|values#static(){}[0]
 }
 
+final enum class dev.keliver.compose.foundation.layout/IntrinsicSize : kotlin/Enum<dev.keliver.compose.foundation.layout/IntrinsicSize> { // dev.keliver.compose.foundation.layout/IntrinsicSize|null[0]
+    enum entry Max // dev.keliver.compose.foundation.layout/IntrinsicSize.Max|null[0]
+    enum entry Min // dev.keliver.compose.foundation.layout/IntrinsicSize.Min|null[0]
+
+    final val entries // dev.keliver.compose.foundation.layout/IntrinsicSize.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.keliver.compose.foundation.layout/IntrinsicSize> // dev.keliver.compose.foundation.layout/IntrinsicSize.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.keliver.compose.foundation.layout/IntrinsicSize // dev.keliver.compose.foundation.layout/IntrinsicSize.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.keliver.compose.foundation.layout/IntrinsicSize> // dev.keliver.compose.foundation.layout/IntrinsicSize.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.keliver.compose.foundation.layout/IntrinsicSize.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.foundation.layout/IntrinsicSize> // dev.keliver.compose.foundation.layout/IntrinsicSize.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.keliver.compose.foundation.layout/IntrinsicSize.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+final enum class dev.keliver.compose.ui.state/ToggleableState : kotlin/Enum<dev.keliver.compose.ui.state/ToggleableState> { // dev.keliver.compose.ui.state/ToggleableState|null[0]
+    enum entry Indeterminate // dev.keliver.compose.ui.state/ToggleableState.Indeterminate|null[0]
+    enum entry Off // dev.keliver.compose.ui.state/ToggleableState.Off|null[0]
+    enum entry On // dev.keliver.compose.ui.state/ToggleableState.On|null[0]
+
+    final val entries // dev.keliver.compose.ui.state/ToggleableState.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.keliver.compose.ui.state/ToggleableState> // dev.keliver.compose.ui.state/ToggleableState.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.keliver.compose.ui.state/ToggleableState // dev.keliver.compose.ui.state/ToggleableState.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.keliver.compose.ui.state/ToggleableState> // dev.keliver.compose.ui.state/ToggleableState.values|values#static(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.keliver.compose.ui.state/ToggleableState.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.ui.state/ToggleableState> // dev.keliver.compose.ui.state/ToggleableState.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.keliver.compose.ui.state/ToggleableState.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
 abstract fun interface dev.keliver.compose.animation.core/Easing { // dev.keliver.compose.animation.core/Easing|null[0]
     abstract fun transform(kotlin/Float): kotlin/Float // dev.keliver.compose.animation.core/Easing.transform|transform(kotlin.Float){}[0]
 }
@@ -1590,6 +1623,11 @@ final object dev.keliver.compose.foundation.layout/HorizontalArrangementCodec : 
     final fun toJson(dev.keliver.compose.foundation.layout/Arrangement.Horizontal): kotlinx.serialization.json/JsonElement // dev.keliver.compose.foundation.layout/HorizontalArrangementCodec.toJson|toJson(dev.keliver.compose.foundation.layout.Arrangement.Horizontal){}[0]
 }
 
+final object dev.keliver.compose.foundation.layout/IntrinsicSizeCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.foundation.layout/IntrinsicSize> { // dev.keliver.compose.foundation.layout/IntrinsicSizeCodec|null[0]
+    final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.foundation.layout/IntrinsicSize // dev.keliver.compose.foundation.layout/IntrinsicSizeCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+    final fun toJson(dev.keliver.compose.foundation.layout/IntrinsicSize): kotlinx.serialization.json/JsonElement // dev.keliver.compose.foundation.layout/IntrinsicSizeCodec.toJson|toJson(dev.keliver.compose.foundation.layout.IntrinsicSize){}[0]
+}
+
 final object dev.keliver.compose.foundation.layout/PaddingValuesCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.foundation.layout/PaddingValues> { // dev.keliver.compose.foundation.layout/PaddingValuesCodec|null[0]
     final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.foundation.layout/PaddingValues // dev.keliver.compose.foundation.layout/PaddingValuesCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
     final fun toJson(dev.keliver.compose.foundation.layout/PaddingValues): kotlinx.serialization.json/JsonElement // dev.keliver.compose.foundation.layout/PaddingValuesCodec.toJson|toJson(dev.keliver.compose.foundation.layout.PaddingValues){}[0]
@@ -1880,6 +1918,11 @@ final object dev.keliver.compose.ui.semantics/RoleCodec : dev.keliver.compose.wi
     final fun toJson(dev.keliver.compose.ui.semantics/Role): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.semantics/RoleCodec.toJson|toJson(dev.keliver.compose.ui.semantics.Role){}[0]
 }
 
+final object dev.keliver.compose.ui.state/ToggleableStateCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.ui.state/ToggleableState> { // dev.keliver.compose.ui.state/ToggleableStateCodec|null[0]
+    final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.state/ToggleableState // dev.keliver.compose.ui.state/ToggleableStateCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+    final fun toJson(dev.keliver.compose.ui.state/ToggleableState): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.state/ToggleableStateCodec.toJson|toJson(dev.keliver.compose.ui.state.ToggleableState){}[0]
+}
+
 final object dev.keliver.compose.ui.text.font/FontFamilyCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.ui.text.font/FontFamily> { // dev.keliver.compose.ui.text.font/FontFamilyCodec|null[0]
     final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.text.font/FontFamily // dev.keliver.compose.ui.text.font/FontFamilyCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
     final fun toJson(dev.keliver.compose.ui.text.font/FontFamily): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.text.font/FontFamilyCodec.toJson|toJson(dev.keliver.compose.ui.text.font.FontFamily){}[0]
@@ -1994,6 +2037,7 @@ final val dev.keliver.compose.foundation.gestures/dev_keliver_compose_foundation
 final val dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_Arrangement$stableprop // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_Arrangement$stableprop|#static{}dev_keliver_compose_foundation_layout_Arrangement$stableprop[0]
 final val dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_Arrangement_SpacedAligned$stableprop // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_Arrangement_SpacedAligned$stableprop|#static{}dev_keliver_compose_foundation_layout_Arrangement_SpacedAligned$stableprop[0]
 final val dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_HorizontalArrangementCodec$stableprop // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_HorizontalArrangementCodec$stableprop|#static{}dev_keliver_compose_foundation_layout_HorizontalArrangementCodec$stableprop[0]
+final val dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_IntrinsicSizeCodec$stableprop // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_IntrinsicSizeCodec$stableprop|#static{}dev_keliver_compose_foundation_layout_IntrinsicSizeCodec$stableprop[0]
 final val dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_PaddingValues$stableprop // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_PaddingValues$stableprop|#static{}dev_keliver_compose_foundation_layout_PaddingValues$stableprop[0]
 final val dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_PaddingValuesCodec$stableprop // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_PaddingValuesCodec$stableprop|#static{}dev_keliver_compose_foundation_layout_PaddingValuesCodec$stableprop[0]
 final val dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_VerticalArrangementCodec$stableprop // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_VerticalArrangementCodec$stableprop|#static{}dev_keliver_compose_foundation_layout_VerticalArrangementCodec$stableprop[0]
@@ -2080,6 +2124,7 @@ final val dev.keliver.compose.ui.graphics/isUnspecified // dev.keliver.compose.u
 final val dev.keliver.compose.ui.layout/dev_keliver_compose_ui_layout_ContentScale$stableprop // dev.keliver.compose.ui.layout/dev_keliver_compose_ui_layout_ContentScale$stableprop|#static{}dev_keliver_compose_ui_layout_ContentScale$stableprop[0]
 final val dev.keliver.compose.ui.layout/dev_keliver_compose_ui_layout_ContentScaleCodec$stableprop // dev.keliver.compose.ui.layout/dev_keliver_compose_ui_layout_ContentScaleCodec$stableprop|#static{}dev_keliver_compose_ui_layout_ContentScaleCodec$stableprop[0]
 final val dev.keliver.compose.ui.semantics/dev_keliver_compose_ui_semantics_RoleCodec$stableprop // dev.keliver.compose.ui.semantics/dev_keliver_compose_ui_semantics_RoleCodec$stableprop|#static{}dev_keliver_compose_ui_semantics_RoleCodec$stableprop[0]
+final val dev.keliver.compose.ui.state/dev_keliver_compose_ui_state_ToggleableStateCodec$stableprop // dev.keliver.compose.ui.state/dev_keliver_compose_ui_state_ToggleableStateCodec$stableprop|#static{}dev_keliver_compose_ui_state_ToggleableStateCodec$stableprop[0]
 final val dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontFamily$stableprop // dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontFamily$stableprop|#static{}dev_keliver_compose_ui_text_font_FontFamily$stableprop[0]
 final val dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontFamilyCodec$stableprop // dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontFamilyCodec$stableprop|#static{}dev_keliver_compose_ui_text_font_FontFamilyCodec$stableprop[0]
 final val dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontStyleCodec$stableprop // dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontStyleCodec$stableprop|#static{}dev_keliver_compose_ui_text_font_FontStyleCodec$stableprop[0]
@@ -2194,6 +2239,7 @@ final fun dev.keliver.compose.foundation.layout/PaddingValues(dev.keliver.compos
 final fun dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_Arrangement$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_Arrangement$stableprop_getter|dev_keliver_compose_foundation_layout_Arrangement$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_Arrangement_SpacedAligned$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_Arrangement_SpacedAligned$stableprop_getter|dev_keliver_compose_foundation_layout_Arrangement_SpacedAligned$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_HorizontalArrangementCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_HorizontalArrangementCodec$stableprop_getter|dev_keliver_compose_foundation_layout_HorizontalArrangementCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_IntrinsicSizeCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_IntrinsicSizeCodec$stableprop_getter|dev_keliver_compose_foundation_layout_IntrinsicSizeCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_PaddingValues$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_PaddingValues$stableprop_getter|dev_keliver_compose_foundation_layout_PaddingValues$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_PaddingValuesCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_PaddingValuesCodec$stableprop_getter|dev_keliver_compose_foundation_layout_PaddingValuesCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_VerticalArrangementCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_VerticalArrangementCodec$stableprop_getter|dev_keliver_compose_foundation_layout_VerticalArrangementCodec$stableprop_getter(){}[0]
@@ -2284,6 +2330,8 @@ final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_ShapeR
 final fun dev.keliver.compose.ui.layout/dev_keliver_compose_ui_layout_ContentScale$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.layout/dev_keliver_compose_ui_layout_ContentScale$stableprop_getter|dev_keliver_compose_ui_layout_ContentScale$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.layout/dev_keliver_compose_ui_layout_ContentScaleCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.layout/dev_keliver_compose_ui_layout_ContentScaleCodec$stableprop_getter|dev_keliver_compose_ui_layout_ContentScaleCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.semantics/dev_keliver_compose_ui_semantics_RoleCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.semantics/dev_keliver_compose_ui_semantics_RoleCodec$stableprop_getter|dev_keliver_compose_ui_semantics_RoleCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.state/ToggleableState(kotlin/Boolean): dev.keliver.compose.ui.state/ToggleableState // dev.keliver.compose.ui.state/ToggleableState|ToggleableState(kotlin.Boolean){}[0]
+final fun dev.keliver.compose.ui.state/dev_keliver_compose_ui_state_ToggleableStateCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.state/dev_keliver_compose_ui_state_ToggleableStateCodec$stableprop_getter|dev_keliver_compose_ui_state_ToggleableStateCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontFamily$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontFamily$stableprop_getter|dev_keliver_compose_ui_text_font_FontFamily$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontFamilyCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontFamilyCodec$stableprop_getter|dev_keliver_compose_ui_text_font_FontFamilyCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontStyleCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text.font/dev_keliver_compose_ui_text_font_FontStyleCodec$stableprop_getter|dev_keliver_compose_ui_text_font_FontStyleCodec$stableprop_getter(){}[0]

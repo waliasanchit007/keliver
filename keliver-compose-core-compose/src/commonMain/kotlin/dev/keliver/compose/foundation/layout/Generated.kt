@@ -4,6 +4,7 @@
 
 package dev.keliver.compose.foundation.layout
 
+import dev.keliver.compose.core.compose.GenAspectRatio1Impl
 import dev.keliver.compose.core.compose.GenBox1
 import dev.keliver.compose.core.compose.GenBox2
 import dev.keliver.compose.core.compose.GenBoxScopeAlign1Impl
@@ -11,24 +12,44 @@ import dev.keliver.compose.core.compose.GenBoxScopeMatchParentSize1Impl
 import dev.keliver.compose.core.compose.GenColumn1
 import dev.keliver.compose.core.compose.GenColumnScopeAlign1Impl
 import dev.keliver.compose.core.compose.GenColumnScopeWeight1Impl
+import dev.keliver.compose.core.compose.GenDefaultMinSize1Impl
 import dev.keliver.compose.core.compose.GenFillMaxHeight1Impl
 import dev.keliver.compose.core.compose.GenFillMaxSize1Impl
 import dev.keliver.compose.core.compose.GenFillMaxWidth1Impl
+import dev.keliver.compose.core.compose.GenFlowColumn1
 import dev.keliver.compose.core.compose.GenFlowRow1
 import dev.keliver.compose.core.compose.GenHeight1Impl
+import dev.keliver.compose.core.compose.GenHeight2Impl
+import dev.keliver.compose.core.compose.GenHeightIn1Impl
 import dev.keliver.compose.core.compose.GenOffset1Impl
 import dev.keliver.compose.core.compose.GenPadding1Impl
 import dev.keliver.compose.core.compose.GenPadding2Impl
 import dev.keliver.compose.core.compose.GenPadding3Impl
 import dev.keliver.compose.core.compose.GenPadding4Impl
+import dev.keliver.compose.core.compose.GenRequiredHeight1Impl
+import dev.keliver.compose.core.compose.GenRequiredHeight2Impl
+import dev.keliver.compose.core.compose.GenRequiredHeightIn1Impl
+import dev.keliver.compose.core.compose.GenRequiredSize1Impl
+import dev.keliver.compose.core.compose.GenRequiredSize2Impl
+import dev.keliver.compose.core.compose.GenRequiredSizeIn1Impl
+import dev.keliver.compose.core.compose.GenRequiredWidth1Impl
+import dev.keliver.compose.core.compose.GenRequiredWidth2Impl
+import dev.keliver.compose.core.compose.GenRequiredWidthIn1Impl
 import dev.keliver.compose.core.compose.GenRow1
 import dev.keliver.compose.core.compose.GenRowScopeAlign1Impl
 import dev.keliver.compose.core.compose.GenRowScopeWeight1Impl
 import dev.keliver.compose.core.compose.GenSize1Impl
 import dev.keliver.compose.core.compose.GenSize2Impl
+import dev.keliver.compose.core.compose.GenSizeIn1Impl
 import dev.keliver.compose.core.compose.GenSpacer1
 import dev.keliver.compose.core.compose.GenWidth1Impl
+import dev.keliver.compose.core.compose.GenWidth2Impl
+import dev.keliver.compose.core.compose.GenWidthIn1Impl
+import dev.keliver.compose.core.compose.GenWrapContentHeight1Impl
+import dev.keliver.compose.core.compose.GenWrapContentSize1Impl
+import dev.keliver.compose.core.compose.GenWrapContentWidth1Impl
 import dev.keliver.compose.ui.Alignment
+import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.dp
 
 /** A layout composable with [content]. */
@@ -147,6 +168,193 @@ public fun FlowRow(
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.FlowRowScope.() -> kotlin.Unit,
 ): Unit = throw UnsupportedOperationException("Keliver: 'overflow': a androidx.compose.foundation.layout.FlowRowOverflow cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
 
+/** [FlowColumn] is a layout that fills items from top to bottom, and when it runs out of space on the bottom, moves to the next "column" or "line" on the right or left based on ltr or rtl layouts, and then continues filling items from top to bottom. */
+@Deprecated("Compose: The overflow parameter has been deprecated")
+@androidx.compose.runtime.Composable
+public fun FlowColumn(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical = Arrangement.Top,
+  horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal = Arrangement.Start,
+  itemHorizontalAlignment: dev.keliver.compose.ui.Alignment.Horizontal = Alignment.Start,
+  maxItemsInEachColumn: kotlin.Int = Int.MAX_VALUE,
+  maxLines: kotlin.Int = Int.MAX_VALUE,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.FlowColumnScope.() -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  GenFlowColumn1(
+    verticalArrangement = verticalArrangement,
+    horizontalArrangement = horizontalArrangement,
+    itemHorizontalAlignment = itemHorizontalAlignment,
+    maxItemsInEachColumn = maxItemsInEachColumn,
+    maxLines = maxLines,
+    content = { FlowColumnScopeInstance.content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'overflow': a androidx.compose.foundation.layout.FlowColumnOverflow cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun FlowColumn(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical = Arrangement.Top,
+  horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal = Arrangement.Start,
+  itemHorizontalAlignment: dev.keliver.compose.ui.Alignment.Horizontal = Alignment.Start,
+  maxItemsInEachColumn: kotlin.Int = Int.MAX_VALUE,
+  maxLines: kotlin.Int = Int.MAX_VALUE,
+  overflow: dev.keliver.compose.foundation.layout.FlowColumnOverflow = TODO("unreachable"),
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.FlowColumnScope.() -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'overflow': a androidx.compose.foundation.layout.FlowColumnOverflow cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
+
+/** Allow the content to measure at its desired size without regard for the incoming measurement [minimum width][Constraints.minWidth] or [minimum height][Constraints.minHeight] constraints, and, if [unbounded] is true, also without regard for the incoming maximum constraints. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.wrapContentSize(
+  align: dev.keliver.compose.ui.Alignment = Alignment.Center,
+  unbounded: kotlin.Boolean = false,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenWrapContentSize1Impl(align = align, unbounded = unbounded))
+}
+/** Allow the content to measure at its desired width without regard for the incoming measurement [minimum width constraint][Constraints.minWidth], and, if [unbounded] is true, also without regard for the incoming measurement [maximum width constraint][Constraints.maxWidth]. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.wrapContentWidth(
+  align: dev.keliver.compose.ui.Alignment.Horizontal = Alignment.CenterHorizontally,
+  unbounded: kotlin.Boolean = false,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenWrapContentWidth1Impl(align = align, unbounded = unbounded))
+}
+/** Allow the content to measure at its desired height without regard for the incoming measurement [minimum height constraint][Constraints.minHeight], and, if [unbounded] is true, also without regard for the incoming measurement [maximum height constraint][Constraints.maxHeight]. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.wrapContentHeight(
+  align: dev.keliver.compose.ui.Alignment.Vertical = Alignment.CenterVertically,
+  unbounded: kotlin.Boolean = false,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenWrapContentHeight1Impl(align = align, unbounded = unbounded))
+}
+/** Declare the size of the content to be exactly [size]dp width and height. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.requiredSize(
+  size: dev.keliver.compose.ui.unit.Dp,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenRequiredSize1Impl(size = size))
+}
+/** Declare the size of the content to be exactly [width]dp and [height]dp. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.requiredSize(
+  width: dev.keliver.compose.ui.unit.Dp,
+  height: dev.keliver.compose.ui.unit.Dp,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenRequiredSize2Impl(width = width, height = height))
+}
+/** Declare the width of the content to be exactly [width]dp. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.requiredWidth(
+  width: dev.keliver.compose.ui.unit.Dp,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenRequiredWidth1Impl(width = width))
+}
+/** Declare the height of the content to be exactly [height]dp. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.requiredHeight(
+  height: dev.keliver.compose.ui.unit.Dp,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenRequiredHeight1Impl(height = height))
+}
+/** Declare the width of the content to be exactly the same as the min or max intrinsic width of the content. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.requiredWidth(
+  intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenRequiredWidth2Impl(intrinsicSize = intrinsicSize))
+}
+/** Declare the height of the content to be exactly the same as the min or max intrinsic height of the content. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.requiredHeight(
+  intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenRequiredHeight2Impl(intrinsicSize = intrinsicSize))
+}
+/** Constrain the width of the content to be between [minWidth]dp and [maxWidth]dp, and the height of the content to be between [minHeight]dp and [maxHeight]dp. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.requiredSizeIn(
+  minWidth: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+  minHeight: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+  maxWidth: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+  maxHeight: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenRequiredSizeIn1Impl(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight))
+}
+/** Constrain the width of the content to be between [min]dp and [max]dp. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.requiredWidthIn(
+  min: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+  max: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenRequiredWidthIn1Impl(min = min, max = max))
+}
+/** Constrain the height of the content to be between [min]dp and [max]dp. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.requiredHeightIn(
+  min: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+  max: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenRequiredHeightIn1Impl(min = min, max = max))
+}
+/** Constrain the width of the content to be between [minWidth]dp and [maxWidth]dp and the height of the content to be between [minHeight]dp and [maxHeight]dp as permitted by the incoming measurement [Constraints]. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.sizeIn(
+  minWidth: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+  minHeight: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+  maxWidth: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+  maxHeight: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenSizeIn1Impl(minWidth = minWidth, minHeight = minHeight, maxWidth = maxWidth, maxHeight = maxHeight))
+}
+/** Constrain the width of the content to be between [min]dp and [max]dp as permitted by the incoming measurement [Constraints]. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.widthIn(
+  min: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+  max: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenWidthIn1Impl(min = min, max = max))
+}
+/** Constrain the height of the content to be between [min]dp and [max]dp as permitted by the incoming measurement [Constraints]. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.heightIn(
+  min: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+  max: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenHeightIn1Impl(min = min, max = max))
+}
+/** Constrain the size of the wrapped layout only when it would be otherwise unconstrained: the [minWidth] and [minHeight] constraints are only applied when the incoming corresponding constraint is `0`. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.defaultMinSize(
+  minWidth: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+  minHeight: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenDefaultMinSize1Impl(minWidth = minWidth, minHeight = minHeight))
+}
+/** Declare the preferred width of the content to be the same as the min or max intrinsic width of the content. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.width(
+  intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenWidth2Impl(intrinsicSize = intrinsicSize))
+}
+/** Declare the preferred height of the content to be the same as the min or max intrinsic height of the content. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.height(
+  intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenHeight2Impl(intrinsicSize = intrinsicSize))
+}
+/** Attempts to size the content to match a specified aspect ratio by trying to match one of the incoming constraints in the following order: [Constraints.maxWidth], [Constraints.maxHeight], [Constraints.minWidth], [Constraints.minHeight] if [matchHeightConstraintsFirst] is `false` (which is the default), or [Constraints.maxHeight], [Constraints.maxWidth], [Constraints.minHeight], [Constraints.minWidth] if [matchHeightConstraintsFirst] is `true`. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.aspectRatio(
+  ratio: kotlin.Float,
+  matchHeightConstraintsFirst: kotlin.Boolean = false,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenAspectRatio1Impl(ratio = ratio, matchHeightConstraintsFirst = matchHeightConstraintsFirst))
+}
 /** Apply [all] dp of additional space along each edge of the content, left, top, right and bottom. */
 @androidx.compose.runtime.Stable
 public fun dev.keliver.compose.ui.Modifier.padding(
@@ -305,6 +513,18 @@ public interface ColumnScope {
 @PublishedApi
 internal object ColumnScopeInstance : ColumnScope
 
+/** The guest's `androidx.compose.foundation.layout.FlowColumnScope`. */
+@androidx.compose.runtime.Immutable
+public interface FlowColumnScope : dev.keliver.compose.foundation.layout.ColumnScope {
+  @Deprecated("Keliver: `fillMaxColumnWidth` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun dev.keliver.compose.ui.Modifier.fillMaxColumnWidth(fraction: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
+
+}
+
+@PublishedApi
+internal object FlowColumnScopeInstance : FlowColumnScope
+
 /** The guest's `androidx.compose.foundation.layout.FlowRowScope`. */
 @androidx.compose.runtime.Immutable
 public interface FlowRowScope : dev.keliver.compose.foundation.layout.RowScope {
@@ -349,6 +569,9 @@ public interface RowScope {
 
 @PublishedApi
 internal object RowScopeInstance : RowScope
+
+/** Placeholder: Compose's `FlowColumnOverflow` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
+public class FlowColumnOverflow private constructor()
 
 /** Placeholder: Compose's `FlowRowOverflow` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class FlowRowOverflow private constructor()
@@ -398,11 +621,7 @@ public fun FlexConfig(vararg configs: Any?): Nothing = throw UnsupportedOperatio
 
 @Deprecated("Keliver: `FlowColumn` (composable function in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun FlowColumn(modifier: Any? = null, verticalArrangement: Any? = null, horizontalArrangement: Any? = null, itemHorizontalAlignment: Any? = null, maxItemsInEachColumn: Any? = null, maxLines: Any? = null, overflow: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `FlowColumn` (composable function in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun FlowColumn(modifier: Any? = null, verticalArrangement: Any? = null, horizontalArrangement: Any? = null, itemHorizontalAlignment: Any? = null, maxItemsInEachColumn: Any? = null, maxLines: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+public fun FlowColumn(modifier: Any?, verticalArrangement: Any? = null, horizontalArrangement: Any? = null, itemHorizontalAlignment: Any? = null, maxItemsInEachColumn: Any? = null, maxLines: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `FlowRow` (composable function in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -452,10 +671,6 @@ public fun dev.keliver.compose.foundation.layout.WindowInsets.asPaddingValues():
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.foundation.layout.WindowInsets.asPaddingValues(density: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `aspectRatio` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.aspectRatio(ratio: Any?, matchHeightConstraintsFirst: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `calculateEndPadding` (function in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.foundation.layout.PaddingValues.calculateEndPadding(layoutDirection: Any?): Nothing = throw UnsupportedOperationException()
@@ -472,10 +687,6 @@ public fun dev.keliver.compose.ui.Modifier.captionBarPadding(): dev.keliver.comp
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.consumeWindowInsets(insets: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `defaultMinSize` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.defaultMinSize(minWidth: Any? = null, minHeight: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `displayCutoutPadding` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.displayCutoutPadding(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
@@ -491,14 +702,6 @@ public fun dev.keliver.compose.ui.Modifier.fitInside(rulers: Any?): dev.keliver.
 @Deprecated("Keliver: `fitOutside` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.fitOutside(rulers: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `height` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.height(intrinsicSize: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `heightIn` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.heightIn(min: Any? = null, max: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `imePadding` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -536,34 +739,6 @@ public fun dev.keliver.compose.ui.Modifier.paddingFromBaseline(top: Any? = null,
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.recalculateWindowInsets(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `requiredHeight` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.requiredHeight(intrinsicSize: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `requiredHeightIn` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.requiredHeightIn(min: Any? = null, max: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `requiredSize` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.requiredSize(size: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `requiredSize` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.requiredSize(width: Any?, height: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `requiredSizeIn` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.requiredSizeIn(minWidth: Any? = null, minHeight: Any? = null, maxWidth: Any? = null, maxHeight: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `requiredWidth` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.requiredWidth(intrinsicSize: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `requiredWidthIn` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.requiredWidthIn(min: Any? = null, max: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `safeContentPadding` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.safeContentPadding(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
@@ -575,10 +750,6 @@ public fun dev.keliver.compose.ui.Modifier.safeDrawingPadding(): dev.keliver.com
 @Deprecated("Keliver: `safeGesturesPadding` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.safeGesturesPadding(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `sizeIn` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.sizeIn(minWidth: Any? = null, minHeight: Any? = null, maxWidth: Any? = null, maxHeight: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `statusBarsPadding` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -600,14 +771,6 @@ public fun dev.keliver.compose.ui.Modifier.visible(visible: Any?): dev.keliver.c
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.waterfallPadding(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `width` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.width(intrinsicSize: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `widthIn` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.widthIn(min: Any? = null, max: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `windowInsetsBottomHeight` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.windowInsetsBottomHeight(insets: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
@@ -627,18 +790,6 @@ public fun dev.keliver.compose.ui.Modifier.windowInsetsStartWidth(insets: Any?):
 @Deprecated("Keliver: `windowInsetsTopHeight` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.windowInsetsTopHeight(insets: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `wrapContentHeight` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.wrapContentHeight(align: Any? = null, unbounded: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `wrapContentSize` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.wrapContentSize(align: Any? = null, unbounded: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `wrapContentWidth` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.wrapContentWidth(align: Any? = null, unbounded: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `BoxWithConstraintsScope` (class in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -732,17 +883,9 @@ public class FlexJustifyContent private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class FlexWrap private constructor()
 
-@Deprecated("Keliver: `FlowColumnOverflow` (class in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class FlowColumnOverflow private constructor()
-
 @Deprecated("Keliver: `FlowColumnOverflowScope` (class in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface FlowColumnOverflowScope
-
-@Deprecated("Keliver: `FlowColumnScope` (class in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface FlowColumnScope
 
 @Deprecated("Keliver: `FlowLayoutOverflow` (class in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -775,10 +918,6 @@ public class GridTrackSize private constructor()
 @Deprecated("Keliver: not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver generates them in a 0.5.x once Compose stabilises them. For now use Row, Column, Box or FlowRow.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface GridTrackSpec
-
-@Deprecated("Keliver: `IntrinsicSize` (class in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class IntrinsicSize private constructor()
 
 @Deprecated("Keliver: `LayoutScopeMarker` (class in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
