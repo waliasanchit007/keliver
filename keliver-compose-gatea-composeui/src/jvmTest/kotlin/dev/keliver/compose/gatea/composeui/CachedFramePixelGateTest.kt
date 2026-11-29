@@ -247,9 +247,19 @@ class CachedFramePixelGateTest {
     },
     {
       captureWith(
-        "detail screen",
-        steps = { step() },
-      ) { _ -> ItemDetail(onBack = {}, onAdjust = {}, onReorder = {}) }
+        "detail screen: the title arrives in two steps",
+        steps = {
+          title = "Ceramic mug"
+          step()
+          title = "Ceramic mug set, 6 pieces"
+          step()
+        },
+      ) { s ->
+        GuestColumn(GuestModifier.fillMaxSize()) {
+          GuestText(s.title)
+          ItemDetail(onBack = {}, onAdjust = {}, onReorder = {})
+        }
+      }
     },
   )
 
@@ -260,7 +270,7 @@ class CachedFramePixelGateTest {
   }
 
   @Test fun replayedFramesDrawZeroDifferingPixelsAgainstLive() = runComposeUiTest {
-    val dir = Files.createTempDirectory("nf5-gate").also { directories += it }.toOkioPath()
+    val dir = Files.createTempDirectory("nf5-gate").also { directories.add(it) }.toOkioPath()
     val random = Random(7)
     val protocol = KeliverComposeGateAHostProtocol.create(Json.Default, dev.keliver.protocol.host.ProtocolMismatchHandler.Throwing)
     val results = mutableListOf<Triple<String, Int, Int>>()
@@ -273,7 +283,7 @@ class CachedFramePixelGateTest {
       sawMove = sawMove || scenario.batches.any { b -> b.any { it is ChildrenChange.Move } }
       sawRemove = sawRemove || scenario.batches.any { b -> b.any { it is ChildrenChange.Remove } }
 
-      val store = FrameStore(FileSystem.SYSTEM, dir / scenario.name.substringBefore(':').replace(' ', '-'), "build-1", clock) { random.nextBytes(it) }
+      val store = FrameStore(FileSystem.SYSTEM, dir / scenario.name.substringBefore(':').replace(' ', '-'), "build-1", clock, randomBytes = { random.nextBytes(it) })
       store.session("user-1")
       val late = LateHostedWidgets()
       val recorder = FrameRecorder(
