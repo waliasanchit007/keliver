@@ -67,6 +67,7 @@ import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.foundation.BorderStroke as K_BorderStroke
 import dev.keliver.compose.foundation.ScrollState as K_ScrollState
 import dev.keliver.compose.foundation.layout.Arrangement as K_Arrangement
+import dev.keliver.compose.foundation.layout.IntrinsicSize as K_IntrinsicSize
 import dev.keliver.compose.foundation.layout.PaddingValues as K_PaddingValues
 import dev.keliver.compose.foundation.lazy.LazyListStateWire as K_LazyListStateWire
 import dev.keliver.compose.foundation.shape.CornerBasedShape as K_CornerBasedShape
@@ -76,7 +77,6 @@ import dev.keliver.compose.ui.Alignment as K_Alignment
 import dev.keliver.compose.ui.graphics.BlendMode as K_BlendMode
 import dev.keliver.compose.ui.graphics.Color as K_Color
 import dev.keliver.compose.ui.graphics.ColorFilter as K_ColorFilter
-import dev.keliver.compose.foundation.layout.IntrinsicSize as K_IntrinsicSize
 import dev.keliver.compose.ui.graphics.FilterQuality as K_FilterQuality
 import dev.keliver.compose.ui.graphics.Shape as K_Shape
 import dev.keliver.compose.ui.graphics.ShapeReference as K_ShapeReference

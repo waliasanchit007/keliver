@@ -475,6 +475,28 @@ public final class dev/keliver/compose/foundation/layout/HorizontalArrangementCo
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
+public final class dev/keliver/compose/foundation/layout/IntrinsicSize : java/lang/Enum {
+	public static final field Companion Ldev/keliver/compose/foundation/layout/IntrinsicSize$Companion;
+	public static final field Max Ldev/keliver/compose/foundation/layout/IntrinsicSize;
+	public static final field Min Ldev/keliver/compose/foundation/layout/IntrinsicSize;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/foundation/layout/IntrinsicSize;
+	public static fun values ()[Ldev/keliver/compose/foundation/layout/IntrinsicSize;
+}
+
+public final class dev/keliver/compose/foundation/layout/IntrinsicSize$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/foundation/layout/IntrinsicSizeCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/layout/IntrinsicSizeCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/layout/IntrinsicSize;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/foundation/layout/IntrinsicSize;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
 public abstract class dev/keliver/compose/foundation/layout/PaddingValues {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/foundation/layout/PaddingValues$Companion;
@@ -1536,6 +1558,29 @@ public final class dev/keliver/compose/ui/semantics/RoleCodec : dev/keliver/comp
 	public fun fromJson-BYAHwGA (Lkotlinx/serialization/json/JsonElement;)I
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 	public fun toJson-JsRbcdI (I)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/ui/state/ToggleableState : java/lang/Enum {
+	public static final field Companion Ldev/keliver/compose/ui/state/ToggleableState$Companion;
+	public static final field Indeterminate Ldev/keliver/compose/ui/state/ToggleableState;
+	public static final field Off Ldev/keliver/compose/ui/state/ToggleableState;
+	public static final field On Ldev/keliver/compose/ui/state/ToggleableState;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/ui/state/ToggleableState;
+	public static fun values ()[Ldev/keliver/compose/ui/state/ToggleableState;
+}
+
+public final class dev/keliver/compose/ui/state/ToggleableState$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/ui/state/ToggleableStateCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/state/ToggleableStateCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/ui/state/ToggleableState;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/ui/state/ToggleableState;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
 public final class dev/keliver/compose/ui/text/TextStyle {

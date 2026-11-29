@@ -109,7 +109,10 @@ fun FoundationPanel(tags: List<String>, options: List<String>, onPick: (Int) -> 
         Box(
           Modifier.fillMaxWidth()
             .background(if (i == picked) Color(0xFFE8DEF8) else Color(0xFFFFFFFF))
-            .selectable(selected = i == picked, onClick = { picked = i; onPick(i) })
+            .selectable(selected = i == picked, onClick = {
+              picked = i
+              onPick(i)
+            })
             .padding(8.dp),
         ) { BasicText(option) }
       }
