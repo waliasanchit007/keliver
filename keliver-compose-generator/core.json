@@ -34,6 +34,7 @@
     "androidx.compose.foundation.selection.selectable(selected,enabled,role,interactionSource,onClick)",
     "androidx.compose.foundation.selection.selectableGroup()",
     "androidx.compose.foundation.selection.toggleable(value,enabled,role,interactionSource,onValueChange)",
+    "androidx.compose.foundation.selection.triStateToggleable(state,enabled,role,interactionSource,onClick)",
     "androidx.compose.foundation.focusable(enabled,interactionSource)",
     "androidx.compose.foundation.layout.padding(all)",
     "androidx.compose.foundation.layout.padding(horizontal,vertical)",

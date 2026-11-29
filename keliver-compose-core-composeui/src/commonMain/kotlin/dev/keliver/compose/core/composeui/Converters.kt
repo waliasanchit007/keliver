@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -85,6 +86,7 @@ import dev.keliver.compose.ui.graphics.painter.VectorPainter as K_VectorPainter
 import dev.keliver.compose.ui.graphics.vector.ImageVector as K_ImageVector
 import dev.keliver.compose.ui.layout.ContentScale as K_ContentScale
 import dev.keliver.compose.ui.semantics.Role as K_Role
+import dev.keliver.compose.ui.state.ToggleableState as K_ToggleableState
 import dev.keliver.compose.ui.text.TextStyle as K_TextStyle
 import dev.keliver.compose.ui.text.font.FontFamily as K_FontFamily
 import dev.keliver.compose.ui.text.font.FontStyle as K_FontStyle
@@ -310,6 +312,13 @@ public fun K_ContentScale.toCompose(): ContentScale = when (name) {
 public fun K_IntrinsicSize.toCompose(): IntrinsicSize = when (this) {
   K_IntrinsicSize.Min -> IntrinsicSize.Min
   K_IntrinsicSize.Max -> IntrinsicSize.Max
+}
+
+@RedwoodCodegenApi
+public fun K_ToggleableState.toCompose(): ToggleableState = when (this) {
+  K_ToggleableState.On -> ToggleableState.On
+  K_ToggleableState.Off -> ToggleableState.Off
+  K_ToggleableState.Indeterminate -> ToggleableState.Indeterminate
 }
 
 @RedwoodCodegenApi

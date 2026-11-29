@@ -1,8 +1,8 @@
 {
   "group": "core",
-  "level": 3,
+  "level": 4,
   "nextWidgetTag": 30,
-  "nextModifierTag": 59,
+  "nextModifierTag": 60,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
       "tag": 24,
@@ -1203,6 +1203,23 @@
         "value": 3,
         "enabled": 3,
         "onValueChange": 3
+      }
+    },
+    "androidx.compose.foundation.selection/triStateToggleable(state:androidx.compose.ui.state.ToggleableState,enabled:kotlin.Boolean,role:androidx.compose.ui.semantics.Role?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,onClick:()->kotlin.Unit)": {
+      "tag": 59,
+      "name": "GenTriStateToggleable1",
+      "params": {
+        "state": 1,
+        "enabled": 2,
+        "role": 3,
+        "interactionSource": 4,
+        "onClick": 5
+      },
+      "since": 4,
+      "wire": {
+        "state": 4,
+        "enabled": 4,
+        "onClick": 4
       }
     },
     "androidx.compose.foundation/background(color:androidx.compose.ui.graphics.Color,shape:androidx.compose.ui.graphics.Shape)": {

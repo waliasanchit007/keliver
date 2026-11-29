@@ -46,6 +46,7 @@ object TypeMap {
     "androidx.compose.ui.semantics.Role",
     // MS4-12: width(IntrinsicSize.Max) and its siblings.
     "androidx.compose.foundation.layout.IntrinsicSize",
+    "androidx.compose.ui.state.ToggleableState",
     // Gate B, part a.
     "androidx.compose.foundation.BorderStroke",
     "androidx.compose.foundation.lazy.LazyListState",

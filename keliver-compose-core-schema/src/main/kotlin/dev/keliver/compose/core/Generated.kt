@@ -70,6 +70,7 @@ import dev.keliver.schema.Widget
     GenSelectable1::class,
     GenSelectableGroup1::class,
     GenToggleable1::class,
+    GenTriStateToggleable1::class,
     GenFocusable1::class,
     GenPadding1::class,
     GenPadding2::class,
@@ -619,6 +620,14 @@ public data class GenToggleable1(
   val value: kotlin.Boolean,
   val enabled: kotlin.Boolean = true,
   val onValueChange: kotlin.Int,
+)
+
+/** `androidx.compose.foundation.selection.triStateToggleable`: Configure component to make it toggleable via input and accessibility events with three states: On, Off and Indeterminate. */
+@Modifier(59)
+public data class GenTriStateToggleable1(
+  val state: dev.keliver.compose.ui.state.ToggleableState,
+  val enabled: kotlin.Boolean = true,
+  val onClick: kotlin.Int,
 )
 
 /** `androidx.compose.foundation.focusable`: Configure component to be focusable via focus system or accessibility "focus" event. */

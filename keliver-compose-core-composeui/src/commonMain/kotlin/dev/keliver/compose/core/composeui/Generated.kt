@@ -51,6 +51,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
@@ -148,6 +149,7 @@ import dev.keliver.compose.core.modifier.GenSize1
 import dev.keliver.compose.core.modifier.GenSize2
 import dev.keliver.compose.core.modifier.GenSizeIn1
 import dev.keliver.compose.core.modifier.GenToggleable1
+import dev.keliver.compose.core.modifier.GenTriStateToggleable1
 import dev.keliver.compose.core.modifier.GenVerticalScroll1
 import dev.keliver.compose.core.modifier.GenWidth1
 import dev.keliver.compose.core.modifier.GenWidth2
@@ -1339,6 +1341,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenSelectable1(value: @Composable (Modifier) -> Unit, modifier: GenSelectable1) {}
   override fun GenSelectableGroup1(value: @Composable (Modifier) -> Unit, modifier: GenSelectableGroup1) {}
   override fun GenToggleable1(value: @Composable (Modifier) -> Unit, modifier: GenToggleable1) {}
+  override fun GenTriStateToggleable1(value: @Composable (Modifier) -> Unit, modifier: GenTriStateToggleable1) {}
   override fun GenFocusable1(value: @Composable (Modifier) -> Unit, modifier: GenFocusable1) {}
   override fun GenPadding1(value: @Composable (Modifier) -> Unit, modifier: GenPadding1) {}
   override fun GenPadding2(value: @Composable (Modifier) -> Unit, modifier: GenPadding2) {}
@@ -1411,6 +1414,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenSelectable1 -> run { val selected = e.selected; val enabled = e.enabled; val handle = e.onClick; m.selectable(selected = selected, enabled = enabled, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
         is GenSelectableGroup1 -> m.selectableGroup()
         is GenToggleable1 -> run { val value = e.value; val enabled = e.enabled; val handle = e.onValueChange; m.toggleable(value = value, enabled = enabled, onValueChange = { owner?.modifierEventSink?.invoke(handle) }) }
+        is GenTriStateToggleable1 -> run { val state = e.state.toCompose(); val enabled = e.enabled; val handle = e.onClick; m.triStateToggleable(state = state, enabled = enabled, onClick = { owner?.modifierEventSink?.invoke(handle) }) }
         is GenFocusable1 -> run { val enabled = e.enabled; m.focusable(enabled = enabled) }
         is GenPadding1 -> run { val all = e.all.toCompose().animated(pending, "all"); m.padding(all = all) }
         is GenPadding2 -> run { val horizontal = e.horizontal.toCompose(); val vertical = e.vertical.toCompose(); m.padding(horizontal = horizontal, vertical = vertical) }
