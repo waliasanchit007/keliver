@@ -491,7 +491,11 @@ class CallRecordEmitter(
     for (key in oldLock.producers.keys - finalKeys) {
       val h = hiddenCands.firstOrNull { it.key == key } ?: continue
       val successor = final.firstOrNull { v ->
-        v.kind == h.kind && v.pkg == h.pkg && v.ownerFq == h.ownerFq && v.name == h.name && v.returns == h.returns &&
+        v.kind == h.kind &&
+          v.pkg == h.pkg &&
+          v.ownerFq == h.ownerFq &&
+          v.name == h.name &&
+          v.returns == h.returns &&
           h.params.all { hp -> v.params.any { it.name == hp.name && typeText(it.type) == typeText(hp.type) && (it.varargElementType != null) == (hp.varargElementType != null) } } &&
           v.params.filter { vp -> h.params.none { it.name == vp.name } }.all { it.declaresDefaultValue }
       } ?: continue
@@ -512,7 +516,10 @@ class CallRecordEmitter(
    * an explicit `null` as JSON null and "not passed" as absence, and the host tells them apart.
    */
   private fun nullableWithDefault(c: Cand, p: KmValueParameter): Boolean =
-    p.declaresDefaultValue && p.varargElementType == null && p.type.isNullable && supported(p.type) &&
+    p.declaresDefaultValue &&
+      p.varargElementType == null &&
+      p.type.isNullable &&
+      supported(p.type) &&
       (copyRead(c, p) != null || (c.defaults[p.name]?.trim() ?: "?") != "null")
 
   /** The guest's sentinel expression for [p], or null when [p] has no explicit-null/not-passed ambiguity (or its type has no sentinel, see [unreachableNull]). */
