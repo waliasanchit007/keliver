@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-@file:OptIn(ExperimentalTestApi::class)
+@file:OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class)
 
 package dev.keliver.compose.core.composeui
 
@@ -53,6 +53,9 @@ import dev.keliver.calls.compose.ui.geometry.Size
 import dev.keliver.calls.compose.ui.graphics.StrokeCap
 import dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope
 import dev.keliver.calls.compose.ui.graphics.drawscope.Stroke
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.foundation.Canvas
 import dev.keliver.compose.foundation.background as guestBackground
 import dev.keliver.compose.foundation.layout.Box as GuestBox
@@ -95,10 +98,11 @@ class RecordedDrawTest {
 
   private fun ComposeUiTest.start(
     side: Int = 100,
+    features: Set<String> = setOf(KeliverHostFeatures.RECORDED_DRAW_1),
     native: @Composable () -> Unit,
     guest: @Composable () -> Unit,
   ): Stage {
-    val stage = Stage(guestOnHost(tap) { guest() })
+    val stage = Stage(guestOnHost(tap) { CompositionLocalProvider(LocalHostFeatures provides features) { guest() } })
     stage.side = side
     setContent {
       CompositionLocalProvider(LocalDensity provides Density(1f)) {
@@ -266,28 +270,116 @@ class RecordedDrawTest {
     assertEquals(0, differing(stage), "differing pixels at 160")
   }
 
+  /**
+   * The content is visible (a magenta box over the top half), so a `drawContent` that did nothing would
+   * show: the guest draws yellow over the lower half first, then the content, then a circle.
+   */
   @Test
   fun drawWithContentDrawsTheContentWhereTheGuestSays() = runComposeUiTest {
     val stage = start(
       native = {
         Box(
           Modifier.fillMaxSize().background(HostColor.Blue).drawWithContent {
-            drawRect(HostColor.Yellow, size = HostSize(size.width, size.height / 2f))
+            drawRect(HostColor.Yellow, topLeft = HostOffset(0f, size.height / 2f), size = HostSize(size.width, size.height / 2f))
             drawContent()
             drawCircle(HostColor.Red, radius = 10f, center = HostOffset(size.width / 2f, size.height / 2f))
           },
-        )
+        ) { Box(Modifier.size(100.dp, 50.dp).background(HostColor.Magenta)) }
       },
     ) {
       GuestBox(
         GuestModifier.guestFillMaxSize().guestBackground(Color.Blue).guestDrawWithContent {
-          drawRect(Color.Yellow, size = Size(size.width, size.height / 2f))
+          drawRect(Color.Yellow, topLeft = Offset(0f, size.height / 2f), size = Size(size.width, size.height / 2f))
           drawContent()
           drawCircle(Color.Red, radius = 10f, center = Offset(size.width / 2f, size.height / 2f))
         },
-      ) {}
+      ) { GuestBox(GuestModifier.guestSize(100.guestDp, 50.guestDp).guestBackground(Color.Magenta)) {} }
     }
     assertEquals(0, differing(stage), "differing pixels")
+    val map = onNodeWithTag("stage").captureToImage().toPixelMap()
+    assertEquals(HostColor.Magenta, map[50, 25], "the content is drawn (a no-op drawContent leaves the blue background)")
+    assertEquals(HostColor.Yellow, map[20, 80], "the guest's own drawing")
+  }
+
+  /**
+   * The first frame of `drawWithContent` (it reads `size`, so it waits for the host's report): the host
+   * draws the content alone, with none of the guest's drawing, and then the recording replaces it.
+   */
+  @Test
+  fun drawWithContentShowsTheContentAloneUntilTheFirstRecording() = runComposeUiTest {
+    tap.hold = true
+    val stage = start(
+      native = {
+        Box(
+          Modifier.fillMaxSize().background(HostColor.Blue).drawWithContent {
+            drawRect(HostColor.Yellow, topLeft = HostOffset(0f, size.height / 2f), size = HostSize(size.width, size.height / 2f))
+            drawContent()
+          },
+        ) { Box(Modifier.size(100.dp, 50.dp).background(HostColor.Magenta)) }
+      },
+    ) {
+      GuestBox(
+        GuestModifier.guestFillMaxSize().guestBackground(Color.Blue).guestDrawWithContent {
+          drawRect(Color.Yellow, topLeft = Offset(0f, size.height / 2f), size = Size(size.width, size.height / 2f))
+          drawContent()
+        },
+      ) { GuestBox(GuestModifier.guestSize(100.guestDp, 50.guestDp).guestBackground(Color.Magenta)) {} }
+    }
+    assertEquals(listOf(""), stage.host.lastBlocks(), "the first batch carries no recording")
+    val first = onNodeWithTag("stage").captureToImage().toPixelMap()
+    assertEquals(HostColor.Magenta, first[50, 25], "the content alone")
+    assertEquals(HostColor.Blue, first[20, 80], "none of the guest's drawing yet")
+    tap.release()
+    sync(stage.host)
+    assertEquals(0, differing(stage), "differing pixels")
+    assertEquals(HostColor.Yellow, onNodeWithTag("stage").captureToImage().toPixelMap()[20, 80])
+  }
+
+  /**
+   * M6: a block that never reads `size` does not wait for the host's report: it is sent in the first
+   * batch and drawn at once.
+   */
+  @Test
+  fun aBlockThatNeverReadsSizeIsSentInTheFirstBatch() = runComposeUiTest {
+    tap.hold = true
+    val stage = start(
+      native = { Box(Modifier.fillMaxSize().drawBehind { drawRect(HostColor.Red, topLeft = HostOffset(10f, 10f), size = HostSize(50f, 50f)) }) },
+    ) {
+      GuestBox(GuestModifier.guestFillMaxSize().guestDrawBehind { drawRect(Color.Red, topLeft = Offset(10f, 10f), size = Size(50f, 50f)) }) {}
+    }
+    assertNotEquals(listOf(""), stage.host.lastBlocks(), "sent before any size report")
+    assertEquals(HostColor.Red, onNodeWithTag("stage").captureToImage().toPixelMap()[30, 30], "drawn in the first frame")
+    tap.release()
+    sync(stage.host)
+    assertEquals(0, differing(stage), "differing pixels")
+  }
+
+  /** A host that has not declared `keliver.recordedDraw@1` is sent nothing: the modifiers have no effect (and `drawWithContent` shows the content). */
+  @Test
+  fun aHostWithoutTheFeatureIsSentNothing() = runComposeUiTest {
+    val stage = start(
+      features = emptySet(),
+      native = { Box(Modifier.fillMaxSize().background(HostColor.Blue)) { Box(Modifier.size(100.dp, 50.dp).background(HostColor.Magenta)) } },
+    ) {
+      GuestBox(
+        GuestModifier.guestFillMaxSize().guestBackground(Color.Blue)
+          .guestDrawBehind { drawRect(Color.Red) }
+          .guestDrawWithContent { drawRect(Color.Yellow) },
+      ) { GuestBox(GuestModifier.guestSize(100.guestDp, 50.guestDp).guestBackground(Color.Magenta)) {} }
+    }
+    assertTrue(stage.host.wire.none { "\"block\"" in it }, "no recorded block on the wire")
+    assertEquals(0, differing(stage), "the host draws only what Compose draws without the modifiers")
+  }
+
+  /** The comparison itself can fail: a native drawing one pixel wider than the guest's differs. */
+  @Test
+  fun theComparisonDetectsADifference() = runComposeUiTest {
+    val stage = start(
+      native = { Box(Modifier.fillMaxSize().drawBehind { drawRect(HostColor.Red, size = HostSize(size.width / 2f + 1f, size.height)) }) },
+    ) {
+      GuestBox(GuestModifier.guestFillMaxSize().guestDrawBehind { drawRect(Color.Red, size = Size(size.width / 2f, size.height)) }) {}
+    }
+    assertTrue(differing(stage) > 0, "a one-pixel difference is counted")
   }
 
   /** `graphicsLayer {}` is recorded at once (at size zero) and applies before the first report: no flash of the unlayered content. */
