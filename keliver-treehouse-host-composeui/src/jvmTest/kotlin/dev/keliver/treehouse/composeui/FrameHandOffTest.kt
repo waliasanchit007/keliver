@@ -20,22 +20,22 @@ package dev.keliver.treehouse.composeui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import assertk.assertThat
@@ -318,6 +318,7 @@ class FrameHandOffTest {
     val state = FrameHandOff(nowMillis = { now })
     var liveClicks = 0
     var liveFocused = false
+    val requester = androidx.compose.ui.focus.FocusRequester()
     setContent {
       FrameHandOff(
         state = state,
@@ -326,6 +327,7 @@ class FrameHandOffTest {
         live = {
           Box(
             Modifier.testTag("live").size(100.dp)
+              .focusRequester(requester)
               .onFocusChanged { liveFocused = it.isFocused }
               .focusable()
               .clickable { liveClicks++ },
@@ -336,6 +338,9 @@ class FrameHandOffTest {
     }
     waitForIdle()
     onNodeWithTag("host").performTouchInput { click(androidx.compose.ui.geometry.Offset(90f, 90f)) }
+    // An auto-focus request on a plain focusable that has no other focus target above it (the case
+    // `canFocus = false` reaches; a field inside a LazyColumn or a clickable Card is not covered, see 2.7).
+    runOnUiThread { runCatching { requester.requestFocus() } }
     waitForIdle()
     assertThat(liveClicks).isEqualTo(0)
     assertThat(liveFocused).isFalse()

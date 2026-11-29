@@ -18,10 +18,6 @@
 package dev.keliver.treehouse.composeui
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -30,8 +26,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
@@ -291,7 +291,7 @@ public fun FrameHandOff(
       val title = state.paneTitle
       Box(
         Modifier
-          // Inert while hidden: alpha 0, no semantics, and unfocusable (no keyboard, no D-pad focus).
+          // Inert while hidden: alpha 0, no semantics, and `canFocus = false` (reaches only focus targets with no other focus target above them: a field in a LazyColumn or a clickable Card can still focus; a guest dialog is another window).
           .then(
             if (up) {
               Modifier.graphicsLayer { alpha = 0f }.focusProperties { canFocus = false }.clearAndSetSemantics { }
