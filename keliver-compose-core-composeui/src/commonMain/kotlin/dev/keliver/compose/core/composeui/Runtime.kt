@@ -33,49 +33,67 @@ import androidx.compose.ui.text.TextMeasurer
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.widget.KeliverFrameWidgetApi
+import dev.keliver.widget.LaidOutItems
 import dev.keliver.widget.PlaceholderText
 import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.TextLine
 import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
+import dev.keliver.widget.compose.FrameListening
 import dev.keliver.widget.compose.keliverVisualModifierApplier
 
-/**
- * A generated renderer: it applies its own generated modifiers and serves lambda modifiers' events.
- *
- * It is also what NF5's recorder asks at the `ready` edge (docs/SHOW_BEFORE_COMPUTE.md 2.3, 5.2), as
- * [ScrollOrigin] (the scrollers the renderer carries: its own lazy list, or a `verticalScroll` or
- * `horizontalScroll` modifier; none registered means nothing scrolls, so at its origin) and
- * [TextLines] (a string property the renderer draws answers from its layout; one it does not draw
- * answers with its own line lengths; anything else answers null, which blocks the write). The state
- * lives in [frameHooks], which a renderer only allocates when it has something to report.
- */
-@OptIn(KeliverFrameWidgetApi::class)
-public interface GeneratedWidget :
-  ScrollOrigin,
-  TextLines {
+/** A generated renderer: it applies its own generated modifiers and serves lambda modifiers' events. */
+public interface GeneratedWidget {
   public var modifierEventSink: ((Int) -> Unit)?
+}
 
-  /** What the recorder reads from this renderer; null until a scroller or a text layout reports. */
+/**
+ * What NF5's recorder asks of a generated renderer at the `ready` edge (docs/SHOW_BEFORE_COMPUTE.md
+ * 2.3, 5.2): [ScrollOrigin] (the scrollers the renderer carries: its own lazy list, or a
+ * `verticalScroll` or `horizontalScroll` modifier; none registered means nothing scrolls, so at its
+ * origin), [TextLines] (a string property the renderer draws answers from its layout; one the config
+ * lists as never drawn answers with its own line lengths; anything else answers null, which blocks
+ * the write) and [LaidOutItems] (which rows of a lazy list the host laid out). The state lives in
+ * [frameHooks], which a renderer only allocates when it has something to report.
+ *
+ * Generated code only, and so outside the API check: the recorder reaches it as the widget
+ * interfaces it implements, behind `KeliverFrameWidgetApi`.
+ */
+@RedwoodCodegenApi
+public interface FrameReporting :
+  ScrollOrigin,
+  TextLines,
+  LaidOutItems {
+  /** What the recorder reads from this renderer; null until a scroller, a lazy list or a text layout reports. */
   public var frameHooks: FrameHooks?
 
   override val atOrigin: Boolean get() = frameHooks?.atOrigin ?: true
 
   override fun lines(propertyTag: Int): List<List<TextLine>>? = null
+
+  override fun unmeasuredReason(propertyTag: Int): String? = frameHooks?.unmeasuredReason
+
+  override fun laidOutItems(childrenTag: Int): IntRange? = frameHooks?.laidOutItems(childrenTag)
 }
 
-/** [GeneratedWidget.frameHooks], created on first use. */
-public fun GeneratedWidget.hooks(): FrameHooks = frameHooks ?: FrameHooks().also { frameHooks = it }
+/** [FrameReporting.frameHooks], created on first use. */
+@RedwoodCodegenApi
+public fun FrameReporting.hooks(): FrameHooks = frameHooks ?: FrameHooks().also { frameHooks = it }
 
 /**
- * What one generated renderer reports to the recorder: the scroll states of the scrollers it carries
- * and the layout of the text it draws. Read on the UI thread, after a layout pass.
+ * What one generated renderer reports to the recorder: the scroll states of the scrollers it carries,
+ * which rows of its lazy list the host laid out, and the layout of the text it draws. Read on the UI
+ * thread, after a layout pass.
  */
+@RedwoodCodegenApi
 public class FrameHooks {
   private var scrolls: ArrayList<ScrollableState>? = null
+  private var lazyRows: HashMap<Int, () -> IntRange>? = null
   private var layout: TextLayoutResult? = null
   private var layoutLines: List<TextLine>? = null
   private var linesComputed = false
+  private var tracked = false
+  private var listener: ((TextLayoutResult) -> Unit)? = null
 
   /** A scroller attached: its position is part of [atOrigin] until [unregisterScroll]. */
   public fun registerScroll(state: ScrollableState) {
@@ -87,41 +105,82 @@ public class FrameHooks {
   }
 
   /**
-   * True when every registered scroller is at its first item or at 0 (scrolled by a pixel is not).
-   * A scroller of a kind this does not know is not at its origin: it fails closed.
+   * True when every registered scroller is at its first item or at 0 and not moving (scrolled by a
+   * pixel is not; neither is a scroller a fling or an animated scroll is still moving, which a
+   * position read at this instant would call the origin). A scroller of a kind this does not know is
+   * not at its origin: it fails closed.
    */
   public val atOrigin: Boolean get() = scrolls?.all { it.atOrigin() } ?: true
 
-  /** The `onTextLayout` of the text this renderer draws: keeps the latest layout. */
-  public val onTextLayout: (TextLayoutResult) -> Unit = { result ->
-    if (result !== layout) {
-      layout = result
-      layoutLines = null
-      linesComputed = false
-    }
+  /** The lazy list's [childrenTag] group reports which of its guest rows the host laid out, as [rows] says. */
+  public fun registerLazyRows(childrenTag: Int, rows: () -> IntRange) {
+    (lazyRows ?: HashMap<Int, () -> IntRange>(1).also { lazyRows = it })[childrenTag] = rows
+  }
+
+  /** The positions laid out in the group [childrenTag], or null when it is no lazy group of this renderer. */
+  public fun laidOutItems(childrenTag: Int): IntRange? = lazyRows?.get(childrenTag)?.invoke()
+
+  /**
+   * Why [drawnLines] is null although the text was laid out: `"height"` when a placeholder of its
+   * lines would not come out as tall (see [toTextLines]); null otherwise.
+   */
+  public var unmeasuredReason: String? = null
+    private set
+
+  /**
+   * The `onTextLayout` of the text this renderer draws, while [listening] listens: keeps the latest
+   * layout. Once the recorder is done it drops what it kept and keeps nothing more, and
+   * [FrameListening.releaseAll] drops it too (a text that does not lay out again would hold it).
+   */
+  public fun textLayoutListener(listening: FrameListening): (TextLayoutResult) -> Unit =
+    listener ?: { result: TextLayoutResult ->
+      if (!listening.isListening) {
+        release()
+      } else {
+        if (!tracked) {
+          tracked = true
+          listening.track(::release)
+        }
+        if (result !== layout) {
+          layout = result
+          layoutLines = null
+          linesComputed = false
+          unmeasuredReason = null
+        }
+      }
+    }.also { listener = it }
+
+  private fun release() {
+    layout = null
+    layoutLines = null
+    linesComputed = false
+    unmeasuredReason = null
+    tracked = false
   }
 
   /**
    * The lines of the drawn string [text], as one entry; null when it has not been laid out, when the
    * layout is of another string than the property now holds, or when a placeholder of these lines
-   * would not have this text's height (see [toTextLines]).
+   * would not have this text's height (see [toTextLines]; [unmeasuredReason] then says `height`).
    */
   public fun drawnLines(text: String?): List<List<TextLine>>? {
     val result = layout ?: return null
     if (text == null || result.layoutInput.text.text != text) return null
     if (!linesComputed) {
       layoutLines = result.toTextLines()
+      unmeasuredReason = if (layoutLines == null) "height" else null
       linesComputed = true
     }
     return layoutLines?.let(::listOf)
   }
 }
 
-/** The lines of a string property this renderer does not draw as text (a description, a label): its own. */
+/** The lines of a string property this renderer does not draw as text (a description): its own. */
+@RedwoodCodegenApi
 public fun plainTextLines(text: String?): List<List<TextLine>> =
   if (text == null) emptyList() else listOf(text.split('\n').map { TextLine(0f, it.length, it.length) })
 
-private fun ScrollableState.atOrigin(): Boolean = when (this) {
+private fun ScrollableState.atOrigin(): Boolean = !isScrollInProgress && when (this) {
   is ScrollState -> value == 0
   is LazyListState -> firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
   else -> false

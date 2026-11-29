@@ -118,6 +118,24 @@ public fun interface TextLineShapes {
   }
 }
 
+/**
+ * Which rows of a lazy container the host laid out (docs/SHOW_BEFORE_COMPUTE.md 2.3, "only what is
+ * shown"). The fold drops the children the host did not lay out, with their subtrees, in both levels:
+ * they were never on screen, and a text in one has no measurement. The lazy widget keeps its counts of
+ * rows before and after its window, so what the replayed list shows at its origin is what the live one
+ * showed. Positions are indexes among the children the guest holds in the group.
+ */
+@KeliverFrameFoldApi
+public fun interface LaidOutRows {
+  /** The positions laid out in [childrenTag] of [nodeId]; null keeps every child (not a lazy group). */
+  public fun laidOut(nodeId: Id, childrenTag: Int): IntRange?
+
+  public companion object {
+    /** Every row is kept: the fold of a content with no lazy list, or of a test that does not care. */
+    public val All: LaidOutRows = LaidOutRows { _, _ -> null }
+  }
+}
+
 /** A node that carries the `cachedFrame` marker, as [ChangeFolder.marks] reports it. */
 @KeliverFrameFoldApi
 public class MarkedNode(

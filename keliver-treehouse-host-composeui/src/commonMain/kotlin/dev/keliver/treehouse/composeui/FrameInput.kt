@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverFrameFoldApi::class)
+
 package dev.keliver.treehouse.composeui
 
 import androidx.compose.runtime.Composable
@@ -25,6 +27,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import dev.keliver.treehouse.FrameObserver
+import dev.keliver.treehouse.KeliverFrameFoldApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -53,24 +56,37 @@ internal fun Modifier.observeFrameInput(observer: FrameObserver): Modifier =
     }
     .onFocusChanged { if (it.hasFocus) observer.inputSeen() }
 
+/** Ready batches in a row (each restarts the two-frame wait) before the watch reports starvation. */
+internal const val MAX_LAYOUT_RESTARTS = 30
+
 /**
  * Calls [FrameObserver.laidOut] after the layout pass that follows a ready edge: whenever the
  * observer says it wants one ([FrameObserver.layoutWanted]), it waits two frames (the first
  * recomposes and lays out what the batch changed, the second starts after that layout) and then asks.
  * A newer request restarts the wait, so the decision is always taken after the latest batch's layout.
+ * After [maxRestarts] requests in a row with no decision (a guest that sends a batch every frame or
+ * two) the watch gives up and tells the observer ([FrameObserver.layoutStarved]), which reports it.
  * Nothing ticks while no ready edge is waiting.
  */
 @Composable
-internal fun FrameLayoutWatch(observer: FrameObserver) {
+internal fun FrameLayoutWatch(observer: FrameObserver, maxRestarts: Int = MAX_LAYOUT_RESTARTS) {
   val scope = rememberCoroutineScope()
   DisposableEffect(observer, scope) {
     var waiting: Job? = null
+    var restarts = 0
     observer.layoutWanted = {
       waiting?.cancel()
-      waiting = scope.launch {
-        androidx.compose.runtime.withFrameNanos { }
-        androidx.compose.runtime.withFrameNanos { }
-        observer.laidOut()
+      if (++restarts > maxRestarts) {
+        waiting = null
+        restarts = 0
+        observer.layoutStarved()
+      } else {
+        waiting = scope.launch {
+          androidx.compose.runtime.withFrameNanos { }
+          androidx.compose.runtime.withFrameNanos { }
+          restarts = 0
+          observer.laidOut()
+        }
       }
     }
     onDispose {

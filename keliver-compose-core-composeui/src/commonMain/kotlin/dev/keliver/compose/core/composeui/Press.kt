@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(RedwoodCodegenApi::class)
+
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.gestures.ScrollableState
@@ -35,6 +37,7 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.TraversableNode
 import androidx.compose.ui.node.traverseAncestors
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.core.modifier.ExtraPress
 import kotlinx.coroutines.CancellationException
 
@@ -178,9 +181,10 @@ internal fun Modifier.pressSignal(key: Any?, onPress: () -> Unit, onCancel: () -
  *
  * It is also how a scroller tells NF5's recorder where it is (docs/SHOW_BEFORE_COMPUTE.md 2.3,
  * condition 5): while attached, the node registers [state] with its [owner] (the generated widget
- * that carries the scroller), whose `ScrollOrigin` reads it.
+ * that carries the scroller), whose `ScrollOrigin` reads it. [owner] is required, so a call site that
+ * forgets it does not read as "at its origin"; pass null only for a scroller no widget owns (a test's).
  */
-internal fun Modifier.pressScrollContainer(state: ScrollableState, enabled: Boolean, owner: GeneratedWidget? = null): Modifier =
+internal fun Modifier.pressScrollContainer(state: ScrollableState, enabled: Boolean, owner: GeneratedWidget?): Modifier =
   this then PressScrollContainerElement(state, enabled, owner)
 
 private object PressScrollContainerKey
@@ -210,11 +214,11 @@ private class PressScrollContainerNode(
   override val traverseKey: Any get() = PressScrollContainerKey
 
   override fun onAttach() {
-    owner?.hooks()?.registerScroll(state)
+    (owner as? FrameReporting)?.hooks()?.registerScroll(state)
   }
 
   override fun onDetach() {
-    owner?.frameHooks?.unregisterScroll(state)
+    (owner as? FrameReporting)?.frameHooks?.unregisterScroll(state)
   }
 
   fun update(state: ScrollableState, enabled: Boolean, owner: GeneratedWidget?) {

@@ -55,6 +55,7 @@ import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -148,7 +149,7 @@ import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactory
 import dev.keliver.compose.wire.arg
 
 /** Calls the real `androidx.compose.foundation.layout.Box`. */
-internal class ComposeUiGenBox1 : GenBox1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenBox1 : GenBox1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -176,7 +177,7 @@ internal class ComposeUiGenBox1 : GenBox1<@Composable (Modifier) -> Unit>, Gener
 }
 
 /** Calls the real `androidx.compose.foundation.layout.Box`. */
-internal class ComposeUiGenBox2 : GenBox2<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenBox2 : GenBox2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -194,7 +195,7 @@ internal class ComposeUiGenBox2 : GenBox2<@Composable (Modifier) -> Unit>, Gener
 }
 
 /** Calls the real `androidx.compose.foundation.layout.Row`. */
-internal class ComposeUiGenRow1 : GenRow1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenRow1 : GenRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -222,7 +223,7 @@ internal class ComposeUiGenRow1 : GenRow1<@Composable (Modifier) -> Unit>, Gener
 }
 
 /** Calls the real `androidx.compose.foundation.layout.Column`. */
-internal class ComposeUiGenColumn1 : GenColumn1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenColumn1 : GenColumn1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -250,7 +251,7 @@ internal class ComposeUiGenColumn1 : GenColumn1<@Composable (Modifier) -> Unit>,
 }
 
 /** Calls the real `androidx.compose.foundation.layout.Spacer`. */
-internal class ComposeUiGenSpacer1 : GenSpacer1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenSpacer1 : GenSpacer1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -268,7 +269,7 @@ internal class ComposeUiGenSpacer1 : GenSpacer1<@Composable (Modifier) -> Unit>,
 }
 
 /** Calls the real `androidx.compose.foundation.layout.FlowRow`. */
-internal class ComposeUiGenFlowRow1 : GenFlowRow1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenFlowRow1 : GenFlowRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -308,7 +309,7 @@ internal class ComposeUiGenFlowRow1 : GenFlowRow1<@Composable (Modifier) -> Unit
 }
 
 /** Calls the real `androidx.compose.material3.Text`. */
-internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -367,6 +368,7 @@ internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, Gen
       val maxLines = (p_maxLines as kotlin.Int?) ?: Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
       val style = (p_style as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
       androidx.compose.material3.Text(
         text = text,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenText1),
@@ -384,23 +386,19 @@ internal class ComposeUiGenText1 : GenText1<@Composable (Modifier) -> Unit>, Gen
         maxLines = maxLines,
         minLines = minLines,
         style = style,
-        onTextLayout = this@ComposeUiGenText1.hooks().onTextLayout,
+        onTextLayout = if (frameListening?.isListening == true) this@ComposeUiGenText1.hooks().textLayoutListener(frameListening) else null,
       )
     }
   }
 }
 
 /** Calls the real `androidx.compose.material3.Icon`. */
-internal class ComposeUiGenIcon1 : GenIcon1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenIcon1 : GenIcon1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
-    2 -> plainTextLines((p_contentDescription as? kotlin.String))
-    else -> null
-  }
   private var p_imageVector: Any? = Unset
   override fun imageVector(imageVector: dev.keliver.compose.ui.graphics.vector.ImageVector) { if (p_imageVector != imageVector) { p_imageVector = imageVector; version++ } }
   private var p_contentDescription: Any? = Unset
@@ -425,16 +423,12 @@ internal class ComposeUiGenIcon1 : GenIcon1<@Composable (Modifier) -> Unit>, Gen
 }
 
 /** Calls the real `androidx.compose.foundation.Image`. */
-internal class ComposeUiGenImage1 : GenImage1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenImage1 : GenImage1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
-    2 -> plainTextLines((p_contentDescription as? kotlin.String))
-    else -> null
-  }
   private var p_painter: Any? = Unset
   override fun painter(painter: dev.keliver.compose.ui.graphics.painter.Painter) { if (p_painter != painter) { p_painter = painter; version++ } }
   private var p_contentDescription: Any? = Unset
@@ -471,16 +465,12 @@ internal class ComposeUiGenImage1 : GenImage1<@Composable (Modifier) -> Unit>, G
 }
 
 /** Calls the real `androidx.compose.foundation.Image`. */
-internal class ComposeUiGenImage2 : GenImage2<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenImage2 : GenImage2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
-    2 -> plainTextLines((p_contentDescription as? kotlin.String))
-    else -> null
-  }
   private var p_imageVector: Any? = Unset
   override fun imageVector(imageVector: dev.keliver.compose.ui.graphics.vector.ImageVector) { if (p_imageVector != imageVector) { p_imageVector = imageVector; version++ } }
   private var p_contentDescription: Any? = Unset
@@ -517,7 +507,7 @@ internal class ComposeUiGenImage2 : GenImage2<@Composable (Modifier) -> Unit>, G
 }
 
 /** Calls the real `androidx.compose.foundation.lazy.LazyColumn`. */
-internal class ComposeUiGenLazyColumn1 : GenLazyColumn1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenLazyColumn1 : GenLazyColumn1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -553,6 +543,7 @@ internal class ComposeUiGenLazyColumn1 : GenLazyColumn1<@Composable (Modifier) -
       val horizontalAlignment = (p_horizontalAlignment as dev.keliver.compose.ui.Alignment.Horizontal?)?.toCompose() ?: Alignment.Start
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
       val lazyHost_content = rememberLazyHost(state)
+      SideEffect { this@ComposeUiGenLazyColumn1.hooks().registerLazyRows(10) { lazyHost_content.laidOutPositions(count_contentBefore, this@ComposeUiGenLazyColumn1.content.widgets.size) } }
       androidx.compose.foundation.lazy.LazyColumn(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLazyColumn1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenLazyColumn1),
         state = state,
@@ -570,7 +561,7 @@ internal class ComposeUiGenLazyColumn1 : GenLazyColumn1<@Composable (Modifier) -
 }
 
 /** Calls the real `androidx.compose.foundation.lazy.LazyRow`. */
-internal class ComposeUiGenLazyRow1 : GenLazyRow1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenLazyRow1 : GenLazyRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -606,6 +597,7 @@ internal class ComposeUiGenLazyRow1 : GenLazyRow1<@Composable (Modifier) -> Unit
       val verticalAlignment = (p_verticalAlignment as dev.keliver.compose.ui.Alignment.Vertical?)?.toCompose() ?: Alignment.Top
       val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
       val lazyHost_content = rememberLazyHost(state, vertical = false)
+      SideEffect { this@ComposeUiGenLazyRow1.hooks().registerLazyRows(10) { lazyHost_content.laidOutPositions(count_contentBefore, this@ComposeUiGenLazyRow1.content.widgets.size) } }
       androidx.compose.foundation.lazy.LazyRow(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLazyRow1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenLazyRow1),
         state = state,
@@ -623,16 +615,12 @@ internal class ComposeUiGenLazyRow1 : GenLazyRow1<@Composable (Modifier) -> Unit
 }
 
 /** Calls the real `androidx.compose.material3.Icon`. */
-internal class ComposeUiGenIcon2 : GenIcon2<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenIcon2 : GenIcon2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
-    2 -> plainTextLines((p_contentDescription as? kotlin.String))
-    else -> null
-  }
   private var p_painter: Any? = Unset
   override fun painter(painter: dev.keliver.compose.ui.graphics.painter.Painter) { if (p_painter != painter) { p_painter = painter; version++ } }
   private var p_contentDescription: Any? = Unset
@@ -657,7 +645,7 @@ internal class ComposeUiGenIcon2 : GenIcon2<@Composable (Modifier) -> Unit>, Gen
 }
 
 /** Calls the real `androidx.compose.material3.Surface`. */
-internal class ComposeUiGenSurface1 : GenSurface1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenSurface1 : GenSurface1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -701,7 +689,7 @@ internal class ComposeUiGenSurface1 : GenSurface1<@Composable (Modifier) -> Unit
 }
 
 /** Calls the real `androidx.compose.material3.Surface`. */
-internal class ComposeUiGenSurface2 : GenSurface2<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenSurface2 : GenSurface2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -753,7 +741,7 @@ internal class ComposeUiGenSurface2 : GenSurface2<@Composable (Modifier) -> Unit
 }
 
 /** Calls the real `androidx.compose.material3.Card`. */
-internal class ComposeUiGenCard1 : GenCard1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenCard1 : GenCard1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -789,7 +777,7 @@ internal class ComposeUiGenCard1 : GenCard1<@Composable (Modifier) -> Unit>, Gen
 }
 
 /** Calls the real `androidx.compose.material3.Card`. */
-internal class ComposeUiGenCard2 : GenCard2<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenCard2 : GenCard2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -833,7 +821,7 @@ internal class ComposeUiGenCard2 : GenCard2<@Composable (Modifier) -> Unit>, Gen
 }
 
 /** Calls the real `androidx.compose.material3.Button`. */
-internal class ComposeUiGenButton1 : GenButton1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenButton1 : GenButton1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -881,7 +869,7 @@ internal class ComposeUiGenButton1 : GenButton1<@Composable (Modifier) -> Unit>,
 }
 
 /** Calls the real `androidx.compose.material3.TextButton`. */
-internal class ComposeUiGenTextButton1 : GenTextButton1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenTextButton1 : GenTextButton1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -929,7 +917,7 @@ internal class ComposeUiGenTextButton1 : GenTextButton1<@Composable (Modifier) -
 }
 
 /** Calls the real `androidx.compose.material3.OutlinedButton`. */
-internal class ComposeUiGenOutlinedButton1 : GenOutlinedButton1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenOutlinedButton1 : GenOutlinedButton1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -977,7 +965,7 @@ internal class ComposeUiGenOutlinedButton1 : GenOutlinedButton1<@Composable (Mod
 }
 
 /** Calls the real `androidx.compose.material3.IconButton`. */
-internal class ComposeUiGenIconButton1 : GenIconButton1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenIconButton1 : GenIconButton1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -1013,7 +1001,7 @@ internal class ComposeUiGenIconButton1 : GenIconButton1<@Composable (Modifier) -
 }
 
 /** Calls the real `androidx.compose.material3.HorizontalDivider`. */
-internal class ComposeUiGenHorizontalDivider1 : GenHorizontalDivider1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenHorizontalDivider1 : GenHorizontalDivider1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -1039,11 +1027,12 @@ internal class ComposeUiGenHorizontalDivider1 : GenHorizontalDivider1<@Composabl
 }
 
 /** Calls the real `androidx.compose.material3.TimeInput`. */
-internal class ComposeUiGenTimeInput1 : GenTimeInput1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenTimeInput1 : GenTimeInput1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
   private var p_state: Any? = Unset
   override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
   private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
@@ -1066,7 +1055,7 @@ internal class ComposeUiGenTimeInput1 : GenTimeInput1<@Composable (Modifier) -> 
 }
 
 /** Calls the real `androidx.compose.material3.TopAppBar`. */
-internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
@@ -1098,16 +1087,12 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
 }
 
 /** Calls the real `androidx.compose.animation.AnimatedVisibility`. */
-internal class ComposeUiGenAnimatedVisibility1 : GenAnimatedVisibility1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenAnimatedVisibility1 : GenAnimatedVisibility1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
-    5 -> plainTextLines((p_label as? kotlin.String))
-    else -> null
-  }
   private var p_visible: Any? = Unset
   override fun visible(visible: kotlin.Boolean) { if (p_visible != visible) { p_visible = visible; version++ } }
   private var p_enter: Any? = null
@@ -1138,16 +1123,12 @@ internal class ComposeUiGenAnimatedVisibility1 : GenAnimatedVisibility1<@Composa
 }
 
 /** Calls the real `androidx.compose.animation.AnimatedVisibility`. */
-internal class ComposeUiGenColumnScopeAnimatedVisibility1 : GenColumnScopeAnimatedVisibility1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenColumnScopeAnimatedVisibility1 : GenColumnScopeAnimatedVisibility1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
-    5 -> plainTextLines((p_label as? kotlin.String))
-    else -> null
-  }
   private var p_visible: Any? = Unset
   override fun visible(visible: kotlin.Boolean) { if (p_visible != visible) { p_visible = visible; version++ } }
   private var p_enter: Any? = null
@@ -1178,16 +1159,12 @@ internal class ComposeUiGenColumnScopeAnimatedVisibility1 : GenColumnScopeAnimat
 }
 
 /** Calls the real `androidx.compose.animation.AnimatedVisibility`. */
-internal class ComposeUiGenRowScopeAnimatedVisibility1 : GenRowScopeAnimatedVisibility1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenRowScopeAnimatedVisibility1 : GenRowScopeAnimatedVisibility1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
   override var frameHooks: FrameHooks? = null
-  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {
-    5 -> plainTextLines((p_label as? kotlin.String))
-    else -> null
-  }
   private var p_visible: Any? = Unset
   override fun visible(visible: kotlin.Boolean) { if (p_visible != visible) { p_visible = visible; version++ } }
   private var p_enter: Any? = null

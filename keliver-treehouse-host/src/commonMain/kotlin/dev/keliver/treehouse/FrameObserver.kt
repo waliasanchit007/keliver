@@ -20,7 +20,11 @@ package dev.keliver.treehouse
  * content may still be recorded as a cached first frame (docs/SHOW_BEFORE_COMPUTE.md 2.3). It is the
  * part of `FrameRecorder` the UI layer calls, so the UI layer needs no opt-in to the recorder's API.
  * All calls are on the UI thread.
+ *
+ * Experimental with the rest of NF5's recorder ([KeliverFrameFoldApi]): `TreehouseContent`'s overload
+ * that takes one is experimental already.
  */
+@KeliverFrameFoldApi
 public interface FrameObserver {
   /** True once the observer needs nothing more: the UI layer may stop feeding it. */
   public val finished: Boolean
@@ -41,4 +45,18 @@ public interface FrameObserver {
    * is listening.
    */
   public var layoutWanted: (() -> Unit)?
+
+  /**
+   * Set by the UI layer: the observer calls it, once, on the UI thread, when it has decided (written,
+   * skipped, or handed the write to its executor) and needs nothing from the widgets any more, so the
+   * UI layer can drop what it kept for the observer (the text layouts).
+   */
+  public var onFinished: (() -> Unit)?
+
+  /**
+   * The UI layer gave up waiting for a quiet layout: a guest that sends a batch every frame or two
+   * restarts the wait for ever. The observer ends its recording with the reason `layoutStarved`
+   * (it never decided, and nothing is stored). Does nothing when no ready edge is waiting.
+   */
+  public fun layoutStarved()
 }

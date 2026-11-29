@@ -13,11 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverFrameFoldApi::class, KeliverFrameWidgetApi::class)
+
 package dev.keliver.treehouse.composeui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -35,6 +38,7 @@ import dev.keliver.composeui.safeAreaInsets
 import dev.keliver.treehouse.AppService
 import dev.keliver.treehouse.DynamicContentWidgetFactory
 import dev.keliver.treehouse.FrameObserver
+import dev.keliver.treehouse.KeliverFrameFoldApi
 import dev.keliver.treehouse.StateSnapshot
 import dev.keliver.treehouse.TreehouseApp
 import dev.keliver.treehouse.TreehouseContentSource
@@ -48,9 +52,12 @@ import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.Size
 import dev.keliver.ui.UiConfiguration
 import dev.keliver.ui.dp as redwoodDp
+import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.SavedStateRegistry
 import dev.keliver.widget.WidgetSystem
 import dev.keliver.widget.compose.ComposeWidgetChildren
+import dev.keliver.widget.compose.FrameListening
+import dev.keliver.widget.compose.LocalFrameListening
 import kotlinx.coroutines.flow.MutableStateFlow
 
 @Composable
@@ -126,6 +133,17 @@ private fun <A : AppService> GatedTreehouseContent(
   frameObserver: FrameObserver? = null,
 ) {
   if (frameObserver != null) FrameLayoutWatch(frameObserver)
+  // Texts hook their layout only while a recorder listens, and let it go when the recorder is done.
+  val listening = remember(frameObserver) { frameObserver?.let { observer -> FrameListening { !observer.finished } } }
+  if (frameObserver != null && listening != null) {
+    DisposableEffect(frameObserver, listening) {
+      frameObserver.onFinished = { listening.releaseAll() }
+      onDispose {
+        frameObserver.onFinished = null
+        listening.releaseAll()
+      }
+    }
+  }
   val platformBackDispatcher = platformOnBackPressedDispatcher()
   // Created with the view below (one per widget system), so the view's guest always registers
   // through the gate this composition opens and closes.
@@ -184,7 +202,9 @@ private fun <A : AppService> GatedTreehouseContent(
       }
     },
   ) {
-    treehouseView.value(Modifier)
+    CompositionLocalProvider(LocalFrameListening provides listening) {
+      treehouseView.value(Modifier)
+    }
   }
 }
 

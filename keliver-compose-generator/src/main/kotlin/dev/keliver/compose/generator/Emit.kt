@@ -497,7 +497,7 @@ class Emitter(
           "/** Calls the real `${d.pkg}.${d.name}`. */\n"
         },
       )
-      body.append("internal class $cls : ${w.entry.name}<@Composable (Modifier) -> Unit>, GeneratedWidget {\n")
+      body.append("internal class $cls : ${w.entry.name}<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {\n")
       // NF1: one snapshot state per widget, plus a lazy list's two counts (below). The properties,
       // events and the modifier are plain fields (`p_`); a setter that changes one (by ==, as mutableStateOf's structural policy compared) bumps
       // `version`, which the renderer reads first. Compose then records one read per widget, not one
@@ -507,21 +507,23 @@ class Emitter(
       body.append("  override var modifier: KeliverModifier = KeliverModifier\n")
       body.append("    set(value) { if (field != value) { field = value; version++ } }\n")
       body.append("  override var modifierEventSink: ((Int) -> Unit)? = null\n")
-      // NF5 A4a: what the recorder reads (ScrollOrigin, TextLines); allocated only when something reports.
+      // NF5 A4a: what the recorder reads (ScrollOrigin, TextLines, LaidOutItems); allocated only when
+      // something reports.
       body.append("  override var frameHooks: FrameHooks? = null\n")
       val drawsText = d.params.any { it.name == "onTextLayout" } &&
         w.wire.any { it.param.name == "text" && it.kind == ParamKind.VALUE && it.param.type.fq == "kotlin.String" }
       val stringProperties = w.wire.filter { it.kind == ParamKind.VALUE && it.param.type.fq == "kotlin.String" }
-      if (stringProperties.isNotEmpty()) {
-        // The widget's answer to `TextLines.lines(tag)`: the text it draws reports its layout, any other
-        // string its own line lengths (nothing is laid out for a description). Other properties: null.
+      // The widget's answer to `TextLines.lines(tag)`: the text it draws reports its layout; a string the
+      // config lists as never drawn (`notDrawnStrings`: a description) its own line lengths. Every other
+      // String property answers null, which blocks the write (A3c's ruling 2: a member that draws a
+      // `title` must be listed, not get placeholders from its character count).
+      val answered = stringProperties.filter { (drawsText && it.param.name == "text") || frameRules.isNotDrawnString(it.param.name) }
+      if (answered.isNotEmpty()) {
         body.append("  override fun lines(propertyTag: Int): List<List<dev.keliver.widget.TextLine>>? = when (propertyTag) {\n")
-        for (c in stringProperties) {
+        for (c in answered) {
           val tag = w.entry.params.getValue(c.param.name)
           val value = "(p_${c.param.name} as? kotlin.String)"
-          body.append(
-            if (drawsText && c.param.name == "text") "    $tag -> frameHooks?.drawnLines($value)\n" else "    $tag -> plainTextLines($value)\n",
-          )
+          body.append(if (drawsText && c.param.name == "text") "    $tag -> frameHooks?.drawnLines($value)\n" else "    $tag -> plainTextLines($value)\n")
         }
         body.append("    else -> null\n  }\n")
       }
@@ -588,7 +590,17 @@ class Emitter(
       // horizontal list (it takes a horizontalArrangement, not a verticalArrangement) says so.
       val horizontal = d.params.any { it.name == "horizontalArrangement" } && d.params.none { it.name == "verticalArrangement" }
       val orientation = if (horizontal) ", vertical = false" else ""
-      for (c in lazyParams) body.append("      val lazyHost_${c.param.name} = rememberLazyHost(${w.lazyState!!.param.name}$orientation)\n")
+      for (c in lazyParams) {
+        val n = c.param.name
+        imports += "androidx.compose.runtime.SideEffect"
+        body.append("      val lazyHost_$n = rememberLazyHost(${w.lazyState!!.param.name}$orientation)\n")
+        // NF5 A4a (H1): which rows of the window the host laid out, for the recorder (LaidOutItems).
+        body.append("      SideEffect { this@$cls.hooks().registerLazyRows(${w.entry.params.getValue(n)}) { lazyHost_$n.laidOutPositions(count_${n}Before, this@$cls.$n.widgets.size) } }\n")
+      }
+      // NF5 A4a (M1): a text hooks its layout only while a recorder listens to this content.
+      if (drawsText && w.called.none { it.param.name == "onTextLayout" && it.kind != ParamKind.DROP }) {
+        body.append("      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current\n")
+      }
       body.append("      ${d.pkg}.${d.name}(\n")
       for (c in w.called) {
         val n = c.param.name
@@ -601,7 +613,7 @@ class Emitter(
         }
       }
       if (lazyFling) body.append("        flingBehavior = lazyHost_${lazyParams.first().param.name}.fling,\n")
-      if (drawsText && w.called.none { it.param.name == "onTextLayout" && it.kind != ParamKind.DROP }) body.append("        onTextLayout = this@$cls.hooks().onTextLayout,\n")
+      if (drawsText && w.called.none { it.param.name == "onTextLayout" && it.kind != ParamKind.DROP }) body.append("        onTextLayout = if (frameListening?.isListening == true) this@$cls.hooks().textLayoutListener(frameListening) else null,\n")
       body.append("      )\n")
       for (c in lazyParams) {
         val n = c.param.name
@@ -707,8 +719,9 @@ class Emitter(
       // Generated renderers call experimental Compose API (TopAppBar) on the guest's behalf; a based
       // group's renderers call only its own library (coil), which need not depend on material3.
       if (config.base == null) add("androidx.compose.material3.ExperimentalMaterial3Api::class")
-      // The shared runtime's applier and converters (MS4-03), in the group that owns them and its users.
-      if (config.base != null || config.sharedRuntime) add("dev.keliver.RedwoodCodegenApi::class")
+      // The shared runtime's applier and converters (MS4-03), in the group that owns them and its users,
+      // and the frame hooks every renderer reaches the recorder through (`FrameReporting`, `hooks()`).
+      add("dev.keliver.RedwoodCodegenApi::class")
     }
     val text = buildString {
       append(header(config.group))

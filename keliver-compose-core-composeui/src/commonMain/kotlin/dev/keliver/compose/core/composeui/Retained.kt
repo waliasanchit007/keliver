@@ -105,7 +105,6 @@ internal class ComposeUiExtraRetained :
   GeneratedWidget {
   override var modifier: KeliverModifier by mutableStateOf<KeliverModifier>(KeliverModifier)
   override var modifierEventSink: ((Int) -> Unit)? = null
-  override var frameHooks: FrameHooks? = null
 
   private var guestHandled by mutableIntStateOf(0)
   private var onBack: ((String) -> Unit)? by mutableStateOf(null)
@@ -254,7 +253,6 @@ internal class ComposeUiExtraRetainedEntry :
   GeneratedWidget {
   override var modifier: KeliverModifier by mutableStateOf<KeliverModifier>(KeliverModifier)
   override var modifierEventSink: ((Int) -> Unit)? = null
-  override var frameHooks: FrameHooks? = null
 
   var key: String? by mutableStateOf(null)
     private set

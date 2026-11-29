@@ -40,6 +40,27 @@ public interface ScrollOrigin {
   public val atOrigin: Boolean
 }
 
+/**
+ * A lazy host widget says which of its item rows the host actually laid out (docs/SHOW_BEFORE_COMPUTE.md
+ * 2.3, "only what is shown"). The guest composes a window that reaches past the viewport, and the
+ * host's lazy layout lays out only the rows in view, so the rows beyond the fold have no text layout
+ * and could never be measured. The fold drops the rows the host did not lay out, in both levels, so a
+ * cached frame holds what the user saw and nothing else.
+ *
+ * Read on the UI thread, in the same call as [ScrollOrigin] and [TextLines]. A widget that does not
+ * implement it, or answers null for a children group, keeps every row of that group.
+ */
+@KeliverFrameWidgetApi
+public interface LaidOutItems {
+  /**
+   * The positions, within the children group [childrenTag], of the items the host laid out (in
+   * view, partly or wholly); [IntRange.EMPTY] when none was; null when [childrenTag] is not a lazy
+   * group of this widget. A position is the index among the children the guest holds in the group:
+   * the host's item index less the placeholders ahead of the guest's window.
+   */
+  public fun laidOutItems(childrenTag: Int): IntRange?
+}
+
 /** One laid-out line of a text: how wide it came out and how many characters it holds. */
 @KeliverFrameWidgetApi
 public class TextLine(
@@ -80,6 +101,15 @@ public interface TextLines {
    * when the widget has not laid the property out.
    */
   public fun lines(propertyTag: Int): List<List<TextLine>>?
+
+  /**
+   * Why [lines] is null for [propertyTag], when the widget did lay the text out but cannot answer: a
+   * fixed code, never content. `"height"`: no placeholder of these lines comes out as tall as the text
+   * (a script whose font has taller metrics than the placeholder's), so the recorder reports
+   * `notMeasured:height:<tag>` and not the plain `notMeasured:<tag>` of a text that was never laid
+   * out. Null (the default) means the plain reason.
+   */
+  public fun unmeasuredReason(propertyTag: Int): String? = null
 }
 
 /**
