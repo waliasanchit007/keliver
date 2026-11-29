@@ -67,6 +67,7 @@
       "type": "androidx.compose.ui.graphics.drawscope.DrawTransform",
       "hostValues": ["size"],
       "sizeChange": {
+        "inset(left,top,right,bottom)": "dev.keliver.calls.compose.ui.geometry.Size(cur.width - left - right, cur.height - top - bottom)",
         "inset(horizontal,vertical)": "dev.keliver.calls.compose.ui.geometry.Size(cur.width - 2f * (horizontal ?: 0f), cur.height - 2f * (vertical ?: 0f))",
         "inset(inset)": "dev.keliver.calls.compose.ui.geometry.Size(cur.width - 2f * inset, cur.height - 2f * inset)"
       }

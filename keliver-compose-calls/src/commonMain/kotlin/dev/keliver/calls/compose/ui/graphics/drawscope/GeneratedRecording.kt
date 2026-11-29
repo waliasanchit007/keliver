@@ -29,6 +29,8 @@ public interface DrawTransform : dev.keliver.calls.runtime.ScopeRecording {
 public class RecordingDrawTransform(override val stack: dev.keliver.calls.runtime.CommandStack = dev.keliver.calls.runtime.CommandStack()) : DrawTransform {
   override val size: dev.keliver.calls.compose.ui.geometry.Size get() = stack.readSize()
   override fun inset(left: kotlin.Float, top: kotlin.Float, right: kotlin.Float, bottom: kotlin.Float) {
+    val cur = this.stack.size
+    this.stack.size = dev.keliver.calls.compose.ui.geometry.Size(cur.width - left - right, cur.height - top - bottom)
     recordCommand(822, kotlinx.serialization.json.buildJsonObject {
       put("left", dev.keliver.calls.runtime.floatWire(left))
       put("top", dev.keliver.calls.runtime.floatWire(top))

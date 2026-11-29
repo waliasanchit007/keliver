@@ -377,6 +377,18 @@ class RecordedScopeTest {
     assertEquals(0, differing(commands, native), "differing pixels")
   }
 
+  @Test fun sizeInsideWithTransformFourArgumentInset() {
+    val commands = record {
+      withTransform({ inset(10f, 20f, 30f, 40f) }, { drawRect(color = Color.Red, size = Size(size.width / 2, size.height / 2)) })
+      drawRect(color = Color.Blue, topLeft = Offset(60f, 60f), size = Size(size.width / 4, size.height / 4))
+    }
+    val native: HostDrawScope.() -> Unit = {
+      hostWithTransform({ inset(10f, 20f, 30f, 40f) }, { drawRect(color = HostColor.Red, size = HostSize(size.width / 2, size.height / 2)) })
+      drawRect(color = HostColor.Blue, topLeft = HostOffset(60f, 60f), size = HostSize(size.width / 4, size.height / 4))
+    }
+    assertEquals(0, differing(commands, native), "differing pixels")
+  }
+
   /** H3: a `Path` reused across re-recordings (`remember { Path() }` + `reset()`) does not grow, and keeps its fill type. */
   @Test fun aReusedPathDoesNotGrow() {
     val path = Path()
