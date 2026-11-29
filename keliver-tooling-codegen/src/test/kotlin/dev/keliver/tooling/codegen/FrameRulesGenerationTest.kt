@@ -79,7 +79,7 @@ class FrameRulesGenerationTest {
     @Property(11) val outline: Outline,
     @Property(12) @Url val url: String?,
     @Property(13) @PositionKey val key: String?,
-    @Property(14) @TextPaths("text") val rows: List<Span>,
+    @Property(14) @TextPaths("[].text") val rows: List<Span>,
   )
 
   @Replayable
@@ -110,7 +110,7 @@ class FrameRulesGenerationTest {
     val enabled: Boolean,
     @Url val src: String?,
     @PositionKey val id: Long,
-    @TextPaths("text") val spans: List<Span>,
+    @TextPaths("[].text") val spans: List<Span>,
   )
 
   @Replayable
@@ -144,8 +144,8 @@ class FrameRulesGenerationTest {
     assertThat(rules.urlModifierProperties).isEqualTo(mapOf(2 to listOf("src")))
     assertThat(rules.positionKeyWidgetProperties).isEqualTo(mapOf(1 to listOf(13)))
     assertThat(rules.positionKeyModifierProperties).isEqualTo(mapOf(2 to listOf("id")))
-    assertThat(rules.textPathWidgetProperties).isEqualTo(mapOf(1 to mapOf(14 to listOf("text"))))
-    assertThat(rules.textPathModifierProperties).isEqualTo(mapOf(2 to mapOf("spans" to listOf("text"))))
+    assertThat(rules.textPathWidgetProperties).isEqualTo(mapOf(1 to mapOf(14 to listOf("[].text"))))
+    assertThat(rules.textPathModifierProperties).isEqualTo(mapOf(2 to mapOf("spans" to listOf("[].text"))))
   }
 
   @Test fun everyReplayableMemberKnowsEveryTagOfTheSchema() {
@@ -185,8 +185,8 @@ class FrameRulesGenerationTest {
       contains("public val positionKeyModifierProperties: Map<Int, Set<String>> = mapOf(2 to setOf(\"id\"))")
       contains("public val knownWidgetProperties: Map<Int, Set<Int>> =")
       contains("public val textPathWidgetProperties: Map<Int, Map<Int, Set<String>>> =")
-      contains("mapOf(1 to mapOf(14 to setOf(\"text\")))")
-      contains("mapOf(2 to mapOf(\"spans\" to setOf(\"text\")))")
+      contains("mapOf(1 to mapOf(14 to setOf(\"[].text\")))")
+      contains("mapOf(2 to mapOf(\"spans\" to setOf(\"[].text\")))")
     }
   }
 
