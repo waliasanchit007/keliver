@@ -80,6 +80,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
@@ -525,6 +526,7 @@ internal class GuestOnHost(
   val root: ScopedChildren,
   val clock: BroadcastFrameClock,
   private val cancel: () -> Unit = {},
+  private val scope: CoroutineScope? = null,
 ) {
   private val json = Json
   val wire = mutableListOf<String>()
@@ -533,7 +535,10 @@ internal class GuestOnHost(
    * Cancels the guest's composition, so its Recomposer leaves the global list a later test's
    * `framesAsked()` counts (`RetainedHostBackTest`): call it when a test is done with its guest.
    */
-  fun close() = cancel()
+  fun close() {
+    cancel()
+    scope?.cancel()
+  }
 
   /** Widgets created on the host, by widget tag (offset tags for dependency schemas). */
   val created = mutableMapOf<Int, Int>()
@@ -616,8 +621,9 @@ internal fun guestOnHost(
   LazyWindowSizing.forgetMeasuredViewports()
   val guestAdapter = DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory)
   val clock = BroadcastFrameClock()
+  val scope = CoroutineScope(Dispatchers.Unconfined + clock)
   val composition = ProtocolRedwoodComposition(
-    scope = CoroutineScope(Dispatchers.Unconfined + clock),
+    scope = scope,
     guestAdapter = guestAdapter,
     widgetVersion = UInt.MAX_VALUE,
     onBackPressedDispatcher = backDispatcher ?: object : OnBackPressedDispatcher {
@@ -641,5 +647,5 @@ internal fun guestOnHost(
   )
   tap?.deliver = guestAdapter::sendEvent
   composition.setContent(content)
-  return GuestOnHost(guestAdapter, hostAdapter, protocol, root, clock, composition::cancel).also { it.pump() }
+  return GuestOnHost(guestAdapter, hostAdapter, protocol, root, clock, cancel = composition::cancel, scope = scope).also { it.pump() }
 }

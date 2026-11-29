@@ -13,8 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverFrameWidgetApi::class)
+
 package dev.keliver.compose.gatea.composeui
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -22,14 +27,220 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.RedwoodCodegenApi
+import dev.keliver.widget.KeliverFrameWidgetApi
+import dev.keliver.widget.LaidOutItems
+import dev.keliver.widget.PlaceholderText
+import dev.keliver.widget.ScrollOrigin
+import dev.keliver.widget.TextLine
+import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
+import dev.keliver.widget.compose.FrameListening
 import dev.keliver.widget.compose.keliverVisualModifierApplier
 
 /** A generated renderer: it applies its own generated modifiers and serves lambda modifiers' events. */
 public interface GeneratedWidget {
   public var modifierEventSink: ((Int) -> Unit)?
 }
+
+/**
+ * What NF5's recorder asks of a generated renderer at the `ready` edge (docs/SHOW_BEFORE_COMPUTE.md
+ * 2.3, 5.2): [ScrollOrigin] (the scrollers the renderer carries: its own lazy list, or a
+ * `verticalScroll` or `horizontalScroll` modifier; none registered means nothing scrolls, so at its
+ * origin), [TextLines] (a string property the renderer draws answers from its layout; one the config
+ * lists as never drawn answers with its own line lengths; anything else answers null, which blocks
+ * the write) and [LaidOutItems] (which rows of a lazy list the host laid out). The state lives in
+ * [frameHooks], which a renderer only allocates when it has something to report.
+ *
+ * Generated code only, and so outside the API check: the recorder reaches it as the widget
+ * interfaces it implements, behind `KeliverFrameWidgetApi`.
+ */
+@RedwoodCodegenApi
+public interface FrameReporting :
+  ScrollOrigin,
+  TextLines,
+  LaidOutItems {
+  /** What the recorder reads from this renderer; null until a scroller, a lazy list or a text layout reports. */
+  public var frameHooks: FrameHooks?
+
+  override val atOrigin: Boolean get() = frameHooks?.atOrigin ?: true
+
+  override fun lines(propertyTag: Int): List<List<TextLine>>? = null
+
+  override fun unmeasuredReason(propertyTag: Int): String? = frameHooks?.unmeasuredReason
+
+  override fun laidOutItems(childrenTag: Int): IntRange? = frameHooks?.laidOutItems(childrenTag)
+}
+
+/** [FrameReporting.frameHooks], created on first use. */
+@RedwoodCodegenApi
+public fun FrameReporting.hooks(): FrameHooks = frameHooks ?: FrameHooks().also { frameHooks = it }
+
+/**
+ * What one generated renderer reports to the recorder: the scroll states of the scrollers it carries,
+ * which rows of its lazy list the host laid out, and the layout of the text it draws. Read on the UI
+ * thread, after a layout pass.
+ */
+@RedwoodCodegenApi
+public class FrameHooks {
+  private var scrolls: ArrayList<ScrollableState>? = null
+  private var lazyRows: HashMap<Int, () -> IntRange>? = null
+  private var layout: TextLayoutResult? = null
+  private var layoutLines: List<TextLine>? = null
+  private var linesComputed = false
+  private var tracked = false
+  private var listener: ((TextLayoutResult) -> Unit)? = null
+
+  /** A scroller attached: its position is part of [atOrigin] until [unregisterScroll]. */
+  public fun registerScroll(state: ScrollableState) {
+    (scrolls ?: ArrayList<ScrollableState>(1).also { scrolls = it }).add(state)
+  }
+
+  public fun unregisterScroll(state: ScrollableState) {
+    scrolls?.remove(state)
+  }
+
+  /**
+   * True when every registered scroller is at its first item or at 0 and not moving (scrolled by a
+   * pixel is not; neither is a scroller a fling or an animated scroll is still moving, which a
+   * position read at this instant would call the origin). A scroller of a kind this does not know is
+   * not at its origin: it fails closed.
+   */
+  public val atOrigin: Boolean get() = scrolls?.all { it.atOrigin() } ?: true
+
+  /** The lazy list's [childrenTag] group reports which of its guest rows the host laid out, as [rows] says. */
+  public fun registerLazyRows(childrenTag: Int, rows: () -> IntRange) {
+    (lazyRows ?: HashMap<Int, () -> IntRange>(1).also { lazyRows = it })[childrenTag] = rows
+  }
+
+  /** The positions laid out in the group [childrenTag], or null when it is no lazy group of this renderer. */
+  public fun laidOutItems(childrenTag: Int): IntRange? = lazyRows?.get(childrenTag)?.invoke()
+
+  /**
+   * Why [drawnLines] is null although the text was laid out: `"height"` when a placeholder of its
+   * lines would not come out as tall (see [toTextLines]); null otherwise.
+   */
+  public var unmeasuredReason: String? = null
+    private set
+
+  /**
+   * The `onTextLayout` of the text this renderer draws, while [listening] listens: keeps the latest
+   * layout. Once the recorder is done it drops what it kept and keeps nothing more, and
+   * [FrameListening.releaseAll] drops it too (a text that does not lay out again would hold it).
+   */
+  public fun textLayoutListener(listening: FrameListening): (TextLayoutResult) -> Unit =
+    listener ?: { result: TextLayoutResult ->
+      if (!listening.isListening) {
+        release()
+      } else {
+        if (!tracked) {
+          tracked = true
+          listening.track(::release)
+        }
+        if (result !== layout) {
+          layout = result
+          layoutLines = null
+          linesComputed = false
+          unmeasuredReason = null
+        }
+      }
+    }.also { listener = it }
+
+  private fun release() {
+    layout = null
+    layoutLines = null
+    linesComputed = false
+    unmeasuredReason = null
+    tracked = false
+  }
+
+  /**
+   * The lines of the drawn string [text], as one entry; null when it has not been laid out, when the
+   * layout is of another string than the property now holds, or when a placeholder of these lines
+   * would not have this text's height (see [toTextLines]; [unmeasuredReason] then says `height`).
+   */
+  public fun drawnLines(text: String?): List<List<TextLine>>? {
+    val result = layout ?: return null
+    if (text == null || result.layoutInput.text.text != text) return null
+    if (!linesComputed) {
+      layoutLines = result.toTextLines()
+      unmeasuredReason = if (layoutLines == null) "height" else null
+      linesComputed = true
+    }
+    return layoutLines?.let(::listOf)
+  }
+}
+
+/** The lines of a string property this renderer does not draw as text (a description): its own. */
+@RedwoodCodegenApi
+public fun plainTextLines(text: String?): List<List<TextLine>> =
+  if (text == null) emptyList() else listOf(text.split('\n').map { TextLine(0f, it.length, it.length) })
+
+private fun ScrollableState.atOrigin(): Boolean = !isScrollInProgress &&
+  when (this) {
+    is ScrollState -> value == 0
+    is LazyListState -> firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
+    else -> false
+  }
+
+/** How much of the line a placeholder may fill: below 1, so the placeholder never wraps where the text did not. */
+private const val FILL = 0.95f
+
+/**
+ * The laid-out lines of this result, each with the placeholder characters that fit it in the text's
+ * own style (`PlaceholderText.line`, measured by this result's own font resolver, density and style).
+ *
+ * Then the placeholder these lines make is laid out under the same constraints, and null is returned
+ * unless it comes out as tall as this text (I4: nothing changes height at the swap). A line of a
+ * script whose font has taller metrics than the placeholder's (Devanagari under Material's line
+ * height is one pixel taller per line) cannot be matched by a placeholder of figure spaces, so a text
+ * like that blocks the write instead of moving what is below it.
+ */
+@OptIn(KeliverFrameWidgetApi::class)
+internal fun TextLayoutResult.toTextLines(): List<TextLine>? {
+  val input = layoutInput
+  val measurer = TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection)
+  fun width(characters: Int): Float {
+    val laid = measurer.measure(
+      AnnotatedString(PlaceholderText.line(characters)),
+      style = input.style,
+      softWrap = false,
+      maxLines = 1,
+    )
+    return laid.getLineRight(0) - laid.getLineLeft(0)
+  }
+
+  // One measure of a long placeholder gives the average width of a character in this style; two or
+  // three more settle the exact count, which is monotone in the width.
+  val average = width(PROBE_CHARACTERS) / PROBE_CHARACTERS
+  val lines = List(lineCount) { line ->
+    val lineWidth = getLineRight(line) - getLineLeft(line)
+    var characters = getLineEnd(line) - getLineStart(line)
+    if (input.text.text.getOrNull(getLineEnd(line) - 1) == '\n') characters--
+    val target = lineWidth * FILL
+    var fit = if (average > 0f) (target / average).toInt().coerceIn(0, characters) else 0
+    while (fit > 0 && width(fit) > target) fit--
+    while (fit < characters && width(fit + 1) <= target) fit++
+    // A line that is there at all keeps a character, so its line is not an empty one.
+    if (fit == 0 && characters > 0 && lineWidth > 0f) fit = 1
+    TextLine(lineWidth, characters, fit)
+  }
+  val placeholder = measurer.measure(
+    AnnotatedString(lines.joinToString("\n") { PlaceholderText.line(it.placeholderChars) }),
+    style = input.style,
+    overflow = input.overflow,
+    softWrap = input.softWrap,
+    maxLines = input.maxLines,
+    constraints = input.constraints,
+  )
+  return if (placeholder.size.height == size.height) lines else null
+}
+
+private const val PROBE_CHARACTERS = 50
 
 /** A property the guest has not sent yet (Redwood sends every property before the first frame). */
 internal object Unset

@@ -349,7 +349,7 @@ class ChangeFolderTest {
     val folded = folder.fold() as FoldResult.Folded
     val values = folded.snapshot.changes.filterIsInstance<PropertyChange>().associate { it.id.value to (it.value as JsonPrimitive).content }
     assertThat(values.getValue(2)).isEqualTo("")
-    assertThat(values.getValue(3).split('\n').map { it.length }).isEqualTo(listOf(2, 0, 9)) // A trailing group separator is trimmed, so never longer than the line.
+    assertThat(values.getValue(3).split('\n').map { it.length }).isEqualTo(listOf(2, 0, 10)) // Exactly the line's own length (a line never ends in the joining space, so it is not trimmed).
   }
 
   @Test fun anUnlistedWidgetOrModifierBlocksTheFold() {
