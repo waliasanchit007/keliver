@@ -145,6 +145,14 @@ class CachedFramePixelGateTest {
     textModifierProperties = Rules.textModifierProperties,
     neverCachedWidgetProperties = Rules.neverCachedWidgetProperties,
     neverCachedModifierProperties = Rules.neverCachedModifierProperties,
+    urlWidgetProperties = Rules.urlWidgetProperties,
+    urlModifierProperties = Rules.urlModifierProperties,
+    positionKeyWidgetProperties = Rules.positionKeyWidgetProperties,
+    positionKeyModifierProperties = Rules.positionKeyModifierProperties,
+    knownWidgetProperties = Rules.knownWidgetProperties,
+    knownModifierProperties = Rules.knownModifierProperties,
+    textPathWidgetProperties = Rules.textPathWidgetProperties,
+    textPathModifierProperties = Rules.textPathModifierProperties,
   )
 
   private val key = FrameKey(FrameRelease(1, "manifest", "modules"), "engine", "widgets", "schema", "route", "configuration", "variant")

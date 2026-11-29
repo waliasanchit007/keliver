@@ -131,7 +131,26 @@ class RecordingTapEventTest {
     store.session("user")
     val late = LateHostedWidgets()
     val recorder = FrameRecorder(
-      rules = RecordingRules(replayableWidgets = setOf(1), replayableModifiers = emptySet()),
+      rules = RecordingRules(
+        replayableWidgets = setOf(1),
+        replayableModifiers = emptySet(),
+        scrollingWidgets = emptySet(),
+        scrollingModifiers = emptySet(),
+        blockingWidgetProperties = emptyMap(),
+        blockingModifierProperties = emptyMap(),
+        textWidgetProperties = emptyMap(),
+        textModifierProperties = emptyMap(),
+        neverCachedWidgetProperties = emptyMap(),
+        neverCachedModifierProperties = emptyMap(),
+        urlWidgetProperties = emptyMap(),
+        urlModifierProperties = emptyMap(),
+        positionKeyWidgetProperties = emptyMap(),
+        positionKeyModifierProperties = emptyMap(),
+        knownWidgetProperties = emptyMap(),
+        knownModifierProperties = emptyMap(),
+        textPathWidgetProperties = emptyMap(),
+        textPathModifierProperties = emptyMap(),
+      ),
       store = store,
       cacheName = "tap",
       key = { key },
