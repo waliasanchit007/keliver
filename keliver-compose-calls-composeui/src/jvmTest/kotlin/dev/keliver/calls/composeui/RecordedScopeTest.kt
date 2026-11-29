@@ -19,6 +19,7 @@ package dev.keliver.calls.composeui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -32,11 +33,14 @@ import androidx.compose.ui.geometry.Size as HostSize
 import androidx.compose.ui.graphics.Brush as HostBrush
 import androidx.compose.ui.graphics.Color as HostColor
 import androidx.compose.ui.graphics.Path as HostPath
+import androidx.compose.ui.graphics.PathFillType as HostPathFillType
 import androidx.compose.ui.graphics.StrokeCap as HostStrokeCap
 import androidx.compose.ui.graphics.TileMode as HostTileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope as HostDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke as HostStroke
 import androidx.compose.ui.graphics.drawscope.clipPath as hostClipPath
+import androidx.compose.ui.graphics.drawscope.clipRect as hostClipRect
+import androidx.compose.ui.graphics.drawscope.inset as hostInset
 import androidx.compose.ui.graphics.drawscope.rotate as hostRotate
 import androidx.compose.ui.graphics.drawscope.translate as hostTranslate
 import androidx.compose.ui.graphics.drawscope.withTransform as hostWithTransform
@@ -72,6 +76,10 @@ import dev.keliver.calls.compose.ui.graphics.drawscope.translate
 import dev.keliver.calls.compose.ui.graphics.drawscope.withTransform
 import dev.keliver.calls.compose.ui.text.TextStyle
 import dev.keliver.calls.compose.ui.text.drawText
+import dev.keliver.calls.compose.ui.graphics.PathFillType
+import dev.keliver.calls.compose.ui.graphics.drawscope.clipRect
+import dev.keliver.calls.compose.ui.graphics.drawscope.inset
+import dev.keliver.calls.runtime.CommandStack
 import dev.keliver.calls.runtime.InternalCallApi
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.sp
@@ -80,7 +88,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * MS4-22 (G3), moved from #312's spike (docs/COMPOSE_GENERIC_MECHANISMS.md §1.3): a block written
@@ -94,7 +107,7 @@ import kotlinx.serialization.json.jsonArray
 class RecordedScopeTest {
   /** The host reports its size after layout; the guest records against it (100 x 100 px here). */
   private fun record(block: DrawScope.() -> Unit): JsonArray {
-    val recorder = RecordingDrawScope(hostSize = Size(100f, 100f))
+    val recorder = RecordingDrawScope(CommandStack(Size(100f, 100f)))
     recorder.block()
     // Through JSON text, as the protocol carries it.
     return Json.parseToJsonElement(recorder.recorded.toString()).jsonArray
@@ -267,48 +280,156 @@ class RecordedScopeTest {
 
   /** `drawWithContent`: the recorded `drawContent()` draws the real content, between the guest's own drawing. */
   @Test fun drawWithContent() {
-    val recorder = RecordingContentDrawScope(hostSize = Size(100f, 100f))
+    val recorder = RecordingContentDrawScope(CommandStack(Size(100f, 100f)))
     recorder.drawRect(color = Color.Yellow, size = Size(100f, 50f))
     recorder.drawContent()
     recorder.drawCircle(color = Color.Red, radius = 10f, center = Offset(50f, 50f))
     val commands = Json.parseToJsonElement(recorder.recorded.toString()).jsonArray
     assertEquals(3, commands.size)
-    val shot = mutableListOf<Boolean>()
-    for (replayed in listOf(true, false)) {
-      runComposeUiTest {
-        setContent {
-          CompositionLocalProvider(LocalDensity provides Density(1f)) {
-            val m = Modifier.size(100.dp).testTag("box").background(HostColor.Blue)
-            if (replayed) {
-              androidx.compose.foundation.layout.Box(m.drawWithContent { replayContentDrawScope(commands) })
-            } else {
-              androidx.compose.foundation.layout.Box(
-                m.drawWithContent {
-                  drawRect(color = HostColor.Yellow, size = HostSize(100f, 50f))
-                  drawContent()
-                  drawCircle(color = HostColor.Red, radius = 10f, center = HostOffset(50f, 50f))
-                },
-              )
-            }
-          }
-        }
-        val map = onNodeWithTag("box").captureToImage().toPixelMap()
-        // Order matters: the yellow is under the content (the blue background) only where the content is not drawn.
-        // The content is the box's own (empty), so blue is drawn by `background` before drawWithContent's block.
-        shot += map[50, 50] == HostColor.Red
-        lastCapture = (0 until 100).flatMap { x -> (0 until 100).map { y -> map[x, y] } }
-      }
-      if (replayed) guestCapture = lastCapture else assertEquals(lastCapture, guestCapture, "differing pixels")
+    val (differing, pixels) = contentDiffering(commands) {
+      drawRect(color = HostColor.Yellow, size = HostSize(100f, 50f))
+      drawContent()
+      drawCircle(color = HostColor.Red, radius = 10f, center = HostOffset(50f, 50f))
     }
-    assertEquals(listOf(true, true), shot)
+    assertEquals(0, differing, "differing pixels")
+    // Order matters, and the content is visible: it (magenta) covers the yellow the guest drew first, so a
+    // `drawContent` that did nothing leaves yellow at (50, 25).
+    assertEquals(HostColor.Magenta, pixels[50 * 100 + 25])
+    assertEquals(HostColor.Red, pixels[50 * 100 + 50])
   }
 
-  private var lastCapture: List<HostColor> = emptyList()
-  private var guestCapture: List<HostColor> = emptyList()
+  /**
+   * H1: `drawContent()` inside a nested block resolves to the outer scope, and must land inside the
+   * block: the content is clipped to the left half, so the right half shows the box's background.
+   */
+  @Test fun drawContentInsideClipRect() {
+    val recorder = RecordingContentDrawScope(CommandStack(Size(100f, 100f)))
+    recorder.apply { clipRect(left = 0f, top = 0f, right = 50f, bottom = 100f) { drawContent() } }
+    val commands = Json.parseToJsonElement(recorder.recorded.toString()).jsonArray
+    assertEquals(1, commands.size)
+    val (differing, pixels) = contentDiffering(commands) {
+      hostClipRect(left = 0f, top = 0f, right = 50f, bottom = 100f) { this@contentDiffering.drawContent() }
+    }
+    assertEquals(0, differing, "differing pixels")
+    assertEquals(HostColor.Magenta, pixels[25 * 100 + 50], "the content is drawn in the clip")
+    assertEquals(HostColor.Blue, pixels[75 * 100 + 50], "and not outside it: the content was recorded before the clip")
+  }
+
+  /** H1: `rotate { drawContent() }` rotates the content; the box's corner is then uncovered. */
+  @Test fun drawContentInsideRotate() {
+    val recorder = RecordingContentDrawScope(CommandStack(Size(100f, 100f)))
+    recorder.apply { rotate(degrees = 45f) { drawContent() } }
+    val commands = Json.parseToJsonElement(recorder.recorded.toString()).jsonArray
+    val (differing, pixels) = contentDiffering(commands) {
+      hostRotate(degrees = 45f) { this@contentDiffering.drawContent() }
+    }
+    assertEquals(0, differing, "differing pixels")
+    assertEquals(HostColor.Blue, pixels[2 * 100 + 2], "the rotated content leaves the corner uncovered")
+    assertEquals(HostColor.Magenta, pixels[50 * 100 + 50])
+  }
+
+  /** The content (a magenta child) drawn by [native] through `drawWithContent`, and the guest's [commands] replayed; their pixels. */
+  private fun contentDiffering(commands: JsonArray, native: androidx.compose.ui.graphics.drawscope.ContentDrawScope.() -> Unit): Pair<Int, List<HostColor>> {
+    var differing = 0
+    var replayedPixels = emptyList<HostColor>()
+    runComposeUiTest {
+      var replayed by mutableStateOf(true)
+      setContent {
+        CompositionLocalProvider(LocalDensity provides Density(1f)) {
+          val m = Modifier.size(100.dp).testTag("box").background(HostColor.Blue)
+          val content = @androidx.compose.runtime.Composable { Box(Modifier.size(100.dp).background(HostColor.Magenta)) }
+          if (replayed) {
+            Box(m.drawWithContent { replayContentDrawScope(commands) }) { content() }
+          } else {
+            Box(m.drawWithContent { native() }) { content() }
+          }
+        }
+      }
+      val guest = onNodeWithTag("box").captureToImage().toPixelMap()
+      replayed = false
+      val host = onNodeWithTag("box").captureToImage().toPixelMap()
+      for (x in 0 until 100) for (y in 0 until 100) if (guest[x, y] != host[x, y]) differing++
+      replayedPixels = (0 until 100).flatMap { x -> (0 until 100).map { y -> guest[x, y] } }
+    }
+    return differing to replayedPixels
+  }
+
+  /** H2: inside `inset`, `size` is the inset size, so `size.width / 2` is the half of what the block draws in. */
+  @Test fun sizeInsideInset() {
+    val commands = record { inset(10f) { drawRect(color = Color.Red, size = Size(size.width / 2, size.height / 2)) } }
+    val native: HostDrawScope.() -> Unit = { hostInset(10f) { drawRect(color = HostColor.Red, size = HostSize(size.width / 2, size.height / 2)) } }
+    assertEquals(0, differing(commands, native), "differing pixels")
+    // The rectangle is 40 wide (the inset size is 80), not 50.
+    val inner = commands[0].jsonObject["b"]!!.jsonObject["block"]!!.jsonArray[0].jsonObject["a"]!!.jsonObject["size"]!!.jsonArray
+    assertEquals(listOf(40f, 40f), inner.map { it.jsonPrimitive.float })
+  }
+
+  /** H2: `withTransform({ inset(…) }) { … }` narrows `size` for the draw block, and only for it. */
+  @Test fun sizeInsideWithTransformInset() {
+    val commands = record {
+      withTransform({ inset(10f) }, { drawRect(color = Color.Red, size = Size(size.width / 2, size.height / 2)) })
+      drawRect(color = Color.Blue, topLeft = Offset(60f, 60f), size = Size(size.width / 4, size.height / 4))
+    }
+    val native: HostDrawScope.() -> Unit = {
+      hostWithTransform({ hostInset(10f) }, { drawRect(color = HostColor.Red, size = HostSize(size.width / 2, size.height / 2)) })
+      drawRect(color = HostColor.Blue, topLeft = HostOffset(60f, 60f), size = HostSize(size.width / 4, size.height / 4))
+    }
+    assertEquals(0, differing(commands, native), "differing pixels")
+  }
+
+  /** H3: a `Path` reused across re-recordings (`remember { Path() }` + `reset()`) does not grow, and keeps its fill type. */
+  @Test fun aReusedPathDoesNotGrow() {
+    val path = Path()
+    path.fillType = PathFillType.EvenOdd
+    fun frame() = record {
+      path.reset()
+      path.addRect(Rect(10f, 10f, 60f, 60f))
+      path.addRect(Rect(30f, 30f, 80f, 80f))
+      drawPath(path, color = Color.Red)
+    }
+    val first = frame()
+    repeat(20) { frame() }
+    val later = frame()
+    assertEquals(first.toString(), later.toString(), "bytes per frame do not grow")
+    assertEquals(4, path.recorded.size, "fillType, reset and the two rects")
+    val native: HostDrawScope.() -> Unit = {
+      val p = HostPath()
+      p.fillType = HostPathFillType.EvenOdd
+      p.reset()
+      p.addRect(HostRect(10f, 10f, 60f, 60f))
+      p.addRect(HostRect(30f, 30f, 80f, 80f))
+      drawPath(p, color = HostColor.Red)
+    }
+    assertEquals(0, differing(later, native), "differing pixels")
+  }
+
+  /** M1: a command tag a host does not know is skipped (top level and inside a block) and reported once, never thrown. */
+  @Test fun anUnknownTagIsSkippedAndReported() {
+    val unknown = buildJsonObject { put("c", JsonPrimitive(99999)) }
+    val known = record { translate(left = 10f, top = 10f) { drawRect(color = Color.Red, size = Size(40f, 40f)) } }[0].jsonObject
+    val inner = known["b"]!!.jsonObject["block"]!!.jsonArray
+    val patched = buildJsonObject {
+      known.forEach { (k, v) -> if (k != "b") put(k, v) }
+      put("b", buildJsonObject { put("block", JsonArray(listOf(unknown) + inner + unknown)) })
+    }
+    val commands = JsonArray(listOf(unknown, patched, unknown))
+    val reported = mutableListOf<String>()
+    ScopeReplayMismatches.reset()
+    ScopeReplayMismatches.sink = { reported += it }
+    try {
+      val native: HostDrawScope.() -> Unit = { hostTranslate(left = 10f, top = 10f) { drawRect(color = HostColor.Red, size = HostSize(40f, 40f)) } }
+      assertEquals(0, differing(commands, native), "the known commands still draw")
+    } finally {
+      ScopeReplayMismatches.sink = { println("keliver-compose: $it") }
+    }
+    assertEquals(1, reported.size, "reported once per scope and tag: $reported")
+    assertTrue("99999" in reported.single())
+    assertEquals(setOf("DrawScope:99999"), ScopeReplayMismatches.skipped)
+  }
 
   /** `graphicsLayer {}`: recorded setters replayed on the host's `GraphicsLayerScope`; a layer-phase read is an error stub. */
   @Test fun graphicsLayer() {
-    val recorder = RecordingGraphicsLayerScope(hostSize = Size(100f, 100f))
+    val recorder = RecordingGraphicsLayerScope(CommandStack(Size(100f, 100f)))
     recorder.scaleX = 0.5f
     recorder.rotationZ = 30f
     recorder.alpha = 0.5f
