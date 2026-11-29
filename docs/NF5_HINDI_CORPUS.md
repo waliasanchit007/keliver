@@ -20,7 +20,7 @@ height equals the text's, or it answers null with a reason (`unmeasuredReason`),
 `notMeasured:height:<tag>`.
 
 It asserts the contract and not the count: a Latin control is always recorded; a placeholder the widget promised
-is exactly as tall as its text; a text is blocked only for the reason the recorder reports. It writes the table
+is exactly as tall as its text; a text is blocked only for `height` (or has no measure at all, reported as `plain`). It writes the table
 to `keliver-compose-gatea-composeui/build/nf5/hindi-corpus-<platform>.txt`.
 
 ## Result: the JVM font stack (this checkout, 2026-11-29)

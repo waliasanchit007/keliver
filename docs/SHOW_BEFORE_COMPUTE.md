@@ -597,6 +597,24 @@ nothing else, with an indeterminate progress indicator's loop restarting (2.4).
   Android, whose announcement is the pane title). Not done: making the guest's heading the *first* node in
   the pane's traversal (the host cannot tell which node the heading is; the pane is a traversal group, and the
   guest's own order decides), and a host test of `.screenChanged` on the simulator.
+- *Review fixes (A4b).* The deferred updates run after the swap frame has been drawn (`swapDrawn()`, called by
+  the composable after one `withFrameNanos`), not in it; `LocalContentShown` is a `compositionLocalOf`, so the
+  swap does not recompose the whole live tree; the hidden live tree is unfocusable and a pointer-consuming layer
+  sits between it and the frame; a hand-off whose frame never draws ends `FRAME_LIMIT_MILLIS` after the
+  composable was armed, and `CachedFrameContent(frame = null, handOff = …)` ends it at once (`Discarded`);
+  `TreehouseContent` reads the tap through `rememberUpdatedState`, so a tap built inline does not rebind the
+  content; `FrameTapWiringTest` drives the real `TreehouseAppContent` with a tap (adapterCreated, batch order,
+  the wrapped sink seeing a widget's event); `readCachedFrameResult` answers the miss reason.
+- ***Row deliverables not done (owners needed).*** (1) *Cache-only images*: no widget reads
+  `LocalFrameReplay` and the tests' Coil loader can reach the network; **A5's row must own it**. (2) *I3 tests
+  still missing*: an IME request, an Android back press reaching the activity, the iOS simulator tests, and
+  the heading order and `.screenChanged`. (3) *I4 swap test*: frames across the hand-off showing neither a
+  loading state nor an empty frame, pixels before and after; the pixel gate compares replay with live, not
+  across the swap. (4) *Lazy-list report events* are still not generated (the A1 follow-up); recording stays
+  off until they are. (5) *Hindi on the A12*: no route runs yet (route 1 needs an instrumented source set and
+  an Android `writeArtifact`/`platformName`; route 2 needs A5). (6) The lazy-row registration gate checks that
+  a recorder exists, not that it is still listening (generated code, L2); the leak of `LateHostedWidgets` after
+  unbind (L5) is not closed.
 - *Tests.* `FrameHandOffTest`, `RecordingTapEventTest` (semantics click, popup tap, report not input, a semantics
   scroll moves the list), `CachedFrameContentTest` (inert, one node, indicator, restored binding, unknown tag),
   `CachedFramePixelGateTest` (below), and `HindiCorpusTest` ([NF5_HINDI_CORPUS.md](NF5_HINDI_CORPUS.md)).
