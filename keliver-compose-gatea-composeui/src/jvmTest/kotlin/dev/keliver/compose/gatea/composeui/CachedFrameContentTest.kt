@@ -46,10 +46,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
-import assertk.assertThat
-import assertk.assertions.isEqualTo
-import assertk.assertions.isNotNull
-import assertk.assertions.isNull
 import dev.keliver.compose.foundation.layout.Column as GuestColumn
 import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
 import dev.keliver.compose.material3.Button as GuestButton
@@ -176,13 +172,14 @@ class CachedFrameContentTest {
     val frame = storedFrame()
     setContent { Screen(frame) }
     waitForIdle()
-    onAllNodesWithTag("indicator").assertCountEquals(0)
+    // (The unmerged tree: the frame's own semantics are one node, so the indicator is not in the merged one.)
+    onAllNodesWithTag("indicator", useUnmergedTree = true).assertCountEquals(0)
 
     onNodeWithContentDescription("Loading").performTouchInput { click(center) }
     waitForIdle()
 
     assertThat(liveClicks).isEqualTo(0)
-    onAllNodesWithTag("indicator").assertCountEquals(1)
+    onAllNodesWithTag("indicator", useUnmergedTree = true).assertCountEquals(1)
     assertThat(handOff.reason).isNull() // a tap does not end the frame
   }
 
@@ -194,7 +191,7 @@ class CachedFrameContentTest {
     onNodeWithContentDescription("Loading").performTouchInput { swipeUp() }
     waitForIdle()
 
-    onAllNodesWithTag("indicator").assertCountEquals(1)
+    onAllNodesWithTag("indicator", useUnmergedTree = true).assertCountEquals(1)
     assertThat(liveClicks).isEqualTo(0)
   }
 
@@ -205,7 +202,7 @@ class CachedFrameContentTest {
     runOnUiThread { handOff.releaseMismatch() }
     waitForIdle()
 
-    onAllNodesWithTag("indicator").assertCountEquals(0)
+    onAllNodesWithTag("indicator", useUnmergedTree = true).assertCountEquals(0)
     onNodeWithTag("live").performTouchInput { click(center) }
     assertThat(liveClicks).isEqualTo(1)
   }
@@ -262,3 +259,14 @@ class CachedFrameContentTest {
     assertThat(readCachedFrame(store, "c", key.copy(route = "other"))).isNull()
   }
 }
+
+// This module's tests use kotlin.test; these three keep the assertions readable.
+private class Subject<T>(private val actual: T) {
+  fun isEqualTo(expected: T) = kotlin.test.assertEquals(expected, actual)
+
+  fun isNull() = kotlin.test.assertNull(actual)
+
+  fun isNotNull() = kotlin.test.assertNotNull(actual)
+}
+
+private fun <T> assertThat(actual: T) = Subject(actual)

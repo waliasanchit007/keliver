@@ -559,6 +559,55 @@ laid out to, and keeps its `maxLines` (5.2), so it has the same height and nothi
 within its lines the real text can be wider or narrower than the placeholder. I4 allows that and
 nothing else, with an indeterminate progress indicator's loop restarting (2.4).
 
+**As built (A4b).**
+- *The tap.* `FrameTap` (`keliver-treehouse-host`) is what the content's binding calls: `TreehouseView.frameTap`
+  (a default-null property) is read when the first batch is applied. `TreehouseAppContent` calls
+  `batchReceived(raw)` before the host adapter applies a batch and `batchApplied()` after, and passes the sink it
+  gives the adapter through `eventSink(...)`, so every event a widget sends is seen: a TalkBack double-tap
+  (a semantics action, no pointer event) and a tap in a dialog or popup window (a window the root observer
+  never sees). `RecordingFrameTap(recorder, LateHostedWidgets)` is the recorder as a tap (`eventSink` is
+  `recorder.eventSink`; the adapter's `widgetsUnder` is what `LateHostedWidgets` answers from), and
+  `FrameHandOff` is the hand-off's. `CompositeFrameTap` joins them. A `TreehouseContent` overload takes both
+  the observer and the tap.
+- ***Precondition found: lazy-list reports.*** With the sink wrapped, a lazy list's viewport report (the
+  generated `contentViewport` event, tag 13 on gate A's `LazyColumn` and `LazyRow`) counts as input unless the
+  recorder is given `reportEvents`, and `FrameRules` does not list it yet (nor the remote-state reports), so
+  **a screen with a lazy list would always record `input` once the sink is wired**. The pixel gate passes the
+  two tags by hand; generating them is the A1 follow-up, and recording must not be turned on for a schema
+  until its `FrameRules` carries them.
+- *`CachedFrameContent`* reads nothing itself: `readCachedFrame(store, cacheName, key, stateSnapshotId)` is
+  the read (a non-null snapshot id gives null: no frame for a restored binding) and the composable draws a
+  `StoredFrame` through a fresh `HostProtocolAdapter` with the app's widget system, whose image loader the
+  host builds cache-only (nothing here can fetch; the template does that, A5). Events go nowhere. An unknown tag or a failure
+  in applying discards the frame (`HandOffReason.Discarded`); it never throws. An overlay as the last
+  child consumes every press, move and wheel event, so nothing reaches the widgets of the frame or the tree
+  beneath, and shows the indicator slot (`indicator`, a thin indeterminate bar by default) at the first press
+  or wheel. The container is unfocusable and its semantics are the one node (`loadingLabel`, polite live
+  region, no actions). `LocalFrameReplay` (true) and `LocalContentShown` (false) are provided
+  (`keliver-widget-composeui`; the generated widgets read neither yet).
+- *`FrameHandOff`* (the state, a `FrameTap`) and `FrameHandOff(state, frame, live, …)` (the composable):
+  the first of ready in an applied batch, `HANDOFF_LIMIT_MILLIS` (3000) after the guest's first batch,
+  `FRAME_LIMIT_MILLIS` (5000) after `frameDrawn()`, a first batch with no marker, `guestStopped()`,
+  `releaseMismatch()`, `discarded()`. The composable sleeps until a limit is due (a per-frame loop would keep
+  the screen redrawing and a test's idle check from settling). `deferUpdate { }` queues the template's update
+  swap until the frame is gone. The live tree is composed from the start, beneath the frame, at alpha 0 and
+  with its semantics cleared, with `LocalContentShown` false and `backEnabled = false`; at the swap, in one
+  frame, it is drawn, `LocalContentShown` is true, `backEnabled` is true, and its root carries the marker's
+  `paneTitle` and is a traversal group. `announceScreenChanged()` is the iOS `.screenChanged` post (no-op on
+  Android, whose announcement is the pane title). Not done: making the guest's heading the *first* node in
+  the pane's traversal (the host cannot tell which node the heading is; the pane is a traversal group, and the
+  guest's own order decides), and a host test of `.screenChanged` on the simulator.
+- *Tests.* `FrameHandOffTest`, `RecordingTapEventTest` (semantics click, popup tap, report not input, a semantics
+  scroll moves the list), `CachedFrameContentTest` (inert, one node, indicator, restored binding, unknown tag),
+  `CachedFramePixelGateTest` (below), and `HindiCorpusTest` ([NF5_HINDI_CORPUS.md](NF5_HINDI_CORPUS.md)).
+- *The pixel gate* (`CachedFramePixelGateTest`, gate A's widgets, `Whole`): four sample sequences of three or
+  more batches each (orders with rows added, removed and swapped; a card with tags added and dropped and a
+  title changed; a loading placeholder replaced by a lazy list that grows; a detail screen whose title
+  arrives in two steps), captured by running the guest's own composables in the in-process guest and keeping
+  every batch it sends, fed one by one through the real recorder into a drawn host; the stored frame, read
+  back and drawn by `CachedFrameContent`, equals that host's pixels (0 differing). The sequences come from
+  gate A's guest samples, not the separate sample app's own (keliver-material) screens.
+
 ### 2.8 Which release the frame belongs to
 
 A frame records the **release identity of the app that produced it**: its sequence, its manifest

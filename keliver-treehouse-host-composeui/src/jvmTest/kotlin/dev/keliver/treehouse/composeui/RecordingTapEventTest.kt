@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import assertk.assertThat
 import assertk.assertions.isEqualTo
-import assertk.assertions.isInstanceOf
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.ChildrenChange
 import dev.keliver.protocol.ChildrenTag
@@ -67,6 +66,7 @@ import dev.keliver.treehouse.RetainedNavigation
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertTrue
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okio.FileSystem
@@ -154,7 +154,13 @@ class RecordingTapEventTest {
   /** The sink a content hands its adapter, wrapped; every event it takes is delivered on to the guest. */
   private fun Harness.sink(): UiEventSink = tap.eventSink { delivered += it }
 
-  private fun event(id: Int = 1, tag: Int = 9) = UiEvent { Event(Id(id), EventTag(tag), emptyList()) }
+  private fun event(id: Int = 1, tag: Int = 9) = object : UiEvent {
+    override fun toProtocol() = Event(Id(id), EventTag(tag), emptyList())
+  }
+
+  private fun assertWritten(recording: FrameRecording?) {
+    assertTrue(recording is FrameRecording.Written, "expected a written frame, was ${(recording as? FrameRecording.Skipped)?.reason}")
+  }
 
   /** The ready batch arrives; the recorder decides after the layout that follows. */
   private fun Harness.ready(): FrameRecording? {
@@ -174,7 +180,7 @@ class RecordingTapEventTest {
   @Test fun withNoEventTheFrameIsWritten() {
     val h = harness()
     h.apply(firstBatch())
-    assertThat(h.ready()).isInstanceOf<FrameRecording.Written>()
+    assertWritten(h.ready())
   }
 
   @Test fun aTalkBackDoubleTapIsInput() = runComposeUiTest {
@@ -212,7 +218,7 @@ class RecordingTapEventTest {
     onNodeWithTag("button").performSemanticsAction(SemanticsActions.OnClick) // widget 1, event 9: a report
 
     assertThat(h.delivered.size).isEqualTo(1)
-    assertThat(h.ready()).isInstanceOf<FrameRecording.Written>()
+    assertWritten(h.ready())
   }
 
   @Test fun anEventAfterTheDecisionChangesNothing() = runComposeUiTest {
@@ -220,12 +226,12 @@ class RecordingTapEventTest {
     val sink = h.sink()
     setContent { Screen(sink) }
     h.apply(firstBatch())
-    assertThat(h.ready()).isInstanceOf<FrameRecording.Written>()
+    assertWritten(h.ready())
 
     onNodeWithTag("button").performSemanticsAction(SemanticsActions.OnClick)
 
     assertThat(h.delivered.size).isEqualTo(1)
-    assertThat(h.recorder.recording).isInstanceOf<FrameRecording.Written>()
+    assertWritten(h.recorder.recording)
   }
 
   @Test fun aSemanticsScrollMovesTheListAwayFromItsOrigin() = runComposeUiTest {
