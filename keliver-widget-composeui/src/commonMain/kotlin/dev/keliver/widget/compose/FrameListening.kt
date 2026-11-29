@@ -33,12 +33,21 @@ import dev.keliver.widget.KeliverFrameWidgetApi
 public class FrameListening(private val listening: () -> Boolean) {
   private val releases = ArrayList<() -> Unit>()
 
-  /** True while the recorder still wants layouts. Read when a text composes, and when it lays out. */
+  /**
+   * True while the recorder still wants layouts. Read when a text composes, and when it lays out.
+   * [listening] reads snapshot state, so a text that read this recomposes when the recorder finishes
+   * and drops its `onTextLayout`.
+   */
   public val isListening: Boolean get() = listening()
 
   /** [release] drops what a widget kept for the recorder; [releaseAll] runs it once. UI thread only. */
   public fun track(release: () -> Unit) {
     releases += release
+  }
+
+  /** A widget that left the composition takes its [release] back: the listening no longer holds it. */
+  public fun untrack(release: () -> Unit) {
+    releases.remove(release)
   }
 
   /** Drops everything the widgets kept for the recorder. Safe to call again. */
