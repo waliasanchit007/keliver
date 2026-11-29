@@ -6,8 +6,9 @@ vendored QuickJS 2021-03-27 replaced by Bellard's **QuickJS 2026-06-04** (SHA-25
 (`-Xes-long-as-bigint`). Why, and what it measured: `docs/GUEST_PROFILE.md`, "The engine, measured"
 and "NF2: the Zipline fork, step 1". Step 4 builds it for Maven Central as
 `dev.keliver.zipline:<upstream artifact name>:<RELEASE_VERSION>` ("Publishing the fork" below). **Published
-2026-11-24:** `dev.keliver.zipline:*:1.28.0-keliver.1` (`zipline-fork.yml` run 45176623004).
-**The next release, `1.28.0-keliver.2`** (approved by the owner 2026-11-28, not yet published), is the
+2026-11-24:** `dev.keliver.zipline:*:1.28.0-keliver.1` (`zipline-fork.yml` run 45176623004). **Published
+2026-11-29:** `dev.keliver.zipline:*:1.28.0-keliver.2` (run 46167539682, tag `zipline-fork-v1.28.0-keliver.2`);
+Keliver uses it. `1.28.0-keliver.2` (approved by the owner 2026-11-28) is the
 same fork with `libquickjs.so` stripped: `-Wl,--strip-all` in the CMakeLists patch removes the
 `.debug_*` sections and the static `.symtab`/`.strtab` that AGP's `-g` left in the AAR (1.1–1.6 MB
 per ABI, 1.6 MB on arm64-v8a; the library is 49–63% smaller). `apply.sh android` fails if any ABI
@@ -15,7 +16,7 @@ regresses. The trade-off: with `--strip-all` at link time no unstripped `libquic
 an engine crash cannot be symbolized from the AAR. Recovery: rebuild at the tag without the flag
 and symbolize by address (lld puts the non-allocated sections last, so code addresses do not
 change; the build-id differs).
-Patch count unchanged (2). Keliver's own dependency stays on `.1` until `.2` is on Maven Central.
+Patch count unchanged (2).
 
 ## Licences
 
@@ -251,7 +252,13 @@ the build runs none. Add `-PziplineBytecodeCorpus=<dir of .js and .js.map>` to
 **Published 2026-11-24:** `dev.keliver.zipline:<upstream name>:1.28.0-keliver.1` (`zipline-fork.yml` run
 45176623004, uploaded in review mode on 2026-11-23). After the
 release the maintainer checked all 311 artifacts and 311 signatures on Maven Central against the
-run's SHA1SUMS manifest (sha1): every one matched. The owner's decisions (2026-11-22): group
+run's SHA1SUMS manifest (sha1): every one matched.
+
+**Published 2026-11-29:** `dev.keliver.zipline:<upstream name>:1.28.0-keliver.2` (run 46167539682, tag
+`zipline-fork-v1.28.0-keliver.2` at `ed7b8f6c6`). The maintainer checked all 622 files on Maven Central
+against the run's sha1 manifest. The only change from `.1` is `libquickjs.so` without debug information.
+
+The owner's decisions (2026-11-22): group
 `dev.keliver.zipline`, upstream's artifact names, version `1.28.0-keliver.1`, and one engine,
 `quickjs-2026` (no app ever shipped on QuickJS 2021, so nothing publishes the old one).
 

@@ -93,7 +93,7 @@ lm_add_repository "$T/bare.gradle" && case_bad "a settings file with no dependen
 [ "$(cat "$T/bare.gradle")" = "rootProject.name = 'x'" ] && case_ok || case_bad "the refused settings file changed"
 
 # The dependency report: every dev.keliver artifact at the route's version, and the Zipline fork is not Keliver's library.
-printf '+--- dev.keliver:keliver-treehouse-host:%s\n|    +--- dev.keliver.zipline:zipline:1.28.0-keliver.1\n\\--- dev.keliver:portal-sql:%s (*)\n' "$V" "$V" > "$T/deps-good"
+printf '+--- dev.keliver:keliver-treehouse-host:%s\n|    +--- dev.keliver.zipline:zipline:1.28.0-keliver.2\n\\--- dev.keliver:portal-sql:%s (*)\n' "$V" "$V" > "$T/deps-good"
 if lm_check_artifacts "$T/deps-good" "$T/out"; then case_ok; else case_bad "a report at $V: $LM_ERROR"; fi
 [ "$(grep -c . "$T/out")" = 2 ] && case_ok || case_bad "the report's artifacts: $(tr '\n' ' ' < "$T/out")"
 printf '+--- dev.keliver:keliver-treehouse-host:%s\n+--- dev.keliver:keliver-http:0.3.3\n' "$V" > "$T/deps-central"
