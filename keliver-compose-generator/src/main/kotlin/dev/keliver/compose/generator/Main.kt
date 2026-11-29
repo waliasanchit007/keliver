@@ -167,16 +167,18 @@ fun generate(
   val wantsStubs = config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty()
   val e = Emitter(config, plans, factories, defaults, api::supertypes, if (wantsStubs) GenericIndex(classpath) else null)
   val values = e.values()
+  // Remote objects (G2) have their own emitter, which appends its members to the same lock.
+  val remote = if (config.remoteObjects.isEmpty()) null else RemoteObjectEmitter(GenericIndex(classpath), src, config, lock).generate(config.remoteObjects)
   if (wantsStubs) {
-    val names = scanDeclaredNames(guestRoots, setOf("Generated.kt", GENERATED_DEFAULTS)).mapValues { it.value.toMutableSet() }.toMutableMap()
+    // The remote file is this run's output, like the values: read from it, not from a copy on disk that a first run lacks.
+    val names = scanDeclaredNames(guestRoots, setOf("Generated.kt", GENERATED_DEFAULTS, REMOTE_FILE)).mapValues { it.value.toMutableSet() }.toMutableMap()
     for ((path, text) in values) if (path.substringAfterLast('/') == GENERATED_DEFAULTS) declaredNames(text, names)
+    for (text in remote?.guest.orEmpty().values) declaredNames(text, names)
     // The values module's other files (hand-written) are on disk beside it.
     for ((pkg, n) in scanDeclaredNames(valuesRoots, setOf(GENERATED_DEFAULTS))) names.getOrPut(pkg) { mutableSetOf() }.addAll(n)
     e.declaredElsewhere = names
   }
   val guest = e.guest()
-  // Remote objects (G2) have their own emitter, which appends its members to the same lock.
-  val remote = if (config.remoteObjects.isEmpty()) null else RemoteObjectEmitter(GenericIndex(classpath), src, config, lock).generate(config.remoteObjects)
   return Output(
     mapOf(e.schema()), guest, mapOf(e.host()), values, e.editor(), lock.build(), mapOf(e.editorRender(EDITOR_RENDER_PACKAGE)),
     e.errorStubs, e.skippedStubs,

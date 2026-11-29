@@ -88,7 +88,7 @@ public fun dev.keliver.compose.ui.Modifier.onGloballyPositioned(onGloballyPositi
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onLayoutRectChanged(throttleMillis: Any? = null, debounceMillis: Any? = null, callback: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: Modifier.onPlaced is not generated yet: MS4-46 delivers it to the guest as an event. Until then, use Modifier.padding, size or offset, or an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Modifier.onPlaced is not yet generated (0.5.x): MS4-46 delivers it to the guest as an event. Until then, use Modifier.padding, size or offset, or an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onPlaced(onPlaced: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

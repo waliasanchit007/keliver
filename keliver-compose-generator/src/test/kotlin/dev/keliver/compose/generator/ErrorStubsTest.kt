@@ -266,7 +266,9 @@ class ErrorStubsTest {
       "dev.keliver.compose.ui.unit" to "class Dp(val value: Float) : Comparable<Dp> { override fun compareTo(other: Dp): Int = 0 }\nval Int.dp: Dp get() = Dp(0f)",
     )
     val reserved = setOf(
-      "dev.keliver.compose.foundation.layout.ColumnScope", "dev.keliver.compose.animation.AnimatedVisibilityScope", color,
+      "dev.keliver.compose.foundation.layout.ColumnScope",
+      "dev.keliver.compose.animation.AnimatedVisibilityScope",
+      color,
       "dev.keliver.compose.ui.unit.Dp",
     )
     val imports = (stubPackages + fixtures.keys).toSortedSet().joinToString("\n") { "import $it.*" }

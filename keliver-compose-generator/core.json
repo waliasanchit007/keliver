@@ -126,7 +126,7 @@
     {"match": ["androidx.compose.ui.layout.Layout", "androidx.compose.ui.layout.SubcomposeLayout"], "kind": "never",
      "message": "custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component."},
     {"match": ["androidx.compose.ui.layout.onPlaced"], "kind": "notYet",
-     "message": "Modifier.onPlaced is not generated yet: MS4-46 delivers it to the guest as an event. Until then, use Modifier.padding, size or offset, or an app component."},
+     "message": "Modifier.onPlaced is not yet generated (0.5.x): MS4-46 delivers it to the guest as an event. Until then, use Modifier.padding, size or offset, or an app component."},
     {"match": ["androidx.compose.ui.layout.layout", "androidx.compose.ui.layout.layoutId"], "kind": "never",
      "message": "Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, size or offset, Row/Column/Box with weight and align, or an app component."},
     {"match": ["androidx.compose.ui.input.pointer.pointerInput"], "kind": "never",
