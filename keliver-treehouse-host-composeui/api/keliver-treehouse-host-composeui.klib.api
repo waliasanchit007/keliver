@@ -46,6 +46,7 @@ final class dev.keliver.treehouse.composeui/FrameHandOff : dev.keliver.treehouse
     final fun millisUntilNextLimit(): kotlin/Long? // dev.keliver.treehouse.composeui/FrameHandOff.millisUntilNextLimit|millisUntilNextLimit(){}[0]
     final fun poll() // dev.keliver.treehouse.composeui/FrameHandOff.poll|poll(){}[0]
     final fun releaseMismatch() // dev.keliver.treehouse.composeui/FrameHandOff.releaseMismatch|releaseMismatch(){}[0]
+    final fun swapDrawn() // dev.keliver.treehouse.composeui/FrameHandOff.swapDrawn|swapDrawn(){}[0]
 }
 
 final const val dev.keliver.treehouse.composeui/FRAME_LIMIT_MILLIS // dev.keliver.treehouse.composeui/FRAME_LIMIT_MILLIS|{}FRAME_LIMIT_MILLIS[0]
@@ -64,3 +65,4 @@ final fun dev.keliver.treehouse.composeui/FrameHandOff(dev.keliver.treehouse.com
 final fun dev.keliver.treehouse.composeui/FrameIndicator(androidx.compose.ui/Modifier?, androidx.compose.ui.graphics/Color, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int) // dev.keliver.treehouse.composeui/FrameIndicator|FrameIndicator(androidx.compose.ui.Modifier?;androidx.compose.ui.graphics.Color;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.treehouse.composeui/dev_keliver_treehouse_composeui_FrameHandOff$stableprop_getter(): kotlin/Int // dev.keliver.treehouse.composeui/dev_keliver_treehouse_composeui_FrameHandOff$stableprop_getter|dev_keliver_treehouse_composeui_FrameHandOff$stableprop_getter(){}[0]
 final fun dev.keliver.treehouse.composeui/readCachedFrame(dev.keliver.treehouse/FrameStore, kotlin/String, dev.keliver.treehouse/FrameKey, dev.keliver.treehouse/StateSnapshot.Id = ...): dev.keliver.treehouse/StoredFrame? // dev.keliver.treehouse.composeui/readCachedFrame|readCachedFrame(dev.keliver.treehouse.FrameStore;kotlin.String;dev.keliver.treehouse.FrameKey;dev.keliver.treehouse.StateSnapshot.Id){}[0]
+final fun dev.keliver.treehouse.composeui/readCachedFrameResult(dev.keliver.treehouse/FrameStore, kotlin/String, dev.keliver.treehouse/FrameKey, dev.keliver.treehouse/StateSnapshot.Id): dev.keliver.treehouse/FrameRead? // dev.keliver.treehouse.composeui/readCachedFrameResult|readCachedFrameResult(dev.keliver.treehouse.FrameStore;kotlin.String;dev.keliver.treehouse.FrameKey;dev.keliver.treehouse.StateSnapshot.Id){}[0]

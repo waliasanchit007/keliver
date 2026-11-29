@@ -3,6 +3,7 @@ public final class dev/keliver/treehouse/composeui/CachedFrameContentKt {
 	public static final fun FrameIndicator-iJQMabo (Landroidx/compose/ui/Modifier;JLandroidx/compose/runtime/Composer;II)V
 	public static final fun readCachedFrame-jPQ-SbU (Ldev/keliver/treehouse/FrameStore;Ljava/lang/String;Ldev/keliver/treehouse/FrameKey;Ljava/lang/String;)Ldev/keliver/treehouse/StoredFrame;
 	public static synthetic fun readCachedFrame-jPQ-SbU$default (Ldev/keliver/treehouse/FrameStore;Ljava/lang/String;Ldev/keliver/treehouse/FrameKey;Ldev/keliver/treehouse/StateSnapshot$Id;ILjava/lang/Object;)Ldev/keliver/treehouse/StoredFrame;
+	public static final fun readCachedFrameResult-jPQ-SbU (Ldev/keliver/treehouse/FrameStore;Ljava/lang/String;Ldev/keliver/treehouse/FrameKey;Ljava/lang/String;)Ldev/keliver/treehouse/FrameRead;
 }
 
 public final class dev/keliver/treehouse/composeui/ComposableSingletons$CachedFrameContentKt {
@@ -36,6 +37,7 @@ public final class dev/keliver/treehouse/composeui/FrameHandOff : dev/keliver/tr
 	public final fun millisUntilNextLimit ()Ljava/lang/Long;
 	public final fun poll ()V
 	public final fun releaseMismatch ()V
+	public final fun swapDrawn ()V
 }
 
 public final class dev/keliver/treehouse/composeui/FrameHandOffKt {
