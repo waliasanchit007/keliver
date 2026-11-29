@@ -44,6 +44,12 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
     /** A scoped modifier's scope (`dev.keliver.compose.foundation.layout.RowScope`), else null. */
     val scope: String?,
     val params: List<Param>,
+    /** The group that generated it (`core`, `coil`, `gatea`); empty when the text names none. */
+    val group: String = "",
+    /** The declaration's KDoc, first sentence (MS4-10), or null. */
+    val doc: String? = null,
+    /** Compose's opt-in markers a caller of the declaration needs (`…ExperimentalMaterial3Api`). */
+    val optIn: List<String> = emptyList(),
   ) {
     /** A widget node's type: the guest name and the overload's tag (`…material3.Text#10`). */
     val type: String get() = "$guest#$tag"
@@ -77,6 +83,8 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
     val scope: String?,
     /** A slot with a default or a nullable slot: may be absent. */
     val optional: Boolean,
+    /** The parameter's KDoc (`@param`), first sentence, or null. */
+    val doc: String? = null,
   ) {
     /** A call must pass it (Kotlin requires an argument for a parameter without a default, nullable or not). */
     val required: Boolean get() = when (kind) {
@@ -111,21 +119,38 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
       val modifiers = mutableListOf<Entry>()
       for (text in texts) {
         val o = Json.parseToJsonElement(text).jsonObject
-        o["widgets"]?.jsonArray?.forEach { widgets += entry(it.jsonObject) }
-        o["modifiers"]?.jsonArray?.forEach { modifiers += entry(it.jsonObject) }
+        val group = o["group"]?.jsonPrimitive?.content.orEmpty()
+        o["widgets"]?.jsonArray?.forEach { widgets += entry(it.jsonObject, group) }
+        o["modifiers"]?.jsonArray?.forEach { modifiers += entry(it.jsonObject, group) }
       }
       return ComposeCatalog(widgets, modifiers)
     }
 
     fun load(files: List<File>): ComposeCatalog = parse(*files.map { it.readText() }.toTypedArray())
 
-    private fun entry(o: JsonObject): Entry {
+    /**
+     * The editor metadata of every group under [root] (MS4-10): each `keliver-compose-<group>-schema`
+     * directory's `<group>.editor.json`, in group-name order. Reading only one group's file (gatea's,
+     * as the spike did) leaves the other groups' widgets unknown to the recogniser.
+     */
+    fun loadGroups(root: File): ComposeCatalog = load(groupFiles(root))
+
+    /** The `<group>.editor.json` files under [root]'s `keliver-compose-*-schema` directories, by group name. */
+    fun groupFiles(root: File): List<File> = root.listFiles { f -> f.isDirectory && f.name.startsWith("keliver-compose-") && f.name.endsWith("-schema") }
+      .orEmpty()
+      .mapNotNull { dir -> File(dir, dir.name.removePrefix("keliver-compose-").removeSuffix("-schema") + ".editor.json").takeIf { it.isFile } }
+      .sortedBy { it.name }
+
+    private fun entry(o: JsonObject, group: String): Entry {
       fun s(o: JsonObject, k: String) = o[k]?.jsonPrimitive?.content
       return Entry(
         name = s(o, "name")!!,
         guest = s(o, "guest") ?: error("editor metadata without `guest`: regenerate it (:keliver-compose-generator:generateComposeApi)"),
         tag = o["tag"]!!.jsonPrimitive.int,
         scope = s(o, "scope"),
+        group = group,
+        doc = s(o, "doc"),
+        optIn = o["optIn"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
         params = o["params"]!!.jsonArray.map { p ->
           val po = p.jsonObject
           Param(
@@ -136,6 +161,7 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
             default = s(po, "default"),
             scope = s(po, "scope"),
             optional = po["optional"]?.jsonPrimitive?.booleanOrNull == true,
+            doc = s(po, "doc"),
           )
         },
       )

@@ -1013,6 +1013,7 @@ class Emitter(
     d.owner?.let { append("\"scope\": \"${mirrorPackage(d.pkg)}.$it\", ") }
     append("\"palette\": \"${d.pkg}\", \"tag\": ${p.entry.tag}, \"schemaClass\": \"${p.entry.name}\", ")
     d.kdoc?.let { append("\"doc\": ${jsonString(it)}, ") }
+    if (d.optIns.isNotEmpty()) append("\"optIn\": [${d.optIns.joinToString(", ") { jsonString(it) }}], ")
     append("\"params\": [")
     append(
       p.params.joinToString(", ") { c ->
@@ -1034,6 +1035,7 @@ class Emitter(
           if (c.kind != ParamKind.MODIFIER) {
             c.param.defaultText?.let { append(", \"default\": ${jsonString(it)}, \"defaultCase\": \"${c.defaultCase.name.lowercase()}\"") }
           }
+          c.param.kdoc?.let { append(", \"doc\": ${jsonString(it)}") }
           append("}")
         }
       },
