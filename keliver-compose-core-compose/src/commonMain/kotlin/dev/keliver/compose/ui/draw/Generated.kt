@@ -61,7 +61,7 @@ public fun dev.keliver.compose.ui.Modifier.scale(
   @Suppress("NAME_SHADOWING") val scale = dev.keliver.compose.internal.untag(scale)
   return then(animated_scale).then(GenScale1Impl(scale = scale))
 }
-@Deprecated("Keliver: `CacheDrawModifierNode` (function in `androidx.compose.ui.draw`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onBuildDrawCache': `androidx.compose.ui.draw.CacheDrawScope.()->androidx.compose.ui.draw.DrawResult` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun CacheDrawModifierNode(onBuildDrawCache: Any?): Nothing = throw UnsupportedOperationException()
 
@@ -77,15 +77,15 @@ public fun dev.keliver.compose.ui.Modifier.blur(radius: Any?, edgeTreatment: Any
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.clipToBounds(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `drawBehind` (modifier in `androidx.compose.ui.draw`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onDraw': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.drawBehind(onDraw: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `drawWithCache` (modifier in `androidx.compose.ui.draw`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onBuildDrawCache': `androidx.compose.ui.draw.CacheDrawScope.()->androidx.compose.ui.draw.DrawResult` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.drawWithCache(onBuildDrawCache: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `drawWithContent` (modifier in `androidx.compose.ui.draw`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onDraw': `androidx.compose.ui.graphics.drawscope.ContentDrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.drawWithContent(onDraw: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

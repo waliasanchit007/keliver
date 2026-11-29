@@ -17,8 +17,13 @@ package dev.keliver.compose.foundation.layout
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import dev.keliver.compose.ui.unit.Dp
+import dev.keliver.compose.ui.unit.LayoutDirection
 import dev.keliver.compose.ui.unit.dp
+import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.compose.wire.JsonCodec
 import dev.keliver.compose.wire.toCompact
 import kotlinx.serialization.Serializable
@@ -37,6 +42,25 @@ public abstract class PaddingValues internal constructor() {
   public abstract val top: Dp
   public abstract val end: Dp
   public abstract val bottom: Dp
+
+  /** Compose's `calculateTopPadding()`. */
+  public fun calculateTopPadding(): Dp = top
+
+  /** Compose's `calculateBottomPadding()`. */
+  public fun calculateBottomPadding(): Dp = bottom
+
+  /** The padding at the start edge: [start] whatever the direction (the mirror keeps start and end, as Compose's `PaddingValues(start, …)` does). */
+  public fun calculateStartPadding(layoutDirection: LayoutDirection): Dp = start
+
+  /** The padding at the end edge. */
+  public fun calculateEndPadding(layoutDirection: LayoutDirection): Dp = end
+
+  /** The padding at the left edge: the start edge in a left-to-right layout, the end edge in a right-to-left one. */
+  public fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = if (layoutDirection == LayoutDirection.Ltr) start else end
+
+  /** The padding at the right edge. */
+  public fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = if (layoutDirection == LayoutDirection.Ltr) end else start
+
   override fun equals(other: Any?): Boolean =
     other is PaddingValues && other !is HostPaddingValues && other.start == start && other.top == top && other.end == end && other.bottom == bottom
   override fun hashCode(): Int = listOf(start, top, end, bottom).hashCode()
@@ -57,6 +81,7 @@ private class PaddingValuesImpl(
 public fun PaddingValues(start: Dp = 0.dp, top: Dp = 0.dp, end: Dp = 0.dp, bottom: Dp = 0.dp): PaddingValues =
   PaddingValuesImpl(start, top, end, bottom)
 
+@OptIn(KeliverGeneratedApi::class)
 public object PaddingValuesCodec : JsonCodec<PaddingValues>("dev.keliver.compose.PaddingValues") {
   // A host-resolved handle is a number (the guest's handle); values are `[s,t,e,b]`.
   override fun toJson(value: PaddingValues): JsonElement = if (value is HostPaddingValues) {
@@ -75,29 +100,47 @@ public object PaddingValuesCodec : JsonCodec<PaddingValues>("dev.keliver.compose
  * A `PaddingValues` the host measures and resolves (MS4-09, U3): `Scaffold`'s `innerPadding`. The guest
  * names it with a [handle] and the host's renderer resolves the handle to the real value inside the
  * slot it was passed to, so `Modifier.padding(innerPadding)` and `contentPadding = innerPadding` take
- * effect on the host's first frame, with no prediction and no round trip. Its numbers are the host's:
- * reading them in the guest (`innerPadding.calculateTopPadding()`) waits for the host's report and is
- * an error until then.
+ * effect on the host's first frame, with no prediction and no round trip.
+ *
+ * Its numbers are the host's, and a guest that does arithmetic on them (`innerPadding.calculateTopPadding()`)
+ * gets them through the host's report: the first read makes the `Scaffold` stub ask for it ([reporter]), and
+ * the host sends the padding after layout. **Until the report arrives the values are predicted as zero**, and
+ * the composition that read them runs again with the real ones (one round trip, only for a guest that reads
+ * them). A handle that is used where the host has no padding for it (outside the slot it came from) is
+ * refused by the host, never resolved to zero.
  */
 @Immutable
-public class HostPaddingValues(public val handle: Int) : PaddingValues() {
-  override val start: Dp get() = unresolved("start")
-  override val top: Dp get() = unresolved("top")
-  override val end: Dp get() = unresolved("end")
-  override val bottom: Dp get() = unresolved("bottom")
+public class HostPaddingValues(@KeliverGeneratedApi public val handle: Int) : PaddingValues() {
+  private var measured: List<Dp>? by mutableStateOf(null)
+  private var observed: Boolean by mutableStateOf(false)
+
+  private val report: (Float, Float, Float, Float) -> Unit = { start, top, end, bottom ->
+    measured = listOf(Dp(start), Dp(top), Dp(end), Dp(bottom))
+  }
+
+  /** The event the `Scaffold` stub gives the host: null until a value has been read, so a guest that never reads one costs no message. */
+  @KeliverGeneratedApi
+  public fun reporter():((Float, Float, Float, Float) -> Unit)? = if (observed) report else null
+
+  override val start: Dp get() = read(0)
+  override val top: Dp get() = read(1)
+  override val end: Dp get() = read(2)
+  override val bottom: Dp get() = read(3)
+
+  private fun read(side: Int): Dp {
+    if (!observed) observed = true
+    return measured?.get(side) ?: Dp(0f)
+  }
+
   override fun equals(other: Any?): Boolean = other is HostPaddingValues && other.handle == handle
   override fun hashCode(): Int = handle
   override fun toString(): String = "HostPaddingValues($handle)"
-
-  private fun unresolved(side: String): Nothing = throw UnsupportedOperationException(
-    "Keliver: the $side of a host-measured PaddingValues (Scaffold's innerPadding) is known only to the host. " +
-      "Pass it to Modifier.padding(innerPadding) or contentPadding = innerPadding; arithmetic on its values is not available yet.",
-  )
 
   public companion object {
     private var next = 1
 
     /** A handle no other slot of this guest has. */
+    @KeliverGeneratedApi
     public fun newHandle(): Int = next++
   }
 }

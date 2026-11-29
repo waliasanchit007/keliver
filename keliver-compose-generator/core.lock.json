@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 3,
+  "level": 4,
   "nextWidgetTag": 33,
   "nextModifierTag": 36,
   "widgets": {
@@ -550,7 +550,8 @@
         "contentColor": 8,
         "contentWindowInsets": 9,
         "content": 10,
-        "content.padding": 11
+        "content.padding": 11,
+        "content.paddingReport": 12
       },
       "since": 3,
       "wire": {
@@ -561,7 +562,8 @@
         "containerColor": 3,
         "contentColor": 3,
         "content": 3,
-        "content.padding": 3
+        "content.padding": 3,
+        "content.paddingReport": 4
       }
     },
     "androidx.compose.material3/Surface(modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,color:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,border:androidx.compose.foundation.BorderStroke?,content:@Composable ()->kotlin.Unit)": {

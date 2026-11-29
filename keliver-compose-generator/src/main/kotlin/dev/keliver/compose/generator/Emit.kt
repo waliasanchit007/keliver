@@ -178,7 +178,11 @@ class Emitter(
               append("  @Children($tag) val $n: ${childScope(t)?.let { scopeMarker(it) + "." } ?: ""}() -> Unit,\n")
               // MS4-09: a nullable slot's "present" flag, a padding slot's handle, a constraints slot's event.
               if (c.present) append("  @Property(${p.getValue("$n.present")}) ${frameRules.bookkeepingAnnotation()}val ${n}Present: kotlin.Boolean,\n")
-              if (c.slotArg == SlotArg.PADDING) append("  @Property(${p.getValue("$n.padding")}) ${frameRules.bookkeepingAnnotation()}val ${n}Padding: kotlin.Int,\n")
+              if (c.slotArg == SlotArg.PADDING) {
+                append("  @Property(${p.getValue("$n.padding")}) ${frameRules.bookkeepingAnnotation()}val ${n}Padding: kotlin.Int,\n")
+                // The host's padding after layout, sent only when the guest reads a value (HostPaddingValues.reporter).
+                append("  @Property(${p.getValue("$n.paddingReport")}) val ${n}PaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,\n")
+              }
               if (c.slotArg == SlotArg.CONSTRAINTS) append("  @Property(${p.getValue("$n.constraints")}) val ${n}Constraints: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,\n")
             }
             ParamKind.LAZY -> {
@@ -426,7 +430,11 @@ class Emitter(
     for (c in p.params.filter { it.kind == ParamKind.SLOT }) {
       when (c.slotArg) {
         // A padding slot's handle: the guest names it, the host resolves it (HostPaddingValues).
-        SlotArg.PADDING -> append("  val ${c.param.name}Handle = androidx.compose.runtime.remember { dev.keliver.compose.foundation.layout.HostPaddingValues.newHandle() }\n")
+        SlotArg.PADDING -> {
+          // newHandle, handle and reporter are the generated API's (KeliverGeneratedApi): a screen only receives the values.
+          generatedApiPkgs += d.mirrorPkg
+          append("  val ${c.param.name}Values = androidx.compose.runtime.remember { dev.keliver.compose.foundation.layout.HostPaddingValues(dev.keliver.compose.foundation.layout.HostPaddingValues.newHandle()) }\n")
+        }
         SlotArg.CONSTRAINTS -> append("  val ${c.param.name}Measurement = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<dev.keliver.compose.ui.unit.Dp>?>(null) }\n")
         else -> {}
       }
@@ -442,7 +450,7 @@ class Emitter(
           val inst = recv?.let { "${it.simpleName}Instance" }
           fun invoke(f: String) = when (c.slotArg) {
             SlotArg.NONE -> if (inst != null) "$f($inst)" else "$f()"
-            SlotArg.PADDING -> "$f(dev.keliver.compose.foundation.layout.HostPaddingValues(${n}Handle))"
+            SlotArg.PADDING -> "$f(${n}Values)"
             SlotArg.CONSTRAINTS -> "$f(BoxWithConstraintsScopeInstance(m[0], m[1], m[2], m[3]))"
             SlotArg.PLACER -> "$f { dev.keliver.compose.extras.SlotPlaceholder(\"$n\") }"
           }
@@ -455,7 +463,10 @@ class Emitter(
           val body = if (c.slotArg == SlotArg.CONSTRAINTS) "val m = ${n}Measurement.value; if (m != null) { $call }" else call
           append("    $n = { $body },\n")
           if (c.present) append("    ${n}Present = $n != null,\n")
-          if (c.slotArg == SlotArg.PADDING) append("    ${n}Padding = ${n}Handle,\n")
+          if (c.slotArg == SlotArg.PADDING) {
+            append("    ${n}Padding = ${n}Values.handle,\n")
+            append("    ${n}PaddingReport = ${n}Values.reporter(),\n")
+          }
           if (c.slotArg == SlotArg.CONSTRAINTS) {
             // The host sends Dp values; an unbounded maximum is -1 (JSON has no infinity).
             append("    ${n}Constraints = { a, b, c, d -> ${n}Measurement.value = listOf(a, b, c, d).map { dev.keliver.compose.ui.unit.Dp(if (it < 0f) Float.POSITIVE_INFINITY else it) } },\n")
@@ -626,6 +637,8 @@ class Emitter(
               body.append("  override fun ${n}Present(${n}Present: kotlin.Boolean) { if (p_${n}Present != ${n}Present) { p_${n}Present = ${n}Present; version++ } }\n")
             }
             if (c.slotArg == SlotArg.PADDING) {
+              body.append("  private var p_${n}PaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)? = null\n")
+              body.append("  override fun ${n}PaddingReport(${n}PaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?) { val asked = p_${n}PaddingReport != null; p_${n}PaddingReport = ${n}PaddingReport; if (asked != (${n}PaddingReport != null)) version++ }\n")
               body.append("  private var p_${n}Padding: Int = 0\n")
               body.append("  override fun ${n}Padding(${n}Padding: kotlin.Int) { if (p_${n}Padding != ${n}Padding) { p_${n}Padding = ${n}Padding; version++ } }\n")
             }
@@ -859,7 +872,7 @@ class Emitter(
     val render = "this@$cls.$n.Render($scope)"
     val lambda = when (c.slotArg) {
       SlotArg.NONE -> "{ $render }"
-      SlotArg.PADDING -> "{ padding -> ProvideHostPadding(p_${n}Padding, padding) { $render } }"
+      SlotArg.PADDING -> "{ padding -> ReportHostPadding(padding, p_${n}PaddingReport != null) { s, t, e, b -> p_${n}PaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_${n}Padding, padding) { $render } }"
       SlotArg.CONSTRAINTS -> "{ ReportConstraints(this) { a, b, c, d -> p_${n}Constraints?.invoke(a, b, c, d) }; $render }"
       SlotArg.PLACER -> "{ inner -> ProvideSlotPlaceholder(\"$n\", inner) { $render } }"
     }

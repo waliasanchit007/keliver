@@ -68,10 +68,14 @@ class SlotEmitTest {
     val (schema, guest, host) = emit(param("content", fn(TypeRef(PADDING_VALUES))))
     assertTrue("@Children(1) val content: () -> Unit," in schema, schema)
     assertTrue("val contentPadding: kotlin.Int," in schema, schema)
-    assertTrue("val contentHandle = androidx.compose.runtime.remember { dev.keliver.compose.foundation.layout.HostPaddingValues.newHandle() }" in guest, guest)
-    assertTrue("content = { content(dev.keliver.compose.foundation.layout.HostPaddingValues(contentHandle)) }," in guest, guest)
-    assertTrue("contentPadding = contentHandle," in guest, guest)
-    assertTrue("{ padding -> ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenProbe1.content.Render(null) } }" in host, host)
+    assertTrue("val contentValues = androidx.compose.runtime.remember { dev.keliver.compose.foundation.layout.HostPaddingValues(dev.keliver.compose.foundation.layout.HostPaddingValues.newHandle()) }" in guest, guest)
+    assertTrue("content = { content(contentValues) }," in guest, guest)
+    assertTrue("contentPadding = contentValues.handle," in guest, guest)
+    // M2: the host's report back, asked for only when the guest reads a value.
+    assertTrue("val contentPaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?," in schema, schema)
+    assertTrue("contentPaddingReport = contentValues.reporter()," in guest, guest)
+    assertTrue("ReportHostPadding(padding, p_contentPaddingReport != null)" in host, host)
+    assertTrue("ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenProbe1.content.Render(null) } }" in host, host)
   }
 
   @Test fun aMeasuredScopeReportsItsConstraintsOnce() {

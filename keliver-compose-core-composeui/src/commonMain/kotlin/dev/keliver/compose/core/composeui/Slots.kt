@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 
 /*
@@ -30,7 +31,10 @@ import androidx.compose.ui.unit.Dp
  * The generated renderers call these three; each is the host side of one slot kind.
  */
 
-/** The host-measured paddings in scope, by the handle the guest named: what `HostPaddingValues` resolves to. */
+/**
+ * The host-measured paddings in scope, by the handle the guest named: what `HostPaddingValues` resolves to.
+ * A handle that is not in it was used outside the slot it came from (the host refuses it: [resolveHostPadding]).
+ */
 internal val LocalHostPaddings = compositionLocalOf<Map<Int, PaddingValues>> { emptyMap() }
 
 /**
@@ -41,6 +45,36 @@ internal val LocalHostPaddings = compositionLocalOf<Map<Int, PaddingValues>> { e
 @Composable
 internal fun ProvideHostPadding(handle: Int, padding: PaddingValues, content: @Composable () -> Unit) {
   CompositionLocalProvider(LocalHostPaddings provides (LocalHostPaddings.current + (handle to padding)), content)
+}
+
+/**
+ * The padding the guest's [handle] names, in the slot that was passed it. A handle the host has no padding for
+ * (the guest used `innerPadding` outside the slot it came from, or after its `Scaffold` left) is a contract
+ * violation of the guest's: it is refused with a message that says so, never resolved to zero padding.
+ */
+@Composable
+internal fun resolveHostPadding(handle: Int): PaddingValues = LocalHostPaddings.current[handle]
+  ?: error(
+    "Keliver: this screen used a PaddingValues the host measured (Scaffold's innerPadding, handle $handle) where the host has no padding for it. " +
+      "innerPadding is valid only inside the Scaffold content it was passed to; do not keep it or hand it to another slot.",
+  )
+
+/**
+ * K6, the host's report back to the guest (review of #351, M2): when the guest asked for it ([asked]: it read a
+ * value of `innerPadding`, so its stub set the report event), sends [padding]'s start, top, end and bottom in Dp
+ * after layout, and again when they change. Nothing is sent otherwise, so `Modifier.padding(innerPadding)` costs
+ * no message.
+ */
+@Composable
+internal fun ReportHostPadding(padding: PaddingValues, asked: Boolean, report: (Float, Float, Float, Float) -> Unit) {
+  if (!asked) return
+  val latest by rememberUpdatedState(report)
+  val direction = LocalLayoutDirection.current
+  val start = padding.calculateStartPadding(direction).value
+  val top = padding.calculateTopPadding().value
+  val end = padding.calculateEndPadding(direction).value
+  val bottom = padding.calculateBottomPadding().value
+  LaunchedEffect(start, top, end, bottom) { latest(start, top, end, bottom) }
 }
 
 /**

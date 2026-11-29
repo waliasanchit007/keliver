@@ -406,6 +406,7 @@ public data class GenScaffold1(
   @Property(8) val contentColor: dev.keliver.compose.ui.graphics.Color?,
   @Children(10) val content: () -> Unit,
   @Property(11) val contentPadding: kotlin.Int,
+  @Property(12) val contentPaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

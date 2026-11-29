@@ -24,6 +24,6 @@ import dev.keliver.compose.core.compose.ExtraSlotPlaceholder
  * calls the `innerTextField` its `decorationBox` is given.
  */
 @Composable
-public fun SlotPlaceholder(slot: String) {
+internal fun SlotPlaceholder(slot: String) {
   ExtraSlotPlaceholder(slot = slot)
 }

@@ -8,11 +8,11 @@ package dev.keliver.compose.foundation.gestures
 /** Placeholder: Compose's `FlingBehavior` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class FlingBehavior private constructor()
 
-@Deprecated("Keliver: `AnchoredDraggableState` (function in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'positionalThreshold': `(kotlin.Float)->kotlin.Float` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun AnchoredDraggableState(initialValue: Any?, positionalThreshold: Any?, velocityThreshold: Any?, snapAnimationSpec: Any?, decayAnimationSpec: Any?, confirmValueChange: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `AnchoredDraggableState` (function in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'positionalThreshold': `(kotlin.Float)->kotlin.Float` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun AnchoredDraggableState(initialValue: Any?, anchors: Any?, positionalThreshold: Any?, velocityThreshold: Any?, snapAnimationSpec: Any?, decayAnimationSpec: Any?, confirmValueChange: Any? = null): Nothing = throw UnsupportedOperationException()
 
@@ -20,7 +20,7 @@ public fun AnchoredDraggableState(initialValue: Any?, anchors: Any?, positionalT
 @dev.keliver.compose.KeliverErrorStub
 public fun Draggable2DState(onDelta: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `DraggableAnchors` (function in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'builder': `androidx.compose.foundation.gestures.DraggableAnchorsConfig<T0>.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun DraggableAnchors(builder: Any?): Nothing = throw UnsupportedOperationException()
 
@@ -28,11 +28,11 @@ public fun DraggableAnchors(builder: Any?): Nothing = throw UnsupportedOperation
 @dev.keliver.compose.KeliverErrorStub
 public fun DraggableState(onDelta: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `Scrollable2DState` (function in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'consumeScrollDelta': `(androidx.compose.ui.geometry.Offset)->androidx.compose.ui.geometry.Offset` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Scrollable2DState(consumeScrollDelta: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `ScrollableState` (function in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'consumeScrollDelta': `(kotlin.Float)->kotlin.Float` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ScrollableState(consumeScrollDelta: Any?): Nothing = throw UnsupportedOperationException()
 
@@ -68,7 +68,7 @@ public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.detectDragGest
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.detectDragGestures(matcher: Any? = null, onDragStart: Any? = null, onDragCancel: Any? = null, onDragEnd: Any? = null, onDrag: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onDrag': `(androidx.compose.ui.input.pointer.PointerInputChange,androidx.compose.ui.geometry.Offset)->kotlin.Unit` runs on every pointer event, on the host (K14). Use `Modifier.clickable`, or the gesture modifiers (MS4-47) (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.detectDragGesturesAfterLongPress(onDragStart: Any? = null, onDragEnd: Any? = null, onDragCancel: Any? = null, onDrag: Any?): Unit = throw UnsupportedOperationException()
 
@@ -100,7 +100,7 @@ public fun dev.keliver.compose.ui.Modifier.draggable(state: Any?, orientation: A
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.draggable2D(state: Any?, enabled: Any? = null, interactionSource: Any? = null, startDragImmediately: Any? = null, onDragStarted: Any? = null, onDragStopped: Any? = null, reverseDirection: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'block': `suspend androidx.compose.ui.input.pointer.PointerInputScope.()->kotlin.Unit` runs on every pointer event, on the host (K14). Use `Modifier.clickable`, or the gesture modifiers (MS4-47) (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.input.pointer.PointerInputScope.forEachGesture(block: Any?): Unit = throw UnsupportedOperationException()
 
@@ -116,11 +116,11 @@ public fun rememberDraggable2DState(onDelta: Any?): Nothing = throw UnsupportedO
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberDraggableState(onDelta: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `rememberScrollable2DState` (composable function in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'consumeScrollDelta': `(androidx.compose.ui.geometry.Offset)->androidx.compose.ui.geometry.Offset` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberScrollable2DState(consumeScrollDelta: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `rememberScrollableState` (composable function in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'consumeScrollDelta': `(kotlin.Float)->kotlin.Float` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberScrollableState(consumeScrollDelta: Any?): Nothing = throw UnsupportedOperationException()
 
@@ -144,7 +144,7 @@ public fun dev.keliver.compose.ui.Modifier.scrollable2D(state: Any?, enabled: An
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.transformable(state: Any?, lockRotationOnZoomPan: Any? = null, enabled: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `transformable` (modifier in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'canPan': `(androidx.compose.ui.geometry.Offset)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.transformable(state: Any?, canPan: Any?, lockRotationOnZoomPan: Any? = null, enabled: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

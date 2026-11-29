@@ -5,23 +5,23 @@
 package dev.keliver.compose.ui
 
 
-@Deprecated("Keliver: `composed` (modifier in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'inspectorInfo': `androidx.compose.ui.platform.InspectorInfo.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.composed(inspectorInfo: Any? = null, factory: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `composed` (modifier in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'inspectorInfo': `androidx.compose.ui.platform.InspectorInfo.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.composed(fullyQualifiedName: Any?, key1: Any?, inspectorInfo: Any? = null, factory: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `composed` (modifier in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'inspectorInfo': `androidx.compose.ui.platform.InspectorInfo.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.composed(fullyQualifiedName: Any?, key1: Any?, key2: Any?, inspectorInfo: Any? = null, factory: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `composed` (modifier in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'inspectorInfo': `androidx.compose.ui.platform.InspectorInfo.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.composed(fullyQualifiedName: Any?, key1: Any?, key2: Any?, key3: Any?, inspectorInfo: Any? = null, factory: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `composed` (modifier in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'inspectorInfo': `androidx.compose.ui.platform.InspectorInfo.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.composed(fullyQualifiedName: Any?, vararg keys: Any?, inspectorInfo: Any? = null, factory: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -29,7 +29,7 @@ public fun dev.keliver.compose.ui.Modifier.composed(fullyQualifiedName: Any?, va
 @dev.keliver.compose.KeliverErrorStub
 public fun configureSwingGlobalsForCompose(overrideLookAndFeel: Any? = null, useScreenMenuBarOnMacOs: Any? = null, useAutoDpiOnLinux: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `derivedMediaQuery` (composable function in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'query': `androidx.compose.ui.UiMediaScope.()->T0` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun derivedMediaQuery(query: Any?): Nothing = throw UnsupportedOperationException()
 
@@ -41,7 +41,7 @@ public fun isUiSystemInDarkTheme(): Nothing = throw UnsupportedOperationExceptio
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.keepScreenOn(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `mediaQuery` (composable function in `androidx.compose.ui`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'query': `androidx.compose.ui.UiMediaScope.()->T0` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun mediaQuery(query: Any?): Nothing = throw UnsupportedOperationException()
 

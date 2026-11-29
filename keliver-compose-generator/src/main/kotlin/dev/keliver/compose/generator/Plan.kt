@@ -192,6 +192,7 @@ fun syntheticNames(params: List<Classified>): List<String> = params.filter { it.
     listOfNotNull(
       "${c.param.name}.present".takeIf { c.present },
       "${c.param.name}.padding".takeIf { c.slotArg == SlotArg.PADDING },
+      "${c.param.name}.paddingReport".takeIf { c.slotArg == SlotArg.PADDING },
       "${c.param.name}.constraints".takeIf { c.slotArg == SlotArg.CONSTRAINTS },
     )
   }

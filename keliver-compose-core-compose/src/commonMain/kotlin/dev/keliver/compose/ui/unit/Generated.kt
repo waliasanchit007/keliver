@@ -45,11 +45,11 @@ public fun Velocity(x: Any?, y: Any?): Nothing = throw UnsupportedOperationExcep
 @dev.keliver.compose.KeliverErrorStub
 public fun lerp(start: Any?, stop: Any?, fraction: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `takeOrElse` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'block': `()->androidx.compose.ui.unit.Dp` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Pass the value itself (`block = 8.dp`), or an animated one from `animateDpAsState`, which the host runs. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.unit.Dp.takeOrElse(block: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `takeOrElse` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'block': `()->androidx.compose.ui.unit.TextUnit` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Pass the value itself (`block = …`), or an animated one from an `animate*AsState` function, which the host runs. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.unit.TextUnit.takeOrElse(block: Any?): Nothing = throw UnsupportedOperationException()
 
@@ -114,10 +114,6 @@ public interface FontScalingLinear
 @Deprecated("Keliver: `IntRect` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class IntRect private constructor()
-
-@Deprecated("Keliver: `LayoutDirection` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class LayoutDirection private constructor()
 
 @Deprecated("Keliver: `Velocity` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

@@ -56,7 +56,7 @@ public fun SubcomposeSlotReusePolicy(maxSlotsToRetainForReuse: Any?): Nothing = 
 @dev.keliver.compose.KeliverErrorStub
 public fun TestModifierUpdaterLayout(onAttached: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: custom layouts measure and place per frame on the host and can never run in the guest. Use Row, Column or Box with weight and align, FlowRow, or an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'isMeasurementApproachInProgress': `(androidx.compose.ui.unit.IntSize)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.approachLayout(isMeasurementApproachInProgress: Any?, isPlacementApproachInProgress: Any? = null, approachMeasure: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

@@ -402,11 +402,11 @@ public class FlowRowOverflow private constructor()
 /** Placeholder: Compose's `WindowInsets` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class WindowInsets private constructor()
 
-@Deprecated("Keliver: `ContextualFlowColumn` (composable function in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'content': `@Composable androidx.compose.foundation.layout.ContextualFlowColumnScope.(kotlin.Int)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ContextualFlowColumn(itemCount: Any?, modifier: Any? = null, verticalArrangement: Any? = null, horizontalArrangement: Any? = null, itemHorizontalAlignment: Any? = null, maxItemsInEachColumn: Any? = null, maxLines: Any? = null, overflow: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `ContextualFlowRow` (composable function in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'content': `@Composable androidx.compose.foundation.layout.ContextualFlowRowScope.(kotlin.Int)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ContextualFlowRow(itemCount: Any?, modifier: Any? = null, horizontalArrangement: Any? = null, verticalArrangement: Any? = null, itemVerticalAlignment: Any? = null, maxItemsInEachRow: Any? = null, maxLines: Any? = null, overflow: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
@@ -474,7 +474,7 @@ public fun WindowInsets(left: Any?, top: Any? = null, right: Any? = null, bottom
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.absoluteOffset(x: Any? = null, y: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Size and position callbacks (onSizeChanged, onGloballyPositioned) come in MS4-46 as events with host values. Until then use an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'offset': `androidx.compose.ui.unit.Density.()->androidx.compose.ui.unit.IntOffset` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Give the position as `Dp` values instead (`Modifier.offset(x = 8.dp, y = 4.dp)`), animated with `animateDpAsState`; the host runs the animation. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.absoluteOffset(offset: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -554,7 +554,7 @@ public fun dev.keliver.compose.ui.Modifier.mandatorySystemGesturesPadding(): dev
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.navigationBarsPadding(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Size and position callbacks (onSizeChanged, onGloballyPositioned) come in MS4-46 as events with host values. Until then use an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'offset': `androidx.compose.ui.unit.Density.()->androidx.compose.ui.unit.IntOffset` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Give the position as `Dp` values instead (`Modifier.offset(x = 8.dp, y = 4.dp)`), animated with `animateDpAsState`; the host runs the animation. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.offset(offset: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

@@ -32,6 +32,7 @@ import dev.keliver.compose.foundation.layout.fillMaxWidth
 import dev.keliver.compose.foundation.layout.height
 import dev.keliver.compose.foundation.layout.padding
 import dev.keliver.compose.foundation.layout.width
+import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
 import dev.keliver.compose.foundation.text.BasicTextField
 import dev.keliver.compose.material.icons.Icons
@@ -119,4 +120,31 @@ fun DecoratedField() {
       }
     },
   )
+}
+
+/** `Scaffold` whose content is a lazy list that takes `innerPadding` as its `contentPadding` (K6: resolved on the host, no prediction). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun ScaffoldList() {
+  Scaffold(topBar = { TopAppBar(title = { Text("Lazy") }) }) { innerPadding ->
+    LazyColumn(contentPadding = innerPadding) {
+      items(12) { index -> Text("Row $index", Modifier.padding(16.dp)) }
+    }
+  }
+}
+
+/** Arithmetic on `innerPadding`: the guest reads the values the host reports (zero until then), and lays out with them. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun ScaffoldArithmetic() {
+  Scaffold(topBar = { TopAppBar(title = { Text("Bar") }) }) { innerPadding ->
+    val top = innerPadding.calculateTopPadding()
+    Column(Modifier.padding(innerPadding).fillMaxSize()) {
+      Text("Top padding: ${top.value.toInt()}")
+      Spacer(Modifier.height(top / 2))
+      Box(Modifier.height(8.dp).fillMaxWidth().background(Color(0xFF6750A4)))
+    }
+  }
 }

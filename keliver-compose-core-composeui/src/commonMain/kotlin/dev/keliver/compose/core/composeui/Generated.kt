@@ -1098,11 +1098,12 @@ internal class ComposeUiGenTopAppBar1 : GenTopAppBar1<@Composable (Modifier) -> 
 }
 
 /** Calls the real `androidx.compose.material3.Scaffold`. */
-internal class ComposeUiGenScaffold1 : GenScaffold1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenScaffold1 : GenScaffold1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
   override val topBar: ScopedChildren = ScopedChildren()
   override val bottomBar: ScopedChildren = ScopedChildren()
   override val snackbarHost: ScopedChildren = ScopedChildren()
@@ -1112,6 +1113,8 @@ internal class ComposeUiGenScaffold1 : GenScaffold1<@Composable (Modifier) -> Un
   private var p_contentColor: Any? = null
   override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
   override val content: ScopedChildren = ScopedChildren()
+  private var p_contentPaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)? = null
+  override fun contentPaddingReport(contentPaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?) { val asked = p_contentPaddingReport != null; p_contentPaddingReport = contentPaddingReport; if (asked != (contentPaddingReport != null)) version++ }
   private var p_contentPadding: Int = 0
   override fun contentPadding(contentPadding: kotlin.Int) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
@@ -1128,18 +1131,19 @@ internal class ComposeUiGenScaffold1 : GenScaffold1<@Composable (Modifier) -> Un
         floatingActionButton = { this@ComposeUiGenScaffold1.floatingActionButton.Render(null) },
         containerColor = containerColor,
         contentColor = contentColor,
-        content = { padding -> ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenScaffold1.content.Render(null) } },
+        content = { padding -> ReportHostPadding(padding, p_contentPaddingReport != null) { s, t, e, b -> p_contentPaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenScaffold1.content.Render(null) } },
       )
     }
   }
 }
 
 /** Calls the real `androidx.compose.material3.FloatingActionButton`. */
-internal class ComposeUiGenFloatingActionButton1 : GenFloatingActionButton1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenFloatingActionButton1 : GenFloatingActionButton1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
   private var p_onClick: Any? = null
   override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
   private var p_shape: Any? = null
@@ -1174,11 +1178,12 @@ internal class ComposeUiGenFloatingActionButton1 : GenFloatingActionButton1<@Com
 }
 
 /** Calls the real `androidx.compose.material3.ListItem`. */
-internal class ComposeUiGenListItem1 : GenListItem1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenListItem1 : GenListItem1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
   override val headlineContent: ScopedChildren = ScopedChildren()
   override val overlineContent: ScopedChildren = ScopedChildren()
   private var p_overlineContentPresent: Boolean? = null
@@ -1221,11 +1226,12 @@ internal class ComposeUiGenListItem1 : GenListItem1<@Composable (Modifier) -> Un
 }
 
 /** Calls the real `androidx.compose.foundation.layout.BoxWithConstraints`. */
-internal class ComposeUiGenBoxWithConstraints1 : GenBoxWithConstraints1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenBoxWithConstraints1 : GenBoxWithConstraints1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
   private var p_contentAlignment: Any? = null
   override fun contentAlignment(contentAlignment: dev.keliver.compose.ui.Alignment) { if (p_contentAlignment != contentAlignment) { p_contentAlignment = contentAlignment; version++ } }
   private var p_propagateMinConstraints: Any? = null
@@ -1250,11 +1256,12 @@ internal class ComposeUiGenBoxWithConstraints1 : GenBoxWithConstraints1<@Composa
 }
 
 /** Calls the real `androidx.compose.foundation.text.BasicTextField`. */
-internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
   override var modifier: KeliverModifier = KeliverModifier
     set(value) { if (field != value) { field = value; version++ } }
   override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
   private var p_value: Any? = Unset
   override fun value(value: kotlin.String) { if (p_value != value) { p_value = value; version++ } }
   private var p_onValueChange: Any? = null
