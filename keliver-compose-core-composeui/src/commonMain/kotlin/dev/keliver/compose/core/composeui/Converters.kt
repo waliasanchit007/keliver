@@ -291,7 +291,13 @@ internal fun K_Arrangement.Vertical.toCompose(): Arrangement.Vertical = when (co
   else -> Arrangement.Top
 }
 
-internal fun K_PaddingValues.toCompose(): PaddingValues = PaddingValues(start.toCompose(), top.toCompose(), end.toCompose(), bottom.toCompose())
+@Composable
+internal fun K_PaddingValues.toCompose(): PaddingValues = if (this is dev.keliver.compose.foundation.layout.HostPaddingValues) {
+  // MS4-09: Scaffold's innerPadding, resolved in the slot that was passed it (Slots.kt); none in scope: no padding.
+  LocalHostPaddings.current[handle] ?: PaddingValues()
+} else {
+  PaddingValues(start.toCompose(), top.toCompose(), end.toCompose(), bottom.toCompose())
+}
 
 @RedwoodCodegenApi
 public fun K_ContentScale.toCompose(): ContentScale = when (name) {

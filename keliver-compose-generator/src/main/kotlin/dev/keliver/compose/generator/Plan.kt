@@ -139,7 +139,15 @@ fun wireNames(params: List<Classified>): List<String> =
 fun syntheticNames(params: List<Classified>): List<String> = params.filter { it.kind == ParamKind.LAZY }
   .flatMap { c -> LAZY_SYNTHETIC.map { "${c.param.name}.$it" } } +
   // A remote object's state (MS4-43): the event its host report comes back by.
-  params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { "${it.param.name}.report" }
+  params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { "${it.param.name}.report" } +
+  // MS4-09: a nullable slot's "present" flag, and a slot's measured argument (a padding handle, the constraints event).
+  params.filter { it.kind == ParamKind.SLOT }.flatMap { c ->
+    listOfNotNull(
+      "${c.param.name}.present".takeIf { c.present },
+      "${c.param.name}.padding".takeIf { c.slotArg == SlotArg.PADDING },
+      "${c.param.name}.constraints".takeIf { c.slotArg == SlotArg.CONSTRAINTS },
+    )
+  }
 
 val LAZY_SYNTHETIC: List<String> = listOf("before", "after", "viewport")
 
@@ -158,7 +166,7 @@ fun successorOf(hidden: DeclInfo, decls: List<DeclInfo>): DeclInfo? = decls
 /** What a plan's wire carries, parameter by parameter: equal shapes mean an equal wire apart from tags. */
 private fun wireShape(p: Plan.Generated): List<String> = p.wire.map { c ->
   val t = c.param.type
-  "${c.param.name}:${c.kind}:${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)}:${c.defaultCase}:${c.explicitNull}"
+  "${c.param.name}:${c.kind}:${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)}:${c.defaultCase}:${c.explicitNull}:${c.slotArg}:${c.present}"
 }
 
 /**

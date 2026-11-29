@@ -133,6 +133,48 @@ object TypeMap {
  */
 enum class ParamKind { MODIFIER, SLOT, EVENT, VALUE, LAZY, DROP, BLOCK }
 
+/**
+ * What a SLOT parameter's lambda takes (MS4-09), beyond the children it carries:
+ * - [NONE]: nothing (K2, K3, and K4 when nullable).
+ * - [PADDING]: a `PaddingValues` the host measures (`Scaffold`'s content, K6): it crosses as a handle
+ *   the guest names (`<param>.padding`, an Int), and `Modifier.padding(it)` or `contentPadding = it`
+ *   resolve it on the host, with no round trip.
+ * - [CONSTRAINTS]: a scope receiver with the host's measured constraints (`BoxWithConstraints`, K6):
+ *   they come back as an event (`<param>.constraints`) when they change, one round trip.
+ * - [PLACER]: a composable to place (`decorationBox`'s `innerTextField`, K8): the guest composes a
+ *   placeholder child the host fills with the real one.
+ */
+enum class SlotArg { NONE, PADDING, CONSTRAINTS, PLACER }
+
+/** The scope whose measured values come back to the guest as an event ([SlotArg.CONSTRAINTS]). */
+const val BOX_WITH_CONSTRAINTS_SCOPE = "androidx.compose.foundation.layout.BoxWithConstraintsScope"
+
+/** The Dp members `BoxWithConstraintsScopeInstance` takes, in the order the host's event sends them. */
+val MEASURED_SCOPE_MEMBERS: List<String> = listOf("minWidth", "minHeight", "maxWidth", "maxHeight")
+const val PADDING_VALUES ="androidx.compose.foundation.layout.PaddingValues"
+
+/** What [t] (a function-typed parameter) is as a generated slot, or null when the generator does not build it. */
+fun slotArg(t: TypeRef): SlotArg? {
+  if (!t.isFunction || !t.composable || t.suspend || t.functionReturn?.fq != "kotlin.Unit") return null
+  val params = t.functionParams
+  return when (slotKind(t)) {
+    SlotKind.K2, SlotKind.K3, SlotKind.K4 -> SlotArg.NONE.takeIf { params.isEmpty() }
+    SlotKind.K6 -> when {
+      t.receiver?.fq == BOX_WITH_CONSTRAINTS_SCOPE && params.isEmpty() -> SlotArg.CONSTRAINTS
+      t.receiver == null && params.size == 1 && params[0].fq == PADDING_VALUES && !params[0].nullable -> SlotArg.PADDING
+      else -> null
+    }
+    SlotKind.K8 -> {
+      val inner = params.singleOrNull()
+      SlotArg.PLACER.takeIf {
+        t.receiver == null && inner != null && inner.isFunction && inner.composable && !inner.nullable &&
+          inner.functionParams.isEmpty() && inner.receiver == null && inner.functionReturn?.fq == "kotlin.Unit"
+      }
+    }
+    else -> null
+  }
+}
+
 /** Case 1, 2 or 3 of docs/COMPOSE_GENERATOR_DESIGN.md §5 for a VALUE parameter with a default. */
 enum class DefaultCase { NONE, LITERAL, EXPRESSION }
 
@@ -143,7 +185,13 @@ data class Classified(
   val reason: String? = null,
   /** A nullable parameter with a non-null default: an explicit `null` travels as a marker (design §5). */
   val explicitNull: Boolean = false,
-)
+) {
+  /** A SLOT's extra argument (MS4-09); [SlotArg.NONE] for every other parameter. */
+  val slotArg: SlotArg get() = if (kind == ParamKind.SLOT) slotArg(param.type) ?: SlotArg.NONE else SlotArg.NONE
+
+  /** A nullable slot (K4, design §9): a hidden "present" boolean tells the host to pass `null`, not an empty slot. */
+  val present: Boolean get() = kind == ParamKind.SLOT && param.type.nullable
+}
 
 private val literalPatterns = listOf(
   Regex("""null|true|false"""),
@@ -165,8 +213,7 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
   val defaultProblem = p.defaultText?.takeIf { p.hasDefault && !isLiteralDefault(it) }?.let(unsupportedDefault)
   val kind = when {
     p.name == "modifier" && t.fq == MODIFIER -> ParamKind.MODIFIER
-    t.isFunction && t.composable && t.functionParams.isEmpty() && t.functionReturn?.fq == "kotlin.Unit" && !t.nullable && !t.suspend ->
-      ParamKind.SLOT
+    slotArg(t) != null -> ParamKind.SLOT
     t.isFunction &&
       !t.composable &&
       !t.suspend &&

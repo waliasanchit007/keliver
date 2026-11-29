@@ -8,6 +8,7 @@ import dev.keliver.compose.core.compose.GenBox1
 import dev.keliver.compose.core.compose.GenBox2
 import dev.keliver.compose.core.compose.GenBoxScopeAlign1Impl
 import dev.keliver.compose.core.compose.GenBoxScopeMatchParentSize1Impl
+import dev.keliver.compose.core.compose.GenBoxWithConstraints1
 import dev.keliver.compose.core.compose.GenColumn1
 import dev.keliver.compose.core.compose.GenColumnScopeAlign1Impl
 import dev.keliver.compose.core.compose.GenColumnScopeWeight1Impl
@@ -241,6 +242,26 @@ public fun dev.keliver.compose.ui.Modifier.fillMaxSize(
 ): dev.keliver.compose.ui.Modifier {
   return then(GenFillMaxSize1Impl(fraction = fraction))
 }
+/** A composable that defines its own content according to the available space, based on the incoming constraints or the current [LayoutDirection]. */
+@androidx.compose.runtime.Composable
+public fun BoxWithConstraints(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  contentAlignment: dev.keliver.compose.ui.Alignment = Alignment.TopStart,
+  propagateMinConstraints: kotlin.Boolean = false,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.BoxWithConstraintsScope.() -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val contentMeasurement = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<dev.keliver.compose.ui.unit.Dp>?>(null) }
+  GenBoxWithConstraints1(
+    contentAlignment = contentAlignment,
+    propagateMinConstraints = propagateMinConstraints,
+    content = { val m = contentMeasurement.value; if (m != null) { content(BoxWithConstraintsScopeInstance(m[0], m[1], m[2], m[3])) } },
+    contentConstraints = { a, b, c, d -> contentMeasurement.value = listOf(a, b, c, d).map { dev.keliver.compose.ui.unit.Dp(if (it < 0f) Float.POSITIVE_INFINITY else it) } },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
 /** Offset the content by ([x] dp, [y] dp). */
 @androidx.compose.runtime.Stable
 public fun dev.keliver.compose.ui.Modifier.offset(
@@ -275,6 +296,31 @@ public interface BoxScope {
 
 @PublishedApi
 internal object BoxScopeInstance : BoxScope
+
+/** The guest's `androidx.compose.foundation.layout.BoxWithConstraintsScope`. */
+@androidx.compose.runtime.Immutable
+public interface BoxWithConstraintsScope : dev.keliver.compose.foundation.layout.BoxScope {
+  /** The host's measured minWidth (reported once it is known). */
+  public val minWidth: dev.keliver.compose.ui.unit.Dp
+
+  /** The host's measured minHeight (reported once it is known). */
+  public val minHeight: dev.keliver.compose.ui.unit.Dp
+
+  /** The host's measured maxWidth (reported once it is known). */
+  public val maxWidth: dev.keliver.compose.ui.unit.Dp
+
+  /** The host's measured maxHeight (reported once it is known). */
+  public val maxHeight: dev.keliver.compose.ui.unit.Dp
+
+  @Deprecated("Keliver: `constraints` (property in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public val constraints: Any?
+    get() = throw UnsupportedOperationException()
+
+}
+
+@PublishedApi
+internal class BoxWithConstraintsScopeInstance(override val minWidth: dev.keliver.compose.ui.unit.Dp, override val minHeight: dev.keliver.compose.ui.unit.Dp, override val maxWidth: dev.keliver.compose.ui.unit.Dp, override val maxHeight: dev.keliver.compose.ui.unit.Dp) : BoxWithConstraintsScope
 
 /** The guest's `androidx.compose.foundation.layout.ColumnScope`. */
 @androidx.compose.runtime.Immutable
@@ -355,10 +401,6 @@ public class FlowRowOverflow private constructor()
 
 /** Placeholder: Compose's `WindowInsets` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class WindowInsets private constructor()
-
-@Deprecated("Keliver: `BoxWithConstraints` (composable function in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun BoxWithConstraints(modifier: Any? = null, contentAlignment: Any? = null, propagateMinConstraints: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `ContextualFlowColumn` (composable function in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -639,10 +681,6 @@ public fun dev.keliver.compose.ui.Modifier.wrapContentSize(align: Any? = null, u
 @Deprecated("Keliver: `wrapContentWidth` (modifier in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.wrapContentWidth(align: Any? = null, unbounded: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `BoxWithConstraintsScope` (class in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface BoxWithConstraintsScope
 
 @Deprecated("Keliver: `ComposeFoundationLayoutFlags` (class in `androidx.compose.foundation.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

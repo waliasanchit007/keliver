@@ -26,7 +26,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.float
-import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 
 /** The guest mirror of `androidx.compose.foundation.layout.PaddingValues`. Wire: `[s,t,e,b]`. */
@@ -38,7 +38,7 @@ public abstract class PaddingValues internal constructor() {
   public abstract val end: Dp
   public abstract val bottom: Dp
   override fun equals(other: Any?): Boolean =
-    other is PaddingValues && other.start == start && other.top == top && other.end == end && other.bottom == bottom
+    other is PaddingValues && other !is HostPaddingValues && other.start == start && other.top == top && other.end == end && other.bottom == bottom
   override fun hashCode(): Int = listOf(start, top, end, bottom).hashCode()
 }
 
@@ -58,8 +58,46 @@ public fun PaddingValues(start: Dp = 0.dp, top: Dp = 0.dp, end: Dp = 0.dp, botto
   PaddingValuesImpl(start, top, end, bottom)
 
 public object PaddingValuesCodec : JsonCodec<PaddingValues>("dev.keliver.compose.PaddingValues") {
-  override fun toJson(value: PaddingValues): JsonElement =
+  // A host-resolved handle is a number (the guest's handle); values are `[s,t,e,b]`.
+  override fun toJson(value: PaddingValues): JsonElement = if (value is HostPaddingValues) {
+    JsonPrimitive(value.handle)
+  } else {
     JsonArray(listOf(value.start, value.top, value.end, value.bottom).map { JsonPrimitive(it.value.toCompact()) })
-  override fun fromJson(json: JsonElement): PaddingValues =
-    json.jsonArray.map { Dp(it.jsonPrimitive.float) }.let { PaddingValuesImpl(it[0], it[1], it[2], it[3]) }
+  }
+  override fun fromJson(json: JsonElement): PaddingValues = if (json is JsonArray) {
+    json.map { Dp(it.jsonPrimitive.float) }.let { PaddingValuesImpl(it[0], it[1], it[2], it[3]) }
+  } else {
+    HostPaddingValues(json.jsonPrimitive.int)
+  }
+}
+
+/**
+ * A `PaddingValues` the host measures and resolves (MS4-09, U3): `Scaffold`'s `innerPadding`. The guest
+ * names it with a [handle] and the host's renderer resolves the handle to the real value inside the
+ * slot it was passed to, so `Modifier.padding(innerPadding)` and `contentPadding = innerPadding` take
+ * effect on the host's first frame, with no prediction and no round trip. Its numbers are the host's:
+ * reading them in the guest (`innerPadding.calculateTopPadding()`) waits for the host's report and is
+ * an error until then.
+ */
+@Immutable
+public class HostPaddingValues(public val handle: Int) : PaddingValues() {
+  override val start: Dp get() = unresolved("start")
+  override val top: Dp get() = unresolved("top")
+  override val end: Dp get() = unresolved("end")
+  override val bottom: Dp get() = unresolved("bottom")
+  override fun equals(other: Any?): Boolean = other is HostPaddingValues && other.handle == handle
+  override fun hashCode(): Int = handle
+  override fun toString(): String = "HostPaddingValues($handle)"
+
+  private fun unresolved(side: String): Nothing = throw UnsupportedOperationException(
+    "Keliver: the $side of a host-measured PaddingValues (Scaffold's innerPadding) is known only to the host. " +
+      "Pass it to Modifier.padding(innerPadding) or contentPadding = innerPadding; arithmetic on its values is not available yet.",
+  )
+
+  public companion object {
+    private var next = 1
+
+    /** A handle no other slot of this guest has. */
+    public fun newHandle(): Int = next++
+  }
 }

@@ -7,11 +7,14 @@ package dev.keliver.compose.material3
 import dev.keliver.compose.core.compose.GenButton1
 import dev.keliver.compose.core.compose.GenCard1
 import dev.keliver.compose.core.compose.GenCard2
+import dev.keliver.compose.core.compose.GenFloatingActionButton1
 import dev.keliver.compose.core.compose.GenHorizontalDivider1
 import dev.keliver.compose.core.compose.GenIcon1
 import dev.keliver.compose.core.compose.GenIcon2
 import dev.keliver.compose.core.compose.GenIconButton1
+import dev.keliver.compose.core.compose.GenListItem1
 import dev.keliver.compose.core.compose.GenOutlinedButton1
+import dev.keliver.compose.core.compose.GenScaffold1
 import dev.keliver.compose.core.compose.GenSurface1
 import dev.keliver.compose.core.compose.GenSurface2
 import dev.keliver.compose.core.compose.GenText1
@@ -524,7 +527,37 @@ public fun TopAppBar(
   scrollBehavior: dev.keliver.compose.material3.TopAppBarScrollBehavior? = null,
 ): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'scrollBehavior': scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).")
 
-@Deprecated("Keliver: Scaffold's content takes the PaddingValues the host measures (a slot with a parameter: Gate B, part b). Use a Column with the TopAppBar and Modifier.weight(1f) on the content.", level = DeprecationLevel.ERROR)
+/** [Material Design layout](https://m3.material.io/foundations/layout/understanding-layout/) Scaffold implements the basic Material Design visual layout structure. */
+@androidx.compose.runtime.Composable
+public fun Scaffold(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  topBar: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
+  bottomBar: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
+  snackbarHost: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
+  floatingActionButton: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
+  containerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.background,
+  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+  content: @androidx.compose.runtime.Composable (dev.keliver.compose.foundation.layout.PaddingValues) -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val default_containerColor = MaterialTheme.colorScheme.background
+  val default_contentColor = contentColorFor(containerColor)
+  val contentHandle = androidx.compose.runtime.remember { dev.keliver.compose.foundation.layout.HostPaddingValues.newHandle() }
+  GenScaffold1(
+    topBar = { topBar() },
+    bottomBar = { bottomBar() },
+    snackbarHost = { snackbarHost() },
+    floatingActionButton = { floatingActionButton() },
+    containerColor = if (containerColor == default_containerColor) null else containerColor,
+    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    content = { content(dev.keliver.compose.foundation.layout.HostPaddingValues(contentHandle)) },
+    contentPadding = contentHandle,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'floatingActionButtonPosition': a androidx.compose.material3.FabPosition cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentWindowInsets': its default: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun Scaffold(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
@@ -537,7 +570,83 @@ public fun Scaffold(
   contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
   contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
   content: @androidx.compose.runtime.Composable (dev.keliver.compose.foundation.layout.PaddingValues) -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: Scaffold's content takes the PaddingValues the host measures (a slot with a parameter: Gate B, part b). Use a Column with the TopAppBar and Modifier.weight(1f) on the content.")
+): Unit = throw UnsupportedOperationException("Keliver: 'floatingActionButtonPosition': a androidx.compose.material3.FabPosition cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentWindowInsets': its default: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+
+/** [Material Design floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
+@androidx.compose.runtime.Composable
+public fun FloatingActionButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  shape: dev.keliver.compose.ui.graphics.Shape = FloatingActionButtonDefaults.shape,
+  containerColor: dev.keliver.compose.ui.graphics.Color = FloatingActionButtonDefaults.containerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+  elevation: dev.keliver.compose.material3.FloatingActionButtonElevation = FloatingActionButtonDefaults.elevation(),
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val default_shape = FloatingActionButtonDefaults.shape
+  val default_containerColor = FloatingActionButtonDefaults.containerColor
+  val default_contentColor = contentColorFor(containerColor)
+  val default_elevation = FloatingActionButtonDefaults.elevation()
+  GenFloatingActionButton1(
+    onClick = onClick,
+    shape = if (shape == default_shape) null else shape,
+    containerColor = if (containerColor == default_containerColor) null else containerColor,
+    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    elevation = if (elevation == default_elevation) null else elevation,
+    content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun FloatingActionButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  shape: dev.keliver.compose.ui.graphics.Shape = FloatingActionButtonDefaults.shape,
+  containerColor: dev.keliver.compose.ui.graphics.Color = FloatingActionButtonDefaults.containerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+  elevation: dev.keliver.compose.material3.FloatingActionButtonElevation = FloatingActionButtonDefaults.elevation(),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design list item](https://m3.material.io/components/lists/overview) Lists are continuous, vertical indexes of text or images. */
+@androidx.compose.runtime.Composable
+public fun ListItem(
+  headlineContent: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  overlineContent: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  supportingContent: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  leadingContent: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  trailingContent: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  colors: dev.keliver.compose.material3.ListItemColors = ListItemDefaults.colors(),
+  tonalElevation: dev.keliver.compose.ui.unit.Dp = ListItemDefaults.Elevation,
+  shadowElevation: dev.keliver.compose.ui.unit.Dp = ListItemDefaults.Elevation,
+) {
+  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val default_colors = ListItemDefaults.colors()
+  val default_tonalElevation = ListItemDefaults.Elevation
+  val default_shadowElevation = ListItemDefaults.Elevation
+  GenListItem1(
+    headlineContent = { headlineContent() },
+    overlineContent = { overlineContent?.let { f -> f() } },
+    overlineContentPresent = overlineContent != null,
+    supportingContent = { supportingContent?.let { f -> f() } },
+    supportingContentPresent = supportingContent != null,
+    leadingContent = { leadingContent?.let { f -> f() } },
+    leadingContentPresent = leadingContent != null,
+    trailingContent = { trailingContent?.let { f -> f() } },
+    trailingContentPresent = trailingContent != null,
+    colors = if (colors == default_colors) null else colors,
+    tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
+    shadowElevation = if (shadowElevation == default_shadowElevation) null else shadowElevation,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
 
 /** Placeholder: Compose's `FabPosition` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class FabPosition private constructor()
@@ -737,10 +846,6 @@ public fun FilledTonalIconToggleButton(checked: Any?, onCheckedChange: Any?, mod
 @dev.keliver.compose.KeliverErrorStub
 public fun FilterChip(selected: Any?, onClick: Any?, label: Any?, modifier: Any? = null, enabled: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, shape: Any? = null, colors: Any? = null, elevation: Any? = null, border: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `FloatingActionButton` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun FloatingActionButton(onClick: Any?, modifier: Any? = null, shape: Any? = null, containerColor: Any? = null, contentColor: Any? = null, elevation: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `Icon` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Icon(bitmap: Any?, contentDescription: Any?, modifier: Any? = null, tint: Any? = null): Unit = throw UnsupportedOperationException()
@@ -776,10 +881,6 @@ public fun LinearProgressIndicator(progress: Any?, modifier: Any? = null, color:
 @Deprecated("Keliver: `LinearProgressIndicator` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun LinearProgressIndicator(modifier: Any? = null, color: Any? = null, trackColor: Any? = null, strokeCap: Any? = null, gapSize: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `ListItem` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun ListItem(headlineContent: Any?, modifier: Any? = null, overlineContent: Any? = null, supportingContent: Any? = null, leadingContent: Any? = null, trailingContent: Any? = null, colors: Any? = null, tonalElevation: Any? = null, shadowElevation: Any? = null): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `MaterialTheme` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -1339,14 +1440,6 @@ public object ExposedDropdownMenuDefaults
 @dev.keliver.compose.KeliverErrorStub
 public object FilterChipDefaults
 
-@Deprecated("Keliver: `FloatingActionButtonDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object FloatingActionButtonDefaults
-
-@Deprecated("Keliver: `FloatingActionButtonElevation` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class FloatingActionButtonElevation private constructor()
-
 @Deprecated("Keliver: `IconToggleButtonColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class IconToggleButtonColors private constructor()
@@ -1354,14 +1447,6 @@ public class IconToggleButtonColors private constructor()
 @Deprecated("Keliver: `InputChipDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object InputChipDefaults
-
-@Deprecated("Keliver: `ListItemColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class ListItemColors private constructor()
-
-@Deprecated("Keliver: `ListItemDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object ListItemDefaults
 
 @Deprecated("Keliver: `MenuDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -1454,10 +1539,6 @@ public class RippleConfiguration private constructor()
 @Deprecated("Keliver: `RippleDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object RippleDefaults
-
-@Deprecated("Keliver: `ScaffoldDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object ScaffoldDefaults
 
 @Deprecated("Keliver: `SearchBarColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
