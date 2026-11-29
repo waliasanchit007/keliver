@@ -84,7 +84,8 @@ class SourceReader(sourceJars: List<File>) {
       decl.kdoc = fn.docComment?.getDefaultSection()?.getContent()?.trim()?.let(::firstSentence)
       decl.params.zip(fn.valueParameters).forEach { (p, kp) ->
         p.defaultText = kp.defaultValue?.text?.replace(Regex("\\s+"), " ")
-        p.kdoc = kp.name?.let { n -> fn.docComment?.findSectionByTag(KDocKnownTag.PARAM, n) }
+        // `@param` tags are children of the doc's default section.
+        p.kdoc = kp.name?.let { n -> fn.docComment?.getDefaultSection()?.findTagsByName(KDocKnownTag.PARAM.name.lowercase())?.firstOrNull { it.getSubjectName() == n } }
           ?.getContent()?.trim()?.takeIf { it.isNotEmpty() }?.let(::firstSentence)
       }
       decl.imports = imports(file)

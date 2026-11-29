@@ -32,7 +32,11 @@ tasks.named('test').configure {
     'dev.keliver.portal.ed0.sample',
     rootProject.file('keliver-compose-gatea-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/gatea/composeui/samples/guest/SampleCard.kt').absolutePath,
   )
-  inputs.file(rootProject.file('keliver-compose-gatea-schema/gatea.editor.json'))
+  // MS4-10: every group's editor metadata (the catalog snapshot test reads them all).
+  systemProperty('dev.keliver.portal.ms410.schemaRoot', rootProject.projectDir.absolutePath)
+  ['core', 'coil', 'gatea'].each { g ->
+    inputs.file(rootProject.file("keliver-compose-${g}-schema/${g}.editor.json"))
+  }
   inputs.file(rootProject.file('keliver-compose-gatea-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/gatea/composeui/samples/guest/SampleCard.kt'))
   // ShippedClasspathTest: what a shipped consumer loads (main output + runtimeClasspath, which has no
   // keliver-compose-values), plus this module's test classes for the probe it runs there.
