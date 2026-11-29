@@ -53,6 +53,18 @@ class ScopeConfig(
   val hostSupplied: Map<String, String> = emptyMap(),
   /** Members and extensions that cross by their types but are not recorded: an error stub (`drawImage`: no host image registry yet). */
   val stubs: Set<String> = emptySet(),
+  /**
+   * Functions that change the drawing size the guest reads (`inset`): `name(param,…)` (the parameter names
+   * in order, a nested block as its name) → a Kotlin expression for the new size, over `cur` (the size
+   * now) and the parameters (a defaulted one is nullable). For a function with blocks the new size holds
+   * while its blocks run; for one without (`DrawTransform.inset`) it holds until the enclosing block
+   * command, such as `withTransform`, ends.
+   */
+  val sizeChange: Map<String, String> = emptyMap(),
+  /** A builder's functions that start its command list again (`reset`, `rewind`): what came before cannot matter to the host. */
+  val restarts: Set<String> = emptySet(),
+  /** Recorded setters (by property name) whose last value survives a restart (`fillType`, which a reset keeps). */
+  val keepOnRestart: Set<String> = emptySet(),
 )
 
 class ScopeOutput(
@@ -80,8 +92,12 @@ class ScopeOutput(
  *   the guest records the block against a new recording scope, and the command carries its commands
  *   in `b`;
  * - a public `var` of a type that crosses is a recorded setter (`GraphicsLayerScope.scaleX = …`);
- *   reading it in the guest is an error (a layer-phase read is the host's);
- * - a [ScopeConfig.hostValues] property (`size`) is the host's value, as of its last layout;
+ *   reading it in the guest is an error (a setter has no value to read back);
+ * - a [ScopeConfig.hostValues] property (`size`) is the host's value, as of its last layout; the shared
+ *   recorder ([dev.keliver.calls.runtime.CommandStack]) carries it, narrowed by [ScopeConfig.sizeChange]
+ *   functions (`inset`) while their blocks run;
+ * - every view of one recording (the outer scope, a nested block's receiver, `this@Canvas`) shares that
+ *   recorder: a nested block pushes a command list, so a call through an outer scope lands in the block;
  * - everything else (a returned value, an unsupported type, a host-only property such as `center`
  *   or `drawContext`) is an error stub with a message.
  */
@@ -255,6 +271,9 @@ class RecordedScopeEmitter(
   private var appended = false
   private val lockScopes = linkedMapOf<String, ValuesEntry>()
 
+  /** The lock tag of each recorded setter, by (scope type, property): a restart keeps the last of those it names. */
+  private val setterTags = mutableMapOf<Pair<String, String>, Int>()
+
   private fun lockEntry(key: String, wire: List<String>): ValuesEntry {
     val existing = oldLock.scopes[key]
     val entry = if (existing == null) {
@@ -274,14 +293,25 @@ class RecordedScopeEmitter(
   private fun deprecated(msg: String) = "@Deprecated(\"${msg.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$")}\", level = DeprecationLevel.ERROR)"
 
   /** The recording of [tag] with these parameters, as statements (used in a member's body and in an extension's). */
-  private fun recordBody(tag: Int, plan: Plan, indent: String, hostValuesOf: (String) -> List<String>): String = buildString {
-    // A nested block is recorded against a new scope of its type, which gets the host's values of this one.
-    for ((p, scope) in plan.blocks) {
-      val s = scopes.first { it.type == scope }
-      val hv = hostValuesOf(scope)
-      appendLine("${indent}val rec_${p.name} = ${recordingClass(s)}(${hv.joinToString { "this.$it" }})")
-      appendLine("$indent${p.name}(rec_${p.name})")
+  private fun recordBody(tag: Int, plan: Plan, indent: String, owner: ScopeConfig, name: String, params: List<KmValueParameter>): String = buildString {
+    // A restart (a builder's reset) forgets what was recorded before, keeping the setters that survive it.
+    if (owner.kind == ScopeKind.BUILDER && name in owner.restarts) {
+      val keep = owner.keepOnRestart.mapNotNull { setterTags[owner.type to it] }
+      appendLine("${indent}this.stack.restart(intArrayOf(${keep.joinToString()}))")
     }
+    // Every nested block is recorded on the one shared recorder (H1): a new list is pushed, the block runs
+    // against this scope (or, for another scope type, a view of the same recorder), and the list is popped
+    // into the command's `b`. The size the guest reads is narrowed while the blocks run (H2).
+    val sizeExpr = owner.sizeChange["$name(${params.joinToString(",") { it.name }})"]
+    if (plan.blocks.isNotEmpty() || sizeExpr != null) appendLine("${indent}val cur = this.stack.size")
+    if (sizeExpr != null) appendLine("${indent}this.stack.size = $sizeExpr")
+    for ((p, scope) in plan.blocks) {
+      val recv = if (scope == owner.type) "this" else "${recordingClass(scopes.first { it.type == scope })}(this.stack)"
+      appendLine("${indent}this.stack.beginBlock()")
+      appendLine("$indent${p.name}($recv)")
+      appendLine("${indent}val blk_${p.name} = this.stack.endBlock()")
+    }
+    if (plan.blocks.isNotEmpty()) appendLine("${indent}this.stack.size = cur")
     appendLine("${indent}recordCommand($tag, kotlinx.serialization.json.buildJsonObject {")
     for (p in plan.carried) {
       val t = p.valueType
@@ -297,19 +327,12 @@ class RecordedScopeEmitter(
       appendLine("$indent}, null)")
     } else {
       appendLine("$indent}, kotlinx.serialization.json.buildJsonObject {")
-      for ((p, _) in plan.blocks) appendLine("$indent  put(\"${p.name}\", rec_${p.name}.recorded)")
+      for ((p, _) in plan.blocks) appendLine("$indent  put(\"${p.name}\", blk_${p.name})")
       appendLine("$indent})")
     }
   }
 
   private fun recordingClass(s: ScopeConfig) = "Recording${simpleOf(s.type)}"
-
-  /** The host values of [scope], including its configured supertypes'. */
-  private fun hostValuesChain(scopeFq: String): List<String> {
-    val s = scopes.first { it.type == scopeFq }
-    val up = index.allSupertypes(scopeFq).filter { it in scopeTypes }.flatMap { hostValuesChain(it) }
-    return (up + s.hostValues.sorted()).distinct()
-  }
 
   /**
    * Classifies a function's parameters: every parameter either crosses (carried), is a nested block, is
@@ -424,7 +447,7 @@ class RecordedScopeEmitter(
     val split = usedPlan.carried.count { p -> p.declaresDefaultValue && !hostEvaluable(defaults[p.name] ?: "", f.valueParameters.map { it.name }.toSet(), ownerFq) }
     if (split > 2) return stub("more than two defaults need a presence split")
     recordedCount++
-    val body = recordBody(tag, usedPlan, if (isExt) "  " else "    ") { hostValuesChain(it) }
+    val body = recordBody(tag, usedPlan, if (isExt) "  " else "    ", s, name, f.valueParameters)
     val ifaceDecl = "  /** `$key`, recorded (lock tag $tag) and replayed on the host's real scope. */\n  public fun $name(${gp.joinToString()})\n"
     val implDecl = "  override fun $name(${gpNoDefaults.joinToString()}) {\n$body  }\n"
     val extDecl = "/** `$key`, recorded (lock tag $tag) and replayed on the host's real scope. */\npublic fun ${guestFq(s.type)}.$name(${gp.joinToString()}) {\n$body}\n"
@@ -438,10 +461,11 @@ class RecordedScopeEmitter(
   private fun setter(s: ScopeConfig, p: KmProperty): Command {
     val key = "${s.type}#${p.name}="
     val tag = lockEntry(key, listOf(p.name)).tag
+    setterTags[s.type to p.name] = tag
     recordedCount++
     val t = p.returnType
     val gt = guestType(t)
-    val msg = "Keliver: `${simpleOf(s.type)}.${p.name}` cannot be read in the guest: it is set on the host's scope, and a read there is a layer-phase read that does not reach the guest's recording.${hint(s, p.name)}"
+    val msg = "Keliver: `${simpleOf(s.type)}.${p.name}` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.${hint(s, p.name)}"
     val iface = "  ${deprecated(msg).replace("@Deprecated", "@get:Deprecated")}\n  public var ${p.name}: $gt\n"
     val encoded = if (t.isNullable) "value?.let { ${enc(t, "it")} } ?: kotlinx.serialization.json.JsonNull" else enc(t, "value")
     val impl = "  override var ${p.name}: $gt\n    get() = error(\"not readable\")\n    set(value) {\n      recordCommand($tag, kotlinx.serialization.json.buildJsonObject { put(\"${p.name}\", $encoded) }, null)\n    }\n"
@@ -458,7 +482,6 @@ class RecordedScopeEmitter(
     val km = index.classes[fq] ?: error("scopes: no class $fq")
     val supers = index.allSupertypes(fq).filter { it in scopeTypes }
     val upstream = supers.firstOrNull() // the configured scope this one extends (a chain of one level is enough for Compose's)
-    val hv = hostValuesChain(fq)
     val iface = StringBuilder()
     val impl = StringBuilder()
     val hostCases = StringBuilder()
@@ -479,7 +502,8 @@ class RecordedScopeEmitter(
           own && p.name in s.hostValues && supported(p.returnType) -> {
             iface.appendLine("  /** The host's `${p.name}`, as of its last layout (one round trip after a change). */")
             iface.appendLine("  public val ${p.name}: ${guestType(p.returnType)}")
-            impl.appendLine("  override val ${p.name}: ${guestType(p.returnType)} get() = host${p.name.replaceFirstChar { it.uppercase() }}")
+            require(p.name == "size") { "$fq: the host value ${p.name} is not supported (only size, which the recorder's stack carries)" }
+            impl.appendLine("  override val ${p.name}: ${guestType(p.returnType)} get() = stack.readSize()")
           }
           own && p.isVar && supported(p.returnType) -> setter(s, p).let {
             iface.append(it.iface)
@@ -551,7 +575,6 @@ class RecordedScopeEmitter(
     }
 
     val g = guest.getOrPut(guestPkg(pkg)) { StringBuilder() }
-    val hostTypes = hv.map { n -> chainProperty(fq, n) }
     val superList = (if (upstream != null) listOf(guestFq(upstream)) else listOf("dev.keliver.calls.runtime.ScopeRecording")).joinToString()
     g.appendLine("/** Guest mirror of `$fq` (MS4-22, G3): its calls are recorded, and the host replays them on its real `$name`. */")
     g.appendLine("public interface $name : $superList {")
@@ -559,20 +582,11 @@ class RecordedScopeEmitter(
     stubs.member.forEach { g.appendLine(it) }
     g.appendLine("}")
     g.appendLine()
-    g.appendLine("/** Records every call into [commands]; the host replays them onto its real `$name`. */")
-    val ctor = hv.indices.joinToString { i -> "private val host${hv[i].replaceFirstChar { it.uppercase() }}: ${guestType(hostTypes[i])}" }
-    g.append("public class ${recordingClass(s)}(")
-    g.append(listOf(ctor, "public val commands: MutableList<kotlinx.serialization.json.JsonElement> = mutableListOf()").filter { it.isNotEmpty() }.joinToString())
-    g.appendLine(") : $name" + (if (upstream != null) ", ${guestFq(upstream)} by ${recordingClass(scopes.first { it.type == upstream })}(${hostValuesChain(upstream).joinToString { "host${it.replaceFirstChar { c -> c.uppercase() }}" }}${if (hostValuesChain(upstream).isEmpty()) "" else ", "}commands)" else "") + " {")
-    if (upstream == null) {
-      g.appendLine("  override val recorded: kotlinx.serialization.json.JsonArray get() = kotlinx.serialization.json.JsonArray(commands.toList())")
-      g.appendLine("  override fun recordCommand(tag: Int, args: kotlinx.serialization.json.JsonObject, blocks: kotlinx.serialization.json.JsonObject?) {")
-      g.appendLine("    commands += kotlinx.serialization.json.buildJsonObject {")
-      g.appendLine("      put(\"c\", kotlinx.serialization.json.JsonPrimitive(tag))")
-      g.appendLine("      if (args.isNotEmpty()) put(\"a\", args)")
-      g.appendLine("      if (blocks != null) put(\"b\", blocks)")
-      g.appendLine("    }")
-      g.appendLine("  }")
+    g.appendLine("/** Records every call on the shared [stack]; the host replays them onto its real `$name`. Every view of one recording shares one stack. */")
+    if (upstream != null) {
+      g.appendLine("public class ${recordingClass(s)}(stack: dev.keliver.calls.runtime.CommandStack = dev.keliver.calls.runtime.CommandStack()) : $name, ${guestFq(upstream)} by ${recordingClass(scopes.first { it.type == upstream })}(stack) {")
+    } else {
+      g.appendLine("public class ${recordingClass(s)}(override val stack: dev.keliver.calls.runtime.CommandStack = dev.keliver.calls.runtime.CommandStack()) : $name {")
     }
     g.append(impl)
     g.appendLine("}")
@@ -598,24 +612,37 @@ class RecordedScopeEmitter(
     host.appendLine("  for (c in commands) replay${name}Step(c.jsonObject$ctxPass)")
     host.appendLine("}")
     host.appendLine()
-    host.appendLine("internal fun $hostFq.replay${name}Step(c: JsonObject$ctxSig) {")
+    // A scope that extends another (ContentDrawScope) has its own commands in `replay<Name>Own`, which
+    // the scope it extends also tries when it meets a tag it does not know and `this` is the sub-scope:
+    // a nested `DrawScope` block inside a `drawWithContent` replays on the same ContentDrawScope (H1).
+    // A tag nothing knows is skipped and reported (M1): a newer guest's command must not crash the draw.
+    val subs = scopes.filter { it.type != fq && fq in index.allSupertypes(it.type) }
+    val own = if (upstream != null) "Own" else "Step"
+    host.appendLine("internal fun $hostFq.replay$name$own(c: JsonObject$ctxSig)${if (upstream != null) ": Boolean" else ""} {")
     host.appendLine("  val a = c[\"a\"]?.jsonObject ?: JsonObject(emptyMap())")
     host.appendLine("  val b = c[\"b\"]?.jsonObject")
     host.appendLine("  when (val tag = c.getValue(\"c\").jsonPrimitive.int) {")
     host.append(hostCases)
-    host.appendLine(if (upstream != null) "    else -> replay${simpleOf(upstream)}Step(c$ctxPass)" else "    else -> error(\"unknown $name command \$tag\")")
+    if (upstream != null) {
+      host.appendLine("    else -> return false")
+    } else {
+      val tries = subs.joinToString("") { "if (this is ${it.type} && replay${simpleOf(it.type)}Own(c$ctxPass)) Unit else " }
+      host.appendLine("    else -> ${tries}ScopeReplayMismatches.unknownCommand(\"$name\", tag)")
+    }
     host.appendLine("  }")
+    if (upstream != null) host.appendLine("  return true")
     host.appendLine("}")
     host.appendLine()
+    if (upstream != null) {
+      host.appendLine("internal fun $hostFq.replay${name}Step(c: JsonObject$ctxSig) {")
+      host.appendLine("  if (!replay${name}Own(c$ctxPass)) replay${simpleOf(upstream)}Step(c$ctxPass)")
+      host.appendLine("}")
+      host.appendLine()
+    }
     if (s.kind == ScopeKind.BUILDER) {
       host.appendLine("internal fun decode$name(j: JsonElement): $hostFq = $hostFq().also { it.replay$name(j.jsonArray) }")
       host.appendLine()
     }
-  }
-
-  private fun chainProperty(fq: String, name: String): KmType {
-    val owners = listOf(fq) + index.allSupertypes(fq)
-    return owners.firstNotNullOf { o -> index.classes[o]?.properties?.firstOrNull { it.name == name }?.returnType }
   }
 
   fun generate(): ScopeOutput {

@@ -50,6 +50,9 @@ public class ModifierEventPairElement(
   override fun hashCode(): Int = 2
 }
 
+/** One recording of a guest block: the wire's JSON text, and whether the block read `size` while it ran. */
+public class BlockRecording(public val json: String, public val readSize: Boolean)
+
 /**
  * A guest block recorded for the host (MS4-22, G3): `Modifier.drawBehind {}` and its kin. [json] is the
  * block recorded at the size the host last reported, as the wire's JSON text, or "" while there is none
@@ -59,7 +62,7 @@ public class ModifierEventPairElement(
  * recording identical to the last from being sent again.
  */
 public class RecordedBlock(
-  private var record: (widthPx: Float, heightPx: Float) -> String,
+  private var record: (widthPx: Float, heightPx: Float) -> BlockRecording,
   private val recordAtZero: Boolean,
 ) {
   private var version by mutableIntStateOf(0)
@@ -67,14 +70,21 @@ public class RecordedBlock(
   private var height by mutableIntStateOf(0)
   private val recorded = derivedStateOf {
     version // a new block from the caller's recomposition
-    if (!recordAtZero && (width <= 0 || height <= 0)) "" else record(width.toFloat(), height.toFloat())
+    if (!recordAtZero && (width <= 0 || height <= 0)) {
+      // No size yet (M6): record at zero. A block that never read `size` does not depend on it, so that
+      // recording is sent at once; one that did waits for the host's report, so it never draws at a wrong size.
+      val first = record(0f, 0f)
+      if (first.readSize) "" else first.json
+    } else {
+      record(width.toFloat(), height.toFloat()).json
+    }
   }
 
   /** The recording, read by the stub that sends it. */
   public val json: String get() = recorded.value
 
   /** The caller recomposed with [record] (not read in composition: only the stub's read subscribes). */
-  public fun update(record: (widthPx: Float, heightPx: Float) -> String) {
+  public fun update(record: (widthPx: Float, heightPx: Float) -> BlockRecording) {
     if (this.record !== record) {
       this.record = record
       version++
@@ -90,7 +100,7 @@ public class RecordedBlock(
 
 /** The block, made once per call site and kept up to date by the caller's recomposition. */
 @androidx.compose.runtime.Composable
-public fun rememberRecordedBlock(recordAtZero: Boolean, record: (widthPx: Float, heightPx: Float) -> String): RecordedBlock {
+public fun rememberRecordedBlock(recordAtZero: Boolean, record: (widthPx: Float, heightPx: Float) -> BlockRecording): RecordedBlock {
   val block = remember { RecordedBlock(record, recordAtZero) }
   block.update(record)
   return block

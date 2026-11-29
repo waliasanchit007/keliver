@@ -55,6 +55,9 @@ fun loadValuesConfig(file: File): ValuesConfig {
         extensionPackages = ss("extensionPackages"),
         stubs = ss("stubs").toSet(),
         hostSupplied = so["hostSupplied"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+        sizeChange = so["sizeChange"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+        restarts = ss("restarts").toSet(),
+        keepOnRestart = ss("keepOnRestart").toSet(),
       )
     }.orEmpty(),
   )

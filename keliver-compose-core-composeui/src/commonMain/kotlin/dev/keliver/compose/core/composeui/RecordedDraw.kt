@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
+import dev.keliver.calls.composeui.ScopeReplayMismatches
 import dev.keliver.calls.composeui.replayContentDrawScope
 import dev.keliver.calls.composeui.replayDrawScope
 import dev.keliver.calls.composeui.replayGraphicsLayerScope
@@ -71,8 +72,18 @@ private fun Modifier.reportSize(handle: Int, owner: GeneratedWidget?): Modifier 
   }
 }
 
+/**
+ * A command a replay does not know (a newer guest's) is skipped, and reported once through the same
+ * channel as the other mismatches the host's converters report (M1).
+ */
+@Composable
+private fun reportUnknownCommandsToTheHost() {
+  remember { ScopeReplayMismatches.sink = { reportMismatchOnce(it) } }
+}
+
 @Composable
 internal fun Modifier.applyExtraDrawBehind(draw: ExtraDrawBehind, owner: GeneratedWidget?): Modifier {
+  reportUnknownCommandsToTheHost()
   val commands by rememberUpdatedState(remember(draw.block) { parseBlock(draw.block) })
   val measurer: TextMeasurer = rememberTextMeasurer()
   // The commands are read in the draw phase: a new recording redraws, and does not recompose.
@@ -81,6 +92,7 @@ internal fun Modifier.applyExtraDrawBehind(draw: ExtraDrawBehind, owner: Generat
 
 @Composable
 internal fun Modifier.applyExtraDrawWithContent(draw: ExtraDrawWithContent, owner: GeneratedWidget?): Modifier {
+  reportUnknownCommandsToTheHost()
   val commands by rememberUpdatedState(remember(draw.block) { parseBlock(draw.block) })
   val measurer: TextMeasurer = rememberTextMeasurer()
   return reportSize(draw.onSize, owner).drawWithContent {
@@ -91,6 +103,7 @@ internal fun Modifier.applyExtraDrawWithContent(draw: ExtraDrawWithContent, owne
 
 @Composable
 internal fun Modifier.applyExtraGraphicsLayer(layer: ExtraGraphicsLayer, owner: GeneratedWidget?): Modifier {
+  reportUnknownCommandsToTheHost()
   val commands by rememberUpdatedState(remember(layer.block) { parseBlock(layer.block) })
   val measurer: TextMeasurer = rememberTextMeasurer()
   return reportSize(layer.onSize, owner).graphicsLayer { commands?.let { replayGraphicsLayerScope(it, measurer) } }
