@@ -157,6 +157,16 @@ class TextFieldStateRemoteTest {
       idle()
       mainClock.advanceTimeBy(SETTLE_MILLIS + 100)
       until("the text settled into the saved state") { "\"initialText\":\"seedtyped\"" in registry.performSave().toString() }
+      // A selection away from the text's end, so a restore that lost it (which falls back to the
+      // end, 9) fails the assertions below.
+      run.proxy.selectCharsIn(1, 3)
+      until("the selection on the host") { run.real!!.selection.start == 1 && run.real!!.selection.end == 3 }
+      idle()
+      mainClock.advanceTimeBy(SETTLE_MILLIS + 100)
+      until("the selection settled into the saved state") {
+        val save = registry.performSave().toString()
+        "\"initialSelectionStart\":1" in save && "\"initialSelectionEnd\":3" in save
+      }
       saved = registry.performSave()
     }
     // A new process: a new guest from what was saved, and a new host state made from its argument.
@@ -166,8 +176,10 @@ class TextFieldStateRemoteTest {
       assertEquals("seedtyped", run.proxy.text, "the field reads the restored text before the host's first report")
       idle()
       until("the host's state is created on the restored text") { run.real?.text?.toString() == "seedtyped" }
-      assertEquals(9, run.proxy.selectionEnd, "the selection is restored too")
-      assertEquals(9, run.real!!.selection.end, "and the host's state starts with it")
+      assertEquals(1, run.proxy.selectionStart, "the selection is restored too")
+      assertEquals(3, run.proxy.selectionEnd, "the selection is restored too")
+      assertEquals(1, run.real!!.selection.start, "and the host's state starts with it")
+      assertEquals(3, run.real!!.selection.end, "and the host's state starts with it")
     }
   }
 }

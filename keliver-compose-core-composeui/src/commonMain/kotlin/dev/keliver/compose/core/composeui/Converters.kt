@@ -346,16 +346,19 @@ internal fun K_ImageVector.toCompose(): ImageVector = iconByName(name)
 
 /**
  * Host-owned state (§10): the real ScrollState lives where the scroll modifier renders (Compose's own
- * `rememberScrollState` saves its position, restored when the host is re-created over the same widgets); each new command from the guest runs
- * once on it. As the list's, the id of the last command run is saved beside it, so a state recreated from
- * saved state does not run the guest's last command again.
+ * `rememberScrollState` saves its position). Each new command from the guest runs once: a command
+ * carries its guest state's id and a sequence, and `CommandLedger` keeps the last sequence run per guest
+ * state, so a host state made fresh under a live guest (a hoisted state across an `if`, a changed
+ * modifier chain, a replayed frame) does not run it again. The effect is keyed on both, so swapping two
+ * guest states whose sequences are equal still runs the new one's command. A wire without a state id
+ * falls back to the id saved beside the state.
  */
 @Composable
 internal fun K_ScrollStateWire.toCompose(): ScrollState {
   val state = rememberScrollState(initial)
   var ran by rememberSaveable { mutableIntStateOf(0) }
   val command = command
-  LaunchedEffect(command?.id) {
+  LaunchedEffect(stateId, command?.id) {
     if (command == null) return@LaunchedEffect
     if (stateId == 0) {
       if (command.id == ran) return@LaunchedEffect
@@ -370,19 +373,18 @@ internal fun K_ScrollStateWire.toCompose(): ScrollState {
 
 /**
  * Host-owned state (§10): the real LazyListState lives where the list renders; each new scroll
- * command from the guest runs once on it. The id of the last command run is saved beside the
- * state, so a subtree recreated from saved state (a lazy item, a back-stack entry, a recreated
- * activity) keeps the position the user scrolled to instead of running the guest's last command
- * again. (The guest's ids keep growing across its own save and restore, `LazyListState.Saver`, and a
- * guest that was not restored starts from a random id, so its first command is not mistaken for one
- * this host already ran.)
+ * command from the guest runs once on it, as the scroll modifier's do: `CommandLedger` keeps the last
+ * sequence run per guest state id, so a subtree recreated from saved state (a lazy item, a back-stack
+ * entry, a recreated activity) or made fresh under a live guest keeps the position the user scrolled
+ * to instead of running the guest's last command again. The effect is keyed on the state id and the
+ * sequence. A wire without a state id falls back to the id saved beside the state.
  */
 @Composable
 internal fun K_LazyListStateWire.toCompose(): LazyListState {
   val state = rememberLazyListState(initialIndex, initialOffset)
   var ran by rememberSaveable { mutableIntStateOf(0) }
   val command = command
-  LaunchedEffect(command?.id) {
+  LaunchedEffect(stateId, command?.id) {
     if (command == null) return@LaunchedEffect
     if (stateId == 0) {
       if (command.id == ran) return@LaunchedEffect
