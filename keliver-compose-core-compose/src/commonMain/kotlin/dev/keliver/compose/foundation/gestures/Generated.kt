@@ -128,11 +128,11 @@ public fun rememberScrollableState(consumeScrollDelta: Any?): Nothing = throw Un
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberTransformableState(onTransformation: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: Modifier.scrollable and scrollableArea read scroll state and per-frame deltas on the host. They come with MS4-15. Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Modifier.scrollable and scrollableArea are not yet generated (0.5.x): they read scroll state and per-frame deltas on the host, and MS4-15 delivers them. Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.scrollable(state: Any?, orientation: Any?, enabled: Any? = null, reverseDirection: Any? = null, flingBehavior: Any? = null, interactionSource: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: Modifier.scrollable and scrollableArea read scroll state and per-frame deltas on the host. They come with MS4-15. Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Modifier.scrollable and scrollableArea are not yet generated (0.5.x): they read scroll state and per-frame deltas on the host, and MS4-15 delivers them. Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.scrollable(state: Any?, orientation: Any?, overscrollEffect: Any?, enabled: Any? = null, reverseDirection: Any? = null, flingBehavior: Any? = null, interactionSource: Any? = null, bringIntoViewSpec: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

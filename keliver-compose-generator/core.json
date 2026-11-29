@@ -163,7 +163,7 @@
     {"match": ["androidx.compose.foundation.gestures.detect*Gestures", "androidx.compose.foundation.gestures.detect*Gesture", "androidx.compose.foundation.gestures.awaitEachGesture", "androidx.compose.foundation.gestures.awaitFirstDown"], "kind": "never",
      "message": "gesture detectors read raw pointer events on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47."},
     {"match": ["androidx.compose.foundation.gestures.scrollable", "androidx.compose.foundation.scrollableArea"], "kind": "notYet",
-     "message": "Modifier.scrollable and scrollableArea read scroll state and per-frame deltas on the host. They come with MS4-15. Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow."},
+     "message": "Modifier.scrollable and scrollableArea are not yet generated (0.5.x): they read scroll state and per-frame deltas on the host, and MS4-15 delivers them. Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow."},
     {"match": ["androidx.compose.foundation.layout.FlexBox*", "androidx.compose.foundation.layout.Flex*", "androidx.compose.foundation.layout.Grid*"], "kind": "notYet",
      "message": "not yet: FlexBox and Grid are Compose 1.12's experimental API. Keliver generates them in a 0.5.x once Compose stabilises them. For now use Row, Column, Box or FlowRow."},
     {"match": ["androidx.compose.foundation.style.*"], "kind": "notYet",
