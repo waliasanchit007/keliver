@@ -139,17 +139,19 @@ core calls it directly; `Text`, `Button`, `Card`, `Surface`, `TopAppBar`, `Scaff
 `HorizontalDivider` do not use Material 3's strings, as far as we know of material3 1.9), the l10n tables become
 unreachable: **iOS −1.2 MB** for l10n plus the picker internals, **≈ −1.3 to −1.5 MB** in all, for every app that
 does not opt in. Android: the time-picker code R8 keeps (≈ −0.05 to −0.1 MB), which would bring Android back under
-+2.5 MB on main (not with G1+G3). `text-input` would add ≈ −0.3 MB iOS for apps without input. To confirm before
-building: link the iOS Product executable with `-Xlinker -map` (or compare `nm` of the l10n symbols) with
-`GenTimeInput1` removed by hand; half a day.
++2.5 MB on main (not with G1+G3). `text-input` would add ≈ −0.3 MB iOS for apps without input. Without the
+type-directed fix of section 6, moving `TimeInput` out also takes the whole remote-object registry with it (its only
+caller), so (b) alone would show the registry's saving too; with that fix, (b)'s own share is l10n and the time
+picker. To confirm before building: link the iOS Product executable with `-Xlinker -map` (or compare `nm` of the
+l10n symbols) with `GenTimeInput1` removed by hand; half a day.
 
 **OTA.** The good outcome by design: it is a **group** decision, which MS4-23's gate already models (the signed
 manifest carries the group levels the guest needs, a template declares its own through H0, and a host skips at
 lookup and refuses at load with `compose-missing`). One thing to settle in MS4-23's design: an optional group the
 host was built **without** must count as a level it lacks (level 0), so a bundle that uses a picker is refused rather
-than drawn with an empty node. Until MS4-23 lands, such a node reports once (MS4-04) and draws nothing. An app chooses its groups once, at the host release, by capability ("we take dates"),
-not by tracking which widgets its current screens happen to use. New screens using widgets inside the groups it
-ships still go over the air.
+than drawn with an empty node. Until MS4-23 lands, such a node reports once (MS4-04) and draws nothing. An app
+chooses its groups once, at the host release, by capability ("we take dates"), not by tracking which widgets its
+current screens happen to use. New screens using widgets inside the groups it ships still go over the air.
 
 **Risks.** More modules and publications (four per group); a guest that uses a picker against a host without the
 group draws nothing until MS4-23 lands; moving `BasicTextField` out of core would make the most common forms
@@ -240,6 +242,8 @@ identity only for export, not for a phone).
 ## Decisions needed
 
 1. Accept (b) for `TimeInput` (and the rule "pickers, dialogs, sheets are optional groups") before the freeze?
+   The type-directed remote objects (step 2) need no decision: they change no API, tag or behaviour, and can be
+   scheduled as an ordinary MS4 fix.
 2. The iOS budget: keep +5 MB and accept (a) after 0.5.0, raise it after step 4's measurement, or move it to the
    thinned/download metric?
 3. A QuickJS size pass in the next Zipline fork release (owner-gated publishing)?
