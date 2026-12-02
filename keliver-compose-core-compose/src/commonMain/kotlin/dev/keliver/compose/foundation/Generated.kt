@@ -8,6 +8,7 @@ import dev.keliver.compose.core.compose.GenBackground1Impl
 import dev.keliver.compose.core.compose.GenBorder1Impl
 import dev.keliver.compose.core.compose.GenBorder2Impl
 import dev.keliver.compose.core.compose.GenClickable1Impl
+import dev.keliver.compose.core.compose.GenFocusable1Impl
 import dev.keliver.compose.core.compose.GenHorizontalScroll1Impl
 import dev.keliver.compose.core.compose.GenImage1
 import dev.keliver.compose.core.compose.GenImage2
@@ -16,6 +17,19 @@ import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.graphics.DefaultAlpha
 import dev.keliver.compose.ui.graphics.RectangleShape
 import dev.keliver.compose.ui.layout.ContentScale
+
+/** Configure component to be focusable via focus system or accessibility "focus" event. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.focusable(
+  enabled: kotlin.Boolean = true,
+): dev.keliver.compose.ui.Modifier {
+  return then(GenFocusable1Impl(enabled = enabled))
+}
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+public fun dev.keliver.compose.ui.Modifier.focusable(
+  enabled: kotlin.Boolean = true,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** Draws [shape] with a solid [color] behind the content. */
 @androidx.compose.runtime.Stable
@@ -92,7 +106,7 @@ public fun dev.keliver.compose.ui.Modifier.horizontalScroll(
   enabled: kotlin.Boolean = true,
   reverseScrolling: kotlin.Boolean = false,
 ): dev.keliver.compose.ui.Modifier {
-  return then(GenHorizontalScroll1Impl(state = state, enabled = enabled, reverseScrolling = reverseScrolling))
+  return then(GenHorizontalScroll1Impl(state = state.wire, enabled = enabled, reverseScrolling = reverseScrolling))
 }
 @Deprecated("Keliver: 'flingBehavior': custom fling behaviour runs per frame on the host.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.compose.ui.Modifier.horizontalScroll(
@@ -118,7 +132,7 @@ public fun dev.keliver.compose.ui.Modifier.verticalScroll(
   enabled: kotlin.Boolean = true,
   reverseScrolling: kotlin.Boolean = false,
 ): dev.keliver.compose.ui.Modifier {
-  return then(GenVerticalScroll1Impl(state = state, enabled = enabled, reverseScrolling = reverseScrolling))
+  return then(GenVerticalScroll1Impl(state = state.wire, enabled = enabled, reverseScrolling = reverseScrolling))
 }
 @Deprecated("Keliver: 'flingBehavior': custom fling behaviour runs per frame on the host.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.compose.ui.Modifier.verticalScroll(
@@ -209,19 +223,19 @@ public fun BorderStroke(width: Any?, color: Any?): Nothing = throw UnsupportedOp
 @dev.keliver.compose.KeliverErrorStub
 public fun BoxWithTooltip(tooltip: Any?, modifier: Any? = null, contentAlignment: Any? = null, propagateMinConstraints: Any? = null, delay: Any? = null, tooltipPlacement: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `Canvas` (composable function in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onDraw': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Canvas(modifier: Any?, onDraw: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `Canvas` (composable function in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onDraw': `androidx.compose.ui.graphics.drawscope.DrawScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Canvas(modifier: Any?, contentDescription: Any?, onDraw: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `ContextMenuArea` (composable function in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'items': `()->kotlin.collections.List<androidx.compose.foundation.ContextMenuItem>` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ContextMenuArea(items: Any?, state: Any? = null, enabled: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `ContextMenuDataProvider` (composable function in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'items': `()->kotlin.collections.List<androidx.compose.foundation.ContextMenuItem>` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ContextMenuDataProvider(items: Any?, content: Any?): Unit = throw UnsupportedOperationException()
 
@@ -285,10 +299,6 @@ public fun defaultScrollbarStyle(): Nothing = throw UnsupportedOperationExceptio
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.focusGroup(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `focusable` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.focusable(enabled: Any? = null, interactionSource: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `hoverable` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.hoverable(interactionSource: Any?, enabled: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
@@ -301,11 +311,11 @@ public fun dev.keliver.compose.ui.Modifier.indication(interactionSource: Any?, i
 @dev.keliver.compose.KeliverErrorStub
 public fun isSystemInDarkTheme(): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `onClick` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `onClick` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'keyboardModifiers': `androidx.compose.ui.input.pointer.PointerKeyboardModifiers.()->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onClick(enabled: Any? = null, matcher: Any? = null, keyboardModifiers: Any? = null, onDoubleClick: Any? = null, onLongClick: Any? = null, onClick: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `onClick` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `onClick` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'keyboardModifiers': `androidx.compose.ui.input.pointer.PointerKeyboardModifiers.()->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onClick(enabled: Any? = null, interactionSource: Any?, matcher: Any? = null, keyboardModifiers: Any? = null, onDoubleClick: Any? = null, onLongClick: Any? = null, onClick: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -345,11 +355,11 @@ public fun rememberScrollState(initial: Any?): Nothing = throw UnsupportedOperat
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberScrollbarAdapter(scrollState: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `scrollableArea` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Modifier.scrollable and scrollableArea are not yet generated (0.5.x): they read scroll state and per-frame deltas on the host, and MS4-15 delivers them. Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.scrollableArea(state: Any?, orientation: Any?, enabled: Any? = null, reverseScrolling: Any? = null, flingBehavior: Any? = null, interactionSource: Any? = null, bringIntoViewSpec: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `scrollableArea` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Modifier.scrollable and scrollableArea are not yet generated (0.5.x): they read scroll state and per-frame deltas on the host, and MS4-15 delivers them. Until then, use verticalScroll, horizontalScroll, LazyColumn or LazyRow.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.scrollableArea(state: Any?, orientation: Any?, overscrollEffect: Any?, enabled: Any? = null, reverseScrolling: Any? = null, flingBehavior: Any? = null, interactionSource: Any? = null, bringIntoViewSpec: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

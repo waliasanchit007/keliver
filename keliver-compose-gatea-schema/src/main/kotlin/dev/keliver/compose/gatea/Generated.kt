@@ -15,6 +15,7 @@ import dev.keliver.schema.NotData
 import dev.keliver.schema.Replayable
 import dev.keliver.schema.Scrolls
 import dev.keliver.schema.StyleToken
+import dev.keliver.schema.Url
 
 // Read from: Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3.
 /** Group `gatea` (lock level in keliver-compose-generator/gatea.lock.json). */
@@ -233,7 +234,7 @@ public data class GenIcon1(
 @Replayable
 @Widget(8)
 public data class GenAsyncImage1(
-  @Property(1) val model: kotlin.String?,
+  @Property(1) @Url val model: kotlin.String?,
   @Property(2) val contentDescription: kotlin.String?,
   @Property(6) @StyleToken val alignment: dev.keliver.compose.ui.Alignment,
   @Property(7) @StyleToken val contentScale: dev.keliver.compose.ui.layout.ContentScale,
@@ -248,7 +249,7 @@ public data class GenAsyncImage1(
 @Replayable
 @Widget(11)
 public data class GenAsyncImage2(
-  @Property(1) val model: kotlin.String?,
+  @Property(1) @Url val model: kotlin.String?,
   @Property(2) val contentDescription: kotlin.String?,
   @Property(4) @StyleToken val placeholder: dev.keliver.compose.ui.graphics.painter.Painter?,
   @Property(5) @StyleToken val error: dev.keliver.compose.ui.graphics.painter.Painter?,
@@ -673,7 +674,7 @@ public data class GenClickable2(
 @Scrolls
 @Modifier(21)
 public data class GenHorizontalScroll1(
-  @NotData val state: dev.keliver.compose.foundation.ScrollState,
+  @NotData val state: dev.keliver.compose.foundation.ScrollStateWire,
   val enabled: kotlin.Boolean = true,
   @NotData val reverseScrolling: kotlin.Boolean = false,
 )
@@ -683,7 +684,7 @@ public data class GenHorizontalScroll1(
 @Scrolls
 @Modifier(22)
 public data class GenVerticalScroll1(
-  @NotData val state: dev.keliver.compose.foundation.ScrollState,
+  @NotData val state: dev.keliver.compose.foundation.ScrollStateWire,
   val enabled: kotlin.Boolean = true,
   @NotData val reverseScrolling: kotlin.Boolean = false,
 )

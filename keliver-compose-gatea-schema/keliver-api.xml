@@ -356,12 +356,12 @@
   <modifier tag="21" type="dev.keliver.compose.gatea.GenHorizontalScroll1">
     <property name="enabled" type="kotlin.Boolean" />
     <property name="reverseScrolling" type="kotlin.Boolean" />
-    <property name="state" type="dev.keliver.compose.foundation.ScrollState" />
+    <property name="state" type="dev.keliver.compose.foundation.ScrollStateWire" />
   </modifier>
   <modifier tag="22" type="dev.keliver.compose.gatea.GenVerticalScroll1">
     <property name="enabled" type="kotlin.Boolean" />
     <property name="reverseScrolling" type="kotlin.Boolean" />
-    <property name="state" type="dev.keliver.compose.foundation.ScrollState" />
+    <property name="state" type="dev.keliver.compose.foundation.ScrollStateWire" />
   </modifier>
   <modifier tag="23" type="dev.keliver.compose.gatea.GenClip1">
     <property name="shape" type="dev.keliver.compose.ui.graphics.Shape" />

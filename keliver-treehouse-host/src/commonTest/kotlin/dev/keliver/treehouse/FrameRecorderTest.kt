@@ -127,9 +127,11 @@ class FrameRecorderTest {
     FileSystem.SYSTEM.deleteRecursively(parent, mustExist = false)
   }
 
-  private val rules = RecordingRules(
+  private val rules = testRecordingRules(
     replayableWidgets = setOf(TestSchema.BOX, TestSchema.TEXT),
     replayableModifiers = setOf(7, 8),
+    knownWidgetProperties = TestSchema.knownWidgetProperties,
+    knownModifierProperties = TestSchema.knownModifierProperties,
     scrollingModifiers = setOf(8),
     blockingWidgetProperties = mapOf(TestSchema.TEXT to setOf(7)),
     textWidgetProperties = mapOf(TestSchema.TEXT to setOf(1)),
@@ -375,7 +377,7 @@ class FrameRecorderTest {
   }
 
   @Test fun condition5AWidgetTagThatScrolls() {
-    val recorder = recorder(rules = RecordingRules(replayableWidgets = setOf(1, 2), scrollingWidgets = setOf(TestSchema.TEXT)))
+    val recorder = recorder(rules = testRecordingRules(replayableWidgets = setOf(1, 2), scrollingWidgets = setOf(TestSchema.TEXT)))
     recorder.feed(screen(ready = true))
     assertThat(recorder.skippedFor()).isEqualTo("noScrollOrigin:${TestSchema.TEXT}")
   }
@@ -772,6 +774,18 @@ class FrameRecorderTest {
     skipped.onBatch(ready(true)) { other.apply(ready(true)) }
     skipped.laidOut()
     assertThat(skippedFinished).isEqualTo(1)
+  }
+
+  @Test fun listeningEndsAtTheFirstInputAndTheSkipIsStillReportedAtTheEdge() {
+    var finished = 0
+    val recorder = recorder().also { it.onFinished = { finished++ } }
+    recorder.inputSeen()
+    assertThat(finished).isEqualTo(1)
+    assertThat(recorder.recording).isNull() // the reason is still told at the ready edge
+    recorder.inputSeen()
+    assertThat(finished).isEqualTo(1) // once
+    recorder.feed(screen(ready = true))
+    assertThat(recorder.skippedFor()).isEqualTo("input")
   }
 
   // ---- the writer refuses

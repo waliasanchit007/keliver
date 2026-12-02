@@ -18,6 +18,7 @@ package dev.keliver.compose.core.composeui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -50,6 +51,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -63,8 +65,9 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.foundation.BorderStroke as K_BorderStroke
-import dev.keliver.compose.foundation.ScrollState as K_ScrollState
+import dev.keliver.compose.foundation.ScrollStateWire as K_ScrollStateWire
 import dev.keliver.compose.foundation.layout.Arrangement as K_Arrangement
+import dev.keliver.compose.foundation.layout.IntrinsicSize as K_IntrinsicSize
 import dev.keliver.compose.foundation.layout.PaddingValues as K_PaddingValues
 import dev.keliver.compose.foundation.lazy.LazyListStateWire as K_LazyListStateWire
 import dev.keliver.compose.foundation.shape.CornerBasedShape as K_CornerBasedShape
@@ -83,6 +86,7 @@ import dev.keliver.compose.ui.graphics.painter.VectorPainter as K_VectorPainter
 import dev.keliver.compose.ui.graphics.vector.ImageVector as K_ImageVector
 import dev.keliver.compose.ui.layout.ContentScale as K_ContentScale
 import dev.keliver.compose.ui.semantics.Role as K_Role
+import dev.keliver.compose.ui.state.ToggleableState as K_ToggleableState
 import dev.keliver.compose.ui.text.TextStyle as K_TextStyle
 import dev.keliver.compose.ui.text.font.FontFamily as K_FontFamily
 import dev.keliver.compose.ui.text.font.FontStyle as K_FontStyle
@@ -291,7 +295,14 @@ internal fun K_Arrangement.Vertical.toCompose(): Arrangement.Vertical = when (co
   else -> Arrangement.Top
 }
 
-internal fun K_PaddingValues.toCompose(): PaddingValues = PaddingValues(start.toCompose(), top.toCompose(), end.toCompose(), bottom.toCompose())
+@Composable
+@OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
+internal fun K_PaddingValues.toCompose(): PaddingValues = if (this is dev.keliver.compose.foundation.layout.HostPaddingValues) {
+  // MS4-09: Scaffold's innerPadding, resolved in the slot that was passed it (Slots.kt); none in scope: reported, zero padding.
+  resolveHostPadding(handle)
+} else {
+  PaddingValues(start.toCompose(), top.toCompose(), end.toCompose(), bottom.toCompose())
+}
 
 @RedwoodCodegenApi
 public fun K_ContentScale.toCompose(): ContentScale = when (name) {
@@ -302,6 +313,19 @@ public fun K_ContentScale.toCompose(): ContentScale = when (name) {
   "None" -> ContentScale.None
   "FillBounds" -> ContentScale.FillBounds
   else -> ContentScale.Fit
+}
+
+@RedwoodCodegenApi
+public fun K_IntrinsicSize.toCompose(): IntrinsicSize = when (this) {
+  K_IntrinsicSize.Min -> IntrinsicSize.Min
+  K_IntrinsicSize.Max -> IntrinsicSize.Max
+}
+
+@RedwoodCodegenApi
+public fun K_ToggleableState.toCompose(): ToggleableState = when (this) {
+  K_ToggleableState.On -> ToggleableState.On
+  K_ToggleableState.Off -> ToggleableState.Off
+  K_ToggleableState.Indeterminate -> ToggleableState.Indeterminate
 }
 
 @RedwoodCodegenApi
@@ -344,27 +368,54 @@ internal fun reportMismatchOnce(message: String) = GeneratedMismatches.report(me
 internal fun K_ImageVector.toCompose(): ImageVector = iconByName(name)
   ?: Icons.Filled.Info.also { reportMismatchOnce("icon $name: not in this host's icon groups; a placeholder instead") }
 
-/** Host-owned state (§10): the real ScrollState lives where the scroll modifier renders. */
+/**
+ * Host-owned state (§10): the real ScrollState lives where the scroll modifier renders (Compose's own
+ * `rememberScrollState` saves its position). Each new command from the guest runs once: a command
+ * carries its guest state's id and a sequence, and `CommandLedger` keeps the last sequence run per guest
+ * state, so a host state made fresh under a live guest (a hoisted state across an `if`, a changed
+ * modifier chain, a replayed frame) does not run it again. The effect is keyed on both, so swapping two
+ * guest states whose sequences are equal still runs the new one's command. A wire without a state id
+ * falls back to the id saved beside the state.
+ */
 @Composable
-internal fun K_ScrollState.toCompose(): ScrollState = rememberScrollState(initial)
+internal fun K_ScrollStateWire.toCompose(): ScrollState {
+  val state = rememberScrollState(initial)
+  var ran by rememberSaveable { mutableIntStateOf(0) }
+  val command = command
+  LaunchedEffect(stateId, command?.id) {
+    if (command == null) return@LaunchedEffect
+    if (stateId == 0) {
+      if (command.id == ran) return@LaunchedEffect
+      ran = command.id
+    } else if (!dev.keliver.compose.remote.CommandLedger.claim(stateId, command.id)) {
+      return@LaunchedEffect
+    }
+    if (command.animated) state.animateScrollTo(command.value) else state.scrollTo(command.value)
+  }
+  return state
+}
 
 /**
  * Host-owned state (§10): the real LazyListState lives where the list renders; each new scroll
- * command from the guest runs once on it. The id of the last command run is saved beside the
- * state, so a subtree recreated from saved state (a lazy item, a back-stack entry, a recreated
- * activity) keeps the position the user scrolled to instead of running the guest's last command
- * again. (The guest's ids keep growing across its own save and restore, `LazyListState.Saver`, and a
- * guest that was not restored starts from a random id, so its first command is not mistaken for one
- * this host already ran.)
+ * command from the guest runs once on it, as the scroll modifier's do: `CommandLedger` keeps the last
+ * sequence run per guest state id, so a subtree recreated from saved state (a lazy item, a back-stack
+ * entry, a recreated activity) or made fresh under a live guest keeps the position the user scrolled
+ * to instead of running the guest's last command again. The effect is keyed on the state id and the
+ * sequence. A wire without a state id falls back to the id saved beside the state.
  */
 @Composable
 internal fun K_LazyListStateWire.toCompose(): LazyListState {
   val state = rememberLazyListState(initialIndex, initialOffset)
   var ran by rememberSaveable { mutableIntStateOf(0) }
   val command = command
-  LaunchedEffect(command?.id) {
-    if (command == null || command.id == ran) return@LaunchedEffect
-    ran = command.id
+  LaunchedEffect(stateId, command?.id) {
+    if (command == null) return@LaunchedEffect
+    if (stateId == 0) {
+      if (command.id == ran) return@LaunchedEffect
+      ran = command.id
+    } else if (!dev.keliver.compose.remote.CommandLedger.claim(stateId, command.id)) {
+      return@LaunchedEffect
+    }
     if (command.animated) state.animateScrollToItem(command.index, command.offset) else state.scrollToItem(command.index, command.offset)
   }
   return state

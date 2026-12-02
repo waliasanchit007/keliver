@@ -37,7 +37,8 @@ fun expressionImports(expr: String, decl: DeclInfo, mirror: Boolean): Set<String
       else -> "${decl.pkg}.$id"
     } ?: continue
     if (fq.startsWith("kotlin.")) continue
-    add(if (mirror) mirrorFq(fq) else fq)
+    // The guest compiles against Compose's own runtime (`@Composable` in a default lambda), not a mirror of it.
+    add(if (mirror && !fq.startsWith("androidx.compose.runtime.")) mirrorFq(fq) else fq)
   }
 }
 
@@ -138,7 +139,7 @@ class Emitter(
   private val schemaPkg = config.schemaPackage
   private val composePkg = "$schemaPkg.compose"
   private val scopes: List<String> = (
-    widgets.flatMap { w -> w.params.filter { it.kind == ParamKind.SLOT }.mapNotNull { it.param.type.receiver?.fq } } +
+    widgets.flatMap { w -> w.params.filter { it.kind == ParamKind.SLOT }.flatMap { listOfNotNull(it.param.type.receiver?.fq, childScope(it.param.type)?.fq) } } +
       modifiers.mapNotNull { m -> m.decl.owner?.let { "${m.decl.pkg}.$it" } }
     ).distinct().sorted()
 
@@ -171,7 +172,19 @@ class Emitter(
           val tag = w.entry.params.getValue(c.param.name)
           val t = c.param.type
           when (c.kind) {
-            ParamKind.SLOT -> append("  @Children($tag) val ${c.param.name}: ${t.receiver?.let { scopeMarker(it) + "." } ?: ""}() -> Unit,\n")
+            ParamKind.SLOT -> {
+              val n = c.param.name
+              val p = w.entry.params
+              append("  @Children($tag) val $n: ${childScope(t)?.let { scopeMarker(it) + "." } ?: ""}() -> Unit,\n")
+              // MS4-09: a nullable slot's "present" flag, a padding slot's handle, a constraints slot's event.
+              if (c.present) append("  @Property(${p.getValue("$n.present")}) ${frameRules.bookkeepingAnnotation()}val ${n}Present: kotlin.Boolean,\n")
+              if (c.slotArg == SlotArg.PADDING) {
+                append("  @Property(${p.getValue("$n.padding")}) ${frameRules.bookkeepingAnnotation()}val ${n}Padding: kotlin.Int,\n")
+                // The host's padding after layout, sent only when the guest reads a value (HostPaddingValues.reporter).
+                append("  @Property(${p.getValue("$n.paddingReport")}) val ${n}PaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,\n")
+              }
+              if (c.slotArg == SlotArg.CONSTRAINTS) append("  @Property(${p.getValue("$n.constraints")}) val ${n}Constraints: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,\n")
+            }
             ParamKind.LAZY -> {
               // The window of composed items (each an ExtraLazyItem) and its place in the whole list (§16).
               val n = c.param.name
@@ -181,7 +194,7 @@ class Emitter(
               append("  @Property(${p.getValue("$n.after")}) ${frameRules.bookkeepingAnnotation()}val ${n}After: kotlin.Int,\n")
               append("  @Property(${p.getValue("$n.viewport")}) val ${n}Viewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,\n")
             }
-            ParamKind.EVENT -> append("  @Property($tag) val ${c.param.name}: ((${t.functionParams.joinToString(", ") { it.fq }}) -> Unit)?,\n")
+            ParamKind.EVENT -> append("  @Property($tag) val ${c.param.name}: ((${t.functionParams.joinToString(", ") { TypeMap.eventWireType(it) }}) -> Unit)?,\n")
             else -> {
               append("  @Property($tag) ${frameRules.valueAnnotation(w, c)}val ${c.param.name}: ${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)},\n")
               // A remote object's state (MS4-43): the host's report comes back as this widget's event.
@@ -211,6 +224,13 @@ class Emitter(
     }
     return "${schemaPkg.replace('.', '/')}/Generated.kt" to body
   }
+
+  /**
+   * The scope a slot's children are declared with: the lambda's receiver, except that a measured scope
+   * (`BoxWithConstraintsScope`) is a `BoxScope` on the wire (its measurements come back as an event).
+   */
+  private fun childScope(t: TypeRef): TypeRef? =
+    if (t.receiver?.fq == BOX_WITH_CONSTRAINTS_SCOPE) TypeRef("androidx.compose.foundation.layout.BoxScope") else t.receiver
 
   /** A modifier's schema properties: value parameters (a case-2 one also gets `…IsDefault`), and an event's handle. */
   private fun modifierProps(m: Plan.Generated): List<Triple<String, String, String?>> = buildList {
@@ -295,10 +315,18 @@ class Emitter(
           is Plan.ErrorStub -> sb.append(errorStub(p.decl, p.params, p.message, imports(pkg), member = true).prependIndent("  ")).append('\n')
         }
       }
-      val members = generic?.scopeMembers(scope).orEmpty()
+      // MS4-09 (K6): a scope whose measured values come back from the host has them as real members.
+      val measured = if (scope == BOX_WITH_CONSTRAINTS_SCOPE) MEASURED_SCOPE_MEMBERS else emptyList()
+      val members = generic?.scopeMembers(scope).orEmpty().filter { it.name !in measured }
+      measured.forEach { sb.append("  /** The host's measured $it (reported once it is known). */\n  public val $it: dev.keliver.compose.ui.unit.Dp\n\n") }
       members.forEach { sb.append(it.text.trimEnd().prependIndent("  ")).append("\n\n") }
       memberStubs += members
-      sb.append("}\n\n@PublishedApi\ninternal object ${simple}Instance : $simple\n\n")
+      if (measured.isEmpty()) {
+        sb.append("}\n\n@PublishedApi\ninternal object ${simple}Instance : $simple\n\n")
+      } else {
+        val ctor = measured.joinToString(", ") { "override val $it: dev.keliver.compose.ui.unit.Dp" }
+        sb.append("}\n\n@PublishedApi\ninternal class ${simple}Instance($ctor) : $simple\n\n")
+      }
     }
     for ((pkg, group) in placeholders.groupBy { packageOf(it) }) {
       val sb = out(mirrorPackage(pkg))
@@ -399,14 +427,52 @@ class Emitter(
       val state = p.lazyState ?: error("${d.spec}: a lazy list needs a LazyListState parameter")
       append("  val window_${c.param.name} = dev.keliver.compose.foundation.lazy.rememberLazyWindow(${state.param.name}, ${c.param.name})\n")
     }
+    for (c in p.params.filter { it.kind == ParamKind.SLOT }) {
+      when (c.slotArg) {
+        // A padding slot's handle: the guest names it, the host resolves it (HostPaddingValues).
+        SlotArg.PADDING -> {
+          // newHandle, handle and reporter are the generated API's (KeliverGeneratedApi): a screen only receives the values.
+          generatedApiPkgs += d.mirrorPkg
+          append("  val ${c.param.name}Values = androidx.compose.runtime.remember { dev.keliver.compose.foundation.layout.HostPaddingValues(dev.keliver.compose.foundation.layout.HostPaddingValues.newHandle()) }\n")
+          // After the composition is applied: a value read during the first one is asked for here (HostPaddingValues.settle).
+          append("  androidx.compose.runtime.SideEffect { ${c.param.name}Values.settle() }\n")
+        }
+        SlotArg.CONSTRAINTS -> append("  val ${c.param.name}Measurement = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<dev.keliver.compose.ui.unit.Dp>?>(null) }\n")
+        else -> {}
+      }
+    }
     append("  ${sent(p)}(\n")
     for (c in p.wire) {
       val n = c.param.name
       when (c.kind) {
         ParamKind.SLOT -> {
           val recv = c.param.type.receiver
-          append("    $n = { ${recv?.let { "${it.simpleName}Instance." } ?: ""}$n() },\n")
           recv?.let { imports += mirrorFq(it.fq) + "Instance" }
+          // The body of the children lambda: the guest's slot, called with what the host would pass it.
+          val inst = recv?.let { "${it.simpleName}Instance" }
+          fun invoke(f: String) = when (c.slotArg) {
+            SlotArg.NONE -> if (inst != null) "$f($inst)" else "$f()"
+            SlotArg.PADDING -> "$f(${n}Values)"
+            SlotArg.CONSTRAINTS -> "$f(BoxWithConstraintsScopeInstance(m[0], m[1], m[2], m[3]))"
+            SlotArg.PLACER -> "$f { dev.keliver.compose.extras.SlotPlaceholder(\"$n\") }"
+          }
+          val call = when {
+            c.slotArg == SlotArg.NONE && !c.present -> "${inst?.let { "$it." } ?: ""}$n()"
+            c.present -> "$n?.let { f -> ${invoke("f")} }"
+            else -> invoke(n)
+          }
+          // Until the host reports its constraints, a measured slot has nothing to compose against.
+          val body = if (c.slotArg == SlotArg.CONSTRAINTS) "val m = ${n}Measurement.value; if (m != null) { $call }" else call
+          append("    $n = { $body },\n")
+          if (c.present) append("    ${n}Present = $n != null,\n")
+          if (c.slotArg == SlotArg.PADDING) {
+            append("    ${n}Padding = ${n}Values.handle,\n")
+            append("    ${n}PaddingReport = ${n}Values.reporter(),\n")
+          }
+          if (c.slotArg == SlotArg.CONSTRAINTS) {
+            // The host sends Dp values; an unbounded maximum is -1 (JSON has no infinity).
+            append("    ${n}Constraints = { a, b, c, d -> ${n}Measurement.value = listOf(a, b, c, d).map { dev.keliver.compose.ui.unit.Dp(if (it < 0f) Float.POSITIVE_INFINITY else it) } },\n")
+          }
         }
         ParamKind.LAZY -> {
           // A new lambda per change of the window or its items (a memoized `{ window.Items() }` would be skipped).
@@ -468,7 +534,29 @@ class Emitter(
     // An animated reference travels as an `ExtraAnimated` element just before the element it animates.
     val before = animated.joinToString("") { "then(animated_${it.param.name})." }
     if (event != null) {
-      append("  return ${before}then(dev.keliver.compose.internal.ModifierEventElement(${event.param.name}) { handle -> $construct })\n}\n")
+      // A modifier's event travels as a bare handle, with no arguments (MS4-12). The one with an
+      // argument is `toggleable`'s `onValueChange(Boolean)`: Compose calls it with the negation of
+      // the `value` it was composed with, so the guest says so.
+      //
+      // Stale-value window: the lambda captures the `value` of the guest's last composition, and
+      // each recomposition sends a fresh lambda. Compose does the same, but only within one frame.
+      // If the guest is busy (garbage collection, first load, a long frame) and two taps arrive
+      // before it recomposes, both call `onValueChange(!old)` and the second tap is lost. A caller
+      // written `{ x = !x }` is immune. Sending the host's Boolean instead would be worse: the host
+      // lags the guest. See docs/COMPOSE_GENERATOR_DESIGN.md.
+      val eventType = event.param.type
+      val lambda = when (eventType.functionParams.size) {
+        0 -> event.param.name
+        else -> {
+          val arg = eventType.functionParams.single()
+          // Keyed on the declaration itself: another modifier shaped like toggleable would not
+          // necessarily call its event with the negation.
+          negatedEventRefusal(p.decl, arg, p.params.any { it.param.name == "value" && it.param.type.fq == "kotlin.Boolean" })
+            ?.let { error(it) }
+          "{ ${event.param.name}(!value) }"
+        }
+      }
+      append("  return ${before}then(dev.keliver.compose.internal.ModifierEventElement($lambda) { handle -> $construct })\n}\n")
     } else {
       append("  return ${before}then($construct)\n}\n")
     }
@@ -561,10 +649,34 @@ class Emitter(
         }
         body.append("    else -> null\n  }\n")
       }
+      if (drawsText) {
+        // The reason belongs to the property the text draws; no other property is told it.
+        val textTag = w.entry.params.getValue("text")
+        body.append("  override fun unmeasuredReason(propertyTag: Int): String? =\n")
+        body.append("    if (propertyTag == $textTag) frameHooks?.unmeasuredReason else null\n")
+      }
       for (c in w.wire) {
         val n = c.param.name
         when (c.kind) {
-          ParamKind.SLOT -> body.append("  override val $n: ScopedChildren = ScopedChildren()\n")
+          ParamKind.SLOT -> {
+            body.append("  override val $n: ScopedChildren = ScopedChildren()\n")
+            // MS4-09: a nullable slot's flag and a padding slot's handle are plain properties (not sent: absent, or 0);
+            // the constraints event is the host's way back, so it needs no recomposition when it is set.
+            if (c.present) {
+              body.append("  private var p_${n}Present: Boolean? = null\n")
+              body.append("  override fun ${n}Present(${n}Present: kotlin.Boolean) { if (p_${n}Present != ${n}Present) { p_${n}Present = ${n}Present; version++ } }\n")
+            }
+            if (c.slotArg == SlotArg.PADDING) {
+              body.append("  private var p_${n}PaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)? = null\n")
+              body.append("  override fun ${n}PaddingReport(${n}PaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?) { val asked = p_${n}PaddingReport != null; p_${n}PaddingReport = ${n}PaddingReport; if (asked != (${n}PaddingReport != null)) version++ }\n")
+              body.append("  private var p_${n}Padding: Int = 0\n")
+              body.append("  override fun ${n}Padding(${n}Padding: kotlin.Int) { if (p_${n}Padding != ${n}Padding) { p_${n}Padding = ${n}Padding; version++ } }\n")
+            }
+            if (c.slotArg == SlotArg.CONSTRAINTS) {
+              body.append("  private var p_${n}Constraints: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)? = null\n")
+              body.append("  override fun ${n}Constraints(${n}Constraints: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?) { p_${n}Constraints = ${n}Constraints }\n")
+            }
+          }
           ParamKind.LAZY -> {
             body.append("  override val $n: ScopedChildren = ScopedChildren()\n")
             // The counts are snapshot state of their own, outside `version`, read only in the list's
@@ -583,7 +695,7 @@ class Emitter(
           }
           ParamKind.EVENT -> {
             body.append("  private var p_$n: Any? = null\n")
-            val lt = "(${c.param.type.functionParams.joinToString(", ") { it.fq }}) -> Unit"
+            val lt = "(${c.param.type.functionParams.joinToString(", ") { TypeMap.eventWireType(it) }}) -> Unit"
             body.append("  override fun $n($n: ($lt)?) { if (p_$n != $n) { p_$n = $n; version++ } }\n")
           }
           else -> {
@@ -627,23 +739,30 @@ class Emitter(
       // horizontal list (it takes a horizontalArrangement, not a verticalArrangement) says so.
       val horizontal = d.params.any { it.name == "horizontalArrangement" } && d.params.none { it.name == "verticalArrangement" }
       val orientation = if (horizontal) ", vertical = false" else ""
+      // NF5 A4a (M1): a text hooks its layout only while a recorder listens to this content; a lazy
+      // list registers its rows only then too.
+      val hooksText = drawsText && w.called.none { it.param.name == "onTextLayout" && it.kind != ParamKind.DROP }
+      if (hooksText || lazyParams.isNotEmpty()) {
+        body.append("      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current\n")
+      }
       for (c in lazyParams) {
         val n = c.param.name
         imports += "androidx.compose.runtime.SideEffect"
         body.append("      val lazyHost_$n = rememberLazyHost(${w.lazyState!!.param.name}$orientation)\n")
         // NF5 A4a (H1): which rows of the window the host laid out, for the recorder (LaidOutItems).
-        body.append("      SideEffect { this@$cls.hooks().registerLazyRows(${w.entry.params.getValue(n)}) { laidOutRows_$n(lazyHost_$n) } }\n")
+        body.append("      if (frameListening != null) SideEffect { this@$cls.hooks().registerLazyRows(${w.entry.params.getValue(n)}) { laidOutRows_$n(lazyHost_$n) } }\n")
       }
-      // NF5 A4a (M1): a text hooks its layout only while a recorder listens to this content.
-      if (drawsText && w.called.none { it.param.name == "onTextLayout" && it.kind != ParamKind.DROP }) {
-        body.append("      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current\n")
+      if (hooksText) {
+        // A text that leaves the composition takes its kept layout and its place in the listening with it.
+        imports += "androidx.compose.runtime.DisposableEffect"
+        body.append("      if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@$cls.frameHooks?.dispose() } }\n")
       }
       body.append("      ${d.pkg}.${d.name}(\n")
       for (c in w.called) {
         val n = c.param.name
         when (c.kind) {
           ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
-          ParamKind.SLOT -> body.append("        $n = { this@$cls.$n.Render(${if (c.param.type.receiver != null) "this" else "null"}) },\n")
+          ParamKind.SLOT -> body.append("        $n = ${hostSlot(cls, c)},\n")
           ParamKind.LAZY -> body.append("        $n = { lazyWindow(this@$cls.$n, count_${n}Before, count_${n}After, lazyHost_$n) },\n")
           ParamKind.VALUE, ParamKind.EVENT -> body.append("        $n = $n,\n")
           else -> {}
@@ -779,6 +898,25 @@ class Emitter(
     return "${hostPkg.replace('.', '/')}/Generated.kt" to text
   }
 
+  /**
+   * The argument a renderer passes for a slot (MS4-09): the children lambda, taking the measured value
+   * Compose passes it (a padding handle is resolved for the children, the constraints are reported, the
+   * placeholder is filled with the real composable), or `null` for a nullable slot whose flag is not set.
+   */
+  private fun hostSlot(cls: String, c: Classified): String {
+    val n = c.param.name
+    val scope = if (c.param.type.receiver != null) "this" else "null"
+    val render = "this@$cls.$n.Render($scope)"
+    val lambda = when (c.slotArg) {
+      SlotArg.NONE -> "{ $render }"
+      SlotArg.PADDING -> "{ padding -> ReportHostPadding(padding, p_${n}PaddingReport != null) { s, t, e, b -> p_${n}PaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_${n}Padding, padding) { $render } }"
+      SlotArg.CONSTRAINTS -> "{ ReportConstraints(this) { a, b, c, d -> p_${n}Constraints?.invoke(a, b, c, d) }; $render }"
+      SlotArg.PLACER -> "{ inner -> ProvideSlotPlaceholder(\"$n\", inner) { $render } }"
+    }
+    // Parenthesised: after `if (…)` a bare `{` would be a block, not the lambda.
+    return if (c.present) "if (p_${n}Present == true) ($lambda) else null" else lambda
+  }
+
   /** A widget renderer's local for one parameter: the decoded value, or Compose's default when not sent. */
   private fun hostLocal(c: Classified, d: DeclInfo, imports: MutableSet<String>): String? {
     val n = c.param.name
@@ -814,8 +952,17 @@ class Emitter(
           }}"
         }
       }
-      ParamKind.EVENT -> "val $n = (p_$n as ((${t.functionParams.joinToString(", ") { it.fq }}) -> Unit)?)" +
-        if (t.nullable) "" else " ?: {${if (t.functionParams.isEmpty()) "" else " _ -> "}}"
+      ParamKind.EVENT -> {
+        val arg = t.functionParams.singleOrNull()?.takeIf { it.fq in TypeMap.reverse }
+        if (arg != null) {
+          // K11, the reverse decoder: the host's value becomes the guest's mirror on its way out.
+          "val $n = (p_$n as ((${TypeMap.eventWireType(arg)}) -> Unit)?)?.let { send -> { a: ${arg.fq} -> send(${TypeMap.reverse.getValue(arg.fq)}) } }" +
+            if (t.nullable) "" else " ?: { _ -> }"
+        } else {
+          "val $n = (p_$n as ((${t.functionParams.joinToString(", ") { it.fq }}) -> Unit)?)" +
+            if (t.nullable) "" else " ?: {${if (t.functionParams.isEmpty()) "" else " _ -> "}}"
+        }
+      }
       else -> null
     }
   }
@@ -1068,6 +1215,7 @@ class Emitter(
           if (c.kind == ParamKind.VALUE) append(", \"type\": \"${if (t.fq.startsWith("kotlin.")) t.fq else mirrorFq(t.fq)}\"")
           if (c.kind == ParamKind.SLOT) t.receiver?.let { append(", \"scope\": \"${mirrorFq(it.fq)}\"") }
           if (c.kind == ParamKind.SLOT && (c.param.hasDefault || t.nullable)) append(", \"optional\": true")
+          if (c.slotArg != SlotArg.NONE) append(", \"slotArg\": \"${c.slotArg.name.lowercase()}\"")
           if (t.nullable && c.kind != ParamKind.SLOT) append(", \"nullable\": true")
           if (c.kind != ParamKind.MODIFIER) {
             c.param.defaultText?.let { append(", \"default\": ${jsonString(it)}, \"defaultCase\": \"${c.defaultCase.name.lowercase()}\"") }
@@ -1099,6 +1247,8 @@ class Emitter(
       // A lazy list's content is a LazyListScope block, not a slot: the canvas does not draw it yet
       // (renderGenerated says false, and the canvas reports the node instead of guessing).
       if (w.params.any { it.kind == ParamKind.LAZY }) continue
+      // Nor a widget whose event carries a host value (K11): the canvas has no host to send one.
+      if (w.params.any { it.kind == ParamKind.EVENT && it.param.type.functionParams.any { a -> a.fq in TypeMap.reverse } }) continue
       // Nor does a widget that takes a remote object's state (MS4-43): the canvas has no host to own it.
       if (w.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }) continue
       val d = w.decl
@@ -1110,7 +1260,11 @@ class Emitter(
         val t = c.param.type
         when (c.kind) {
           ParamKind.MODIFIER -> args += "$n = modifier"
-          ParamKind.SLOT -> args += "$n = { slots.Render(\"$n\", ${if (t.receiver != null) "this" else "null"}) }"
+          ParamKind.SLOT -> {
+            // A slot that takes a value (a padding handle, the placed composable) ignores it: the canvas draws the document's children.
+            val lambda = if (c.slotArg == SlotArg.PADDING || c.slotArg == SlotArg.PLACER) "{ _ -> slots.Render(\"$n\", null) }" else "{ slots.Render(\"$n\", ${if (t.receiver != null) "this" else "null"}) }"
+            args += "$n = ${if (c.present) "if (slots.has(\"$n\")) $lambda else null" else lambda}"
+          }
           ParamKind.EVENT -> args += "$n = a.action${t.functionParams.size}(\"$n\")"
           ParamKind.VALUE -> {
             body.append("      val $n = ${canvasValue(c, d, imports, missing = "return a.missing(\"$n\")")}\n")
@@ -1176,7 +1330,7 @@ class Emitter(
     // A host-state handle that travels as its wire value (`LazyListState`) is never a document
     // value: the canvas always takes the stub's default (a fresh state), as a new screen does.
     // So is an animation spec (Gate B-e): the canvas draws the start state, with the stub's default.
-    if (t.fq in TypeMap.wireValue || t.fq in TypeMap.generic) {
+    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic) {
       if (default == null) return missing
       imports += expressionImports(default, d, mirror = true)
       return "($default)"
@@ -1210,6 +1364,18 @@ fun codecFq(mirror: String): String {
   val classes = mirror.removePrefix("$pkg.").split('.')
   return "$pkg." + (if (classes.size == 2) classes[1] + classes[0] else classes.last()) + "Codec"
 }
+
+/**
+ * MS4-12: why a modifier's event may not take an argument, or null when it may. Only
+ * `androidx.compose.foundation.selection.toggleable` does: its `onValueChange` receives the negation
+ * of its Boolean `value`. Another modifier with the same shape would not necessarily negate.
+ */
+internal fun negatedEventRefusal(decl: DeclInfo, arg: TypeRef, hasBooleanValue: Boolean): String? =
+  if (decl.pkg == "androidx.compose.foundation.selection" && decl.name == "toggleable" && arg.fq == "kotlin.Boolean" && hasBooleanValue) {
+    null
+  } else {
+    "${decl.spec}: a modifier's event can take an argument only for androidx.compose.foundation.selection.toggleable (onValueChange receives the negation of `value`)"
+  }
 
 fun kotlinString(s: String): String = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$") + "\""
 fun jsonString(s: String): String = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""

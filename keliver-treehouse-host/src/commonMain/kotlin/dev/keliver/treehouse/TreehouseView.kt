@@ -28,6 +28,13 @@ public interface TreehouseView<W : Any> : RedwoodView<W> {
   public var saveCallback: SaveCallback?
   public val stateSnapshotId: StateSnapshot.Id
 
+  /**
+   * NF5's cached first frame listens to this content through it (see [FrameTap]); null (the default)
+   * when nothing records or hands off.
+   */
+  @KeliverFrameFoldApi
+  public val frameTap: FrameTap? get() = null
+
   @ObjCName("TreehouseViewReadyForContentChangeListener", exact = true)
   public fun interface ReadyForContentChangeListener<W : Any> {
     /** Called when [TreehouseView.readyForContent] has changed. */

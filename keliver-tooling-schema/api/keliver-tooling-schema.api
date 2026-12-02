@@ -99,8 +99,11 @@ public abstract interface class dev/keliver/tooling/schema/Modifier$Property {
 	public abstract fun getDocumentation ()Ljava/lang/String;
 	public fun getFrameRule ()Ldev/keliver/tooling/schema/FramePropertyRule;
 	public abstract fun getName ()Ljava/lang/String;
+	public fun getTextPaths ()Ljava/util/List;
 	public abstract fun getType ()Ldev/keliver/tooling/schema/FqType;
+	public fun isPositionKey ()Z
 	public abstract fun isSerializable ()Z
+	public fun isUrl ()Z
 }
 
 public abstract interface class dev/keliver/tooling/schema/ProtocolModifier : dev/keliver/tooling/schema/Modifier {
@@ -194,7 +197,10 @@ public abstract interface class dev/keliver/tooling/schema/Widget$Event$Paramete
 public abstract interface class dev/keliver/tooling/schema/Widget$Property : dev/keliver/tooling/schema/Widget$Trait {
 	public fun getContainsString ()Z
 	public fun getFrameRule ()Ldev/keliver/tooling/schema/FramePropertyRule;
+	public fun getTextPaths ()Ljava/util/List;
 	public abstract fun getType ()Ldev/keliver/tooling/schema/FqType;
+	public fun isPositionKey ()Z
+	public fun isUrl ()Z
 }
 
 public abstract interface class dev/keliver/tooling/schema/Widget$Trait {

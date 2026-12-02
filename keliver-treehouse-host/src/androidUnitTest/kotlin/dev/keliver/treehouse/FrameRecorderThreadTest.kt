@@ -53,7 +53,10 @@ class FrameRecorderThreadTest {
         }
       }
       val recorder = FrameRecorder(
-        rules = RecordingRules(replayableWidgets = setOf(TestSchema.BOX, TestSchema.TEXT)),
+        rules = testRecordingRules(
+          replayableWidgets = setOf(TestSchema.BOX, TestSchema.TEXT),
+          knownWidgetProperties = TestSchema.knownWidgetProperties,
+        ),
         store = store,
         cacheName = CACHE,
         key = { baseKey },

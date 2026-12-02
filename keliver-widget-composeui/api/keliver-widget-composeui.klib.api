@@ -28,10 +28,15 @@ final class dev.keliver.widget.compose/FrameListening { // dev.keliver.widget.co
 
     final fun releaseAll() // dev.keliver.widget.compose/FrameListening.releaseAll|releaseAll(){}[0]
     final fun track(kotlin/Function0<kotlin/Unit>) // dev.keliver.widget.compose/FrameListening.track|track(kotlin.Function0<kotlin.Unit>){}[0]
+    final fun untrack(kotlin/Function0<kotlin/Unit>) // dev.keliver.widget.compose/FrameListening.untrack|untrack(kotlin.Function0<kotlin.Unit>){}[0]
 }
 
+final val dev.keliver.widget.compose/LocalContentShown // dev.keliver.widget.compose/LocalContentShown|{}LocalContentShown[0]
+    final fun <get-LocalContentShown>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Boolean> // dev.keliver.widget.compose/LocalContentShown.<get-LocalContentShown>|<get-LocalContentShown>(){}[0]
 final val dev.keliver.widget.compose/LocalFrameListening // dev.keliver.widget.compose/LocalFrameListening|{}LocalFrameListening[0]
     final fun <get-LocalFrameListening>(): androidx.compose.runtime/ProvidableCompositionLocal<dev.keliver.widget.compose/FrameListening?> // dev.keliver.widget.compose/LocalFrameListening.<get-LocalFrameListening>|<get-LocalFrameListening>(){}[0]
+final val dev.keliver.widget.compose/LocalFrameReplay // dev.keliver.widget.compose/LocalFrameReplay|{}LocalFrameReplay[0]
+    final fun <get-LocalFrameReplay>(): androidx.compose.runtime/ProvidableCompositionLocal<kotlin/Boolean> // dev.keliver.widget.compose/LocalFrameReplay.<get-LocalFrameReplay>|<get-LocalFrameReplay>(){}[0]
 final val dev.keliver.widget.compose/dev_keliver_widget_compose_ComposeWidgetChildren$stableprop // dev.keliver.widget.compose/dev_keliver_widget_compose_ComposeWidgetChildren$stableprop|#static{}dev_keliver_widget_compose_ComposeWidgetChildren$stableprop[0]
 final val dev.keliver.widget.compose/dev_keliver_widget_compose_FrameListening$stableprop // dev.keliver.widget.compose/dev_keliver_widget_compose_FrameListening$stableprop|#static{}dev_keliver_widget_compose_FrameListening$stableprop[0]
 

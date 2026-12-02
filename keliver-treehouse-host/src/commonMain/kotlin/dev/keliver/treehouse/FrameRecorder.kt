@@ -110,26 +110,36 @@ public interface FrameRecorderListener {
  * )
  * ```
  *
- * The generated object does not list URL-bearing properties apart from text ones, nor lazy item key
- * properties, so those two lists have empty defaults here (a URL is then replaced by a placeholder in
- * `Shell`, which a cache-only image loader misses, as for any unknown URL).
+ * No parameter has a default, so a list the caller leaves out does not compile. What an empty list
+ * means: empty `replayableWidgets` and `replayableModifiers` make everything block; an empty
+ * `knownWidgetProperties` / `knownModifierProperties` makes every property block (they are the
+ * allowlist); but an empty `urlWidgetProperties`, `positionKeyWidgetProperties` or
+ * `neverCachedWidgetProperties` (and the modifier forms) is OPEN: a URL or a key is then stored as
+ * it is, and a never-cached property too. An empty `blockingWidgetProperties` (and the modifier form)
+ * means a `@BlocksFrameWhenTrue` property never blocks, and empty `scrollingWidgets` /
+ * `scrollingModifiers` mean nothing counts as scrolling. `textWidgetProperties` empty keeps every string. So pass
+ * the generated object's lists whole, and never a subset.
  */
 @KeliverFrameFoldApi
 public class RecordingRules(
-  public val replayableWidgets: Set<Int> = emptySet(),
-  public val replayableModifiers: Set<Int> = emptySet(),
-  public val scrollingWidgets: Set<Int> = emptySet(),
-  public val scrollingModifiers: Set<Int> = emptySet(),
-  public val blockingWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
-  public val blockingModifierProperties: Map<Int, Set<String>> = emptyMap(),
-  public val textWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
-  public val textModifierProperties: Map<Int, Set<String>> = emptyMap(),
-  public val neverCachedWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
-  public val neverCachedModifierProperties: Map<Int, Set<String>> = emptyMap(),
-  public val urlWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
-  public val urlModifierProperties: Map<Int, Set<String>> = emptyMap(),
-  public val positionKeyWidgetProperties: Map<Int, Set<Int>> = emptyMap(),
-  public val positionKeyModifierProperties: Map<Int, Set<String>> = emptyMap(),
+  public val replayableWidgets: Set<Int>,
+  public val replayableModifiers: Set<Int>,
+  public val scrollingWidgets: Set<Int>,
+  public val scrollingModifiers: Set<Int>,
+  public val blockingWidgetProperties: Map<Int, Set<Int>>,
+  public val blockingModifierProperties: Map<Int, Set<String>>,
+  public val textWidgetProperties: Map<Int, Set<Int>>,
+  public val textModifierProperties: Map<Int, Set<String>>,
+  public val neverCachedWidgetProperties: Map<Int, Set<Int>>,
+  public val neverCachedModifierProperties: Map<Int, Set<String>>,
+  public val urlWidgetProperties: Map<Int, Set<Int>>,
+  public val urlModifierProperties: Map<Int, Set<String>>,
+  public val positionKeyWidgetProperties: Map<Int, Set<Int>>,
+  public val positionKeyModifierProperties: Map<Int, Set<String>>,
+  public val knownWidgetProperties: Map<Int, Set<Int>>,
+  public val knownModifierProperties: Map<Int, Set<String>>,
+  public val textPathWidgetProperties: Map<Int, Map<Int, Set<String>>>,
+  public val textPathModifierProperties: Map<Int, Map<String, Set<String>>>,
 ) {
   /** The lists [ChangeFolder] reads. */
   public fun foldRules(): FrameFoldRules = FrameFoldRules(
@@ -143,6 +153,10 @@ public class RecordingRules(
     urlModifierProperties = urlModifierProperties,
     positionKeyWidgetProperties = positionKeyWidgetProperties,
     positionKeyModifierProperties = positionKeyModifierProperties,
+    knownWidgetProperties = knownWidgetProperties,
+    knownModifierProperties = knownModifierProperties,
+    textPathWidgetProperties = textPathWidgetProperties,
+    textPathModifierProperties = textPathModifierProperties,
   )
 }
 
@@ -328,7 +342,18 @@ public class FrameRecorder(
 
   /** A touch, scroll, focus, key or text input has reached the content (2.3, condition 4). */
   override fun inputSeen() {
-    if (!finished) input = true
+    noteInput()
+  }
+
+  /**
+   * Condition 4 makes the first input a skip whatever comes, so no write is possible any more: the UI
+   * layer stops listening now (kept layouts are released, texts drop their hook) and the skip itself
+   * is still reported at the edge, with the reason it would have had.
+   */
+  private fun noteInput() {
+    if (finished || input) return
+    input = true
+    onFinished?.invoke()
   }
 
   /**
@@ -336,7 +361,7 @@ public class FrameRecorder(
    * the ones [reportEvents] lists (2.3, condition 4: accessibility actions send events and not touches).
    */
   public fun eventSink(delegate: UiEventSink): UiEventSink = UiEventSink { event ->
-    if (!finished && !isReport(event)) input = true
+    if (!finished && !isReport(event)) noteInput()
     delegate.sendEvent(event)
   }
 

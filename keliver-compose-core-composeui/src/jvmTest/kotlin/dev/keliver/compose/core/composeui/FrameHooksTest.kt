@@ -80,7 +80,9 @@ class FrameHooksTest {
 
   private fun ComposeUiTest.show(content: @Composable () -> Unit): GuestOnHost {
     val host = guestOnHost { content() }.also { hosts += it }
-    setContent { MaterialTheme { Box(Modifier.size(300.dp, 400.dp)) { host.root.Render(null) } } }
+    // Lazy rows register only while a recorder listens to the content.
+    val listener = Listener()
+    setContent { Listened(listener) { MaterialTheme { Box(Modifier.size(300.dp, 400.dp)) { host.root.Render(null) } } } }
     settle(host)
     return host
   }
@@ -250,6 +252,21 @@ class FrameHooksTest {
     assertNull((text as TextLines).lines(1), "nothing is kept once the recorder is done")
   }
 
+  @Test fun aTextThatLeavesTheCompositionLetsItsLayoutGoWhileTheRecorderStillListens() = runComposeUiTest {
+    val text = ComposeUiGenText1()
+    text.text("a row scrolled away")
+    var shown by mutableStateOf(true)
+    val listener = Listener()
+    setContent { Listened(listener) { Box(Modifier.size(200.dp, 100.dp)) { if (shown) text.value(Modifier) } } }
+    waitForIdle()
+    assertNotNull((text as TextLines).lines(1), "kept while shown")
+
+    shown = false
+    waitForIdle()
+    assertNull((text as TextLines).lines(1), "a disposed text keeps no layout")
+    listener.listening.releaseAll()
+  }
+
   @Test fun aLazyListReportsTheRowsTheHostLaidOutNotTheWindowTheGuestComposed() = runComposeUiTest {
     val host = show { GuestLongList(GuestLazyListState(), count = 100) }
     val list = host.root.widgets.single() as ComposeUiGenLazyColumn1
@@ -288,11 +305,14 @@ class FrameHooksTest {
     val live = guestOnHost { GuestLongList(GuestLazyListState(), count = 100) }.also { hosts += it }
     // The same window as a replay would hold it: only the rows in view (here, ten of the 40 dp rows).
     val replayed = guestOnHost { GuestLongList(GuestLazyListState(), count = 10) }.also { hosts += it }
+    val listener = Listener()
     setContent {
-      MaterialTheme {
-        androidx.compose.foundation.layout.Row {
-          Box(Modifier.size(300.dp, 400.dp)) { live.root.Render(null) }
-          Box(Modifier.size(300.dp, 400.dp)) { replayed.root.Render(null) }
+      Listened(listener) {
+        MaterialTheme {
+          androidx.compose.foundation.layout.Row {
+            Box(Modifier.size(300.dp, 400.dp)) { live.root.Render(null) }
+            Box(Modifier.size(300.dp, 400.dp)) { replayed.root.Render(null) }
+          }
         }
       }
     }

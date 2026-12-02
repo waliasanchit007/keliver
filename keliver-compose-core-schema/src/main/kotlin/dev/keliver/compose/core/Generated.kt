@@ -21,6 +21,8 @@ import dev.keliver.schema.Widget
     GenColumn1::class,
     GenSpacer1::class,
     GenFlowRow1::class,
+    GenFlowColumn1::class,
+    GenBasicText1::class,
     GenText1::class,
     GenIcon1::class,
     GenImage1::class,
@@ -39,6 +41,11 @@ import dev.keliver.schema.Widget
     GenHorizontalDivider1::class,
     GenTimeInput1::class,
     GenTopAppBar1::class,
+    GenScaffold1::class,
+    GenFloatingActionButton1::class,
+    GenListItem1::class,
+    GenBoxWithConstraints1::class,
+    GenBasicTextField1::class,
     GenAnimatedVisibility1::class,
     GenColumnScopeAnimatedVisibility1::class,
     GenRowScopeAnimatedVisibility1::class,
@@ -46,6 +53,31 @@ import dev.keliver.schema.Widget
     ExtraLazyItem::class,
     ExtraRetained::class,
     ExtraRetainedEntry::class,
+    ExtraSlotPlaceholder::class,
+    GenWrapContentSize1::class,
+    GenWrapContentWidth1::class,
+    GenWrapContentHeight1::class,
+    GenRequiredSize1::class,
+    GenRequiredSize2::class,
+    GenRequiredWidth1::class,
+    GenRequiredHeight1::class,
+    GenRequiredWidth2::class,
+    GenRequiredHeight2::class,
+    GenRequiredSizeIn1::class,
+    GenRequiredWidthIn1::class,
+    GenRequiredHeightIn1::class,
+    GenSizeIn1::class,
+    GenWidthIn1::class,
+    GenHeightIn1::class,
+    GenDefaultMinSize1::class,
+    GenWidth2::class,
+    GenHeight2::class,
+    GenAspectRatio1::class,
+    GenSelectable1::class,
+    GenSelectableGroup1::class,
+    GenToggleable1::class,
+    GenTriStateToggleable1::class,
+    GenFocusable1::class,
     GenPadding1::class,
     GenPadding2::class,
     GenPadding3::class,
@@ -98,8 +130,14 @@ public object GenAnimatedVisibilityScope
 /** The schema's marker for `androidx.compose.foundation.layout.BoxScope`. */
 public object GenBoxScope
 
+/** The schema's marker for `androidx.compose.foundation.layout.BoxWithConstraintsScope`. */
+public object GenBoxWithConstraintsScope
+
 /** The schema's marker for `androidx.compose.foundation.layout.ColumnScope`. */
 public object GenColumnScope
+
+/** The schema's marker for `androidx.compose.foundation.layout.FlowColumnScope`. */
+public object GenFlowColumnScope
 
 /** The schema's marker for `androidx.compose.foundation.layout.FlowRowScope`. */
 public object GenFlowRowScope
@@ -158,6 +196,30 @@ public data class GenFlowRow1(
   @Property(5) val maxItemsInEachRow: kotlin.Int,
   @Property(6) val maxLines: kotlin.Int,
   @Children(8) val content: GenFlowRowScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.layout.FlowColumn`: [FlowColumn] is a layout that fills items from top to bottom, and when it runs out of space on the bottom, moves to the next "column" or "line" on the right or left based on ltr or rtl layouts, and then continues filling items from top to bottom. */
+@Widget(28)
+public data class GenFlowColumn1(
+  @Property(2) val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical,
+  @Property(3) val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal,
+  @Property(4) val itemHorizontalAlignment: dev.keliver.compose.ui.Alignment.Horizontal,
+  @Property(5) val maxItemsInEachColumn: kotlin.Int,
+  @Property(6) val maxLines: kotlin.Int,
+  @Children(8) val content: GenFlowColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.text.BasicText`: Basic element that displays text and provides semantics / accessibility information. */
+@Widget(29)
+public data class GenBasicText1(
+  @Property(1) val text: kotlin.String,
+  @Property(3) val style: dev.keliver.compose.ui.text.TextStyle?,
+  @Property(5) val overflow: dev.keliver.compose.ui.text.style.TextOverflow,
+  @Property(6) val softWrap: kotlin.Boolean,
+  @Property(7) val maxLines: kotlin.Int,
+  @Property(8) val minLines: kotlin.Int,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -389,6 +451,76 @@ public data class GenTopAppBar1(
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
+/** `androidx.compose.material3.Scaffold`: [Material Design layout](https://m3.material.io/foundations/layout/understanding-layout/) Scaffold implements the basic Material Design visual layout structure. */
+@Widget(30)
+public data class GenScaffold1(
+  @Children(2) val topBar: () -> Unit,
+  @Children(3) val bottomBar: () -> Unit,
+  @Children(4) val snackbarHost: () -> Unit,
+  @Children(5) val floatingActionButton: () -> Unit,
+  @Property(7) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(10) val content: () -> Unit,
+  @Property(11) val contentPadding: kotlin.Int,
+  @Property(12) val contentPaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.FloatingActionButton`: [Material Design floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
+@Widget(31)
+public data class GenFloatingActionButton1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
+  @Children(8) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ListItem`: [Material Design list item](https://m3.material.io/components/lists/overview) Lists are continuous, vertical indexes of text or images. */
+@Widget(32)
+public data class GenListItem1(
+  @Children(1) val headlineContent: () -> Unit,
+  @Children(3) val overlineContent: () -> Unit,
+  @Property(10) val overlineContentPresent: kotlin.Boolean,
+  @Children(4) val supportingContent: () -> Unit,
+  @Property(11) val supportingContentPresent: kotlin.Boolean,
+  @Children(5) val leadingContent: () -> Unit,
+  @Property(12) val leadingContentPresent: kotlin.Boolean,
+  @Children(6) val trailingContent: () -> Unit,
+  @Property(13) val trailingContentPresent: kotlin.Boolean,
+  @Property(7) val colors: dev.keliver.compose.material3.ListItemColors?,
+  @Property(8) val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(9) val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.layout.BoxWithConstraints`: A composable that defines its own content according to the available space, based on the incoming constraints or the current [LayoutDirection]. */
+@Widget(33)
+public data class GenBoxWithConstraints1(
+  @Property(2) val contentAlignment: dev.keliver.compose.ui.Alignment,
+  @Property(3) val propagateMinConstraints: kotlin.Boolean,
+  @Children(4) val content: GenBoxScope.() -> Unit,
+  @Property(5) val contentConstraints: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.text.BasicTextField`: Basic composable that enables users to edit text via hardware or software keyboard, but provides no decorations like hint or placeholder. */
+@Widget(34)
+public data class GenBasicTextField1(
+  @Property(1) val value: kotlin.String,
+  @Property(2) val onValueChange: ((kotlin.String) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val readOnly: kotlin.Boolean,
+  @Property(6) val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Property(9) val singleLine: kotlin.Boolean,
+  @Property(10) val maxLines: kotlin.Int?,
+  @Property(11) val minLines: kotlin.Int,
+  @Children(16) val decorationBox: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
 /** `androidx.compose.animation.AnimatedVisibility`: [AnimatedVisibility] composable animates the appearance and disappearance of its content, as [visible] value changes. */
 @Widget(24)
 public data class GenAnimatedVisibility1(
@@ -420,6 +552,170 @@ public data class GenRowScopeAnimatedVisibility1(
   @Property(5) val label: kotlin.String?,
   @Children(6) val content: GenAnimatedVisibilityScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.layout.wrapContentSize`: Allow the content to measure at its desired size without regard for the incoming measurement [minimum width][Constraints.minWidth] or [minimum height][Constraints.minHeight] constraints, and, if [unbounded] is true, also without regard for the incoming maximum constraints. */
+@Modifier(36)
+public data class GenWrapContentSize1(
+  val align: dev.keliver.compose.ui.Alignment,
+  val unbounded: kotlin.Boolean = false,
+)
+
+/** `androidx.compose.foundation.layout.wrapContentWidth`: Allow the content to measure at its desired width without regard for the incoming measurement [minimum width constraint][Constraints.minWidth], and, if [unbounded] is true, also without regard for the incoming measurement [maximum width constraint][Constraints.maxWidth]. */
+@Modifier(37)
+public data class GenWrapContentWidth1(
+  val align: dev.keliver.compose.ui.Alignment.Horizontal,
+  val unbounded: kotlin.Boolean = false,
+)
+
+/** `androidx.compose.foundation.layout.wrapContentHeight`: Allow the content to measure at its desired height without regard for the incoming measurement [minimum height constraint][Constraints.minHeight], and, if [unbounded] is true, also without regard for the incoming measurement [maximum height constraint][Constraints.maxHeight]. */
+@Modifier(38)
+public data class GenWrapContentHeight1(
+  val align: dev.keliver.compose.ui.Alignment.Vertical,
+  val unbounded: kotlin.Boolean = false,
+)
+
+/** `androidx.compose.foundation.layout.requiredSize`: Declare the size of the content to be exactly [size]dp width and height. */
+@Modifier(39)
+public data class GenRequiredSize1(
+  val size: dev.keliver.compose.ui.unit.Dp,
+)
+
+/** `androidx.compose.foundation.layout.requiredSize`: Declare the size of the content to be exactly [width]dp and [height]dp. */
+@Modifier(40)
+public data class GenRequiredSize2(
+  val width: dev.keliver.compose.ui.unit.Dp,
+  val height: dev.keliver.compose.ui.unit.Dp,
+)
+
+/** `androidx.compose.foundation.layout.requiredWidth`: Declare the width of the content to be exactly [width]dp. */
+@Modifier(41)
+public data class GenRequiredWidth1(
+  val width: dev.keliver.compose.ui.unit.Dp,
+)
+
+/** `androidx.compose.foundation.layout.requiredHeight`: Declare the height of the content to be exactly [height]dp. */
+@Modifier(42)
+public data class GenRequiredHeight1(
+  val height: dev.keliver.compose.ui.unit.Dp,
+)
+
+/** `androidx.compose.foundation.layout.requiredWidth`: Declare the width of the content to be exactly the same as the min or max intrinsic width of the content. */
+@Modifier(43)
+public data class GenRequiredWidth2(
+  val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
+)
+
+/** `androidx.compose.foundation.layout.requiredHeight`: Declare the height of the content to be exactly the same as the min or max intrinsic height of the content. */
+@Modifier(44)
+public data class GenRequiredHeight2(
+  val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
+)
+
+/** `androidx.compose.foundation.layout.requiredSizeIn`: Constrain the width of the content to be between [minWidth]dp and [maxWidth]dp, and the height of the content to be between [minHeight]dp and [maxHeight]dp. */
+@Modifier(45)
+public data class GenRequiredSizeIn1(
+  val minWidth: dev.keliver.compose.ui.unit.Dp,
+  val minHeight: dev.keliver.compose.ui.unit.Dp,
+  val maxWidth: dev.keliver.compose.ui.unit.Dp,
+  val maxHeight: dev.keliver.compose.ui.unit.Dp,
+)
+
+/** `androidx.compose.foundation.layout.requiredWidthIn`: Constrain the width of the content to be between [min]dp and [max]dp. */
+@Modifier(46)
+public data class GenRequiredWidthIn1(
+  val min: dev.keliver.compose.ui.unit.Dp,
+  val max: dev.keliver.compose.ui.unit.Dp,
+)
+
+/** `androidx.compose.foundation.layout.requiredHeightIn`: Constrain the height of the content to be between [min]dp and [max]dp. */
+@Modifier(47)
+public data class GenRequiredHeightIn1(
+  val min: dev.keliver.compose.ui.unit.Dp,
+  val max: dev.keliver.compose.ui.unit.Dp,
+)
+
+/** `androidx.compose.foundation.layout.sizeIn`: Constrain the width of the content to be between [minWidth]dp and [maxWidth]dp and the height of the content to be between [minHeight]dp and [maxHeight]dp as permitted by the incoming measurement [Constraints]. */
+@Modifier(48)
+public data class GenSizeIn1(
+  val minWidth: dev.keliver.compose.ui.unit.Dp,
+  val minHeight: dev.keliver.compose.ui.unit.Dp,
+  val maxWidth: dev.keliver.compose.ui.unit.Dp,
+  val maxHeight: dev.keliver.compose.ui.unit.Dp,
+)
+
+/** `androidx.compose.foundation.layout.widthIn`: Constrain the width of the content to be between [min]dp and [max]dp as permitted by the incoming measurement [Constraints]. */
+@Modifier(49)
+public data class GenWidthIn1(
+  val min: dev.keliver.compose.ui.unit.Dp,
+  val max: dev.keliver.compose.ui.unit.Dp,
+)
+
+/** `androidx.compose.foundation.layout.heightIn`: Constrain the height of the content to be between [min]dp and [max]dp as permitted by the incoming measurement [Constraints]. */
+@Modifier(50)
+public data class GenHeightIn1(
+  val min: dev.keliver.compose.ui.unit.Dp,
+  val max: dev.keliver.compose.ui.unit.Dp,
+)
+
+/** `androidx.compose.foundation.layout.defaultMinSize`: Constrain the size of the wrapped layout only when it would be otherwise unconstrained: the [minWidth] and [minHeight] constraints are only applied when the incoming corresponding constraint is `0`. */
+@Modifier(51)
+public data class GenDefaultMinSize1(
+  val minWidth: dev.keliver.compose.ui.unit.Dp,
+  val minHeight: dev.keliver.compose.ui.unit.Dp,
+)
+
+/** `androidx.compose.foundation.layout.width`: Declare the preferred width of the content to be the same as the min or max intrinsic width of the content. */
+@Modifier(52)
+public data class GenWidth2(
+  val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
+)
+
+/** `androidx.compose.foundation.layout.height`: Declare the preferred height of the content to be the same as the min or max intrinsic height of the content. */
+@Modifier(53)
+public data class GenHeight2(
+  val intrinsicSize: dev.keliver.compose.foundation.layout.IntrinsicSize,
+)
+
+/** `androidx.compose.foundation.layout.aspectRatio`: Attempts to size the content to match a specified aspect ratio by trying to match one of the incoming constraints in the following order: [Constraints.maxWidth], [Constraints.maxHeight], [Constraints.minWidth], [Constraints.minHeight] if [matchHeightConstraintsFirst] is `false` (which is the default), or [Constraints.maxHeight], [Constraints.maxWidth], [Constraints.minHeight], [Constraints.minWidth] if [matchHeightConstraintsFirst] is `true`. */
+@Modifier(54)
+public data class GenAspectRatio1(
+  val ratio: kotlin.Float,
+  val matchHeightConstraintsFirst: kotlin.Boolean = false,
+)
+
+/** `androidx.compose.foundation.selection.selectable`: Configure component to be selectable, usually as a part of a mutually exclusive group, where only one item can be selected at any point in time. */
+@Modifier(55)
+public data class GenSelectable1(
+  val selected: kotlin.Boolean,
+  val enabled: kotlin.Boolean = true,
+  val onClick: kotlin.Int,
+)
+
+/** `androidx.compose.foundation.selection.selectableGroup`: Use this modifier to group a list of [selectable] items like Tabs or RadioButtons together for accessibility purpose. */
+@Modifier(56)
+public object GenSelectableGroup1
+
+/** `androidx.compose.foundation.selection.toggleable`: Configure component to make it toggleable via input and accessibility events This overload will use the [Indication] from [LocalIndication]. */
+@Modifier(57)
+public data class GenToggleable1(
+  val value: kotlin.Boolean,
+  val enabled: kotlin.Boolean = true,
+  val onValueChange: kotlin.Int,
+)
+
+/** `androidx.compose.foundation.selection.triStateToggleable`: Configure component to make it toggleable via input and accessibility events with three states: On, Off and Indeterminate. */
+@Modifier(59)
+public data class GenTriStateToggleable1(
+  val state: dev.keliver.compose.ui.state.ToggleableState,
+  val enabled: kotlin.Boolean = true,
+  val onClick: kotlin.Int,
+)
+
+/** `androidx.compose.foundation.focusable`: Configure component to be focusable via focus system or accessibility "focus" event. */
+@Modifier(58)
+public data class GenFocusable1(
+  val enabled: kotlin.Boolean = true,
 )
 
 /** `androidx.compose.foundation.layout.padding`: Apply [all] dp of additional space along each edge of the content, left, top, right and bottom. */
@@ -561,7 +857,7 @@ public data class GenClickable1(
 /** `androidx.compose.foundation.horizontalScroll`: Modify element to allow to scroll horizontally when width of the content is bigger than max constraints allow. */
 @Modifier(22)
 public data class GenHorizontalScroll1(
-  val state: dev.keliver.compose.foundation.ScrollState,
+  val state: dev.keliver.compose.foundation.ScrollStateWire,
   val enabled: kotlin.Boolean = true,
   val reverseScrolling: kotlin.Boolean = false,
 )
@@ -569,7 +865,7 @@ public data class GenHorizontalScroll1(
 /** `androidx.compose.foundation.verticalScroll`: Modify element to allow to scroll vertically when height of the content is bigger than max constraints allow. */
 @Modifier(23)
 public data class GenVerticalScroll1(
-  val state: dev.keliver.compose.foundation.ScrollState,
+  val state: dev.keliver.compose.foundation.ScrollStateWire,
   val enabled: kotlin.Boolean = true,
   val reverseScrolling: kotlin.Boolean = false,
 )

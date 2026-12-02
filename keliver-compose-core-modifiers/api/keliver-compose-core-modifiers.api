@@ -38,6 +38,11 @@ public abstract interface class dev/keliver/compose/core/modifier/GenAnimateCont
 	public abstract fun getAnimationSpecIsDefault ()Z
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenAspectRatio1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getMatchHeightConstraintsFirst ()Z
+	public abstract fun getRatio ()F
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenBackground1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getColor-G4xQfSE ()J
 	public abstract fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
@@ -79,6 +84,11 @@ public abstract interface class dev/keliver/compose/core/modifier/GenColumnScope
 	public abstract fun getWeight ()F
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenDefaultMinSize1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getMinHeight-2cwfqtY ()F
+	public abstract fun getMinWidth-2cwfqtY ()F
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenFillMaxHeight1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getFraction ()F
 }
@@ -91,14 +101,27 @@ public abstract interface class dev/keliver/compose/core/modifier/GenFillMaxWidt
 	public abstract fun getFraction ()F
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenFocusable1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenHeight1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getHeight-2cwfqtY ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenHeight2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getIntrinsicSize ()Ldev/keliver/compose/foundation/layout/IntrinsicSize;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenHeightIn1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getMax-2cwfqtY ()F
+	public abstract fun getMin-2cwfqtY ()F
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenHorizontalScroll1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
 	public abstract fun getReverseScrolling ()Z
-	public abstract fun getState ()Ldev/keliver/compose/foundation/ScrollState;
+	public abstract fun getState ()Ldev/keliver/compose/foundation/ScrollStateWire;
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenLazyItemScopeAnimateItem1 : dev/keliver/Modifier$ScopedElement {
@@ -141,6 +164,48 @@ public abstract interface class dev/keliver/compose/core/modifier/GenPadding4 : 
 	public abstract fun getPaddingValues ()Ldev/keliver/compose/foundation/layout/PaddingValues;
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenRequiredHeight1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getHeight-2cwfqtY ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenRequiredHeight2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getIntrinsicSize ()Ldev/keliver/compose/foundation/layout/IntrinsicSize;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenRequiredHeightIn1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getMax-2cwfqtY ()F
+	public abstract fun getMin-2cwfqtY ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenRequiredSize1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getSize-2cwfqtY ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenRequiredSize2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getHeight-2cwfqtY ()F
+	public abstract fun getWidth-2cwfqtY ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenRequiredSizeIn1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getMaxHeight-2cwfqtY ()F
+	public abstract fun getMaxWidth-2cwfqtY ()F
+	public abstract fun getMinHeight-2cwfqtY ()F
+	public abstract fun getMinWidth-2cwfqtY ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenRequiredWidth1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getWidth-2cwfqtY ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenRequiredWidth2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getIntrinsicSize ()Ldev/keliver/compose/foundation/layout/IntrinsicSize;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenRequiredWidthIn1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getMax-2cwfqtY ()F
+	public abstract fun getMin-2cwfqtY ()F
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenRotate1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getDegrees ()F
 }
@@ -156,6 +221,15 @@ public abstract interface class dev/keliver/compose/core/modifier/GenRowScopeWei
 
 public abstract interface class dev/keliver/compose/core/modifier/GenScale1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getScale ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenSelectable1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getOnClick ()I
+	public abstract fun getSelected ()Z
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenSelectableGroup1 : dev/keliver/Modifier$UnscopedElement {
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenShadow1 : dev/keliver/Modifier$UnscopedElement {
@@ -178,13 +252,56 @@ public abstract interface class dev/keliver/compose/core/modifier/GenSize2 : dev
 	public abstract fun getWidth-2cwfqtY ()F
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenSizeIn1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getMaxHeight-2cwfqtY ()F
+	public abstract fun getMaxWidth-2cwfqtY ()F
+	public abstract fun getMinHeight-2cwfqtY ()F
+	public abstract fun getMinWidth-2cwfqtY ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenToggleable1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getOnValueChange ()I
+	public abstract fun getValue ()Z
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenTriStateToggleable1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getEnabled ()Z
+	public abstract fun getOnClick ()I
+	public abstract fun getState ()Ldev/keliver/compose/ui/state/ToggleableState;
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenVerticalScroll1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getEnabled ()Z
 	public abstract fun getReverseScrolling ()Z
-	public abstract fun getState ()Ldev/keliver/compose/foundation/ScrollState;
+	public abstract fun getState ()Ldev/keliver/compose/foundation/ScrollStateWire;
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenWidth1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getWidth-2cwfqtY ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenWidth2 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getIntrinsicSize ()Ldev/keliver/compose/foundation/layout/IntrinsicSize;
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenWidthIn1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getMax-2cwfqtY ()F
+	public abstract fun getMin-2cwfqtY ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenWrapContentHeight1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getAlign ()Ldev/keliver/compose/ui/Alignment$Vertical;
+	public abstract fun getUnbounded ()Z
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenWrapContentSize1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getAlign ()Ldev/keliver/compose/ui/Alignment;
+	public abstract fun getUnbounded ()Z
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenWrapContentWidth1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getAlign ()Ldev/keliver/compose/ui/Alignment$Horizontal;
+	public abstract fun getUnbounded ()Z
 }
 

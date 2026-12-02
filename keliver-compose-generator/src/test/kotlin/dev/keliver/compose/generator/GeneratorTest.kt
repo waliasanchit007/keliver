@@ -210,9 +210,11 @@ class GeneratorTest {
       gatea.declarations - (core.declarations + coil.declarations).toSet(),
       "prototype declarations missing from the product",
     )
-    assertEquals(emptyList(), gatea.errors.map { it.first } - core.errors.map { it.first }.toSet())
+    // MS4-09: the product generates what the prototype still has as an error stub (`Scaffold`: a slot with a parameter).
+    assertEquals(emptyList(), gatea.errors.map { it.first } - core.errors.map { it.first }.toSet() - core.declarations.toSet())
     // The product also carries the remote-object runtime (MS4-43, G2); the prototype has none.
-    assertEquals(gatea.extras, core.extras - "RemoteObject")
+    // (and the slot placeholder a slot that places a composable needs, MS4-09)
+    assertEquals(gatea.extras, core.extras - "RemoteObject" - "SlotPlaceholder")
     // ...and the recorded draw scopes (MS4-22, G3), which the prototype never had.
     assertEquals(gatea.extraModifiers, core.extraModifiers - setOf("DrawBehind", "DrawWithContent", "GraphicsLayer"))
     // The product's group has no legacy schema dependency (the prototype has layout, lazy layout and material).
@@ -629,6 +631,9 @@ class GeneratorTest {
       text,
     )
     assertTrue("-> frameHooks?.drawnLines((p_text as? kotlin.String))\n" in text, text)
+    // A text that leaves the composition lets its layout go; the unmeasured reason is told per tag.
+    assertTrue("if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@" in text, text)
+    assertTrue(Regex("override fun unmeasuredReason\\(propertyTag: Int\\): String\\? =\n    if \\(propertyTag == \\d+\\) frameHooks\\?\\.unmeasuredReason else null\n").containsMatchIn(text), text)
 
     // A string the config lists as never drawn (`notDrawnStrings`): its own line lengths.
     val iconSpec = config.declarations.first { it.startsWith("androidx.compose.material3.Icon(") && "contentDescription" in it }
@@ -691,7 +696,7 @@ class GeneratorTest {
     val spec = config.declarations.first { it.startsWith("androidx.compose.foundation.lazy.LazyColumn(") }
     val lazy = Emitter(config, plan(config, listOf(api.find(spec).also(src::complete)), LockBuilder(Lock("g")))).host().second
     assertTrue("  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)\n" in lazy, lazy)
-    assertTrue(Regex("SideEffect \\{ this@ComposeUiGenLazyColumn1\\.hooks\\(\\)\\.registerLazyRows\\(\\d+\\) \\{ laidOutRows_content\\(lazyHost_content\\) \\} \\}\n").containsMatchIn(lazy), lazy)
+    assertTrue(Regex("if \\(frameListening != null\\) SideEffect \\{ this@ComposeUiGenLazyColumn1\\.hooks\\(\\)\\.registerLazyRows\\(\\d+\\) \\{ laidOutRows_content\\(lazyHost_content\\) \\} \\}\n").containsMatchIn(lazy), lazy)
     assertTrue("import androidx.compose.runtime.SideEffect\n" in lazy, lazy)
   }
 

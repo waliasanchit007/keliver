@@ -71,7 +71,8 @@ public interface FrameReporting :
 
   override fun lines(propertyTag: Int): List<List<TextLine>>? = null
 
-  override fun unmeasuredReason(propertyTag: Int): String? = frameHooks?.unmeasuredReason
+  /** Null unless the renderer overrides it for the property it draws (the generated text does). */
+  override fun unmeasuredReason(propertyTag: Int): String? = null
 
   override fun laidOutItems(childrenTag: Int): IntRange? = frameHooks?.laidOutItems(childrenTag)
 }
@@ -139,7 +140,8 @@ public class FrameHooks {
       } else {
         if (!tracked) {
           tracked = true
-          listening.track(::release)
+          listening.track(releaseFn)
+          trackedIn = listening
         }
         if (result !== layout) {
           layout = result
@@ -149,6 +151,16 @@ public class FrameHooks {
         }
       }
     }.also { listener = it }
+
+  private val releaseFn: () -> Unit = ::release
+  private var trackedIn: FrameListening? = null
+
+  /** The text this renderer draws left the composition: its layout goes, and it leaves the listening. */
+  public fun dispose() {
+    trackedIn?.untrack(releaseFn)
+    trackedIn = null
+    release()
+  }
 
   private fun release() {
     layout = null
@@ -165,7 +177,10 @@ public class FrameHooks {
    */
   public fun drawnLines(text: String?): List<List<TextLine>>? {
     val result = layout ?: return null
-    if (text == null || result.layoutInput.text.text != text) return null
+    if (text == null || result.layoutInput.text.text != text) {
+      unmeasuredReason = null
+      return null
+    }
     if (!linesComputed) {
       layoutLines = result.toTextLines()
       unmeasuredReason = if (layoutLines == null) "height" else null
