@@ -90,7 +90,10 @@ fun loadFrameRules(o: JsonObject): FrameRulesConfig = FrameRulesConfig(
  * - a primitive (`Boolean`, `Int`, `Float`): none, unless an exception classifies it, so it is on the
  *   review list (a value `Shell` keeps as it is);
  * - wire bookkeeping (a case-2 `…IsDefault` flag, a modifier's event handle, a lazy list's window
- *   counts): `@NotData`.
+ *   counts): `@NotData`;
+ * - an event the renderer sends about its own state (a lazy list's viewport, a slot's padding or
+ *   constraints, a remote object's report): `@Report`, so a recording does not count it as input. A
+ *   Compose event parameter (`onClick`) is the user's input and gets nothing.
  */
 class FrameRuleEmitter(private val config: Config, private val generated: List<Plan.Generated>) {
   private val rules = config.frameRules
@@ -145,6 +148,13 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
   /** The annotation of wire bookkeeping (`…IsDefault`, an event handle, a window count), or "". */
   fun bookkeepingAnnotation(): String = if (rules == null) "" else "${use("NotData")} "
 
+  /**
+   * The annotation of an event the host's renderer sends about its own state, never on the user's
+   * input (a lazy list's window, a slot's padding or constraints, a remote object's state): `@Report`,
+   * so a recording does not count it as input (2.3, condition 4). "" without frame rules.
+   */
+  fun reportAnnotation(): String = if (rules == null) "" else "${use("Report")} "
+
   /** The annotation of a modifier's schema property [name] (a parameter, its `…IsDefault`, or an event handle). */
   fun modifierAnnotation(m: Plan.Generated, name: String): String {
     if (rules == null) return ""
@@ -167,6 +177,12 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
           (p.decl.kind != DeclKind.WIDGET && (it.kind == ParamKind.EVENT || it.defaultCase == DefaultCase.EXPRESSION))
       }
       if (bookkeeping) bookkeepingAnnotation()
+      val reports = p.decl.kind == DeclKind.WIDGET && p.wire.any { c ->
+        c.kind == ParamKind.LAZY ||
+          (c.kind == ParamKind.SLOT && (c.slotArg == SlotArg.PADDING || c.slotArg == SlotArg.CONSTRAINTS)) ||
+          (c.kind == ParamKind.VALUE && c.param.type.fq in TypeMap.remoteState)
+      }
+      if (reports) reportAnnotation()
     }
     return used.joinToString("") { "import dev.keliver.schema.$it\n" }
   }

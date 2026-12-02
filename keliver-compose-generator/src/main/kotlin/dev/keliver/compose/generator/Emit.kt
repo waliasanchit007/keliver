@@ -181,9 +181,9 @@ class Emitter(
               if (c.slotArg == SlotArg.PADDING) {
                 append("  @Property(${p.getValue("$n.padding")}) ${frameRules.bookkeepingAnnotation()}val ${n}Padding: kotlin.Int,\n")
                 // The host's padding after layout, sent only when the guest reads a value (HostPaddingValues.reporter).
-                append("  @Property(${p.getValue("$n.paddingReport")}) val ${n}PaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,\n")
+                append("  @Property(${p.getValue("$n.paddingReport")}) ${frameRules.reportAnnotation()}val ${n}PaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,\n")
               }
-              if (c.slotArg == SlotArg.CONSTRAINTS) append("  @Property(${p.getValue("$n.constraints")}) val ${n}Constraints: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,\n")
+              if (c.slotArg == SlotArg.CONSTRAINTS) append("  @Property(${p.getValue("$n.constraints")}) ${frameRules.reportAnnotation()}val ${n}Constraints: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,\n")
             }
             ParamKind.LAZY -> {
               // The window of composed items (each an ExtraLazyItem) and its place in the whole list (§16).
@@ -192,14 +192,14 @@ class Emitter(
               append("  @Children($tag) val $n: () -> Unit,\n")
               append("  @Property(${p.getValue("$n.before")}) ${frameRules.bookkeepingAnnotation()}val ${n}Before: kotlin.Int,\n")
               append("  @Property(${p.getValue("$n.after")}) ${frameRules.bookkeepingAnnotation()}val ${n}After: kotlin.Int,\n")
-              append("  @Property(${p.getValue("$n.viewport")}) val ${n}Viewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,\n")
+              append("  @Property(${p.getValue("$n.viewport")}) ${frameRules.reportAnnotation()}val ${n}Viewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,\n")
             }
             ParamKind.EVENT -> append("  @Property($tag) val ${c.param.name}: ((${t.functionParams.joinToString(", ") { TypeMap.eventWireType(it) }}) -> Unit)?,\n")
             else -> {
               append("  @Property($tag) ${frameRules.valueAnnotation(w, c)}val ${c.param.name}: ${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)},\n")
               // A remote object's state (MS4-43): the host's report comes back as this widget's event.
               if (t.fq in TypeMap.remoteState) {
-                append("  @Property(${w.entry.params.getValue("${c.param.name}.report")}) val ${c.param.name}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)?,\n")
+                append("  @Property(${w.entry.params.getValue("${c.param.name}.report")}) ${frameRules.reportAnnotation()}val ${c.param.name}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)?,\n")
               }
             }
           }

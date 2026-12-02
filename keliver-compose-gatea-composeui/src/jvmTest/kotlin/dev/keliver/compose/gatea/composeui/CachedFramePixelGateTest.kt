@@ -131,8 +131,11 @@ class CachedFramePixelGateTest {
   }
 
   // The guest's reports of its list window are events, not input (2.3, condition 4). Gate A's lazy
-  // widgets (tags 14, 15) report through event 13. The generated FrameRules does not list them yet.
-  private val reportEvents = mapOf(14 to setOf(13), 15 to setOf(13))
+  // widgets (tags 14, 15) report through event 13, which the generated FrameRules lists (`@Report`).
+  @Test fun generatedRulesListTheLazyListsViewportReports() {
+    assertEquals(setOf(13), Rules.reportEvents[14])
+    assertEquals(setOf(13), Rules.reportEvents[15])
+  }
 
   private val rules = RecordingRules(
     replayableWidgets = Rules.replayableWidgets,
@@ -153,6 +156,7 @@ class CachedFramePixelGateTest {
     knownModifierProperties = Rules.knownModifierProperties,
     textPathWidgetProperties = Rules.textPathWidgetProperties,
     textPathModifierProperties = Rules.textPathModifierProperties,
+    reportEvents = Rules.reportEvents,
   )
 
   private val key = FrameKey(FrameRelease(1, "manifest", "modules"), "engine", "widgets", "schema", "route", "configuration", "variant")
@@ -304,7 +308,6 @@ class CachedFramePixelGateTest {
         navigation = RetainedNavigation.NeverNavigated,
         contentVisible = { true },
         writer = FrameWriteExecutor.Inline,
-        reportEvents = reportEvents,
       )
       recorder.layoutWanted = {}
       val tap = RecordingFrameTap(recorder, late)

@@ -150,6 +150,7 @@ class RecordingTapEventTest {
         knownModifierProperties = emptyMap(),
         textPathWidgetProperties = emptyMap(),
         textPathModifierProperties = emptyMap(),
+        reportEvents = reportEvents,
       ),
       store = store,
       cacheName = "tap",
@@ -159,7 +160,6 @@ class RecordingTapEventTest {
       navigation = RetainedNavigation.NeverNavigated,
       contentVisible = { true },
       writer = FrameWriteExecutor.Inline,
-      reportEvents = reportEvents,
     )
     recorder.layoutWanted = {}
     return Harness(RecordingFrameTap(recorder, late), recorder, mutableListOf())

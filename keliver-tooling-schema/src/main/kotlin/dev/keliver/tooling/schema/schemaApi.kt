@@ -112,6 +112,9 @@ public interface Widget {
     public val parameters: List<Parameter>
     public val isNullable: Boolean
 
+    /** `@Report`: the host widget sends it about its own state, not on the user's input (NF5). */
+    public val isReport: Boolean get() = false
+
     public interface Parameter {
       public val type: FqType
       public val name: String?
