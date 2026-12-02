@@ -97,7 +97,12 @@ jobs:
     # attempts of #323 and #327, and main's run at 233f03e5a), with the simulator links cold
     # (the kn-caches entry was partial, below) and publishToMavenLocal alone taking 44-76
     # minutes on the same runner image.
-    timeout-minutes: 180
+    # 240 since 2026-12-03: GitHub evicted main's kn-caches entry (the repository's caches reached
+    # the 10 GB limit; least recently used goes first), so every run links cold again. #353's run
+    # 46965544257 passed every step up to here and was cancelled at 180 in the JS/wasm step, having
+    # reached the cache save's position at 2h55m. Main's run is as slow, so at 180 it could time out
+    # before it saves a new entry, and every run after it would stay cold.
+    timeout-minutes: 240
     # Debug iOS simulator links always run in this job, never FROM-CACHE, so Kotlin/Native builds
     # the library caches the kn-caches steps keep (RedwoodBuildPlugin reads this).
     env:
