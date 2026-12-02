@@ -142,7 +142,7 @@ internal object AnimatedVisibilityScopeInstance : AnimatedVisibilityScope
 @dev.keliver.compose.KeliverErrorStub
 public fun Animatable(initialValue: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `AnimatedContent` (composable function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'transitionSpec': `androidx.compose.animation.AnimatedContentTransitionScope<T0>.()->androidx.compose.animation.ContentTransform` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'content': `@Composable androidx.compose.animation.AnimatedContentScope.(T0)->kotlin.Unit` is a slot that takes guest data and keeps the old content for a transition (K5); it comes with AnimatedContent and Crossfade (MS4-20) (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun AnimatedContent(targetState: Any?, modifier: Any? = null, transitionSpec: Any? = null, contentAlignment: Any? = null, label: Any? = null, contentKey: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 

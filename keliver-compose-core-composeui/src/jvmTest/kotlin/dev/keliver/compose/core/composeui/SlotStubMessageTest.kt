@@ -98,6 +98,26 @@ class SlotStubMessageTest {
   }
 
   /**
+   * Review lows (#351): an optional function-typed parameter listed BEFORE a required one must not be the one the
+   * message names. `AnimatedContent(transitionSpec = …, content = …)` lists the optional `transitionSpec` (K13) first;
+   * `content` (K5) is the required one.
+   */
+  @Test fun aRequiredSlotParameterIsNamedBeforeAnOptionalOneListedEarlier() {
+    val (code, text) = compile(
+      """
+      import dev.keliver.compose.animation.AnimatedContent
+      fun bad() {
+        AnimatedContent(targetState = 1) { }
+      }
+      """.trimIndent(),
+    )
+    assertEquals(ExitCode.COMPILATION_ERROR, code, text)
+    val line = text.lines().first { "Snippet.kt:3:" in it }
+    assertTrue("Keliver: 'content'" in line && "(K5)" in line, line)
+    assertTrue("transitionSpec" !in line, line)
+  }
+
+  /**
    * Maintainer ruling on #351: an `innerPadding` handle that reaches the host where it has no padding for it
    * (stale, or out of its slot) never crashes the host: it is reported once and draws zero padding.
    */

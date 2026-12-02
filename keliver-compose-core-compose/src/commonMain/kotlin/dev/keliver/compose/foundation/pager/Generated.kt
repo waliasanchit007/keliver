@@ -5,7 +5,7 @@
 package dev.keliver.compose.foundation.pager
 
 
-@Deprecated("Keliver: `HorizontalPager` (composable function in `androidx.compose.foundation.pager`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'key': `((kotlin.Int)->kotlin.Any)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'pageContent': `@Composable androidx.compose.foundation.pager.PagerScope.(kotlin.Int)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun HorizontalPager(state: Any?, modifier: Any? = null, contentPadding: Any? = null, pageSize: Any? = null, beyondViewportPageCount: Any? = null, pageSpacing: Any? = null, verticalAlignment: Any? = null, flingBehavior: Any? = null, userScrollEnabled: Any? = null, reverseLayout: Any? = null, key: Any? = null, pageNestedScrollConnection: Any? = null, snapPosition: Any? = null, overscrollEffect: Any? = null, pageContent: Any?): Unit = throw UnsupportedOperationException()
 
@@ -17,7 +17,7 @@ public fun LazyLayoutScrollScope(state: Any?, scrollScope: Any?): Nothing = thro
 @dev.keliver.compose.KeliverErrorStub
 public fun PagerState(currentPage: Any?, currentPageOffsetFraction: Any? = null, pageCount: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `VerticalPager` (composable function in `androidx.compose.foundation.pager`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'key': `((kotlin.Int)->kotlin.Any)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'pageContent': `@Composable androidx.compose.foundation.pager.PagerScope.(kotlin.Int)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun VerticalPager(state: Any?, modifier: Any? = null, contentPadding: Any? = null, pageSize: Any? = null, beyondViewportPageCount: Any? = null, pageSpacing: Any? = null, horizontalAlignment: Any? = null, flingBehavior: Any? = null, userScrollEnabled: Any? = null, reverseLayout: Any? = null, key: Any? = null, pageNestedScrollConnection: Any? = null, snapPosition: Any? = null, overscrollEffect: Any? = null, pageContent: Any?): Unit = throw UnsupportedOperationException()
 
