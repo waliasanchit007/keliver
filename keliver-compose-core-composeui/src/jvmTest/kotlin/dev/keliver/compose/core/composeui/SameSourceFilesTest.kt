@@ -26,8 +26,8 @@ class SameSourceFilesTest {
     fun body(f: File) = f.readLines().filterNot {
       it.startsWith("import ") ||
         it.startsWith("package ") ||
-        it.isBlank() ||
         // the formatter puts a blank line after the guest's file annotation
+        it.isBlank() ||
         it.startsWith("//") ||
         it.startsWith("@file:OptIn(dev.keliver.compose.animation.core.KeliverGuestClockedAnimation") // MS4-21: guest-only
     }

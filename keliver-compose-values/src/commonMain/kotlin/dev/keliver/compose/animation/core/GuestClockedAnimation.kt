@@ -21,7 +21,8 @@ package dev.keliver.compose.animation.core
  * bridge per frame while it runs, and a guest on a mid-range phone cannot sustain a frame rate that
  * looks like an animation. The host-clocked alternatives are `animateFloatAsState`,
  * `animateDpAsState` and `animateColorAsState`: the host runs the animation where the value is
- * used and nothing crosses the bridge while it runs.
+ * passed as itself to one of the [ANIMATED_PARAMETERS], and nothing crosses the bridge while it
+ * runs. Anywhere else their value is the target at once.
  *
  * Opt in where the guest clock is really what the screen needs (a value the guest must read every
  * frame, a measurement bench): `@OptIn(KeliverGuestClockedAnimation::class)`.
@@ -29,8 +30,9 @@ package dev.keliver.compose.animation.core
 @RequiresOptIn(
   level = RequiresOptIn.Level.ERROR,
   message = "Keliver: Animatable runs on the guest's clock and sends one change over the bridge per frame. " +
-    "Use animateFloatAsState, animateDpAsState or animateColorAsState, which the host animates on its own frame clock, " +
-    "or opt in with @OptIn(KeliverGuestClockedAnimation::class) if the guest must own every frame.",
+    "animateFloatAsState, animateDpAsState and animateColorAsState are animated by the host on its own frame clock " +
+    "where their value is passed as itself to " + ANIMATED_PARAMETERS + " (anywhere else it is the target at once). " +
+    "Use one of them there, or opt in with @OptIn(KeliverGuestClockedAnimation::class) if the guest must own every frame.",
 )
 @Retention(AnnotationRetention.BINARY)
 @Target(
@@ -40,3 +42,13 @@ package dev.keliver.compose.animation.core
   AnnotationTarget.CONSTRUCTOR,
 )
 public annotation class KeliverGuestClockedAnimation
+
+/**
+ * The parameters at which the host animates an `animate*AsState` value passed to them as itself: the
+ * `animated` set of keliver-compose-generator/core.json, which no generated list carries to the guest
+ * (GuestClockOptInTest holds the two equal). Named in the opt-in's message and in the untracked-value
+ * report (AnimatedReferences.kt).
+ */
+internal const val ANIMATED_PARAMETERS: String =
+  "Modifier.alpha, Modifier.size, Modifier.width, Modifier.height, Modifier.padding(all), " +
+    "Modifier.background(color), Modifier.offset, Modifier.rotate or Modifier.scale"

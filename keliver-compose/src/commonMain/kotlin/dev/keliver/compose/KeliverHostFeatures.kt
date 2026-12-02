@@ -77,6 +77,17 @@ public object KeliverHostFeatures {
   public const val RECORDED_DRAW_1: String = "keliver.recordedDraw@1"
 
   /**
+   * The untracked animated-value audit (MS4-21), a diagnostic for DEBUG builds: a frame after each new
+   * target of an `animate*AsState` call, the guest checks that every read of its value reached a
+   * parameter the host animates, and reports a use that did not (arithmetic such as `1f - alpha`, a
+   * comparison, a parameter that does not animate) once per call site, through
+   * `dev.keliver.compose.animation.core.AnimationMismatches` (a composeui host points it at its
+   * mismatch channel). A host declares it in its debug builds only: each audit asks the host for one
+   * more guest frame. A host that does not declare it gets no audit, no extra frame and no report.
+   */
+  public const val ANIMATION_AUDIT_1: String = "keliver.animationAudit@1"
+
+  /**
    * Every feature Keliver defines, each with the features it requires (as `keliver.nav.reveal@1`
    * will require `keliver.nav.retainedContainer@2`). A host that declares a feature without all of
    * them is to be treated as not declaring it (docs/SHOW_BEFORE_COMPUTE.md 3.2), and Keliver's
@@ -89,6 +100,7 @@ public object KeliverHostFeatures {
     FRAME_SCOPE_1 to setOf(CACHED_FRAME_1),
     SCHEMA_MISMATCH_REPORTS_1 to emptySet(),
     RECORDED_DRAW_1 to emptySet(),
+    ANIMATION_AUDIT_1 to emptySet(),
   )
 
   /** Every name Keliver defines. */

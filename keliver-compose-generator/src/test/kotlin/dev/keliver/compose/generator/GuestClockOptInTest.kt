@@ -91,4 +91,19 @@ class GuestClockOptInTest {
     assertTrue(Regex("""@KeliverGuestClockedAnimation\s+public fun Animatable\(initialValue: Color\)""").containsMatchIn(color), "the Color factory")
     assertTrue("level = RequiresOptIn.Level.ERROR" in marker.readText(), "at ERROR")
   }
+
+  /**
+   * The parameters the opt-in's message and the untracked-value report name as animated (the marker
+   * file's `ANIMATED_PARAMETERS`) are core.json's `animated` set, by function name: no generated list
+   * reaches the guest, so this holds the hand-written one to the configuration.
+   */
+  @Test fun theNamedAnimatedParametersAreCoreJsonsAnimatedSet() {
+    val core = File("core.json").readText()
+    val animated = Regex(""""animated"\s*:\s*\[([^\]]*)]""").find(core)!!.groupValues[1]
+    val configured = Regex(""""[\w.]+\.(\w+)\(""").findAll(animated).map { it.groupValues[1] }.toSortedSet()
+    val source = marker.readText().substringAfter("const val ANIMATED_PARAMETERS")
+    val named = Regex("""Modifier\.(\w+)""").findAll(source.substringBefore("\n\n")).map { it.groupValues[1] }.toSortedSet()
+    assertTrue(configured.size >= 9, "core.json's animated set was read: $configured")
+    assertEquals(configured, named)
+  }
 }

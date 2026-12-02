@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.IntSize
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.animation.EnterTransition as K_EnterTransition
 import dev.keliver.compose.animation.ExitTransition as K_ExitTransition
+import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.AnimationSpecWire
 import dev.keliver.compose.animation.core.DecodedSpec
 import dev.keliver.compose.animation.core.decode
@@ -98,8 +99,21 @@ internal fun KeliverModifier.trailingAnimated(): List<ExtraAnimated> {
   return trailing
 }
 
+/**
+ * What the guest's animation mirrors report ([AnimationMismatches]: a custom Easing, MS4-21's untracked
+ * animated value) goes to the same channel as the other mismatches this host reports, as RecordedDraw.kt
+ * does for the replay's unknown commands (MS4-22). This reaches a guest that runs in this process (the
+ * same-source tests, the editor's canvas); a guest in Zipline has its own copy of the object, whose
+ * reports stay in its console (the println fallback) until a guest-to-host report call exists.
+ */
+@Composable
+private fun ReportAnimationMismatchesToTheHost() {
+  remember { AnimationMismatches.sink = { reportMismatchOnce(it) } }
+}
+
 @Composable
 internal fun Float.animated(refs: List<ExtraAnimated>, name: String): Float {
+  ReportAnimationMismatchesToTheHost()
   val ref = refs.lastOrNull { it.param == name }?.ref ?: return this
   val target = this
   return key(ref.id) {
@@ -116,6 +130,7 @@ internal fun Float.animated(refs: List<ExtraAnimated>, name: String): Float {
 
 @Composable
 internal fun Dp.animated(refs: List<ExtraAnimated>, name: String): Dp {
+  ReportAnimationMismatchesToTheHost()
   val ref = refs.lastOrNull { it.param == name }?.ref ?: return this
   val target = this
   return key(ref.id) {
@@ -127,6 +142,7 @@ internal fun Dp.animated(refs: List<ExtraAnimated>, name: String): Dp {
 
 @Composable
 internal fun Color.animated(refs: List<ExtraAnimated>, name: String): Color {
+  ReportAnimationMismatchesToTheHost()
   val ref = refs.lastOrNull { it.param == name }?.ref ?: return this
   val target = this
   return key(ref.id) {

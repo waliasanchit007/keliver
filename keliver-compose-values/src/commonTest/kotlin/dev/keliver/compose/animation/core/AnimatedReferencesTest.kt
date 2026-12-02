@@ -113,6 +113,67 @@ class AnimatedReferencesTest {
     }
     assertEquals(1, out.size, out.toString())
     assertTrue("'alpha'" in out[0] && "1f - alpha" in out[0] && "animateFloatAsState" in out[0], out[0])
+    // Both causes, the parameters that do animate, and no request for a label (it has one).
+    assertTrue("does not animate" in out[0] && "graphicsLayer" in out[0] && "Modifier.alpha" in out[0], out[0])
+    assertTrue("label =" !in out[0], out[0])
+  }
+
+  /** M1: the crossfade reads the value twice, and only one read reaches a parameter as itself. */
+  @Test fun aCrossfadeIsReportedAlthoughOneReadReachesAParameter() {
+    val h = FloatHandle().also { handles += it }
+    val state = ReadCountingState(0f, h)
+    state.set(h.tag(0.5f, labelled(h, "fade")))
+    val out = reports {
+      assertEquals(h.id, AnimatedReferences.refOf(state.value)?.id) // Modifier.alpha(alpha)
+      assertNull(AnimatedReferences.refOf(1f - state.value)) // Modifier.alpha(1f - alpha)
+      h.audit()
+    }
+    assertEquals(1, out.size, out.toString())
+    assertTrue("'fade'" in out[0] && "read 2 times" in out[0] && "only once" in out[0], out[0])
+  }
+
+  /** M1: a value read once into a local and passed to two parameters is consumed twice: not reported. */
+  @Test fun aValueReadIntoALocalAndPassedTwiceIsNotReported() {
+    val h = FloatHandle().also { handles += it }
+    val state = ReadCountingState(0f, h)
+    state.set(h.tag(0.5f, labelled(h, "alpha")))
+    val out = reports {
+      val a = state.value
+      assertEquals(h.id, AnimatedReferences.refOf(a)?.id)
+      assertEquals(h.id, AnimatedReferences.refOf(a)?.id)
+      h.audit()
+    }
+    assertEquals(emptyList(), out)
+  }
+
+  /** A new target starts the count again: the old target's consumptions do not cover the new one's reads. */
+  @Test fun aNewTargetStartsTheCountAgain() {
+    val h = FloatHandle().also { handles += it }
+    val state = ReadCountingState(0f, h)
+    state.set(h.tag(0.5f, labelled(h, "alpha")))
+    val out = reports {
+      AnimatedReferences.refOf(state.value)
+      AnimatedReferences.refOf(state.value)
+      h.audit()
+      state.set(h.tag(0.75f, labelled(h, "alpha")))
+      assertNull(AnimatedReferences.refOf(1f - state.value))
+      h.audit()
+    }
+    assertEquals(1, out.size, out.toString())
+    assertTrue("read once but never reached" in out[0], out[0])
+  }
+
+  /** L3: a call without a label is asked for one, so that call sites can be told apart. */
+  @Test fun anUnlabelledCallIsAskedForALabel() {
+    val h = DpHandle().also { handles += it }
+    val state = ReadCountingState(0.dp, h)
+    state.set(h.tag(8.dp, AnimatedRef(h.id, null)))
+    val out = reports {
+      state.value
+      h.audit()
+    }
+    assertEquals(1, out.size, out.toString())
+    assertTrue("animateDpAsState" in out[0] && "label = " in out[0], out[0])
   }
 
   @Test fun aReadThatReachesAParameterIsNotReported() {

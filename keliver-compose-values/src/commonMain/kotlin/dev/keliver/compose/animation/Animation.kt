@@ -61,7 +61,8 @@ public fun animateColorAsState(
 
 @Deprecated(
   "Keliver: 'finishedListener' runs when the host's animation ends, which is not reported to the guest yet (Gate B-e). " +
-    "Leave it out, or animate on the guest's frame clock with Animatable in a LaunchedEffect.",
+    "Leave it out, or animate on the guest's frame clock with Animatable in a LaunchedEffect, which needs " +
+    "@OptIn(KeliverGuestClockedAnimation::class) because it sends one change over the bridge per frame.",
   level = DeprecationLevel.ERROR,
 )
 @Composable
