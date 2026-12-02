@@ -139,16 +139,16 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
     /** `androidx.compose.ui.graphics.Brush.Companion#linearGradient(colorStops:Pair<Float,Color>...,start:Offset,end:Offset,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 389). */
     public fun linearGradient(
       vararg colorStops: kotlin.Pair<kotlin.Float, dev.keliver.compose.ui.graphics.Color>,
-      start: dev.keliver.calls.compose.ui.geometry.Offset? = null,
-      end: dev.keliver.calls.compose.ui.geometry.Offset? = null,
+      start: androidx.compose.ui.geometry.Offset? = null,
+      end: androidx.compose.ui.geometry.Offset? = null,
       tileMode: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
       dev.keliver.calls.runtime.CallRecord(
         389,
         kotlinx.serialization.json.buildJsonObject {
           put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { kotlinx.serialization.json.JsonArray(listOf(dev.keliver.calls.runtime.floatWire(it.first), dev.keliver.compose.ui.graphics.ColorCodec.toJson(it.second))) }))
-          if (start != null) put("start", start.toJson())
-          if (end != null) put("end", end.toJson())
+          if (start != null) put("start", dev.keliver.calls.compose.ui.geometry.offsetWire(start))
+          if (end != null) put("end", dev.keliver.calls.compose.ui.geometry.offsetWire(end))
           if (tileMode != null) put("tileMode", tileMode.call.toJson())
         },
       ),
@@ -156,16 +156,16 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
     /** `androidx.compose.ui.graphics.Brush.Companion#linearGradient(colors:List<Color>,start:Offset,end:Offset,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 390). */
     public fun linearGradient(
       colors: kotlin.collections.List<dev.keliver.compose.ui.graphics.Color>,
-      start: dev.keliver.calls.compose.ui.geometry.Offset? = null,
-      end: dev.keliver.calls.compose.ui.geometry.Offset? = null,
+      start: androidx.compose.ui.geometry.Offset? = null,
+      end: androidx.compose.ui.geometry.Offset? = null,
       tileMode: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
       dev.keliver.calls.runtime.CallRecord(
         390,
         kotlinx.serialization.json.buildJsonObject {
           put("colors", kotlinx.serialization.json.JsonArray(colors.map { dev.keliver.compose.ui.graphics.ColorCodec.toJson(it) }))
-          if (start != null) put("start", start.toJson())
-          if (end != null) put("end", end.toJson())
+          if (start != null) put("start", dev.keliver.calls.compose.ui.geometry.offsetWire(start))
+          if (end != null) put("end", dev.keliver.calls.compose.ui.geometry.offsetWire(end))
           if (tileMode != null) put("tileMode", tileMode.call.toJson())
         },
       ),
@@ -173,7 +173,7 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
     /** `androidx.compose.ui.graphics.Brush.Companion#radialGradient(colorStops:Pair<Float,Color>...,center:Offset,radius:Float,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 391). */
     public fun radialGradient(
       vararg colorStops: kotlin.Pair<kotlin.Float, dev.keliver.compose.ui.graphics.Color>,
-      center: dev.keliver.calls.compose.ui.geometry.Offset? = null,
+      center: androidx.compose.ui.geometry.Offset? = null,
       radius: kotlin.Float? = null,
       tileMode: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
@@ -181,7 +181,7 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
         391,
         kotlinx.serialization.json.buildJsonObject {
           put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { kotlinx.serialization.json.JsonArray(listOf(dev.keliver.calls.runtime.floatWire(it.first), dev.keliver.compose.ui.graphics.ColorCodec.toJson(it.second))) }))
-          if (center != null) put("center", center.toJson())
+          if (center != null) put("center", dev.keliver.calls.compose.ui.geometry.offsetWire(center))
           if (radius != null) put("radius", dev.keliver.calls.runtime.floatWire(radius))
           if (tileMode != null) put("tileMode", tileMode.call.toJson())
         },
@@ -190,7 +190,7 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
     /** `androidx.compose.ui.graphics.Brush.Companion#radialGradient(colors:List<Color>,center:Offset,radius:Float,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 392). */
     public fun radialGradient(
       colors: kotlin.collections.List<dev.keliver.compose.ui.graphics.Color>,
-      center: dev.keliver.calls.compose.ui.geometry.Offset? = null,
+      center: androidx.compose.ui.geometry.Offset? = null,
       radius: kotlin.Float? = null,
       tileMode: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
@@ -198,7 +198,7 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
         392,
         kotlinx.serialization.json.buildJsonObject {
           put("colors", kotlinx.serialization.json.JsonArray(colors.map { dev.keliver.compose.ui.graphics.ColorCodec.toJson(it) }))
-          if (center != null) put("center", center.toJson())
+          if (center != null) put("center", dev.keliver.calls.compose.ui.geometry.offsetWire(center))
           if (radius != null) put("radius", dev.keliver.calls.runtime.floatWire(radius))
           if (tileMode != null) put("tileMode", tileMode.call.toJson())
         },
@@ -207,26 +207,26 @@ public interface Brush : dev.keliver.calls.runtime.CallRecorded {
     /** `androidx.compose.ui.graphics.Brush.Companion#sweepGradient(colorStops:Pair<Float,Color>...,center:Offset)`, recorded: the host makes the same call (lock tag 393). */
     public fun sweepGradient(
       vararg colorStops: kotlin.Pair<kotlin.Float, dev.keliver.compose.ui.graphics.Color>,
-      center: dev.keliver.calls.compose.ui.geometry.Offset? = null,
+      center: androidx.compose.ui.geometry.Offset? = null,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
       dev.keliver.calls.runtime.CallRecord(
         393,
         kotlinx.serialization.json.buildJsonObject {
           put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { kotlinx.serialization.json.JsonArray(listOf(dev.keliver.calls.runtime.floatWire(it.first), dev.keliver.compose.ui.graphics.ColorCodec.toJson(it.second))) }))
-          if (center != null) put("center", center.toJson())
+          if (center != null) put("center", dev.keliver.calls.compose.ui.geometry.offsetWire(center))
         },
       ),
     )
     /** `androidx.compose.ui.graphics.Brush.Companion#sweepGradient(colors:List<Color>,center:Offset)`, recorded: the host makes the same call (lock tag 394). */
     public fun sweepGradient(
       colors: kotlin.collections.List<dev.keliver.compose.ui.graphics.Color>,
-      center: dev.keliver.calls.compose.ui.geometry.Offset? = null,
+      center: androidx.compose.ui.geometry.Offset? = null,
     ): dev.keliver.calls.compose.ui.graphics.Brush = dev.keliver.calls.compose.ui.graphics.BrushCall(
       dev.keliver.calls.runtime.CallRecord(
         394,
         kotlinx.serialization.json.buildJsonObject {
           put("colors", kotlinx.serialization.json.JsonArray(colors.map { dev.keliver.compose.ui.graphics.ColorCodec.toJson(it) }))
-          if (center != null) put("center", center.toJson())
+          if (center != null) put("center", dev.keliver.calls.compose.ui.geometry.offsetWire(center))
         },
       ),
     )
@@ -427,18 +427,6 @@ public class LightingColorFilter @dev.keliver.calls.runtime.InternalCallApi cons
 public class Matrix @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues) {
   @Deprecated("Keliver: `Matrix.values` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val values: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.graphics.Matrix#map(rect:Rect)` on a recorded value: the call carries the receiver (lock tag 427). */
-  public fun map(
-    rect: dev.keliver.calls.compose.ui.geometry.Rect,
-  ): dev.keliver.calls.compose.ui.geometry.Rect = dev.keliver.calls.compose.ui.geometry.Rect(
-    dev.keliver.calls.runtime.CallRecord(
-      427,
-      kotlinx.serialization.json.buildJsonObject {
-        put("rect", rect.call.toJson())
-      },
-      on = call,
-    ),
-  )
 }
 
 /** Guest mirror of `androidx.compose.ui.graphics.OffsetEffect`: a recorded call the host replays (MS4-42, call records). */
@@ -548,20 +536,20 @@ public class Shadow @dev.keliver.calls.runtime.InternalCallApi constructor(call:
   @Deprecated("Keliver: `Shadow.color` is not readable in the guest: this value is a recorded call (constructor-backed, but its default or its types do not cross).", level = DeprecationLevel.ERROR)
   public val color: Nothing get() = error("call-recorded")
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
-  public val offset: dev.keliver.calls.compose.ui.geometry.Offset get() = readValues("Shadow.offset").let { v -> if (v.containsKey("offset")) v["offset"] as dev.keliver.calls.compose.ui.geometry.Offset else dev.keliver.calls.compose.ui.geometry.Offset.Zero }
+  public val offset: androidx.compose.ui.geometry.Offset get() = readValues("Shadow.offset").let { v -> if (v.containsKey("offset")) v["offset"] as androidx.compose.ui.geometry.Offset else androidx.compose.ui.geometry.Offset.Zero }
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val blurRadius: kotlin.Float get() = readValues("Shadow.blurRadius").let { v -> if (v.containsKey("blurRadius")) v["blurRadius"] as kotlin.Float else 0.0f }
   /** `androidx.compose.ui.graphics.Shadow#copy(color:Color,offset:Offset,blurRadius:Float)` on a recorded value: the call carries the receiver (lock tag 447). */
   public fun copy(
     color: dev.keliver.compose.ui.graphics.Color? = null,
-    offset: dev.keliver.calls.compose.ui.geometry.Offset? = null,
+    offset: androidx.compose.ui.geometry.Offset? = null,
     blurRadius: kotlin.Float? = null,
   ): dev.keliver.calls.compose.ui.graphics.Shadow = dev.keliver.calls.compose.ui.graphics.Shadow(
     dev.keliver.calls.runtime.CallRecord(
       447,
       kotlinx.serialization.json.buildJsonObject {
         if (color != null) put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
-        if (offset != null) put("offset", offset.toJson())
+        if (offset != null) put("offset", dev.keliver.calls.compose.ui.geometry.offsetWire(offset))
         if (blurRadius != null) put("blurRadius", dev.keliver.calls.runtime.floatWire(blurRadius))
       },
       on = call,
@@ -845,8 +833,8 @@ public fun LightingColorFilter(
 
 /** `androidx.compose.ui.graphics.LinearGradientShader(from:Offset,to:Offset,colors:List<Color>,colorStops:List<Float>?,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 425). */
 public fun LinearGradientShader(
-  from: dev.keliver.calls.compose.ui.geometry.Offset,
-  to: dev.keliver.calls.compose.ui.geometry.Offset,
+  from: androidx.compose.ui.geometry.Offset,
+  to: androidx.compose.ui.geometry.Offset,
   colors: kotlin.collections.List<dev.keliver.compose.ui.graphics.Color>,
   colorStops: kotlin.collections.List<kotlin.Float>? = null,
   tileMode: dev.keliver.calls.compose.ui.graphics.TileMode? = null,
@@ -854,8 +842,8 @@ public fun LinearGradientShader(
   dev.keliver.calls.runtime.CallRecord(
     425,
     kotlinx.serialization.json.buildJsonObject {
-      put("from", from.toJson())
-      put("to", to.toJson())
+      put("from", dev.keliver.calls.compose.ui.geometry.offsetWire(from))
+      put("to", dev.keliver.calls.compose.ui.geometry.offsetWire(to))
       put("colors", kotlinx.serialization.json.JsonArray(colors.map { dev.keliver.compose.ui.graphics.ColorCodec.toJson(it) }))
       if (colorStops != null) put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { dev.keliver.calls.runtime.floatWire(it) }))
       if (tileMode != null) put("tileMode", tileMode.call.toJson())
@@ -876,13 +864,13 @@ public fun Matrix(
 /** `androidx.compose.ui.graphics.OffsetEffect#<init>(renderEffect:RenderEffect?,offset:Offset)`, recorded: the host makes the same call (lock tag 428). */
 public fun OffsetEffect(
   renderEffect: dev.keliver.calls.compose.ui.graphics.RenderEffect?,
-  offset: dev.keliver.calls.compose.ui.geometry.Offset,
+  offset: androidx.compose.ui.geometry.Offset,
 ): dev.keliver.calls.compose.ui.graphics.OffsetEffect = dev.keliver.calls.compose.ui.graphics.OffsetEffect(
   dev.keliver.calls.runtime.CallRecord(
     428,
     kotlinx.serialization.json.buildJsonObject {
       put("renderEffect", renderEffect?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull)
-      put("offset", offset.toJson())
+      put("offset", dev.keliver.calls.compose.ui.geometry.offsetWire(offset))
     },
   ),
 )
@@ -903,7 +891,7 @@ public fun OffsetEffect(
 
 /** `androidx.compose.ui.graphics.RadialGradientShader(center:Offset,radius:Float,colors:List<Color>,colorStops:List<Float>?,tileMode:TileMode)`, recorded: the host makes the same call (lock tag 444). */
 public fun RadialGradientShader(
-  center: dev.keliver.calls.compose.ui.geometry.Offset,
+  center: androidx.compose.ui.geometry.Offset,
   radius: kotlin.Float,
   colors: kotlin.collections.List<dev.keliver.compose.ui.graphics.Color>,
   colorStops: kotlin.collections.List<kotlin.Float>? = null,
@@ -912,7 +900,7 @@ public fun RadialGradientShader(
   dev.keliver.calls.runtime.CallRecord(
     444,
     kotlinx.serialization.json.buildJsonObject {
-      put("center", center.toJson())
+      put("center", dev.keliver.calls.compose.ui.geometry.offsetWire(center))
       put("radius", dev.keliver.calls.runtime.floatWire(radius))
       put("colors", kotlinx.serialization.json.JsonArray(colors.map { dev.keliver.compose.ui.graphics.ColorCodec.toJson(it) }))
       if (colorStops != null) put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { dev.keliver.calls.runtime.floatWire(it) }))
@@ -927,14 +915,14 @@ public val RectangleShape: dev.keliver.calls.compose.ui.graphics.Shape get() = d
 /** `androidx.compose.ui.graphics.Shadow#<init>(color:Color,offset:Offset,blurRadius:Float)`, recorded: the host makes the same call (lock tag 446). */
 public fun Shadow(
   color: dev.keliver.compose.ui.graphics.Color? = null,
-  offset: dev.keliver.calls.compose.ui.geometry.Offset? = null,
+  offset: androidx.compose.ui.geometry.Offset? = null,
   blurRadius: kotlin.Float? = null,
 ): dev.keliver.calls.compose.ui.graphics.Shadow = dev.keliver.calls.compose.ui.graphics.Shadow(
   dev.keliver.calls.runtime.CallRecord(
     446,
     kotlinx.serialization.json.buildJsonObject {
       if (color != null) put("color", dev.keliver.compose.ui.graphics.ColorCodec.toJson(color))
-      if (offset != null) put("offset", offset.toJson())
+      if (offset != null) put("offset", dev.keliver.calls.compose.ui.geometry.offsetWire(offset))
       if (blurRadius != null) put("blurRadius", dev.keliver.calls.runtime.floatWire(blurRadius))
     },
   ),
@@ -956,14 +944,14 @@ public fun SolidColor(
 
 /** `androidx.compose.ui.graphics.SweepGradientShader(center:Offset,colors:List<Color>,colorStops:List<Float>?)`, recorded: the host makes the same call (lock tag 459). */
 public fun SweepGradientShader(
-  center: dev.keliver.calls.compose.ui.geometry.Offset,
+  center: androidx.compose.ui.geometry.Offset,
   colors: kotlin.collections.List<dev.keliver.compose.ui.graphics.Color>,
   colorStops: kotlin.collections.List<kotlin.Float>? = null,
 ): dev.keliver.calls.compose.ui.graphics.Shader = dev.keliver.calls.compose.ui.graphics.Shader(
   dev.keliver.calls.runtime.CallRecord(
     459,
     kotlinx.serialization.json.buildJsonObject {
-      put("center", center.toJson())
+      put("center", dev.keliver.calls.compose.ui.geometry.offsetWire(center))
       put("colors", kotlinx.serialization.json.JsonArray(colors.map { dev.keliver.compose.ui.graphics.ColorCodec.toJson(it) }))
       if (colorStops != null) put("colorStops", kotlinx.serialization.json.JsonArray(colorStops.map { dev.keliver.calls.runtime.floatWire(it) }))
     },
@@ -987,8 +975,8 @@ public fun TransformOrigin(
 /** `androidx.compose.ui.graphics.Vertices#<init>(vertexMode:VertexMode,positions:List<Offset>,textureCoordinates:List<Offset>,colors:List<Color>,indices:List<Int>)`, recorded: the host makes the same call (lock tag 470). */
 public fun Vertices(
   vertexMode: dev.keliver.calls.compose.ui.graphics.VertexMode,
-  positions: kotlin.collections.List<dev.keliver.calls.compose.ui.geometry.Offset>,
-  textureCoordinates: kotlin.collections.List<dev.keliver.calls.compose.ui.geometry.Offset>,
+  positions: kotlin.collections.List<androidx.compose.ui.geometry.Offset>,
+  textureCoordinates: kotlin.collections.List<androidx.compose.ui.geometry.Offset>,
   colors: kotlin.collections.List<dev.keliver.compose.ui.graphics.Color>,
   indices: kotlin.collections.List<kotlin.Int>,
 ): dev.keliver.calls.compose.ui.graphics.Vertices = dev.keliver.calls.compose.ui.graphics.Vertices(
@@ -996,8 +984,8 @@ public fun Vertices(
     470,
     kotlinx.serialization.json.buildJsonObject {
       put("vertexMode", vertexMode.call.toJson())
-      put("positions", kotlinx.serialization.json.JsonArray(positions.map { it.toJson() }))
-      put("textureCoordinates", kotlinx.serialization.json.JsonArray(textureCoordinates.map { it.toJson() }))
+      put("positions", kotlinx.serialization.json.JsonArray(positions.map { dev.keliver.calls.compose.ui.geometry.offsetWire(it) }))
+      put("textureCoordinates", kotlinx.serialization.json.JsonArray(textureCoordinates.map { dev.keliver.calls.compose.ui.geometry.offsetWire(it) }))
       put("colors", kotlinx.serialization.json.JsonArray(colors.map { dev.keliver.compose.ui.graphics.ColorCodec.toJson(it) }))
       put("indices", kotlinx.serialization.json.JsonArray(indices.map { kotlinx.serialization.json.JsonPrimitive(it) }))
     },

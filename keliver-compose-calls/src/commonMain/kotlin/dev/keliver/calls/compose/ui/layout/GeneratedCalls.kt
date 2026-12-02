@@ -14,14 +14,14 @@ public interface AlignmentLine : dev.keliver.calls.runtime.CallRecorded {
 public interface ContentScale : dev.keliver.calls.runtime.CallRecorded {
   /** `androidx.compose.ui.layout.ContentScale#computeScaleFactor(srcSize:Size,dstSize:Size)` on a recorded value: the call carries the receiver (lock tag 475). */
   public fun computeScaleFactor(
-    srcSize: dev.keliver.calls.compose.ui.geometry.Size,
-    dstSize: dev.keliver.calls.compose.ui.geometry.Size,
+    srcSize: androidx.compose.ui.geometry.Size,
+    dstSize: androidx.compose.ui.geometry.Size,
   ): dev.keliver.calls.compose.ui.layout.ScaleFactor = dev.keliver.calls.compose.ui.layout.ScaleFactor(
     dev.keliver.calls.runtime.CallRecord(
       475,
       kotlinx.serialization.json.buildJsonObject {
-        put("srcSize", srcSize.toJson())
-        put("dstSize", dstSize.toJson())
+        put("srcSize", dev.keliver.calls.compose.ui.geometry.sizeWire(srcSize))
+        put("dstSize", dev.keliver.calls.compose.ui.geometry.sizeWire(dstSize))
       },
       on = call,
     ),

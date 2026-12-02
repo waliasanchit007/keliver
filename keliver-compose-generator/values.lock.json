@@ -1,5 +1,5 @@
 {
-  "level": 1,
+  "level": 2,
   "nextTag": 797,
   "producers": {
     "androidx.compose.animation.ContentTransform#<init>(targetContentEnter:EnterTransition,initialContentExit:ExitTransition,targetContentZIndex:Float,sizeTransform:SizeTransform?)": {
@@ -2528,101 +2528,6 @@
       "since": 1,
       "wire": {}
     },
-    "androidx.compose.ui.geometry.Rect#<init>(left:Float,top:Float,right:Float,bottom:Float)": {
-      "tag": 331,
-      "since": 1,
-      "wire": {
-        "left": 1,
-        "top": 1,
-        "right": 1,
-        "bottom": 1
-      }
-    },
-    "androidx.compose.ui.geometry.Rect#copy(left:Float,top:Float,right:Float,bottom:Float)": {
-      "tag": 332,
-      "since": 1,
-      "wire": {
-        "left": 1,
-        "top": 1,
-        "right": 1,
-        "bottom": 1
-      }
-    },
-    "androidx.compose.ui.geometry.Rect#deflate(delta:Float)": {
-      "tag": 333,
-      "since": 1,
-      "wire": {
-        "delta": 1
-      }
-    },
-    "androidx.compose.ui.geometry.Rect#inflate(delta:Float)": {
-      "tag": 334,
-      "since": 1,
-      "wire": {
-        "delta": 1
-      }
-    },
-    "androidx.compose.ui.geometry.Rect#intersect(other:Rect)": {
-      "tag": 335,
-      "since": 1,
-      "wire": {
-        "other": 1
-      }
-    },
-    "androidx.compose.ui.geometry.Rect#intersect(otherLeft:Float,otherTop:Float,otherRight:Float,otherBottom:Float)": {
-      "tag": 336,
-      "since": 1,
-      "wire": {
-        "otherLeft": 1,
-        "otherTop": 1,
-        "otherRight": 1,
-        "otherBottom": 1
-      }
-    },
-    "androidx.compose.ui.geometry.Rect#translate(offset:Offset)": {
-      "tag": 337,
-      "since": 1,
-      "wire": {
-        "offset": 1
-      }
-    },
-    "androidx.compose.ui.geometry.Rect#translate(translateX:Float,translateY:Float)": {
-      "tag": 338,
-      "since": 1,
-      "wire": {
-        "translateX": 1,
-        "translateY": 1
-      }
-    },
-    "androidx.compose.ui.geometry.Rect(center:Offset,radius:Float)": {
-      "tag": 339,
-      "since": 1,
-      "wire": {
-        "center": 1,
-        "radius": 1
-      }
-    },
-    "androidx.compose.ui.geometry.Rect(offset:Offset,size:Size)": {
-      "tag": 340,
-      "since": 1,
-      "wire": {
-        "offset": 1,
-        "size": 1
-      }
-    },
-    "androidx.compose.ui.geometry.Rect(topLeft:Offset,bottomRight:Offset)": {
-      "tag": 341,
-      "since": 1,
-      "wire": {
-        "topLeft": 1,
-        "bottomRight": 1
-      }
-    },
-    "androidx.compose.ui.geometry.Rect.Companion#Zero": {
-      "tag": 342,
-      "since": 1,
-      "wire": {}
-    },
     "androidx.compose.ui.geometry.RoundRect#component7()": {
       "tag": 343,
       "since": 1,
@@ -2694,15 +2599,6 @@
     },
     "androidx.compose.ui.geometry.lerp(start:CornerRadius,stop:CornerRadius,fraction:Float)": {
       "tag": 351,
-      "since": 1,
-      "wire": {
-        "start": 1,
-        "stop": 1,
-        "fraction": 1
-      }
-    },
-    "androidx.compose.ui.geometry.lerp(start:Rect,stop:Rect,fraction:Float)": {
-      "tag": 352,
       "since": 1,
       "wire": {
         "start": 1,
@@ -3180,13 +3076,6 @@
       "tag": 426,
       "since": 1,
       "wire": {}
-    },
-    "androidx.compose.ui.graphics.Matrix#map(rect:Rect)": {
-      "tag": 427,
-      "since": 1,
-      "wire": {
-        "rect": 1
-      }
     },
     "androidx.compose.ui.graphics.OffsetEffect#<init>(renderEffect:RenderEffect?,offset:Offset)": {
       "tag": 428,
@@ -5675,6 +5564,92 @@
         "stop": 1,
         "fraction": 1
       }
+    }
+  },
+  "retired": {
+    "androidx.compose.ui.geometry.Rect#<init>(left:Float,top:Float,right:Float,bottom:Float)": {
+      "tag": 331,
+      "since": 1,
+      "retiredAt": 2,
+      "reason": "the guest's Rect is Compose's own since MS4-13 (C1-lite): a hand codec, not a call record"
+    },
+    "androidx.compose.ui.geometry.Rect#copy(left:Float,top:Float,right:Float,bottom:Float)": {
+      "tag": 332,
+      "since": 1,
+      "retiredAt": 2,
+      "reason": "the guest's Rect is Compose's own since MS4-13 (C1-lite): a hand codec, not a call record"
+    },
+    "androidx.compose.ui.geometry.Rect#deflate(delta:Float)": {
+      "tag": 333,
+      "since": 1,
+      "retiredAt": 2,
+      "reason": "the guest's Rect is Compose's own since MS4-13 (C1-lite): a hand codec, not a call record"
+    },
+    "androidx.compose.ui.geometry.Rect#inflate(delta:Float)": {
+      "tag": 334,
+      "since": 1,
+      "retiredAt": 2,
+      "reason": "the guest's Rect is Compose's own since MS4-13 (C1-lite): a hand codec, not a call record"
+    },
+    "androidx.compose.ui.geometry.Rect#intersect(other:Rect)": {
+      "tag": 335,
+      "since": 1,
+      "retiredAt": 2,
+      "reason": "the guest's Rect is Compose's own since MS4-13 (C1-lite): a hand codec, not a call record"
+    },
+    "androidx.compose.ui.geometry.Rect#intersect(otherLeft:Float,otherTop:Float,otherRight:Float,otherBottom:Float)": {
+      "tag": 336,
+      "since": 1,
+      "retiredAt": 2,
+      "reason": "the guest's Rect is Compose's own since MS4-13 (C1-lite): a hand codec, not a call record"
+    },
+    "androidx.compose.ui.geometry.Rect#translate(offset:Offset)": {
+      "tag": 337,
+      "since": 1,
+      "retiredAt": 2,
+      "reason": "the guest's Rect is Compose's own since MS4-13 (C1-lite): a hand codec, not a call record"
+    },
+    "androidx.compose.ui.geometry.Rect#translate(translateX:Float,translateY:Float)": {
+      "tag": 338,
+      "since": 1,
+      "retiredAt": 2,
+      "reason": "the guest's Rect is Compose's own since MS4-13 (C1-lite): a hand codec, not a call record"
+    },
+    "androidx.compose.ui.geometry.Rect(center:Offset,radius:Float)": {
+      "tag": 339,
+      "since": 1,
+      "retiredAt": 2,
+      "reason": "the guest's Rect is Compose's own since MS4-13 (C1-lite): a hand codec, not a call record"
+    },
+    "androidx.compose.ui.geometry.Rect(offset:Offset,size:Size)": {
+      "tag": 340,
+      "since": 1,
+      "retiredAt": 2,
+      "reason": "the guest's Rect is Compose's own since MS4-13 (C1-lite): a hand codec, not a call record"
+    },
+    "androidx.compose.ui.geometry.Rect(topLeft:Offset,bottomRight:Offset)": {
+      "tag": 341,
+      "since": 1,
+      "retiredAt": 2,
+      "reason": "the guest's Rect is Compose's own since MS4-13 (C1-lite): a hand codec, not a call record"
+    },
+    "androidx.compose.ui.geometry.Rect.Companion#Zero": {
+      "tag": 342,
+      "since": 1,
+      "retiredAt": 2,
+      "reason": "the guest's Rect is Compose's own since MS4-13 (C1-lite): a hand codec, not a call record"
+    },
+    "androidx.compose.ui.geometry.lerp(start:Rect,stop:Rect,fraction:Float)": {
+      "tag": 352,
+      "since": 1,
+      "retiredAt": 2,
+      "reason": "the guest's Rect is Compose's own since MS4-13 (C1-lite): a hand codec, not a call record"
+    },
+    "androidx.compose.ui.graphics.Matrix#map(rect:Rect)": {
+      "tag": 427,
+      "since": 1,
+      "retiredAt": 2,
+      "reason": "the guest's Rect is Compose's own since MS4-13 (C1-lite): a hand codec, not a call record"
     }
   }
 }

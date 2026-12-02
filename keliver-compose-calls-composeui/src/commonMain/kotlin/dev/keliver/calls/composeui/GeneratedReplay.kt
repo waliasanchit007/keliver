@@ -352,18 +352,6 @@ public object GeneratedReplay {
       328 -> c328(a, on) // androidx.compose.ui.geometry.CornerRadius#times(operand:Float)
       329 -> c329(a, on) // androidx.compose.ui.geometry.CornerRadius#unaryMinus()
       330 -> c330(a, on) // androidx.compose.ui.geometry.CornerRadius.Companion#Zero
-      331 -> c331(a, on) // androidx.compose.ui.geometry.Rect#<init>(left:Float,top:Float,right:Float,bottom:Float)
-      332 -> c332(a, on) // androidx.compose.ui.geometry.Rect#copy(left:Float,top:Float,right:Float,bottom:Float)
-      333 -> c333(a, on) // androidx.compose.ui.geometry.Rect#deflate(delta:Float)
-      334 -> c334(a, on) // androidx.compose.ui.geometry.Rect#inflate(delta:Float)
-      335 -> c335(a, on) // androidx.compose.ui.geometry.Rect#intersect(other:Rect)
-      336 -> c336(a, on) // androidx.compose.ui.geometry.Rect#intersect(otherLeft:Float,otherTop:Float,otherRight:Float,otherBottom:Float)
-      337 -> c337(a, on) // androidx.compose.ui.geometry.Rect#translate(offset:Offset)
-      338 -> c338(a, on) // androidx.compose.ui.geometry.Rect#translate(translateX:Float,translateY:Float)
-      339 -> c339(a, on) // androidx.compose.ui.geometry.Rect(center:Offset,radius:Float)
-      340 -> c340(a, on) // androidx.compose.ui.geometry.Rect(offset:Offset,size:Size)
-      341 -> c341(a, on) // androidx.compose.ui.geometry.Rect(topLeft:Offset,bottomRight:Offset)
-      342 -> c342(a, on) // androidx.compose.ui.geometry.Rect.Companion#Zero
       343 -> c343(a, on) // androidx.compose.ui.geometry.RoundRect#component7()
       344 -> c344(a, on) // androidx.compose.ui.geometry.RoundRect#component8()
       345 -> c345(a, on) // androidx.compose.ui.geometry.RoundRect#copy(left:Float,top:Float,right:Float,bottom:Float,topLeftCornerRadius:CornerRadius,topRightCornerRadius:CornerRadius,bottomRightCornerRadius:CornerRadius,bottomLeftCornerRadius:CornerRadius)
@@ -373,7 +361,6 @@ public object GeneratedReplay {
       349 -> c349(a, on) // androidx.compose.ui.geometry.RoundRect(rect:Rect,radiusX:Float,radiusY:Float)
       350 -> c350(a, on) // androidx.compose.ui.geometry.RoundRect.Companion#Zero
       351 -> c351(a, on) // androidx.compose.ui.geometry.lerp(start:CornerRadius,stop:CornerRadius,fraction:Float)
-      352 -> c352(a, on) // androidx.compose.ui.geometry.lerp(start:Rect,stop:Rect,fraction:Float)
       353 -> c353(a, on) // androidx.compose.ui.geometry.lerp(start:RoundRect,stop:RoundRect,fraction:Float)
       354 -> c354(a, on) // androidx.compose.ui.graphics.BlendMode.Companion#Clear
       355 -> c355(a, on) // androidx.compose.ui.graphics.BlendMode.Companion#Color
@@ -448,7 +435,6 @@ public object GeneratedReplay {
       424 -> c424(a, on) // androidx.compose.ui.graphics.LightingColorFilter#<init>(multiply:Color,add:Color)
       425 -> c425(a, on) // androidx.compose.ui.graphics.LinearGradientShader(from:Offset,to:Offset,colors:List<Color>,colorStops:List<Float>?,tileMode:TileMode)
       426 -> c426(a, on) // androidx.compose.ui.graphics.Matrix#<init>(values:FloatArray)
-      427 -> c427(a, on) // androidx.compose.ui.graphics.Matrix#map(rect:Rect)
       428 -> c428(a, on) // androidx.compose.ui.graphics.OffsetEffect#<init>(renderEffect:RenderEffect?,offset:Offset)
       429 -> c429(a, on) // androidx.compose.ui.graphics.OffsetEffect(offsetX:Float,offsetY:Float)
       430 -> c430(a, on) // androidx.compose.ui.graphics.PaintingStyle.Companion#Fill
@@ -2042,53 +2028,6 @@ public object GeneratedReplay {
 
     )
   private fun c330(a: JsonObject, on: Any?): Any = androidx.compose.ui.geometry.CornerRadius.Zero
-  private fun c331(a: JsonObject, on: Any?): Any = androidx.compose.ui.geometry.Rect(
-      left = a.getValue("left").let { decodeFloat(it) },
-      top = a.getValue("top").let { decodeFloat(it) },
-      right = a.getValue("right").let { decodeFloat(it) },
-      bottom = a.getValue("bottom").let { decodeFloat(it) }
-    )
-  private fun c332(a: JsonObject, on: Any?): Any = (on as androidx.compose.ui.geometry.Rect).copy(
-      left = a["left"]?.let { decodeFloat(it) } ?: (on as androidx.compose.ui.geometry.Rect).left,
-      top = a["top"]?.let { decodeFloat(it) } ?: (on as androidx.compose.ui.geometry.Rect).top,
-      right = a["right"]?.let { decodeFloat(it) } ?: (on as androidx.compose.ui.geometry.Rect).right,
-      bottom = a["bottom"]?.let { decodeFloat(it) } ?: (on as androidx.compose.ui.geometry.Rect).bottom
-    )
-  private fun c333(a: JsonObject, on: Any?): Any = (on as androidx.compose.ui.geometry.Rect).deflate(
-      delta = a.getValue("delta").let { decodeFloat(it) }
-    )
-  private fun c334(a: JsonObject, on: Any?): Any = (on as androidx.compose.ui.geometry.Rect).inflate(
-      delta = a.getValue("delta").let { decodeFloat(it) }
-    )
-  private fun c335(a: JsonObject, on: Any?): Any = (on as androidx.compose.ui.geometry.Rect).intersect(
-      other = a.getValue("other").let { (GeneratedReplay.replay(it) as androidx.compose.ui.geometry.Rect) }
-    )
-  private fun c336(a: JsonObject, on: Any?): Any = (on as androidx.compose.ui.geometry.Rect).intersect(
-      otherLeft = a.getValue("otherLeft").let { decodeFloat(it) },
-      otherTop = a.getValue("otherTop").let { decodeFloat(it) },
-      otherRight = a.getValue("otherRight").let { decodeFloat(it) },
-      otherBottom = a.getValue("otherBottom").let { decodeFloat(it) }
-    )
-  private fun c337(a: JsonObject, on: Any?): Any = (on as androidx.compose.ui.geometry.Rect).translate(
-      offset = a.getValue("offset").let { decodeOffset(it) }
-    )
-  private fun c338(a: JsonObject, on: Any?): Any = (on as androidx.compose.ui.geometry.Rect).translate(
-      translateX = a.getValue("translateX").let { decodeFloat(it) },
-      translateY = a.getValue("translateY").let { decodeFloat(it) }
-    )
-  private fun c339(a: JsonObject, on: Any?): Any = androidx.compose.ui.geometry.Rect(
-      center = a.getValue("center").let { decodeOffset(it) },
-      radius = a.getValue("radius").let { decodeFloat(it) }
-    )
-  private fun c340(a: JsonObject, on: Any?): Any = androidx.compose.ui.geometry.Rect(
-      offset = a.getValue("offset").let { decodeOffset(it) },
-      size = a.getValue("size").let { decodeSize(it) }
-    )
-  private fun c341(a: JsonObject, on: Any?): Any = androidx.compose.ui.geometry.Rect(
-      topLeft = a.getValue("topLeft").let { decodeOffset(it) },
-      bottomRight = a.getValue("bottomRight").let { decodeOffset(it) }
-    )
-  private fun c342(a: JsonObject, on: Any?): Any = androidx.compose.ui.geometry.Rect.Zero
   private fun c343(a: JsonObject, on: Any?): Any = (on as androidx.compose.ui.geometry.RoundRect).component7(
 
     )
@@ -2121,11 +2060,11 @@ public object GeneratedReplay {
       radiusY = a.getValue("radiusY").let { decodeFloat(it) }
     )
   private fun c348(a: JsonObject, on: Any?): Any = androidx.compose.ui.geometry.RoundRect(
-      rect = a.getValue("rect").let { (GeneratedReplay.replay(it) as androidx.compose.ui.geometry.Rect) },
+      rect = a.getValue("rect").let { decodeRect(it) },
       cornerRadius = a.getValue("cornerRadius").let { (GeneratedReplay.replay(it) as androidx.compose.ui.geometry.CornerRadius) }
     )
   private fun c349(a: JsonObject, on: Any?): Any = androidx.compose.ui.geometry.RoundRect(
-      rect = a.getValue("rect").let { (GeneratedReplay.replay(it) as androidx.compose.ui.geometry.Rect) },
+      rect = a.getValue("rect").let { decodeRect(it) },
       radiusX = a.getValue("radiusX").let { decodeFloat(it) },
       radiusY = a.getValue("radiusY").let { decodeFloat(it) }
     )
@@ -2133,11 +2072,6 @@ public object GeneratedReplay {
   private fun c351(a: JsonObject, on: Any?): Any = androidx.compose.ui.geometry.lerp(
       start = a.getValue("start").let { (GeneratedReplay.replay(it) as androidx.compose.ui.geometry.CornerRadius) },
       stop = a.getValue("stop").let { (GeneratedReplay.replay(it) as androidx.compose.ui.geometry.CornerRadius) },
-      fraction = a.getValue("fraction").let { decodeFloat(it) }
-    )
-  private fun c352(a: JsonObject, on: Any?): Any = androidx.compose.ui.geometry.lerp(
-      start = a.getValue("start").let { (GeneratedReplay.replay(it) as androidx.compose.ui.geometry.Rect) },
-      stop = a.getValue("stop").let { (GeneratedReplay.replay(it) as androidx.compose.ui.geometry.Rect) },
       fraction = a.getValue("fraction").let { decodeFloat(it) }
     )
   private fun c353(a: JsonObject, on: Any?): Any = androidx.compose.ui.geometry.lerp(
@@ -2322,9 +2256,6 @@ public object GeneratedReplay {
     )
   private fun c426(a: JsonObject, on: Any?): Any = androidx.compose.ui.graphics.Matrix(
 
-    )
-  private fun c427(a: JsonObject, on: Any?): Any = (on as androidx.compose.ui.graphics.Matrix).map(
-      rect = a.getValue("rect").let { (GeneratedReplay.replay(it) as androidx.compose.ui.geometry.Rect) }
     )
   private fun c428(a: JsonObject, on: Any?): Any = androidx.compose.ui.graphics.OffsetEffect(
       renderEffect = a.getValue("renderEffect").let { (if (it is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(it) as androidx.compose.ui.graphics.RenderEffect)) },
