@@ -8,6 +8,9 @@ package dev.keliver.compose.foundation.gestures
 /** Placeholder: Compose's `FlingBehavior` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class FlingBehavior private constructor()
 
+/** Placeholder: Compose's `TargetedFlingBehavior` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
+public class TargetedFlingBehavior private constructor()
+
 @Deprecated("Keliver: 'positionalThreshold': `(kotlin.Float)->kotlin.Float` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun AnchoredDraggableState(initialValue: Any?, positionalThreshold: Any?, velocityThreshold: Any?, snapAnimationSpec: Any?, decayAnimationSpec: Any?, confirmValueChange: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -220,10 +223,6 @@ public interface Scrollable2DState
 @Deprecated("Keliver: `ScrollableState` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface ScrollableState
-
-@Deprecated("Keliver: `TargetedFlingBehavior` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface TargetedFlingBehavior
 
 @Deprecated("Keliver: `TransformScope` (class in `androidx.compose.foundation.gestures`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
