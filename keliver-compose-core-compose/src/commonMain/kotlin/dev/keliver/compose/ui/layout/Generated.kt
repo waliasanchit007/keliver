@@ -40,13 +40,13 @@ public fun dev.keliver.compose.ui.Modifier.onVisibilityChanged(
 ): dev.keliver.compose.ui.Modifier {
   return then(dev.keliver.compose.internal.ModifierWordsEventElement({ w -> dev.keliver.compose.internal.HostWords.boolean(w)?.let { callback(it) } }) { handle -> GenOnVisibilityChanged1Impl(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = handle) })
 }
-@Deprecated("Keliver: 'viewportBounds': a LayoutBoundsHolder is a host object another node's visibility is measured against, and not a guest handle yet (0.5.x). Leave viewportBounds out: visibility is then measured against the window.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'viewportBounds': a LayoutBoundsHolder is a host object another node's visibility is measured against, and not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.compose.ui.Modifier.onVisibilityChanged(
   minDurationMs: kotlin.Long = 0,
   minFractionVisible: kotlin.Float = 1f,
   viewportBounds: dev.keliver.compose.ui.layout.LayoutBoundsHolder? = null,
   callback: (kotlin.Boolean) -> kotlin.Unit,
-): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'viewportBounds': a LayoutBoundsHolder is a host object another node's visibility is measured against, and not a guest handle yet (0.5.x). Leave viewportBounds out: visibility is then measured against the window.")
+): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'viewportBounds': a LayoutBoundsHolder is a host object another node's visibility is measured against, and not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.")
 
 /** Registers a callback to monitor when the node is first inside of the viewport of the window or not. */
 @Deprecated("Compose: This modifier is deprecated as its behavior is misleading and doesn't always follow the contract claimed by the name. For example, when it is added on an item of LazyColumn, this callback will be called everytime this item became visible after scrolling.It is not what the users of the modifier with this name might have expected. It is recommended to use Modifier.onVisibilityChanged() instead and manually track if the layout was visible already previously based on the requirement of the specific use case.")
@@ -58,13 +58,13 @@ public fun dev.keliver.compose.ui.Modifier.onFirstVisible(
 ): dev.keliver.compose.ui.Modifier {
   return then(dev.keliver.compose.internal.ModifierEventElement(callback) { handle -> GenOnFirstVisible1Impl(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = handle) })
 }
-@Deprecated("Keliver: 'viewportBounds': a LayoutBoundsHolder is a host object another node's visibility is measured against, and not a guest handle yet (0.5.x). Leave viewportBounds out: visibility is then measured against the window.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'viewportBounds': a LayoutBoundsHolder is a host object another node's visibility is measured against, and not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.compose.ui.Modifier.onFirstVisible(
   minDurationMs: kotlin.Long = 0,
   minFractionVisible: kotlin.Float = 1f,
   viewportBounds: dev.keliver.compose.ui.layout.LayoutBoundsHolder? = null,
   callback: () -> kotlin.Unit,
-): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'viewportBounds': a LayoutBoundsHolder is a host object another node's visibility is measured against, and not a guest handle yet (0.5.x). Leave viewportBounds out: visibility is then measured against the window.")
+): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'viewportBounds': a LayoutBoundsHolder is a host object another node's visibility is measured against, and not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.")
 
 @Deprecated("Keliver: custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
@@ -124,7 +124,7 @@ public fun TestModifierUpdaterLayout(onAttached: Any?): Unit = throw Unsupported
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.approachLayout(isMeasurementApproachInProgress: Any?, isPlacementApproachInProgress: Any? = null, approachMeasure: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or boundsInRoot(), boundsInWindow(), boundsInParent(), or measure in an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or boundsInRoot(), boundsInWindow(), boundsInParent(), or use an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.layout.LayoutCoordinates.findRootCoordinates(): Nothing = throw UnsupportedOperationException()
 
@@ -132,7 +132,7 @@ public fun dev.keliver.compose.ui.layout.LayoutCoordinates.findRootCoordinates()
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.layout(measure: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: a LayoutBoundsHolder is a host object another node's visibility is measured against; it is not a guest handle yet (0.5.x). Leave viewportBounds out: visibility is then measured against the window.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a LayoutBoundsHolder is a host object another node's visibility is measured against; it is not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.layoutBounds(holder: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -152,7 +152,7 @@ public fun dev.keliver.compose.ui.Modifier.onLayoutRectChanged(throttleMillis: A
 @dev.keliver.compose.KeliverErrorStub
 public fun onVisibilityChangedNode(minDurationMs: Any? = null, minFractionVisible: Any? = null, viewportBounds: Any? = null, callback: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or boundsInRoot(), boundsInWindow(), boundsInParent(), or measure in an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or boundsInRoot(), boundsInWindow(), boundsInParent(), or use an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.layout.LayoutCoordinates.positionOnScreen(): Nothing = throw UnsupportedOperationException()
 

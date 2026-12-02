@@ -191,10 +191,10 @@
      "types": ["androidx.compose.ui.unit.Density", "androidx.compose.ui.platform.ViewConfiguration", "androidx.compose.ui.platform.WindowInfo"], "kind": "never",
      "message": "this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component."},
     {"match": ["androidx.compose.ui.layout.findRootCoordinates", "androidx.compose.ui.layout.positionOnScreen"], "kind": "never",
-     "message": "the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or boundsInRoot(), boundsInWindow(), boundsInParent(), or measure in an app component."},
+     "message": "the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or boundsInRoot(), boundsInWindow(), boundsInParent(), or use an app component."},
     {"match": ["androidx.compose.ui.layout.LayoutBoundsHolder", "androidx.compose.ui.layout.layoutBounds"],
      "types": ["androidx.compose.ui.layout.LayoutBoundsHolder"], "kind": "notYet",
-     "message": "a LayoutBoundsHolder is a host object another node's visibility is measured against; it is not a guest handle yet (0.5.x). Leave viewportBounds out: visibility is then measured against the window."}
+     "message": "a LayoutBoundsHolder is a host object another node's visibility is measured against; it is not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window."}
   ],
   "extraStubs": [
     {"name": "androidx.compose.ui.platform.LocalContext", "kind": "val", "message": "LocalContext is an Android Context, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md)."},
@@ -225,7 +225,7 @@
     "androidx.compose.material3.TopAppBarScrollBehavior": "scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).",
     "androidx.compose.foundation.layout.WindowInsets": "window insets are the host's (Gate B, part b); the default applies.",
     "androidx.compose.ui.unit.IntSize": "sizes are measured on the host, and the end of the host's animation is not reported to the guest yet (Gate B-e). Leave it out.",
-    "androidx.compose.ui.layout.LayoutBoundsHolder": "a LayoutBoundsHolder is a host object another node's visibility is measured against, and not a guest handle yet (0.5.x). Leave viewportBounds out: visibility is then measured against the window."
+    "androidx.compose.ui.layout.LayoutBoundsHolder": "a LayoutBoundsHolder is a host object another node's visibility is measured against, and not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window."
   },
   "icons": [
     "AutoMirrored.Filled.ArrowBack", "AutoMirrored.Filled.TrendingUp", "Filled.ChevronRight", "Filled.Close",
