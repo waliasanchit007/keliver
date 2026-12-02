@@ -185,7 +185,9 @@ class CallRecordsTest {
   @Test fun offsetSizeAndRectRoundTrip() {
     val rect = androidx.compose.ui.geometry.Rect(1f, 2f, 30f, 40f)
     val guest = dev.keliver.calls.compose.ui.geometry.RoundRect(rect, dev.keliver.calls.compose.ui.geometry.CornerRadius.Zero)
-    assertEquals(true, guest.call.toJson().toString().contains(""""rect":[1.0,2.0,30.0,40.0]"""), guest.call.toJson().toString())
+    // A float prints as 1.0 on the JVM and 1 on JS; the wire is four numbers either way.
+    val wire = guest.call.toJson().toString().replace(".0,", ",").replace(".0]", "]")
+    assertEquals(true, wire.contains(""""rect":[1,2,30,40]"""), wire)
     assertEquals(androidx.compose.ui.geometry.RoundRect(rect, androidx.compose.ui.geometry.CornerRadius.Zero), replay(guest))
     // Arithmetic is Compose's, in the guest: the guest sends the result.
     assertEquals(androidx.compose.ui.geometry.Rect(0f, 0f, 30f, 40f), rect.copy(left = 0f, top = 0f))
