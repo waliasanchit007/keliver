@@ -91,8 +91,8 @@ go through portal-schema-codegen + generatePortalCode + its tests.
 **Spotless: never `--rerun-tasks`.** With it, Spotless's incremental task checks no files once a
 previous run left output in `build/spotless-clean` (any failed run does), so the check alternates
 fail/pass and PASSES on code CI rejects (the three 2026-11-29 breaks: #339, #345, #354). The build
-plugin now refuses `spotless*` under `--rerun-tasks`; run plain `spotlessCheck` (a plain run
-fails every time, verified).
+plugin now refuses `spotless*` under `--rerun-tasks`, and so `check` and `build`, which run
+them; run plain `spotlessCheck` (a plain run fails every time, verified).
 
 **Gates before "done":** `apiCheck` + affected module tests + (portal changes)
 ingest round-trip on a real screen + (widget changes) device render. The
