@@ -81,7 +81,7 @@ class RoundTripTest {
     vararg steps: String,
     beforeClose: suspend () -> Unit = {},
   ): List<String> {
-    val ziplineThread = newSingleThreadContext("zipline")
+    val ziplineThread = ziplineDispatcher()
     val main = newSingleThreadContext("main")
     try {
       return runBlocking(ziplineThread) {

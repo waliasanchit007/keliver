@@ -4,7 +4,7 @@
 // (the tasks are listed in ci.yml: the publishing build step does not reach an unpublished
 // module). That shows Zipline adapts the generated service on every target (the codegen's own
 // tests compile without the plugin), and its JVM tests drive the generated classes through the
-// guard.
+// guard. RoundTripTest runs on the JVM and the iOS simulator (MS4-25).
 
 import static dev.keliver.buildsupport.TargetGroup.Common
 

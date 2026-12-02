@@ -15,6 +15,10 @@
  */
 package dev.keliver.bridge.fixture
 
+import kotlinx.coroutines.CloseableCoroutineDispatcher
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.newSingleThreadContext
 import okio.Path
 import okio.Path.Companion.toPath
 
@@ -22,3 +26,6 @@ internal actual fun fixtureGuestDir(): Path =
   checkNotNull(System.getProperty("keliver.fixtureGuestDir")) { "run through Gradle's jvmTest" }.toPath()
 
 internal actual fun currentThreadId(): Any = Thread.currentThread()
+
+@OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)
+internal actual fun ziplineDispatcher(): CloseableCoroutineDispatcher = newSingleThreadContext("zipline")

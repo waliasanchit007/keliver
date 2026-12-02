@@ -15,6 +15,7 @@
  */
 package dev.keliver.bridge.fixture
 
+import kotlinx.coroutines.CloseableCoroutineDispatcher
 import okio.Path
 
 /** The fixture guest's development build (its Zipline modules and manifest), named by the test task. */
@@ -22,3 +23,6 @@ internal expect fun fixtureGuestDir(): Path
 
 /** Identifies the calling thread: equal for two calls on the same thread. */
 internal expect fun currentThreadId(): Any
+
+/** A single thread for Zipline, with a stack QuickJS can run in (8 MiB on iOS, as the hosts give it). */
+internal expect fun ziplineDispatcher(): CloseableCoroutineDispatcher
