@@ -101,6 +101,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.modifier.ExtraAnimated
+import dev.keliver.compose.core.modifier.ExtraDrawBehind
+import dev.keliver.compose.core.modifier.ExtraDrawWithContent
+import dev.keliver.compose.core.modifier.ExtraGraphicsLayer
 import dev.keliver.compose.core.modifier.ExtraPress
 import dev.keliver.compose.core.modifier.GenAlpha1
 import dev.keliver.compose.core.modifier.GenAnimateContentSize1
@@ -1649,6 +1652,9 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenAnimateContentSize2(value: @Composable (Modifier) -> Unit, modifier: GenAnimateContentSize2) {}
   override fun ExtraAnimated(value: @Composable (Modifier) -> Unit, modifier: ExtraAnimated) {}
   override fun ExtraPress(value: @Composable (Modifier) -> Unit, modifier: ExtraPress) {}
+  override fun ExtraDrawBehind(value: @Composable (Modifier) -> Unit, modifier: ExtraDrawBehind) {}
+  override fun ExtraDrawWithContent(value: @Composable (Modifier) -> Unit, modifier: ExtraDrawWithContent) {}
+  override fun ExtraGraphicsLayer(value: @Composable (Modifier) -> Unit, modifier: ExtraGraphicsLayer) {}
 }
 
 /** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */
@@ -1721,6 +1727,9 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenAnimateContentSize1 -> run { val animationSpec = (if (e.animationSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ) else e.animationSpec.toCompose<androidx.compose.ui.unit.IntSize>()); m.animateContentSize(animationSpec = animationSpec) }
         is GenAnimateContentSize2 -> run { val animationSpec = (if (e.animationSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ) else e.animationSpec.toCompose<androidx.compose.ui.unit.IntSize>()); val alignment = e.alignment.toCompose(); m.animateContentSize(animationSpec = animationSpec, alignment = alignment) }
         is ExtraPress -> m.applyExtraPress(e, owner)
+        is ExtraDrawBehind -> m.applyExtraDrawBehind(e, owner)
+        is ExtraDrawWithContent -> m.applyExtraDrawWithContent(e, owner)
+        is ExtraGraphicsLayer -> m.applyExtraGraphicsLayer(e, owner)
         else -> m
       }
     }
