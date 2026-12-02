@@ -33,9 +33,14 @@ import kotlinx.serialization.json.jsonPrimitive
  * last visible item, and each composed item travels as one `ExtraLazyItem` the host renders inside the
  * real `LazyGridScope.items` lambda, so `LazyGridItemScope.animateItem` behaves as in Compose.
  *
- * Not here yet: `span` (an item's line span is a lambda the host would call during its measure, a
- * synchronous answer; MS4-38's follow-up sends constant spans), and `stickyHeader`.
+ * Not here: `span` (Compose asks for every item's line span while it measures, items the guest has not
+ * composed included, and a guest cannot answer synchronously; K13), and `stickyHeader`.
  */
+
+/** Why a grid item's span is not in the generated API (the error overloads below). */
+private const val SPAN_MESSAGE = "Keliver: a grid item's span is not in the generated API: the host asks for every item's " +
+  "span as it measures, items the guest has not composed included, and the guest runs a message away (K13). " +
+  "Leave it out (each item takes one cell), or put the full-width content in its own grid or above it."
 
 /** The receiver scope of `LazyVerticalGrid` and `LazyHorizontalGrid`'s content, as `androidx.compose.foundation.lazy.grid.LazyGridScope`. */
 public interface LazyGridScope {
@@ -51,6 +56,33 @@ public interface LazyGridScope {
     contentType: (index: Int) -> Any? = { null },
     itemContent: @Composable LazyGridItemScope.(index: Int) -> Unit,
   )
+
+  @Deprecated(SPAN_MESSAGE, level = DeprecationLevel.ERROR)
+  public fun item(
+    key: Any? = null,
+    span: Any?,
+    contentType: Any? = null,
+    content: @Composable LazyGridItemScope.() -> Unit,
+  ): Unit = throw UnsupportedOperationException(SPAN_MESSAGE)
+
+  @Deprecated(SPAN_MESSAGE, level = DeprecationLevel.ERROR)
+  public fun items(
+    count: Int,
+    key: ((index: Int) -> Any)? = null,
+    span: Any?,
+    contentType: (index: Int) -> Any? = { null },
+    itemContent: @Composable LazyGridItemScope.(index: Int) -> Unit,
+  ): Unit = throw UnsupportedOperationException(SPAN_MESSAGE)
+
+  @Deprecated(
+    "Keliver: sticky headers are not in the generated API yet (Gate B, part b). Use a header item.",
+    level = DeprecationLevel.ERROR,
+  )
+  public fun stickyHeader(
+    key: Any? = null,
+    contentType: Any? = null,
+    content: @Composable LazyGridItemScope.(stickyHeaderIndex: Int) -> Unit,
+  ): Unit = throw UnsupportedOperationException()
 }
 
 public inline fun <T> LazyGridScope.items(

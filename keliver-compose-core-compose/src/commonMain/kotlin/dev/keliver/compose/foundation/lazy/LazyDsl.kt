@@ -158,7 +158,8 @@ private class Intervals : ItemIntervals(), LazyListScope {
  * `LazyColumn`/`LazyRow`/`LazyVerticalGrid`/`LazyHorizontalGrid` stubs use it; screens do not.
  *
  * A grid's window is in items, as a list's: the host reports its first and last visible ITEM, so a
- * viewport of 4 rows of 3 is 12 items, and the loading strategy's preload is in items too.
+ * viewport of 4 rows of 3 is 12 items, and the loading strategy's preload is in items too. A pager's
+ * is in pages, with a preload of a page or two ([pagerPreload]): a page is a screen of content.
  */
 public class LazyWindow internal constructor(
   /** Where the state starts (a restored or initial first visible item). */
@@ -170,6 +171,7 @@ public class LazyWindow internal constructor(
   /** Where this list is in the composition (its compound key hash): the key of its measured viewport. */
   private val site: Int = 0,
   private val viewports: MeasuredViewports = MeasuredViewports.Shared,
+  preload: LoadingStrategy = ScrollOptimizedLoadingStrategy(),
 ) {
   internal constructor(
     state: LazyListState,
@@ -178,7 +180,7 @@ public class LazyWindow internal constructor(
   ) : this(state.firstVisibleItemIndex, { state.pendingScroll }, state::onHostViewport, site, viewports)
 
   private val strategy = ViewportSizedStrategy(
-    ScrollOptimizedLoadingStrategy(),
+    preload,
     if (LazyWindowSizing.viewportSized) viewports.rows(site) else null,
   )
   private val window = LazyWindowState(strategy).apply {
@@ -242,6 +244,17 @@ public class LazyWindow internal constructor(
     window.onUserScroll(firstIndex, lastIndex)
   }
 }
+
+/**
+ * A pager's preload (MS4-38): the next page ahead of a new or stopped pager and two in the swipe's
+ * direction, one behind. A page is a screen of content, where a list's row is a fraction of one.
+ */
+internal fun pagerPreload(): LoadingStrategy = ScrollOptimizedLoadingStrategy(
+  defaultPreloadItemCount = 2,
+  scrollInProgressPreloadItemCount = 1,
+  primaryPreloadItemCount = 3,
+  secondaryPreloadItemCount = 1,
+)
 
 /**
  * The switch for NF3's viewport-sized first window ([ViewportSizedStrategy]), on by default. Off, a
