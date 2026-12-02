@@ -40,7 +40,7 @@ while [ $# -gt 0 ]; do
     --out) OUT="${2:?}"; shift 2 ;;
     --skip-build) BUILD=; shift ;;
     --only) ONLY="${2:?}"; shift 2 ;;
-    -h|--help) sed -n '2,32p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,27p' "$0"; exit 0 ;;
     *) fail "unknown argument $1" ;;
   esac
 done
