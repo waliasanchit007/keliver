@@ -203,4 +203,15 @@ class FrameRuleEmitterTest {
     assertTrue(generatedOff >= takenOff.size, "the config takes off ${takenOff.size} declarations but only $generatedOff members are not @Replayable")
     assertEquals(4, Regex("""^@Scrolls$""", RegexOption.MULTILINE).findAll(schema).count(), "the lazy lists and the scroll modifiers")
   }
+
+  @Test fun theRenderersOwnReportsAreReportsAndAUsersEventIsNot() {
+    // NF5 A5, precondition 4: a lazy list's viewport report is not input, so a screen with a list can
+    // be recorded; a Compose event parameter (a click) is the user's and stays unannotated.
+    val schema = File("../keliver-compose-gatea-schema/src/main/kotlin/dev/keliver/compose/gatea/Generated.kt").readText()
+    val reports = Regex("""^ {2}@Property\(\d+\) @Report val (\w+):""", RegexOption.MULTILINE).findAll(schema).map { it.groupValues[1] }.toList()
+    assertEquals(listOf("contentViewport", "contentViewport"), reports, "the two lazy lists' viewports")
+    assertTrue("import dev.keliver.schema.Report\n" in schema, schema)
+    assertTrue(Regex("""@Report val on[A-Z]""").find(schema) == null, "no user event is a report")
+    assertEquals("", FrameRuleEmitter(config(null), emptyList()).reportAnnotation(), "no frame rules, no annotation")
+  }
 }

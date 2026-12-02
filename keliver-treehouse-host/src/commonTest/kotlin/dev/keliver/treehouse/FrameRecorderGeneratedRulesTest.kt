@@ -24,6 +24,11 @@ import assertk.assertions.isTrue
 import dev.keliver.Modifier
 import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAFrameRules as Generated
 import dev.keliver.protocol.Change
+import dev.keliver.protocol.Event
+import dev.keliver.protocol.EventTag
+import dev.keliver.protocol.Id
+import dev.keliver.protocol.host.UiEvent
+import dev.keliver.protocol.host.UiEventSink
 import dev.keliver.widget.KeliverFrameWidgetApi
 import dev.keliver.widget.ScrollOrigin
 import dev.keliver.widget.Widget
@@ -99,6 +104,9 @@ class FrameRecorderGeneratedRulesTest {
     assertThat(fold.knownModifierProperties).isEqualTo(Generated.knownModifierProperties)
     assertThat(fold.textPathWidgetProperties).isEqualTo(Generated.textPathWidgetProperties)
     assertThat(fold.textPathModifierProperties).isEqualTo(Generated.textPathModifierProperties)
+    // The recorder's own list (not a fold rule).
+    assertThat(rules.reportEvents).isEqualTo(Generated.reportEvents)
+    assertThat(Generated.reportEvents).isNotEmpty()
   }
 
   @Test fun theGatesImageUrlsAndListKeysAreClassified() {
@@ -141,5 +149,37 @@ class FrameRecorderGeneratedRulesTest {
     val atOrigin = recorder(mapOf(1 to OriginWidget(atOrigin = true)))
     feed(atOrigin, *markedRoot(tag))
     assertThat(atOrigin.recording is FrameRecording.Written).isTrue()
+  }
+
+  /**
+   * NF5 A5, precondition 4: the generated rules list a lazy list's viewport report (`@Report`), so the
+   * recorder, given the rules alone (no hand list), does not count it as input; any other event of the
+   * same widget (its modifiers' events, tag 1000) still is.
+   */
+  @Test fun aListsGeneratedViewportReportIsNotInput() {
+    val list = Generated.reportEvents.keys.first { it in Generated.scrollingWidgets && it in Generated.replayableWidgets }
+    val viewport = Generated.reportEvents.getValue(list).single()
+    for ((event, written) in listOf(viewport to true, MODIFIER_EVENT to false)) {
+      val recorder = recorder(mapOf(1 to OriginWidget(atOrigin = true)))
+      val sink = recorder.eventSink(UiEventSink { })
+      recorder.onBatch(listOf(create(1, list), modifier(1, cachedFrameElement("whole", false)), addRoot(1))) {}
+      sink.sendEvent(TagEvent(1, event))
+      feed(recorder, modifier(1, cachedFrameElement("whole", true)))
+      val outcome = recorder.recording
+      if (written) {
+        assertThat(outcome is FrameRecording.Written).isTrue()
+      } else {
+        assertThat((outcome as FrameRecording.Skipped).reason).isEqualTo("input")
+      }
+    }
+  }
+
+  private class TagEvent(val id: Int, val tag: Int) : UiEvent {
+    override fun toProtocol() = Event(Id(id), EventTag(tag), emptyList())
+  }
+
+  private companion object {
+    /** Every generated widget's event for its modifiers' events (`modifierEvent`): input. */
+    const val MODIFIER_EVENT = 1000
   }
 }
