@@ -113,6 +113,11 @@ import dev.keliver.schema.Widget
     GenScale1::class,
     GenAnimateContentSize1::class,
     GenAnimateContentSize2::class,
+    GenOnSizeChanged1::class,
+    GenOnGloballyPositioned1::class,
+    GenOnPlaced1::class,
+    GenOnVisibilityChanged1::class,
+    GenOnFirstVisible1::class,
     ExtraAnimated::class,
     ExtraPress::class,
     ExtraDrawBehind::class,
@@ -949,5 +954,39 @@ public data class GenAnimateContentSize2(
   val animationSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
   val animationSpecIsDefault: kotlin.Boolean,
   val alignment: dev.keliver.compose.ui.Alignment,
+)
+
+/** `androidx.compose.ui.layout.onSizeChanged`: Invoked with the size of the modified Compose UI element when the element is first measured or when the size of the element changes. */
+@Modifier(60)
+public data class GenOnSizeChanged1(
+  val onSizeChanged: kotlin.Int,
+)
+
+/** `androidx.compose.ui.layout.onGloballyPositioned`: Invoke [onGloballyPositioned] with the [LayoutCoordinates] of the element when the global position of the content may have changed. */
+@Modifier(61)
+public data class GenOnGloballyPositioned1(
+  val onGloballyPositioned: kotlin.Int,
+)
+
+/** `androidx.compose.ui.layout.onPlaced`: Invoke [onPlaced] after the parent [LayoutModifier] and parent layout has been placed and before child [LayoutModifier] is placed. */
+@Modifier(62)
+public data class GenOnPlaced1(
+  val onPlaced: kotlin.Int,
+)
+
+/** `androidx.compose.ui.layout.onVisibilityChanged`: Registers a callback to monitor whether or not the node is inside of the viewport of the window or not. */
+@Modifier(63)
+public data class GenOnVisibilityChanged1(
+  val minDurationMs: kotlin.Long,
+  val minFractionVisible: kotlin.Float,
+  val callback: kotlin.Int,
+)
+
+/** `androidx.compose.ui.layout.onFirstVisible`: Registers a callback to monitor when the node is first inside of the viewport of the window or not. */
+@Modifier(64)
+public data class GenOnFirstVisible1(
+  val minDurationMs: kotlin.Long,
+  val minFractionVisible: kotlin.Float,
+  val callback: kotlin.Int,
 )
 

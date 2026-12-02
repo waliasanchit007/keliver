@@ -175,7 +175,7 @@ public fun dev.keliver.compose.ui.graphics.Color.takeOrElse(block: Any?): Nothin
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.graphics.Color.toArgb(): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Size and position callbacks (onSizeChanged, onGloballyPositioned) come in MS4-46 as events with host values. Until then use an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.graphics.painter.Painter.toAwtImage(density: Any?, layoutDirection: Any?, size: Any? = null): Nothing = throw UnsupportedOperationException()
 

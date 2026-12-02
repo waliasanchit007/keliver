@@ -120,17 +120,35 @@ public class ModifierRecordedElement(
   override fun hashCode(): Int = block.hashCode()
 }
 
+/**
+ * MS4-46 (K11): a lambda modifier whose event carries a host value (`Modifier.onSizeChanged { size -> … }`):
+ * as [ModifierEventElement], but the host sends the value first, as payload words on the same channel (as
+ * the size report of a [ModifierRecordedElement]), and [lambda] takes every word that arrived before the
+ * handle. It decodes them (`HostWords`) and calls the guest's lambda.
+ */
+public class ModifierWordsEventElement(
+  public val lambda: (words: IntArray) -> Unit,
+  public val factory: (handle: Int) -> Modifier.Element,
+) : Modifier.UnscopedElement {
+  override fun equals(other: Any?): Boolean = other is ModifierWordsEventElement
+  override fun hashCode(): Int = 3
+}
+
 /** A widget's chain without lambdas, and the event sink that calls them by handle. */
 public class SplitModifier(public val modifier: Modifier, public val events: ((Int) -> Unit)?)
 
 /**
  * The host's size report arrives as three events in a row (the sink takes one Int each): two payload
  * words, `-1 - width` and `-1 - height` (a negative value is never a handle), then the size element's
- * handle, which takes the two words.
+ * handle, which takes the two words. A [ModifierWordsEventElement]'s value arrives the same way, with as
+ * many words as its type needs. The host sends a value's words and its handle in one burst from the UI
+ * thread, so no guest frame (and no new split) comes between them.
  */
 public fun splitModifierEvents(modifier: Modifier): SplitModifier {
   var hasEvents = false
-  modifier.forEach { if (it is ModifierEventElement || it is ModifierEventPairElement || it is ModifierRecordedElement) hasEvents = true }
+  modifier.forEach {
+    if (it is ModifierEventElement || it is ModifierEventPairElement || it is ModifierRecordedElement || it is ModifierWordsEventElement) hasEvents = true
+  }
   if (!hasEvents) return SplitModifier(modifier, null)
   val lambdas = ArrayList<() -> Unit>()
   val payload = ArrayList<Int>(2)
@@ -156,6 +174,14 @@ public fun splitModifierEvents(modifier: Modifier): SplitModifier {
           payload.clear()
         }
         e.factory(e.block.json, lambdas.size - 1)
+      }
+      is ModifierWordsEventElement -> {
+        lambdas += {
+          val words = payload.toIntArray()
+          payload.clear()
+          e.lambda(words)
+        }
+        e.factory(lambdas.size - 1)
       }
       else -> e
     }

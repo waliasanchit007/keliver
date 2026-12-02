@@ -204,9 +204,7 @@ class Emitter(
             }
           }
         }
-        append("  @Property($MODIFIER_EVENT_TAG) val modifierEvent: ((kotlin.Int) -> Unit)? = null,\n")
-        // MS4-46 (K11): a modifier's event with a host value (`onSizeChanged`): its handle and the value's JSON.
-        append("  @Property($MODIFIER_VALUE_EVENT_TAG) val modifierValueEvent: ((kotlin.Int, kotlinx.serialization.json.JsonElement) -> Unit)? = null,\n)\n\n")
+        append("  @Property($MODIFIER_EVENT_TAG) val modifierEvent: ((kotlin.Int) -> Unit)? = null,\n)\n\n")
       }
       for (m in modifiers) {
         val scope = m.decl.owner?.let { ", Gen$it::class" } ?: ""
@@ -499,7 +497,7 @@ class Emitter(
         else -> append("    $n = $n,\n")
       }
     }
-    if (hasModifier) append("    modifierEvent = split.events,\n    modifierValueEvent = split.valueEvents,\n    modifier = split.modifier${animated.joinToString("") { ".then(animated_${it.param.name})" }},\n")
+    if (hasModifier) append("    modifierEvent = split.events,\n    modifier = split.modifier${animated.joinToString("") { ".then(animated_${it.param.name})" }},\n")
     append("  )\n}\n\n")
   }
 
@@ -549,13 +547,12 @@ class Emitter(
       val eventType = event.param.type
       val arg = eventType.functionParams.singleOrNull()
       val hasBooleanValue = p.params.any { it.param.name == "value" && it.param.type.fq == "kotlin.Boolean" }
-      if (arg != null && hostValueEvent(p.decl, arg, hasBooleanValue)) {
-        // MS4-46 (K11): the host sends the value (`onSizeChanged`'s IntSize, `onVisibilityChanged`'s Boolean) with the
-        // handle, on the widget's value-event channel; the element decodes it with the mirror's serializer.
-        if (TypeMap.isPrimitive(arg)) imports += "kotlinx.serialization.builtins.serializer"
-        val serializer = hostValueSerializer(arg)
-        val lambda = "{ v -> ${event.param.name}(dev.keliver.compose.internal.decodeHostValue($serializer, v)) }"
-        append("  return ${before}then(dev.keliver.compose.internal.ModifierValueEventElement($lambda) { handle -> $construct })\n}\n")
+      if (arg != null && wordsEvent(p.decl, arg, hasBooleanValue)) {
+        // MS4-46 (K11): the host sends the value (`onSizeChanged`'s IntSize, `onVisibilityChanged`'s Boolean) as
+        // payload words before the handle; the element decodes them, and skips words it cannot read.
+        val decode = "dev.keliver.compose.internal.HostWords.${TypeMap.hostWords.getValue(arg.fq)}(w)"
+        val lambda = "{ w -> $decode?.let { ${event.param.name}(it) } }"
+        append("  return ${before}then(dev.keliver.compose.internal.ModifierWordsEventElement($lambda) { handle -> $construct })\n}\n")
         return@buildString
       }
       val lambda = when (arg) {
@@ -640,7 +637,6 @@ class Emitter(
       body.append("  override var modifier: KeliverModifier = KeliverModifier\n")
       body.append("    set(value) { if (field != value) { field = value; version++ } }\n")
       body.append("  override var modifierEventSink: ((Int) -> Unit)? = null\n")
-      body.append("  override val modifierValues: ModifierValueChannel = ModifierValueChannel()\n")
       // NF5 A4a: what the recorder reads (ScrollOrigin, TextLines, LaidOutItems); allocated only when
       // something reports.
       body.append("  override var frameHooks: FrameHooks? = null\n")
@@ -723,7 +719,6 @@ class Emitter(
         }
       }
       body.append("  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }\n")
-      body.append("  override fun modifierValueEvent(modifierValueEvent: ((Int, kotlinx.serialization.json.JsonElement) -> Unit)?) { modifierValues.sink = modifierValueEvent }\n")
       val required = w.wire.filter { it.kind == ParamKind.VALUE && !it.param.hasDefault }
       body.append("  override val value: @Composable (Modifier) -> Unit = { incoming ->\n")
       // The one read: every field below is read after it, in this scope.
@@ -1023,10 +1018,10 @@ class Emitter(
           locals += "val handle = e.$n"
           val arg = t.functionParams.singleOrNull()
           val hasBooleanValue = mod.params.any { it.param.name == "value" && it.param.type.fq == "kotlin.Boolean" }
-          args += if (arg != null && hostValueEvent(d, arg, hasBooleanValue)) {
-            // MS4-46 (K11): the host's value goes back as the guest's mirror, once per change (ModifierValueChannel).
-            if (TypeMap.isPrimitive(arg)) imports += "kotlinx.serialization.json.JsonPrimitive"
-            "$n = { a -> owner?.modifierValues?.send(handle, ${kotlinString(d.spec)}, ${hostValueJson(arg)}) }"
+          args += if (arg != null && wordsEvent(d, arg, hasBooleanValue)) {
+            // MS4-46 (K11): the host's value goes back as payload words, once per change (HostWordsReport).
+            locals += "val report = rememberHostWords(owner)"
+            "$n = { a -> report.send(handle, HostWords.of(a)) }"
           } else {
             "$n = { owner?.modifierEventSink?.invoke(handle) }"
           }
@@ -1391,34 +1386,21 @@ fun codecFq(mirror: String): String {
  * `androidx.compose.foundation.selection.toggleable` does: its `onValueChange` receives the negation
  * of its Boolean `value`. Another modifier with the same shape would not necessarily negate.
  */
-/**
- * MS4-46 (K11): whether a modifier's one-argument event takes the host's value on the value-event channel:
- * every one but `toggleable`'s `onValueChange`, which the guest answers with the negation of its own `value`.
- */
-internal fun hostValueEvent(decl: DeclInfo, arg: TypeRef, hasBooleanValue: Boolean): Boolean =
-  TypeMap.isEventArg(arg) && negatedEventRefusal(decl, arg, hasBooleanValue) != null
-
-/**
- * The host's expression for the JSON of a host value `a` on the value-event channel: a primitive as itself,
- * any other through its reverse decoder (`a.toGuest()`) and the guest mirror's serializer.
- */
-internal fun hostValueJson(arg: TypeRef): String =
-  if (TypeMap.isPrimitive(arg)) {
-    "JsonPrimitive(a)"
-  } else {
-    "hostValueJson(${TypeMap.eventWireType(arg)}.serializer(), ${TypeMap.reverse.getValue(arg.fq)})"
-  }
-
-/** The guest's serializer for a host value's mirror (`dev.keliver.compose.ui.unit.IntSize.serializer()`). */
-internal fun hostValueSerializer(arg: TypeRef): String =
-  if (TypeMap.isPrimitive(arg)) "${arg.fq}.serializer()" else "${TypeMap.eventWireType(arg)}.serializer()"
-
 internal fun negatedEventRefusal(decl: DeclInfo, arg: TypeRef, hasBooleanValue: Boolean): String? =
   if (decl.pkg == "androidx.compose.foundation.selection" && decl.name == "toggleable" && arg.fq == "kotlin.Boolean" && hasBooleanValue) {
     null
   } else {
-    "${decl.spec}: a modifier's event can take an argument only for androidx.compose.foundation.selection.toggleable (onValueChange receives the negation of `value`)"
+    "${decl.spec}: a modifier's event can take an argument only for androidx.compose.foundation.selection.toggleable (onValueChange receives the negation of `value`) " +
+      "or of a type with payload words (${TypeMap.hostWords.keys.joinToString()})"
   }
+
+/**
+ * MS4-46 (K11): whether a modifier's one-argument event takes the host's value as payload words: one whose type has
+ * a codec ([TypeMap.hostWords]), except `toggleable`'s `onValueChange`, which the guest answers with the negation of
+ * its own `value` (the host lags the guest there).
+ */
+internal fun wordsEvent(decl: DeclInfo, arg: TypeRef, hasBooleanValue: Boolean): Boolean =
+  TypeMap.isWordsArg(arg) && negatedEventRefusal(decl, arg, hasBooleanValue) != null
 
 fun kotlinString(s: String): String = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$") + "\""
 fun jsonString(s: String): String = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
