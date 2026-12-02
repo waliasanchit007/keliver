@@ -65,11 +65,6 @@ public val LocalCursorBlinkEnabled: Any?
 public val LocalDensity: Any?
   get() = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `LocalFocusManager` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val LocalFocusManager: Any?
-  get() = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `LocalFontFamilyResolver` (property in `androidx.compose.ui.platform`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalFontFamilyResolver: Any?

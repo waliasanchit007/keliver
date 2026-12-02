@@ -23,5 +23,7 @@ internal object HostFeatures {
     "keliver.schemaMismatchReports@1",
     // MS4-22: the recorded draw modifiers (drawBehind, drawWithContent, graphicsLayer; tags 502-504).
     "keliver.recordedDraw@1",
+    // MS4-44: focus (focusRequester, onFocusChanged, onFocusEvent, focusProperties, focusRestorer, FocusManager; tags 505-510).
+    "keliver.focus@1",
   )
 }

@@ -27,7 +27,8 @@ import dev.keliver.Modifier
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
-import dev.keliver.compose.LocalOnBackPressedDispatcher
+import dev.keliver.compose.ui.focus.FocusManagerHolder
+import dev.keliver.compose.ui.focus.FocusManagerProxy
 import dev.keliver.compose.core.compose.ExtraFocusManagerImpl
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
@@ -207,16 +208,21 @@ public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifi
  *   recomposes this stub alone;
  * - leaves out the elements a host feature they need is missing for ([ModifierNeedsFeature]), and says so once;
  * - takes part in the guest composition's choice of the widget that carries its `FocusManager`
- *   ([FocusAnchorClaim]): when this widget is the one, the manager's wire goes at the end of its chain.
+ *   (`FocusManagerHolder.carrier`): when this widget is the one, the manager's wire goes at the end of its chain.
  */
 @Composable
 public fun rememberModifierEvents(modifier: Modifier): SplitModifier {
-  val claim = remember { FocusAnchorClaim() }
-  if (claim.group == null) claim.group = FocusAnchorGroups.of(LocalOnBackPressedDispatcher.current)
   var needsFeature = false
   modifier.forEach { if (it is ModifierNeedsFeature) needsFeature = true }
-  // Read only while this widget is the anchor, and only once the composition has asked for its manager.
-  val manager = if (claim.isAnchor) claim.group?.manager else null
+  // The one state read every stub makes: null until a screen asks for LocalFocusManager.
+  val published = FocusManagerHolder.manager
+  var manager: FocusManagerProxy? = null
+  if (published != null) {
+    FocusManagerHolder.epoch // a carrier left: whoever composes next may take over
+    val claim = remember { FocusManagerHolder.Claim() }
+    if (FocusManagerHolder.carrier == null) FocusManagerHolder.carrier = claim
+    if (FocusManagerHolder.carrier === claim) manager = published
+  }
   if (!needsFeature && manager == null) return split(modifier, features = null, append = null)
   @OptIn(ExperimentalKeliverHostFeaturesApi::class)
   val focus = KeliverHostFeatures.FOCUS_1 in LocalHostFeatures.current
@@ -225,6 +231,7 @@ public fun rememberModifierEvents(modifier: Modifier): SplitModifier {
       key(e.remote) { e.remote.bind() }
     }
   }
+  if (manager != null) key(manager.remote) { manager.remote.bind() }
   if (!focus) {
     ReportMissingFeature(modifier)
     if (manager != null) DropCommandsOnce(manager.remote)
