@@ -10,6 +10,25 @@ final object dev.keliver.calls.composeui/GeneratedReplay { // dev.keliver.calls.
     final fun replay(kotlinx.serialization.json/JsonElement): kotlin/Any // dev.keliver.calls.composeui/GeneratedReplay.replay|replay(kotlinx.serialization.json.JsonElement){}[0]
 }
 
-final val dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop // dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop|#static{}dev_keliver_calls_composeui_GeneratedReplay$stableprop[0]
+final object dev.keliver.calls.composeui/ScopeReplayMismatches { // dev.keliver.calls.composeui/ScopeReplayMismatches|null[0]
+    final val skipped // dev.keliver.calls.composeui/ScopeReplayMismatches.skipped|{}skipped[0]
+        final fun <get-skipped>(): kotlin.collections/Set<kotlin/String> // dev.keliver.calls.composeui/ScopeReplayMismatches.skipped.<get-skipped>|<get-skipped>(){}[0]
 
+    final var sink // dev.keliver.calls.composeui/ScopeReplayMismatches.sink|{}sink[0]
+        final fun <get-sink>(): kotlin/Function1<kotlin/String, kotlin/Unit> // dev.keliver.calls.composeui/ScopeReplayMismatches.sink.<get-sink>|<get-sink>(){}[0]
+        final fun <set-sink>(kotlin/Function1<kotlin/String, kotlin/Unit>) // dev.keliver.calls.composeui/ScopeReplayMismatches.sink.<set-sink>|<set-sink>(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+
+    final fun reset() // dev.keliver.calls.composeui/ScopeReplayMismatches.reset|reset(){}[0]
+    final fun unknownCommand(kotlin/String, kotlin/Int) // dev.keliver.calls.composeui/ScopeReplayMismatches.unknownCommand|unknownCommand(kotlin.String;kotlin.Int){}[0]
+}
+
+final val dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop // dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop|#static{}dev_keliver_calls_composeui_GeneratedReplay$stableprop[0]
+final val dev.keliver.calls.composeui/dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop // dev.keliver.calls.composeui/dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop|#static{}dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop[0]
+
+final fun (androidx.compose.ui.graphics.drawscope/ContentDrawScope).dev.keliver.calls.composeui/replayContentDrawScope(kotlinx.serialization.json/JsonArray, androidx.compose.ui.text/TextMeasurer? = ...) // dev.keliver.calls.composeui/replayContentDrawScope|replayContentDrawScope@androidx.compose.ui.graphics.drawscope.ContentDrawScope(kotlinx.serialization.json.JsonArray;androidx.compose.ui.text.TextMeasurer?){}[0]
+final fun (androidx.compose.ui.graphics.drawscope/DrawScope).dev.keliver.calls.composeui/replayDrawScope(kotlinx.serialization.json/JsonArray, androidx.compose.ui.text/TextMeasurer? = ...) // dev.keliver.calls.composeui/replayDrawScope|replayDrawScope@androidx.compose.ui.graphics.drawscope.DrawScope(kotlinx.serialization.json.JsonArray;androidx.compose.ui.text.TextMeasurer?){}[0]
+final fun (androidx.compose.ui.graphics.drawscope/DrawTransform).dev.keliver.calls.composeui/replayDrawTransform(kotlinx.serialization.json/JsonArray, androidx.compose.ui.text/TextMeasurer? = ...) // dev.keliver.calls.composeui/replayDrawTransform|replayDrawTransform@androidx.compose.ui.graphics.drawscope.DrawTransform(kotlinx.serialization.json.JsonArray;androidx.compose.ui.text.TextMeasurer?){}[0]
+final fun (androidx.compose.ui.graphics/GraphicsLayerScope).dev.keliver.calls.composeui/replayGraphicsLayerScope(kotlinx.serialization.json/JsonArray, androidx.compose.ui.text/TextMeasurer? = ...) // dev.keliver.calls.composeui/replayGraphicsLayerScope|replayGraphicsLayerScope@androidx.compose.ui.graphics.GraphicsLayerScope(kotlinx.serialization.json.JsonArray;androidx.compose.ui.text.TextMeasurer?){}[0]
+final fun (androidx.compose.ui.graphics/Path).dev.keliver.calls.composeui/replayPath(kotlinx.serialization.json/JsonArray, androidx.compose.ui.text/TextMeasurer? = ...) // dev.keliver.calls.composeui/replayPath|replayPath@androidx.compose.ui.graphics.Path(kotlinx.serialization.json.JsonArray;androidx.compose.ui.text.TextMeasurer?){}[0]
 final fun dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop_getter(): kotlin/Int // dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop_getter|dev_keliver_calls_composeui_GeneratedReplay$stableprop_getter(){}[0]
+final fun dev.keliver.calls.composeui/dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop_getter(): kotlin/Int // dev.keliver.calls.composeui/dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop_getter|dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop_getter(){}[0]
