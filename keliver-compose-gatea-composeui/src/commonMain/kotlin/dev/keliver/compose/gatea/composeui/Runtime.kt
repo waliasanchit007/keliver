@@ -41,11 +41,36 @@ import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
 import dev.keliver.widget.compose.FrameListening
 import dev.keliver.widget.compose.keliverVisualModifierApplier
+import kotlinx.serialization.SerializationStrategy
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 /** A generated renderer: it applies its own generated modifiers and serves lambda modifiers' events. */
 public interface GeneratedWidget {
   public var modifierEventSink: ((Int) -> Unit)?
+
+  /** MS4-46 (K11): the channel for modifier events that carry a host value (`onSizeChanged`). */
+  public val modifierValues: ModifierValueChannel
 }
+
+/** MS4-46 (K11): a widget's value-event channel, as `keliver-compose-core-composeui`'s (one send per change). */
+public class ModifierValueChannel {
+  public var sink: ((Int, JsonElement) -> Unit)? = null
+
+  private var lastSent: HashMap<Int, Pair<String, JsonElement>>? = null
+
+  public fun send(handle: Int, modifier: String, value: JsonElement) {
+    val sent = lastSent ?: HashMap<Int, Pair<String, JsonElement>>().also { lastSent = it }
+    val last = sent[handle]
+    if (last != null && last.first == modifier && last.second == value) return
+    val sink = sink ?: return
+    sent[handle] = modifier to value
+    sink(handle, value)
+  }
+}
+
+/** MS4-46 (K11): a host value on the value-event channel: its guest mirror, as JSON. */
+public fun <T> hostValueJson(serializer: SerializationStrategy<T>, value: T): JsonElement = Json.encodeToJsonElement(serializer, value)
 
 /**
  * What NF5's recorder asks of a generated renderer at the `ready` edge (docs/SHOW_BEFORE_COMPUTE.md
