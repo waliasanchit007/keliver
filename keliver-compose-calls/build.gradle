@@ -2,9 +2,10 @@
 // built here crosses as the call that built it ({"call":<tag>,"args":{…}}); the host's generated replay
 // (keliver-compose-calls-composeui) makes the same call on Compose. GeneratedCalls.kt in each package
 // is written by :keliver-compose-generator:generateComposeApiValues from values.json and the shared
-// values lock (values.lock.json); the runtime (CallRecord, CallValue) and the geometry types are
-// hand-written. The mirrors live under dev.keliver.calls.* until MS4-13 deletes the hand mirrors of
-// the same names in keliver-compose-values and moves the root to dev.keliver.
+// values lock (values.lock.json); the runtime (CallRecord, CallValue) and the geometry codecs are
+// hand-written. Offset, Size and Rect are Compose's own (ui-geometry, MS4-13's C1-lite), not mirrors.
+// The mirrors live under dev.keliver.calls.* until a later PR deletes the hand mirrors of the same
+// names in keliver-compose-values and moves the root to dev.keliver (not MS4-13's row).
 import dev.keliver.buildsupport.WasmJs
 import static dev.keliver.buildsupport.TargetGroup.Common
 
@@ -25,6 +26,9 @@ kotlin {
         api projects.keliverComposeValues
         api libs.kotlinx.serialization.json
         api libs.jetbrains.compose.runtime
+        // MS4-13 (C1-lite): Offset, Size and Rect are the real androidx.compose.ui.geometry types in
+        // the guest (their arithmetic runs there, as on the host); they cross as arrays of floats.
+        api libs.jetbrains.compose.ui.geometry
       }
     }
     commonTest {

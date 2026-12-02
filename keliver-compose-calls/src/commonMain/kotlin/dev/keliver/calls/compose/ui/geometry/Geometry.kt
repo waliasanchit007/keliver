@@ -15,51 +15,46 @@
  */
 package dev.keliver.calls.compose.ui.geometry
 
-import androidx.compose.runtime.Immutable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import dev.keliver.calls.runtime.InternalCallApi
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
-// C1-lite (docs/MS4_PLAN.md decisions): the arithmetic value classes the call records need that
-// keliver-compose-values does not have. They are hand codecs, like Dp and Color: a pair of floats on
-// the wire, `[x,y]`. MS4-13 moves them into keliver-compose-values with the root rename.
+// C1-lite (docs/MS4_PLAN.md, MS4-13): Offset, Size and Rect are not mirrors. The guest uses Compose's
+// own androidx.compose.ui.geometry types (ui-geometry, with ui-util under it), so their arithmetic,
+// constants and helpers (`lerp`, `isSpecified`, `Rect.center`, `Size.toRect()`, …) are Compose's, in
+// the guest as on the host. Only their wire form is Keliver's: an array of floats, decoded by the
+// host's `decodeOffset`, `decodeSize` and `decodeRect` (keliver-compose-calls-composeui).
+//
+// Wire: Offset `[x,y]`, Size `[width,height]`, Rect `[left,top,right,bottom]`. A float that is not
+// finite is not a JSON number: NaN travels as null, infinity as the string "inf" or "-inf". The
+// unspecified Offset and Size are `[null,null]` (their packed NaNs), written without reading their
+// fields.
 
-/** The guest's `androidx.compose.ui.geometry.Offset`. Wire: `[x,y]`; the unspecified value is `[null,null]`. */
-@Immutable
-public class Offset(public val x: Float, public val y: Float) {
-  public fun toJson(): JsonElement = pairToJson(x, y)
+/** The wire form of an [Offset]: `[x,y]`. */
+@InternalCallApi
+public fun offsetWire(value: Offset): JsonElement =
+  if (value == Offset.Unspecified) UNSPECIFIED_PAIR else floatsToJson(value.x, value.y)
 
-  override fun equals(other: Any?): Boolean = other is Offset && other.x.toRawBits() == x.toRawBits() && other.y.toRawBits() == y.toRawBits()
-  override fun hashCode(): Int = x.hashCode() * 31 + y.hashCode()
-  override fun toString(): String = if (this == Unspecified) "Offset.Unspecified" else "Offset($x, $y)"
+/** The wire form of a [Size]: `[width,height]`. */
+@InternalCallApi
+public fun sizeWire(value: Size): JsonElement =
+  if (value == Size.Unspecified) UNSPECIFIED_PAIR else floatsToJson(value.width, value.height)
 
-  public companion object {
-    public val Zero: Offset = Offset(0f, 0f)
-    public val Infinite: Offset = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
-    public val Unspecified: Offset = Offset(Float.NaN, Float.NaN)
-  }
-}
+/** The wire form of a [Rect]: `[left,top,right,bottom]`. */
+@InternalCallApi
+public fun rectWire(value: Rect): JsonElement = floatsToJson(value.left, value.top, value.right, value.bottom)
 
-/** The guest's `androidx.compose.ui.geometry.Size`. Wire: `[width,height]`. */
-@Immutable
-public class Size(public val width: Float, public val height: Float) {
-  public fun toJson(): JsonElement = pairToJson(width, height)
+private val UNSPECIFIED_PAIR: JsonElement = JsonArray(listOf(JsonNull, JsonNull))
 
-  override fun equals(other: Any?): Boolean = other is Size && other.width.toRawBits() == width.toRawBits() && other.height.toRawBits() == height.toRawBits()
-  override fun hashCode(): Int = width.hashCode() * 31 + height.hashCode()
-  override fun toString(): String = if (this == Unspecified) "Size.Unspecified" else "Size($width, $height)"
-
-  public companion object {
-    public val Zero: Size = Size(0f, 0f)
-    public val Unspecified: Size = Size(Float.NaN, Float.NaN)
-  }
-}
-
-// A float that is not finite is not a JSON number: infinity travels as the string "inf", NaN as null.
-private fun pairToJson(a: Float, b: Float): JsonElement = JsonArray(listOf(floatToJson(a), floatToJson(b)))
+private fun floatsToJson(vararg floats: Float): JsonElement = JsonArray(floats.map(::floatToJson))
 
 private fun floatToJson(f: Float): JsonElement = when {
-  f.isNaN() -> kotlinx.serialization.json.JsonNull
+  f.isNaN() -> JsonNull
   f == Float.POSITIVE_INFINITY -> JsonPrimitive("inf")
   f == Float.NEGATIVE_INFINITY -> JsonPrimitive("-inf")
   else -> JsonPrimitive(f)
