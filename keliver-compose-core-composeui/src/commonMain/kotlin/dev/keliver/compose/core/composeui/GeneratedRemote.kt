@@ -339,6 +339,31 @@ internal object TopAppBarStateRemote : RemoteDispatcher<androidx.compose.materia
   }
 }
 
+/** Host dispatcher for `androidx.compose.material3.pulltorefresh.PullToRefreshState`: reads a field and runs a command on the real state, by tag. */
+internal object PullToRefreshStateRemote : RemoteDispatcher<androidx.compose.material3.pulltorefresh.PullToRefreshState> {
+  override fun read(state: androidx.compose.material3.pulltorefresh.PullToRefreshState, member: Int): JsonElement? = when (member) {
+    1 -> kotlinx.serialization.json.JsonPrimitive(state.distanceFraction)
+    2 -> kotlinx.serialization.json.JsonPrimitive(state.isAnimating)
+    else -> null
+  }
+
+  override suspend fun invoke(state: androidx.compose.material3.pulltorefresh.PullToRefreshState, member: Int, args: JsonObject): JsonElement? = when (member) {
+    3 -> {
+      state.animateToThreshold()
+      JsonNull
+    }
+    4 -> {
+      state.animateToHidden()
+      JsonNull
+    }
+    5 -> {
+      state.snapTo(targetValue = args.getValue("targetValue").jsonPrimitive.float)
+      JsonNull
+    }
+    else -> null
+  }
+}
+
 /** The group's remote objects by class tag (`RemoteObjectWire.type`): creates the real state and runs the guest's commands on it. */
 internal object GeneratedRemoteObjects {
   /** The real state for [wire], or null for a class this host does not know (a newer guest). */
@@ -449,6 +474,14 @@ internal object GeneratedRemoteObjects {
             initialContentOffset = (wire.init["initialContentOffset"] as? JsonPrimitive)?.floatOrNull ?: 0f
       )
       RemoteHost(wire, state, TopAppBarStateRemote, report)
+      state
+    }
+    13 -> key(wire.id) {
+      val init = rememberUpdatedState(wire.init)
+      val state = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState(
+            
+      )
+      RemoteHost(wire, state, PullToRefreshStateRemote, report)
       state
     }
     else -> null

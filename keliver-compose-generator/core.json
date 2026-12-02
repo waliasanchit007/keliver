@@ -235,7 +235,8 @@
     "androidx.compose.material3.SwipeToDismissBoxState",
     "androidx.compose.material3.SliderState|value=value",
     "androidx.compose.material3.RangeSliderState|activeRangeStart=activeRangeStart,activeRangeEnd=activeRangeEnd",
-    "androidx.compose.material3.TopAppBarState|initialHeightOffset=heightOffset,initialContentOffset=contentOffset"
+    "androidx.compose.material3.TopAppBarState|initialHeightOffset=heightOffset,initialContentOffset=contentOffset",
+    "androidx.compose.material3.pulltorefresh.PullToRefreshState"
   ],
   "scrollContainers": [
     "androidx.compose.foundation.horizontalScroll(state,enabled,flingBehavior,reverseScrolling)",

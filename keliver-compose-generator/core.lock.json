@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 5,
+  "level": 6,
   "nextWidgetTag": 35,
   "nextModifierTag": 60,
   "widgets": {
@@ -1827,7 +1827,7 @@
       }
     }
   },
-  "nextRemoteTag": 13,
+  "nextRemoteTag": 14,
   "remotes": {
     "androidx.compose.foundation.lazy.grid.LazyGridState": {
       "tag": 2,
@@ -2233,6 +2233,32 @@
         "overlappedFraction": "kotlin.Float",
         "@init.initialHeightOffset": "kotlin.Float",
         "@init.initialContentOffset": "kotlin.Float"
+      }
+    },
+    "androidx.compose.material3.pulltorefresh.PullToRefreshState": {
+      "tag": 13,
+      "name": "PullToRefreshState",
+      "params": {
+        "distanceFraction": 1,
+        "isAnimating": 2,
+        "animateToThreshold()": 3,
+        "animateToHidden()": 4,
+        "snapTo(targetValue:kotlin.Float)": 5
+      },
+      "since": 6,
+      "wire": {
+        "distanceFraction": 6,
+        "isAnimating": 6,
+        "animateToThreshold()": 6,
+        "animateToHidden()": 6,
+        "snapTo(targetValue:kotlin.Float)": 6
+      },
+      "types": {
+        "distanceFraction": "kotlin.Float",
+        "isAnimating": "kotlin.Boolean",
+        "animateToThreshold()": "kotlin.Unit",
+        "animateToHidden()": "kotlin.Unit",
+        "snapTo(targetValue:kotlin.Float)": "kotlin.Unit"
       }
     }
   }
