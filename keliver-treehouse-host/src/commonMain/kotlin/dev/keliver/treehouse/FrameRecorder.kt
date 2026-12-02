@@ -342,7 +342,18 @@ public class FrameRecorder(
 
   /** A touch, scroll, focus, key or text input has reached the content (2.3, condition 4). */
   override fun inputSeen() {
-    if (!finished) input = true
+    noteInput()
+  }
+
+  /**
+   * Condition 4 makes the first input a skip whatever comes, so no write is possible any more: the UI
+   * layer stops listening now (kept layouts are released, texts drop their hook) and the skip itself
+   * is still reported at the edge, with the reason it would have had.
+   */
+  private fun noteInput() {
+    if (finished || input) return
+    input = true
+    onFinished?.invoke()
   }
 
   /**
@@ -350,7 +361,7 @@ public class FrameRecorder(
    * the ones [reportEvents] lists (2.3, condition 4: accessibility actions send events and not touches).
    */
   public fun eventSink(delegate: UiEventSink): UiEventSink = UiEventSink { event ->
-    if (!finished && !isReport(event)) input = true
+    if (!finished && !isReport(event)) noteInput()
     delegate.sendEvent(event)
   }
 

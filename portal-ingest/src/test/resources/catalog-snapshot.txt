@@ -104,6 +104,11 @@ core dev.keliver.compose.foundation.layout.Box#2
 core dev.keliver.compose.foundation.layout.BoxScope.align#16
   alignment: alignment
 core dev.keliver.compose.foundation.layout.BoxScope.matchParentSize#17
+core dev.keliver.compose.foundation.layout.BoxWithConstraints#33
+  modifier: modifier (doc)
+  contentAlignment: alignment = Alignment.TopStart (doc)
+  propagateMinConstraints: boolean = false (doc)
+  content: slot [scope dev.keliver.compose.foundation.layout.BoxWithConstraintsScope] (doc)
 core dev.keliver.compose.foundation.layout.Column#4
   modifier: modifier (doc)
   verticalArrangement: vertical = Arrangement.Top (doc)
@@ -290,6 +295,23 @@ core dev.keliver.compose.foundation.text.BasicText#29
   minLines: int = 1 (doc)
   color: unsupported = null (doc)
   autoSize: unsupported = null (doc)
+core dev.keliver.compose.foundation.text.BasicTextField#34
+  value: string (doc)
+  onValueChange: event (doc)
+  modifier: modifier (doc)
+  enabled: boolean = true (doc)
+  readOnly: boolean = false (doc)
+  textStyle: textStyle = TextStyle.Default (doc)
+  keyboardOptions: unsupported = KeyboardOptions.Default (doc)
+  keyboardActions: unsupported = KeyboardActions.Default (doc)
+  singleLine: boolean = false (doc)
+  maxLines: int = if (singleLine) 1 else Int.MAX_VALUE (doc)
+  minLines: int = 1 (doc)
+  visualTransformation: unsupported = VisualTransformation.None (doc)
+  onTextLayout: unsupported = {} (doc)
+  interactionSource: unsupported = null (doc)
+  cursorBrush: unsupported = SolidColor(Color.Black) (doc)
+  decorationBox: slot = @Composable { innerTextField -> innerTextField() } [optional] (doc)
 core dev.keliver.compose.foundation.verticalScroll#23
   state: scrollState (doc)
   enabled: boolean = true (doc)
@@ -323,6 +345,15 @@ core dev.keliver.compose.material3.Card#17
   border: borderStroke = null (doc)
   interactionSource: unsupported = null (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.ColumnScope] (doc)
+core dev.keliver.compose.material3.FloatingActionButton#31
+  onClick: event (doc)
+  modifier: modifier (doc)
+  shape: shape = FloatingActionButtonDefaults.shape (doc)
+  containerColor: color = FloatingActionButtonDefaults.containerColor (doc)
+  contentColor: color = contentColorFor(containerColor) (doc)
+  elevation: floatingActionButtonElevation = FloatingActionButtonDefaults.elevation() (doc)
+  interactionSource: unsupported = null (doc)
+  content: slot (doc)
 core dev.keliver.compose.material3.HorizontalDivider#22
   modifier: modifier (doc)
   thickness: dp = DividerDefaults.Thickness (doc)
@@ -345,6 +376,16 @@ core dev.keliver.compose.material3.IconButton#21
   interactionSource: unsupported = null (doc)
   shape: shape = IconButtonDefaults.standardShape (doc)
   content: slot (doc)
+core dev.keliver.compose.material3.ListItem#32
+  headlineContent: slot (doc)
+  modifier: modifier (doc)
+  overlineContent: slot = null [optional] (doc)
+  supportingContent: slot = null [optional] (doc)
+  leadingContent: slot = null [optional] (doc)
+  trailingContent: slot = null [optional] (doc)
+  colors: listItemColors = ListItemDefaults.colors() (doc)
+  tonalElevation: dp = ListItemDefaults.Elevation (doc)
+  shadowElevation: dp = ListItemDefaults.Elevation (doc)
 core dev.keliver.compose.material3.OutlinedButton#20
   onClick: event (doc)
   modifier: modifier (doc)
@@ -356,6 +397,17 @@ core dev.keliver.compose.material3.OutlinedButton#20
   contentPadding: paddingValues = ButtonDefaults.ContentPadding (doc)
   interactionSource: unsupported = null (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.RowScope] (doc)
+core dev.keliver.compose.material3.Scaffold#30
+  modifier: modifier (doc)
+  topBar: slot = {} [optional] (doc)
+  bottomBar: slot = {} [optional] (doc)
+  snackbarHost: slot = {} [optional] (doc)
+  floatingActionButton: slot = {} [optional] (doc)
+  floatingActionButtonPosition: unsupported = FabPosition.End (doc)
+  containerColor: color = MaterialTheme.colorScheme.background (doc)
+  contentColor: color = contentColorFor(containerColor) (doc)
+  contentWindowInsets: unsupported = ScaffoldDefaults.contentWindowInsets (doc)
+  content: slot (doc)
 core dev.keliver.compose.material3.Surface#14
   modifier: modifier (doc)
   shape: shape = RectangleShape (doc)

@@ -17,23 +17,72 @@ package dev.keliver.compose.ui.unit
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import dev.keliver.compose.wire.KeliverGeneratedApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /**
- * The guest mirror of `androidx.compose.ui.unit.IntSize`. Gate B-e: only what animation specs name
- * (`IntSize.VisibilityThreshold` in `animateContentSize`'s and `expandIn`'s defaults). It never
- * travels on its own; an animation spec's visibility threshold carries it as `[w,h]`.
+ * The guest mirror of `androidx.compose.ui.unit.IntSize`. Gate B-e: what animation specs name
+ * (`IntSize.VisibilityThreshold` in `animateContentSize`'s and `expandIn`'s defaults); MS4-09 (K11): also
+ * what the host sends an event as an argument. It has ONE wire format, `[w,h]`, for both: a spec's
+ * visibility threshold writes the same two numbers (`AnimationSpec.kt`), and [IntSizeSerializer] reads and
+ * writes them as a two-element list.
  */
 @Immutable
-public data class IntSize(public val width: Int, public val height: Int) {
+@OptIn(KeliverGeneratedApi::class)
+@Serializable(with = IntSizeSerializer::class)
+public data class IntSize(
+  public val width: Int,
+  public val height: Int,
+) {
   public companion object {
     @Stable public val Zero: IntSize = IntSize(0, 0)
   }
 }
 
-/** The guest mirror of `androidx.compose.ui.unit.IntOffset` (Gate B-e: what slide transitions name). */
+/** The guest mirror of `androidx.compose.ui.unit.IntOffset` (Gate B-e: what slide transitions name); one wire format, `[x,y]`. */
 @Immutable
+@OptIn(KeliverGeneratedApi::class)
+@Serializable(with = IntOffsetSerializer::class)
 public data class IntOffset(public val x: Int, public val y: Int) {
   public companion object {
     @Stable public val Zero: IntOffset = IntOffset(0, 0)
+  }
+}
+
+private val intPair = ListSerializer(Int.serializer())
+
+/** [IntSize] as `[w,h]`. For the wire only: opt-in. */
+@KeliverGeneratedApi
+public object IntSizeSerializer : KSerializer<IntSize> {
+  override val descriptor: SerialDescriptor = kotlinx.serialization.descriptors.SerialDescriptor("dev.keliver.compose.ui.unit.IntSize", intPair.descriptor)
+
+  override fun serialize(encoder: Encoder, value: IntSize) {
+    encoder.encodeSerializableValue(intPair, listOf(value.width, value.height))
+  }
+
+  override fun deserialize(decoder: Decoder): IntSize {
+    val (w, h) = decoder.decodeSerializableValue(intPair)
+    return IntSize(w, h)
+  }
+}
+
+/** [IntOffset] as `[x,y]`. For the wire only: opt-in. */
+@KeliverGeneratedApi
+public object IntOffsetSerializer : KSerializer<IntOffset> {
+  override val descriptor: SerialDescriptor = kotlinx.serialization.descriptors.SerialDescriptor("dev.keliver.compose.ui.unit.IntOffset", intPair.descriptor)
+
+  override fun serialize(encoder: Encoder, value: IntOffset) {
+    encoder.encodeSerializableValue(intPair, listOf(value.x, value.y))
+  }
+
+  override fun deserialize(decoder: Decoder): IntOffset {
+    val (x, y) = decoder.decodeSerializableValue(intPair)
+    return IntOffset(x, y)
   }
 }

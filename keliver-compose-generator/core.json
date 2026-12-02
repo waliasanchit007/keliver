@@ -92,6 +92,11 @@
     "androidx.compose.material3.HorizontalDivider(modifier,thickness,color)",
     "androidx.compose.material3.TimeInput(state,modifier,colors)",
     "androidx.compose.material3.TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)",
+    "androidx.compose.material3.Scaffold(modifier,topBar,bottomBar,snackbarHost,floatingActionButton,floatingActionButtonPosition,containerColor,contentColor,contentWindowInsets,content)",
+    "androidx.compose.material3.FloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)",
+    "androidx.compose.material3.ListItem(headlineContent,modifier,overlineContent,supportingContent,leadingContent,trailingContent,colors,tonalElevation,shadowElevation)",
+    "androidx.compose.foundation.layout.BoxWithConstraints(modifier,contentAlignment,propagateMinConstraints,content)",
+    "androidx.compose.foundation.text.BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)",
     "androidx.compose.foundation.layout.offset(x,y)",
     "androidx.compose.ui.draw.rotate(degrees)",
     "androidx.compose.ui.draw.scale(scale)",
@@ -118,9 +123,7 @@
     {"spec": "androidx.compose.ui.layout.Layout(content,modifier,measurePolicy)",
      "message": "custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component."},
     {"spec": "androidx.compose.ui.input.pointer.pointerInput(key1,block:Function0)",
-     "message": "raw pointer handlers run per event on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47."},
-    {"spec": "androidx.compose.material3.Scaffold(modifier,topBar,bottomBar,snackbarHost,floatingActionButton,floatingActionButtonPosition,containerColor,contentColor,contentWindowInsets,content)",
-     "message": "Scaffold's content takes the PaddingValues the host measures (a slot with a parameter: Gate B, part b). Use a Column with the TopAppBar and Modifier.weight(1f) on the content."}
+     "message": "raw pointer handlers run per event on the host. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47."}
   ],
   "includePackages": [
     "androidx.compose.foundation",
@@ -219,7 +222,7 @@
     "AutoMirrored.Filled.ArrowBack", "AutoMirrored.Filled.TrendingUp", "Filled.ChevronRight", "Filled.Close",
     "Filled.History", "Filled.Receipt", "Filled.Warning", "Filled.KeyboardArrowRight", "Filled.Search", "Filled.Info"
   ],
-  "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry"],
+  "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry", "SlotPlaceholder"],
   "remoteObjects": [
     "androidx.compose.foundation.pager.PagerState|initialPage=currentPage,initialPageOffsetFraction=currentPageOffsetFraction",
     "androidx.compose.foundation.lazy.grid.LazyGridState|initialFirstVisibleItemIndex=firstVisibleItemIndex,initialFirstVisibleItemScrollOffset=firstVisibleItemScrollOffset",

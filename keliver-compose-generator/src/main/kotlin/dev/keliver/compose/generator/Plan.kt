@@ -121,8 +121,59 @@ fun dropMessage(config: Config, c: Classified): String {
   }
   val why = config.typeMessages[c.param.type.fq]
     ?: config.typeMessages[c.param.type.functionParams.firstOrNull()?.fq ?: ""]
+    ?: slotMessage(c.param.name, c.param.type)
     ?: "a ${c.param.type.canonical()} cannot cross to the host in this version of the generated API ($DESIGN §11)."
   return "Keliver: '${c.param.name}': $why"
+}
+
+/**
+ * MS4-09: why a function-typed parameter of a kind the generator does not build cannot cross, and what
+ * to write instead (the kind decides the message; [slotKind]). Null for a type that is not a function
+ * or whose kind has no message of its own.
+ */
+fun slotMessage(name: String, t: TypeRef): String? {
+  if (!t.isFunction) return null
+  val shape = t.canonical()
+  return when (slotKind(t)) {
+    SlotKind.K12 ->
+      "`$shape` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). " +
+        perFrameAlternative(name, t.functionReturn!!) +
+        " A lambda that follows host values each frame binds in MS4-51b ($DESIGN §10)."
+    SlotKind.K7 ->
+      "`$shape` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. " +
+        "Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds ($DESIGN §9)."
+    SlotKind.K13 ->
+      "`$shape` must answer the host at once (K13), and the guest runs a message away. " +
+        "Handle the change in an event that does not need an answer, and decide in the guest ($DESIGN §11)."
+    SlotKind.K14 ->
+      "`$shape` runs on every pointer event, on the host (K14). Use `Modifier.clickable`, or the gesture modifiers (MS4-47) ($DESIGN §11)."
+    SlotKind.K10 ->
+      "`$shape` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) ($DESIGN §10)."
+    SlotKind.K5 ->
+      "`$shape` is a slot that takes guest data and keeps the old content for a transition (K5); it comes with AnimatedContent and Crossfade (MS4-20) ($DESIGN §9)."
+    SlotKind.K11 ->
+      "`$shape` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet ($DESIGN §9)."
+    else -> null
+  }
+}
+
+/**
+ * The declarative alternative to a K12 lambda returning [ret], in that type's own terms. What the guest has today is stated
+ * as it is (review of #351, Low 3): the value-taking overload exists only where Compose has one and the guest generates it,
+ * and `animate*AsState` is an error stub until MS4-20; MS4-51b is where the lambda itself binds.
+ */
+private fun perFrameAlternative(name: String, ret: TypeRef): String = when (ret.fq) {
+  "kotlin.Float", "kotlin.Double" ->
+    "Where the widget has an overload that takes the value itself (`$name = 0.4f`), pass that; an animated value (`animateFloatAsState`) comes with MS4-20."
+  "androidx.compose.ui.unit.Dp" ->
+    "Where the widget has an overload that takes the value itself (`$name = 8.dp`), pass that; an animated value (`animateDpAsState`) comes with MS4-20."
+  "androidx.compose.ui.graphics.Color" ->
+    "Where the widget has an overload that takes the value itself (`$name = Color.Red`), pass that; an animated value (`animateColorAsState`) comes with MS4-20."
+  "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.geometry.Offset" ->
+    "Give the position as `Dp` values instead (`Modifier.offset(x = 8.dp, y = 4.dp)`); animating it (`animateDpAsState`) comes with MS4-20."
+  "androidx.compose.ui.unit.IntSize", "androidx.compose.ui.geometry.Size" ->
+    "Give the size as `Dp` values instead (`Modifier.size(width, height)`); animating it (`animateDpAsState`) comes with MS4-20."
+  else -> "Pass the value itself (`$name = …`) where the widget has an overload for it; animated values (`animate*AsState`) come with MS4-20."
 }
 
 /** The main stub's signature without dropped parameters, to find overloads that would clash. */
@@ -139,7 +190,16 @@ fun wireNames(params: List<Classified>): List<String> =
 fun syntheticNames(params: List<Classified>): List<String> = params.filter { it.kind == ParamKind.LAZY }
   .flatMap { c -> LAZY_SYNTHETIC.map { "${c.param.name}.$it" } } +
   // A remote object's state (MS4-43): the event its host report comes back by.
-  params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { "${it.param.name}.report" }
+  params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { "${it.param.name}.report" } +
+  // MS4-09: a nullable slot's "present" flag, and a slot's measured argument (a padding handle, the constraints event).
+  params.filter { it.kind == ParamKind.SLOT }.flatMap { c ->
+    listOfNotNull(
+      "${c.param.name}.present".takeIf { c.present },
+      "${c.param.name}.padding".takeIf { c.slotArg == SlotArg.PADDING },
+      "${c.param.name}.paddingReport".takeIf { c.slotArg == SlotArg.PADDING },
+      "${c.param.name}.constraints".takeIf { c.slotArg == SlotArg.CONSTRAINTS },
+    )
+  }
 
 val LAZY_SYNTHETIC: List<String> = listOf("before", "after", "viewport")
 
@@ -158,7 +218,7 @@ fun successorOf(hidden: DeclInfo, decls: List<DeclInfo>): DeclInfo? = decls
 /** What a plan's wire carries, parameter by parameter: equal shapes mean an equal wire apart from tags. */
 private fun wireShape(p: Plan.Generated): List<String> = p.wire.map { c ->
   val t = c.param.type
-  "${c.param.name}:${c.kind}:${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)}:${c.defaultCase}:${c.explicitNull}"
+  "${c.param.name}:${c.kind}:${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)}:${c.defaultCase}:${c.explicitNull}:${c.slotArg}:${c.present}"
 }
 
 /**

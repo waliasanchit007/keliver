@@ -75,6 +75,9 @@ kotlin {
         implementation projects.keliverLazylayoutComposeui
         // RetainedHostBackTest: keliver-nav's retained stack on the host container (jvm and js only).
         implementation projects.keliverNav
+        // NF5 A4b: the real recorder, store and CachedFrameContent, for the pixel gate (CachedFramePixelGateTest).
+        implementation projects.keliverTreehouseHost
+        implementation projects.keliverTreehouseHostComposeui
       }
     }
   }

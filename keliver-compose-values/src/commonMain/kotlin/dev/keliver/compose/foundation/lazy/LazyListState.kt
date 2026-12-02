@@ -94,7 +94,10 @@ public class LazyListState(
 
   /** What the list sends as its `state` property; reading it subscribes to new commands. */
   @KeliverGeneratedApi
-  public val wire: LazyListStateWire get() = LazyListStateWire(initialIndex, initialOffset, command)
+  public val wire: LazyListStateWire get() = LazyListStateWire(initialIndex, initialOffset, command, if (command != null) stateId else 0)
+
+  /** The guest's name for this state (never 0): the host remembers the last command it ran per id (`CommandLedger`). */
+  private val stateId: Int = Random.nextInt().let { if (it == 0) 1 else it }
 
   public suspend fun scrollToItem(index: Int, scrollOffset: Int = 0) {
     scroll(index, scrollOffset, animated = false)
@@ -159,17 +162,27 @@ public class ScrollCommand(public val id: Int, public val index: Int, public val
  */
 @Immutable
 @Serializable(with = LazyListStateWireCodec::class)
-public class LazyListStateWire(public val initialIndex: Int, public val initialOffset: Int, public val command: ScrollCommand?) {
+public class LazyListStateWire(
+  public val initialIndex: Int,
+  public val initialOffset: Int,
+  public val command: ScrollCommand?,
+  public val stateId: Int = 0,
+) {
   override fun equals(other: Any?): Boolean =
-    other is LazyListStateWire && other.initialIndex == initialIndex && other.initialOffset == initialOffset && other.command == command
-  override fun hashCode(): Int = (initialIndex * 31 + initialOffset) * 31 + (command?.hashCode() ?: 0)
-  override fun toString(): String = "LazyListStateWire($initialIndex, $initialOffset, $command)"
+    other is LazyListStateWire &&
+      other.initialIndex == initialIndex &&
+      other.initialOffset == initialOffset &&
+      other.command == command &&
+      other.stateId == stateId
+  override fun hashCode(): Int = ((initialIndex * 31 + initialOffset) * 31 + (command?.hashCode() ?: 0)) * 31 + stateId
+  override fun toString(): String = "LazyListStateWire($initialIndex, $initialOffset, $command, state=$stateId)"
 }
 
 public object LazyListStateWireCodec : JsonCodec<LazyListStateWire>("dev.keliver.compose.LazyListState") {
   override fun toJson(value: LazyListStateWire): JsonElement = buildJsonObject {
     put("i", value.initialIndex)
     put("o", value.initialOffset)
+    if (value.stateId != 0) put("s", value.stateId)
     value.command?.let { c -> put("c", JsonArray(listOf(JsonPrimitive(c.id), JsonPrimitive(c.index), JsonPrimitive(c.offset), JsonPrimitive(c.animated)))) }
   }
 
@@ -178,6 +191,6 @@ public object LazyListStateWireCodec : JsonCodec<LazyListStateWire>("dev.keliver
     val c = o["c"]?.takeIf { it != JsonNull }?.jsonArray?.let {
       ScrollCommand(it[0].jsonPrimitive.int, it[1].jsonPrimitive.int, it[2].jsonPrimitive.int, it[3].jsonPrimitive.boolean)
     }
-    return LazyListStateWire(o.getValue("i").jsonPrimitive.int, o.getValue("o").jsonPrimitive.int, c)
+    return LazyListStateWire(o.getValue("i").jsonPrimitive.int, o.getValue("o").jsonPrimitive.int, c, o["s"]?.jsonPrimitive?.int ?: 0)
   }
 }
