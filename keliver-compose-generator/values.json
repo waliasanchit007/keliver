@@ -55,6 +55,50 @@
   "allowMutable": [
     "androidx.compose.animation.ContentTransform"
   ],
+  "scopes": [
+    {
+      "type": "androidx.compose.ui.graphics.Path",
+      "kind": "builder",
+      "factory": "androidx.compose.ui.graphics.Path",
+      "restarts": ["reset", "rewind"],
+      "keepOnRestart": ["fillType"]
+    },
+    {
+      "type": "androidx.compose.ui.graphics.drawscope.DrawTransform",
+      "hostValues": ["size"],
+      "sizeChange": {
+        "inset(left,top,right,bottom)": "dev.keliver.calls.compose.ui.geometry.Size(cur.width - left - right, cur.height - top - bottom)",
+        "inset(horizontal,vertical)": "dev.keliver.calls.compose.ui.geometry.Size(cur.width - 2f * (horizontal ?: 0f), cur.height - 2f * (vertical ?: 0f))",
+        "inset(inset)": "dev.keliver.calls.compose.ui.geometry.Size(cur.width - 2f * inset, cur.height - 2f * inset)"
+      }
+    },
+    {
+      "type": "androidx.compose.ui.graphics.drawscope.DrawScope",
+      "hostValues": ["size"],
+      "sizeChange": {
+        "inset(left,top,right,bottom,block)": "dev.keliver.calls.compose.ui.geometry.Size(cur.width - left - right, cur.height - top - bottom)",
+        "inset(inset,block)": "dev.keliver.calls.compose.ui.geometry.Size(cur.width - 2f * inset, cur.height - 2f * inset)",
+        "inset(horizontal,vertical,block)": "dev.keliver.calls.compose.ui.geometry.Size(cur.width - 2f * (horizontal ?: 0f), cur.height - 2f * (vertical ?: 0f))"
+      },
+      "extensionPackages": ["androidx.compose.ui.text"],
+      "stubs": ["drawImage"],
+      "hostSupplied": {"androidx.compose.ui.text.TextMeasurer": "textMeasurer"},
+      "errors": {
+        "drawText": "The overloads that take text (a String or an AnnotatedString) cross: the host supplies its TextMeasurer, so do not pass one. An overload that takes a TextLayoutResult or a TextMeasurer does not cross.",
+        "drawImage": "An ImageBitmap does not cross; the host has no image registry for a guest to name an image by. Use the Image widget, or a hand piece.",
+        "drawIntoCanvas": "A raw Canvas does not cross: record the same drawing with the scope's own calls.",
+        "drawContext": "It is the host's, read at draw time.",
+        "center": "Use `Offset(size.width / 2, size.height / 2)`; the host evaluates a default `center` itself."
+      }
+    },
+    {
+      "type": "androidx.compose.ui.graphics.drawscope.ContentDrawScope"
+    },
+    {
+      "type": "androidx.compose.ui.graphics.GraphicsLayerScope",
+      "hostValues": ["size"]
+    }
+  ],
   "excludeKeys": {
     "androidx.compose.ui.text.font.FontFamily(familyName:String)": "platform-specific (Android and desktop only): not in common, so not on js, wasm or iOS"
   }
