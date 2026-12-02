@@ -1,0 +1,35 @@
+// The product's icons-core group (docs/MS4_PLAN.md, MS4-19): the guest's icons, Compose's
+// material-icons-core names as `Icons.Filled.Close` and so on (dev.keliver.compose.material.icons.*).
+// Each is an extension property that crosses as the icon's name. GeneratedIconsCore.kt in each theme's
+// package is written by :keliver-compose-generator:generateComposeApiIconsCore from icons-core.json.
+// The host resolves the names with keliver-compose-icons-core-composeui.
+import dev.keliver.buildsupport.WasmJs
+import static dev.keliver.buildsupport.TargetGroup.Common
+
+redwoodBuild {
+  // wasmJs: the editor's canvas builds screens with these stubs in the browser.
+  targets(Common + WasmJs.Browser)
+  publishing()
+}
+
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+
+kotlin {
+  sourceSets {
+    commonMain {
+      dependencies {
+        // ImageVector and the Icons theme objects.
+        api projects.keliverComposeValues
+      }
+    }
+  }
+}
+
+// GeneratedIconsCore.kt is compared byte for byte by checkComposeApiIconsCore: no spotless.
+afterEvaluate {
+  spotless {
+    kotlin {
+      targetExclude("src/**/GeneratedIconsCore.kt")
+    }
+  }
+}

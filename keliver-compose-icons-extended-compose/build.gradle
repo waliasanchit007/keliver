@@ -1,0 +1,35 @@
+// The product's icons-extended group (docs/MS4_PLAN.md, MS4-19): the guest's icons from an app's
+// allowlist of Compose's material-icons-extended names. Opt-in: an app that uses none depends on
+// neither this module nor its host half. GeneratedIconsExtended.kt in each theme's package is written
+// by :keliver-compose-generator:generateComposeApiIconsExtended from icons-extended.json, which is the
+// allowlist. The host resolves the names with keliver-compose-icons-extended-composeui.
+import dev.keliver.buildsupport.WasmJs
+import static dev.keliver.buildsupport.TargetGroup.Common
+
+redwoodBuild {
+  // wasmJs: the editor's canvas builds screens with these stubs in the browser.
+  targets(Common + WasmJs.Browser)
+  publishing()
+}
+
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+
+kotlin {
+  sourceSets {
+    commonMain {
+      dependencies {
+        // ImageVector and the Icons theme objects.
+        api projects.keliverComposeValues
+      }
+    }
+  }
+}
+
+// GeneratedIconsExtended.kt is compared byte for byte by checkComposeApiIconsExtended: no spotless.
+afterEvaluate {
+  spotless {
+    kotlin {
+      targetExclude("src/**/GeneratedIconsExtended.kt")
+    }
+  }
+}

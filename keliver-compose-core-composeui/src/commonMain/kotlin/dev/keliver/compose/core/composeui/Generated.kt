@@ -53,16 +53,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DividerDefaults
@@ -1852,17 +1842,3 @@ internal fun defaultsShape(name: String): androidx.compose.ui.graphics.Shape? = 
   else -> null
 }
 
-/** The icon group's allowlist: the host resolves a guest's icon by name. */
-internal fun iconByName(name: String): androidx.compose.ui.graphics.vector.ImageVector? = when (name) {
-  "AutoMirrored.Filled.ArrowBack" -> androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack
-  "AutoMirrored.Filled.TrendingUp" -> androidx.compose.material.icons.Icons.AutoMirrored.Filled.TrendingUp
-  "Filled.ChevronRight" -> androidx.compose.material.icons.Icons.Filled.ChevronRight
-  "Filled.Close" -> androidx.compose.material.icons.Icons.Filled.Close
-  "Filled.History" -> androidx.compose.material.icons.Icons.Filled.History
-  "Filled.Receipt" -> androidx.compose.material.icons.Icons.Filled.Receipt
-  "Filled.Warning" -> androidx.compose.material.icons.Icons.Filled.Warning
-  "Filled.KeyboardArrowRight" -> androidx.compose.material.icons.Icons.Filled.KeyboardArrowRight
-  "Filled.Search" -> androidx.compose.material.icons.Icons.Filled.Search
-  "Filled.Info" -> androidx.compose.material.icons.Icons.Filled.Info
-  else -> null
-}

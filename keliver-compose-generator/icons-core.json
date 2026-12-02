@@ -1,0 +1,17 @@
+{
+  "group": "icons-core",
+  "resolver": "IconsCore",
+  "hostPackage": "dev.keliver.compose.icons.core.composeui",
+  "artifact": "material-icons-core",
+  "icons": [
+    "Filled.AccountBox", "Filled.AccountCircle", "Filled.Add", "Filled.AddCircle", "AutoMirrored.Filled.ArrowBack",
+    "Filled.ArrowDropDown", "AutoMirrored.Filled.ArrowForward", "Filled.Build", "Filled.Call", "Filled.Check",
+    "Filled.CheckCircle", "Filled.Clear", "Filled.Close", "Filled.Create", "Filled.DateRange", "Filled.Delete",
+    "Filled.Done", "Filled.Edit", "Filled.Email", "Filled.Face", "Filled.Favorite", "Filled.FavoriteBorder",
+    "Filled.Home", "Filled.Info", "Filled.KeyboardArrowDown", "Filled.KeyboardArrowLeft", "Filled.KeyboardArrowRight",
+    "Filled.KeyboardArrowUp", "AutoMirrored.Filled.List", "Filled.LocationOn", "Filled.Lock", "Filled.MailOutline",
+    "Filled.Menu", "Filled.MoreVert", "Filled.Notifications", "Filled.Person", "Filled.Phone", "Filled.Place",
+    "Filled.PlayArrow", "Filled.Refresh", "Filled.Search", "AutoMirrored.Filled.Send", "Filled.Settings",
+    "Filled.Share", "Filled.ShoppingCart", "Filled.Star", "Filled.ThumbUp", "Filled.Warning"
+  ]
+}

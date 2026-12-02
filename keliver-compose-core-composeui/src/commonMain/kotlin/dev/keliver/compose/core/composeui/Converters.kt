@@ -365,7 +365,7 @@ internal object GeneratedMismatches {
 internal fun reportMismatchOnce(message: String) = GeneratedMismatches.report(message)
 
 /** An icon outside the host's icon groups renders a neutral placeholder, never a crash. */
-internal fun K_ImageVector.toCompose(): ImageVector = iconByName(name)
+internal fun K_ImageVector.toCompose(): ImageVector = IconRegistry.resolve(name)
   ?: Icons.Filled.Info.also { reportMismatchOnce("icon $name: not in this host's icon groups; a placeholder instead") }
 
 /**

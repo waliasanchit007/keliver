@@ -855,7 +855,9 @@ class Emitter(
     // `*Defaults`.
     body.append(hostDefaults(imports))
     imports += "dev.keliver.compose.wire.arg"
-    // Icons.
+    // Icons. A group with none (the product's core, since MS4-19) resolves them through the host's
+    // `IconRegistry`, which the icon groups' resolvers fill.
+    if (config.icons.isEmpty()) return@buildString
     body.append("/** The icon group's allowlist: the host resolves a guest's icon by name. */\n")
     body.append("internal fun iconByName(name: String): androidx.compose.ui.graphics.vector.ImageVector? = when (name) {\n")
     for (icon in config.icons) {

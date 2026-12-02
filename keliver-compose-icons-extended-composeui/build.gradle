@@ -1,0 +1,44 @@
+// The product's icons-extended group (docs/MS4_PLAN.md, MS4-19), the host half: IconsExtended, an
+// IconResolver over the app's allowlist of material-icons-extended names (icons-extended.json).
+// src/commonMain/…/Generated.kt is generated. Opt-in, and the only module that depends on
+// material-icons-extended: a host that does not depend on it links none of that library, and the
+// guest's extended icons draw the placeholder there (reported once per name).
+import dev.keliver.buildsupport.WasmJs
+import static dev.keliver.buildsupport.TargetGroup.ToolkitComposeUi
+
+redwoodBuild {
+  // wasmJs: the editor canvas draws with these icons in the browser (ED0).
+  targets(ToolkitComposeUi + WasmJs.Browser)
+  publishing()
+}
+
+android {
+  namespace 'dev.keliver.compose.icons.extended.composeui'
+}
+
+kotlin {
+  sourceSets {
+    commonMain {
+      dependencies {
+        // IconResolver, the interface a group implements.
+        api projects.keliverComposeCoreComposeui
+        api libs.jetbrains.compose.material.icons.extended
+        implementation libs.jetbrains.compose.ui
+      }
+    }
+    commonTest {
+      dependencies {
+        implementation libs.kotlin.test
+      }
+    }
+  }
+}
+
+// The generator writes Generated.kt and the staleness guard compares it byte for byte: no spotless.
+afterEvaluate {
+  spotless {
+    kotlin {
+      targetExclude("src/**/Generated.kt")
+    }
+  }
+}
