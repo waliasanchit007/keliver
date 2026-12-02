@@ -117,7 +117,9 @@ public inline fun <T> LazyStaggeredGridScope.itemsIndexed(
 ) { itemContent(it, items[it]) }
 
 /** A staggered grid's content block, collected. */
-private class StaggeredGridIntervals : ItemIntervals(), LazyStaggeredGridScope {
+private class StaggeredGridIntervals :
+  ItemIntervals(),
+  LazyStaggeredGridScope {
   override fun item(key: Any?, contentType: Any?, content: @Composable LazyStaggeredGridItemScope.() -> Unit) {
     add(1, if (key != null) { _ -> key } else null) { LazyStaggeredGridItemScopeInstance.content() }
   }

@@ -130,7 +130,9 @@ public inline fun <T> LazyGridScope.itemsIndexed(
 ) { itemContent(it, items[it]) }
 
 /** A grid's content block, collected. */
-private class GridIntervals : ItemIntervals(), LazyGridScope {
+private class GridIntervals :
+  ItemIntervals(),
+  LazyGridScope {
   override fun item(key: Any?, contentType: Any?, content: @Composable LazyGridItemScope.() -> Unit) {
     add(1, if (key != null) { _ -> key } else null) { LazyGridItemScopeInstance.content() }
   }

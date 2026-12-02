@@ -138,7 +138,9 @@ internal open class ItemIntervals {
 }
 
 /** A list's content block, collected. */
-private class Intervals : ItemIntervals(), LazyListScope {
+private class Intervals :
+  ItemIntervals(),
+  LazyListScope {
   override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) {
     add(1, if (key != null) { _ -> key } else null) { LazyItemScopeInstance.content() }
   }
