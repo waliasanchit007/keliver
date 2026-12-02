@@ -44,7 +44,12 @@ class IconRegistryTest {
   }
 
   @Test fun theFirstGroupThatHasTheNameAnswers() {
-    IconRegistry.install(listOf(IconResolver { if (it == "Filled.Close") Icons.Filled.Close else null }, IconResolver { if (it == "Filled.Search") Icons.Filled.Search else null }))
+    IconRegistry.install(
+      listOf(
+        IconResolver { if (it == "Filled.Close") Icons.Filled.Close else null },
+        IconResolver { if (it == "Filled.Search") Icons.Filled.Search else null },
+      ),
+    )
     assertSame(Icons.Filled.Close, IconRegistry.resolve("Filled.Close"))
     assertSame(Icons.Filled.Search, IconRegistry.resolve("Filled.Search"))
     assertNull(IconRegistry.resolve("Filled.History"))

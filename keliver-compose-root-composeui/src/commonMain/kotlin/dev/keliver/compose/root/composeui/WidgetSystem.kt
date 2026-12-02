@@ -50,15 +50,14 @@ import dev.keliver.widget.Widget
 public fun keliverComposeWidgetSystem(
   coil: KeliverComposeCoilWidgetFactory<@Composable (Modifier) -> Unit>? = null,
   iconsExtended: IconResolver? = null,
-): KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit> = installIcons(iconsExtended).let { KeliverComposeWidgetSystem(
-  KeliverCompose = RootWidgetFactory,
-  KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory(),
-  KeliverComposeCoil = coil,
-  absentWidget = ::AbsentWidget,
-) }
-
-private fun installIcons(iconsExtended: IconResolver?) {
+): KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit> {
   IconRegistry.install(listOfNotNull(IconsCore, iconsExtended))
+  return KeliverComposeWidgetSystem(
+    KeliverCompose = RootWidgetFactory,
+    KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory(),
+    KeliverComposeCoil = coil,
+    absentWidget = ::AbsentWidget,
+  )
 }
 
 /** The root has no widgets of its own: each group is a dependency. */
