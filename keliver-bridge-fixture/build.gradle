@@ -34,23 +34,39 @@ kotlin {
         implementation libs.kotlinx.coroutines.test
       }
     }
-    jvmTest {
+    // B5b's round trip (RoundTripTest), shared by the JVM and the iOS simulator (MS4-25). Not
+    // commonTest: JS would compile it, and it needs threads and a file system.
+    roundTripTest {
+      dependsOn commonTest
       dependencies {
-        // B5b: the round trip loads keliver-bridge-fixture-guest through ZiplineLoader.
+        // The round trip loads keliver-bridge-fixture-guest through ZiplineLoader.
         implementation libs.zipline.loader
       }
+    }
+    jvmTest {
+      dependsOn roundTripTest
+    }
+    iosTest {
+      dependsOn roundTripTest
     }
   }
 }
 
 // B5b (docs/BRIDGE_CODEGEN_DESIGN.md, section "B5", §2): RoundTripTest loads the fixture guest's
-// development build (its Zipline modules and manifest) into a real Zipline on the JVM.
+// development build (its Zipline modules and manifest) into a real Zipline, on the JVM (a system
+// property) and on the iOS simulator (MS4-25; simctl passes SIMCTL_CHILD_* variables to the test
+// process without the prefix, and the simulator reads the host's file system).
 def fixtureGuestZipline = ':keliver-bridge-fixture-guest:compileDevelopmentExecutableKotlinJsZipline'
+def fixtureGuestDir = project(':keliver-bridge-fixture-guest').layout.buildDirectory.dir('zipline/Development')
 tasks.named('jvmTest') {
   dependsOn(fixtureGuestZipline)
-  def guestDir = project(':keliver-bridge-fixture-guest').layout.buildDirectory.dir('zipline/Development')
-  inputs.dir(guestDir).withPropertyName('fixtureGuest').withPathSensitivity(PathSensitivity.RELATIVE)
-  doFirst { systemProperty('keliver.fixtureGuestDir', guestDir.get().asFile.absolutePath) }
+  inputs.dir(fixtureGuestDir).withPropertyName('fixtureGuest').withPathSensitivity(PathSensitivity.RELATIVE)
+  doFirst { systemProperty('keliver.fixtureGuestDir', fixtureGuestDir.get().asFile.absolutePath) }
+}
+tasks.withType(org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest).configureEach {
+  dependsOn(fixtureGuestZipline)
+  inputs.dir(fixtureGuestDir).withPropertyName('fixtureGuest').withPathSensitivity(PathSensitivity.RELATIVE)
+  environment('SIMCTL_CHILD_KELIVER_FIXTURE_GUEST_DIR', fixtureGuestDir.get().asFile.absolutePath)
 }
 
 dependencies {
