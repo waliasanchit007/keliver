@@ -391,13 +391,25 @@ public final class dev/keliver/compose/foundation/ScrollState {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/foundation/ScrollState$Companion;
 	public fun <init> (I)V
-	public fun equals (Ljava/lang/Object;)Z
+	public final fun animateScrollTo (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun dispatchRawDelta (F)Ljava/lang/Void;
+	public final fun getCanScrollBackward ()Ljava/lang/Void;
+	public final fun getCanScrollForward ()Ljava/lang/Void;
 	public final fun getInitial ()I
-	public fun hashCode ()I
+	public final fun getInteractionSource ()Ljava/lang/Void;
+	public final fun getLastScrolledBackward ()Ljava/lang/Void;
+	public final fun getLastScrolledForward ()Ljava/lang/Void;
+	public final fun getMaxValue ()Ljava/lang/Void;
+	public final fun getValue ()Ljava/lang/Void;
+	public final fun getViewportSize ()Ljava/lang/Void;
+	public final fun getWire ()Ldev/keliver/compose/foundation/ScrollStateWire;
+	public final fun isScrollInProgress ()Ljava/lang/Void;
+	public final fun scroll (Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun scrollTo (ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class dev/keliver/compose/foundation/ScrollState$Companion {
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+	public final fun getSaver ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/foundation/ScrollStateCodec : dev/keliver/compose/wire/JsonCodec {
@@ -409,8 +421,45 @@ public final class dev/keliver/compose/foundation/ScrollStateCodec : dev/keliver
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
+public final class dev/keliver/compose/foundation/ScrollStateCommand {
+	public static final field $stable I
+	public fun <init> (IIZ)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnimated ()Z
+	public final fun getId ()I
+	public final fun getValue ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/foundation/ScrollStateKt {
 	public static final fun rememberScrollState (ILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/ScrollState;
+}
+
+public final class dev/keliver/compose/foundation/ScrollStateWire {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/foundation/ScrollStateWire$Companion;
+	public fun <init> (ILdev/keliver/compose/foundation/ScrollStateCommand;I)V
+	public synthetic fun <init> (ILdev/keliver/compose/foundation/ScrollStateCommand;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCommand ()Ldev/keliver/compose/foundation/ScrollStateCommand;
+	public final fun getInitial ()I
+	public final fun getStateId ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/ScrollStateWire$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/foundation/ScrollStateWireCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/ScrollStateWireCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/ScrollStateWire;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/foundation/ScrollStateWire;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
 public final class dev/keliver/compose/foundation/gestures/ScrollableDefaults {
@@ -478,6 +527,26 @@ public final class dev/keliver/compose/foundation/layout/HorizontalArrangementCo
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
+public final class dev/keliver/compose/foundation/layout/HostPaddingValues : dev/keliver/compose/foundation/layout/PaddingValues {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/foundation/layout/HostPaddingValues$Companion;
+	public fun <init> (I)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getBottom-2cwfqtY ()F
+	public fun getEnd-2cwfqtY ()F
+	public final fun getHandle ()I
+	public fun getStart-2cwfqtY ()F
+	public fun getTop-2cwfqtY ()F
+	public fun hashCode ()I
+	public final fun reporter ()Lkotlin/jvm/functions/Function4;
+	public final fun settle ()V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/layout/HostPaddingValues$Companion {
+	public final fun newHandle ()I
+}
+
 public final class dev/keliver/compose/foundation/layout/IntrinsicSize : java/lang/Enum {
 	public static final field Companion Ldev/keliver/compose/foundation/layout/IntrinsicSize$Companion;
 	public static final field Max Ldev/keliver/compose/foundation/layout/IntrinsicSize;
@@ -503,6 +572,12 @@ public final class dev/keliver/compose/foundation/layout/IntrinsicSizeCodec : de
 public abstract class dev/keliver/compose/foundation/layout/PaddingValues {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/foundation/layout/PaddingValues$Companion;
+	public final fun calculateBottomPadding-2cwfqtY ()F
+	public final fun calculateEndPadding-WKBSDYA (Ldev/keliver/compose/ui/unit/LayoutDirection;)F
+	public final fun calculateLeftPadding-WKBSDYA (Ldev/keliver/compose/ui/unit/LayoutDirection;)F
+	public final fun calculateRightPadding-WKBSDYA (Ldev/keliver/compose/ui/unit/LayoutDirection;)F
+	public final fun calculateStartPadding-WKBSDYA (Ldev/keliver/compose/ui/unit/LayoutDirection;)F
+	public final fun calculateTopPadding-2cwfqtY ()F
 	public fun equals (Ljava/lang/Object;)Z
 	public abstract fun getBottom-2cwfqtY ()F
 	public abstract fun getEnd-2cwfqtY ()F
@@ -571,11 +646,13 @@ public final class dev/keliver/compose/foundation/lazy/LazyListStateKt {
 public final class dev/keliver/compose/foundation/lazy/LazyListStateWire {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/foundation/lazy/LazyListStateWire$Companion;
-	public fun <init> (IILdev/keliver/compose/foundation/lazy/ScrollCommand;)V
+	public fun <init> (IILdev/keliver/compose/foundation/lazy/ScrollCommand;I)V
+	public synthetic fun <init> (IILdev/keliver/compose/foundation/lazy/ScrollCommand;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getCommand ()Ldev/keliver/compose/foundation/lazy/ScrollCommand;
 	public final fun getInitialIndex ()I
 	public final fun getInitialOffset ()I
+	public final fun getStateId ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -647,6 +724,46 @@ public final class dev/keliver/compose/foundation/shape/RoundedCornerShape : dev
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/compose/foundation/shape/CornerSize;Ldev/keliver/compose/foundation/shape/CornerSize;Ldev/keliver/compose/foundation/shape/CornerSize;Ldev/keliver/compose/foundation/shape/CornerSize;)V
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/text/input/HandWrittenRemoteTypes {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/text/input/HandWrittenRemoteTypes;
+	public static final field TextFieldState I
+}
+
+public final class dev/keliver/compose/foundation/text/input/TextFieldState {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
+	public fun <init> (Ljava/lang/String;II)V
+	public synthetic fun <init> (Ljava/lang/String;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun clearText ()V
+	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
+	public final fun getSelection ()Ljava/lang/Void;
+	public final fun getSelectionEnd ()I
+	public final fun getSelectionStart ()I
+	public final fun getText ()Ljava/lang/String;
+	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
+	public final fun selectCharsIn (II)V
+	public final fun setTextAndPlaceCursorAtEnd (Ljava/lang/String;)V
+	public final fun setTextAndSelectAll (Ljava/lang/String;)V
+}
+
+public final class dev/keliver/compose/foundation/text/input/TextFieldStateKt {
+	public static final fun rememberTextFieldState (Ljava/lang/String;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/text/input/TextFieldState;
+}
+
+public final class dev/keliver/compose/foundation/text/input/TextFieldStateMembers {
+	public static final field $stable I
+	public static final field ClearText I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/text/input/TextFieldStateMembers;
+	public static final field SelectCharsIn I
+	public static final field SelectionEnd I
+	public static final field SelectionStart I
+	public static final field SetTextAndPlaceCursorAtEnd I
+	public static final field SetTextAndSelectAll I
+	public static final field Text I
 }
 
 public final class dev/keliver/compose/material/icons/Icons {
@@ -827,6 +944,30 @@ public final class dev/keliver/compose/material3/DividerDefaults {
 public abstract interface annotation class dev/keliver/compose/material3/ExperimentalMaterial3Api : java/lang/annotation/Annotation {
 }
 
+public final class dev/keliver/compose/material3/FloatingActionButtonDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/FloatingActionButtonDefaults;
+	public final fun elevation-_wF0ftk (FFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/FloatingActionButtonElevation;
+	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+}
+
+public final class dev/keliver/compose/material3/FloatingActionButtonElevation : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/FloatingActionButtonElevation$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/material3/FloatingActionButtonElevation$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/FloatingActionButtonElevation$Codec;
+}
+
+public final class dev/keliver/compose/material3/FloatingActionButtonElevation$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/material3/FloatingActionButtonElevation;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class dev/keliver/compose/material3/IconButtonColors : dev/keliver/compose/wire/DefaultsValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/material3/IconButtonColors$Companion;
@@ -851,6 +992,30 @@ public final class dev/keliver/compose/material3/IconButtonDefaults {
 	public final fun iconButtonColors-YakAjMo (JJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/IconButtonColors;
 }
 
+public final class dev/keliver/compose/material3/ListItemColors : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/ListItemColors$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/material3/ListItemColors$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/ListItemColors$Codec;
+}
+
+public final class dev/keliver/compose/material3/ListItemColors$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/material3/ListItemColors;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/material3/ListItemDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/ListItemDefaults;
+	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/ListItemColors;
+	public final fun colors-ANyDTSA (JJJJJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ListItemColors;
+	public final fun getElevation-2cwfqtY ()F
+}
+
 public final class dev/keliver/compose/material3/LocalContentColor {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/LocalContentColor;
@@ -873,6 +1038,12 @@ public final class dev/keliver/compose/material3/MaterialTheme {
 
 public final class dev/keliver/compose/material3/MaterialThemeKt {
 	public static final fun contentColorFor--uiK7iM (JLandroidx/compose/runtime/Composer;I)J
+}
+
+public final class dev/keliver/compose/material3/ScaffoldDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/ScaffoldDefaults;
+	public final fun getContentWindowInsets ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/material3/Shapes {
@@ -953,6 +1124,13 @@ public final class dev/keliver/compose/material3/Typography {
 	public final fun getTitleSmall ()Ldev/keliver/compose/ui/text/TextStyle;
 }
 
+public final class dev/keliver/compose/remote/CommandLedger {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/remote/CommandLedger;
+	public final fun claim (II)Z
+	public final fun reset ()V
+}
+
 public final class dev/keliver/compose/remote/RemoteCommand {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/remote/RemoteCommand$Companion;
@@ -993,8 +1171,8 @@ public final class dev/keliver/compose/remote/RemoteCommandException : java/lang
 public final class dev/keliver/compose/remote/RemoteObject {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/remote/RemoteObject$Companion;
-	public fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/util/List;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun assign (ILkotlinx/serialization/json/JsonElement;ILkotlinx/serialization/json/JsonObject;)V
 	public final fun bind (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun call (ILkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -1004,6 +1182,7 @@ public final class dev/keliver/compose/remote/RemoteObject {
 	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
 	public final fun peek (I)Lkotlinx/serialization/json/JsonElement;
+	public final fun preset (ILkotlinx/serialization/json/JsonElement;)V
 	public final fun read (I)Lkotlinx/serialization/json/JsonElement;
 	public final fun seed (ILkotlinx/serialization/json/JsonElement;)V
 	public final fun send (ILkotlinx/serialization/json/JsonObject;)V
@@ -1895,6 +2074,17 @@ public final class dev/keliver/compose/ui/unit/IntOffset {
 
 public final class dev/keliver/compose/ui/unit/IntOffset$Companion {
 	public final fun getZero ()Ldev/keliver/compose/ui/unit/IntOffset;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/ui/unit/IntOffsetSerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/unit/IntOffsetSerializer;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/keliver/compose/ui/unit/IntOffset;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/keliver/compose/ui/unit/IntOffset;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
 }
 
 public final class dev/keliver/compose/ui/unit/IntSize {
@@ -1914,6 +2104,25 @@ public final class dev/keliver/compose/ui/unit/IntSize {
 
 public final class dev/keliver/compose/ui/unit/IntSize$Companion {
 	public final fun getZero ()Ldev/keliver/compose/ui/unit/IntSize;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/ui/unit/IntSizeSerializer : kotlinx/serialization/KSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/unit/IntSizeSerializer;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/keliver/compose/ui/unit/IntSize;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/keliver/compose/ui/unit/IntSize;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
+public final class dev/keliver/compose/ui/unit/LayoutDirection : java/lang/Enum {
+	public static final field Ltr Ldev/keliver/compose/ui/unit/LayoutDirection;
+	public static final field Rtl Ldev/keliver/compose/ui/unit/LayoutDirection;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/ui/unit/LayoutDirection;
+	public static fun values ()[Ldev/keliver/compose/ui/unit/LayoutDirection;
 }
 
 public final class dev/keliver/compose/ui/unit/TextUnit {

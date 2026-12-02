@@ -340,7 +340,11 @@ class ErrorStubsTest {
     ).stubs().filter { !it.member }
     assertEquals("Keliver: gestures", stubs.first { it.name == "detectTapGestures" }.message)
     assertEquals("never", stubs.first { it.name == "detectTapGestures" }.kind)
-    assertEquals("generic", stubs.first { it.name == "awaitEachGesture" }.kind, "a name the glob does not match gets the generic message")
+    assertEquals("generic", stubs.first { it.name == "rememberDraggableState" }.kind, "a name the glob does not match gets the generic message")
+    // MS4-09 (H2): a function-typed parameter of a kind with its own message (K14: pointer code) names it.
+    val awaitEach = stubs.first { it.name == "awaitEachGesture" }
+    assertEquals("slot", awaitEach.kind)
+    assertTrue("(K14)" in awaitEach.message && "'block'" in awaitEach.message, awaitEach.message)
     val failure = runCatching { loadConfig(File.createTempFile("cfg", ".json").also { it.writeText("""{"group":"g","schemaPackage":"p","schemaName":"N","stubMessages":[{"message":"x"}]}""") }) }
     assertTrue(failure.exceptionOrNull()?.message.orEmpty().contains("needs match or types"))
   }

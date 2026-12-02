@@ -40,7 +40,7 @@ public fun TextRange(start: Any?, end: Any?): Nothing = throw UnsupportedOperati
 @dev.keliver.compose.KeliverErrorStub
 public fun TextRange(index: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `buildAnnotatedString` (function in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'builder': `androidx.compose.ui.text.AnnotatedString.Builder.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun buildAnnotatedString(builder: Any?): Nothing = throw UnsupportedOperationException()
 

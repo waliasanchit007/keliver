@@ -4,7 +4,9 @@
 
 package dev.keliver.compose.foundation.text
 
+import androidx.compose.runtime.Composable
 import dev.keliver.compose.core.compose.GenBasicText1
+import dev.keliver.compose.core.compose.GenBasicTextField1
 import dev.keliver.compose.ui.text.TextStyle
 import dev.keliver.compose.ui.text.style.TextOverflow
 
@@ -48,10 +50,69 @@ public fun BasicText(
   autoSize: dev.keliver.compose.foundation.text.TextAutoSize? = null,
 ): Unit = throw UnsupportedOperationException("Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow. Keliver: 'color': a androidx.compose.ui.graphics.ColorProducer? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow.")
 
+/** Basic composable that enables users to edit text via hardware or software keyboard, but provides no decorations like hint or placeholder. */
+@androidx.compose.runtime.Composable
+public fun BasicTextField(
+  value: kotlin.String,
+  onValueChange: (kotlin.String) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  readOnly: kotlin.Boolean = false,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = TextStyle.Default,
+  singleLine: kotlin.Boolean = false,
+  maxLines: kotlin.Int = if (singleLine) 1 else Int.MAX_VALUE,
+  minLines: kotlin.Int = 1,
+  decorationBox: @androidx.compose.runtime.Composable (@androidx.compose.runtime.Composable () -> kotlin.Unit) -> kotlin.Unit = @Composable { innerTextField -> innerTextField() },
+) {
+  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val default_textStyle = TextStyle.Default
+  val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
+  GenBasicTextField1(
+    value = value,
+    onValueChange = onValueChange,
+    enabled = enabled,
+    readOnly = readOnly,
+    textStyle = if (textStyle == default_textStyle) null else textStyle,
+    singleLine = singleLine,
+    maxLines = if (maxLines == default_maxLines) null else maxLines,
+    minLines = minLines,
+    decorationBox = { decorationBox { dev.keliver.compose.extras.SlotPlaceholder("decorationBox") } },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'keyboardOptions': a androidx.compose.foundation.text.KeyboardOptions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardActions': a androidx.compose.foundation.text.KeyboardActions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'visualTransformation': a androidx.compose.ui.text.input.VisualTransformation cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple. Keliver: 'cursorBrush': brushes are Gate B. Use a solid Color.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun BasicTextField(
+  value: kotlin.String,
+  onValueChange: (kotlin.String) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  readOnly: kotlin.Boolean = false,
+  textStyle: dev.keliver.compose.ui.text.TextStyle = TextStyle.Default,
+  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = TODO("unreachable"),
+  keyboardActions: dev.keliver.compose.foundation.text.KeyboardActions = TODO("unreachable"),
+  singleLine: kotlin.Boolean = false,
+  maxLines: kotlin.Int = if (singleLine) 1 else Int.MAX_VALUE,
+  minLines: kotlin.Int = 1,
+  visualTransformation: dev.keliver.compose.ui.text.input.VisualTransformation = TODO("unreachable"),
+  onTextLayout: (dev.keliver.compose.ui.text.TextLayoutResult) -> kotlin.Unit = TODO("unreachable"),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  cursorBrush: dev.keliver.compose.ui.graphics.Brush = TODO("unreachable"),
+  decorationBox: @androidx.compose.runtime.Composable (@androidx.compose.runtime.Composable () -> kotlin.Unit) -> kotlin.Unit = @Composable { innerTextField -> innerTextField() },
+): Unit = throw UnsupportedOperationException("Keliver: 'keyboardOptions': a androidx.compose.foundation.text.KeyboardOptions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardActions': a androidx.compose.foundation.text.KeyboardActions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'visualTransformation': a androidx.compose.ui.text.input.VisualTransformation cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple. Keliver: 'cursorBrush': brushes are Gate B. Use a solid Color.")
+
+/** Placeholder: Compose's `KeyboardActions` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
+public class KeyboardActions private constructor()
+
+/** Placeholder: Compose's `KeyboardOptions` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
+public class KeyboardOptions private constructor()
+
 /** Placeholder: Compose's `TextAutoSize` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class TextAutoSize private constructor()
 
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Size and position callbacks (onSizeChanged, onGloballyPositioned) come in MS4-46 as events with host values. Until then use an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `BasicSecureTextField` (composable function in `androidx.compose.foundation.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun BasicSecureTextField(state: Any?, modifier: Any? = null, enabled: Any? = null, readOnly: Any? = null, inputTransformation: Any? = null, textStyle: Any? = null, keyboardOptions: Any? = null, onKeyboardAction: Any? = null, onTextLayout: Any? = null, interactionSource: Any? = null, cursorBrush: Any? = null, decorator: Any? = null, textObfuscationMode: Any? = null, textObfuscationCharacter: Any? = null, scrollState: Any? = null): Unit = throw UnsupportedOperationException()
 
@@ -59,13 +120,9 @@ public fun BasicSecureTextField(state: Any?, modifier: Any? = null, enabled: Any
 @dev.keliver.compose.KeliverErrorStub
 public fun BasicText(text: Any?, modifier: Any? = null, style: Any? = null, onTextLayout: Any? = null, overflow: Any? = null, softWrap: Any? = null, maxLines: Any? = null, minLines: Any? = null, inlineContent: Any? = null, color: Any? = null, autoSize: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Size and position callbacks (onSizeChanged, onGloballyPositioned) come in MS4-46 as events with host values. Until then use an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `BasicTextField` (composable function in `androidx.compose.foundation.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun BasicTextField(state: Any?, modifier: Any? = null, enabled: Any? = null, readOnly: Any? = null, inputTransformation: Any? = null, textStyle: Any? = null, keyboardOptions: Any? = null, onKeyboardAction: Any? = null, lineLimits: Any? = null, onTextLayout: Any? = null, interactionSource: Any? = null, cursorBrush: Any? = null, outputTransformation: Any? = null, decorator: Any? = null, scrollState: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `BasicTextField` (composable function in `androidx.compose.foundation.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun BasicTextField(value: Any?, onValueChange: Any?, modifier: Any? = null, enabled: Any? = null, readOnly: Any? = null, textStyle: Any? = null, keyboardOptions: Any? = null, keyboardActions: Any? = null, singleLine: Any? = null, maxLines: Any? = null, minLines: Any? = null, visualTransformation: Any? = null, onTextLayout: Any? = null, interactionSource: Any? = null, cursorBrush: Any? = null, decorationBox: Any? = null): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `BasicTextField` (composable function in `androidx.compose.foundation.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -75,11 +132,11 @@ public fun BasicTextField(value: Any?, onValueChange: Any?, modifier: Any? = nul
 @dev.keliver.compose.KeliverErrorStub
 public fun ClickableText(text: Any?, modifier: Any? = null, style: Any? = null, softWrap: Any? = null, overflow: Any? = null, maxLines: Any? = null, onTextLayout: Any? = null, onClick: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `KeyboardActions` (function in `androidx.compose.foundation.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onAny': `androidx.compose.foundation.text.KeyboardActionScope.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun KeyboardActions(onAny: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `TextContextMenuArea` (composable function in `androidx.compose.foundation.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'items': `()->kotlin.collections.List<androidx.compose.foundation.ContextMenuItem>` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun TextContextMenuArea(textManager: Any?, items: Any?, state: Any?, content: Any?): Unit = throw UnsupportedOperationException()
 
@@ -125,14 +182,6 @@ public class JPopupTextMenu private constructor()
 @Deprecated("Keliver: `KeyboardActionScope` (class in `androidx.compose.foundation.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface KeyboardActionScope
-
-@Deprecated("Keliver: `KeyboardActions` (class in `androidx.compose.foundation.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class KeyboardActions private constructor()
-
-@Deprecated("Keliver: `KeyboardOptions` (class in `androidx.compose.foundation.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class KeyboardOptions private constructor()
 
 @Deprecated("Keliver: `TextAutoSizeDefaults` (class in `androidx.compose.foundation.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

@@ -27,6 +27,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -38,6 +39,7 @@ import dev.keliver.composeui.safeAreaInsets
 import dev.keliver.treehouse.AppService
 import dev.keliver.treehouse.DynamicContentWidgetFactory
 import dev.keliver.treehouse.FrameObserver
+import dev.keliver.treehouse.FrameTap
 import dev.keliver.treehouse.KeliverFrameFoldApi
 import dev.keliver.treehouse.StateSnapshot
 import dev.keliver.treehouse.TreehouseApp
@@ -149,7 +151,41 @@ public fun <A : AppService> TreehouseContent(
   )
 }
 
-/** Both overloads: the content, its guest's back handlers registered through a [BackGate]. */
+/**
+ * The overload above with a [frameTap] as well (NF5 A4b): the content's binding calls it with every
+ * batch the guest sends (before and after the host applies it) and passes the content's event sink
+ * through it ([FrameTap.eventSink]), so a recorder's `RecordingFrameTap` sees every event a widget
+ * sends, from a dialog or popup window and from an accessibility action too, and a [FrameHandOff]
+ * sees the marker's `ready`. Either may be null. [frameObserver] is the recorder (it is also what
+ * `RecordingFrameTap` wraps) and [frameTap] its tap, so a host wires both.
+ */
+@ExperimentalKeliverBackApi
+@KeliverFrameFoldApi
+@Composable
+public fun <A : AppService> TreehouseContent(
+  treehouseApp: TreehouseApp<A>,
+  widgetSystem: WidgetSystem<@Composable (Modifier) -> Unit>,
+  contentSource: TreehouseContentSource<A>,
+  backEnabled: Boolean,
+  frameObserver: FrameObserver?,
+  frameTap: FrameTap?,
+  modifier: Modifier = Modifier,
+  dynamicContentWidgetFactory: DynamicContentWidgetFactory<@Composable (Modifier) -> Unit> =
+    EmptyDynamicContentWidgetFactory,
+) {
+  GatedTreehouseContent(
+    treehouseApp = treehouseApp,
+    widgetSystem = widgetSystem,
+    contentSource = contentSource,
+    backEnabled = backEnabled,
+    modifier = modifier,
+    dynamicContentWidgetFactory = dynamicContentWidgetFactory,
+    frameObserver = frameObserver,
+    frameTap = frameTap,
+  )
+}
+
+/** Every overload: the content, its guest's back handlers registered through a [BackGate]. */
 @Composable
 private fun <A : AppService> GatedTreehouseContent(
   treehouseApp: TreehouseApp<A>,
@@ -159,13 +195,21 @@ private fun <A : AppService> GatedTreehouseContent(
   dynamicContentWidgetFactory: DynamicContentWidgetFactory<@Composable (Modifier) -> Unit>,
   modifier: Modifier = Modifier,
   frameObserver: FrameObserver? = null,
+  frameTap: FrameTap? = null,
 ) {
   if (frameObserver != null) FrameLayoutWatch(frameObserver)
   // Texts hook their layout only while a recorder listens, and let it go when the recorder is done.
-  val listening = remember(frameObserver) { frameObserver?.let { observer -> FrameListening { !observer.finished } } }
+  // Snapshot state, so a text composed while listening recomposes without its hook when listening ends.
+  val listeningOpen = remember(frameObserver) { mutableStateOf(true) }
+  val listening = remember(frameObserver) {
+    frameObserver?.let { observer -> FrameListening { listeningOpen.value && !observer.finished } }
+  }
   if (frameObserver != null && listening != null) {
     DisposableEffect(frameObserver, listening) {
-      frameObserver.onFinished = { listening.releaseAll() }
+      frameObserver.onFinished = {
+        listeningOpen.value = false
+        listening.releaseAll()
+      }
       onDispose {
         frameObserver.onFinished = null
         listening.releaseAll()
@@ -191,8 +235,13 @@ private fun <A : AppService> GatedTreehouseContent(
       LayoutDirection.Rtl -> RedwoodLayoutDirection.Rtl
     },
   )
-  val treehouseView = remember(widgetSystem) {
+  // Read through updated state, not a key: a host that builds its tap inline (a new object when its
+  // `live` lambda recomposes at the swap) must not unbind and rebind the content, which would restart the guest.
+  val currentTap by rememberUpdatedState(frameTap)
+  val treehouseView = remember(widgetSystem, frameTap != null) {
     object : TreehouseView<@Composable (Modifier) -> Unit> {
+      override val frameTap: FrameTap? get() = currentTap
+
       override val children: ComposeWidgetChildren = ComposeWidgetChildren()
 
       override val value: @Composable (Modifier) -> Unit = {
