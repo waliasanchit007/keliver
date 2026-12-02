@@ -640,6 +640,7 @@ class Emitter(
       body.append("  override var modifier: KeliverModifier = KeliverModifier\n")
       body.append("    set(value) { if (field != value) { field = value; version++ } }\n")
       body.append("  override var modifierEventSink: ((Int) -> Unit)? = null\n")
+      body.append("  override val modifierValues: ModifierValueChannel = ModifierValueChannel()\n")
       // NF5 A4a: what the recorder reads (ScrollOrigin, TextLines, LaidOutItems); allocated only when
       // something reports.
       body.append("  override var frameHooks: FrameHooks? = null\n")
@@ -722,6 +723,7 @@ class Emitter(
         }
       }
       body.append("  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }\n")
+      body.append("  override fun modifierValueEvent(modifierValueEvent: ((Int, kotlinx.serialization.json.JsonElement) -> Unit)?) { modifierValues.sink = modifierValueEvent }\n")
       val required = w.wire.filter { it.kind == ParamKind.VALUE && !it.param.hasDefault }
       body.append("  override val value: @Composable (Modifier) -> Unit = { incoming ->\n")
       // The one read: every field below is read after it, in this scope.
@@ -1019,7 +1021,15 @@ class Emitter(
         }
         ParamKind.EVENT -> {
           locals += "val handle = e.$n"
-          args += "$n = { owner?.modifierEventSink?.invoke(handle) }"
+          val arg = t.functionParams.singleOrNull()
+          val hasBooleanValue = mod.params.any { it.param.name == "value" && it.param.type.fq == "kotlin.Boolean" }
+          args += if (arg != null && hostValueEvent(d, arg, hasBooleanValue)) {
+            // MS4-46 (K11): the host's value goes back as the guest's mirror, once per change (ModifierValueChannel).
+            if (TypeMap.isPrimitive(arg)) imports += "kotlinx.serialization.json.JsonPrimitive"
+            "$n = { a -> owner?.modifierValues?.send(handle, ${kotlinString(d.spec)}, ${hostValueJson(arg)}) }"
+          } else {
+            "$n = { owner?.modifierEventSink?.invoke(handle) }"
+          }
         }
         else -> {}
       }
@@ -1387,6 +1397,17 @@ fun codecFq(mirror: String): String {
  */
 internal fun hostValueEvent(decl: DeclInfo, arg: TypeRef, hasBooleanValue: Boolean): Boolean =
   TypeMap.isEventArg(arg) && negatedEventRefusal(decl, arg, hasBooleanValue) != null
+
+/**
+ * The host's expression for the JSON of a host value `a` on the value-event channel: a primitive as itself,
+ * any other through its reverse decoder (`a.toGuest()`) and the guest mirror's serializer.
+ */
+internal fun hostValueJson(arg: TypeRef): String =
+  if (TypeMap.isPrimitive(arg)) {
+    "JsonPrimitive(a)"
+  } else {
+    "hostValueJson(${TypeMap.eventWireType(arg)}.serializer(), ${TypeMap.reverse.getValue(arg.fq)})"
+  }
 
 /** The guest's serializer for a host value's mirror (`dev.keliver.compose.ui.unit.IntSize.serializer()`). */
 internal fun hostValueSerializer(arg: TypeRef): String =
