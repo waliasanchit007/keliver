@@ -37,6 +37,17 @@ Three generated places make every widget and modifier reachable, whatever a gues
    converters cover every `*Defaults` value.
 3. **The widget system** (`keliver-compose-root-composeui/…/WidgetSystem.kt`, `keliverComposeWidgetSystem(coil = null)`)
    instantiates `ComposeUiKeliverComposeCoreWidgetFactory()` unconditionally; only `coil` is optional (MS4-03).
+4. **The remote objects' registry** (MS4-43, MS4-15; `…/core/composeui/GeneratedRemote.kt`,
+   `GeneratedRemoteObjects.host`): one `when (wire.type)` that creates **every** state class the group knows:
+   `rememberPagerState`, `rememberLazyGridState`, `rememberLazyStaggeredGridState`, `rememberModalBottomSheetState`,
+   `rememberDatePickerState`, `rememberDateRangePickerState`, `rememberTimePickerState`, `rememberTooltipState`,
+   `rememberSwipeToDismissBoxState`, `rememberSliderState`, `rememberRangeSliderState`, `rememberTopAppBarState`,
+   each with its dispatcher. Its **only** call site in core today is `TimeInput`'s renderer (`Generated.kt`, the
+   `as androidx.compose.material3.TimePickerState` line), whose `state` parameter can only ever hold a
+   `TimePickerState`. So the one `TimeInput` renderer makes every state's creation and dispatcher reachable,
+   including the date pickers' calendar model, the bottom sheet, tooltips, sliders, pagers and staggered grids,
+   none of which has a generated widget yet. This arrived after #327 (MS4-43 is one of the two changes #352 names
+   for the growth) and grows with every state class added.
 
 Neither R8 nor the Kotlin/Native linker can remove any of it: the map, the factory and the `when`s are reachable
 from the entry point, and an override of an interface method that a reachable call site invokes on an instantiated
@@ -178,9 +189,10 @@ the adopter's choice, and the same as for a native app.
 | Lever | How, here | Cost | Size effect (estimate) | Risk / OTA |
 |---|---|---|---|---|
 | **Measure first: a linker map** | Link the iOS Product executable with `-Xlinker -map` in `keliver-compose-size-ios`, attribute by package, diff against Native | 0.5 | none; makes every number here measured | none |
+| **Type-directed remote objects** (section 2, item 4) | The generator knows each state parameter's class (it already emits the cast). Emit one creator per class (`hostTimePickerState(wire, report)`, the body of today's `when` branch) and call that from the renderer; keep the `when` only where the class is not static, if anywhere. A wire of another type is reported as a mismatch, as an unknown tag is | 1 | **Unmeasured, possibly the largest single lever**: with `TimeInput` linked, everything but `TimePickerState` (date pickers and their calendar model, sheet, tooltip, sliders, pager, grids) becomes unreachable. Guess: iOS −0.5 to −2 MB, Android −0.05 to −0.2 MB; the linker map decides | none for OTA (the same widgets, the same states, the same wire); a pure generator change with golden tests |
 | **QuickJS build flags in the Zipline fork** | `-Os`, LTO and `-dead_strip` on the native library; check which QuickJS features Zipline never calls (e.g. the source parser if every bundle is bytecode; `libunicode` tables only regexes and `normalize` need) | 2–4 + a fork release (owner-gated, review mode) | iOS −0.2 to −0.5 MB; Android `libquickjs.so` −0.1 to −0.3 MB | a feature a guest needs at run time fails only on a phone; needs the fork's full test suite on both ABIs |
 | **A table-driven host protocol** | Replace one `WidgetHostProtocol` class per widget (and one serializer branch per modifier) with generated property tables and one generic class | 3–5 | part of root's ≈0.5 MB: −0.2 to −0.3 iOS | touches the hot path NF5 measures (frame rules, `version` paths); a perf re-run is required |
-| **kotlinx.datetime** | No Keliver module depends on it directly (no `build.gradle` names it); it comes with Zipline's loader. Replace its few uses in the fork with `kotlin.time` | 1 + a fork release | iOS up to −0.33 MB if nothing else needs it | upstream divergence in the fork |
+| **kotlinx.datetime** | No Keliver module depends on it directly (no `build.gradle` names it), so it is transitive. Two candidates: Material 3's date-picker calendar model on the non-Android targets, reached through `rememberDatePickerState` in the registry above, or Zipline's loader. The linker map says which. If it is Material 3's, the type-directed row removes it for free; if Zipline's, replace its uses in the fork with `kotlin.time` | 0 or 1 + a fork release | iOS up to −0.33 MB | none, or upstream divergence in the fork |
 | **kotlinx.serialization** | The protocol is JSON; generated serializers per property type. The owner's 2026-11-29 decision already says: measure serialization's share before any binary protocol | (measurement only now) | unknown; most of ≈0.35 MB is the runtime, which stays | none now |
 | **Adopter guidance** | Do not `export()` Keliver modules into an iOS framework (Objective-C export keeps their whole public API); release builds only | 0.25 (docs) | avoids several MB an adopter could add by accident; not in C9's Δ | none |
 
@@ -206,20 +218,24 @@ identity only for export, not for a phone).
    since #327; if the +4 MB is mostly code one of them links but no renderer needs on a phone (error stubs are a
    guest-side concern), fixing that comes first and may be worth more than everything below. G3 is not on main yet
    (no product module depends on `keliver-compose-calls*`), and when it lands it adds to the iOS figure.
-2. **(b) `material3-pickers` with `TimeInput`, before the 0.5.0 lock freeze** (2–3 days). Best ratio of saving to
+2. **Type-directed remote objects** (1 day, section 6's second row). No OTA or API consequence, every app gains,
+   and it stops the registry growing into every app as MS4-38 and later add state classes. Do it even if the map
+   shows a small saving today. It can run beside step 1.
+3. **(b) `material3-pickers` with `TimeInput`, before the 0.5.0 lock freeze** (2–3 days). Best ratio of saving to
    cost (≈ −1.3 to −1.5 MB iOS, Android back under), and its OTA behaviour is the group gate the plan already has.
    Decide now where later pickers, dialogs and sheets go, so none of them lands in core by default. Keep
    `BasicTextField` in core.
-3. **(c) Android `localeFilters`** as a documented adopter knob in the production-host template (0.25 day). No iOS
+4. **(c) Android `localeFilters`** as a documented adopter knob in the production-host template (0.25 day). No iOS
    fork of Material 3.
-4. **(d) QuickJS flags and kotlinx.datetime in the next Zipline fork release** (3–5 days with the release), if iOS is
-   still over after 1–2.
-5. **(e) Decide the iOS budget against the measured result of 1–4**, ideally on the thinned/download metric C9
-   names. On the estimates, (b) alone leaves iOS at about +7.5 MB: **still over +5 MB** unless the bisect finds a
-   removable +2.5 MB, so the owner will very likely have to choose between a raise and (a).
-6. **(a) per-app selection: not for 0.5.0.** Revisit after MS4-11 lands and only with MS4-23's gate at tag
+5. **(d) QuickJS flags (and kotlinx.datetime, if the map puts it in Zipline) in the next Zipline fork release**
+   (3–5 days with the release), if iOS is still over after 1–3.
+6. **(e) Decide the iOS budget against the measured result of 1–5**, ideally on the thinned/download metric C9
+   names. On the estimates, steps 2 and 3 leave iOS somewhere between +5.5 and +7.5 MB: **probably still over
+   +5 MB** unless the map shows the registry was most of the +4 MB, so the owner will likely have to choose between
+   a raise and (a).
+7. **(a) per-app selection: not for 0.5.0.** Revisit after MS4-11 lands and only with MS4-23's gate at tag
    granularity, because it turns "a new screen uses a widget the app had not used" into a store release.
-7. Table-driven host protocol: only if still over after all the above, after NF5's measurements close.
+8. Table-driven host protocol: only if still over after all the above, after NF5's measurements close.
 
 ## Decisions needed
 
