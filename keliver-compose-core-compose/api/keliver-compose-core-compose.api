@@ -827,6 +827,34 @@ public final class dev/keliver/compose/material3/DateRangePickerState {
 	public final fun setSelection (Ljava/lang/Long;Ljava/lang/Long;)V
 }
 
+public final class dev/keliver/compose/material3/DrawerState {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
+	public final fun animateTo ([Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
+	public static synthetic fun animateTo$default (Ldev/keliver/compose/material3/DrawerState;[Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
+	public final fun close (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getCurrentOffset ()F
+	public final fun getCurrentValue ()Ldev/keliver/compose/material3/DrawerValue;
+	public final fun getOffset ()Ljava/lang/Void;
+	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
+	public final fun getTargetValue ()Ldev/keliver/compose/material3/DrawerValue;
+	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun isAnimationRunning ()Z
+	public final fun isClosed ()Z
+	public final fun isOpen ()Z
+	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
+	public final fun open (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun snapTo (Ldev/keliver/compose/material3/DrawerValue;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/keliver/compose/material3/DrawerValue : java/lang/Enum {
+	public static final field Closed Ldev/keliver/compose/material3/DrawerValue;
+	public static final field Open Ldev/keliver/compose/material3/DrawerValue;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/material3/DrawerValue;
+	public static fun values ()[Ldev/keliver/compose/material3/DrawerValue;
+}
+
 public final class dev/keliver/compose/material3/FabPosition {
 	public static final field $stable I
 }
@@ -866,9 +894,11 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 public final class dev/keliver/compose/material3/GeneratedRemoteKt {
 	public static final fun rememberDatePickerState (Ljava/lang/Long;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/DatePickerState;
 	public static final fun rememberDateRangePickerState (Ljava/lang/Long;Ljava/lang/Long;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/DateRangePickerState;
+	public static final fun rememberDrawerState (Ldev/keliver/compose/material3/DrawerValue;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/DrawerState;
 	public static final fun rememberModalBottomSheetState (ZLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SheetState;
 	public static final fun rememberRangeSliderState (FFILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/RangeSliderState;
 	public static final fun rememberSliderState (FILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SliderState;
+	public static final fun rememberSnackbarHostState (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SnackbarHostState;
 	public static final fun rememberSwipeToDismissBoxState (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SwipeToDismissBoxState;
 	public static final fun rememberTimePickerState (IILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TimePickerState;
 	public static final fun rememberTooltipState (ZZLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TooltipState;
@@ -894,11 +924,11 @@ public final class dev/keliver/compose/material3/SheetState {
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun expand (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun getCurrentValue ()Ljava/lang/Void;
+	public final fun getCurrentValue ()Ldev/keliver/compose/material3/SheetValue;
 	public final fun getHasExpandedState ()Z
 	public final fun getHasPartiallyExpandedState ()Z
 	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
-	public final fun getTargetValue ()Ljava/lang/Void;
+	public final fun getTargetValue ()Ldev/keliver/compose/material3/SheetValue;
 	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun hide (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun isAnimationRunning ()Z
@@ -908,6 +938,15 @@ public final class dev/keliver/compose/material3/SheetState {
 	public final fun requireOffset ([Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
 	public static synthetic fun requireOffset$default (Ldev/keliver/compose/material3/SheetState;[Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
 	public final fun show (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/keliver/compose/material3/SheetValue : java/lang/Enum {
+	public static final field Expanded Ldev/keliver/compose/material3/SheetValue;
+	public static final field Hidden Ldev/keliver/compose/material3/SheetValue;
+	public static final field PartiallyExpanded Ldev/keliver/compose/material3/SheetValue;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/material3/SheetValue;
+	public static fun values ()[Ldev/keliver/compose/material3/SheetValue;
 }
 
 public final class dev/keliver/compose/material3/SliderState {
@@ -931,24 +970,52 @@ public final class dev/keliver/compose/material3/SliderState {
 	public final fun setValue (F)V
 }
 
+public final class dev/keliver/compose/material3/SnackbarHostState {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
+	public final fun getCurrentSnackbarData ()Ljava/lang/Void;
+	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
+	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
+	public final fun showSnackbar (Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun showSnackbar ([Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
+	public static synthetic fun showSnackbar$default (Ldev/keliver/compose/material3/SnackbarHostState;Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun showSnackbar$default (Ldev/keliver/compose/material3/SnackbarHostState;[Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
+}
+
+public final class dev/keliver/compose/material3/SnackbarResult : java/lang/Enum {
+	public static final field ActionPerformed Ldev/keliver/compose/material3/SnackbarResult;
+	public static final field Dismissed Ldev/keliver/compose/material3/SnackbarResult;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/material3/SnackbarResult;
+	public static fun values ()[Ldev/keliver/compose/material3/SnackbarResult;
+}
+
 public final class dev/keliver/compose/material3/SwipeToDismissBoxState {
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
-	public final fun dismiss ([Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
-	public static synthetic fun dismiss$default (Ldev/keliver/compose/material3/SwipeToDismissBoxState;[Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
-	public final fun getCurrentValue ()Ljava/lang/Void;
-	public final fun getDismissDirection ()Ljava/lang/Void;
+	public final fun dismiss (Ldev/keliver/compose/material3/SwipeToDismissBoxValue;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getCurrentValue ()Ldev/keliver/compose/material3/SwipeToDismissBoxValue;
+	public final fun getDismissDirection ()Ldev/keliver/compose/material3/SwipeToDismissBoxValue;
 	public final fun getProgress ()F
 	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
-	public final fun getSettledValue ()Ljava/lang/Void;
-	public final fun getTargetValue ()Ljava/lang/Void;
+	public final fun getSettledValue ()Ldev/keliver/compose/material3/SwipeToDismissBoxValue;
+	public final fun getTargetValue ()Ldev/keliver/compose/material3/SwipeToDismissBoxValue;
 	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
 	public final fun requireOffset ([Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
 	public static synthetic fun requireOffset$default (Ldev/keliver/compose/material3/SwipeToDismissBoxState;[Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
 	public final fun reset (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun snapTo ([Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
-	public static synthetic fun snapTo$default (Ldev/keliver/compose/material3/SwipeToDismissBoxState;[Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
+	public final fun snapTo (Ldev/keliver/compose/material3/SwipeToDismissBoxValue;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/keliver/compose/material3/SwipeToDismissBoxValue : java/lang/Enum {
+	public static final field EndToStart Ldev/keliver/compose/material3/SwipeToDismissBoxValue;
+	public static final field Settled Ldev/keliver/compose/material3/SwipeToDismissBoxValue;
+	public static final field StartToEnd Ldev/keliver/compose/material3/SwipeToDismissBoxValue;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/material3/SwipeToDismissBoxValue;
+	public static fun values ()[Ldev/keliver/compose/material3/SwipeToDismissBoxValue;
 }
 
 public final class dev/keliver/compose/material3/TimePickerState {
@@ -998,6 +1065,23 @@ public final class dev/keliver/compose/material3/TopAppBarState {
 	public final fun setContentOffset (F)V
 	public final fun setHeightOffset (F)V
 	public final fun setHeightOffsetLimit (F)V
+}
+
+public final class dev/keliver/compose/material3/pulltorefresh/GeneratedRemoteKt {
+	public static final fun rememberPullToRefreshState (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/pulltorefresh/PullToRefreshState;
+}
+
+public final class dev/keliver/compose/material3/pulltorefresh/PullToRefreshState {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
+	public final fun animateToHidden (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun animateToThreshold (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getDistanceFraction ()F
+	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
+	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun isAnimating ()Z
+	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
+	public final fun snapTo (FLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class dev/keliver/compose/ui/draw/GeneratedKt {
