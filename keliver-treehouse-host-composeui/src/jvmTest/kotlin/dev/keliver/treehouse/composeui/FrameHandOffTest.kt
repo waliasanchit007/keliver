@@ -339,8 +339,8 @@ class FrameHandOffTest {
     }
     waitForIdle()
     onNodeWithTag("host").performTouchInput { click(androidx.compose.ui.geometry.Offset(90f, 90f)) }
-    // An auto-focus request on a plain focusable that has no other focus target above it (the case
-    // `canFocus = false` reaches; a field inside a LazyColumn or a clickable Card is not covered, see 2.7).
+    // An auto-focus request on a plain focusable. A field inside a clickable card, a LazyColumn or a
+    // focus group: FrameHandOffInputTest (A5 closed that gap).
     runOnUiThread { runCatching { requester.requestFocus() } }
     waitForIdle()
     assertThat(liveClicks).isEqualTo(0)
