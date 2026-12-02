@@ -17,29 +17,25 @@
 
 package dev.keliver.compose.ui.focus
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.core.compose.ExtraFocusPropertiesImpl
 import dev.keliver.compose.core.compose.ExtraFocusRequesterImpl
 import dev.keliver.compose.core.compose.ExtraFocusRestorerImpl
 import dev.keliver.compose.core.compose.ExtraOnFocusChangedImpl
 import dev.keliver.compose.core.compose.ExtraOnFocusEventImpl
-import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.internal.ModifierFeatureElement
 import dev.keliver.compose.internal.ModifierRemoteElement
 import dev.keliver.compose.internal.ModifierWordsEventElement
 import dev.keliver.compose.remote.RemoteObject
-import dev.keliver.compose.foundation.text.input.HandWrittenRemoteTypes
 import dev.keliver.compose.ui.Modifier
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -127,7 +123,7 @@ public class FocusRequester private constructor(special: String?) {
   }
 
   private fun send(member: Int, direction: Int) {
-    check(this !== Default && this !== Cancel) { "FocusRequester.${name} is not a requester to call: it only goes in focusProperties" }
+    check(this !== Default && this !== Cancel) { "FocusRequester.$name is not a requester to call: it only goes in focusProperties" }
     remote.send(member, buildJsonObject { put("direction", direction) })
   }
 

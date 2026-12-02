@@ -80,6 +80,27 @@ abstract interface dev.keliver.compose.foundation.lazy/LazyListScope { // dev.ke
     open fun stickyHeader(kotlin/Any? = ..., kotlin/Any? = ..., kotlin/Function4<dev.keliver.compose.foundation.lazy/LazyItemScope, kotlin/Int, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>) // dev.keliver.compose.foundation.lazy/LazyListScope.stickyHeader|stickyHeader(kotlin.Any?;kotlin.Any?;kotlin.Function4<dev.keliver.compose.foundation.lazy.LazyItemScope,kotlin.Int,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>){}[0]
 }
 
+abstract interface dev.keliver.compose.internal/ModifierNeedsFeature { // dev.keliver.compose.internal/ModifierNeedsFeature|null[0]
+    abstract val feature // dev.keliver.compose.internal/ModifierNeedsFeature.feature|{}feature[0]
+        abstract fun <get-feature>(): kotlin/String // dev.keliver.compose.internal/ModifierNeedsFeature.feature.<get-feature>|<get-feature>(){}[0]
+    abstract val what // dev.keliver.compose.internal/ModifierNeedsFeature.what|{}what[0]
+        abstract fun <get-what>(): kotlin/String // dev.keliver.compose.internal/ModifierNeedsFeature.what.<get-what>|<get-what>(){}[0]
+}
+
+abstract interface dev.keliver.compose.ui.focus/FocusManager { // dev.keliver.compose.ui.focus/FocusManager|null[0]
+    abstract fun clearFocus(kotlin/Boolean = ...) // dev.keliver.compose.ui.focus/FocusManager.clearFocus|clearFocus(kotlin.Boolean){}[0]
+    abstract fun moveFocus(dev.keliver.compose.ui.focus/FocusDirection) // dev.keliver.compose.ui.focus/FocusManager.moveFocus|moveFocus(dev.keliver.compose.ui.focus.FocusDirection){}[0]
+}
+
+abstract interface dev.keliver.compose.ui.focus/FocusState { // dev.keliver.compose.ui.focus/FocusState|null[0]
+    abstract val hasFocus // dev.keliver.compose.ui.focus/FocusState.hasFocus|{}hasFocus[0]
+        abstract fun <get-hasFocus>(): kotlin/Boolean // dev.keliver.compose.ui.focus/FocusState.hasFocus.<get-hasFocus>|<get-hasFocus>(){}[0]
+    abstract val isCaptured // dev.keliver.compose.ui.focus/FocusState.isCaptured|{}isCaptured[0]
+        abstract fun <get-isCaptured>(): kotlin/Boolean // dev.keliver.compose.ui.focus/FocusState.isCaptured.<get-isCaptured>|<get-isCaptured>(){}[0]
+    abstract val isFocused // dev.keliver.compose.ui.focus/FocusState.isFocused|{}isFocused[0]
+        abstract fun <get-isFocused>(): kotlin/Boolean // dev.keliver.compose.ui.focus/FocusState.isFocused.<get-isFocused>|<get-isFocused>(){}[0]
+}
+
 final class dev.keliver.compose.foundation.gestures/FlingBehavior // dev.keliver.compose.foundation.gestures/FlingBehavior|null[0]
 
 final class dev.keliver.compose.foundation.interaction/MutableInteractionSource // dev.keliver.compose.foundation.interaction/MutableInteractionSource|null[0]
@@ -275,6 +296,20 @@ final class dev.keliver.compose.internal/ModifierEventPairElement : dev.keliver/
     final fun hashCode(): kotlin/Int // dev.keliver.compose.internal/ModifierEventPairElement.hashCode|hashCode(){}[0]
 }
 
+final class dev.keliver.compose.internal/ModifierFeatureElement : dev.keliver.compose.internal/ModifierNeedsFeature, dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.internal/ModifierFeatureElement|null[0]
+    constructor <init>(kotlin/String, kotlin/String, dev.keliver/Modifier.Element) // dev.keliver.compose.internal/ModifierFeatureElement.<init>|<init>(kotlin.String;kotlin.String;dev.keliver.Modifier.Element){}[0]
+
+    final val element // dev.keliver.compose.internal/ModifierFeatureElement.element|{}element[0]
+        final fun <get-element>(): dev.keliver/Modifier.Element // dev.keliver.compose.internal/ModifierFeatureElement.element.<get-element>|<get-element>(){}[0]
+    final val feature // dev.keliver.compose.internal/ModifierFeatureElement.feature|{}feature[0]
+        final fun <get-feature>(): kotlin/String // dev.keliver.compose.internal/ModifierFeatureElement.feature.<get-feature>|<get-feature>(){}[0]
+    final val what // dev.keliver.compose.internal/ModifierFeatureElement.what|{}what[0]
+        final fun <get-what>(): kotlin/String // dev.keliver.compose.internal/ModifierFeatureElement.what.<get-what>|<get-what>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.internal/ModifierFeatureElement.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.internal/ModifierFeatureElement.hashCode|hashCode(){}[0]
+}
+
 final class dev.keliver.compose.internal/ModifierRecordedElement : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.internal/ModifierRecordedElement|null[0]
     constructor <init>(dev.keliver.compose.internal/RecordedBlock, kotlin/Function2<kotlin/String, kotlin/Int, dev.keliver/Modifier.Element>) // dev.keliver.compose.internal/ModifierRecordedElement.<init>|<init>(dev.keliver.compose.internal.RecordedBlock;kotlin.Function2<kotlin.String,kotlin.Int,dev.keliver.Modifier.Element>){}[0]
 
@@ -285,6 +320,38 @@ final class dev.keliver.compose.internal/ModifierRecordedElement : dev.keliver/M
 
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.internal/ModifierRecordedElement.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.internal/ModifierRecordedElement.hashCode|hashCode(){}[0]
+}
+
+final class dev.keliver.compose.internal/ModifierRemoteElement : dev.keliver.compose.internal/ModifierNeedsFeature, dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.internal/ModifierRemoteElement|null[0]
+    constructor <init>(kotlin/String, kotlin/String, dev.keliver.compose.remote/RemoteObject, kotlin/Function2<dev.keliver.compose.remote/RemoteObjectWire, kotlin/Int, dev.keliver/Modifier.Element>) // dev.keliver.compose.internal/ModifierRemoteElement.<init>|<init>(kotlin.String;kotlin.String;dev.keliver.compose.remote.RemoteObject;kotlin.Function2<dev.keliver.compose.remote.RemoteObjectWire,kotlin.Int,dev.keliver.Modifier.Element>){}[0]
+
+    final val factory // dev.keliver.compose.internal/ModifierRemoteElement.factory|{}factory[0]
+        final fun <get-factory>(): kotlin/Function2<dev.keliver.compose.remote/RemoteObjectWire, kotlin/Int, dev.keliver/Modifier.Element> // dev.keliver.compose.internal/ModifierRemoteElement.factory.<get-factory>|<get-factory>(){}[0]
+    final val feature // dev.keliver.compose.internal/ModifierRemoteElement.feature|{}feature[0]
+        final fun <get-feature>(): kotlin/String // dev.keliver.compose.internal/ModifierRemoteElement.feature.<get-feature>|<get-feature>(){}[0]
+    final val remote // dev.keliver.compose.internal/ModifierRemoteElement.remote|{}remote[0]
+        final fun <get-remote>(): dev.keliver.compose.remote/RemoteObject // dev.keliver.compose.internal/ModifierRemoteElement.remote.<get-remote>|<get-remote>(){}[0]
+    final val what // dev.keliver.compose.internal/ModifierRemoteElement.what|{}what[0]
+        final fun <get-what>(): kotlin/String // dev.keliver.compose.internal/ModifierRemoteElement.what.<get-what>|<get-what>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.internal/ModifierRemoteElement.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.internal/ModifierRemoteElement.hashCode|hashCode(){}[0]
+}
+
+final class dev.keliver.compose.internal/ModifierWordsEventElement : dev.keliver.compose.internal/ModifierNeedsFeature, dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.internal/ModifierWordsEventElement|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Function1<kotlin/IntArray, kotlin/Unit>, kotlin/Function1<kotlin/Int, dev.keliver/Modifier.Element>) // dev.keliver.compose.internal/ModifierWordsEventElement.<init>|<init>(kotlin.String;kotlin.String;kotlin.Function1<kotlin.IntArray,kotlin.Unit>;kotlin.Function1<kotlin.Int,dev.keliver.Modifier.Element>){}[0]
+
+    final val factory // dev.keliver.compose.internal/ModifierWordsEventElement.factory|{}factory[0]
+        final fun <get-factory>(): kotlin/Function1<kotlin/Int, dev.keliver/Modifier.Element> // dev.keliver.compose.internal/ModifierWordsEventElement.factory.<get-factory>|<get-factory>(){}[0]
+    final val feature // dev.keliver.compose.internal/ModifierWordsEventElement.feature|{}feature[0]
+        final fun <get-feature>(): kotlin/String // dev.keliver.compose.internal/ModifierWordsEventElement.feature.<get-feature>|<get-feature>(){}[0]
+    final val lambda // dev.keliver.compose.internal/ModifierWordsEventElement.lambda|{}lambda[0]
+        final fun <get-lambda>(): kotlin/Function1<kotlin/IntArray, kotlin/Unit> // dev.keliver.compose.internal/ModifierWordsEventElement.lambda.<get-lambda>|<get-lambda>(){}[0]
+    final val what // dev.keliver.compose.internal/ModifierWordsEventElement.what|{}what[0]
+        final fun <get-what>(): kotlin/String // dev.keliver.compose.internal/ModifierWordsEventElement.what.<get-what>|<get-what>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.internal/ModifierWordsEventElement.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.internal/ModifierWordsEventElement.hashCode|hashCode(){}[0]
 }
 
 final class dev.keliver.compose.internal/RecordedBlock { // dev.keliver.compose.internal/RecordedBlock|null[0]
@@ -541,6 +608,87 @@ final class dev.keliver.compose.material3/TopAppBarState { // dev.keliver.compos
     final fun onHostReport(dev.keliver.compose.remote/RemoteReport) // dev.keliver.compose.material3/TopAppBarState.onHostReport|onHostReport(dev.keliver.compose.remote.RemoteReport){}[0]
 }
 
+final class dev.keliver.compose.ui.focus/FocusDirection { // dev.keliver.compose.ui.focus/FocusDirection|null[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.focus/FocusDirection.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.focus/FocusDirection.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.ui.focus/FocusDirection.toString|toString(){}[0]
+
+    final object Companion { // dev.keliver.compose.ui.focus/FocusDirection.Companion|null[0]
+        final val Down // dev.keliver.compose.ui.focus/FocusDirection.Companion.Down|{}Down[0]
+            final fun <get-Down>(): dev.keliver.compose.ui.focus/FocusDirection // dev.keliver.compose.ui.focus/FocusDirection.Companion.Down.<get-Down>|<get-Down>(){}[0]
+        final val Enter // dev.keliver.compose.ui.focus/FocusDirection.Companion.Enter|{}Enter[0]
+            final fun <get-Enter>(): dev.keliver.compose.ui.focus/FocusDirection // dev.keliver.compose.ui.focus/FocusDirection.Companion.Enter.<get-Enter>|<get-Enter>(){}[0]
+        final val Exit // dev.keliver.compose.ui.focus/FocusDirection.Companion.Exit|{}Exit[0]
+            final fun <get-Exit>(): dev.keliver.compose.ui.focus/FocusDirection // dev.keliver.compose.ui.focus/FocusDirection.Companion.Exit.<get-Exit>|<get-Exit>(){}[0]
+        final val Left // dev.keliver.compose.ui.focus/FocusDirection.Companion.Left|{}Left[0]
+            final fun <get-Left>(): dev.keliver.compose.ui.focus/FocusDirection // dev.keliver.compose.ui.focus/FocusDirection.Companion.Left.<get-Left>|<get-Left>(){}[0]
+        final val Next // dev.keliver.compose.ui.focus/FocusDirection.Companion.Next|{}Next[0]
+            final fun <get-Next>(): dev.keliver.compose.ui.focus/FocusDirection // dev.keliver.compose.ui.focus/FocusDirection.Companion.Next.<get-Next>|<get-Next>(){}[0]
+        final val Previous // dev.keliver.compose.ui.focus/FocusDirection.Companion.Previous|{}Previous[0]
+            final fun <get-Previous>(): dev.keliver.compose.ui.focus/FocusDirection // dev.keliver.compose.ui.focus/FocusDirection.Companion.Previous.<get-Previous>|<get-Previous>(){}[0]
+        final val Right // dev.keliver.compose.ui.focus/FocusDirection.Companion.Right|{}Right[0]
+            final fun <get-Right>(): dev.keliver.compose.ui.focus/FocusDirection // dev.keliver.compose.ui.focus/FocusDirection.Companion.Right.<get-Right>|<get-Right>(){}[0]
+        final val Up // dev.keliver.compose.ui.focus/FocusDirection.Companion.Up|{}Up[0]
+            final fun <get-Up>(): dev.keliver.compose.ui.focus/FocusDirection // dev.keliver.compose.ui.focus/FocusDirection.Companion.Up.<get-Up>|<get-Up>(){}[0]
+    }
+}
+
+final class dev.keliver.compose.ui.focus/FocusProperties { // dev.keliver.compose.ui.focus/FocusProperties|null[0]
+    final var canFocus // dev.keliver.compose.ui.focus/FocusProperties.canFocus|{}canFocus[0]
+        final fun <get-canFocus>(): kotlin/Boolean // dev.keliver.compose.ui.focus/FocusProperties.canFocus.<get-canFocus>|<get-canFocus>(){}[0]
+        final fun <set-canFocus>(kotlin/Boolean) // dev.keliver.compose.ui.focus/FocusProperties.canFocus.<set-canFocus>|<set-canFocus>(kotlin.Boolean){}[0]
+    final var down // dev.keliver.compose.ui.focus/FocusProperties.down|{}down[0]
+        final fun <get-down>(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusProperties.down.<get-down>|<get-down>(){}[0]
+        final fun <set-down>(dev.keliver.compose.ui.focus/FocusRequester) // dev.keliver.compose.ui.focus/FocusProperties.down.<set-down>|<set-down>(dev.keliver.compose.ui.focus.FocusRequester){}[0]
+    final var end // dev.keliver.compose.ui.focus/FocusProperties.end|{}end[0]
+        final fun <get-end>(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusProperties.end.<get-end>|<get-end>(){}[0]
+        final fun <set-end>(dev.keliver.compose.ui.focus/FocusRequester) // dev.keliver.compose.ui.focus/FocusProperties.end.<set-end>|<set-end>(dev.keliver.compose.ui.focus.FocusRequester){}[0]
+    final var left // dev.keliver.compose.ui.focus/FocusProperties.left|{}left[0]
+        final fun <get-left>(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusProperties.left.<get-left>|<get-left>(){}[0]
+        final fun <set-left>(dev.keliver.compose.ui.focus/FocusRequester) // dev.keliver.compose.ui.focus/FocusProperties.left.<set-left>|<set-left>(dev.keliver.compose.ui.focus.FocusRequester){}[0]
+    final var next // dev.keliver.compose.ui.focus/FocusProperties.next|{}next[0]
+        final fun <get-next>(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusProperties.next.<get-next>|<get-next>(){}[0]
+        final fun <set-next>(dev.keliver.compose.ui.focus/FocusRequester) // dev.keliver.compose.ui.focus/FocusProperties.next.<set-next>|<set-next>(dev.keliver.compose.ui.focus.FocusRequester){}[0]
+    final var onEnter // dev.keliver.compose.ui.focus/FocusProperties.onEnter|{}onEnter[0]
+        final fun <get-onEnter>(): kotlin/Any? // dev.keliver.compose.ui.focus/FocusProperties.onEnter.<get-onEnter>|<get-onEnter>(){}[0]
+        final fun <set-onEnter>(kotlin/Any?) // dev.keliver.compose.ui.focus/FocusProperties.onEnter.<set-onEnter>|<set-onEnter>(kotlin.Any?){}[0]
+    final var onExit // dev.keliver.compose.ui.focus/FocusProperties.onExit|{}onExit[0]
+        final fun <get-onExit>(): kotlin/Any? // dev.keliver.compose.ui.focus/FocusProperties.onExit.<get-onExit>|<get-onExit>(){}[0]
+        final fun <set-onExit>(kotlin/Any?) // dev.keliver.compose.ui.focus/FocusProperties.onExit.<set-onExit>|<set-onExit>(kotlin.Any?){}[0]
+    final var previous // dev.keliver.compose.ui.focus/FocusProperties.previous|{}previous[0]
+        final fun <get-previous>(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusProperties.previous.<get-previous>|<get-previous>(){}[0]
+        final fun <set-previous>(dev.keliver.compose.ui.focus/FocusRequester) // dev.keliver.compose.ui.focus/FocusProperties.previous.<set-previous>|<set-previous>(dev.keliver.compose.ui.focus.FocusRequester){}[0]
+    final var right // dev.keliver.compose.ui.focus/FocusProperties.right|{}right[0]
+        final fun <get-right>(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusProperties.right.<get-right>|<get-right>(){}[0]
+        final fun <set-right>(dev.keliver.compose.ui.focus/FocusRequester) // dev.keliver.compose.ui.focus/FocusProperties.right.<set-right>|<set-right>(dev.keliver.compose.ui.focus.FocusRequester){}[0]
+    final var start // dev.keliver.compose.ui.focus/FocusProperties.start|{}start[0]
+        final fun <get-start>(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusProperties.start.<get-start>|<get-start>(){}[0]
+        final fun <set-start>(dev.keliver.compose.ui.focus/FocusRequester) // dev.keliver.compose.ui.focus/FocusProperties.start.<set-start>|<set-start>(dev.keliver.compose.ui.focus.FocusRequester){}[0]
+    final var up // dev.keliver.compose.ui.focus/FocusProperties.up|{}up[0]
+        final fun <get-up>(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusProperties.up.<get-up>|<get-up>(){}[0]
+        final fun <set-up>(dev.keliver.compose.ui.focus/FocusRequester) // dev.keliver.compose.ui.focus/FocusProperties.up.<set-up>|<set-up>(dev.keliver.compose.ui.focus.FocusRequester){}[0]
+}
+
+final class dev.keliver.compose.ui.focus/FocusRequester { // dev.keliver.compose.ui.focus/FocusRequester|null[0]
+    constructor <init>() // dev.keliver.compose.ui.focus/FocusRequester.<init>|<init>(){}[0]
+
+    final fun captureFocus() // dev.keliver.compose.ui.focus/FocusRequester.captureFocus|captureFocus(){}[0]
+    final fun freeFocus() // dev.keliver.compose.ui.focus/FocusRequester.freeFocus|freeFocus(){}[0]
+    final fun requestFocus() // dev.keliver.compose.ui.focus/FocusRequester.requestFocus|requestFocus(){}[0]
+    final fun requestFocus(dev.keliver.compose.ui.focus/FocusDirection) // dev.keliver.compose.ui.focus/FocusRequester.requestFocus|requestFocus(dev.keliver.compose.ui.focus.FocusDirection){}[0]
+    final fun restoreFocusedChild() // dev.keliver.compose.ui.focus/FocusRequester.restoreFocusedChild|restoreFocusedChild(){}[0]
+    final fun saveFocusedChild() // dev.keliver.compose.ui.focus/FocusRequester.saveFocusedChild|saveFocusedChild(){}[0]
+
+    final object Companion { // dev.keliver.compose.ui.focus/FocusRequester.Companion|null[0]
+        final val Cancel // dev.keliver.compose.ui.focus/FocusRequester.Companion.Cancel|{}Cancel[0]
+            final fun <get-Cancel>(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequester.Companion.Cancel.<get-Cancel>|<get-Cancel>(){}[0]
+        final val Default // dev.keliver.compose.ui.focus/FocusRequester.Companion.Default|{}Default[0]
+            final fun <get-Default>(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequester.Companion.Default.<get-Default>|<get-Default>(){}[0]
+
+        final fun createRefs(): dev.keliver.compose.ui.focus/FocusRequesterFactory // dev.keliver.compose.ui.focus/FocusRequester.Companion.createRefs|createRefs(){}[0]
+    }
+}
+
 final class dev.keliver.compose.ui.graphics/Brush // dev.keliver.compose.ui.graphics/Brush|null[0]
 
 final class dev.keliver.compose.ui.graphics/ColorProducer // dev.keliver.compose.ui.graphics/ColorProducer|null[0]
@@ -573,6 +721,30 @@ final object dev.keliver.compose.foundation.lazy/LazyWindowSizing { // dev.keliv
         final fun <set-viewportSized>(kotlin/Boolean) // dev.keliver.compose.foundation.lazy/LazyWindowSizing.viewportSized.<set-viewportSized>|<set-viewportSized>(kotlin.Boolean){}[0]
 
     final fun forgetMeasuredViewports() // dev.keliver.compose.foundation.lazy/LazyWindowSizing.forgetMeasuredViewports|forgetMeasuredViewports(){}[0]
+}
+
+final object dev.keliver.compose.ui.focus/FocusRequesterFactory { // dev.keliver.compose.ui.focus/FocusRequesterFactory|null[0]
+    final fun component1(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component1|component1(){}[0]
+    final fun component10(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component10|component10(){}[0]
+    final fun component11(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component11|component11(){}[0]
+    final fun component12(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component12|component12(){}[0]
+    final fun component13(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component13|component13(){}[0]
+    final fun component14(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component14|component14(){}[0]
+    final fun component15(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component15|component15(){}[0]
+    final fun component16(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component16|component16(){}[0]
+    final fun component2(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component2|component2(){}[0]
+    final fun component3(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component3|component3(){}[0]
+    final fun component4(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component4|component4(){}[0]
+    final fun component5(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component5|component5(){}[0]
+    final fun component6(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component6|component6(){}[0]
+    final fun component7(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component7|component7(){}[0]
+    final fun component8(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component8|component8(){}[0]
+    final fun component9(): dev.keliver.compose.ui.focus/FocusRequester // dev.keliver.compose.ui.focus/FocusRequesterFactory.component9|component9(){}[0]
+}
+
+final object dev.keliver.compose.ui.platform/LocalFocusManager { // dev.keliver.compose.ui.platform/LocalFocusManager|null[0]
+    final val current // dev.keliver.compose.ui.platform/LocalFocusManager.current|{}current[0]
+        final fun <get-current>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.focus/FocusManager // dev.keliver.compose.ui.platform/LocalFocusManager.current.<get-current>|<get-current>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
 final const val dev.keliver.compose.extras/PRESS_HOST_FEATURE // dev.keliver.compose.extras/PRESS_HOST_FEATURE|{}PRESS_HOST_FEATURE[0]
@@ -686,7 +858,10 @@ final val dev.keliver.compose.foundation/dev_keliver_compose_foundation_Scrollba
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_BlockRecording$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_BlockRecording$stableprop|#static{}dev_keliver_compose_internal_BlockRecording$stableprop[0]
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierEventElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierEventElement$stableprop|#static{}dev_keliver_compose_internal_ModifierEventElement$stableprop[0]
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierEventPairElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierEventPairElement$stableprop|#static{}dev_keliver_compose_internal_ModifierEventPairElement$stableprop[0]
+final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierFeatureElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierFeatureElement$stableprop|#static{}dev_keliver_compose_internal_ModifierFeatureElement$stableprop[0]
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRecordedElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRecordedElement$stableprop|#static{}dev_keliver_compose_internal_ModifierRecordedElement$stableprop[0]
+final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRemoteElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRemoteElement$stableprop|#static{}dev_keliver_compose_internal_ModifierRemoteElement$stableprop[0]
+final val dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierWordsEventElement$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierWordsEventElement$stableprop|#static{}dev_keliver_compose_internal_ModifierWordsEventElement$stableprop[0]
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_RecordedBlock$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_RecordedBlock$stableprop|#static{}dev_keliver_compose_internal_RecordedBlock$stableprop[0]
 final val dev.keliver.compose.internal/dev_keliver_compose_internal_SplitModifier$stableprop // dev.keliver.compose.internal/dev_keliver_compose_internal_SplitModifier$stableprop|#static{}dev_keliver_compose_internal_SplitModifier$stableprop[0]
 final val dev.keliver.compose.material.icons.automirrored.filled/ArrowBack // dev.keliver.compose.material.icons.automirrored.filled/ArrowBack|@dev.keliver.compose.material.icons.Icons.AutoMirrored.Filled{}ArrowBack[0]
@@ -815,8 +990,11 @@ final val dev.keliver.compose.ui.draw/dev_keliver_compose_ui_draw_BlurredEdgeTre
 final val dev.keliver.compose.ui.draw/dev_keliver_compose_ui_draw_CacheDrawScope$stableprop // dev.keliver.compose.ui.draw/dev_keliver_compose_ui_draw_CacheDrawScope$stableprop|#static{}dev_keliver_compose_ui_draw_CacheDrawScope$stableprop[0]
 final val dev.keliver.compose.ui.draw/dev_keliver_compose_ui_draw_DrawResult$stableprop // dev.keliver.compose.ui.draw/dev_keliver_compose_ui_draw_DrawResult$stableprop|#static{}dev_keliver_compose_ui_draw_DrawResult$stableprop[0]
 final val dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusDirection$stableprop // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusDirection$stableprop|#static{}dev_keliver_compose_ui_focus_FocusDirection$stableprop[0]
+final val dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusManagerHolder_Claim$stableprop // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusManagerHolder_Claim$stableprop|#static{}dev_keliver_compose_ui_focus_FocusManagerHolder_Claim$stableprop[0]
 final val dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusOrder$stableprop // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusOrder$stableprop|#static{}dev_keliver_compose_ui_focus_FocusOrder$stableprop[0]
+final val dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusProperties$stableprop // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusProperties$stableprop|#static{}dev_keliver_compose_ui_focus_FocusProperties$stableprop[0]
 final val dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRequester$stableprop // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRequester$stableprop|#static{}dev_keliver_compose_ui_focus_FocusRequester$stableprop[0]
+final val dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRequesterFactory$stableprop // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRequesterFactory$stableprop|#static{}dev_keliver_compose_ui_focus_FocusRequesterFactory$stableprop[0]
 final val dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_Focusability$stableprop // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_Focusability$stableprop|#static{}dev_keliver_compose_ui_focus_Focusability$stableprop[0]
 final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_BlendModeColorFilter$stableprop // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_BlendModeColorFilter$stableprop|#static{}dev_keliver_compose_ui_graphics_BlendModeColorFilter$stableprop[0]
 final val dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_BlurEffect$stableprop // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_BlurEffect$stableprop|#static{}dev_keliver_compose_ui_graphics_BlurEffect$stableprop[0]
@@ -900,6 +1078,7 @@ final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_FrameR
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectableModifier$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectableModifier$stableprop|#static{}dev_keliver_compose_ui_platform_InspectableModifier$stableprop[0]
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorInfo$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorInfo$stableprop|#static{}dev_keliver_compose_ui_platform_InspectorInfo$stableprop[0]
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop|#static{}dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop[0]
+final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalFocusManager$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalFocusManager$stableprop|#static{}dev_keliver_compose_ui_platform_LocalFocusManager$stableprop[0]
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop|#static{}dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop[0]
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop|#static{}dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop[0]
 final val dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_ValueElement$stableprop // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_ValueElement$stableprop|#static{}dev_keliver_compose_ui_platform_ValueElement$stableprop[0]
@@ -973,7 +1152,13 @@ final fun (dev.keliver/Modifier).dev.keliver.compose.animation/animateContentSiz
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraAnimated(kotlin/String, dev.keliver.compose.animation.core/AnimatedRef): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraAnimated|extraAnimated@dev.keliver.Modifier(kotlin.String;dev.keliver.compose.animation.core.AnimatedRef){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraDrawBehind(kotlin/String, kotlin/Int): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraDrawBehind|extraDrawBehind@dev.keliver.Modifier(kotlin.String;kotlin.Int){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraDrawWithContent(kotlin/String, kotlin/Int): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraDrawWithContent|extraDrawWithContent@dev.keliver.Modifier(kotlin.String;kotlin.Int){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraFocusManager(dev.keliver.compose.remote/RemoteObjectWire, kotlin/Int): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraFocusManager|extraFocusManager@dev.keliver.Modifier(dev.keliver.compose.remote.RemoteObjectWire;kotlin.Int){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraFocusProperties(kotlin/Int, kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlin/String): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraFocusProperties|extraFocusProperties@dev.keliver.Modifier(kotlin.Int;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.String){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraFocusRequester(dev.keliver.compose.remote/RemoteObjectWire, kotlin/Int): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraFocusRequester|extraFocusRequester@dev.keliver.Modifier(dev.keliver.compose.remote.RemoteObjectWire;kotlin.Int){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraFocusRestorer(kotlin/String): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraFocusRestorer|extraFocusRestorer@dev.keliver.Modifier(kotlin.String){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraGraphicsLayer(kotlin/String, kotlin/Int): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraGraphicsLayer|extraGraphicsLayer@dev.keliver.Modifier(kotlin.String;kotlin.Int){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraOnFocusChanged(kotlin/Int): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraOnFocusChanged|extraOnFocusChanged@dev.keliver.Modifier(kotlin.Int){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraOnFocusEvent(kotlin/Int): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraOnFocusEvent|extraOnFocusEvent@dev.keliver.Modifier(kotlin.Int){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/extraPress(kotlin/Int, kotlin/Int): dev.keliver/Modifier // dev.keliver.compose.core.compose/extraPress|extraPress@dev.keliver.Modifier(kotlin.Int;kotlin.Int){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genAlpha1(kotlin/Float): dev.keliver/Modifier // dev.keliver.compose.core.compose/genAlpha1|genAlpha1@dev.keliver.Modifier(kotlin.Float){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genAnimateContentSize1(dev.keliver.compose.animation.core/AnimationSpecWire, kotlin/Boolean): dev.keliver/Modifier // dev.keliver.compose.core.compose/genAnimateContentSize1|genAnimateContentSize1@dev.keliver.Modifier(dev.keliver.compose.animation.core.AnimationSpecWire;kotlin.Boolean){}[0]
@@ -988,6 +1173,8 @@ final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genDefaultMinS
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genFillMaxHeight1(kotlin/Float): dev.keliver/Modifier // dev.keliver.compose.core.compose/genFillMaxHeight1|genFillMaxHeight1@dev.keliver.Modifier(kotlin.Float){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genFillMaxSize1(kotlin/Float): dev.keliver/Modifier // dev.keliver.compose.core.compose/genFillMaxSize1|genFillMaxSize1@dev.keliver.Modifier(kotlin.Float){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genFillMaxWidth1(kotlin/Float): dev.keliver/Modifier // dev.keliver.compose.core.compose/genFillMaxWidth1|genFillMaxWidth1@dev.keliver.Modifier(kotlin.Float){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genFocusGroup1(): dev.keliver/Modifier // dev.keliver.compose.core.compose/genFocusGroup1|genFocusGroup1@dev.keliver.Modifier(){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genFocusTarget1(): dev.keliver/Modifier // dev.keliver.compose.core.compose/genFocusTarget1|genFocusTarget1@dev.keliver.Modifier(){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genFocusable1(kotlin/Boolean = ...): dev.keliver/Modifier // dev.keliver.compose.core.compose/genFocusable1|genFocusable1@dev.keliver.Modifier(kotlin.Boolean){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genHeight1(dev.keliver.compose.ui.unit/Dp): dev.keliver/Modifier // dev.keliver.compose.core.compose/genHeight1|genHeight1@dev.keliver.Modifier(dev.keliver.compose.ui.unit.Dp){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.core.compose/genHeight2(dev.keliver.compose.foundation.layout/IntrinsicSize): dev.keliver/Modifier // dev.keliver.compose.core.compose/genHeight2|genHeight2@dev.keliver.Modifier(dev.keliver.compose.foundation.layout.IntrinsicSize){}[0]
@@ -1074,6 +1261,7 @@ final fun (dev.keliver/Modifier).dev.keliver.compose.foundation/border(dev.keliv
 final fun (dev.keliver/Modifier).dev.keliver.compose.foundation/clickable(dev.keliver.compose.foundation.interaction/MutableInteractionSource?, dev.keliver.compose.foundation/Indication?, kotlin/Boolean = ..., kotlin/String? = ..., dev.keliver.compose.ui.semantics/Role? = ..., kotlin/Function0<kotlin/Unit>): dev.keliver/Modifier // dev.keliver.compose.foundation/clickable|clickable@dev.keliver.Modifier(dev.keliver.compose.foundation.interaction.MutableInteractionSource?;dev.keliver.compose.foundation.Indication?;kotlin.Boolean;kotlin.String?;dev.keliver.compose.ui.semantics.Role?;kotlin.Function0<kotlin.Unit>){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.foundation/clickable(kotlin/Boolean = ..., kotlin/Function0<kotlin/Unit>): dev.keliver/Modifier // dev.keliver.compose.foundation/clickable|clickable@dev.keliver.Modifier(kotlin.Boolean;kotlin.Function0<kotlin.Unit>){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.foundation/clickable(kotlin/Boolean = ..., kotlin/String? = ..., dev.keliver.compose.ui.semantics/Role? = ..., dev.keliver.compose.foundation.interaction/MutableInteractionSource? = ..., kotlin/Function0<kotlin/Unit>): dev.keliver/Modifier // dev.keliver.compose.foundation/clickable|clickable@dev.keliver.Modifier(kotlin.Boolean;kotlin.String?;dev.keliver.compose.ui.semantics.Role?;dev.keliver.compose.foundation.interaction.MutableInteractionSource?;kotlin.Function0<kotlin.Unit>){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.foundation/focusGroup(): dev.keliver/Modifier // dev.keliver.compose.foundation/focusGroup|focusGroup@dev.keliver.Modifier(){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.foundation/focusable(kotlin/Boolean = ...): dev.keliver/Modifier // dev.keliver.compose.foundation/focusable|focusable@dev.keliver.Modifier(kotlin.Boolean){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.foundation/focusable(kotlin/Boolean = ..., dev.keliver.compose.foundation.interaction/MutableInteractionSource? = ...): dev.keliver/Modifier // dev.keliver.compose.foundation/focusable|focusable@dev.keliver.Modifier(kotlin.Boolean;dev.keliver.compose.foundation.interaction.MutableInteractionSource?){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.foundation/horizontalScroll(dev.keliver.compose.foundation/ScrollState, dev.keliver.compose.foundation/OverscrollEffect?, kotlin/Boolean = ..., dev.keliver.compose.foundation.gestures/FlingBehavior? = ..., kotlin/Boolean = ...): dev.keliver/Modifier // dev.keliver.compose.foundation/horizontalScroll|horizontalScroll@dev.keliver.Modifier(dev.keliver.compose.foundation.ScrollState;dev.keliver.compose.foundation.OverscrollEffect?;kotlin.Boolean;dev.keliver.compose.foundation.gestures.FlingBehavior?;kotlin.Boolean){}[0]
@@ -1089,6 +1277,12 @@ final fun (dev.keliver/Modifier).dev.keliver.compose.ui.draw/drawWithContent(kot
 final fun (dev.keliver/Modifier).dev.keliver.compose.ui.draw/rotate(kotlin/Float): dev.keliver/Modifier // dev.keliver.compose.ui.draw/rotate|rotate@dev.keliver.Modifier(kotlin.Float){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.ui.draw/scale(kotlin/Float): dev.keliver/Modifier // dev.keliver.compose.ui.draw/scale|scale@dev.keliver.Modifier(kotlin.Float){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.ui.draw/shadow(dev.keliver.compose.ui.unit/Dp, dev.keliver.compose.ui.graphics/Shape = ..., kotlin/Boolean = ..., dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.graphics/Color = ...): dev.keliver/Modifier // dev.keliver.compose.ui.draw/shadow|shadow@dev.keliver.Modifier(dev.keliver.compose.ui.unit.Dp;dev.keliver.compose.ui.graphics.Shape;kotlin.Boolean;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.ui.focus/focusProperties(kotlin/Function1<dev.keliver.compose.ui.focus/FocusProperties, kotlin/Unit>): dev.keliver/Modifier // dev.keliver.compose.ui.focus/focusProperties|focusProperties@dev.keliver.Modifier(kotlin.Function1<dev.keliver.compose.ui.focus.FocusProperties,kotlin.Unit>){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.ui.focus/focusRequester(dev.keliver.compose.ui.focus/FocusRequester): dev.keliver/Modifier // dev.keliver.compose.ui.focus/focusRequester|focusRequester@dev.keliver.Modifier(dev.keliver.compose.ui.focus.FocusRequester){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.ui.focus/focusRestorer(dev.keliver.compose.ui.focus/FocusRequester? = ...): dev.keliver/Modifier // dev.keliver.compose.ui.focus/focusRestorer|focusRestorer@dev.keliver.Modifier(dev.keliver.compose.ui.focus.FocusRequester?){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.ui.focus/focusTarget(): dev.keliver/Modifier // dev.keliver.compose.ui.focus/focusTarget|focusTarget@dev.keliver.Modifier(){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.ui.focus/onFocusChanged(kotlin/Function1<dev.keliver.compose.ui.focus/FocusState, kotlin/Unit>): dev.keliver/Modifier // dev.keliver.compose.ui.focus/onFocusChanged|onFocusChanged@dev.keliver.Modifier(kotlin.Function1<dev.keliver.compose.ui.focus.FocusState,kotlin.Unit>){}[0]
+final fun (dev.keliver/Modifier).dev.keliver.compose.ui.focus/onFocusEvent(kotlin/Function1<dev.keliver.compose.ui.focus/FocusState, kotlin/Unit>): dev.keliver/Modifier // dev.keliver.compose.ui.focus/onFocusEvent|onFocusEvent@dev.keliver.Modifier(kotlin.Function1<dev.keliver.compose.ui.focus.FocusState,kotlin.Unit>){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.ui.graphics/graphicsLayer(kotlin/Function1<dev.keliver.calls.compose.ui.graphics/GraphicsLayerScope, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver/Modifier // dev.keliver.compose.ui.graphics/graphicsLayer|graphicsLayer@dev.keliver.Modifier(kotlin.Function1<dev.keliver.calls.compose.ui.graphics.GraphicsLayerScope,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun (dev.keliver/Modifier).dev.keliver.compose.ui.input.pointer/pointerInput(kotlin/Any?, kotlin.coroutines/SuspendFunction1<dev.keliver.compose.ui.input.pointer/PointerInputScope, kotlin/Unit>): dev.keliver/Modifier // dev.keliver.compose.ui.input.pointer/pointerInput|pointerInput@dev.keliver.Modifier(kotlin.Any?;kotlin.coroutines.SuspendFunction1<dev.keliver.compose.ui.input.pointer.PointerInputScope,kotlin.Unit>){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationScope$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationScope$stableprop_getter|dev_keliver_compose_animation_core_AnimationScope$stableprop_getter(){}[0]
@@ -1270,10 +1464,14 @@ final fun dev.keliver.compose.internal/animated(kotlin/String, kotlin/Float): de
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_BlockRecording$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_BlockRecording$stableprop_getter|dev_keliver_compose_internal_BlockRecording$stableprop_getter(){}[0]
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierEventElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierEventElement$stableprop_getter|dev_keliver_compose_internal_ModifierEventElement$stableprop_getter(){}[0]
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierEventPairElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierEventPairElement$stableprop_getter|dev_keliver_compose_internal_ModifierEventPairElement$stableprop_getter(){}[0]
+final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierFeatureElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierFeatureElement$stableprop_getter|dev_keliver_compose_internal_ModifierFeatureElement$stableprop_getter(){}[0]
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRecordedElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRecordedElement$stableprop_getter|dev_keliver_compose_internal_ModifierRecordedElement$stableprop_getter(){}[0]
+final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRemoteElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierRemoteElement$stableprop_getter|dev_keliver_compose_internal_ModifierRemoteElement$stableprop_getter(){}[0]
+final fun dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierWordsEventElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_ModifierWordsEventElement$stableprop_getter|dev_keliver_compose_internal_ModifierWordsEventElement$stableprop_getter(){}[0]
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_RecordedBlock$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_RecordedBlock$stableprop_getter|dev_keliver_compose_internal_RecordedBlock$stableprop_getter(){}[0]
 final fun dev.keliver.compose.internal/dev_keliver_compose_internal_SplitModifier$stableprop_getter(): kotlin/Int // dev.keliver.compose.internal/dev_keliver_compose_internal_SplitModifier$stableprop_getter|dev_keliver_compose_internal_SplitModifier$stableprop_getter(){}[0]
 final fun dev.keliver.compose.internal/imageModel(kotlin/Any?): kotlin/String? // dev.keliver.compose.internal/imageModel|imageModel(kotlin.Any?){}[0]
+final fun dev.keliver.compose.internal/rememberModifierEvents(dev.keliver/Modifier?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.keliver.compose.internal/SplitModifier // dev.keliver.compose.internal/rememberModifierEvents|rememberModifierEvents(dev.keliver.Modifier?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.compose.internal/rememberRecordedBlock(kotlin/Boolean, kotlin/Function2<kotlin/Float, kotlin/Float, dev.keliver.compose.internal/BlockRecording>, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.internal/RecordedBlock // dev.keliver.compose.internal/rememberRecordedBlock|rememberRecordedBlock(kotlin.Boolean;kotlin.Function2<kotlin.Float,kotlin.Float,dev.keliver.compose.internal.BlockRecording>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.compose.internal/splitModifierEvents(dev.keliver/Modifier): dev.keliver.compose.internal/SplitModifier // dev.keliver.compose.internal/splitModifierEvents|splitModifierEvents(dev.keliver.Modifier){}[0]
 final fun dev.keliver.compose.internal/untag(dev.keliver.compose.ui.graphics/Color): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.internal/untag|untag(dev.keliver.compose.ui.graphics.Color){}[0]
@@ -1423,8 +1621,11 @@ final fun dev.keliver.compose.ui.draw/dev_keliver_compose_ui_draw_BlurredEdgeTre
 final fun dev.keliver.compose.ui.draw/dev_keliver_compose_ui_draw_CacheDrawScope$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.draw/dev_keliver_compose_ui_draw_CacheDrawScope$stableprop_getter|dev_keliver_compose_ui_draw_CacheDrawScope$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.draw/dev_keliver_compose_ui_draw_DrawResult$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.draw/dev_keliver_compose_ui_draw_DrawResult$stableprop_getter|dev_keliver_compose_ui_draw_DrawResult$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusDirection$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusDirection$stableprop_getter|dev_keliver_compose_ui_focus_FocusDirection$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusManagerHolder_Claim$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusManagerHolder_Claim$stableprop_getter|dev_keliver_compose_ui_focus_FocusManagerHolder_Claim$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusOrder$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusOrder$stableprop_getter|dev_keliver_compose_ui_focus_FocusOrder$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusProperties$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusProperties$stableprop_getter|dev_keliver_compose_ui_focus_FocusProperties$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRequester$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRequester$stableprop_getter|dev_keliver_compose_ui_focus_FocusRequester$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRequesterFactory$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRequesterFactory$stableprop_getter|dev_keliver_compose_ui_focus_FocusRequesterFactory$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_Focusability$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_Focusability$stableprop_getter|dev_keliver_compose_ui_focus_Focusability$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_BlendModeColorFilter$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_BlendModeColorFilter$stableprop_getter|dev_keliver_compose_ui_graphics_BlendModeColorFilter$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_BlurEffect$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics/dev_keliver_compose_ui_graphics_BlurEffect$stableprop_getter|dev_keliver_compose_ui_graphics_BlurEffect$stableprop_getter(){}[0]
@@ -1509,6 +1710,7 @@ final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_FrameR
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectableModifier$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectableModifier$stableprop_getter|dev_keliver_compose_ui_platform_InspectableModifier$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorInfo$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorInfo$stableprop_getter|dev_keliver_compose_ui_platform_InspectorInfo$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop_getter|dev_keliver_compose_ui_platform_InspectorValueInfo$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalFocusManager$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_LocalFocusManager$stableprop_getter|dev_keliver_compose_ui_platform_LocalFocusManager$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop_getter|dev_keliver_compose_ui_platform_PlatformWindowInsetsProviderNode$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop_getter|dev_keliver_compose_ui_platform_TextToolbarStatus$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_ValueElement$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.platform/dev_keliver_compose_ui_platform_ValueElement$stableprop_getter|dev_keliver_compose_ui_platform_ValueElement$stableprop_getter(){}[0]

@@ -79,6 +79,7 @@ class FocusTest {
 
   private val hosted = setOf(KeliverHostFeatures.FOCUS_1)
 
+  @Suppress("ktlint:compose:mutable-params-check")
   @Composable
   private fun Panel(log: MutableList<String>) {
     val requester = remember { GuestFocusRequester() }
@@ -90,7 +91,13 @@ class FocusTest {
           .guestSize(40.guestDp)
           .guestFocusRequester(requester)
           .guestOnFocusChanged {
-            state = if (it.isCaptured) "captured" else if (it.isFocused) "focused" else "idle"
+            state = if (it.isCaptured) {
+              "captured"
+            } else if (it.isFocused) {
+              "focused"
+            } else {
+              "idle"
+            }
             log += state
           }
           .focusable(),

@@ -29,12 +29,12 @@ import dev.keliver.Modifier
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
-import dev.keliver.compose.ui.focus.FocusManagerHolder
-import dev.keliver.compose.ui.focus.FocusManagerProxy
 import dev.keliver.compose.core.compose.ExtraFocusManagerImpl
 import dev.keliver.compose.remote.RemoteObject
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
+import dev.keliver.compose.ui.focus.FocusManagerHolder
+import dev.keliver.compose.ui.focus.FocusManagerProxy
 import kotlinx.serialization.json.JsonNull
 
 /**
@@ -213,7 +213,7 @@ public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifi
  *   (`FocusManagerHolder.carrier`): when this widget is the one, the manager's wire goes at the end of its chain.
  */
 @Composable
-public fun rememberModifierEvents(modifier: Modifier): SplitModifier {
+public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier {
   var needsFeature = false
   modifier.forEach { if (it is ModifierNeedsFeature) needsFeature = true }
   // The one state read every stub makes: null until a screen asks for LocalFocusManager.
@@ -246,7 +246,7 @@ public fun rememberModifierEvents(modifier: Modifier): SplitModifier {
 
 /** Says once per name that this host lacks what the chain's elements need: they are not sent, so they have no effect. */
 @Composable
-private fun ReportMissingFeature(modifier: Modifier) {
+private fun ReportMissingFeature(modifier: Modifier = Modifier) {
   modifier.forEach { e ->
     if (e is ModifierNeedsFeature && reportedMissing.add(e.what)) {
       println("keliver: `${e.what}` needs the host feature ${e.feature}, which this host has not declared; it is not sent, so it has no effect.")

@@ -840,6 +840,7 @@ final class dev.keliver.compose.remote/RemoteObject { // dev.keliver.compose.rem
         final fun <get-wire>(): dev.keliver.compose.remote/RemoteObjectWire // dev.keliver.compose.remote/RemoteObject.wire.<get-wire>|<get-wire>(){}[0]
 
     final fun assign(kotlin/Int, kotlinx.serialization.json/JsonElement, kotlin/Int, kotlinx.serialization.json/JsonObject) // dev.keliver.compose.remote/RemoteObject.assign|assign(kotlin.Int;kotlinx.serialization.json.JsonElement;kotlin.Int;kotlinx.serialization.json.JsonObject){}[0]
+    final fun attach(): kotlin/Function0<kotlin/Unit> // dev.keliver.compose.remote/RemoteObject.attach|attach(){}[0]
     final fun bind(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.remote/RemoteObjectWire // dev.keliver.compose.remote/RemoteObject.bind|bind(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final fun onHostReport(dev.keliver.compose.remote/RemoteReport) // dev.keliver.compose.remote/RemoteObject.onHostReport|onHostReport(dev.keliver.compose.remote.RemoteReport){}[0]
     final fun peek(kotlin/Int): kotlinx.serialization.json/JsonElement? // dev.keliver.compose.remote/RemoteObject.peek|peek(kotlin.Int){}[0]
@@ -1800,6 +1801,10 @@ final object dev.keliver.compose.foundation.lazy/LazyListStateWireCodec : dev.ke
 }
 
 final object dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes { // dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes|null[0]
+    final const val FocusManager // dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes.FocusManager|{}FocusManager[0]
+        final fun <get-FocusManager>(): kotlin/Int // dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes.FocusManager.<get-FocusManager>|<get-FocusManager>(){}[0]
+    final const val FocusRequester // dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes.FocusRequester|{}FocusRequester[0]
+        final fun <get-FocusRequester>(): kotlin/Int // dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes.FocusRequester.<get-FocusRequester>|<get-FocusRequester>(){}[0]
     final const val TextFieldState // dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes.TextFieldState|{}TextFieldState[0]
         final fun <get-TextFieldState>(): kotlin/Int // dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes.TextFieldState.<get-TextFieldState>|<get-TextFieldState>(){}[0]
 }
@@ -2081,6 +2086,27 @@ final object dev.keliver.compose.remote/CommandLedger { // dev.keliver.compose.r
     final fun reset() // dev.keliver.compose.remote/CommandLedger.reset|reset(){}[0]
 }
 
+final object dev.keliver.compose.ui.focus/FocusRemoteMembers { // dev.keliver.compose.ui.focus/FocusRemoteMembers|null[0]
+    final const val Cancel // dev.keliver.compose.ui.focus/FocusRemoteMembers.Cancel|{}Cancel[0]
+        final fun <get-Cancel>(): kotlin/String // dev.keliver.compose.ui.focus/FocusRemoteMembers.Cancel.<get-Cancel>|<get-Cancel>(){}[0]
+    final const val CaptureFocus // dev.keliver.compose.ui.focus/FocusRemoteMembers.CaptureFocus|{}CaptureFocus[0]
+        final fun <get-CaptureFocus>(): kotlin/Int // dev.keliver.compose.ui.focus/FocusRemoteMembers.CaptureFocus.<get-CaptureFocus>|<get-CaptureFocus>(){}[0]
+    final const val ClearFocus // dev.keliver.compose.ui.focus/FocusRemoteMembers.ClearFocus|{}ClearFocus[0]
+        final fun <get-ClearFocus>(): kotlin/Int // dev.keliver.compose.ui.focus/FocusRemoteMembers.ClearFocus.<get-ClearFocus>|<get-ClearFocus>(){}[0]
+    final const val Default // dev.keliver.compose.ui.focus/FocusRemoteMembers.Default|{}Default[0]
+        final fun <get-Default>(): kotlin/String // dev.keliver.compose.ui.focus/FocusRemoteMembers.Default.<get-Default>|<get-Default>(){}[0]
+    final const val FreeFocus // dev.keliver.compose.ui.focus/FocusRemoteMembers.FreeFocus|{}FreeFocus[0]
+        final fun <get-FreeFocus>(): kotlin/Int // dev.keliver.compose.ui.focus/FocusRemoteMembers.FreeFocus.<get-FreeFocus>|<get-FreeFocus>(){}[0]
+    final const val MoveFocus // dev.keliver.compose.ui.focus/FocusRemoteMembers.MoveFocus|{}MoveFocus[0]
+        final fun <get-MoveFocus>(): kotlin/Int // dev.keliver.compose.ui.focus/FocusRemoteMembers.MoveFocus.<get-MoveFocus>|<get-MoveFocus>(){}[0]
+    final const val RequestFocus // dev.keliver.compose.ui.focus/FocusRemoteMembers.RequestFocus|{}RequestFocus[0]
+        final fun <get-RequestFocus>(): kotlin/Int // dev.keliver.compose.ui.focus/FocusRemoteMembers.RequestFocus.<get-RequestFocus>|<get-RequestFocus>(){}[0]
+    final const val RestoreFocusedChild // dev.keliver.compose.ui.focus/FocusRemoteMembers.RestoreFocusedChild|{}RestoreFocusedChild[0]
+        final fun <get-RestoreFocusedChild>(): kotlin/Int // dev.keliver.compose.ui.focus/FocusRemoteMembers.RestoreFocusedChild.<get-RestoreFocusedChild>|<get-RestoreFocusedChild>(){}[0]
+    final const val SaveFocusedChild // dev.keliver.compose.ui.focus/FocusRemoteMembers.SaveFocusedChild|{}SaveFocusedChild[0]
+        final fun <get-SaveFocusedChild>(): kotlin/Int // dev.keliver.compose.ui.focus/FocusRemoteMembers.SaveFocusedChild.<get-SaveFocusedChild>|<get-SaveFocusedChild>(){}[0]
+}
+
 final object dev.keliver.compose.ui.graphics.painter/PainterCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.ui.graphics.painter/Painter> { // dev.keliver.compose.ui.graphics.painter/PainterCodec|null[0]
     final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.graphics.painter/Painter // dev.keliver.compose.ui.graphics.painter/PainterCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
     final fun toJson(dev.keliver.compose.ui.graphics.painter/Painter): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.graphics.painter/PainterCodec.toJson|toJson(dev.keliver.compose.ui.graphics.painter.Painter){}[0]
@@ -2340,6 +2366,7 @@ final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteObjectWire
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport$stableprop|#static{}dev_keliver_compose_remote_RemoteReport$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport_$serializer$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport_$serializer$stableprop|#static{}dev_keliver_compose_remote_RemoteReport_$serializer$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteRestore$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteRestore$stableprop|#static{}dev_keliver_compose_remote_RemoteRestore$stableprop[0]
+final val dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop|#static{}dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop[0]
 final val dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop|#static{}dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop[0]
 final val dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_Painter$stableprop // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_Painter$stableprop|#static{}dev_keliver_compose_ui_graphics_painter_Painter$stableprop[0]
 final val dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_PainterCodec$stableprop // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_PainterCodec$stableprop|#static{}dev_keliver_compose_ui_graphics_painter_PainterCodec$stableprop[0]
@@ -2567,6 +2594,7 @@ final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteObjectWire
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport$stableprop_getter|dev_keliver_compose_remote_RemoteReport$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport_$serializer$stableprop_getter|dev_keliver_compose_remote_RemoteReport_$serializer$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteRestore$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteRestore$stableprop_getter|dev_keliver_compose_remote_RemoteRestore$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop_getter|dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop_getter|dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_Painter$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_Painter$stableprop_getter|dev_keliver_compose_ui_graphics_painter_Painter$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_PainterCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_PainterCodec$stableprop_getter|dev_keliver_compose_ui_graphics_painter_PainterCodec$stableprop_getter(){}[0]
