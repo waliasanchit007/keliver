@@ -145,6 +145,71 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.material3.darkColorScheme(primary:Color,onPrimary:Color,primaryContainer:Color,onPrimaryContainer:Color,inversePrimary:Color,secondary:Color,onSecondary:Color,secondaryContainer:Color,onSecondaryContainer:Color,tertiary:Color,onTertiary:Color,tertiaryContainer:Color,onTertiaryContainer:Color,background:Color,onBackground:Color,surface:Color,onSurface:Color,surfaceVariant:Color,onSurfaceVariant:Color,surfaceTint:Color,inverseSurface:Color,inverseOnSurface:Color,error:Color,onError:Color,errorContainer:Color,onErrorContainer:Color,outline:Color,outlineVariant:Color,scrim:Color,surfaceBright:Color,surfaceContainer:Color,surfaceContainerHigh:Color,surfaceContainerHighest:Color,surfaceContainerLow:Color,surfaceContainerLowest:Color,surfaceDim:Color,primaryFixed:Color,primaryFixedDim:Color,onPrimaryFixed:Color,onPrimaryFixedVariant:Color,secondaryFixed:Color,secondaryFixedDim:Color,onSecondaryFixed:Color,onSecondaryFixedVariant:Color,tertiaryFixed:Color,tertiaryFixedDim:Color,onTertiaryFixed:Color,onTertiaryFixedVariant:Color)`
 - `androidx.compose.material3.lightColorScheme(primary:Color,onPrimary:Color,primaryContainer:Color,onPrimaryContainer:Color,inversePrimary:Color,secondary:Color,onSecondary:Color,secondaryContainer:Color,onSecondaryContainer:Color,tertiary:Color,onTertiary:Color,tertiaryContainer:Color,onTertiaryContainer:Color,background:Color,onBackground:Color,surface:Color,onSurface:Color,surfaceVariant:Color,onSurfaceVariant:Color,surfaceTint:Color,inverseSurface:Color,inverseOnSurface:Color,error:Color,onError:Color,errorContainer:Color,onErrorContainer:Color,outline:Color,outlineVariant:Color,scrim:Color,surfaceBright:Color,surfaceContainer:Color,surfaceContainerHigh:Color,surfaceContainerHighest:Color,surfaceContainerLow:Color,surfaceContainerLowest:Color,surfaceDim:Color,primaryFixed:Color,primaryFixedDim:Color,onPrimaryFixed:Color,onPrimaryFixedVariant:Color,secondaryFixed:Color,secondaryFixedDim:Color,onSecondaryFixed:Color,onSecondaryFixedVariant:Color,tertiaryFixed:Color,tertiaryFixedDim:Color,onTertiaryFixed:Color,onTertiaryFixedVariant:Color)`
 
+### recorded scope, a defaulted parameter's type does not cross (left out of the guest's function) (4)
+
+- `androidx.compose.ui.graphics.Path#addOval(oval:Rect,direction:Path.Direction): direction (Path.Direction)`
+- `androidx.compose.ui.graphics.Path#addRect(rect:Rect,direction:Path.Direction): direction (Path.Direction)`
+- `androidx.compose.ui.graphics.Path#addRoundRect(roundRect:RoundRect,direction:Path.Direction): direction (Path.Direction)`
+- `androidx.compose.ui.graphics.drawscope.DrawScope#drawText(textMeasurer:TextMeasurer,text:AnnotatedString,topLeft:Offset,style:TextStyle,overflow:TextOverflow,softWrap:Boolean,maxLines:Int,placeholders:List<AnnotatedString.Range<Placeholder>>,size:Size,blendMode:BlendMode): placeholders (List<AnnotatedString.Range<Placeholder>>)`
+
+### recorded scope, a property the guest cannot read, so an error stub (10)
+
+- `androidx.compose.ui.graphics.GraphicsLayerScope#density`
+- `androidx.compose.ui.graphics.GraphicsLayerScope#fontScale`
+- `androidx.compose.ui.graphics.Path#isConvex`
+- `androidx.compose.ui.graphics.Path#isEmpty`
+- `androidx.compose.ui.graphics.drawscope.DrawScope#center`
+- `androidx.compose.ui.graphics.drawscope.DrawScope#density`
+- `androidx.compose.ui.graphics.drawscope.DrawScope#drawContext`
+- `androidx.compose.ui.graphics.drawscope.DrawScope#fontScale`
+- `androidx.compose.ui.graphics.drawscope.DrawScope#layoutDirection`
+- `androidx.compose.ui.graphics.drawscope.DrawTransform#center`
+
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Density, Canvas) (1)
+
+- `androidx.compose.ui.graphics.drawscope.DrawScope#draw(density:Density,layoutDirection:LayoutDirection,canvas:Canvas,size:Size,graphicsLayer:GraphicsLayer?,block:Function1<DrawScope,Unit>)`
+
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<Canvas,Unit>) (1)
+
+- `androidx.compose.ui.graphics.drawscope.DrawScope#drawIntoCanvas(block:Function1<Canvas,Unit>)`
+
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Outline) (1)
+
+- `androidx.compose.ui.graphics.Path#addOutline(outline:Outline)`
+
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (TextLayoutResult) (2)
+
+- `androidx.compose.ui.graphics.drawscope.DrawScope#drawText(textLayoutResult:TextLayoutResult,brush:Brush,topLeft:Offset,alpha:Float,shadow:Shadow?,textDecoration:TextDecoration?,drawStyle:DrawStyle?,blendMode:BlendMode)`
+- `androidx.compose.ui.graphics.drawscope.DrawScope#drawText(textLayoutResult:TextLayoutResult,color:Color,topLeft:Offset,alpha:Float,shadow:Shadow?,textDecoration:TextDecoration?,drawStyle:DrawStyle?,blendMode:BlendMode)`
+
+### recorded scope, does not cross, so an error stub: it is an extension member (1)
+
+- `androidx.compose.ui.graphics.drawscope.DrawScope#record(size:IntSize,block:Function1<DrawScope,Unit>)`
+
+### recorded scope, does not cross, so an error stub: it returns a value, which the guest cannot read (16)
+
+- `androidx.compose.ui.graphics.Path#and(path:Path)`
+- `androidx.compose.ui.graphics.Path#asSkiaPath()`
+- `androidx.compose.ui.graphics.Path#computeDirection()`
+- `androidx.compose.ui.graphics.Path#copy()`
+- `androidx.compose.ui.graphics.Path#divide(contours:MutableList<Path>)`
+- `androidx.compose.ui.graphics.Path#getBounds()`
+- `androidx.compose.ui.graphics.Path#iterator()`
+- `androidx.compose.ui.graphics.Path#iterator(conicEvaluation:PathIterator.ConicEvaluation,tolerance:Float)`
+- `androidx.compose.ui.graphics.Path#materializeSkiaPath()`
+- `androidx.compose.ui.graphics.Path#minus(path:Path)`
+- `androidx.compose.ui.graphics.Path#op(path1:Path,path2:Path,operation:PathOperation)`
+- `androidx.compose.ui.graphics.Path#or(path:Path)`
+- `androidx.compose.ui.graphics.Path#plus(path:Path)`
+- `androidx.compose.ui.graphics.Path#reverse(destination:Path)`
+- `androidx.compose.ui.graphics.Path#toSvg(asDocument:Boolean)`
+- `androidx.compose.ui.graphics.Path#xor(path:Path)`
+
+### recorded scope, does not cross, so an error stub: it stays a hand piece (see the config's `stubs`) (2)
+
+- `androidx.compose.ui.graphics.drawscope.DrawScope#drawImage(image:ImageBitmap,srcOffset:IntOffset,srcSize:IntSize,dstOffset:IntOffset,dstSize:IntSize,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode,filterQuality:FilterQuality)`
+- `androidx.compose.ui.graphics.drawscope.DrawScope#drawImage(image:ImageBitmap,topLeft:Offset,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)`
+
 ### the type is nested, hidden, excluded or a hand codec (280)
 
 - `androidx.compose.animation.core.Animatable#<init>(initialValue:T,typeConverter:TwoWayConverter<T,T>,visibilityThreshold:T?,label:String)`

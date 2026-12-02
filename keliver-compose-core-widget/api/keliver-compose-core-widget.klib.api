@@ -436,6 +436,9 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenTopAppBar
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory { // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory|null[0]
     abstract fun ExtraAnimated(#A, dev.keliver.compose.core.modifier/ExtraAnimated) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraAnimated|ExtraAnimated(1:0;dev.keliver.compose.core.modifier.ExtraAnimated){}[0]
+    abstract fun ExtraDrawBehind(#A, dev.keliver.compose.core.modifier/ExtraDrawBehind) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraDrawBehind|ExtraDrawBehind(1:0;dev.keliver.compose.core.modifier.ExtraDrawBehind){}[0]
+    abstract fun ExtraDrawWithContent(#A, dev.keliver.compose.core.modifier/ExtraDrawWithContent) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraDrawWithContent|ExtraDrawWithContent(1:0;dev.keliver.compose.core.modifier.ExtraDrawWithContent){}[0]
+    abstract fun ExtraGraphicsLayer(#A, dev.keliver.compose.core.modifier/ExtraGraphicsLayer) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraGraphicsLayer|ExtraGraphicsLayer(1:0;dev.keliver.compose.core.modifier.ExtraGraphicsLayer){}[0]
     abstract fun ExtraLazyItem(): dev.keliver.compose.core.widget/ExtraLazyItem<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraLazyItem|ExtraLazyItem(){}[0]
     abstract fun ExtraPress(#A, dev.keliver.compose.core.modifier/ExtraPress) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraPress|ExtraPress(1:0;dev.keliver.compose.core.modifier.ExtraPress){}[0]
     abstract fun ExtraRetained(): dev.keliver.compose.core.widget/ExtraRetained<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraRetained|ExtraRetained(){}[0]
