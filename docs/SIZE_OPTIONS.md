@@ -1,25 +1,59 @@
 # Size budget: options for the owner (2026-12-02)
 
-Status: **design note for a decision.** Nothing here is built. Sizes are **estimates** from the maintainer's
-symbol breakdown of the iOS Product executable and the measurements in
-[`MS4_SIZE_2026-11-29.md`](MS4_SIZE_2026-11-29.md) (#352); each says what would confirm it. Costs are in
+Status: **design note for a decision.** Nothing here is built. Sizes are **estimates** unless marked *measured*;
+the measured ones are the bisect and symbol split of section 1 (#357, [`MS4_SIZE_2026-11-29.md`](MS4_SIZE_2026-11-29.md))
+and the maintainer's symbol breakdown (#352); each estimate says what would confirm it. Costs are in
 agent-days, the unit of [`MS4_PLAN.md`](MS4_PLAN.md).
 
 ## 1. The problem
 
-Q11's budgets (C9 in [`PLAN_2026-11.md`](PLAN_2026-11.md)), on main with Zipline `.2`:
+Q11's budgets (C9 in [`MS4_PLAN.md`](MS4_PLAN.md) line 468), on main with Zipline `.2`, **as measured at `a21a11b74`**
+(#352; main has moved since, see below):
 
-| Budget | Measured | Over by |
+| Budget | Measured at `a21a11b74` | Over by |
 |---|---|---|
 | iOS app increase ≤ +5 MB (stripped arm64 executable, over native Compose) | +8.93 MB | **3.93 MB** |
-| Android APK increase ≤ +2.5 MB (arm64, libraries stripped) | +2.59 MB (+2.68 with G1+G3) | **0.09 MB** (0.18) |
+| Android APK increase ≤ +2.5 MB (arm64, libraries stripped) | +2.59 MB (+2.68 with G1+G3, measured on the G3 branch before it merged) | **0.09 MB** (0.18) |
 | Bundle ≤ 2.5 MB | 2.07 MB raw | within |
 
-The maintainer's breakdown of the iOS Product executable (absolute, not the Δ): native/C ≈ 2.4 MB,
-`androidx.compose.material3.l10n` 1.2 MB, `androidx.compose.foundation.text` ≈ 0.6, Keliver's generated core
+G1 (#339) and G3 (#346) are now on main, so the +2.68 MB Android figure is the likely state of main, not a
+branch figure: **Android is not back under +2.5 MB**, and the iOS figure for G1+G3 was never measured. **Re-measure
+`scripts/keliver-compose-size.sh --only ios` (and the full run for Android) at current main before the owner
+decides**; every "on main" number here is the `a21a11b74` one.
+
+The maintainer's breakdown of the iOS Product executable (absolute, not the Δ; the iOS Product release executable on
+main at `b568fbe94` (#352), no commit named in the breakdown itself, so treat the commit as approximate): native/C ≈
+2.4 MB, `androidx.compose.material3.l10n` 1.2 MB, `androidx.compose.foundation.text` ≈ 0.6, Keliver's generated core
 renderers ≈ 0.6 and root ≈ 0.5, the Zipline loader ≈ 0.3, kotlinx.serialization ≈ 0.35, kotlinx.datetime ≈ 0.33.
-A bisect of which merges added the +4 MB since #327 is running separately; this note does not depend on its result,
-but section 8 says how it changes the order.
+
+**Attribution, measured (#357).** The bisect found that **#337 (MS4-43, remote objects) is 100% of the iOS growth
+since #327**: Product stripped 26,666,264 → 30,719,320 bytes at that one step (+4,053,056; the Δ over Native rose +4,036,632, #357 rounds it to +4.02 MB), and **MS4-07 contributed 0**. Everything from #328 to #334
+moved the Product by −33 KB to −16 KB.
+
+**Symbol split of that step, measured here** (method and caveat: the unstripped Product executables of #334
+`a58521a80` (before) and #337 `14394b1b7` (after), kept by #357's bisect; Mach-O `nm` prints every size as 0, so a
+symbol's size is the **gap to the next symbol's address** in `nm -n --defined-only`, and the numbers below are
+**unstripped symbol sizes** read from address extents, not linker-map attribution; code only, data not counted;
+the unstripped files differ by +5,460,712 bytes, of which stripping removes the symbol table):
+
+| Part of the +4 MB | Before (#334) | After (#337) | Measured size, after |
+|---|---|---|---|
+| `androidx.compose.material3.l10n` (84 per-locale translation functions, 14,900 bytes each) | 0 symbols | 84 | **1,251,600 bytes** (31% of the step) |
+| `TimePicker.kt` in Material 3 (`TimePickerColors`, `TimePickerState`, `TimeSelector`, `PeriodToggleImpl`, …; 58 time-named symbols) | 0 | present | **≈ 0.10–0.21 MB** (bounds: the extent to the last time-picker symbol and to the first text-field symbol that follows) |
+| `getString`, `Strings`, locale-tag code, `KotlinxDatetimeCalendarModel` | 0 | present | ≈ 15 KB |
+| Material 3 `DatePicker*`/`DateRange*`/`Calendar*` (35 symbols) | 0 | present | **≤ 0.28 MB** (upper bound: the extent from the first date-picker symbol to the first time-picker symbol; may include a few unrelated files in between) |
+| `kotlinx.datetime` | 6 symbols | 2,109 (650 code) | not summed (the code is spread over the binary); the maintainer's ≈ 0.33 MB total stands |
+| Keliver's own remote-object code (`dev.keliver.compose.remote`, 38 code symbols) | 0 | present | ≈ 26 KB |
+| `dev.keliver.compose.core.composeui` code (the renderers and the registry) | 620 symbols, ≈ 0.97 MB extent | 678 symbols, ≈ 1.10 MB extent | **+0.13 MB** |
+| `TimeInput`/`TimePicker` Keliver symbols | 0 | 313 (any section) | (inside the rows above) |
+
+**Reading.** The time-input path measured here is l10n **1.25 MB** + time picker ≈ 0.1–0.2 MB + glue ≈ 0.02 MB ≈
+**1.4–1.5 MB, about a third of the step**. The registry's own Keliver code is small (≈ 0.03 MB remote + 0.13 MB in
+core's renderers): the other 11 remote-state classes cost through **what they reach**, and what is itemised of that
+(date-picker and calendar code ≤ 0.28 MB, plus kotlinx.datetime's code) is only part of the remaining ≈ 2.5 MB. The
+rest (≈ 2 MB or more) is **not attributed**: Material 3 sliders, sheets, tooltips and swipe boxes, foundation pager
+and lazy grids, and the Compose runtime paths they pull in, none of which has a symbol-name pattern simple enough to
+sum by hand. A linker map (section 6, first row) would attribute all of it.
 
 ## 2. Why every renderer is linked today
 
@@ -46,8 +80,8 @@ Three generated places make every widget and modifier reachable, whatever a gues
    `as androidx.compose.material3.TimePickerState` line), whose `state` parameter can only ever hold a
    `TimePickerState`. So the one `TimeInput` renderer makes every state's creation and dispatcher reachable,
    including the date pickers' calendar model, the bottom sheet, tooltips, sliders, pagers and staggered grids,
-   none of which has a generated widget yet. This arrived after #327 (MS4-43 is one of the two changes #352 names
-   for the growth) and grows with every state class added.
+   none of which has a generated widget yet. This arrived after #327 with MS4-43 (#337), which the bisect of section 1
+   measured as 100% of the iOS growth since #327, and it grows with every state class added.
 
 Neither R8 nor the Kotlin/Native linker can remove any of it: the map, the factory and the `when`s are reachable
 from the entry point, and an override of an interface method that a reachable call site invokes on an instantiated
@@ -127,19 +161,24 @@ the editor's per-group catalogue (MS4-10). The guest keeps every group (`protoco
 every group"), so guest code and the editor are unchanged.
 
 **Timing matters.** A widget's tag lives in its group's lock, and the locks freeze at the `v0.5.0` tag (Q2).
-**Moving `TimeInput` out of core after the freeze changes a published tag**, which the append-only check forbids.
-So (b) for widgets that exist today must land before the candidate; for widgets not yet generated it is only a
-choice of which config they are added to.
+**Moving `TimeInput` out of core after the freeze would remove a tag from core's lock**, which `checkAppendOnly`
+(`Lock.kt`) already refuses today, freeze or not; so the move is a pre-freeze change in the generator's own checks
+too. What the freeze adds is the cost after it: bundles already published carry the tag and the group levels they
+need, so moving the widget later is a published-bundle compatibility problem, not only a lock edit. So (b) for
+widgets that exist today should land before the candidate; for widgets not yet generated it is only a choice of
+which config they are added to.
 
 **Cost.** 2–3 agent-days for `material3-pickers` with `TimeInput` (one group, like coil, on MS4-03's code and MS4-41's
 per-group tasks), +1 per further group. Each later picker/overlay widget costs nothing extra.
 
-**Size effect (estimate).** If `TimeInput` is core's **only** caller of Material 3's `getString` (no renderer in
-core calls it directly; `Text`, `Button`, `Card`, `Surface`, `TopAppBar`, `Scaffold`, `ListItem`, `IconButton` and
-`HorizontalDivider` do not use Material 3's strings, as far as we know of material3 1.9), the l10n tables become
-unreachable: **iOS −1.2 MB** for l10n plus the picker internals, **≈ −1.3 to −1.5 MB** in all, for every app that
-does not opt in. Android: the time-picker code R8 keeps (≈ −0.05 to −0.1 MB), which would bring Android back under
-+2.5 MB on main (not with G1+G3). `text-input` would add ≈ −0.3 MB iOS for apps without input. Without the
+**Size effect.** The l10n (1,251,600 bytes) and time-picker code (≈ 0.1–0.2 MB) are **measured** in section 1 as
+present only after #337. That they leave with `TimeInput` is an **estimate**: it holds if `TimeInput` is core's
+**only** caller of Material 3's `getString` (no renderer in core calls it directly; `Text`, `Button`, `Card`,
+`Surface`, `TopAppBar`, `Scaffold`, `ListItem`, `IconButton` and `HorizontalDivider` do not use Material 3's
+strings, as far as we know of material3 1.9; before #337 there were 0 l10n symbols with those renderers linked,
+which supports it). Then **iOS ≈ −1.4 to −1.5 MB** (measured sizes) for every app that does not opt in. Android
+(estimate): the time-picker code R8 keeps, ≈ −0.05 to −0.1 MB, which would **not** bring Android back under +2.5 MB
+once G1+G3 (+2.68 MB, on main) are counted: it would leave it near +2.6 MB. `text-input` would add ≈ −0.3 MB iOS for apps without input (estimate; the breakdown's `foundation.text` ≈ 0.6 MB is not all reachable only through `BasicTextField`). Without the
 type-directed fix of section 6, moving `TimeInput` out also takes the whole remote-object registry with it (its only
 caller), so (b) alone would show the registry's saving too; with that fix, (b)'s own share is l10n and the time
 picker. To confirm before building: link the iOS Product executable with `-Xlinker -map` (or compare `nm` of the
@@ -152,6 +191,12 @@ host was built **without** must count as a level it lacks (level 0), so a bundle
 than drawn with an empty node. Until MS4-23 lands, such a node reports once (MS4-04) and draws nothing. An app
 chooses its groups once, at the host release, by capability ("we take dates"), not by tracking which widgets its
 current screens happen to use. New screens using widgets inside the groups it ships still go over the air.
+
+**Same property as (a), per group.** Compare like with like: an app whose host was built without
+`material3-pickers` needs a **store release** for its first picker screen, exactly as (a) needs one for the first
+use of an unselected widget. The difference is granularity and predictability only: (b) loses a handful of named
+capability groups chosen once, (a) loses any widget the app had not used. Neither keeps the single OTA lane intact
+for what it excludes; (b) excludes less, and the exclusion is a named, gateable level.
 
 **Risks.** More modules and publications (four per group); a guest that uses a picker against a host without the
 group draws nothing until MS4-23 lands; moving `BasicTextField` out of core would make the most common forms
@@ -214,17 +259,19 @@ identity only for export, not for a phone).
 
 ## 8. Recommendation and order
 
-1. **Linker map now** (0.5 day). It confirms (or refutes) that `TimeInput` is the only path to l10n and turns the
-   estimates above into measurements. Fold in the bisect's result: #352 names MS4-43 (remote objects, state classes
-   through the protocol) and MS4-07 (include lists, generated stub and curated-error code) as the product changes
-   since #327; if the +4 MB is mostly code one of them links but no renderer needs on a phone (error stubs are a
-   guest-side concern), fixing that comes first and may be worth more than everything below. G3 is not on main yet
-   (no product module depends on `keliver-compose-calls*`), and when it lands it adds to the iOS figure.
+1. **Re-measure at current main, then a linker map** (0.5 day). First `scripts/keliver-compose-size.sh --only ios`
+   at main (G1 #339 and G3 #346 are merged; the table's iOS figure is `a21a11b74`'s and the G1+G3 iOS cost was never
+   measured). The bisect already settled the attribution (#357): #337 is all of the +4 MB, MS4-07 is 0, and this note's
+   symbol split puts ≈ 1.4–1.5 MB of it on the `TimeInput` path (l10n 1.25 MB measured) and leaves ≈ 2.5 MB spread over
+   what the other state classes reach. A linker map (`-Xlinker -map`) turns the remainder into a measurement and
+   confirms `TimeInput` is the only path to l10n.
 2. **Type-directed remote objects** (1 day, section 6's second row). No OTA or API consequence, every app gains,
    and it stops the registry growing into every app as MS4-38 and later add state classes. Do it even if the map
    shows a small saving today. It can run beside step 1.
 3. **(b) `material3-pickers` with `TimeInput`, before the 0.5.0 lock freeze** (2–3 days). Best ratio of saving to
-   cost (≈ −1.3 to −1.5 MB iOS, Android back under), and its OTA behaviour is the group gate the plan already has.
+   cost (≈ −1.4 to −1.5 MB iOS on the measured sizes; Android only ≈ −0.05 to −0.1 MB, so **not** back under +2.5 MB
+   with G1+G3), and its OTA behaviour is the group gate the plan already has, with the same per-group store-release
+   property as (a) (section 4).
    Decide now where later pickers, dialogs and sheets go, so none of them lands in core by default. Keep
    `BasicTextField` in core.
 4. **(c) Android `localeFilters`** as a documented adopter knob in the production-host template (0.25 day). No iOS
@@ -232,9 +279,13 @@ identity only for export, not for a phone).
 5. **(d) QuickJS flags (and kotlinx.datetime, if the map puts it in Zipline) in the next Zipline fork release**
    (3–5 days with the release), if iOS is still over after 1–3.
 6. **(e) Decide the iOS budget against the measured result of 1–5**, ideally on the thinned/download metric C9
-   names. On the estimates, steps 2 and 3 leave iOS somewhere between +5.5 and +7.5 MB: **probably still over
-   +5 MB** unless the map shows the registry was most of the +4 MB, so the owner will likely have to choose between
-   a raise and (a).
+   names. The estimate is now bounded by #337: it added +4.04 MB, and steps 2 and 3 can remove at most that
+   much, from `a21a11b74`'s +8.93 MB, so the **floor is about +4.9 MB** (just under the budget) and only if
+   nothing of #337's runtime (`dev.keliver.compose.remote`, the wire and the pieces `TimeInput` itself needs) stays,
+   which it does in part. Step 3 alone removes ≈ 1.4–1.5 MB (measured symbol sizes, an estimate of what leaves), step
+   2 an unmeasured share of the other ≈ 2.5 MB. A realistic landing is **above +5 MB** unless step 2 removes most of
+   that remainder; the linker map after step 2 decides. G1+G3 add to the figure, so the floor is a floor on a
+   stale basis: re-measure at current main first.
 7. **(a) per-app selection: not for 0.5.0.** Revisit after MS4-11 lands and only with MS4-23's gate at tag
    granularity, because it turns "a new screen uses a widget the app had not used" into a store release.
 8. Table-driven host protocol: only if still over after all the above, after NF5's measurements close.
@@ -244,6 +295,7 @@ identity only for export, not for a phone).
 1. Accept (b) for `TimeInput` (and the rule "pickers, dialogs, sheets are optional groups") before the freeze?
    The type-directed remote objects (step 2) need no decision: they change no API, tag or behaviour, and can be
    scheduled as an ordinary MS4 fix.
-2. The iOS budget: keep +5 MB and accept (a) after 0.5.0, raise it after step 4's measurement, or move it to the
-   thinned/download metric?
+2. The iOS budget: #337 added all of the +4 MB and steps 2–3 could bring iOS to about +4.9 MB at best (an estimate,
+   section 8), probably more. Keep +5 MB and run steps 1–3 first, deciding on the re-measured result; or move it to
+   the thinned/download metric; or accept (a) after 0.5.0 if still over?
 3. A QuickJS size pass in the next Zipline fork release (owner-gated publishing)?
