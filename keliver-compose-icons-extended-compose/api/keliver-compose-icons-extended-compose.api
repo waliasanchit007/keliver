@@ -1,0 +1,17 @@
+public final class dev/keliver/compose/material/icons/automirrored/filled/GeneratedIconsExtendedKt {
+	public static final fun getTrendingUp (Ldev/keliver/compose/material/icons/Icons$AutoMirrored$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+}
+
+public final class dev/keliver/compose/material/icons/filled/GeneratedIconsExtendedKt {
+	public static final fun getAccountBalance (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getChevronRight (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getContentCopy (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getCreditCard (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getFilterList (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getHistory (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getReceipt (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getSchedule (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getVisibility (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getVisibilityOff (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+}
+

@@ -100,7 +100,7 @@ fun generateIcons(config: IconsConfig): IconsOutput {
   }
   val host = buildString {
     append(header(config))
-    append("@file:Suppress(\"ktlint\", \"RedundantVisibilityModifier\", \"unused\", \"ktlint:standard:import-ordering\")\n\n")
+    append("@file:Suppress(\"ktlint\", \"RedundantVisibilityModifier\", \"unused\", \"DEPRECATION\", \"ktlint:standard:import-ordering\")\n\n")
     append("package ${config.hostPackage}\n\n")
     for (icon in config.icons.sorted()) {
       val theme = icon.substringBeforeLast('.')

@@ -729,22 +729,6 @@ public final class dev/keliver/compose/internal/SplitModifier {
 	public final fun getModifier ()Ldev/keliver/Modifier;
 }
 
-public final class dev/keliver/compose/material/icons/automirrored/filled/GeneratedKt {
-	public static final fun getArrowBack (Ldev/keliver/compose/material/icons/Icons$AutoMirrored$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
-	public static final fun getTrendingUp (Ldev/keliver/compose/material/icons/Icons$AutoMirrored$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
-}
-
-public final class dev/keliver/compose/material/icons/filled/GeneratedKt {
-	public static final fun getChevronRight (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
-	public static final fun getClose (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
-	public static final fun getHistory (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
-	public static final fun getInfo (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
-	public static final fun getKeyboardArrowRight (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
-	public static final fun getReceipt (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
-	public static final fun getSearch (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
-	public static final fun getWarning (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
-}
-
 public final class dev/keliver/compose/material3/ComposableSingletons$GeneratedKt {
 	public static final field INSTANCE Ldev/keliver/compose/material3/ComposableSingletons$GeneratedKt;
 	public fun <init> ()V

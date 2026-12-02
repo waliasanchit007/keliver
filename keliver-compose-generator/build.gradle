@@ -60,7 +60,7 @@ def composeInputVersions = "Compose Multiplatform ${libs.versions.jbCompose.get(
 // The product's locks (core, coil and the root's) started fresh at level 1 (MS4-06, Q2): free until
 // the v0.5.0 tag, then append-only. Every generation refuses a lock change other than an append.
 // - `core` is the product's group (Q1: foundation-layout, foundation, ui, material3, animation and the
-//   extras; the icons stay in it until their own groups, MS4-19). It owns keliver-compose-values and
+//   extras; the icons are the icon groups', below, MS4-19). It owns keliver-compose-values and
 //   the `*Defaults` factory tags, and shares its host runtime with `coil` (`sharedRuntime`).
 // - `coil` (MS4-03; Q1: optional) is `AsyncImage` alone, on core's host runtime (`base`), so a host
 //   built without keliver-compose-coil-composeui links no Coil. It reads core's factory tags and

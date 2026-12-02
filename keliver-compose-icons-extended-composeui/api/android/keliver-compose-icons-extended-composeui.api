@@ -1,0 +1,6 @@
+public final class dev/keliver/compose/icons/extended/composeui/IconsExtended : dev/keliver/compose/core/composeui/IconResolver {
+	public static final field INSTANCE Ldev/keliver/compose/icons/extended/composeui/IconsExtended;
+	public final fun getNames ()Ljava/util/Set;
+	public fun resolve (Ljava/lang/String;)Landroidx/compose/ui/graphics/vector/ImageVector;
+}
+

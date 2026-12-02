@@ -1,0 +1,14 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.keliver:keliver-compose-icons-core-composeui>
+final object dev.keliver.compose.icons.core.composeui/IconsCore : dev.keliver.compose.core.composeui/IconResolver { // dev.keliver.compose.icons.core.composeui/IconsCore|null[0]
+    final val names // dev.keliver.compose.icons.core.composeui/IconsCore.names|{}names[0]
+        final fun <get-names>(): kotlin.collections/Set<kotlin/String> // dev.keliver.compose.icons.core.composeui/IconsCore.names.<get-names>|<get-names>(){}[0]
+
+    final fun resolve(kotlin/String): androidx.compose.ui.graphics.vector/ImageVector? // dev.keliver.compose.icons.core.composeui/IconsCore.resolve|resolve(kotlin.String){}[0]
+}

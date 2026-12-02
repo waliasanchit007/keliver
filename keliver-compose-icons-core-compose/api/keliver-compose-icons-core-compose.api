@@ -1,0 +1,54 @@
+public final class dev/keliver/compose/material/icons/automirrored/filled/GeneratedIconsCoreKt {
+	public static final fun getArrowBack (Ldev/keliver/compose/material/icons/Icons$AutoMirrored$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getArrowForward (Ldev/keliver/compose/material/icons/Icons$AutoMirrored$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getList (Ldev/keliver/compose/material/icons/Icons$AutoMirrored$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getSend (Ldev/keliver/compose/material/icons/Icons$AutoMirrored$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+}
+
+public final class dev/keliver/compose/material/icons/filled/GeneratedIconsCoreKt {
+	public static final fun getAccountBox (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getAccountCircle (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getAdd (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getAddCircle (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getArrowDropDown (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getBuild (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getCall (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getCheck (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getCheckCircle (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getClear (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getClose (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getCreate (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getDateRange (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getDelete (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getDone (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getEdit (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getEmail (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getFace (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getFavorite (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getFavoriteBorder (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getHome (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getInfo (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getKeyboardArrowDown (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getKeyboardArrowLeft (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getKeyboardArrowRight (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getKeyboardArrowUp (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getLocationOn (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getLock (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getMailOutline (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getMenu (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getMoreVert (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getNotifications (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getPerson (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getPhone (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getPlace (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getPlayArrow (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getRefresh (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getSearch (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getSettings (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getShare (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getShoppingCart (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getStar (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getThumbUp (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+	public static final fun getWarning (Ldev/keliver/compose/material/icons/Icons$Filled;)Ldev/keliver/compose/ui/graphics/vector/ImageVector;
+}
+
