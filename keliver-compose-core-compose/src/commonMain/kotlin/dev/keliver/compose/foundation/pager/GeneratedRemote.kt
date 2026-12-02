@@ -98,7 +98,7 @@ public class PagerState(public val remote: RemoteObject) {
     })
   }
 
-  @Deprecated("Keliver: `PagerState.scroll` takes an argument type (`scrollPriority`: MutatePriority), which does not cross to the guest.", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: `PagerState.scroll` takes a lambda argument (`block`), which does not cross to the guest.", level = DeprecationLevel.ERROR)
   public fun scroll(vararg args: Any?, block: Any? = null): Nothing = error("not remote")
 
   @Deprecated("Keliver: `PagerState.dispatchRawDelta` returns a value synchronously: the host's answer cannot be waited for in composition.", level = DeprecationLevel.ERROR)

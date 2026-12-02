@@ -1419,14 +1419,6 @@ public class DragHandleSizes private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public object DrawerDefaults
 
-@Deprecated("Keliver: `DrawerState` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class DrawerState private constructor()
-
-@Deprecated("Keliver: `DrawerValue` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class DrawerValue private constructor()
-
 @Deprecated("Keliver: `ExposedDropdownMenuAnchorType` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ExposedDropdownMenuAnchorType private constructor()
@@ -1587,10 +1579,6 @@ public interface SelectableDates
 @dev.keliver.compose.KeliverErrorStub
 public object ShapeDefaults
 
-@Deprecated("Keliver: `SheetValue` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class SheetValue private constructor()
-
 @Deprecated("Keliver: `ShortNavigationBarArrangement` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ShortNavigationBarArrangement private constructor()
@@ -1631,14 +1619,6 @@ public object SnackbarDefaults
 @dev.keliver.compose.KeliverErrorStub
 public class SnackbarDuration private constructor()
 
-@Deprecated("Keliver: `SnackbarHostState` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class SnackbarHostState private constructor()
-
-@Deprecated("Keliver: `SnackbarResult` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class SnackbarResult private constructor()
-
 @Deprecated("Keliver: `SnackbarVisuals` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface SnackbarVisuals
@@ -1650,10 +1630,6 @@ public object SuggestionChipDefaults
 @Deprecated("Keliver: `SwipeToDismissBoxDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object SwipeToDismissBoxDefaults
-
-@Deprecated("Keliver: `SwipeToDismissBoxValue` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class SwipeToDismissBoxValue private constructor()
 
 @Deprecated("Keliver: `SwitchColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

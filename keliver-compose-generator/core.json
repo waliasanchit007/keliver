@@ -236,6 +236,8 @@
     "androidx.compose.material3.SliderState|value=value",
     "androidx.compose.material3.RangeSliderState|activeRangeStart=activeRangeStart,activeRangeEnd=activeRangeEnd",
     "androidx.compose.material3.TopAppBarState|initialHeightOffset=heightOffset,initialContentOffset=contentOffset",
+    "androidx.compose.material3.DrawerState|initialValue=currentValue",
+    "androidx.compose.material3.SnackbarHostState#<init>",
     "androidx.compose.material3.pulltorefresh.PullToRefreshState"
   ],
   "scrollContainers": [

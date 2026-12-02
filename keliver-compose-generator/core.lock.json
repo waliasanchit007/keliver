@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 6,
+  "level": 7,
   "nextWidgetTag": 35,
   "nextModifierTag": 60,
   "widgets": {
@@ -1827,7 +1827,7 @@
       }
     }
   },
-  "nextRemoteTag": 14,
+  "nextRemoteTag": 16,
   "remotes": {
     "androidx.compose.foundation.lazy.grid.LazyGridState": {
       "tag": 2,
@@ -2020,6 +2020,45 @@
         "@init.initialSelectedEndDateMillis": "kotlin.Long?"
       }
     },
+    "androidx.compose.material3.DrawerState": {
+      "tag": 14,
+      "name": "DrawerState",
+      "params": {
+        "isOpen": 1,
+        "isClosed": 2,
+        "currentValue": 3,
+        "isAnimationRunning": 4,
+        "targetValue": 5,
+        "currentOffset": 6,
+        "open()": 7,
+        "close()": 8,
+        "snapTo(targetValue:androidx.compose.material3.DrawerValue)": 9
+      },
+      "since": 7,
+      "wire": {
+        "isOpen": 7,
+        "isClosed": 7,
+        "currentValue": 7,
+        "isAnimationRunning": 7,
+        "targetValue": 7,
+        "currentOffset": 7,
+        "open()": 7,
+        "close()": 7,
+        "snapTo(targetValue:androidx.compose.material3.DrawerValue)": 7
+      },
+      "types": {
+        "isOpen": "kotlin.Boolean",
+        "isClosed": "kotlin.Boolean",
+        "currentValue": "androidx.compose.material3.DrawerValue",
+        "isAnimationRunning": "kotlin.Boolean",
+        "targetValue": "androidx.compose.material3.DrawerValue",
+        "currentOffset": "kotlin.Float",
+        "open()": "kotlin.Unit",
+        "close()": "kotlin.Unit",
+        "snapTo(targetValue:androidx.compose.material3.DrawerValue)": "kotlin.Unit",
+        "@init.initialValue": "androidx.compose.material3.DrawerValue"
+      }
+    },
     "androidx.compose.material3.RangeSliderState": {
       "tag": 11,
       "name": "RangeSliderState",
@@ -2060,10 +2099,14 @@
         "expand()": 5,
         "partialExpand()": 6,
         "show()": 7,
-        "hide()": 8
+        "hide()": 8,
+        "currentValue": 9,
+        "targetValue": 10
       },
       "since": 2,
       "wire": {
+        "currentValue": 7,
+        "targetValue": 7,
         "isVisible": 2,
         "isAnimationRunning": 2,
         "hasExpandedState": 2,
@@ -2074,6 +2117,8 @@
         "hide()": 2
       },
       "types": {
+        "currentValue": "androidx.compose.material3.SheetValue",
+        "targetValue": "androidx.compose.material3.SheetValue",
         "isVisible": "kotlin.Boolean",
         "isAnimationRunning": "kotlin.Boolean",
         "hasExpandedState": "kotlin.Boolean",
@@ -2122,21 +2167,53 @@
         "@init.steps": "kotlin.Int"
       }
     },
+    "androidx.compose.material3.SnackbarHostState": {
+      "tag": 15,
+      "name": "SnackbarHostState",
+      "params": {
+        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)": 1
+      },
+      "since": 7,
+      "wire": {
+        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)": 7
+      },
+      "types": {
+        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)": "androidx.compose.material3.SnackbarResult"
+      }
+    },
     "androidx.compose.material3.SwipeToDismissBoxState": {
       "tag": 9,
       "name": "SwipeToDismissBoxState",
       "params": {
         "progress": 1,
-        "reset()": 2
+        "reset()": 2,
+        "currentValue": 3,
+        "targetValue": 4,
+        "settledValue": 5,
+        "dismissDirection": 6,
+        "snapTo(targetValue:androidx.compose.material3.SwipeToDismissBoxValue)": 7,
+        "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": 8
       },
       "since": 2,
       "wire": {
+        "currentValue": 7,
+        "targetValue": 7,
+        "settledValue": 7,
         "progress": 2,
-        "reset()": 2
+        "dismissDirection": 7,
+        "snapTo(targetValue:androidx.compose.material3.SwipeToDismissBoxValue)": 7,
+        "reset()": 2,
+        "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": 7
       },
       "types": {
+        "currentValue": "androidx.compose.material3.SwipeToDismissBoxValue",
+        "targetValue": "androidx.compose.material3.SwipeToDismissBoxValue",
+        "settledValue": "androidx.compose.material3.SwipeToDismissBoxValue",
         "progress": "kotlin.Float",
-        "reset()": "kotlin.Unit"
+        "dismissDirection": "androidx.compose.material3.SwipeToDismissBoxValue",
+        "snapTo(targetValue:androidx.compose.material3.SwipeToDismissBoxValue)": "kotlin.Unit",
+        "reset()": "kotlin.Unit",
+        "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": "kotlin.Unit"
       }
     },
     "androidx.compose.material3.TimePickerState": {

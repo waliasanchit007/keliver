@@ -123,6 +123,8 @@ internal object LazyStaggeredGridStateRemote : RemoteDispatcher<androidx.compose
 /** Host dispatcher for `androidx.compose.material3.SheetState`: reads a field and runs a command on the real state, by tag. */
 internal object SheetStateRemote : RemoteDispatcher<androidx.compose.material3.SheetState> {
   override fun read(state: androidx.compose.material3.SheetState, member: Int): JsonElement? = when (member) {
+    9 -> kotlinx.serialization.json.JsonPrimitive(state.currentValue.name)
+    10 -> kotlinx.serialization.json.JsonPrimitive(state.targetValue.name)
     1 -> kotlinx.serialization.json.JsonPrimitive(state.isVisible)
     2 -> kotlinx.serialization.json.JsonPrimitive(state.isAnimationRunning)
     3 -> kotlinx.serialization.json.JsonPrimitive(state.hasExpandedState)
@@ -248,13 +250,25 @@ internal object TooltipStateRemote : RemoteDispatcher<androidx.compose.material3
 /** Host dispatcher for `androidx.compose.material3.SwipeToDismissBoxState`: reads a field and runs a command on the real state, by tag. */
 internal object SwipeToDismissBoxStateRemote : RemoteDispatcher<androidx.compose.material3.SwipeToDismissBoxState> {
   override fun read(state: androidx.compose.material3.SwipeToDismissBoxState, member: Int): JsonElement? = when (member) {
+    3 -> kotlinx.serialization.json.JsonPrimitive(state.currentValue.name)
+    4 -> kotlinx.serialization.json.JsonPrimitive(state.targetValue.name)
+    5 -> kotlinx.serialization.json.JsonPrimitive(state.settledValue.name)
     1 -> kotlinx.serialization.json.JsonPrimitive(state.progress)
+    6 -> kotlinx.serialization.json.JsonPrimitive(state.dismissDirection.name)
     else -> null
   }
 
   override suspend fun invoke(state: androidx.compose.material3.SwipeToDismissBoxState, member: Int, args: JsonObject): JsonElement? = when (member) {
+    7 -> {
+      state.snapTo(targetValue = androidx.compose.material3.SwipeToDismissBoxValue.valueOf(args.getValue("targetValue").jsonPrimitive.content))
+      JsonNull
+    }
     2 -> {
       state.reset()
+      JsonNull
+    }
+    8 -> {
+      state.dismiss(direction = androidx.compose.material3.SwipeToDismissBoxValue.valueOf(args.getValue("direction").jsonPrimitive.content))
       JsonNull
     }
     else -> null
@@ -335,6 +349,47 @@ internal object TopAppBarStateRemote : RemoteDispatcher<androidx.compose.materia
       state.contentOffset = args.getValue("value").jsonPrimitive.float
       JsonNull
     }
+    else -> null
+  }
+}
+
+/** Host dispatcher for `androidx.compose.material3.DrawerState`: reads a field and runs a command on the real state, by tag. */
+internal object DrawerStateRemote : RemoteDispatcher<androidx.compose.material3.DrawerState> {
+  override fun read(state: androidx.compose.material3.DrawerState, member: Int): JsonElement? = when (member) {
+    1 -> kotlinx.serialization.json.JsonPrimitive(state.isOpen)
+    2 -> kotlinx.serialization.json.JsonPrimitive(state.isClosed)
+    3 -> kotlinx.serialization.json.JsonPrimitive(state.currentValue.name)
+    4 -> kotlinx.serialization.json.JsonPrimitive(state.isAnimationRunning)
+    5 -> kotlinx.serialization.json.JsonPrimitive(state.targetValue.name)
+    6 -> kotlinx.serialization.json.JsonPrimitive(state.currentOffset)
+    else -> null
+  }
+
+  override suspend fun invoke(state: androidx.compose.material3.DrawerState, member: Int, args: JsonObject): JsonElement? = when (member) {
+    7 -> {
+      state.open()
+      JsonNull
+    }
+    8 -> {
+      state.close()
+      JsonNull
+    }
+    9 -> {
+      state.snapTo(targetValue = androidx.compose.material3.DrawerValue.valueOf(args.getValue("targetValue").jsonPrimitive.content))
+      JsonNull
+    }
+    else -> null
+  }
+}
+
+/** Host dispatcher for `androidx.compose.material3.SnackbarHostState`: reads a field and runs a command on the real state, by tag. */
+internal object SnackbarHostStateRemote : RemoteDispatcher<androidx.compose.material3.SnackbarHostState> {
+  override fun read(state: androidx.compose.material3.SnackbarHostState, member: Int): JsonElement? = when (member) {
+    else -> null
+  }
+
+  override suspend fun invoke(state: androidx.compose.material3.SnackbarHostState, member: Int, args: JsonObject): JsonElement? = when (member) {
+    1 -> kotlinx.serialization.json.JsonPrimitive(state.showSnackbar(message = args.getValue("message").jsonPrimitive.content, actionLabel = args.getValue("actionLabel").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull, withDismissAction = args.getValue("withDismissAction").jsonPrimitive.boolean).name)
     else -> null
   }
 }
@@ -474,6 +529,19 @@ internal object GeneratedRemoteObjects {
             initialContentOffset = (wire.init["initialContentOffset"] as? JsonPrimitive)?.floatOrNull ?: 0f
       )
       RemoteHost(wire, state, TopAppBarStateRemote, report)
+      state
+    }
+    14 -> key(wire.id) {
+      val init = rememberUpdatedState(wire.init)
+      val state = androidx.compose.material3.rememberDrawerState(
+            initialValue = (wire.init["initialValue"] as? JsonPrimitive)?.contentOrNull?.let { n -> androidx.compose.material3.DrawerValue.entries.firstOrNull { it.name == n } } ?: androidx.compose.material3.DrawerValue.entries.first()
+      )
+      RemoteHost(wire, state, DrawerStateRemote, report)
+      state
+    }
+    15 -> key(wire.id) {
+      val state = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+      RemoteHost(wire, state, SnackbarHostStateRemote, report)
       state
     }
     13 -> key(wire.id) {
