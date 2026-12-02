@@ -31,7 +31,7 @@ Three generated places make every widget and modifier reachable, whatever a gues
    (`widgetSystem.KeliverComposeCore.GenTimeInput1()` and so on). `createModifier` is one `when` over every modifier
    tag.
 2. **The group's renderer factory** (`keliver-compose-core-composeui/…/Generated.kt`,
-   `ComposeUiKeliverComposeCoreWidgetFactory`): one override per widget (35 widgets and 5 extras today) returning its
+   `ComposeUiKeliverComposeCoreWidgetFactory`): one override per widget (34 widgets and 5 extras today) returning its
    `ComposeUiGen…` class, which calls the real Material 3 / foundation composable. `Modifier.applyGenerated` is one
    `when` over all ~50 unscoped modifiers; `iconByName` one `when` over every icon name; the `*.toCompose()`
    converters cover every `*Defaults` value.
@@ -132,9 +132,11 @@ does not opt in. Android: the time-picker code R8 keeps (≈ −0.05 to −0.1 M
 building: link the iOS Product executable with `-Xlinker -map` (or compare `nm` of the l10n symbols) with
 `GenTimeInput1` removed by hand; half a day.
 
-**OTA.** The good outcome by design: it is a **group** decision, which MS4-23's gate already models (a template
-declares its group levels; a bundle needing a group the host lacks is refused, or the node reports once and draws
-nothing until the gate lands). An app chooses its groups once, at the host release, by capability ("we take dates"),
+**OTA.** The good outcome by design: it is a **group** decision, which MS4-23's gate already models (the signed
+manifest carries the group levels the guest needs, a template declares its own through H0, and a host skips at
+lookup and refuses at load with `compose-missing`). One thing to settle in MS4-23's design: an optional group the
+host was built **without** must count as a level it lacks (level 0), so a bundle that uses a picker is refused rather
+than drawn with an empty node. Until MS4-23 lands, such a node reports once (MS4-04) and draws nothing. An app chooses its groups once, at the host release, by capability ("we take dates"),
 not by tracking which widgets its current screens happen to use. New screens using widgets inside the groups it
 ships still go over the air.
 
@@ -199,9 +201,11 @@ identity only for export, not for a phone).
 ## 8. Recommendation and order
 
 1. **Linker map now** (0.5 day). It confirms (or refutes) that `TimeInput` is the only path to l10n and turns the
-   estimates above into measurements. Fold in the bisect's result: if the +4 MB is mostly one merge's linked module
-   (G3's `keliver-compose-calls-composeui` is the suspect #352 names), fixing that dependency comes first and may be
-   worth more than everything below.
+   estimates above into measurements. Fold in the bisect's result: #352 names MS4-43 (remote objects, state classes
+   through the protocol) and MS4-07 (include lists, generated stub and curated-error code) as the product changes
+   since #327; if the +4 MB is mostly code one of them links but no renderer needs on a phone (error stubs are a
+   guest-side concern), fixing that comes first and may be worth more than everything below. G3 is not on main yet
+   (no product module depends on `keliver-compose-calls*`), and when it lands it adds to the iOS figure.
 2. **(b) `material3-pickers` with `TimeInput`, before the 0.5.0 lock freeze** (2–3 days). Best ratio of saving to
    cost (≈ −1.3 to −1.5 MB iOS, Android back under), and its OTA behaviour is the group gate the plan already has.
    Decide now where later pickers, dialogs and sheets go, so none of them lands in core by default. Keep
