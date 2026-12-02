@@ -94,6 +94,9 @@ class CodecTest {
     roundTrip(BorderStroke.serializer(), BorderStroke.ExplicitNull, "{\"f\":0}")
     roundTrip(Painter.serializer(), VectorPainter.of(ImageVector("Filled.Info")), "{\"vec\":\"Filled.Info\"}")
     roundTrip(Painter.serializer(), ColorPainter(ColorScheme.primary), "{\"color\":{\"ref\":\"colorScheme.primary\"}}")
+    // MS4-13: a painter and a font family the host registered by name.
+    roundTrip(Painter.serializer(), dev.keliver.compose.ui.graphics.painter.hostPainter("logo"), "{\"res\":\"logo\"}")
+    roundTrip(dev.keliver.compose.ui.text.font.FontFamily.serializer(), dev.keliver.compose.ui.text.font.FontFamily.named("Brand"), "\"Brand\"")
     roundTrip(ColorFilter.serializer(), ColorFilter.tint(Color.White), "{\"tint\":4294967295,\"bm\":5}")
     roundTrip(LazyListStateWire.serializer(), LazyListStateWire(3, 0, null), "{\"i\":3,\"o\":0}")
     roundTrip(LazyListStateWire.serializer(), LazyListStateWire(0, 0, ScrollCommand(2, 42, 8, true)), "{\"i\":0,\"o\":0,\"c\":[2,42,8,true]}")

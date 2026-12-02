@@ -181,6 +181,25 @@ class CallRecordsTest {
     assertEquals(true, Stroke(width = 3f).call.toJson().toString().contains(""""width":3""") && !Stroke(width = 3f).call.toJson().toString().contains(""""width":"3"""))
   }
 
+  /** MS4-13 (C1-lite): the guest's Offset, Size and Rect are Compose's own; they cross as arrays of floats. */
+  @Test fun offsetSizeAndRectRoundTrip() {
+    val rect = androidx.compose.ui.geometry.Rect(1f, 2f, 30f, 40f)
+    val guest = dev.keliver.calls.compose.ui.geometry.RoundRect(rect, dev.keliver.calls.compose.ui.geometry.CornerRadius.Zero)
+    assertEquals(true, guest.call.toJson().toString().contains(""""rect":[1.0,2.0,30.0,40.0]"""), guest.call.toJson().toString())
+    assertEquals(androidx.compose.ui.geometry.RoundRect(rect, androidx.compose.ui.geometry.CornerRadius.Zero), replay(guest))
+    // Arithmetic is Compose's, in the guest: the guest sends the result.
+    assertEquals(androidx.compose.ui.geometry.Rect(0f, 0f, 30f, 40f), rect.copy(left = 0f, top = 0f))
+    assertEquals(HostOffset(15.5f, 21f), rect.center)
+    // Non-finite and unspecified values survive the wire.
+    val wide = Brush.linearGradient(listOf(Color.Red, Color.Blue), start = Offset.Zero, end = Offset.Infinite)
+    assertEquals(HostBrush.linearGradient(listOf(HostColor.Red, HostColor.Blue), start = HostOffset.Zero, end = HostOffset.Infinite), replay(wide))
+    assertEquals(HostOffset.Unspecified, decodeOffset(Json.parseToJsonElement(dev.keliver.calls.compose.ui.geometry.offsetWire(Offset.Unspecified).toString())))
+    assertEquals(androidx.compose.ui.geometry.Size(3f, 4f), decodeSize(Json.parseToJsonElement(dev.keliver.calls.compose.ui.geometry.sizeWire(androidx.compose.ui.geometry.Size(3f, 4f)).toString())))
+    assertEquals(androidx.compose.ui.geometry.Size.Unspecified, decodeSize(Json.parseToJsonElement(dev.keliver.calls.compose.ui.geometry.sizeWire(androidx.compose.ui.geometry.Size.Unspecified).toString())))
+    val infRect = androidx.compose.ui.geometry.Rect(0f, 0f, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
+    assertEquals(infRect, decodeRect(Json.parseToJsonElement(dev.keliver.calls.compose.ui.geometry.rectWire(infRect).toString())))
+  }
+
   @Test fun equalityIsTheCallsNotTheValues() {
     assertEquals(TextStyle(fontSize = 18.sp), TextStyle(fontSize = 18.sp))
     assertEquals(TextStyle(fontSize = 18.sp).hashCode(), TextStyle(fontSize = 18.sp).hashCode())

@@ -48,8 +48,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import dev.keliver.calls.compose.ui.geometry.Offset
-import dev.keliver.calls.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import dev.keliver.calls.compose.ui.graphics.StrokeCap
 import dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope
 import dev.keliver.calls.compose.ui.graphics.drawscope.Stroke

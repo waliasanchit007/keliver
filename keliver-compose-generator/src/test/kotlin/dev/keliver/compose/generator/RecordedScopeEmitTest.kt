@@ -119,7 +119,7 @@ class RecordedScopeEmitTest {
     val restore = inset.indexOf("this.stack.size = cur")
     assertTrue(narrow in 0 until run && run < restore, inset)
     val transformInset = function(guestDrawScope, "public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawTransform.inset(inset: kotlin.Float)")
-    assertTrue("this.stack.size = dev.keliver.calls.compose.ui.geometry.Size(" in transformInset && "this.stack.size = cur" !in transformInset, transformInset)
+    assertTrue("this.stack.size = androidx.compose.ui.geometry.Size(" in transformInset && "this.stack.size = cur" !in transformInset, transformInset)
     // The enclosing command restores what the transform narrowed, after both of its blocks.
     val withTransform = function(guestDrawScope, "public fun dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope.withTransform(")
     assertTrue(withTransform.indexOf("transformBlock(") < withTransform.indexOf("drawBlock(") && withTransform.indexOf("drawBlock(") < withTransform.indexOf("this.stack.size = cur"), withTransform)
