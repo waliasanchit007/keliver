@@ -115,6 +115,9 @@ import dev.keliver.schema.Widget
     GenAnimateContentSize2::class,
     ExtraAnimated::class,
     ExtraPress::class,
+    ExtraDrawBehind::class,
+    ExtraDrawWithContent::class,
+    ExtraGraphicsLayer::class,
   ],
   dependencies = [
   ],

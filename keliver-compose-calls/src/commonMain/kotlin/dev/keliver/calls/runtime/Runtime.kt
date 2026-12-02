@@ -116,3 +116,80 @@ public abstract class CallValue @InternalCallApi constructor(
   override fun hashCode(): Int = call.hashCode()
   override fun toString(): String = "${this::class.simpleName}$call"
 }
+
+/**
+ * A recorded scope (MS4-22, G3): the guest's `DrawScope`, `DrawTransform`, `GraphicsLayerScope` or
+ * `Path`. Every call on it is a command `{"c":<lock tag>,"a":{args},"b":{block:[commands]}}`, kept in
+ * order; the host replays them on its real scope. Called by generated code only.
+ */
+@InternalCallApi
+public interface ScopeRecording {
+  /**
+   * The recorder every view of one recording shares (H1): the outer scope, a nested block's receiver
+   * and `this@Canvas` all write to its top list, so a call through an outer scope inside a nested
+   * block lands inside that block.
+   */
+  public val stack: CommandStack
+
+  /** Appends one command: [tag] from the shared `values` lock, the passed [args], and the nested [blocks] (name → commands). */
+  public fun recordCommand(tag: Int, args: JsonObject, blocks: JsonObject?): Unit = stack.record(tag, args, blocks)
+
+  /** The commands recorded so far, as the wire's array (a snapshot: later calls are not in it). */
+  public val recorded: kotlinx.serialization.json.JsonArray get() = stack.root
+}
+
+/**
+ * The one recorder behind every view of a recording (MS4-22, G3): a stack of command lists, and the
+ * drawing size the guest sees. A nested block pushes a list, runs, and pops it into its command's `b`.
+ * [size] is what `size` reads: it is the host's size, narrowed by `inset` while a block of it runs.
+ * [sizeRead] says whether the guest read it at all, so a block that never does can be sent before the
+ * host has reported a size.
+ */
+@InternalCallApi
+public class CommandStack(size: dev.keliver.calls.compose.ui.geometry.Size = dev.keliver.calls.compose.ui.geometry.Size.Zero) {
+  private val lists = arrayListOf<MutableList<JsonElement>>(mutableListOf())
+
+  /** The current drawing size; generated code narrows it inside `inset` and restores it after. */
+  public var size: dev.keliver.calls.compose.ui.geometry.Size = size
+
+  /** True once the guest has read `size` (not when a nested recorder was given it). */
+  public var sizeRead: Boolean = false
+    private set
+
+  /** A read of `size` by the guest. */
+  public fun readSize(): dev.keliver.calls.compose.ui.geometry.Size {
+    sizeRead = true
+    return size
+  }
+
+  public fun record(tag: Int, args: JsonObject, blocks: JsonObject?) {
+    lists[lists.lastIndex] += buildJsonObject {
+      put("c", JsonPrimitive(tag))
+      if (args.isNotEmpty()) put("a", args)
+      if (blocks != null) put("b", blocks)
+    }
+  }
+
+  /** A nested block starts: later commands go to a new list. */
+  public fun beginBlock() {
+    lists += mutableListOf<JsonElement>()
+  }
+
+  /** The nested block ended: its commands. */
+  public fun endBlock(): kotlinx.serialization.json.JsonArray = kotlinx.serialization.json.JsonArray(lists.removeAt(lists.lastIndex))
+
+  /** The outermost list: everything recorded at the top level (a snapshot). */
+  public val root: kotlinx.serialization.json.JsonArray get() = kotlinx.serialization.json.JsonArray(lists.first().toList())
+
+  /**
+   * A builder's `reset()` or `rewind()` (H3): what was recorded before cannot matter to the host, so
+   * the list starts again, keeping only the last command whose tag is in [keep] (`fillType`, which a
+   * reset does not clear). The caller records the reset itself after this.
+   */
+  public fun restart(keep: IntArray) {
+    val list = lists[lists.lastIndex]
+    val kept = list.lastOrNull { c -> (c as JsonObject)["c"].let { it is JsonPrimitive && it.content.toInt() in keep } }
+    list.clear()
+    if (kept != null) list += kept
+  }
+}

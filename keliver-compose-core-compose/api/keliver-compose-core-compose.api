@@ -211,6 +211,9 @@ public final class dev/keliver/compose/core/compose/GenTopAppBar1Kt {
 
 public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun extraAnimated (Ldev/keliver/Modifier;Ljava/lang/String;Ldev/keliver/compose/animation/core/AnimatedRef;)Ldev/keliver/Modifier;
+	public static final fun extraDrawBehind (Ldev/keliver/Modifier;Ljava/lang/String;I)Ldev/keliver/Modifier;
+	public static final fun extraDrawWithContent (Ldev/keliver/Modifier;Ljava/lang/String;I)Ldev/keliver/Modifier;
+	public static final fun extraGraphicsLayer (Ldev/keliver/Modifier;Ljava/lang/String;I)Ldev/keliver/Modifier;
 	public static final fun extraPress (Ldev/keliver/Modifier;II)Ldev/keliver/Modifier;
 	public static final fun genAlpha1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun genAnimateContentSize1 (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/AnimationSpecWire;Z)Ldev/keliver/Modifier;
@@ -281,6 +284,10 @@ public final class dev/keliver/compose/extras/PressKt {
 
 public final class dev/keliver/compose/extras/ShimmerKt {
 	public static final fun Shimmer (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/foundation/CanvasKt {
+	public static final fun Canvas (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/foundation/GeneratedKt {
@@ -698,6 +705,13 @@ public final class dev/keliver/compose/internal/AnimatedKt {
 	public static final fun untag-s8iZJM4 (J)J
 }
 
+public final class dev/keliver/compose/internal/BlockRecording {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Z)V
+	public final fun getJson ()Ljava/lang/String;
+	public final fun getReadSize ()Z
+}
+
 public final class dev/keliver/compose/internal/ModifierEventElement : dev/keliver/Modifier$UnscopedElement {
 	public static final field $stable I
 	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
@@ -719,7 +733,25 @@ public final class dev/keliver/compose/internal/ModifierEventPairElement : dev/k
 
 public final class dev/keliver/compose/internal/ModifierEventsKt {
 	public static final fun imageModel (Ljava/lang/Object;)Ljava/lang/String;
+	public static final fun rememberRecordedBlock (ZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/internal/RecordedBlock;
 	public static final fun splitModifierEvents (Ldev/keliver/Modifier;)Ldev/keliver/compose/internal/SplitModifier;
+}
+
+public final class dev/keliver/compose/internal/ModifierRecordedElement : dev/keliver/Modifier$UnscopedElement {
+	public static final field $stable I
+	public fun <init> (Ldev/keliver/compose/internal/RecordedBlock;Lkotlin/jvm/functions/Function2;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlock ()Ldev/keliver/compose/internal/RecordedBlock;
+	public final fun getFactory ()Lkotlin/jvm/functions/Function2;
+	public fun hashCode ()I
+}
+
+public final class dev/keliver/compose/internal/RecordedBlock {
+	public static final field $stable I
+	public fun <init> (Lkotlin/jvm/functions/Function2;Z)V
+	public final fun getJson ()Ljava/lang/String;
+	public final fun onSize (II)V
+	public final fun update (Lkotlin/jvm/functions/Function2;)V
 }
 
 public final class dev/keliver/compose/internal/SplitModifier {
@@ -977,12 +1009,21 @@ public final class dev/keliver/compose/ui/draw/GeneratedKt {
 	public static synthetic fun shadow-dlDt3K4$default (Ldev/keliver/Modifier;FLdev/keliver/compose/ui/graphics/Shape;ZJJILjava/lang/Object;)Ldev/keliver/Modifier;
 }
 
+public final class dev/keliver/compose/ui/draw/RecordedDrawKt {
+	public static final fun drawBehind (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ldev/keliver/Modifier;
+	public static final fun drawWithContent (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ldev/keliver/Modifier;
+}
+
 public final class dev/keliver/compose/ui/graphics/Brush {
 	public static final field $stable I
 }
 
 public final class dev/keliver/compose/ui/graphics/ColorProducer {
 	public static final field $stable I
+}
+
+public final class dev/keliver/compose/ui/graphics/RecordedGraphicsLayerKt {
+	public static final fun graphicsLayer (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ldev/keliver/Modifier;
 }
 
 public final class dev/keliver/compose/ui/input/pointer/GeneratedKt {
