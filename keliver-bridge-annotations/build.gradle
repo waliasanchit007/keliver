@@ -2,10 +2,25 @@
 // one interface in its contract module; keliver-bridge-codegen (B3b) generates the
 // ZiplineService, the bind/take object and the iOS callbacks from it. Design:
 // docs/BRIDGE_CODEGEN_DESIGN.md. SOURCE retention: they cost nothing at runtime.
+//
+// wasmJs (MS4-24, B5c library half): an app's contract module carries these annotations and
+// the browser editor compiles that module, so the annotations must exist on the wasm target.
+// No dependencies, so nothing (Zipline has no wasm target) blocks it.
 
+import dev.keliver.buildsupport.WasmJs
 import static dev.keliver.buildsupport.TargetGroup.Common
 
 redwoodBuild {
-  targets(Common)
+  targets(Common + WasmJs.Browser)
   publishing()
+}
+
+kotlin {
+  sourceSets {
+    commonTest {
+      dependencies {
+        implementation libs.kotlin.test
+      }
+    }
+  }
 }
