@@ -55,6 +55,18 @@ public class CardElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.ke
   }
 }
 
+/** Compose's `androidx.compose.material3.FloatingActionButtonElevation`, made only by `FloatingActionButtonDefaults.elevation`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = FloatingActionButtonElevation.Codec::class)
+public class FloatingActionButtonElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<FloatingActionButtonElevation>("dev.keliver.compose.material3.FloatingActionButtonElevation", ::FloatingActionButtonElevation)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: FloatingActionButtonElevation = FloatingActionButtonElevation(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
 /** Compose's `androidx.compose.material3.IconButtonColors`, made only by `IconButtonDefaults.iconButtonColors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = IconButtonColors.Codec::class)
@@ -64,6 +76,18 @@ public class IconButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : dev
   public companion object {
     /** An explicit `null` where the parameter's default is not null. */
     public val ExplicitNull: IconButtonColors = IconButtonColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
+/** Compose's `androidx.compose.material3.ListItemColors`, made only by `ListItemDefaults.colors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = ListItemColors.Codec::class)
+public class ListItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<ListItemColors>("dev.keliver.compose.material3.ListItemColors", ::ListItemColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: ListItemColors = ListItemColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
   }
 }
 
@@ -266,6 +290,35 @@ public object DividerDefaults {
     get() = dev.keliver.compose.ui.graphics.Color.reference("DividerDefaults.color")
 }
 
+/** The guest's `androidx.compose.material3.FloatingActionButtonDefaults`: the members the generated API names (design §5–§7). */
+public object FloatingActionButtonDefaults {
+  /** A reference: the host reads `FloatingActionButtonDefaults.containerColor` where the widget renders. */
+  public val containerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("FloatingActionButtonDefaults.containerColor")
+
+  /** Creates a [FloatingActionButtonElevation] that represents the elevation of a [FloatingActionButton] in different states. */
+  @androidx.compose.runtime.Composable
+  public fun elevation(
+    defaultElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(6f),
+    pressedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(6f),
+    focusedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(6f),
+    hoveredElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(8f),
+  ): dev.keliver.compose.material3.FloatingActionButtonElevation {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (defaultElevation != (dev.keliver.compose.ui.unit.Dp(6f))) args[1] = dev.keliver.compose.wire.defaultsArg(defaultElevation)
+    if (pressedElevation != (dev.keliver.compose.ui.unit.Dp(6f))) args[2] = dev.keliver.compose.wire.defaultsArg(pressedElevation)
+    if (focusedElevation != (dev.keliver.compose.ui.unit.Dp(6f))) args[3] = dev.keliver.compose.wire.defaultsArg(focusedElevation)
+    if (hoveredElevation != (dev.keliver.compose.ui.unit.Dp(8f))) args[4] = dev.keliver.compose.wire.defaultsArg(hoveredElevation)
+    return dev.keliver.compose.material3.FloatingActionButtonElevation(dev.keliver.compose.wire.DefaultsCall(18, args))
+  }
+
+  /** A reference: the host reads `FloatingActionButtonDefaults.shape` where the widget renders. */
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("FloatingActionButtonDefaults.shape")
+}
+
 /** The guest's `androidx.compose.material3.IconButtonDefaults`: the members the generated API names (design §5–§7). */
 public object IconButtonDefaults {
   /** Contains the default values used by [IconButton]. */
@@ -293,6 +346,50 @@ public object IconButtonDefaults {
   public val standardShape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("IconButtonDefaults.standardShape")
+}
+
+/** The guest's `androidx.compose.material3.ListItemDefaults`: the members the generated API names (design §5–§7). */
+public object ListItemDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val Elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Creates a [ListItemColors] that represents the default container and content colors used in a [ListItem]. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+  ): dev.keliver.compose.material3.ListItemColors = dev.keliver.compose.material3.ListItemColors(dev.keliver.compose.wire.DefaultsCall(19))
+
+  /** Creates a [ListItemColors] that represents the default container and content colors used in a [ListItem]. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    headlineColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    leadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    overlineColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    supportingColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    trailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledHeadlineColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.ListItemColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (headlineColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(headlineColor)
+    if (leadingIconColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(leadingIconColor)
+    if (overlineColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(overlineColor)
+    if (supportingColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(supportingColor)
+    if (trailingIconColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(trailingIconColor)
+    if (disabledHeadlineColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledHeadlineColor)
+    if (disabledLeadingIconColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor)
+    if (disabledTrailingIconColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor)
+    return dev.keliver.compose.material3.ListItemColors(dev.keliver.compose.wire.DefaultsCall(20, args))
+  }
+}
+
+/** The guest's `androidx.compose.material3.ScaffoldDefaults`: the members the generated API names (design §5–§7). */
+public object ScaffoldDefaults {
+  @Deprecated("Keliver: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val contentWindowInsets: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
 /** The guest's `androidx.compose.material3.TimePickerDefaults`: the members the generated API names (design §5–§7). */

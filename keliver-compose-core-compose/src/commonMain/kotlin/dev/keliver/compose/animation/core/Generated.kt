@@ -41,7 +41,7 @@ public fun DecayAnimation(animationSpec: Any?, initialValue: Any?, initialVeloci
 @dev.keliver.compose.KeliverErrorStub
 public fun TargetBasedAnimation(animationSpec: Any?, typeConverter: Any?, initialValue: Any?, targetValue: Any?, initialVelocity: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `TwoWayConverter` (function in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'convertToVector': `(T0)->T1` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun TwoWayConverter(convertToVector: Any?, convertFromVector: Any?): Nothing = throw UnsupportedOperationException()
 
@@ -109,15 +109,15 @@ public fun exponentialDecay(frictionMultiplier: Any? = null, absVelocityThreshol
 @dev.keliver.compose.KeliverErrorStub
 public fun infiniteRepeatable(animation: Any?, repeatMode: Any? = null, initialStartOffset: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `keyframes` (function in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesSpec.KeyframesSpecConfig<T0>.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun keyframes(init: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `keyframesWithSpline` (function in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesWithSplineSpec.KeyframesWithSplineSpecConfig<T0>.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun keyframesWithSpline(init: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `keyframesWithSpline` (function in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'init': `androidx.compose.animation.core.KeyframesWithSplineSpec.KeyframesWithSplineSpecConfig<T0>.()->kotlin.Unit` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun keyframesWithSpline(periodicBias: Any?, init: Any?): Nothing = throw UnsupportedOperationException()
 
@@ -149,11 +149,11 @@ public fun tween(durationMillis: Any?, delayMillis: Any? = null, easing: Any? = 
 @dev.keliver.compose.KeliverErrorStub
 public fun updateTransition(targetState: Any?, label: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `withInfiniteAnimationFrameMillis` (function in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onFrame': `(kotlin.Long)->T0` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun withInfiniteAnimationFrameMillis(onFrame: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `withInfiniteAnimationFrameNanos` (function in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onFrame': `(kotlin.Long)->T0` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun withInfiniteAnimationFrameNanos(onFrame: Any?): Nothing = throw UnsupportedOperationException()
 

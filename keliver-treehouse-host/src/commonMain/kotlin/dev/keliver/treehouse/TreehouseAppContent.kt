@@ -13,12 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(KeliverFrameFoldApi::class)
+
 package dev.keliver.treehouse
 
 import app.cash.zipline.ZiplineScope
 import dev.keliver.leaks.LeakDetector
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.EventSink
+import dev.keliver.protocol.KeliverFrameMarksApi
 import dev.keliver.protocol.host.HostProtocolAdapter
 import dev.keliver.protocol.host.UiChange
 import dev.keliver.protocol.host.UiEvent
@@ -371,7 +374,7 @@ private class ViewContentCodeBinding<A : AppService>(
   private val eventBridge = EventBridge(dispatchers.zipline, bindingScope)
 
   /** Only accessed on [TreehouseDispatchers.ui]. Empty after [initView]. */
-  private val changesAwaitingInitView = ArrayDeque<List<UiChange>>()
+  private val changesAwaitingInitView = ArrayDeque<ReceivedBatch>()
 
   /** Changes applied to the UI. Only accessed on [TreehouseDispatchers.ui]. */
   private var deliveredChangeCount = 0
@@ -405,9 +408,9 @@ private class ViewContentCodeBinding<A : AppService>(
     // Apply all the changes received before we had a view to apply them to.
     var hasChanges = false
     while (true) {
-      val changes = changesAwaitingInitView.removeFirstOrNull() ?: break
+      val batch = changesAwaitingInitView.removeFirstOrNull() ?: break
       hasChanges = true
-      receiveChangesOnUiDispatcher(changes)
+      receiveChangesOnUiDispatcher(batch)
     }
 
     if (mustUpdateView && !hasChanges) {
@@ -426,18 +429,18 @@ private class ViewContentCodeBinding<A : AppService>(
 
     // Receive UI updates on the UI dispatcher.
     bindingScope.launch(dispatchers.ui) {
-      receiveChangesOnUiDispatcher(uiChanges)
+      receiveChangesOnUiDispatcher(ReceivedBatch(changes, uiChanges))
     }
   }
 
-  private fun receiveChangesOnUiDispatcher(changes: List<UiChange>) {
+  private fun receiveChangesOnUiDispatcher(batch: ReceivedBatch) {
     if (canceled) {
       return
     }
 
     val view = viewOrNull
     if (view == null) {
-      changesAwaitingInitView += changes
+      changesAwaitingInitView += batch
       updateChangeCount()
       return
     }
@@ -455,18 +458,28 @@ private class ViewContentCodeBinding<A : AppService>(
     }
     updateChangeCount()
 
-    hostAdapter.sendChanges(changes)
+    // NF5: the tap sees the raw batch before the adapter applies it, and says when it has.
+    val tap = view.frameTap
+    tap?.batchReceived(batch.raw)
+    hostAdapter.sendChanges(batch.ui)
+    tap?.batchApplied()
   }
 
+  @OptIn(KeliverFrameMarksApi::class)
   private fun <W : Any> createHostProtocolAdapter(view: TreehouseView<W>): HostProtocolAdapter<W> {
-    return HostProtocolAdapter(
+    val tap = view.frameTap
+    val adapter = HostProtocolAdapter(
       guestVersion = codeSession.guestProtocolVersion,
       container = view.children,
       protocol = codeSession.hostProtocol,
       widgetSystem = view.widgetSystem,
-      eventSink = eventBridge,
+      // Every event a widget sends goes through the tap's sink: accessibility actions and dialog or
+      // popup windows reach the guest only through it (A4b).
+      eventSink = tap?.eventSink(eventBridge) ?: eventBridge,
       leakDetector = leakDetector,
     )
+    tap?.adapterCreated { id -> adapter.widgetsUnder(id).associate { it.id.value to it.widget } }
+    return adapter
   }
 
   /** Unblock coroutines suspended on TreehouseAppContent.awaitContent(). */
@@ -575,6 +588,9 @@ private class ViewContentCodeBinding<A : AppService>(
     }
   }
 }
+
+/** A batch as it arrived: the guest's raw changes (for the frame tap) and the same, decoded for the UI. */
+private class ReceivedBatch(val raw: List<Change>, val ui: List<UiChange>)
 
 private fun <W : Any> TreehouseView<W>.showLoading() {
   children.remove(0, children.widgets.size)

@@ -5,7 +5,7 @@
 package dev.keliver.compose.foundation.pager
 
 
-@Deprecated("Keliver: `HorizontalPager` (composable function in `androidx.compose.foundation.pager`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `HorizontalPager` (composable function in `androidx.compose.foundation.pager`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'key': `((kotlin.Int)->kotlin.Any)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun HorizontalPager(state: Any?, modifier: Any? = null, contentPadding: Any? = null, pageSize: Any? = null, beyondViewportPageCount: Any? = null, pageSpacing: Any? = null, verticalAlignment: Any? = null, flingBehavior: Any? = null, userScrollEnabled: Any? = null, reverseLayout: Any? = null, key: Any? = null, pageNestedScrollConnection: Any? = null, snapPosition: Any? = null, overscrollEffect: Any? = null, pageContent: Any?): Unit = throw UnsupportedOperationException()
 
@@ -13,15 +13,15 @@ public fun HorizontalPager(state: Any?, modifier: Any? = null, contentPadding: A
 @dev.keliver.compose.KeliverErrorStub
 public fun LazyLayoutScrollScope(state: Any?, scrollScope: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `PagerState` (function in `androidx.compose.foundation.pager`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'pageCount': `()->kotlin.Int` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Pass the value itself (`pageCount = …`) where the widget has an overload for it; animated values (`animate*AsState`) come with MS4-20. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun PagerState(currentPage: Any?, currentPageOffsetFraction: Any? = null, pageCount: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `VerticalPager` (composable function in `androidx.compose.foundation.pager`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `VerticalPager` (composable function in `androidx.compose.foundation.pager`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'key': `((kotlin.Int)->kotlin.Any)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun VerticalPager(state: Any?, modifier: Any? = null, contentPadding: Any? = null, pageSize: Any? = null, beyondViewportPageCount: Any? = null, pageSpacing: Any? = null, horizontalAlignment: Any? = null, flingBehavior: Any? = null, userScrollEnabled: Any? = null, reverseLayout: Any? = null, key: Any? = null, pageNestedScrollConnection: Any? = null, snapPosition: Any? = null, overscrollEffect: Any? = null, pageContent: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `rememberPagerState` (composable function in `androidx.compose.foundation.pager`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'pageCount': `()->kotlin.Int` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Pass the value itself (`pageCount = …`) where the widget has an overload for it; animated values (`animate*AsState`) come with MS4-20. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberPagerState(initialPage: Any?, initialPageOffsetFraction: Any? = null, pageCount: Any?): Nothing = throw UnsupportedOperationException()
 

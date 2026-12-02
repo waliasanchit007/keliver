@@ -39,6 +39,9 @@ internal class FakeTreehouseView(
 ) : TreehouseView<WidgetValue> {
   override val children = MutableListChildren<WidgetValue>()
 
+  @OptIn(KeliverFrameFoldApi::class)
+  override var frameTap: FrameTap? = null
+
   val views: List<WidgetValue>
     get() = children.map { it.value }
 

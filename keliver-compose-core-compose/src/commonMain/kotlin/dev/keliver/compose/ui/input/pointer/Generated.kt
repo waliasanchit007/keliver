@@ -30,7 +30,7 @@ public fun PointerKeyboardModifiers(isCtrlPressed: Any? = null, isMetaPressed: A
 @dev.keliver.compose.KeliverErrorStub
 public fun SuspendingPointerInputModifierNode(pointerInputEventHandler: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: raw pointer input runs per event on the host and can never run in the guest. Use Modifier.clickable; draggable and anchoredDraggable come in MS4-47.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onEvent': `androidx.compose.ui.input.pointer.AwaitPointerEventScope.(androidx.compose.ui.input.pointer.PointerEvent)->kotlin.Unit` runs on every pointer event, on the host (K14). Use `Modifier.clickable`, or the gesture modifiers (MS4-47) (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onPointerEvent(eventType: Any?, pass: Any? = null, onEvent: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -50,7 +50,7 @@ public fun dev.keliver.compose.ui.Modifier.pointerInput(key1: Any?, key2: Any?, 
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.pointerInput(vararg keys: Any?, block: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `pointerMoveFilter` (modifier in `androidx.compose.ui.input.pointer`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `pointerMoveFilter` (modifier in `androidx.compose.ui.input.pointer`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onMove': `(androidx.compose.ui.geometry.Offset)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.pointerMoveFilter(onMove: Any? = null, onExit: Any? = null, onEnter: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
