@@ -99,7 +99,7 @@ jobs:
     # minutes on the same runner image.
     # 240 since 2026-12-03: GitHub evicted main's kn-caches entry (the repository's caches reached
     # the 10 GB limit; least recently used goes first), so every run links cold again. #353's run
-    # 46965544257 passed every step up to here and was cancelled at 180 in the JS/wasm step, having
+    # 46965544257 passed every step it reached and was cancelled at 180 in the JS/wasm step, having
     # reached the cache save's position at 2h55m. Main's run is as slow, so at 180 it could time out
     # before it saves a new entry, and every run after it would stay cold.
     timeout-minutes: 240
@@ -427,7 +427,7 @@ jobs:
       # here passed. It sits right after the last step that links for the iOS simulator, not at
       # the end of the job: the steps below run JS, wasm and JVM tests only and never touch these
       # directories, so the caches are final here, and a later failure or the job's timeout
-      # (runs have reached 150 minutes) does not throw away a set that cost a cold link to
+      # (runs have reached 180 minutes) does not throw away a set that cost a cold link to
       # build. A new step that links for the simulator goes above this one.
       - name: Kotlin/Native compiler caches (iOS simulator), save from main
         if: steps.kn.outputs.dir != '' && github.ref == 'refs/heads/main' && steps.kn-restore.outputs.cache-hit != 'true'
