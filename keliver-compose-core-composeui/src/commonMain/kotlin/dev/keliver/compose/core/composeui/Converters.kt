@@ -321,6 +321,26 @@ public fun K_IntrinsicSize.toCompose(): IntrinsicSize = when (this) {
   K_IntrinsicSize.Max -> IntrinsicSize.Max
 }
 
+/** MS4-38: a grid's columns or rows. The host computes the lines from its measured size. */
+internal fun dev.keliver.compose.foundation.lazy.grid.GridCells.toCompose(): androidx.compose.foundation.lazy.grid.GridCells = when (this) {
+  is dev.keliver.compose.foundation.lazy.grid.GridCells.Fixed -> androidx.compose.foundation.lazy.grid.GridCells.Fixed(count)
+  is dev.keliver.compose.foundation.lazy.grid.GridCells.Adaptive -> androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize.toCompose())
+  is dev.keliver.compose.foundation.lazy.grid.GridCells.FixedSize -> androidx.compose.foundation.lazy.grid.GridCells.FixedSize(size.toCompose())
+}
+
+/** MS4-38: a staggered grid's lanes. */
+internal fun dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.toCompose(): androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells = when (this) {
+  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed(count)
+  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive(minSize.toCompose())
+  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize(size.toCompose())
+}
+
+/** MS4-38: a pager's page size. */
+internal fun dev.keliver.compose.foundation.pager.PageSize.toCompose(): androidx.compose.foundation.pager.PageSize = when (this) {
+  dev.keliver.compose.foundation.pager.PageSize.Fill -> androidx.compose.foundation.pager.PageSize.Fill
+  is dev.keliver.compose.foundation.pager.PageSize.Fixed -> androidx.compose.foundation.pager.PageSize.Fixed(pageSize.toCompose())
+}
+
 @RedwoodCodegenApi
 public fun K_ToggleableState.toCompose(): ToggleableState = when (this) {
   K_ToggleableState.On -> ToggleableState.On
