@@ -163,6 +163,14 @@ public abstract interface class dev/keliver/compose/core/composeui/HostBackDispa
 	public abstract fun onBackPressed ()V
 }
 
+public final class dev/keliver/compose/core/composeui/HostResources {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/core/composeui/HostResources;
+	public final fun clear ()V
+	public final fun registerFontFamily (Ljava/lang/String;Landroidx/compose/ui/text/font/FontFamily;)V
+	public final fun registerPainter (Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
+}
+
 public final class dev/keliver/compose/core/composeui/PressKt {
 	public static final field PRESS_HOST_FEATURE Ljava/lang/String;
 	public static final fun getLocalPressSignalTiming ()Landroidx/compose/runtime/ProvidableCompositionLocal;

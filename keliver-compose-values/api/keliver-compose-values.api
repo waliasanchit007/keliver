@@ -1617,6 +1617,14 @@ public final class dev/keliver/compose/ui/graphics/painter/ColorPainter : dev/ke
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/ui/graphics/painter/HostPainter : dev/keliver/compose/ui/graphics/painter/Painter {
+	public static final field $stable I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public abstract class dev/keliver/compose/ui/graphics/painter/Painter {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/ui/graphics/painter/Painter$Companion;
@@ -1633,6 +1641,10 @@ public final class dev/keliver/compose/ui/graphics/painter/PainterCodec : dev/ke
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/ui/graphics/painter/Painter;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/ui/graphics/painter/PainterKt {
+	public static final fun hostPainter (Ljava/lang/String;)Ldev/keliver/compose/ui/graphics/painter/Painter;
 }
 
 public final class dev/keliver/compose/ui/graphics/painter/VectorPainter : dev/keliver/compose/ui/graphics/painter/Painter {
