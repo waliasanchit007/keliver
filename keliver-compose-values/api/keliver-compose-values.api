@@ -679,6 +679,134 @@ public final class dev/keliver/compose/foundation/lazy/ScrollCommand {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class dev/keliver/compose/foundation/lazy/grid/GridCells {
+	public static final field Companion Ldev/keliver/compose/foundation/lazy/grid/GridCells$Companion;
+}
+
+public final class dev/keliver/compose/foundation/lazy/grid/GridCells$Adaptive : dev/keliver/compose/foundation/lazy/grid/GridCells {
+	public static final field $stable I
+	public synthetic fun <init> (FLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMinSize-2cwfqtY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/lazy/grid/GridCells$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/foundation/lazy/grid/GridCells$Fixed : dev/keliver/compose/foundation/lazy/grid/GridCells {
+	public static final field $stable I
+	public fun <init> (I)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/lazy/grid/GridCells$FixedSize : dev/keliver/compose/foundation/lazy/grid/GridCells {
+	public static final field $stable I
+	public synthetic fun <init> (FLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSize-2cwfqtY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/lazy/grid/GridCellsCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/lazy/grid/GridCellsCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/lazy/grid/GridCells;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/foundation/lazy/grid/GridCells;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public abstract interface class dev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells {
+	public static final field Companion Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells$Companion;
+}
+
+public final class dev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells$Adaptive : dev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells {
+	public static final field $stable I
+	public synthetic fun <init> (FLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMinSize-2cwfqtY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells$Fixed : dev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells {
+	public static final field $stable I
+	public fun <init> (I)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCount ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells$FixedSize : dev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells {
+	public static final field $stable I
+	public synthetic fun <init> (FLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSize-2cwfqtY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCellsCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCellsCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public abstract interface class dev/keliver/compose/foundation/pager/PageSize {
+	public static final field Companion Ldev/keliver/compose/foundation/pager/PageSize$Companion;
+}
+
+public final class dev/keliver/compose/foundation/pager/PageSize$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/foundation/pager/PageSize$Fill : dev/keliver/compose/foundation/pager/PageSize {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/pager/PageSize$Fill;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/pager/PageSize$Fixed : dev/keliver/compose/foundation/pager/PageSize {
+	public static final field $stable I
+	public synthetic fun <init> (FLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPageSize-2cwfqtY ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/pager/PageSizeCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/pager/PageSizeCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/pager/PageSize;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/foundation/pager/PageSize;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/foundation/pager/PagerDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/pager/PagerDefaults;
+	public final fun flingBehavior ([Ljava/lang/Object;)Ljava/lang/Void;
+	public final fun getBeyondViewportPageCount ()Ljava/lang/Void;
+	public final fun pageNestedScrollConnection ([Ljava/lang/Object;)Ljava/lang/Void;
+}
+
 public abstract class dev/keliver/compose/foundation/shape/CornerBasedShape : dev/keliver/compose/ui/graphics/Shape {
 	public static final field $stable I
 	public fun equals (Ljava/lang/Object;)Z

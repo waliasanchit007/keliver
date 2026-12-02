@@ -348,7 +348,7 @@ private class GridSource(private val state: LazyGridState, private val vertical:
     val laid = visible()
     if (laid.isEmpty() || info.totalItemsCount <= 0) return null
     val lanes = lanes
-    val lines = laid.groupBy { it.line }.toSortedMap().map { (line, items) ->
+    val lines = laid.groupBy { it.line }.entries.sortedBy { it.key }.map { (line, items) ->
       LaidItem(line, items.minOf { it.offset }, items.maxOf { it.size })
     }
     return ListGeometry(

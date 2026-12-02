@@ -120,6 +120,10 @@ public final class dev/keliver/compose/core/compose/GenHorizontalDivider1Kt {
 	public static final fun GenHorizontalDivider1-mmL7et0 (Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
+public final class dev/keliver/compose/core/compose/GenHorizontalPager1Kt {
+	public static final fun GenHorizontalPager1-96TOJ9E (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/pager/PageSize;FLdev/keliver/compose/ui/Alignment$Vertical;ZZLkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+}
+
 public final class dev/keliver/compose/core/compose/GenIcon1Kt {
 	public static final fun GenIcon1-eA5i9E8 (Ldev/keliver/compose/ui/graphics/vector/ImageVector;Ljava/lang/String;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
@@ -144,6 +148,18 @@ public final class dev/keliver/compose/core/compose/GenLazyColumn1Kt {
 	public static final fun GenLazyColumn1 (Ldev/keliver/compose/foundation/lazy/LazyListStateWire;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;Ldev/keliver/compose/ui/Alignment$Horizontal;ZLkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
+public abstract interface class dev/keliver/compose/core/compose/GenLazyGridItemScope {
+	public fun genLazyGridItemScopeAnimateItem1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+}
+
+public final class dev/keliver/compose/core/compose/GenLazyHorizontalGrid1Kt {
+	public static final fun GenLazyHorizontalGrid1 (Ldev/keliver/compose/foundation/lazy/grid/GridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;ZLkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class dev/keliver/compose/core/compose/GenLazyHorizontalStaggeredGrid1Kt {
+	public static final fun GenLazyHorizontalStaggeredGrid1-j6R-Sek (Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;FZLkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+}
+
 public abstract interface class dev/keliver/compose/core/compose/GenLazyItemScope {
 	public fun genLazyItemScopeAnimateItem1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
 	public fun genLazyItemScopeFillParentMaxHeight1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
@@ -153,6 +169,18 @@ public abstract interface class dev/keliver/compose/core/compose/GenLazyItemScop
 
 public final class dev/keliver/compose/core/compose/GenLazyRow1Kt {
 	public static final fun GenLazyRow1 (Ldev/keliver/compose/foundation/lazy/LazyListStateWire;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;Ldev/keliver/compose/ui/Alignment$Vertical;ZLkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+}
+
+public abstract interface class dev/keliver/compose/core/compose/GenLazyStaggeredGridItemScope {
+	public fun genLazyStaggeredGridItemScopeAnimateItem1 (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+}
+
+public final class dev/keliver/compose/core/compose/GenLazyVerticalGrid1Kt {
+	public static final fun GenLazyVerticalGrid1 (Ldev/keliver/compose/foundation/lazy/grid/GridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;ZLkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class dev/keliver/compose/core/compose/GenLazyVerticalStaggeredGrid1Kt {
+	public static final fun GenLazyVerticalStaggeredGrid1-xoiWnI8 (Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZFLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;ZLkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/core/compose/GenListItem1Kt {
@@ -207,6 +235,10 @@ public final class dev/keliver/compose/core/compose/GenTimeInput1Kt {
 
 public final class dev/keliver/compose/core/compose/GenTopAppBar1Kt {
 	public static final fun GenTopAppBar1-iZIEvcI (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/core/compose/GenVerticalPager1Kt {
+	public static final fun GenVerticalPager1-96TOJ9E (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/pager/PageSize;FLdev/keliver/compose/ui/Alignment$Horizontal;ZZLkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/core/compose/UnscopedKt {
@@ -335,6 +367,14 @@ public final class dev/keliver/compose/foundation/OverscrollEffect {
 }
 
 public final class dev/keliver/compose/foundation/gestures/FlingBehavior {
+	public static final field $stable I
+}
+
+public final class dev/keliver/compose/foundation/gestures/TargetedFlingBehavior {
+	public static final field $stable I
+}
+
+public final class dev/keliver/compose/foundation/gestures/snapping/SnapPosition {
 	public static final field $stable I
 }
 
@@ -546,8 +586,51 @@ public final class dev/keliver/compose/foundation/lazy/LazyWindowSizing {
 	public final fun setViewportSized (Z)V
 }
 
+public final class dev/keliver/compose/foundation/lazy/grid/GeneratedKt {
+	public static final fun LazyHorizontalGrid (Ldev/keliver/compose/foundation/lazy/grid/GridCells;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/lazy/grid/LazyGridState;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;Ldev/keliver/compose/foundation/gestures/FlingBehavior;ZLdev/keliver/compose/foundation/OverscrollEffect;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+	public static final fun LazyHorizontalGrid (Ldev/keliver/compose/foundation/lazy/grid/GridCells;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/lazy/grid/LazyGridState;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun LazyVerticalGrid (Ldev/keliver/compose/foundation/lazy/grid/GridCells;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/lazy/grid/LazyGridState;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;Ldev/keliver/compose/foundation/gestures/FlingBehavior;ZLdev/keliver/compose/foundation/OverscrollEffect;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+	public static final fun LazyVerticalGrid (Ldev/keliver/compose/foundation/lazy/grid/GridCells;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/lazy/grid/LazyGridState;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class dev/keliver/compose/foundation/lazy/grid/GeneratedRemoteKt {
 	public static final fun rememberLazyGridState (IILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/lazy/grid/LazyGridState;
+}
+
+public final class dev/keliver/compose/foundation/lazy/grid/LazyGridDslKt {
+	public static final fun items (Ldev/keliver/compose/foundation/lazy/grid/LazyGridScope;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;)V
+	public static final fun items (Ldev/keliver/compose/foundation/lazy/grid/LazyGridScope;[Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;)V
+	public static synthetic fun items$default (Ldev/keliver/compose/foundation/lazy/grid/LazyGridScope;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)V
+	public static synthetic fun items$default (Ldev/keliver/compose/foundation/lazy/grid/LazyGridScope;[Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)V
+	public static final fun itemsIndexed (Ldev/keliver/compose/foundation/lazy/grid/LazyGridScope;Ljava/util/List;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function5;)V
+	public static final fun itemsIndexed (Ldev/keliver/compose/foundation/lazy/grid/LazyGridScope;[Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function5;)V
+	public static synthetic fun itemsIndexed$default (Ldev/keliver/compose/foundation/lazy/grid/LazyGridScope;Ljava/util/List;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function5;ILjava/lang/Object;)V
+	public static synthetic fun itemsIndexed$default (Ldev/keliver/compose/foundation/lazy/grid/LazyGridScope;[Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function5;ILjava/lang/Object;)V
+	public static final fun rememberLazyGridWindow (Ldev/keliver/compose/foundation/lazy/grid/LazyGridState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/lazy/LazyWindow;
+}
+
+public abstract interface class dev/keliver/compose/foundation/lazy/grid/LazyGridItemScope {
+	public fun animateItem (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public fun animateItem (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;)Ldev/keliver/Modifier;
+	public static synthetic fun animateItem$default (Ldev/keliver/compose/foundation/lazy/grid/LazyGridItemScope;Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;ILjava/lang/Object;)Ldev/keliver/Modifier;
+}
+
+public final class dev/keliver/compose/foundation/lazy/grid/LazyGridItemScopeInstance : dev/keliver/compose/foundation/lazy/grid/LazyGridItemScope {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/lazy/grid/LazyGridItemScopeInstance;
+}
+
+public abstract interface class dev/keliver/compose/foundation/lazy/grid/LazyGridScope {
+	public fun item (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;)V
+	public abstract fun item (Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;)V
+	public static synthetic fun item$default (Ldev/keliver/compose/foundation/lazy/grid/LazyGridScope;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)V
+	public static synthetic fun item$default (Ldev/keliver/compose/foundation/lazy/grid/LazyGridScope;Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)V
+	public fun items (ILkotlin/jvm/functions/Function1;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;)V
+	public abstract fun items (ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;)V
+	public static synthetic fun items$default (Ldev/keliver/compose/foundation/lazy/grid/LazyGridScope;ILkotlin/jvm/functions/Function1;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)V
+	public static synthetic fun items$default (Ldev/keliver/compose/foundation/lazy/grid/LazyGridScope;ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)V
+	public fun stickyHeader (Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function4;)V
+	public static synthetic fun stickyHeader$default (Ldev/keliver/compose/foundation/lazy/grid/LazyGridScope;Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)V
 }
 
 public final class dev/keliver/compose/foundation/lazy/grid/LazyGridState {
@@ -578,8 +661,49 @@ public final class dev/keliver/compose/foundation/lazy/grid/LazyGridState {
 	public static synthetic fun scrollToItem$default (Ldev/keliver/compose/foundation/lazy/grid/LazyGridState;IILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
+public final class dev/keliver/compose/foundation/lazy/staggeredgrid/GeneratedKt {
+	public static final fun LazyHorizontalStaggeredGrid-ji2MmX4 (Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridState;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;FLdev/keliver/compose/foundation/gestures/FlingBehavior;ZLdev/keliver/compose/foundation/OverscrollEffect;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+	public static final fun LazyHorizontalStaggeredGrid-sByA450 (Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridState;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;FZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun LazyVerticalStaggeredGrid-JvoyPQk (Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridState;Ldev/keliver/compose/foundation/layout/PaddingValues;ZFLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;ZLkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;II)V
+	public static final fun LazyVerticalStaggeredGrid-QJCL5bg (Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridState;Ldev/keliver/compose/foundation/layout/PaddingValues;ZFLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;Ldev/keliver/compose/foundation/gestures/FlingBehavior;ZLdev/keliver/compose/foundation/OverscrollEffect;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;III)V
+}
+
 public final class dev/keliver/compose/foundation/lazy/staggeredgrid/GeneratedRemoteKt {
 	public static final fun rememberLazyStaggeredGridState (IILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridState;
+}
+
+public final class dev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridDslKt {
+	public static final fun items (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridScope;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;)V
+	public static final fun items (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridScope;[Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;)V
+	public static synthetic fun items$default (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridScope;Ljava/util/List;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)V
+	public static synthetic fun items$default (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridScope;[Ljava/lang/Object;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)V
+	public static final fun itemsIndexed (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridScope;Ljava/util/List;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function5;)V
+	public static final fun itemsIndexed (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridScope;[Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function5;)V
+	public static synthetic fun itemsIndexed$default (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridScope;Ljava/util/List;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function5;ILjava/lang/Object;)V
+	public static synthetic fun itemsIndexed$default (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridScope;[Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function5;ILjava/lang/Object;)V
+	public static final fun rememberLazyStaggeredGridWindow (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridState;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/lazy/LazyWindow;
+}
+
+public abstract interface class dev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridItemScope {
+	public fun animateItem (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public fun animateItem (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;)Ldev/keliver/Modifier;
+	public static synthetic fun animateItem$default (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridItemScope;Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;ILjava/lang/Object;)Ldev/keliver/Modifier;
+}
+
+public final class dev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridItemScopeInstance : dev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridItemScope {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridItemScopeInstance;
+}
+
+public abstract interface class dev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridScope {
+	public fun item (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;)V
+	public abstract fun item (Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;)V
+	public static synthetic fun item$default (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridScope;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)V
+	public static synthetic fun item$default (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridScope;Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;ILjava/lang/Object;)V
+	public fun items (ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/lang/Object;Lkotlin/jvm/functions/Function4;)V
+	public abstract fun items (ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;)V
+	public static synthetic fun items$default (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridScope;ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/lang/Object;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)V
+	public static synthetic fun items$default (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridScope;ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function4;ILjava/lang/Object;)V
 }
 
 public final class dev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridState {
@@ -610,8 +734,27 @@ public final class dev/keliver/compose/foundation/lazy/staggeredgrid/LazyStagger
 	public static synthetic fun scrollToItem$default (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridState;IILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
+public final class dev/keliver/compose/foundation/pager/GeneratedKt {
+	public static final fun HorizontalPager-RFyAHcI (Ldev/keliver/compose/foundation/pager/PagerState;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/pager/PageSize;IFLdev/keliver/compose/ui/Alignment$Vertical;Ldev/keliver/compose/foundation/gestures/TargetedFlingBehavior;ZZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/input/nestedscroll/NestedScrollConnection;Ldev/keliver/compose/foundation/gestures/snapping/SnapPosition;Ldev/keliver/compose/foundation/OverscrollEffect;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;III)V
+	public static final fun HorizontalPager-xIo8yyE (Ldev/keliver/compose/foundation/pager/PagerState;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/pager/PageSize;FLdev/keliver/compose/ui/Alignment$Vertical;ZZLkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
+	public static final fun VerticalPager-RFyAHcI (Ldev/keliver/compose/foundation/pager/PagerState;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/pager/PageSize;IFLdev/keliver/compose/ui/Alignment$Horizontal;Ldev/keliver/compose/foundation/gestures/TargetedFlingBehavior;ZZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/input/nestedscroll/NestedScrollConnection;Ldev/keliver/compose/foundation/gestures/snapping/SnapPosition;Ldev/keliver/compose/foundation/OverscrollEffect;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;III)V
+	public static final fun VerticalPager-xIo8yyE (Ldev/keliver/compose/foundation/pager/PagerState;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/pager/PageSize;FLdev/keliver/compose/ui/Alignment$Horizontal;ZZLkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class dev/keliver/compose/foundation/pager/GeneratedRemoteKt {
 	public static final fun rememberPagerState (IFLkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/pager/PagerState;
+}
+
+public final class dev/keliver/compose/foundation/pager/PagerDslKt {
+	public static final fun rememberPagerWindow (Ldev/keliver/compose/foundation/pager/PagerState;Lkotlin/jvm/functions/Function4;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/lazy/LazyWindow;
+}
+
+public abstract interface class dev/keliver/compose/foundation/pager/PagerScope {
+}
+
+public final class dev/keliver/compose/foundation/pager/PagerScopeInstance : dev/keliver/compose/foundation/pager/PagerScope {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/pager/PagerScopeInstance;
 }
 
 public final class dev/keliver/compose/foundation/pager/PagerState {
@@ -1024,6 +1167,10 @@ public final class dev/keliver/compose/ui/graphics/ColorProducer {
 
 public final class dev/keliver/compose/ui/graphics/RecordedGraphicsLayerKt {
 	public static final fun graphicsLayer (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Ldev/keliver/Modifier;
+}
+
+public final class dev/keliver/compose/ui/input/nestedscroll/NestedScrollConnection {
+	public static final field $stable I
 }
 
 public final class dev/keliver/compose/ui/input/pointer/GeneratedKt {

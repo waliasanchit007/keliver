@@ -739,6 +739,42 @@ public final class dev/keliver/compose/core/GenHorizontalDivider1 {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/GenHorizontalPager1 {
+	public synthetic fun <init> (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/pager/PageSize;FLdev/keliver/compose/ui/Alignment$Vertical;ZZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/pager/PageSize;FLdev/keliver/compose/ui/Alignment$Vertical;ZZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun component10 ()I
+	public final fun component11 ()I
+	public final fun component12 ()Lkotlin/jvm/functions/Function3;
+	public final fun component13 ()Lkotlin/jvm/functions/Function1;
+	public final fun component2 ()Lkotlin/jvm/functions/Function1;
+	public final fun component3 ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun component4 ()Ldev/keliver/compose/foundation/pager/PageSize;
+	public final fun component5-2cwfqtY ()F
+	public final fun component6 ()Ldev/keliver/compose/ui/Alignment$Vertical;
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun component9 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy-PsKfFJE (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/pager/PageSize;FLdev/keliver/compose/ui/Alignment$Vertical;ZZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenHorizontalPager1;
+	public static synthetic fun copy-PsKfFJE$default (Ldev/keliver/compose/core/GenHorizontalPager1;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/pager/PageSize;FLdev/keliver/compose/ui/Alignment$Vertical;ZZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenHorizontalPager1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getPageContent ()Lkotlin/jvm/functions/Function0;
+	public final fun getPageContentAfter ()I
+	public final fun getPageContentBefore ()I
+	public final fun getPageContentViewport ()Lkotlin/jvm/functions/Function3;
+	public final fun getPageSize ()Ldev/keliver/compose/foundation/pager/PageSize;
+	public final fun getPageSpacing-2cwfqtY ()F
+	public final fun getReverseLayout ()Z
+	public final fun getState ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun getStateReport ()Lkotlin/jvm/functions/Function1;
+	public final fun getUserScrollEnabled ()Z
+	public final fun getVerticalAlignment ()Ldev/keliver/compose/ui/Alignment$Vertical;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/GenHorizontalScroll1 {
 	public fun <init> (Ldev/keliver/compose/foundation/ScrollStateWire;ZZ)V
 	public synthetic fun <init> (Ldev/keliver/compose/foundation/ScrollStateWire;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -893,6 +929,86 @@ public final class dev/keliver/compose/core/GenLazyColumn1 {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/GenLazyGridItemScope {
+	public static final field INSTANCE Ldev/keliver/compose/core/GenLazyGridItemScope;
+}
+
+public final class dev/keliver/compose/core/GenLazyGridItemScopeAnimateItem1 {
+	public static final field INSTANCE Ldev/keliver/compose/core/GenLazyGridItemScopeAnimateItem1;
+}
+
+public final class dev/keliver/compose/core/GenLazyHorizontalGrid1 {
+	public fun <init> (Ldev/keliver/compose/foundation/lazy/grid/GridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;ZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ldev/keliver/compose/foundation/lazy/grid/GridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;ZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/keliver/compose/foundation/lazy/grid/GridCells;
+	public final fun component10 ()I
+	public final fun component11 ()I
+	public final fun component12 ()Lkotlin/jvm/functions/Function3;
+	public final fun component13 ()Lkotlin/jvm/functions/Function1;
+	public final fun component2 ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun component3 ()Lkotlin/jvm/functions/Function1;
+	public final fun component4 ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun component5 ()Z
+	public final fun component6 ()Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;
+	public final fun component7 ()Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;
+	public final fun component8 ()Z
+	public final fun component9 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Ldev/keliver/compose/foundation/lazy/grid/GridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;ZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenLazyHorizontalGrid1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenLazyHorizontalGrid1;Ldev/keliver/compose/foundation/lazy/grid/GridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;ZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenLazyHorizontalGrid1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlin/jvm/functions/Function0;
+	public final fun getContentAfter ()I
+	public final fun getContentBefore ()I
+	public final fun getContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun getContentViewport ()Lkotlin/jvm/functions/Function3;
+	public final fun getHorizontalArrangement ()Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getReverseLayout ()Z
+	public final fun getRows ()Ldev/keliver/compose/foundation/lazy/grid/GridCells;
+	public final fun getState ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun getStateReport ()Lkotlin/jvm/functions/Function1;
+	public final fun getUserScrollEnabled ()Z
+	public final fun getVerticalArrangement ()Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenLazyHorizontalStaggeredGrid1 {
+	public synthetic fun <init> (Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;FZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;FZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;
+	public final fun component10 ()I
+	public final fun component11 ()I
+	public final fun component12 ()Lkotlin/jvm/functions/Function3;
+	public final fun component13 ()Lkotlin/jvm/functions/Function1;
+	public final fun component2 ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun component3 ()Lkotlin/jvm/functions/Function1;
+	public final fun component4 ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun component5 ()Z
+	public final fun component6 ()Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;
+	public final fun component7-2cwfqtY ()F
+	public final fun component8 ()Z
+	public final fun component9 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy-RfUsqQo (Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;FZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenLazyHorizontalStaggeredGrid1;
+	public static synthetic fun copy-RfUsqQo$default (Ldev/keliver/compose/core/GenLazyHorizontalStaggeredGrid1;Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;FZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenLazyHorizontalStaggeredGrid1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlin/jvm/functions/Function0;
+	public final fun getContentAfter ()I
+	public final fun getContentBefore ()I
+	public final fun getContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun getContentViewport ()Lkotlin/jvm/functions/Function3;
+	public final fun getHorizontalItemSpacing-2cwfqtY ()F
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getReverseLayout ()Z
+	public final fun getRows ()Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;
+	public final fun getState ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun getStateReport ()Lkotlin/jvm/functions/Function1;
+	public final fun getUserScrollEnabled ()Z
+	public final fun getVerticalArrangement ()Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/GenLazyItemScope {
 	public static final field INSTANCE Ldev/keliver/compose/core/GenLazyItemScope;
 }
@@ -962,6 +1078,86 @@ public final class dev/keliver/compose/core/GenLazyRow1 {
 	public final fun getState ()Ldev/keliver/compose/foundation/lazy/LazyListStateWire;
 	public final fun getUserScrollEnabled ()Z
 	public final fun getVerticalAlignment ()Ldev/keliver/compose/ui/Alignment$Vertical;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenLazyStaggeredGridItemScope {
+	public static final field INSTANCE Ldev/keliver/compose/core/GenLazyStaggeredGridItemScope;
+}
+
+public final class dev/keliver/compose/core/GenLazyStaggeredGridItemScopeAnimateItem1 {
+	public static final field INSTANCE Ldev/keliver/compose/core/GenLazyStaggeredGridItemScopeAnimateItem1;
+}
+
+public final class dev/keliver/compose/core/GenLazyVerticalGrid1 {
+	public fun <init> (Ldev/keliver/compose/foundation/lazy/grid/GridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;ZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ldev/keliver/compose/foundation/lazy/grid/GridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;ZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/keliver/compose/foundation/lazy/grid/GridCells;
+	public final fun component10 ()I
+	public final fun component11 ()I
+	public final fun component12 ()Lkotlin/jvm/functions/Function3;
+	public final fun component13 ()Lkotlin/jvm/functions/Function1;
+	public final fun component2 ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun component3 ()Lkotlin/jvm/functions/Function1;
+	public final fun component4 ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun component5 ()Z
+	public final fun component6 ()Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;
+	public final fun component7 ()Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;
+	public final fun component8 ()Z
+	public final fun component9 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy (Ldev/keliver/compose/foundation/lazy/grid/GridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;ZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenLazyVerticalGrid1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenLazyVerticalGrid1;Ldev/keliver/compose/foundation/lazy/grid/GridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZLdev/keliver/compose/foundation/layout/Arrangement$Vertical;Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;ZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenLazyVerticalGrid1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColumns ()Ldev/keliver/compose/foundation/lazy/grid/GridCells;
+	public final fun getContent ()Lkotlin/jvm/functions/Function0;
+	public final fun getContentAfter ()I
+	public final fun getContentBefore ()I
+	public final fun getContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun getContentViewport ()Lkotlin/jvm/functions/Function3;
+	public final fun getHorizontalArrangement ()Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getReverseLayout ()Z
+	public final fun getState ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun getStateReport ()Lkotlin/jvm/functions/Function1;
+	public final fun getUserScrollEnabled ()Z
+	public final fun getVerticalArrangement ()Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenLazyVerticalStaggeredGrid1 {
+	public synthetic fun <init> (Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZFLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;ZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZFLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;ZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;
+	public final fun component10 ()I
+	public final fun component11 ()I
+	public final fun component12 ()Lkotlin/jvm/functions/Function3;
+	public final fun component13 ()Lkotlin/jvm/functions/Function1;
+	public final fun component2 ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun component3 ()Lkotlin/jvm/functions/Function1;
+	public final fun component4 ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun component5 ()Z
+	public final fun component6-2cwfqtY ()F
+	public final fun component7 ()Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;
+	public final fun component8 ()Z
+	public final fun component9 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy-mjGWC6w (Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZFLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;ZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenLazyVerticalStaggeredGrid1;
+	public static synthetic fun copy-mjGWC6w$default (Ldev/keliver/compose/core/GenLazyVerticalStaggeredGrid1;Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;ZFLdev/keliver/compose/foundation/layout/Arrangement$Horizontal;ZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenLazyVerticalStaggeredGrid1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColumns ()Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;
+	public final fun getContent ()Lkotlin/jvm/functions/Function0;
+	public final fun getContentAfter ()I
+	public final fun getContentBefore ()I
+	public final fun getContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun getContentViewport ()Lkotlin/jvm/functions/Function3;
+	public final fun getHorizontalArrangement ()Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getReverseLayout ()Z
+	public final fun getState ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun getStateReport ()Lkotlin/jvm/functions/Function1;
+	public final fun getUserScrollEnabled ()Z
+	public final fun getVerticalItemSpacing-2cwfqtY ()F
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1620,6 +1816,42 @@ public final class dev/keliver/compose/core/GenTriStateToggleable1 {
 	public final fun getEnabled ()Z
 	public final fun getOnClick ()I
 	public final fun getState ()Ldev/keliver/compose/ui/state/ToggleableState;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenVerticalPager1 {
+	public synthetic fun <init> (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/pager/PageSize;FLdev/keliver/compose/ui/Alignment$Horizontal;ZZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/pager/PageSize;FLdev/keliver/compose/ui/Alignment$Horizontal;ZZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun component10 ()I
+	public final fun component11 ()I
+	public final fun component12 ()Lkotlin/jvm/functions/Function3;
+	public final fun component13 ()Lkotlin/jvm/functions/Function1;
+	public final fun component2 ()Lkotlin/jvm/functions/Function1;
+	public final fun component3 ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun component4 ()Ldev/keliver/compose/foundation/pager/PageSize;
+	public final fun component5-2cwfqtY ()F
+	public final fun component6 ()Ldev/keliver/compose/ui/Alignment$Horizontal;
+	public final fun component7 ()Z
+	public final fun component8 ()Z
+	public final fun component9 ()Lkotlin/jvm/functions/Function0;
+	public final fun copy-PsKfFJE (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/pager/PageSize;FLdev/keliver/compose/ui/Alignment$Horizontal;ZZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenVerticalPager1;
+	public static synthetic fun copy-PsKfFJE$default (Ldev/keliver/compose/core/GenVerticalPager1;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/pager/PageSize;FLdev/keliver/compose/ui/Alignment$Horizontal;ZZLkotlin/jvm/functions/Function0;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenVerticalPager1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun getHorizontalAlignment ()Ldev/keliver/compose/ui/Alignment$Horizontal;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getPageContent ()Lkotlin/jvm/functions/Function0;
+	public final fun getPageContentAfter ()I
+	public final fun getPageContentBefore ()I
+	public final fun getPageContentViewport ()Lkotlin/jvm/functions/Function3;
+	public final fun getPageSize ()Ldev/keliver/compose/foundation/pager/PageSize;
+	public final fun getPageSpacing-2cwfqtY ()F
+	public final fun getReverseLayout ()Z
+	public final fun getState ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun getStateReport ()Lkotlin/jvm/functions/Function1;
+	public final fun getUserScrollEnabled ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
