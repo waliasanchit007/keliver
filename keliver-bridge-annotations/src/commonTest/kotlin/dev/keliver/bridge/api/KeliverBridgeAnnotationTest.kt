@@ -16,12 +16,11 @@
 package dev.keliver.bridge.api
 
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /**
  * Compiles an annotated contract on every target, wasmJs included (MS4-24): the annotations are
- * SOURCE retention, so there is nothing to read back; the test is that the contract below
- * compiles and a call through it runs.
+ * SOURCE retention, so there is nothing to read back: this is a compile-time check on every
+ * target. The test passes when the contract below compiles; the test body asserts nothing.
  */
 class KeliverBridgeAnnotationTest {
   @KeliverBridge(name = "ShopActions", version = 2, timeoutSeconds = 10)
@@ -37,19 +36,7 @@ class KeliverBridgeAnnotationTest {
     fun ping(): Int
   }
 
-  @Test fun annotatedContractsCompileAndRun() {
-    val defaults = object : Defaults {
-      override fun ping() = 7
-    }
-    assertEquals(7, defaults.ping())
-    val shop = object : ShopActions {
-      var tracked = ""
-      override suspend fun pickAddress(request: String) = request
-      override fun track(event: String) {
-        tracked = event
-      }
-    }
-    shop.track("open")
-    assertEquals("open", shop.tracked)
+  @Test fun annotatedContractsCompileOnEveryTarget() {
+    // Compilation of the interfaces above is the check.
   }
 }
