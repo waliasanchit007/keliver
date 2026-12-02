@@ -91,33 +91,33 @@ internal fun androidx.compose.ui.graphics.Path.replayPathStep(c: JsonObject, tex
         dy3 = a.getValue("dy3").let { decodeFloat(it) }
       ) // androidx.compose.ui.graphics.Path#relativeCubicTo(dx1:Float,dy1:Float,dx2:Float,dy2:Float,dx3:Float,dy3:Float)
       808 -> arcToRad(
-        rect = a.getValue("rect").let { (GeneratedReplay.replay(it) as androidx.compose.ui.geometry.Rect) },
+        rect = a.getValue("rect").let { decodeRect(it) },
         startAngleRadians = a.getValue("startAngleRadians").let { decodeFloat(it) },
         sweepAngleRadians = a.getValue("sweepAngleRadians").let { decodeFloat(it) },
         forceMoveTo = a.getValue("forceMoveTo").let { it.jsonPrimitive.boolean }
       ) // androidx.compose.ui.graphics.Path#arcToRad(rect:Rect,startAngleRadians:Float,sweepAngleRadians:Float,forceMoveTo:Boolean)
       809 -> arcTo(
-        rect = a.getValue("rect").let { (GeneratedReplay.replay(it) as androidx.compose.ui.geometry.Rect) },
+        rect = a.getValue("rect").let { decodeRect(it) },
         startAngleDegrees = a.getValue("startAngleDegrees").let { decodeFloat(it) },
         sweepAngleDegrees = a.getValue("sweepAngleDegrees").let { decodeFloat(it) },
         forceMoveTo = a.getValue("forceMoveTo").let { it.jsonPrimitive.boolean }
       ) // androidx.compose.ui.graphics.Path#arcTo(rect:Rect,startAngleDegrees:Float,sweepAngleDegrees:Float,forceMoveTo:Boolean)
       810 -> addRect(
-        rect = a.getValue("rect").let { (GeneratedReplay.replay(it) as androidx.compose.ui.geometry.Rect) }
+        rect = a.getValue("rect").let { decodeRect(it) }
       ) // androidx.compose.ui.graphics.Path#addRect(rect:Rect,direction:Path.Direction)
       811 -> addOval(
-        oval = a.getValue("oval").let { (GeneratedReplay.replay(it) as androidx.compose.ui.geometry.Rect) }
+        oval = a.getValue("oval").let { decodeRect(it) }
       ) // androidx.compose.ui.graphics.Path#addOval(oval:Rect,direction:Path.Direction)
       812 -> addRoundRect(
         roundRect = a.getValue("roundRect").let { (GeneratedReplay.replay(it) as androidx.compose.ui.geometry.RoundRect) }
       ) // androidx.compose.ui.graphics.Path#addRoundRect(roundRect:RoundRect,direction:Path.Direction)
       813 -> addArcRad(
-        oval = a.getValue("oval").let { (GeneratedReplay.replay(it) as androidx.compose.ui.geometry.Rect) },
+        oval = a.getValue("oval").let { decodeRect(it) },
         startAngleRadians = a.getValue("startAngleRadians").let { decodeFloat(it) },
         sweepAngleRadians = a.getValue("sweepAngleRadians").let { decodeFloat(it) }
       ) // androidx.compose.ui.graphics.Path#addArcRad(oval:Rect,startAngleRadians:Float,sweepAngleRadians:Float)
       814 -> addArc(
-        oval = a.getValue("oval").let { (GeneratedReplay.replay(it) as androidx.compose.ui.geometry.Rect) },
+        oval = a.getValue("oval").let { decodeRect(it) },
         startAngleDegrees = a.getValue("startAngleDegrees").let { decodeFloat(it) },
         sweepAngleDegrees = a.getValue("sweepAngleDegrees").let { decodeFloat(it) }
       ) // androidx.compose.ui.graphics.Path#addArc(oval:Rect,startAngleDegrees:Float,sweepAngleDegrees:Float)

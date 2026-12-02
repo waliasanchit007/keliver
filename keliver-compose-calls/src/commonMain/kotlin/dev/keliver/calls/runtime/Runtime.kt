@@ -146,18 +146,18 @@ public interface ScopeRecording {
  * host has reported a size.
  */
 @InternalCallApi
-public class CommandStack(size: dev.keliver.calls.compose.ui.geometry.Size = dev.keliver.calls.compose.ui.geometry.Size.Zero) {
+public class CommandStack(size: androidx.compose.ui.geometry.Size = androidx.compose.ui.geometry.Size.Zero) {
   private val lists = arrayListOf<MutableList<JsonElement>>(mutableListOf())
 
   /** The current drawing size; generated code narrows it inside `inset` and restores it after. */
-  public var size: dev.keliver.calls.compose.ui.geometry.Size = size
+  public var size: androidx.compose.ui.geometry.Size = size
 
   /** True once the guest has read `size` (not when a nested recorder was given it). */
   public var sizeRead: Boolean = false
     private set
 
   /** A read of `size` by the guest. */
-  public fun readSize(): dev.keliver.calls.compose.ui.geometry.Size {
+  public fun readSize(): androidx.compose.ui.geometry.Size {
     sizeRead = true
     return size
   }

@@ -29,7 +29,7 @@ import androidx.compose.ui.text.style.TextAlign as HostTextAlign
 import androidx.compose.ui.unit.dp as hostDp
 import androidx.compose.ui.unit.sp as hostSp
 import dev.keliver.calls.compose.foundation.shape.RoundedCornerShape
-import dev.keliver.calls.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Offset
 import dev.keliver.calls.compose.ui.graphics.Brush
 import dev.keliver.calls.compose.ui.graphics.Shape
 import dev.keliver.calls.compose.ui.graphics.TileMode

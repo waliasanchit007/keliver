@@ -32,21 +32,21 @@ public interface Path : dev.keliver.calls.runtime.ScopeRecording {
   /** `androidx.compose.ui.graphics.Path#relativeCubicTo(dx1:Float,dy1:Float,dx2:Float,dy2:Float,dx3:Float,dy3:Float)`, recorded (lock tag 807) and replayed on the host's real scope. */
   public fun relativeCubicTo(dx1: kotlin.Float, dy1: kotlin.Float, dx2: kotlin.Float, dy2: kotlin.Float, dx3: kotlin.Float, dy3: kotlin.Float)
   /** `androidx.compose.ui.graphics.Path#arcToRad(rect:Rect,startAngleRadians:Float,sweepAngleRadians:Float,forceMoveTo:Boolean)`, recorded (lock tag 808) and replayed on the host's real scope. */
-  public fun arcToRad(rect: dev.keliver.calls.compose.ui.geometry.Rect, startAngleRadians: kotlin.Float, sweepAngleRadians: kotlin.Float, forceMoveTo: kotlin.Boolean)
+  public fun arcToRad(rect: androidx.compose.ui.geometry.Rect, startAngleRadians: kotlin.Float, sweepAngleRadians: kotlin.Float, forceMoveTo: kotlin.Boolean)
   /** `androidx.compose.ui.graphics.Path#arcTo(rect:Rect,startAngleDegrees:Float,sweepAngleDegrees:Float,forceMoveTo:Boolean)`, recorded (lock tag 809) and replayed on the host's real scope. */
-  public fun arcTo(rect: dev.keliver.calls.compose.ui.geometry.Rect, startAngleDegrees: kotlin.Float, sweepAngleDegrees: kotlin.Float, forceMoveTo: kotlin.Boolean)
+  public fun arcTo(rect: androidx.compose.ui.geometry.Rect, startAngleDegrees: kotlin.Float, sweepAngleDegrees: kotlin.Float, forceMoveTo: kotlin.Boolean)
   /** `androidx.compose.ui.graphics.Path#addRect(rect:Rect,direction:Path.Direction)`, recorded (lock tag 810) and replayed on the host's real scope. */
-  public fun addRect(rect: dev.keliver.calls.compose.ui.geometry.Rect)
+  public fun addRect(rect: androidx.compose.ui.geometry.Rect)
   /** `androidx.compose.ui.graphics.Path#addOval(oval:Rect,direction:Path.Direction)`, recorded (lock tag 811) and replayed on the host's real scope. */
-  public fun addOval(oval: dev.keliver.calls.compose.ui.geometry.Rect)
+  public fun addOval(oval: androidx.compose.ui.geometry.Rect)
   /** `androidx.compose.ui.graphics.Path#addRoundRect(roundRect:RoundRect,direction:Path.Direction)`, recorded (lock tag 812) and replayed on the host's real scope. */
   public fun addRoundRect(roundRect: dev.keliver.calls.compose.ui.geometry.RoundRect)
   /** `androidx.compose.ui.graphics.Path#addArcRad(oval:Rect,startAngleRadians:Float,sweepAngleRadians:Float)`, recorded (lock tag 813) and replayed on the host's real scope. */
-  public fun addArcRad(oval: dev.keliver.calls.compose.ui.geometry.Rect, startAngleRadians: kotlin.Float, sweepAngleRadians: kotlin.Float)
+  public fun addArcRad(oval: androidx.compose.ui.geometry.Rect, startAngleRadians: kotlin.Float, sweepAngleRadians: kotlin.Float)
   /** `androidx.compose.ui.graphics.Path#addArc(oval:Rect,startAngleDegrees:Float,sweepAngleDegrees:Float)`, recorded (lock tag 814) and replayed on the host's real scope. */
-  public fun addArc(oval: dev.keliver.calls.compose.ui.geometry.Rect, startAngleDegrees: kotlin.Float, sweepAngleDegrees: kotlin.Float)
+  public fun addArc(oval: androidx.compose.ui.geometry.Rect, startAngleDegrees: kotlin.Float, sweepAngleDegrees: kotlin.Float)
   /** `androidx.compose.ui.graphics.Path#addPath(path:Path,offset:Offset)`, recorded (lock tag 815) and replayed on the host's real scope. */
-  public fun addPath(path: dev.keliver.calls.compose.ui.graphics.Path, offset: dev.keliver.calls.compose.ui.geometry.Offset? = null)
+  public fun addPath(path: dev.keliver.calls.compose.ui.graphics.Path, offset: androidx.compose.ui.geometry.Offset? = null)
   /** `androidx.compose.ui.graphics.Path#close()`, recorded (lock tag 816) and replayed on the host's real scope. */
   public fun close()
   /** `androidx.compose.ui.graphics.Path#reset()`, recorded (lock tag 817) and replayed on the host's real scope. */
@@ -54,7 +54,7 @@ public interface Path : dev.keliver.calls.runtime.ScopeRecording {
   /** `androidx.compose.ui.graphics.Path#rewind()`, recorded (lock tag 818) and replayed on the host's real scope. */
   public fun rewind()
   /** `androidx.compose.ui.graphics.Path#translate(offset:Offset)`, recorded (lock tag 819) and replayed on the host's real scope. */
-  public fun translate(offset: dev.keliver.calls.compose.ui.geometry.Offset)
+  public fun translate(offset: androidx.compose.ui.geometry.Offset)
   /** `androidx.compose.ui.graphics.Path#transform(matrix:Matrix)`, recorded (lock tag 820) and replayed on the host's real scope. */
   public fun transform(matrix: dev.keliver.calls.compose.ui.graphics.Matrix)
   @Deprecated("Keliver: `Path.getBounds` is not recorded: it returns a value, which the guest cannot read.", level = DeprecationLevel.ERROR)
@@ -160,30 +160,30 @@ public class RecordingPath(override val stack: dev.keliver.calls.runtime.Command
       put("dy3", dev.keliver.calls.runtime.floatWire(dy3))
     }, null)
   }
-  override fun arcToRad(rect: dev.keliver.calls.compose.ui.geometry.Rect, startAngleRadians: kotlin.Float, sweepAngleRadians: kotlin.Float, forceMoveTo: kotlin.Boolean) {
+  override fun arcToRad(rect: androidx.compose.ui.geometry.Rect, startAngleRadians: kotlin.Float, sweepAngleRadians: kotlin.Float, forceMoveTo: kotlin.Boolean) {
     recordCommand(808, kotlinx.serialization.json.buildJsonObject {
-      put("rect", rect.call.toJson())
+      put("rect", dev.keliver.calls.compose.ui.geometry.rectWire(rect))
       put("startAngleRadians", dev.keliver.calls.runtime.floatWire(startAngleRadians))
       put("sweepAngleRadians", dev.keliver.calls.runtime.floatWire(sweepAngleRadians))
       put("forceMoveTo", kotlinx.serialization.json.JsonPrimitive(forceMoveTo))
     }, null)
   }
-  override fun arcTo(rect: dev.keliver.calls.compose.ui.geometry.Rect, startAngleDegrees: kotlin.Float, sweepAngleDegrees: kotlin.Float, forceMoveTo: kotlin.Boolean) {
+  override fun arcTo(rect: androidx.compose.ui.geometry.Rect, startAngleDegrees: kotlin.Float, sweepAngleDegrees: kotlin.Float, forceMoveTo: kotlin.Boolean) {
     recordCommand(809, kotlinx.serialization.json.buildJsonObject {
-      put("rect", rect.call.toJson())
+      put("rect", dev.keliver.calls.compose.ui.geometry.rectWire(rect))
       put("startAngleDegrees", dev.keliver.calls.runtime.floatWire(startAngleDegrees))
       put("sweepAngleDegrees", dev.keliver.calls.runtime.floatWire(sweepAngleDegrees))
       put("forceMoveTo", kotlinx.serialization.json.JsonPrimitive(forceMoveTo))
     }, null)
   }
-  override fun addRect(rect: dev.keliver.calls.compose.ui.geometry.Rect) {
+  override fun addRect(rect: androidx.compose.ui.geometry.Rect) {
     recordCommand(810, kotlinx.serialization.json.buildJsonObject {
-      put("rect", rect.call.toJson())
+      put("rect", dev.keliver.calls.compose.ui.geometry.rectWire(rect))
     }, null)
   }
-  override fun addOval(oval: dev.keliver.calls.compose.ui.geometry.Rect) {
+  override fun addOval(oval: androidx.compose.ui.geometry.Rect) {
     recordCommand(811, kotlinx.serialization.json.buildJsonObject {
-      put("oval", oval.call.toJson())
+      put("oval", dev.keliver.calls.compose.ui.geometry.rectWire(oval))
     }, null)
   }
   override fun addRoundRect(roundRect: dev.keliver.calls.compose.ui.geometry.RoundRect) {
@@ -191,24 +191,24 @@ public class RecordingPath(override val stack: dev.keliver.calls.runtime.Command
       put("roundRect", roundRect.call.toJson())
     }, null)
   }
-  override fun addArcRad(oval: dev.keliver.calls.compose.ui.geometry.Rect, startAngleRadians: kotlin.Float, sweepAngleRadians: kotlin.Float) {
+  override fun addArcRad(oval: androidx.compose.ui.geometry.Rect, startAngleRadians: kotlin.Float, sweepAngleRadians: kotlin.Float) {
     recordCommand(813, kotlinx.serialization.json.buildJsonObject {
-      put("oval", oval.call.toJson())
+      put("oval", dev.keliver.calls.compose.ui.geometry.rectWire(oval))
       put("startAngleRadians", dev.keliver.calls.runtime.floatWire(startAngleRadians))
       put("sweepAngleRadians", dev.keliver.calls.runtime.floatWire(sweepAngleRadians))
     }, null)
   }
-  override fun addArc(oval: dev.keliver.calls.compose.ui.geometry.Rect, startAngleDegrees: kotlin.Float, sweepAngleDegrees: kotlin.Float) {
+  override fun addArc(oval: androidx.compose.ui.geometry.Rect, startAngleDegrees: kotlin.Float, sweepAngleDegrees: kotlin.Float) {
     recordCommand(814, kotlinx.serialization.json.buildJsonObject {
-      put("oval", oval.call.toJson())
+      put("oval", dev.keliver.calls.compose.ui.geometry.rectWire(oval))
       put("startAngleDegrees", dev.keliver.calls.runtime.floatWire(startAngleDegrees))
       put("sweepAngleDegrees", dev.keliver.calls.runtime.floatWire(sweepAngleDegrees))
     }, null)
   }
-  override fun addPath(path: dev.keliver.calls.compose.ui.graphics.Path, offset: dev.keliver.calls.compose.ui.geometry.Offset?) {
+  override fun addPath(path: dev.keliver.calls.compose.ui.graphics.Path, offset: androidx.compose.ui.geometry.Offset?) {
     recordCommand(815, kotlinx.serialization.json.buildJsonObject {
       put("path", path.recorded)
-      if (offset != null) put("offset", offset.toJson())
+      if (offset != null) put("offset", dev.keliver.calls.compose.ui.geometry.offsetWire(offset))
     }, null)
   }
   override fun close() {
@@ -225,9 +225,9 @@ public class RecordingPath(override val stack: dev.keliver.calls.runtime.Command
     recordCommand(818, kotlinx.serialization.json.buildJsonObject {
     }, null)
   }
-  override fun translate(offset: dev.keliver.calls.compose.ui.geometry.Offset) {
+  override fun translate(offset: androidx.compose.ui.geometry.Offset) {
     recordCommand(819, kotlinx.serialization.json.buildJsonObject {
-      put("offset", offset.toJson())
+      put("offset", dev.keliver.calls.compose.ui.geometry.offsetWire(offset))
     }, null)
   }
   override fun transform(matrix: dev.keliver.calls.compose.ui.graphics.Matrix) {
@@ -312,7 +312,7 @@ public interface GraphicsLayerScope : dev.keliver.calls.runtime.ScopeRecording {
   @get:Deprecated("Keliver: `GraphicsLayerScope.compositingStrategy` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR)
   public var compositingStrategy: dev.keliver.calls.compose.ui.graphics.CompositingStrategy
   /** The host's `size`, as of its last layout (one round trip after a change). */
-  public val size: dev.keliver.calls.compose.ui.geometry.Size
+  public val size: androidx.compose.ui.geometry.Size
   @get:Deprecated("Keliver: `GraphicsLayerScope.outsets` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR)
   public var outsets: dev.keliver.calls.compose.ui.graphics.LayerOutsets
   @Deprecated("Keliver: `GraphicsLayerScope.density` is the host's, read at draw time; it does not reach the guest's recording.", level = DeprecationLevel.ERROR)
@@ -438,7 +438,7 @@ public class RecordingGraphicsLayerScope(override val stack: dev.keliver.calls.r
     set(value) {
       recordCommand(880, kotlinx.serialization.json.buildJsonObject { put("compositingStrategy", value.call.toJson()) }, null)
     }
-  override val size: dev.keliver.calls.compose.ui.geometry.Size get() = stack.readSize()
+  override val size: androidx.compose.ui.geometry.Size get() = stack.readSize()
   override var outsets: dev.keliver.calls.compose.ui.graphics.LayerOutsets
     get() = error("not readable")
     set(value) {

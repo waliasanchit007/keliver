@@ -58,9 +58,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp as hostSp
-import dev.keliver.calls.compose.ui.geometry.Offset
-import dev.keliver.calls.compose.ui.geometry.Rect
-import dev.keliver.calls.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import dev.keliver.calls.compose.ui.graphics.Brush
 import dev.keliver.calls.compose.ui.graphics.Path
 import dev.keliver.calls.compose.ui.graphics.PathFillType

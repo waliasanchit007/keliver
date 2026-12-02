@@ -126,9 +126,12 @@ class RecordedScopeEmitter(
     "androidx.compose.ui.graphics.Color" to Hand("dev.keliver.compose.ui.graphics.Color", { "dev.keliver.compose.ui.graphics.ColorCodec.toJson($it)" }, { "decodeColor($it)" }),
     "androidx.compose.ui.unit.Dp" to Hand("dev.keliver.compose.ui.unit.Dp", { "dev.keliver.compose.ui.unit.DpCodec.toJson($it)" }, { "decodeDp($it)" }),
     "androidx.compose.ui.unit.TextUnit" to Hand("dev.keliver.compose.ui.unit.TextUnit", { "dev.keliver.compose.ui.unit.TextUnitCodec.toJson($it)" }, { "decodeTextUnit($it)" }),
-    "androidx.compose.ui.geometry.Offset" to Hand("dev.keliver.calls.compose.ui.geometry.Offset", { "$it.toJson()" }, { "decodeOffset($it)" }),
-    "androidx.compose.ui.geometry.Size" to Hand("dev.keliver.calls.compose.ui.geometry.Size", { "$it.toJson()" }, { "decodeSize($it)" }),
-  )
+  ) + GEOMETRY.associateWith { fq ->
+    // MS4-13 (C1-lite): Compose's own geometry types in the guest, with the call records' wire codecs.
+    val simple = fq.substringAfterLast('.')
+    val wire = simple.replaceFirstChar { it.lowercase() } + "Wire"
+    Hand(fq, { "dev.keliver.calls.compose.ui.geometry.$wire($it)" }, { "decode$simple($it)" })
+  }
   private val primitives = mapOf("kotlin.Float" to "float", "kotlin.Double" to "double", "kotlin.Int" to "int", "kotlin.Long" to "long", "kotlin.Boolean" to "boolean", "kotlin.String" to "content")
 
   private fun fqOf(t: KmType): String? = (t.classifier as? KmClassifier.Class)?.name?.replace('/', '.')
