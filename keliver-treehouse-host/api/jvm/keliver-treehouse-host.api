@@ -444,7 +444,7 @@ public final class dev/keliver/treehouse/RecordingFrameTap : dev/keliver/treehou
 }
 
 public final class dev/keliver/treehouse/RecordingRules {
-	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
+	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
 	public final fun foldRules ()Ldev/keliver/treehouse/FrameFoldRules;
 	public final fun getBlockingModifierProperties ()Ljava/util/Map;
 	public final fun getBlockingWidgetProperties ()Ljava/util/Map;
@@ -456,6 +456,7 @@ public final class dev/keliver/treehouse/RecordingRules {
 	public final fun getPositionKeyWidgetProperties ()Ljava/util/Map;
 	public final fun getReplayableModifiers ()Ljava/util/Set;
 	public final fun getReplayableWidgets ()Ljava/util/Set;
+	public final fun getReportEvents ()Ljava/util/Map;
 	public final fun getScrollingModifiers ()Ljava/util/Set;
 	public final fun getScrollingWidgets ()Ljava/util/Set;
 	public final fun getTextModifierProperties ()Ljava/util/Map;
