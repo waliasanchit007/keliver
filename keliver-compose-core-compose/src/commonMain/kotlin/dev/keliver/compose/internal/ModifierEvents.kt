@@ -15,10 +15,12 @@
  */
 package dev.keliver.compose.internal
 
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import dev.keliver.Modifier
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 
 /**
  * A lambda modifier (`Modifier.clickable { … }`) before it reaches the protocol: the lambda stays
@@ -48,36 +50,90 @@ public class ModifierEventPairElement(
   override fun hashCode(): Int = 2
 }
 
+/** One recording of a guest block: the wire's JSON text, and whether the block read `size` while it ran. */
+public class BlockRecording(public val json: String, public val readSize: Boolean)
+
 /**
- * MS4-46 (K11): a lambda modifier whose event carries a host value (`Modifier.onSizeChanged { size -> … }`).
- * As [ModifierEventElement], but the host sends the value with the handle, as the JSON of the guest's
- * mirror, on the widget's value-event channel; [lambda] decodes it and calls the guest's lambda. Its
- * handles are counted apart from [ModifierEventElement]'s: the two channels are separate properties.
+ * A guest block recorded for the host (MS4-22, G3): `Modifier.drawBehind {}` and its kin. [json] is the
+ * block recorded at the size the host last reported, as the wire's JSON text, or "" while there is none
+ * (for a block that waits for the real size: [recordAtZero] false). Reading [json] is what subscribes
+ * to the state the block reads, so the reader is the widget stub that sends the modifier: a state change
+ * recomposes that stub alone, not the screen that wrote the modifier. [derivedStateOf] keeps a
+ * recording identical to the last from being sent again.
  */
-public class ModifierValueEventElement(
-  public val lambda: (JsonElement) -> Unit,
-  public val factory: (handle: Int) -> Modifier.Element,
-) : Modifier.UnscopedElement {
-  override fun equals(other: Any?): Boolean = other is ModifierValueEventElement
-  override fun hashCode(): Int = 3
+public class RecordedBlock(
+  private var record: (widthPx: Float, heightPx: Float) -> BlockRecording,
+  private val recordAtZero: Boolean,
+) {
+  private var version by mutableIntStateOf(0)
+  private var width by mutableIntStateOf(0)
+  private var height by mutableIntStateOf(0)
+  private val recorded = derivedStateOf {
+    version // a new block from the caller's recomposition
+    if (!recordAtZero && (width <= 0 || height <= 0)) {
+      // No size yet (M6): record at zero. A block that never read `size` does not depend on it, so that
+      // recording is sent at once; one that did waits for the host's report, so it never draws at a wrong size.
+      val first = record(0f, 0f)
+      if (first.readSize) "" else first.json
+    } else {
+      record(width.toFloat(), height.toFloat()).json
+    }
+  }
+
+  /** The recording, read by the stub that sends it. */
+  public val json: String get() = recorded.value
+
+  /** The caller recomposed with [record] (not read in composition: only the stub's read subscribes). */
+  public fun update(record: (widthPx: Float, heightPx: Float) -> BlockRecording) {
+    if (this.record !== record) {
+      this.record = record
+      version++
+    }
+  }
+
+  /** The host's report: the laid-out size in pixels. */
+  public fun onSize(widthPx: Int, heightPx: Int) {
+    width = widthPx
+    height = heightPx
+  }
+}
+
+/** The block, made once per call site and kept up to date by the caller's recomposition. */
+@androidx.compose.runtime.Composable
+public fun rememberRecordedBlock(recordAtZero: Boolean, record: (widthPx: Float, heightPx: Float) -> BlockRecording): RecordedBlock {
+  val block = remember { RecordedBlock(record, recordAtZero) }
+  block.update(record)
+  return block
 }
 
 /**
- * A widget's chain without lambdas, the event sink that calls them by handle and (MS4-46) the sink for
- * events that carry a host value.
+ * A recorded draw modifier before it reaches the protocol: [block] supplies the JSON and takes the
+ * host's size reports; [factory] builds the wire element from the JSON and the handle the widget
+ * assigns for the size event. Never sent: [splitModifierEvents] replaces it. Equal when it is the same
+ * block: a changed recording is the stub's own read, not a new chain.
  */
-public class SplitModifier(
-  public val modifier: Modifier,
-  public val events: ((Int) -> Unit)?,
-  public val valueEvents: ((Int, JsonElement) -> Unit)? = null,
-)
+public class ModifierRecordedElement(
+  public val block: RecordedBlock,
+  public val factory: (json: String, handle: Int) -> Modifier.Element,
+) : Modifier.UnscopedElement {
+  override fun equals(other: Any?): Boolean = other is ModifierRecordedElement && other.block === block
+  override fun hashCode(): Int = block.hashCode()
+}
 
+/** A widget's chain without lambdas, and the event sink that calls them by handle. */
+public class SplitModifier(public val modifier: Modifier, public val events: ((Int) -> Unit)?)
+
+/**
+ * The host's size report arrives as three events in a row (the sink takes one Int each): two payload
+ * words, `-1 - width` and `-1 - height` (a negative value is never a handle), then the size element's
+ * handle, which takes the two words.
+ */
 public fun splitModifierEvents(modifier: Modifier): SplitModifier {
   var hasEvents = false
-  modifier.forEach { if (it is ModifierEventElement || it is ModifierEventPairElement || it is ModifierValueEventElement) hasEvents = true }
+  modifier.forEach { if (it is ModifierEventElement || it is ModifierEventPairElement || it is ModifierRecordedElement) hasEvents = true }
   if (!hasEvents) return SplitModifier(modifier, null)
   val lambdas = ArrayList<() -> Unit>()
-  var valueLambdas: ArrayList<(JsonElement) -> Unit>? = null
+  val payload = ArrayList<Int>(2)
   var out: Modifier = Modifier
   modifier.forEach { e ->
     out = out then when (e) {
@@ -90,21 +146,24 @@ public fun splitModifierEvents(modifier: Modifier): SplitModifier {
         lambdas += e.second
         e.factory(lambdas.size - 2, lambdas.size - 1)
       }
-      is ModifierValueEventElement -> {
-        val values = valueLambdas ?: ArrayList<(JsonElement) -> Unit>().also { valueLambdas = it }
-        values += e.lambda
-        e.factory(values.size - 1)
+      is ModifierRecordedElement -> {
+        lambdas += {
+          if (payload.size >= 2) {
+            val height = payload.removeAt(payload.size - 1)
+            val width = payload.removeAt(payload.size - 1)
+            e.block.onSize(width, height)
+          }
+          payload.clear()
+        }
+        e.factory(e.block.json, lambdas.size - 1)
       }
       else -> e
     }
   }
-  val events: ((Int) -> Unit)? = if (lambdas.isEmpty()) null else { handle -> lambdas.getOrNull(handle)?.invoke() }
-  val values = valueLambdas
-  return SplitModifier(out, events, values?.let { v -> { handle, value -> v.getOrNull(handle)?.invoke(value) } })
+  return SplitModifier(out) { handle ->
+    if (handle < 0) payload += -1 - handle else lambdas.getOrNull(handle)?.invoke()
+  }
 }
-
-/** MS4-46 (K11): the guest's mirror of a host value from its JSON on the value-event channel. */
-public fun <T> decodeHostValue(serializer: KSerializer<T>, value: JsonElement): T = Json.decodeFromJsonElement(serializer, value)
 
 /** Compose's `model: Any?` on the wire: a URL. Other models are Gate B. */
 public fun imageModel(model: Any?): String? = when (model) {

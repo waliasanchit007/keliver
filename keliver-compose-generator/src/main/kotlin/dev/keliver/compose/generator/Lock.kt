@@ -100,13 +100,6 @@ val lockJson = Json {
 /** The tag reserved on every generated widget for the modifier-event channel (§8). */
 const val MODIFIER_EVENT_TAG = 1000
 
-/**
- * MS4-46 (K11): the tag reserved on every generated widget for the modifier value-event channel: a
- * modifier's event that carries a host value (`onSizeChanged`'s `IntSize`) arrives as its handle and
- * the value's JSON, which the guest's element decodes with the mirror's serializer.
- */
-const val MODIFIER_VALUE_EVENT_TAG = 1001
-
 class LockBuilder(
   private val old: Lock,
   /**
