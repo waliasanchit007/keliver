@@ -214,4 +214,21 @@ class FrameRuleEmitterTest {
     assertTrue(Regex("""@Report val on[A-Z]""").find(schema) == null, "no user event is a report")
     assertEquals("", FrameRuleEmitter(config(null), emptyList()).reportAnnotation(), "no frame rules, no annotation")
   }
+
+  @Test fun everyRenderedImageModelGoesThroughTheReplayCacheOnlyHelper() {
+    // NF5 A5, precondition 1: in both groups that draw images (the checked-in renderers; staleness guard
+    // checkComposeApi), every AsyncImage model is frameReplayImage(...), which reads only the caches in
+    // a replayed frame (FrameReplayImageTest runs it through Coil's own NetworkFetcher).
+    for (path in listOf(
+      "../keliver-compose-gatea-composeui/src/commonMain/kotlin/dev/keliver/compose/gatea/composeui/Generated.kt",
+      "../keliver-compose-coil-composeui/src/commonMain/kotlin/dev/keliver/compose/coil/composeui/Generated.kt",
+    )) {
+      val renderers = File(path).readText()
+      val images = Regex("""coil3\.compose\.AsyncImage\(""").findAll(renderers).count()
+      val models = Regex("""val model = frameReplayImage\(""").findAll(renderers).count()
+      assertTrue(images > 0, path)
+      assertEquals(images, models, "$path: every AsyncImage's model is cache-only in a replayed frame")
+      assertTrue(".fetcherFactory(FrameReplayCacheFetcher.Factory)" in renderers, path)
+    }
+  }
 }

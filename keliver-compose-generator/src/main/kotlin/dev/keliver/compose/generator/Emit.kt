@@ -795,11 +795,76 @@ class Emitter(
       body.append("  override fun Extra$e(value: @Composable (Modifier) -> Unit, modifier: Extra$e) {}\n")
     }
     body.append("}\n")
+    // NF5 A5, precondition 1: each group with an image model has its own copy (a based group shares
+    // no file with its base's), so no module gains a dependency.
+    if (widgets.any { w -> w.wire.any { it.kind == ParamKind.VALUE && it.param.type.fq == TypeMap.IMAGE_MODEL } }) {
+      body.append(frameReplayImageHelper())
+    }
     // A group with a base (MS4-03: coil on core) has widgets only: its renderers use the base's
     // applier, converters and widget runtime, imported from the base's host package.
     if (config.base == null) body.append(hostRuntime(imports))
     return hostFile(hostPkg, imports, body)
   }
+
+  private companion object {
+    /** The renderers' image-model helper (NF5 A5, [frameReplayImageHelper]). */
+    const val FRAME_REPLAY_IMAGE = "frameReplayImage"
+  }
+
+  /**
+   * The image model a renderer hands Coil: as sent, except in a replayed frame (NF5,
+   * `LocalFrameReplay`), where it is a request that may read Coil's memory and disk caches but not the
+   * network. A stored frame's image that is not cached draws as it would on a failed load.
+   */
+  private fun frameReplayImageHelper(): String = """
+    |
+    |/**
+    | * NF5 (docs/SHOW_BEFORE_COMPUTE.md 2.5, I5): [model] as sent; in a replayed frame
+    | * ([dev.keliver.widget.compose.LocalFrameReplay]), a request that reads Coil's memory and disk
+    | * caches only, so drawing a stored frame never reaches the network. Its own fetcher reads the disk
+    | * cache: Coil's NetworkFetcher still asks its client with the network disabled (it leaves
+    | * `only-if-cached` to the HTTP library, which Ktor without a cache does not honour).
+    | */
+    |@Composable
+    |internal fun $FRAME_REPLAY_IMAGE(model: kotlin.String?): Any? {
+    |  if (model == null || !dev.keliver.widget.compose.LocalFrameReplay.current) return model
+    |  val context = coil3.compose.LocalPlatformContext.current
+    |  return androidx.compose.runtime.remember(model, context) {
+    |    coil3.request.ImageRequest.Builder(context)
+    |      .data(model)
+    |      .networkCachePolicy(coil3.request.CachePolicy.DISABLED)
+    |      .fetcherFactory(FrameReplayCacheFetcher.Factory)
+    |      .build()
+    |  }
+    |}
+    |
+    |/** An http(s) image from the loader's disk cache, or an error: never a request (a replayed frame's). */
+    |private class FrameReplayCacheFetcher(
+    |  private val key: kotlin.String,
+    |  private val options: coil3.request.Options,
+    |  private val imageLoader: coil3.ImageLoader,
+    |) : coil3.fetch.Fetcher {
+    |  override suspend fun fetch(): coil3.fetch.FetchResult {
+    |    check(options.diskCachePolicy.readEnabled) { "a replayed frame reads images from the disk cache only" }
+    |    val diskCache = checkNotNull(imageLoader.diskCache) { "no disk cache: a replayed frame draws no image" }
+    |    val snapshot = checkNotNull(diskCache.openSnapshot(key)) { "not cached: a replayed frame draws no image" }
+    |    return coil3.fetch.SourceFetchResult(
+    |      source = coil3.decode.ImageSource(file = snapshot.data, fileSystem = diskCache.fileSystem, diskCacheKey = key, closeable = snapshot),
+    |      mimeType = null,
+    |      dataSource = coil3.decode.DataSource.DISK,
+    |    )
+    |  }
+    |
+    |  object Factory : coil3.fetch.Fetcher.Factory<coil3.Uri> {
+    |    override fun create(data: coil3.Uri, options: coil3.request.Options, imageLoader: coil3.ImageLoader): coil3.fetch.Fetcher? {
+    |      // Anything else (a file, a resource) is local: the loader's own fetchers read it.
+    |      if (data.scheme != "http" && data.scheme != "https") return null
+    |      return FrameReplayCacheFetcher(options.diskCacheKey ?: data.toString(), options, imageLoader)
+    |    }
+    |  }
+    |}
+    |
+  """.trimMargin()
 
   /** The group's own applier, scoped applier, `*Defaults` and icons: the runtime a based group shares. */
   private fun hostRuntime(imports: MutableSet<String>): String = buildString {
@@ -934,7 +999,7 @@ class Emitter(
         val default = c.param.defaultText
         if (default != null && c.defaultCase != DefaultCase.NONE) imports += expressionImports(default, d, mirror = false)
         val conv = hostConversion(t)
-        when {
+        val local = when {
           c.explicitNull ->
             // A factory-made value from a factory this host does not know is null: Compose's default.
             "val $n = (p_$n as $wt).let { v -> if (v == null) $default else if (v.isExplicitNull()) null else v.$conv${if (t.fq in TypeMap.opaque) " ?: $default" else ""} }"
@@ -950,6 +1015,13 @@ class Emitter(
           } else {
             ".$conv"
           }}"
+        }
+        if (t.fq == TypeMap.IMAGE_MODEL) {
+          // NF5 A5, precondition 1: an image in a replayed frame (LocalFrameReplay) is read from Coil's
+          // memory and disk caches only, so drawing a stored frame never reaches the network (2.5, I5).
+          "val $n = $FRAME_REPLAY_IMAGE(${local.removePrefix("val $n = ")})"
+        } else {
+          local
         }
       }
       ParamKind.EVENT -> {
