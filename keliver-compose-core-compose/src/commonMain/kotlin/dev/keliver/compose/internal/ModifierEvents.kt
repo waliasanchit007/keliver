@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(ExperimentalKeliverHostFeaturesApi::class)
+
 package dev.keliver.compose.internal
 
 import androidx.compose.runtime.Composable
@@ -224,18 +226,14 @@ public fun rememberModifierEvents(modifier: Modifier): SplitModifier {
     if (FocusManagerHolder.carrier === claim) manager = published
   }
   if (!needsFeature && manager == null) return split(modifier, features = null, append = null)
-  @OptIn(ExperimentalKeliverHostFeaturesApi::class)
   val focus = KeliverHostFeatures.FOCUS_1 in LocalHostFeatures.current
-  modifier.forEach { e ->
-    if (e is ModifierRemoteElement) {
-      key(e.remote) { e.remote.bind() }
-    }
-  }
-  if (manager != null) key(manager.remote) { manager.remote.bind() }
+  val remotes = ArrayList<RemoteObject>()
+  modifier.forEach { e -> if (e is ModifierRemoteElement) remotes += e.remote }
+  if (manager != null) remotes += manager.remote
+  for (remote in remotes) key(remote) { remote.bind() }
   if (!focus) {
     ReportMissingFeature(modifier)
-    if (manager != null) DropCommandsOnce(manager.remote)
-    modifier.forEach { e -> if (e is ModifierRemoteElement) DropCommandsOnce(e.remote) }
+    for (remote in remotes) DropCommandsOnce(remote)
   }
   val features = if (focus) setOf(KeliverHostFeatures.FOCUS_1) else emptySet()
   val append = if (manager != null && focus) {
