@@ -179,7 +179,8 @@ present only after #337. That they leave with `TimeInput` is an **estimate**: it
 **only** caller of Material 3's `getString` (no renderer in core calls it directly; `Text`, `Button`, `Card`,
 `Surface`, `TopAppBar`, `Scaffold`, `ListItem`, `IconButton` and `HorizontalDivider` do not use Material 3's
 strings, as far as we know of material3 1.9; before #337 there were 0 l10n symbols with those renderers linked,
-which supports it). Then **iOS ≈ −1.4 to −1.5 MB** (measured sizes) for every app that does not opt in. Android
+which supports it). Then **iOS ≈ −3.8 to −4.0 MB** (estimate) for every app that does not opt in: ≈ 1.4–1.5 MB
+measured on the `TimeInput` path, the rest the registry and what only it reaches (below). Android
 (estimate): the time-picker code R8 keeps, ≈ −0.05 to −0.1 MB, which would **not** bring Android back under +2.5 MB
 once G1+G3 (+2.68 MB, on main) are counted: it would leave it near +2.6 MB. `text-input` would add ≈ −0.3 MB iOS for apps without input (estimate; the breakdown's `foundation.text` ≈ 0.6 MB is not all reachable only through `BasicTextField`). `TimeInput`'s renderer is the registry's **only**
 caller (Generated.kt:1202 on main), so moving `TimeInput` out also takes the whole remote-object registry with it for
@@ -272,7 +273,8 @@ identity only for export, not for a phone).
    keep `material3-pickers` (for apps without, step 3 already drops the registry) and it stops the registry growing
    as MS4-38 and later add state classes. Do it even if the map shows a small saving today. It can run beside step 1.
 3. **(b) `material3-pickers` with `TimeInput`, before the 0.5.0 lock freeze** (2–3 days). Best ratio of saving to
-   cost (≈ −1.4 to −1.5 MB iOS on the measured sizes; Android only ≈ −0.05 to −0.1 MB, so **not** back under +2.5 MB
+   cost (≈ −3.8 to −4.0 MB iOS for apps without pickers, an estimate of which 1.4–1.5 MB is measured on the
+   `TimeInput` path; Android only ≈ −0.05 to −0.1 MB, so **not** back under +2.5 MB
    with G1+G3), and its OTA behaviour is the group gate the plan already has, with the same per-group store-release
    property as (a) (section 4).
    Decide now where later pickers, dialogs and sheets go, so none of them lands in core by default. Keep
@@ -286,8 +288,9 @@ identity only for export, not for a phone).
    reachable only through it, so for an app **without** pickers (C9's Product row: optional groups absent, as coil)
    the result is about **+4.9 to +5.1 MB** on `a21a11b74`'s +8.93 MB basis (#337's +4.04 MB, less what stays of its
    runtime), **plus G1+G3's iOS cost, which was never measured**. Step 2 does not change that case. For an app
-   **with** `material3-pickers` the registry stays and the estimate is about **+6.4 MB**; step 2 matters only there
-   (it can remove part of the ≈ 2.5 MB the other state classes reach). Re-measuring with `--only ios` at current main
+   **with** `material3-pickers` the registry stays, so after steps 1 and 3 it stays at about **+8.93 MB** (plus
+   G1+G3); at best about **+6.4 MB** once step 2 removes everything only the other 11 state classes reach (≈ 2.5 MB).
+   Step 2 matters only there. Re-measuring with `--only ios` at current main
    decides, not a linker map after step 2.
 7. **(a) per-app selection: not for 0.5.0.** Revisit after MS4-11 lands and only with MS4-23's gate at tag
    granularity, because it turns "a new screen uses a widget the app had not used" into a store release.
@@ -299,7 +302,8 @@ identity only for export, not for a phone).
    The type-directed remote objects (step 2) need no decision: they change no API, tag or behaviour, and can be
    scheduled as an ordinary MS4 fix.
 2. The iOS budget: #337 added all of the +4 MB. Estimates (section 8): about +4.9 to +5.1 MB for apps without
-   pickers after step 3, plus G1+G3's unmeasured cost; about +6.4 MB for apps with `material3-pickers`. Keep +5 MB
+   pickers after step 3, plus G1+G3's unmeasured cost; for apps with `material3-pickers`, +8.93 MB (plus G1+G3)
+   after steps 1 and 3, and at best about +6.4 MB after step 2. Keep +5 MB
    and run steps 1 and 3 first, deciding on the `--only ios` re-measure at main; or move it to the thinned/download
    metric; or accept (a) after 0.5.0 if still over?
 3. A QuickJS size pass in the next Zipline fork release (owner-gated publishing)?
