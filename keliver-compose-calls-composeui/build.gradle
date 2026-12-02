@@ -40,6 +40,15 @@ kotlin {
         implementation projects.keliverComposeCalls
       }
     }
+    // RecordedScopeTest (MS4-22, G3): guest-recorded drawing against Compose's own, in Skia, pixel by pixel.
+    jvmTest {
+      dependencies {
+        implementation libs.kotlin.test
+        implementation libs.jetbrains.compose.ui.test
+        implementation rootProject.ext.skikoHostRuntime()
+        implementation projects.keliverComposeCalls
+      }
+    }
     // The generated replay calls Compose's experimental APIs, as the widget renderers do.
     configureEach {
       languageSettings.optIn('kotlin.RequiresOptIn')
@@ -56,7 +65,7 @@ kotlin {
 afterEvaluate {
   spotless {
     kotlin {
-      targetExclude("src/**/GeneratedReplay.kt")
+      targetExclude("src/**/GeneratedReplay.kt", "src/**/GeneratedScopeReplay.kt")
     }
   }
 }

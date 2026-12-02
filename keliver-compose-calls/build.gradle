@@ -39,7 +39,7 @@ kotlin {
 afterEvaluate {
   spotless {
     kotlin {
-      targetExclude("src/**/GeneratedCalls.kt")
+      targetExclude("src/**/GeneratedCalls.kt", "src/**/GeneratedRecording.kt")
     }
   }
 }

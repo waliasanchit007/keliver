@@ -1,0 +1,110 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntSize
+import dev.keliver.calls.composeui.ScopeReplayMismatches
+import dev.keliver.calls.composeui.replayContentDrawScope
+import dev.keliver.calls.composeui.replayDrawScope
+import dev.keliver.calls.composeui.replayGraphicsLayerScope
+import dev.keliver.compose.core.modifier.ExtraDrawBehind
+import dev.keliver.compose.core.modifier.ExtraDrawWithContent
+import dev.keliver.compose.core.modifier.ExtraGraphicsLayer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+
+/*
+ * MS4-22 (G3): the host's half of the recorded draw scopes. The guest's block arrives as JSON text, is
+ * parsed once per change, and is replayed on Compose's own scope on every draw (so a draw costs no round
+ * trip). The host reports the laid-out size back, once per layout change and only when it changed, and
+ * the guest records again at that size. What is drawn before the first recording at the real size is
+ * each modifier's own rule (see the schema): `drawBehind` draws nothing, `drawWithContent` draws the
+ * content alone, `graphicsLayer` applies the recording made at the last known size.
+ */
+
+/** The block as commands, or null when the guest has not recorded one (the empty string). */
+private fun parseBlock(text: String): JsonArray? =
+  if (text.isEmpty()) null else Json.parseToJsonElement(text) as JsonArray
+
+/**
+ * Tells the guest this element's size when it changes: the width and height as two payload words
+ * (`-1 - px`, never a handle) and then [handle], on the owner's modifier event path.
+ */
+@Composable
+private fun Modifier.reportSize(handle: Int, owner: GeneratedWidget?): Modifier {
+  val currentHandle by rememberUpdatedState(handle)
+  var last by remember { mutableStateOf<IntSize?>(null) }
+  return onSizeChanged { size ->
+    if (size != last) {
+      last = size
+      owner?.modifierEventSink?.let { sink ->
+        sink(-1 - size.width)
+        sink(-1 - size.height)
+        sink(currentHandle)
+      }
+    }
+  }
+}
+
+/**
+ * A command a replay does not know (a newer guest's) is skipped, and reported once through the same
+ * channel as the other mismatches the host's converters report (M1).
+ */
+@Composable
+private fun ReportUnknownCommandsToTheHost() {
+  remember { ScopeReplayMismatches.sink = { reportMismatchOnce(it) } }
+}
+
+@Composable
+internal fun Modifier.applyExtraDrawBehind(draw: ExtraDrawBehind, owner: GeneratedWidget?): Modifier {
+  ReportUnknownCommandsToTheHost()
+  val commands by rememberUpdatedState(remember(draw.block) { parseBlock(draw.block) })
+  val measurer: TextMeasurer = rememberTextMeasurer()
+  // The commands are read in the draw phase: a new recording redraws, and does not recompose.
+  return reportSize(draw.onSize, owner).drawBehind { commands?.let { replayDrawScope(it, measurer) } }
+}
+
+@Composable
+internal fun Modifier.applyExtraDrawWithContent(draw: ExtraDrawWithContent, owner: GeneratedWidget?): Modifier {
+  ReportUnknownCommandsToTheHost()
+  val commands by rememberUpdatedState(remember(draw.block) { parseBlock(draw.block) })
+  val measurer: TextMeasurer = rememberTextMeasurer()
+  return reportSize(draw.onSize, owner).drawWithContent {
+    val recorded = commands
+    if (recorded == null) drawContent() else replayContentDrawScope(recorded, measurer)
+  }
+}
+
+@Composable
+internal fun Modifier.applyExtraGraphicsLayer(layer: ExtraGraphicsLayer, owner: GeneratedWidget?): Modifier {
+  ReportUnknownCommandsToTheHost()
+  val commands by rememberUpdatedState(remember(layer.block) { parseBlock(layer.block) })
+  val measurer: TextMeasurer = rememberTextMeasurer()
+  return reportSize(layer.onSize, owner).graphicsLayer { commands?.let { replayGraphicsLayerScope(it, measurer) } }
+}

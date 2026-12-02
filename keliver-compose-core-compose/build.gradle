@@ -21,6 +21,8 @@ kotlin {
     commonMain {
       dependencies {
         api projects.keliverComposeCoreWidget
+        // MS4-22 (G3): the recorded draw scopes the guest's drawBehind, drawWithContent, graphicsLayer and Canvas take.
+        api projects.keliverComposeCalls
         // No module may depend on both this module and the prototype keliver-compose-gatea-compose until
         // MS4-40: both declare the same dev.keliver.compose.* names (review of #313, L6).
       }

@@ -22,6 +22,8 @@ kotlin {
         // No root here: keliverComposeWidgetSystem() is keliver-compose-root-composeui's, so a
         // group's host module never depends on another group's (review of #313, M1).
         implementation projects.keliverWidgetComposeui
+        // MS4-22 (G3): the host's replay of the guest's recorded draw scopes.
+        implementation projects.keliverComposeCallsComposeui
         implementation libs.jetbrains.compose.foundation
         // Animated references and AnimatedVisibility call the real animation API.
         implementation libs.jetbrains.compose.animation

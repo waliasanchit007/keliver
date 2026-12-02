@@ -24,6 +24,12 @@ import kotlinx.serialization.json.jsonPrimitive
 /** The file name of the guest's generated mirrors, in each package. */
 const val GENERATED_CALLS = "GeneratedCalls.kt"
 
+/** The file name of the guest's recorded scopes (MS4-22, G3), in each package that has one. */
+const val GENERATED_RECORDING = "GeneratedRecording.kt"
+
+/** The file name of the host's replay of recorded scopes (MS4-22, G3). */
+const val GENERATED_SCOPE_REPLAY = "GeneratedScopeReplay.kt"
+
 /** The file name of the host's generated replay. */
 const val GENERATED_REPLAY = "GeneratedReplay.kt"
 
@@ -37,6 +43,23 @@ fun loadValuesConfig(file: File): ValuesConfig {
     excludeTypes = strings("excludeTypes").toSet(),
     excludeKeys = o["excludeKeys"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
     allowMutable = strings("allowMutable").toSet(),
+    scopes = o["scopes"]?.jsonArray?.map { s ->
+      val so = s.jsonObject
+      fun ss(key: String) = so[key]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+      ScopeConfig(
+        type = so.getValue("type").jsonPrimitive.content,
+        kind = so["kind"]?.jsonPrimitive?.content?.let { ScopeKind.valueOf(it.uppercase()) } ?: ScopeKind.SCOPE,
+        hostValues = ss("hostValues").toSet(),
+        errors = so["errors"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+        factory = so["factory"]?.jsonPrimitive?.content,
+        extensionPackages = ss("extensionPackages"),
+        stubs = ss("stubs").toSet(),
+        hostSupplied = so["hostSupplied"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+        sizeChange = so["sizeChange"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
+        restarts = ss("restarts").toSet(),
+        keepOnRestart = ss("keepOnRestart").toSet(),
+      )
+    }.orEmpty(),
   )
 }
 
@@ -57,7 +80,19 @@ fun runValues(args: List<String>): ValuesRun {
   val oldLock = if (lockFile.exists()) lockJson.decodeFromString(ValuesLock.serializer(), lockFile.readText()) else ValuesLock()
   val classpath = arg("--classpath").split(File.pathSeparator).map(::File)
   val sources = arg("--sources").split(File.pathSeparator).map(::File)
-  val out = CallRecordEmitter(GenericIndex(classpath), SourceReader(sources), config, oldLock).generate()
+  val index = GenericIndex(classpath)
+  val src = SourceReader(sources)
+  val calls = CallRecordEmitter(index, src, config, oldLock).generate()
+  // G3's recorded scopes are their own emitter on the same run: they read which types have mirrors,
+  // append their members to the same lock, and write their own files (GeneratedRecording.kt, GeneratedScopeReplay.kt).
+  val scopes = if (config.scopes.isEmpty()) null else RecordedScopeEmitter(index, src, config, oldLock, calls).generate()
+  val out = if (scopes == null) {
+    calls
+  } else {
+    val r = calls.report
+    val report = ValuesReport(r.types, r.producers, r.members, r.readableProperties, r.propertyStubs, r.rejected + scopes.rejected.mapKeys { "recorded scope, ${it.key}" }, r.aliases)
+    ValuesOutput(calls.guest + scopes.guest, calls.host + scopes.host, calls.editor, scopes.lock, report, calls.mirrored)
+  }
 
   val guestRoot = File(arg("--out-guest"))
   val hostRoot = File(arg("--out-host"))
@@ -70,7 +105,8 @@ fun runValues(args: List<String>): ValuesRun {
     put(lockFile, lockJson.encodeToString(ValuesLock.serializer(), out.lock) + "\n")
   }
   // One of the values' own files the generator no longer writes is stale; nothing else is looked at.
-  val stale = guestRoot.walk().filter { it.name == GENERATED_CALLS }.toList() + hostRoot.walk().filter { it.name == GENERATED_REPLAY }.toList()
+  val stale = guestRoot.walk().filter { it.name == GENERATED_CALLS || it.name == GENERATED_RECORDING }.toList() +
+    hostRoot.walk().filter { it.name == GENERATED_REPLAY || it.name == GENERATED_SCOPE_REPLAY }.toList()
   val staleFiles = stale.filter { it !in expected }
 
   val problems = checkValuesAppendOnly(oldLock, out.lock).toMutableList()

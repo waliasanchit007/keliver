@@ -116,3 +116,34 @@ public data class ExtraRetainedEntry(
   @Property(2) val hostBack: Boolean,
   @Children(1) val content: GenBoxScope.() -> Unit,
 )
+
+/*
+ * MS4-22 (G3), recorded draw scopes (docs/COMPOSE_GENERIC_MECHANISMS.md §1.3). The three draw modifiers
+ * carry the guest's recorded block as JSON text ([block], an array of commands in the shared values
+ * lock's `scopes` tags) and replay it on the host's real scope. [block] is empty ("") until the guest
+ * has recorded one. [onSize] is a modifier event handle: the host sends the laid-out size through it,
+ * as two payload words (-1 - width, -1 - height, in pixels) and then the handle, once per layout
+ * change, and the guest re-records with that `size`. Structure only: screens write
+ * `Modifier.drawBehind {}`, `drawWithContent {}`, `graphicsLayer {}` and `Canvas {}`.
+ */
+
+/** `Modifier.drawBehind {}`: nothing is drawn until the guest has recorded at the real size. */
+@Modifier(502)
+public data class ExtraDrawBehind(
+  val block: String,
+  val onSize: Int,
+)
+
+/** `Modifier.drawWithContent {}`: until the guest has recorded at the real size, the host draws the content alone. */
+@Modifier(503)
+public data class ExtraDrawWithContent(
+  val block: String,
+  val onSize: Int,
+)
+
+/** `Modifier.graphicsLayer {}`: the recording made at the last known size (zero before the first report) applies at once. */
+@Modifier(504)
+public data class ExtraGraphicsLayer(
+  val block: String,
+  val onSize: Int,
+)

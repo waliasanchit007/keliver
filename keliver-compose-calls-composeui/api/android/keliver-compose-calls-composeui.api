@@ -4,3 +4,26 @@ public final class dev/keliver/calls/composeui/GeneratedReplay {
 	public final fun replay (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
 }
 
+public final class dev/keliver/calls/composeui/GeneratedScopeReplayKt {
+	public static final fun replayContentDrawScope (Landroidx/compose/ui/graphics/drawscope/ContentDrawScope;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;)V
+	public static synthetic fun replayContentDrawScope$default (Landroidx/compose/ui/graphics/drawscope/ContentDrawScope;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;ILjava/lang/Object;)V
+	public static final fun replayDrawScope (Landroidx/compose/ui/graphics/drawscope/DrawScope;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;)V
+	public static synthetic fun replayDrawScope$default (Landroidx/compose/ui/graphics/drawscope/DrawScope;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;ILjava/lang/Object;)V
+	public static final fun replayDrawTransform (Landroidx/compose/ui/graphics/drawscope/DrawTransform;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;)V
+	public static synthetic fun replayDrawTransform$default (Landroidx/compose/ui/graphics/drawscope/DrawTransform;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;ILjava/lang/Object;)V
+	public static final fun replayGraphicsLayerScope (Landroidx/compose/ui/graphics/GraphicsLayerScope;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;)V
+	public static synthetic fun replayGraphicsLayerScope$default (Landroidx/compose/ui/graphics/GraphicsLayerScope;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;ILjava/lang/Object;)V
+	public static final fun replayPath (Landroidx/compose/ui/graphics/Path;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;)V
+	public static synthetic fun replayPath$default (Landroidx/compose/ui/graphics/Path;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;ILjava/lang/Object;)V
+}
+
+public final class dev/keliver/calls/composeui/ScopeReplayMismatches {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/calls/composeui/ScopeReplayMismatches;
+	public final fun getSink ()Lkotlin/jvm/functions/Function1;
+	public final fun getSkipped ()Ljava/util/Set;
+	public final fun reset ()V
+	public final fun setSink (Lkotlin/jvm/functions/Function1;)V
+	public final fun unknownCommand (Ljava/lang/String;I)V
+}
+

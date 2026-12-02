@@ -552,4 +552,16 @@
     <property name="onCancel" type="kotlin.Int" />
     <property name="onPress" type="kotlin.Int" />
   </modifier>
+  <modifier tag="502" type="dev.keliver.compose.core.ExtraDrawBehind">
+    <property name="block" type="kotlin.String" />
+    <property name="onSize" type="kotlin.Int" />
+  </modifier>
+  <modifier tag="503" type="dev.keliver.compose.core.ExtraDrawWithContent">
+    <property name="block" type="kotlin.String" />
+    <property name="onSize" type="kotlin.Int" />
+  </modifier>
+  <modifier tag="504" type="dev.keliver.compose.core.ExtraGraphicsLayer">
+    <property name="block" type="kotlin.String" />
+    <property name="onSize" type="kotlin.Int" />
+  </modifier>
 </schema>

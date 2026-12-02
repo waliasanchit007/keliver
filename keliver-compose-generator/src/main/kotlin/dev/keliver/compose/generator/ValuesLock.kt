@@ -15,6 +15,8 @@
  */
 package dev.keliver.compose.generator
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
@@ -33,6 +35,16 @@ data class ValuesLock(
   val nextTag: Int = 1,
   /** Producers (constructors, factories, constants) and receiver members, by [ProducerKey]. */
   val producers: Map<String, ValuesEntry> = emptyMap(),
+  /**
+   * MS4-22 (G3): the members of the recorded scopes (`DrawScope.drawRect(…)`, `DrawTransform.rotate(…)`,
+   * `GraphicsLayerScope.scaleX=`), by `<scope>#<member>` key. A recorded command crosses as
+   * `{"c":<tag>,…}`. The tags come from the same counter as the producers' (one number space, one
+   * serial point), and the same append-only rule holds: a command keeps its tag and its parameters'
+   * levels. Not written while no scope is configured.
+   */
+  @OptIn(ExperimentalSerializationApi::class)
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  val scopes: Map<String, ValuesEntry> = emptyMap(),
 )
 
 @Serializable
@@ -94,6 +106,15 @@ fun checkValuesAppendOnly(old: ValuesLock, new: ValuesLock): List<String> = buil
       now.tag != entry.tag -> add("producer $key changed its tag")
       now.since != entry.since -> add("producer $key changed its level")
       entry.wire.any { (p, level) -> now.wire[p] != level } -> add("producer $key stopped sending a parameter, or changed when it started")
+    }
+  }
+  for ((key, entry) in old.scopes) {
+    val now = new.scopes[key]
+    when {
+      now == null -> add("scope member $key was removed (retire it with a reserved tag instead)")
+      now.tag != entry.tag -> add("scope member $key changed its tag")
+      now.since != entry.since -> add("scope member $key changed its level")
+      entry.wire.any { (p, level) -> now.wire[p] != level } -> add("scope member $key stopped sending a parameter, or changed when it started")
     }
   }
   if (new.nextTag < old.nextTag) add("the next-tag counter went backwards")

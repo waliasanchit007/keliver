@@ -1,6 +1,6 @@
 {
-  "level": 1,
-  "nextTag": 797,
+  "level": 2,
+  "nextTag": 883,
   "producers": {
     "androidx.compose.animation.ContentTransform#<init>(targetContentEnter:EnterTransition,initialContentExit:ExitTransition,targetContentZIndex:Float,sizeTransform:SizeTransform?)": {
       "tag": 1,
@@ -5674,6 +5674,804 @@
         "start": 1,
         "stop": 1,
         "fraction": 1
+      }
+    }
+  },
+  "scopes": {
+    "androidx.compose.ui.graphics.GraphicsLayerScope#alpha=": {
+      "tag": 864,
+      "since": 2,
+      "wire": {
+        "alpha": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#ambientShadowColor=": {
+      "tag": 868,
+      "since": 2,
+      "wire": {
+        "ambientShadowColor": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#blendMode=": {
+      "tag": 878,
+      "since": 2,
+      "wire": {
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#cameraDistance=": {
+      "tag": 873,
+      "since": 2,
+      "wire": {
+        "cameraDistance": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#clip=": {
+      "tag": 876,
+      "since": 2,
+      "wire": {
+        "clip": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#colorFilter=": {
+      "tag": 879,
+      "since": 2,
+      "wire": {
+        "colorFilter": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#compositingStrategy=": {
+      "tag": 880,
+      "since": 2,
+      "wire": {
+        "compositingStrategy": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#outsets=": {
+      "tag": 881,
+      "since": 2,
+      "wire": {
+        "outsets": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#renderEffect=": {
+      "tag": 877,
+      "since": 2,
+      "wire": {
+        "renderEffect": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#rotationX=": {
+      "tag": 870,
+      "since": 2,
+      "wire": {
+        "rotationX": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#rotationY=": {
+      "tag": 871,
+      "since": 2,
+      "wire": {
+        "rotationY": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#rotationZ=": {
+      "tag": 872,
+      "since": 2,
+      "wire": {
+        "rotationZ": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#scaleX=": {
+      "tag": 862,
+      "since": 2,
+      "wire": {
+        "scaleX": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#scaleY=": {
+      "tag": 863,
+      "since": 2,
+      "wire": {
+        "scaleY": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#shadowElevation=": {
+      "tag": 867,
+      "since": 2,
+      "wire": {
+        "shadowElevation": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#shape=": {
+      "tag": 875,
+      "since": 2,
+      "wire": {
+        "shape": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#spotShadowColor=": {
+      "tag": 869,
+      "since": 2,
+      "wire": {
+        "spotShadowColor": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#transformOrigin=": {
+      "tag": 874,
+      "since": 2,
+      "wire": {
+        "transformOrigin": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#translationX=": {
+      "tag": 865,
+      "since": 2,
+      "wire": {
+        "translationX": 2
+      }
+    },
+    "androidx.compose.ui.graphics.GraphicsLayerScope#translationY=": {
+      "tag": 866,
+      "since": 2,
+      "wire": {
+        "translationY": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#addArc(oval:Rect,startAngleDegrees:Float,sweepAngleDegrees:Float)": {
+      "tag": 814,
+      "since": 2,
+      "wire": {
+        "oval": 2,
+        "startAngleDegrees": 2,
+        "sweepAngleDegrees": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#addArcRad(oval:Rect,startAngleRadians:Float,sweepAngleRadians:Float)": {
+      "tag": 813,
+      "since": 2,
+      "wire": {
+        "oval": 2,
+        "startAngleRadians": 2,
+        "sweepAngleRadians": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#addOval(oval:Rect,direction:Path.Direction)": {
+      "tag": 811,
+      "since": 2,
+      "wire": {
+        "oval": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#addPath(path:Path,offset:Offset)": {
+      "tag": 815,
+      "since": 2,
+      "wire": {
+        "path": 2,
+        "offset": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#addRect(rect:Rect,direction:Path.Direction)": {
+      "tag": 810,
+      "since": 2,
+      "wire": {
+        "rect": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#addRoundRect(roundRect:RoundRect,direction:Path.Direction)": {
+      "tag": 812,
+      "since": 2,
+      "wire": {
+        "roundRect": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#addSvg(pathData:String)": {
+      "tag": 821,
+      "since": 2,
+      "wire": {
+        "pathData": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#arcTo(rect:Rect,startAngleDegrees:Float,sweepAngleDegrees:Float,forceMoveTo:Boolean)": {
+      "tag": 809,
+      "since": 2,
+      "wire": {
+        "rect": 2,
+        "startAngleDegrees": 2,
+        "sweepAngleDegrees": 2,
+        "forceMoveTo": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#arcToRad(rect:Rect,startAngleRadians:Float,sweepAngleRadians:Float,forceMoveTo:Boolean)": {
+      "tag": 808,
+      "since": 2,
+      "wire": {
+        "rect": 2,
+        "startAngleRadians": 2,
+        "sweepAngleRadians": 2,
+        "forceMoveTo": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#close()": {
+      "tag": 816,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.graphics.Path#cubicTo(x1:Float,y1:Float,x2:Float,y2:Float,x3:Float,y3:Float)": {
+      "tag": 806,
+      "since": 2,
+      "wire": {
+        "x1": 2,
+        "y1": 2,
+        "x2": 2,
+        "y2": 2,
+        "x3": 2,
+        "y3": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#fillType=": {
+      "tag": 797,
+      "since": 2,
+      "wire": {
+        "fillType": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#lineTo(x:Float,y:Float)": {
+      "tag": 800,
+      "since": 2,
+      "wire": {
+        "x": 2,
+        "y": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#moveTo(x:Float,y:Float)": {
+      "tag": 798,
+      "since": 2,
+      "wire": {
+        "x": 2,
+        "y": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#quadraticBezierTo(x1:Float,y1:Float,x2:Float,y2:Float)": {
+      "tag": 802,
+      "since": 2,
+      "wire": {
+        "x1": 2,
+        "y1": 2,
+        "x2": 2,
+        "y2": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#quadraticTo(x1:Float,y1:Float,x2:Float,y2:Float)": {
+      "tag": 803,
+      "since": 2,
+      "wire": {
+        "x1": 2,
+        "y1": 2,
+        "x2": 2,
+        "y2": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#relativeCubicTo(dx1:Float,dy1:Float,dx2:Float,dy2:Float,dx3:Float,dy3:Float)": {
+      "tag": 807,
+      "since": 2,
+      "wire": {
+        "dx1": 2,
+        "dy1": 2,
+        "dx2": 2,
+        "dy2": 2,
+        "dx3": 2,
+        "dy3": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#relativeLineTo(dx:Float,dy:Float)": {
+      "tag": 801,
+      "since": 2,
+      "wire": {
+        "dx": 2,
+        "dy": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#relativeMoveTo(dx:Float,dy:Float)": {
+      "tag": 799,
+      "since": 2,
+      "wire": {
+        "dx": 2,
+        "dy": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#relativeQuadraticBezierTo(dx1:Float,dy1:Float,dx2:Float,dy2:Float)": {
+      "tag": 804,
+      "since": 2,
+      "wire": {
+        "dx1": 2,
+        "dy1": 2,
+        "dx2": 2,
+        "dy2": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#relativeQuadraticTo(dx1:Float,dy1:Float,dx2:Float,dy2:Float)": {
+      "tag": 805,
+      "since": 2,
+      "wire": {
+        "dx1": 2,
+        "dy1": 2,
+        "dx2": 2,
+        "dy2": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#reset()": {
+      "tag": 817,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.graphics.Path#rewind()": {
+      "tag": 818,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.graphics.Path#transform(matrix:Matrix)": {
+      "tag": 820,
+      "since": 2,
+      "wire": {
+        "matrix": 2
+      }
+    },
+    "androidx.compose.ui.graphics.Path#translate(offset:Offset)": {
+      "tag": 819,
+      "since": 2,
+      "wire": {
+        "offset": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.ContentDrawScope#drawContent()": {
+      "tag": 882,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#clipPath(path:Path,clipOp:ClipOp,block:Function1<DrawScope,Unit>)": {
+      "tag": 858,
+      "since": 2,
+      "wire": {
+        "path": 2,
+        "clipOp": 2,
+        "block": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#clipRect(left:Float,top:Float,right:Float,bottom:Float,clipOp:ClipOp,block:Function1<DrawScope,Unit>)": {
+      "tag": 857,
+      "since": 2,
+      "wire": {
+        "left": 2,
+        "top": 2,
+        "right": 2,
+        "bottom": 2,
+        "clipOp": 2,
+        "block": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawArc(brush:Brush,startAngle:Float,sweepAngle:Float,useCenter:Boolean,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)": {
+      "tag": 843,
+      "since": 2,
+      "wire": {
+        "brush": 2,
+        "startAngle": 2,
+        "sweepAngle": 2,
+        "useCenter": 2,
+        "topLeft": 2,
+        "size": 2,
+        "alpha": 2,
+        "style": 2,
+        "colorFilter": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawArc(color:Color,startAngle:Float,sweepAngle:Float,useCenter:Boolean,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)": {
+      "tag": 844,
+      "since": 2,
+      "wire": {
+        "color": 2,
+        "startAngle": 2,
+        "sweepAngle": 2,
+        "useCenter": 2,
+        "topLeft": 2,
+        "size": 2,
+        "alpha": 2,
+        "style": 2,
+        "colorFilter": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawCircle(brush:Brush,radius:Float,center:Offset,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)": {
+      "tag": 839,
+      "since": 2,
+      "wire": {
+        "brush": 2,
+        "radius": 2,
+        "center": 2,
+        "alpha": 2,
+        "style": 2,
+        "colorFilter": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawCircle(color:Color,radius:Float,center:Offset,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)": {
+      "tag": 840,
+      "since": 2,
+      "wire": {
+        "color": 2,
+        "radius": 2,
+        "center": 2,
+        "alpha": 2,
+        "style": 2,
+        "colorFilter": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawLine(brush:Brush,start:Offset,end:Offset,strokeWidth:Float,cap:StrokeCap,pathEffect:PathEffect?,alpha:Float,colorFilter:ColorFilter?,blendMode:BlendMode)": {
+      "tag": 833,
+      "since": 2,
+      "wire": {
+        "brush": 2,
+        "start": 2,
+        "end": 2,
+        "strokeWidth": 2,
+        "cap": 2,
+        "pathEffect": 2,
+        "alpha": 2,
+        "colorFilter": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawLine(color:Color,start:Offset,end:Offset,strokeWidth:Float,cap:StrokeCap,pathEffect:PathEffect?,alpha:Float,colorFilter:ColorFilter?,blendMode:BlendMode)": {
+      "tag": 834,
+      "since": 2,
+      "wire": {
+        "color": 2,
+        "start": 2,
+        "end": 2,
+        "strokeWidth": 2,
+        "cap": 2,
+        "pathEffect": 2,
+        "alpha": 2,
+        "colorFilter": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawOval(brush:Brush,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)": {
+      "tag": 841,
+      "since": 2,
+      "wire": {
+        "brush": 2,
+        "topLeft": 2,
+        "size": 2,
+        "alpha": 2,
+        "style": 2,
+        "colorFilter": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawOval(color:Color,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)": {
+      "tag": 842,
+      "since": 2,
+      "wire": {
+        "color": 2,
+        "topLeft": 2,
+        "size": 2,
+        "alpha": 2,
+        "style": 2,
+        "colorFilter": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawPath(path:Path,brush:Brush,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)": {
+      "tag": 846,
+      "since": 2,
+      "wire": {
+        "path": 2,
+        "brush": 2,
+        "alpha": 2,
+        "style": 2,
+        "colorFilter": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawPath(path:Path,color:Color,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)": {
+      "tag": 845,
+      "since": 2,
+      "wire": {
+        "path": 2,
+        "color": 2,
+        "alpha": 2,
+        "style": 2,
+        "colorFilter": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawPoints(points:List<Offset>,pointMode:PointMode,brush:Brush,strokeWidth:Float,cap:StrokeCap,pathEffect:PathEffect?,alpha:Float,colorFilter:ColorFilter?,blendMode:BlendMode)": {
+      "tag": 848,
+      "since": 2,
+      "wire": {
+        "points": 2,
+        "pointMode": 2,
+        "brush": 2,
+        "strokeWidth": 2,
+        "cap": 2,
+        "pathEffect": 2,
+        "alpha": 2,
+        "colorFilter": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawPoints(points:List<Offset>,pointMode:PointMode,color:Color,strokeWidth:Float,cap:StrokeCap,pathEffect:PathEffect?,alpha:Float,colorFilter:ColorFilter?,blendMode:BlendMode)": {
+      "tag": 847,
+      "since": 2,
+      "wire": {
+        "points": 2,
+        "pointMode": 2,
+        "color": 2,
+        "strokeWidth": 2,
+        "cap": 2,
+        "pathEffect": 2,
+        "alpha": 2,
+        "colorFilter": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawRect(brush:Brush,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)": {
+      "tag": 835,
+      "since": 2,
+      "wire": {
+        "brush": 2,
+        "topLeft": 2,
+        "size": 2,
+        "alpha": 2,
+        "style": 2,
+        "colorFilter": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawRect(color:Color,topLeft:Offset,size:Size,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)": {
+      "tag": 836,
+      "since": 2,
+      "wire": {
+        "color": 2,
+        "topLeft": 2,
+        "size": 2,
+        "alpha": 2,
+        "style": 2,
+        "colorFilter": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawRoundRect(brush:Brush,topLeft:Offset,size:Size,cornerRadius:CornerRadius,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)": {
+      "tag": 837,
+      "since": 2,
+      "wire": {
+        "brush": 2,
+        "topLeft": 2,
+        "size": 2,
+        "cornerRadius": 2,
+        "alpha": 2,
+        "style": 2,
+        "colorFilter": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawRoundRect(color:Color,topLeft:Offset,size:Size,cornerRadius:CornerRadius,style:DrawStyle,alpha:Float,colorFilter:ColorFilter?,blendMode:BlendMode)": {
+      "tag": 838,
+      "since": 2,
+      "wire": {
+        "color": 2,
+        "topLeft": 2,
+        "size": 2,
+        "cornerRadius": 2,
+        "style": 2,
+        "alpha": 2,
+        "colorFilter": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawText(textMeasurer:TextMeasurer,text:AnnotatedString,topLeft:Offset,style:TextStyle,overflow:TextOverflow,softWrap:Boolean,maxLines:Int,placeholders:List<AnnotatedString.Range<Placeholder>>,size:Size,blendMode:BlendMode)": {
+      "tag": 860,
+      "since": 2,
+      "wire": {
+        "text": 2,
+        "topLeft": 2,
+        "style": 2,
+        "overflow": 2,
+        "softWrap": 2,
+        "maxLines": 2,
+        "size": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#drawText(textMeasurer:TextMeasurer,text:String,topLeft:Offset,style:TextStyle,overflow:TextOverflow,softWrap:Boolean,maxLines:Int,size:Size,blendMode:BlendMode)": {
+      "tag": 861,
+      "since": 2,
+      "wire": {
+        "text": 2,
+        "topLeft": 2,
+        "style": 2,
+        "overflow": 2,
+        "softWrap": 2,
+        "maxLines": 2,
+        "size": 2,
+        "blendMode": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#inset(horizontal:Float,vertical:Float,block:Function1<DrawScope,Unit>)": {
+      "tag": 851,
+      "since": 2,
+      "wire": {
+        "horizontal": 2,
+        "vertical": 2,
+        "block": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#inset(inset:Float,block:Function1<DrawScope,Unit>)": {
+      "tag": 850,
+      "since": 2,
+      "wire": {
+        "inset": 2,
+        "block": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#inset(left:Float,top:Float,right:Float,bottom:Float,block:Function1<DrawScope,Unit>)": {
+      "tag": 849,
+      "since": 2,
+      "wire": {
+        "left": 2,
+        "top": 2,
+        "right": 2,
+        "bottom": 2,
+        "block": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#rotate(degrees:Float,pivot:Offset,block:Function1<DrawScope,Unit>)": {
+      "tag": 853,
+      "since": 2,
+      "wire": {
+        "degrees": 2,
+        "pivot": 2,
+        "block": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#rotateRad(radians:Float,pivot:Offset,block:Function1<DrawScope,Unit>)": {
+      "tag": 854,
+      "since": 2,
+      "wire": {
+        "radians": 2,
+        "pivot": 2,
+        "block": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#scale(scale:Float,pivot:Offset,block:Function1<DrawScope,Unit>)": {
+      "tag": 856,
+      "since": 2,
+      "wire": {
+        "scale": 2,
+        "pivot": 2,
+        "block": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#scale(scaleX:Float,scaleY:Float,pivot:Offset,block:Function1<DrawScope,Unit>)": {
+      "tag": 855,
+      "since": 2,
+      "wire": {
+        "scaleX": 2,
+        "scaleY": 2,
+        "pivot": 2,
+        "block": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#translate(left:Float,top:Float,block:Function1<DrawScope,Unit>)": {
+      "tag": 852,
+      "since": 2,
+      "wire": {
+        "left": 2,
+        "top": 2,
+        "block": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawScope#withTransform(transformBlock:Function1<DrawTransform,Unit>,drawBlock:Function1<DrawScope,Unit>)": {
+      "tag": 859,
+      "since": 2,
+      "wire": {
+        "transformBlock": 2,
+        "drawBlock": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawTransform#clipPath(path:Path,clipOp:ClipOp)": {
+      "tag": 824,
+      "since": 2,
+      "wire": {
+        "path": 2,
+        "clipOp": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawTransform#clipRect(left:Float,top:Float,right:Float,bottom:Float,clipOp:ClipOp)": {
+      "tag": 823,
+      "since": 2,
+      "wire": {
+        "left": 2,
+        "top": 2,
+        "right": 2,
+        "bottom": 2,
+        "clipOp": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawTransform#inset(horizontal:Float,vertical:Float)": {
+      "tag": 829,
+      "since": 2,
+      "wire": {
+        "horizontal": 2,
+        "vertical": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawTransform#inset(inset:Float)": {
+      "tag": 830,
+      "since": 2,
+      "wire": {
+        "inset": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawTransform#inset(left:Float,top:Float,right:Float,bottom:Float)": {
+      "tag": 822,
+      "since": 2,
+      "wire": {
+        "left": 2,
+        "top": 2,
+        "right": 2,
+        "bottom": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawTransform#rotate(degrees:Float,pivot:Offset)": {
+      "tag": 826,
+      "since": 2,
+      "wire": {
+        "degrees": 2,
+        "pivot": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawTransform#rotateRad(radians:Float,pivot:Offset)": {
+      "tag": 831,
+      "since": 2,
+      "wire": {
+        "radians": 2,
+        "pivot": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawTransform#scale(scale:Float,pivot:Offset)": {
+      "tag": 832,
+      "since": 2,
+      "wire": {
+        "scale": 2,
+        "pivot": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawTransform#scale(scaleX:Float,scaleY:Float,pivot:Offset)": {
+      "tag": 827,
+      "since": 2,
+      "wire": {
+        "scaleX": 2,
+        "scaleY": 2,
+        "pivot": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawTransform#transform(matrix:Matrix)": {
+      "tag": 828,
+      "since": 2,
+      "wire": {
+        "matrix": 2
+      }
+    },
+    "androidx.compose.ui.graphics.drawscope.DrawTransform#translate(left:Float,top:Float)": {
+      "tag": 825,
+      "since": 2,
+      "wire": {
+        "left": 2,
+        "top": 2
       }
     }
   }

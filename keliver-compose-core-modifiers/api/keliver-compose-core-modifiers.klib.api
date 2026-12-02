@@ -13,6 +13,27 @@ abstract interface dev.keliver.compose.core.modifier/ExtraAnimated : dev.keliver
         abstract fun <get-ref>(): dev.keliver.compose.animation.core/AnimatedRef // dev.keliver.compose.core.modifier/ExtraAnimated.ref.<get-ref>|<get-ref>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/ExtraDrawBehind : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraDrawBehind|null[0]
+    abstract val block // dev.keliver.compose.core.modifier/ExtraDrawBehind.block|{}block[0]
+        abstract fun <get-block>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraDrawBehind.block.<get-block>|<get-block>(){}[0]
+    abstract val onSize // dev.keliver.compose.core.modifier/ExtraDrawBehind.onSize|{}onSize[0]
+        abstract fun <get-onSize>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraDrawBehind.onSize.<get-onSize>|<get-onSize>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/ExtraDrawWithContent : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraDrawWithContent|null[0]
+    abstract val block // dev.keliver.compose.core.modifier/ExtraDrawWithContent.block|{}block[0]
+        abstract fun <get-block>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraDrawWithContent.block.<get-block>|<get-block>(){}[0]
+    abstract val onSize // dev.keliver.compose.core.modifier/ExtraDrawWithContent.onSize|{}onSize[0]
+        abstract fun <get-onSize>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraDrawWithContent.onSize.<get-onSize>|<get-onSize>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/ExtraGraphicsLayer : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraGraphicsLayer|null[0]
+    abstract val block // dev.keliver.compose.core.modifier/ExtraGraphicsLayer.block|{}block[0]
+        abstract fun <get-block>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraGraphicsLayer.block.<get-block>|<get-block>(){}[0]
+    abstract val onSize // dev.keliver.compose.core.modifier/ExtraGraphicsLayer.onSize|{}onSize[0]
+        abstract fun <get-onSize>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraGraphicsLayer.onSize.<get-onSize>|<get-onSize>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/ExtraPress : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraPress|null[0]
     abstract val onCancel // dev.keliver.compose.core.modifier/ExtraPress.onCancel|{}onCancel[0]
         abstract fun <get-onCancel>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraPress.onCancel.<get-onCancel>|<get-onCancel>(){}[0]
