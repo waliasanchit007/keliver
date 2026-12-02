@@ -264,8 +264,9 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
       t.receiver == null &&
       t.functionReturn?.fq == "kotlin.Unit" &&
       t.functionParams.size <= 1 &&
-      // K11: a widget's event may carry a host value with a reverse decoder; a modifier's events carry none (MS4-46).
-      t.functionParams.all { if (decl.kind == DeclKind.WIDGET) TypeMap.isEventArg(it) else TypeMap.isPrimitive(it) } -> ParamKind.EVENT
+      // K11: an event may carry a host value with a reverse decoder: a widget's as its own property, a modifier's
+      // (`onSizeChanged`'s IntSize, MS4-46) through its widget's value-event channel ([MODIFIER_VALUE_EVENT_TAG]).
+      t.functionParams.all { TypeMap.isEventArg(it) } -> ParamKind.EVENT
     // A remote object's state (MS4-43): bound to the widget that takes it (RemoteObjectEmit.kt).
     decl.kind == DeclKind.WIDGET && t.fq in TypeMap.remoteState && t.args.isEmpty() && !t.nullable && !t.isFunction -> ParamKind.VALUE
     // Redwood's modifier serializers cannot take a nullable property (KotlinPoet writes `T?::class`).

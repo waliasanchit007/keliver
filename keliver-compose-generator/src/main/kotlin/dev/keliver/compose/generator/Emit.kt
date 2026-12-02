@@ -204,7 +204,9 @@ class Emitter(
             }
           }
         }
-        append("  @Property($MODIFIER_EVENT_TAG) val modifierEvent: ((kotlin.Int) -> Unit)? = null,\n)\n\n")
+        append("  @Property($MODIFIER_EVENT_TAG) val modifierEvent: ((kotlin.Int) -> Unit)? = null,\n")
+        // MS4-46 (K11): a modifier's event with a host value (`onSizeChanged`): its handle and the value's JSON.
+        append("  @Property($MODIFIER_VALUE_EVENT_TAG) val modifierValueEvent: ((kotlin.Int, kotlinx.serialization.json.JsonElement) -> Unit)? = null,\n)\n\n")
       }
       for (m in modifiers) {
         val scope = m.decl.owner?.let { ", Gen$it::class" } ?: ""
@@ -497,7 +499,7 @@ class Emitter(
         else -> append("    $n = $n,\n")
       }
     }
-    if (hasModifier) append("    modifierEvent = split.events,\n    modifier = split.modifier${animated.joinToString("") { ".then(animated_${it.param.name})" }},\n")
+    if (hasModifier) append("    modifierEvent = split.events,\n    modifierValueEvent = split.valueEvents,\n    modifier = split.modifier${animated.joinToString("") { ".then(animated_${it.param.name})" }},\n")
     append("  )\n}\n\n")
   }
 
@@ -545,14 +547,23 @@ class Emitter(
       // written `{ x = !x }` is immune. Sending the host's Boolean instead would be worse: the host
       // lags the guest. See docs/COMPOSE_GENERATOR_DESIGN.md.
       val eventType = event.param.type
-      val lambda = when (eventType.functionParams.size) {
-        0 -> event.param.name
+      val arg = eventType.functionParams.singleOrNull()
+      val hasBooleanValue = p.params.any { it.param.name == "value" && it.param.type.fq == "kotlin.Boolean" }
+      if (arg != null && hostValueEvent(p.decl, arg, hasBooleanValue)) {
+        // MS4-46 (K11): the host sends the value (`onSizeChanged`'s IntSize, `onVisibilityChanged`'s Boolean) with the
+        // handle, on the widget's value-event channel; the element decodes it with the mirror's serializer.
+        if (TypeMap.isPrimitive(arg)) imports += "kotlinx.serialization.builtins.serializer"
+        val serializer = hostValueSerializer(arg)
+        val lambda = "{ v -> ${event.param.name}(dev.keliver.compose.internal.decodeHostValue($serializer, v)) }"
+        append("  return ${before}then(dev.keliver.compose.internal.ModifierValueEventElement($lambda) { handle -> $construct })\n}\n")
+        return@buildString
+      }
+      val lambda = when (arg) {
+        null -> event.param.name
         else -> {
-          val arg = eventType.functionParams.single()
           // Keyed on the declaration itself: another modifier shaped like toggleable would not
           // necessarily call its event with the negation.
-          negatedEventRefusal(p.decl, arg, p.params.any { it.param.name == "value" && it.param.type.fq == "kotlin.Boolean" })
-            ?.let { error(it) }
+          negatedEventRefusal(p.decl, arg, hasBooleanValue)?.let { error(it) }
           "{ ${event.param.name}(!value) }"
         }
       }
@@ -1370,6 +1381,17 @@ fun codecFq(mirror: String): String {
  * `androidx.compose.foundation.selection.toggleable` does: its `onValueChange` receives the negation
  * of its Boolean `value`. Another modifier with the same shape would not necessarily negate.
  */
+/**
+ * MS4-46 (K11): whether a modifier's one-argument event takes the host's value on the value-event channel:
+ * every one but `toggleable`'s `onValueChange`, which the guest answers with the negation of its own `value`.
+ */
+internal fun hostValueEvent(decl: DeclInfo, arg: TypeRef, hasBooleanValue: Boolean): Boolean =
+  TypeMap.isEventArg(arg) && negatedEventRefusal(decl, arg, hasBooleanValue) != null
+
+/** The guest's serializer for a host value's mirror (`dev.keliver.compose.ui.unit.IntSize.serializer()`). */
+internal fun hostValueSerializer(arg: TypeRef): String =
+  if (TypeMap.isPrimitive(arg)) "${arg.fq}.serializer()" else "${TypeMap.eventWireType(arg)}.serializer()"
+
 internal fun negatedEventRefusal(decl: DeclInfo, arg: TypeRef, hasBooleanValue: Boolean): String? =
   if (decl.pkg == "androidx.compose.foundation.selection" && decl.name == "toggleable" && arg.fq == "kotlin.Boolean" && hasBooleanValue) {
     null
