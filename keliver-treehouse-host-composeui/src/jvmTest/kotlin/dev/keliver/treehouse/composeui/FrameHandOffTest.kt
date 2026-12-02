@@ -329,7 +329,7 @@ class FrameHandOffTest {
           Box(
             Modifier.testTag("live").size(100.dp)
               .focusRequester(requester)
-              .onFocusChanged { liveFocused = it.isFocused }
+              .onFocusChanged { liveFocused = it.hasFocus }
               .focusable()
               .clickable { liveClicks++ },
           )
@@ -349,7 +349,8 @@ class FrameHandOffTest {
   }
 
   /**
-   * The control for the test above: the same live tree and the same request take focus once the frame is gone,
+   * The control for the test above: the same live tree (without the clickable) and the same request take focus
+   * once the frame is gone,
    * so "unfocusable while the frame shows" is a property of the frame and not of a test window that never focuses.
    */
   @Test fun theLiveTreeTakesFocusOnceTheFrameIsGone() = runComposeUiTest {
@@ -364,7 +365,7 @@ class FrameHandOffTest {
           Box(
             Modifier.testTag("live").size(100.dp)
               .focusRequester(requester)
-              .onFocusChanged { liveFocused = it.isFocused }
+              .onFocusChanged { liveFocused = it.hasFocus }
               .focusable(),
           )
         },
