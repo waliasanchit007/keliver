@@ -73,9 +73,10 @@ class RemoteStubMessageTest {
       """.trimIndent(),
     )
     assertEquals(ExitCode.COMPILATION_ERROR, code, text)
-    // `scroll { }` and `scroll(1, 2)`: both reach the stub, so both show the message about the argument type.
-    assertTrue(Regex("""Snippet\.kt:3:.*Keliver: `PagerState\.scroll` takes an argument type \(`scrollPriority`: MutatePriority\)""").containsMatchIn(text), text)
-    assertTrue(Regex("""Snippet\.kt:4:.*Keliver: `PagerState\.scroll` takes an argument type""").containsMatchIn(text), text)
+    // `scroll { }` and `scroll(1, 2)`: both reach the stub, so both show the message about the lambda (`scrollPriority` is an
+    // enum that crosses by name since MS4-39; the block is what does not).
+    assertTrue(Regex("""Snippet\.kt:3:.*Keliver: `PagerState\.scroll` takes a lambda argument \(`block`\)""").containsMatchIn(text), text)
+    assertTrue(Regex("""Snippet\.kt:4:.*Keliver: `PagerState\.scroll` takes a lambda argument""").containsMatchIn(text), text)
     assertTrue("Keliver: `PagerState.dispatchRawDelta` returns a value synchronously" in text, text)
     assertTrue("Keliver: `PagerState.layoutInfo` (PagerLayoutInfo) is a type that does not cross to the guest" in text, text)
   }
