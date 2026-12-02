@@ -21,6 +21,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -88,6 +89,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.DefaultShadowColor
@@ -103,7 +105,13 @@ import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.modifier.ExtraAnimated
 import dev.keliver.compose.core.modifier.ExtraDrawBehind
 import dev.keliver.compose.core.modifier.ExtraDrawWithContent
+import dev.keliver.compose.core.modifier.ExtraFocusManager
+import dev.keliver.compose.core.modifier.ExtraFocusProperties
+import dev.keliver.compose.core.modifier.ExtraFocusRequester
+import dev.keliver.compose.core.modifier.ExtraFocusRestorer
 import dev.keliver.compose.core.modifier.ExtraGraphicsLayer
+import dev.keliver.compose.core.modifier.ExtraOnFocusChanged
+import dev.keliver.compose.core.modifier.ExtraOnFocusEvent
 import dev.keliver.compose.core.modifier.ExtraPress
 import dev.keliver.compose.core.modifier.GenAlpha1
 import dev.keliver.compose.core.modifier.GenAnimateContentSize1
@@ -122,6 +130,8 @@ import dev.keliver.compose.core.modifier.GenDefaultMinSize1
 import dev.keliver.compose.core.modifier.GenFillMaxHeight1
 import dev.keliver.compose.core.modifier.GenFillMaxSize1
 import dev.keliver.compose.core.modifier.GenFillMaxWidth1
+import dev.keliver.compose.core.modifier.GenFocusGroup1
+import dev.keliver.compose.core.modifier.GenFocusTarget1
 import dev.keliver.compose.core.modifier.GenFocusable1
 import dev.keliver.compose.core.modifier.GenHeight1
 import dev.keliver.compose.core.modifier.GenHeight2
@@ -1650,11 +1660,19 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenScale1(value: @Composable (Modifier) -> Unit, modifier: GenScale1) {}
   override fun GenAnimateContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenAnimateContentSize1) {}
   override fun GenAnimateContentSize2(value: @Composable (Modifier) -> Unit, modifier: GenAnimateContentSize2) {}
+  override fun GenFocusTarget1(value: @Composable (Modifier) -> Unit, modifier: GenFocusTarget1) {}
+  override fun GenFocusGroup1(value: @Composable (Modifier) -> Unit, modifier: GenFocusGroup1) {}
   override fun ExtraAnimated(value: @Composable (Modifier) -> Unit, modifier: ExtraAnimated) {}
   override fun ExtraPress(value: @Composable (Modifier) -> Unit, modifier: ExtraPress) {}
   override fun ExtraDrawBehind(value: @Composable (Modifier) -> Unit, modifier: ExtraDrawBehind) {}
   override fun ExtraDrawWithContent(value: @Composable (Modifier) -> Unit, modifier: ExtraDrawWithContent) {}
   override fun ExtraGraphicsLayer(value: @Composable (Modifier) -> Unit, modifier: ExtraGraphicsLayer) {}
+  override fun ExtraFocusRequester(value: @Composable (Modifier) -> Unit, modifier: ExtraFocusRequester) {}
+  override fun ExtraOnFocusChanged(value: @Composable (Modifier) -> Unit, modifier: ExtraOnFocusChanged) {}
+  override fun ExtraOnFocusEvent(value: @Composable (Modifier) -> Unit, modifier: ExtraOnFocusEvent) {}
+  override fun ExtraFocusProperties(value: @Composable (Modifier) -> Unit, modifier: ExtraFocusProperties) {}
+  override fun ExtraFocusRestorer(value: @Composable (Modifier) -> Unit, modifier: ExtraFocusRestorer) {}
+  override fun ExtraFocusManager(value: @Composable (Modifier) -> Unit, modifier: ExtraFocusManager) {}
 }
 
 /** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */
@@ -1726,10 +1744,18 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenScale1 -> run { val scale = e.scale.animated(pending, "scale"); m.scale(scale = scale) }
         is GenAnimateContentSize1 -> run { val animationSpec = (if (e.animationSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ) else e.animationSpec.toCompose<androidx.compose.ui.unit.IntSize>()); m.animateContentSize(animationSpec = animationSpec) }
         is GenAnimateContentSize2 -> run { val animationSpec = (if (e.animationSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ) else e.animationSpec.toCompose<androidx.compose.ui.unit.IntSize>()); val alignment = e.alignment.toCompose(); m.animateContentSize(animationSpec = animationSpec, alignment = alignment) }
+        is GenFocusTarget1 -> m.focusTarget()
+        is GenFocusGroup1 -> m.focusGroup()
         is ExtraPress -> m.applyExtraPress(e, owner)
         is ExtraDrawBehind -> m.applyExtraDrawBehind(e, owner)
         is ExtraDrawWithContent -> m.applyExtraDrawWithContent(e, owner)
         is ExtraGraphicsLayer -> m.applyExtraGraphicsLayer(e, owner)
+        is ExtraFocusRequester -> m.applyExtraFocusRequester(e, owner)
+        is ExtraOnFocusChanged -> m.applyExtraOnFocusChanged(e, owner)
+        is ExtraOnFocusEvent -> m.applyExtraOnFocusEvent(e, owner)
+        is ExtraFocusProperties -> m.applyExtraFocusProperties(e, owner)
+        is ExtraFocusRestorer -> m.applyExtraFocusRestorer(e, owner)
+        is ExtraFocusManager -> m.applyExtraFocusManager(e, owner)
         else -> m
       }
     }

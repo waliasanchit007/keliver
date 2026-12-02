@@ -147,3 +147,69 @@ public data class ExtraGraphicsLayer(
   val block: String,
   val onSize: Int,
 )
+
+/*
+ * MS4-44, focus. A `FocusRequester` and the `FocusManager` are remote objects (G2's runtime, written by
+ * hand as MS4-15's `TextFieldState`): the guest's proxy sends its commands in its wire, and the host runs
+ * each once, on the real object, and acknowledges it. A requester is one host object per guest id, shared
+ * by every modifier that names it (one `focusRequester`, any number of `focusProperties` and
+ * `focusRestorer`). Events carry their value as payload words before their handle, on the modifier event
+ * path (as G3's size reports): a `FocusState` is one word (bit 0 `isFocused`, bit 1 `hasFocus`, bit 2
+ * `isCaptured`), an acknowledgement is the command's sequence number. A requester named in a property is
+ * its guest id, `Default` or `Cancel` (`FocusRequester.Default`, `FocusRequester.Cancel`), or "" when the
+ * guest's block did not set it. D2: a host declares `keliver.focus@1` when it renders these; a guest sends
+ * them only to a host that does. Structure only: screens write Compose's focus API.
+ */
+
+/** `Modifier.focusRequester(requester)`: [requester] is the proxy's wire; [onReport] the handle of its acknowledgements. */
+@Modifier(505)
+public data class ExtraFocusRequester(
+  val requester: dev.keliver.compose.remote.RemoteObjectWire,
+  val onReport: Int,
+)
+
+/** `Modifier.onFocusChanged {}`: the host sends the new `FocusState` (one word), then [onFocusChanged]. */
+@Modifier(506)
+public data class ExtraOnFocusChanged(
+  val onFocusChanged: Int,
+)
+
+/** `Modifier.onFocusEvent {}`: as [ExtraOnFocusChanged], for every focus event. */
+@Modifier(507)
+public data class ExtraOnFocusEvent(
+  val onFocusEvent: Int,
+)
+
+/**
+ * `Modifier.focusProperties {}`: what the guest's block set when it ran. [canFocus] is -1 when the block
+ * did not set it, else 0 or 1; each requester is a name as above, "" when not set.
+ */
+@Modifier(508)
+public data class ExtraFocusProperties(
+  val canFocus: Int,
+  val next: String,
+  val previous: String,
+  val up: String,
+  val down: String,
+  val left: String,
+  val right: String,
+  val start: String,
+  val end: String,
+)
+
+/** `Modifier.focusRestorer(fallback)`: the fallback requester's name (`Default` when none). */
+@Modifier(509)
+public data class ExtraFocusRestorer(
+  val fallback: String,
+)
+
+/**
+ * The guest's `LocalFocusManager` (`clearFocus`, `moveFocus`): one proxy per guest composition, carried by
+ * one widget of that composition (the oldest one alive), whose renderer runs the commands on the host's
+ * `LocalFocusManager`. Structure only; screens never name it.
+ */
+@Modifier(510)
+public data class ExtraFocusManager(
+  val manager: dev.keliver.compose.remote.RemoteObjectWire,
+  val onReport: Int,
+)

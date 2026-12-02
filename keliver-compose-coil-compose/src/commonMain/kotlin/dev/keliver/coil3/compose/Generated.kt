@@ -24,7 +24,7 @@ public fun AsyncImage(
   filterQuality: dev.keliver.compose.ui.graphics.FilterQuality = DefaultFilterQuality,
   clipToBounds: kotlin.Boolean = true,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_alpha = DefaultAlpha
   val default_filterQuality = DefaultFilterQuality
   GenAsyncImage1(
@@ -72,7 +72,7 @@ public fun AsyncImage(
   filterQuality: dev.keliver.compose.ui.graphics.FilterQuality = DefaultFilterQuality,
   clipToBounds: kotlin.Boolean = true,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_alpha = DefaultAlpha
   val default_filterQuality = DefaultFilterQuality
   GenAsyncImage2(

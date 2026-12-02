@@ -231,6 +231,23 @@ public class RemoteObject(
     return wire
   }
 
+  /**
+   * Counts a binding that is not a composable's, as [bind]'s does (MS4-44: a guest composition's
+   * `FocusManager`, which whichever widget is the composition's anchor carries): commands may be sent
+   * while it holds. Returns its release, which takes effect once however often it is called. A field
+   * read is recorded by [bind]'s effect only, so an object bound this way alone has no observed fields.
+   */
+  public fun attach(): () -> Unit {
+    bound++
+    var released = false
+    return {
+      if (!released) {
+        released = true
+        bound--
+      }
+    }
+  }
+
   private inner class Binding : RememberObserver {
     init {
       bound++

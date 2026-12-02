@@ -416,7 +416,11 @@ class Emitter(
     append(animatedPrologue(animated))
     genericWireImports(p, imports)
     val hasModifier = p.params.any { it.kind == ParamKind.MODIFIER }
-    if (hasModifier) append("  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)\n")
+    // MS4-44: the product's groups (core's runtime: core itself and the groups based on it) split the chain in
+    // composition, which binds the remote objects a modifier carries (a FocusRequester) and the composition's
+    // FocusManager; the prototype's own runtime has no focus and keeps the plain split.
+    val split = if (config.sharedRuntime || config.base != null) "rememberModifierEvents" else "splitModifierEvents"
+    if (hasModifier) append("  val split = dev.keliver.compose.internal.$split(modifier)\n")
     p.params.filter { it.defaultCase == DefaultCase.EXPRESSION }.forEach {
       append("  val default_${it.param.name} = ${it.param.defaultText}\n")
     }

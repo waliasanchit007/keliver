@@ -15,12 +15,24 @@
  */
 package dev.keliver.compose.internal
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.keliver.Modifier
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.LocalOnBackPressedDispatcher
+import dev.keliver.compose.core.compose.ExtraFocusManagerImpl
+import dev.keliver.compose.remote.RemoteObject
+import dev.keliver.compose.remote.RemoteObjectWire
+import dev.keliver.compose.remote.RemoteReport
+import kotlinx.serialization.json.JsonNull
 
 /**
  * A lambda modifier (`Modifier.clickable { … }`) before it reaches the protocol: the lambda stays
@@ -120,6 +132,61 @@ public class ModifierRecordedElement(
   override fun hashCode(): Int = block.hashCode()
 }
 
+/**
+ * A modifier element only a host that declares [feature] renders (MS4-44: the focus modifiers). On any
+ * other host [rememberModifierEvents] leaves it out of the chain and says so once, naming [what].
+ */
+public interface ModifierNeedsFeature {
+  public val feature: String
+  public val what: String
+}
+
+/**
+ * A lambda modifier whose host event carries values (MS4-44: `onFocusChanged`'s `FocusState`): the host
+ * sends them as payload words (`-1 - word`, never a handle) and then the handle, and [lambda] is given the
+ * words, in order. Equal to another of the same [what]: the lambda may change on every recomposition
+ * without resending the chain.
+ */
+public class ModifierWordsEventElement(
+  override val feature: String,
+  override val what: String,
+  public val lambda: (IntArray) -> Unit,
+  public val factory: (handle: Int) -> Modifier.Element,
+) : Modifier.UnscopedElement,
+  ModifierNeedsFeature {
+  override fun equals(other: Any?): Boolean = other is ModifierWordsEventElement && other.what == what
+  override fun hashCode(): Int = what.hashCode()
+}
+
+/**
+ * A modifier that carries a remote object (MS4-44: `Modifier.focusRequester(requester)`): the widget that
+ * sends the chain binds [remote] ([rememberModifierEvents]), sends its wire through [factory] with the
+ * handle of its acknowledgements, and re-sends it whenever the wire changes (a new command). The host
+ * acknowledges a command it ran by sending the command's sequence number as a payload word, then the
+ * handle. Equal when it is the same object: a new command is the stub's own read, not a new chain.
+ */
+public class ModifierRemoteElement(
+  override val feature: String,
+  override val what: String,
+  public val remote: RemoteObject,
+  public val factory: (wire: RemoteObjectWire, handle: Int) -> Modifier.Element,
+) : Modifier.UnscopedElement,
+  ModifierNeedsFeature {
+  override fun equals(other: Any?): Boolean = other is ModifierRemoteElement && other.remote === remote && other.what == what
+  override fun hashCode(): Int = remote.hashCode()
+}
+
+/** A plain wire element that needs a host feature ([ModifierNeedsFeature]): `focusProperties`, `focusRestorer`. */
+public class ModifierFeatureElement(
+  override val feature: String,
+  override val what: String,
+  public val element: Modifier.Element,
+) : Modifier.UnscopedElement,
+  ModifierNeedsFeature {
+  override fun equals(other: Any?): Boolean = other is ModifierFeatureElement && other.element == element
+  override fun hashCode(): Int = element.hashCode()
+}
+
 /** A widget's chain without lambdas, and the event sink that calls them by handle. */
 public class SplitModifier(public val modifier: Modifier, public val events: ((Int) -> Unit)?)
 
@@ -127,15 +194,112 @@ public class SplitModifier(public val modifier: Modifier, public val events: ((I
  * The host's size report arrives as three events in a row (the sink takes one Int each): two payload
  * words, `-1 - width` and `-1 - height` (a negative value is never a handle), then the size element's
  * handle, which takes the two words.
+ *
+ * Outside composition (a hand-written stub that has not moved to [rememberModifierEvents]) a remote
+ * element's object is sent unbound, and an element that needs a host feature is sent as if the host had it.
  */
-public fun splitModifierEvents(modifier: Modifier): SplitModifier {
-  var hasEvents = false
-  modifier.forEach { if (it is ModifierEventElement || it is ModifierEventPairElement || it is ModifierRecordedElement) hasEvents = true }
+public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifier, features = null, append = null)
+
+/**
+ * The generated stubs' split (MS4-44), in the stub's composition: as [splitModifierEvents], and also
+ * - binds each remote object a modifier carries ([ModifierRemoteElement]: a `FocusRequester`), so its
+ *   commands can be sent while this widget is composed, and reads its wire here, so a new command
+ *   recomposes this stub alone;
+ * - leaves out the elements a host feature they need is missing for ([ModifierNeedsFeature]), and says so once;
+ * - takes part in the guest composition's choice of the widget that carries its `FocusManager`
+ *   ([FocusAnchorClaim]): when this widget is the one, the manager's wire goes at the end of its chain.
+ */
+@Composable
+public fun rememberModifierEvents(modifier: Modifier): SplitModifier {
+  val claim = remember { FocusAnchorClaim() }
+  if (claim.group == null) claim.group = FocusAnchorGroups.of(LocalOnBackPressedDispatcher.current)
+  var needsFeature = false
+  modifier.forEach { if (it is ModifierNeedsFeature) needsFeature = true }
+  // Read only while this widget is the anchor, and only once the composition has asked for its manager.
+  val manager = if (claim.isAnchor) claim.group?.manager else null
+  if (!needsFeature && manager == null) return split(modifier, features = null, append = null)
+  @OptIn(ExperimentalKeliverHostFeaturesApi::class)
+  val focus = KeliverHostFeatures.FOCUS_1 in LocalHostFeatures.current
+  modifier.forEach { e ->
+    if (e is ModifierRemoteElement) {
+      key(e.remote) { e.remote.bind() }
+    }
+  }
+  if (!focus) {
+    ReportMissingFeature(modifier)
+    if (manager != null) DropCommandsOnce(manager.remote)
+    modifier.forEach { e -> if (e is ModifierRemoteElement) DropCommandsOnce(e.remote) }
+  }
+  val features = if (focus) setOf(KeliverHostFeatures.FOCUS_1) else emptySet()
+  val append = if (manager != null && focus) {
+    ModifierRemoteElement(KeliverHostFeatures.FOCUS_1, "FocusManager", manager.remote) { wire, handle -> ExtraFocusManagerImpl(manager = wire, onReport = handle) }
+  } else {
+    null
+  }
+  return split(modifier, features, append)
+}
+
+/** Says once per name that this host lacks what the chain's elements need: they are not sent, so they have no effect. */
+@Composable
+private fun ReportMissingFeature(modifier: Modifier) {
+  modifier.forEach { e ->
+    if (e is ModifierNeedsFeature && reportedMissing.add(e.what)) {
+      println("keliver: `${e.what}` needs the host feature ${e.feature}, which this host has not declared; it is not sent, so it has no effect.")
+    }
+  }
+}
+
+private val reportedMissing = HashSet<String>()
+
+/**
+ * A host without the feature never acknowledges a command, so the guest does it after the composition
+ * that read the wire, and the command does nothing (a requester's `requestFocus` on such a host).
+ */
+@Composable
+private fun DropCommandsOnce(remote: RemoteObject) {
+  val pending = remote.wire.commands
+  if (pending.isEmpty()) return
+  SideEffect {
+    remote.onHostReport(RemoteReport(done = pending.associate { it.seq to JsonNull }))
+  }
+}
+
+/**
+ * The split itself. [features]: the host features the stub's host declares, or null to send every
+ * element as if declared. [append]: an element for the end of the chain (the composition's FocusManager).
+ */
+private fun split(modifier: Modifier, features: Set<String>?, append: ModifierRemoteElement?): SplitModifier {
+  var hasEvents = append != null
+  modifier.forEach {
+    if (it is ModifierEventElement ||
+      it is ModifierEventPairElement ||
+      it is ModifierRecordedElement ||
+      it is ModifierNeedsFeature
+    ) {
+      hasEvents = true
+    }
+  }
   if (!hasEvents) return SplitModifier(modifier, null)
   val lambdas = ArrayList<() -> Unit>()
   val payload = ArrayList<Int>(2)
   var out: Modifier = Modifier
+
+  /** Hands the payload words received since the last handle to [take], and clears them. */
+  fun words(take: (IntArray) -> Unit): () -> Unit = {
+    val w = payload.toIntArray()
+    payload.clear()
+    take(w)
+  }
+
+  fun remote(e: ModifierRemoteElement): Modifier.Element {
+    lambdas += words { seqs ->
+      if (seqs.isNotEmpty()) e.remote.onHostReport(RemoteReport(done = seqs.associate { it to JsonNull }))
+    }
+    return e.factory(e.remote.wire, lambdas.size - 1)
+  }
+
   modifier.forEach { e ->
+    if (e is ModifierNeedsFeature && features != null && e.feature !in features) return@forEach
     out = out then when (e) {
       is ModifierEventElement -> {
         lambdas += e.lambda
@@ -157,9 +321,16 @@ public fun splitModifierEvents(modifier: Modifier): SplitModifier {
         }
         e.factory(e.block.json, lambdas.size - 1)
       }
+      is ModifierWordsEventElement -> {
+        lambdas += words(e.lambda)
+        e.factory(lambdas.size - 1)
+      }
+      is ModifierRemoteElement -> remote(e)
+      is ModifierFeatureElement -> e.element
       else -> e
     }
   }
+  if (append != null) out = out then remote(append)
   return SplitModifier(out) { handle ->
     if (handle < 0) payload += -1 - handle else lambdas.getOrNull(handle)?.invoke()
   }

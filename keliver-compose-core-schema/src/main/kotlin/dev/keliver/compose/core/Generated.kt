@@ -113,11 +113,19 @@ import dev.keliver.schema.Widget
     GenScale1::class,
     GenAnimateContentSize1::class,
     GenAnimateContentSize2::class,
+    GenFocusTarget1::class,
+    GenFocusGroup1::class,
     ExtraAnimated::class,
     ExtraPress::class,
     ExtraDrawBehind::class,
     ExtraDrawWithContent::class,
     ExtraGraphicsLayer::class,
+    ExtraFocusRequester::class,
+    ExtraOnFocusChanged::class,
+    ExtraOnFocusEvent::class,
+    ExtraFocusProperties::class,
+    ExtraFocusRestorer::class,
+    ExtraFocusManager::class,
   ],
   dependencies = [
   ],
@@ -950,4 +958,12 @@ public data class GenAnimateContentSize2(
   val animationSpecIsDefault: kotlin.Boolean,
   val alignment: dev.keliver.compose.ui.Alignment,
 )
+
+/** `androidx.compose.ui.focus.focusTarget`: Add this modifier to a component to make it focusable. */
+@Modifier(60)
+public object GenFocusTarget1
+
+/** `androidx.compose.foundation.focusGroup`: Creates a focus group or marks this component as a focus group. */
+@Modifier(61)
+public object GenFocusGroup1
 

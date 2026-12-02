@@ -77,6 +77,15 @@ public object KeliverHostFeatures {
   public const val RECORDED_DRAW_1: String = "keliver.recordedDraw@1"
 
   /**
+   * Focus (MS4-44): the host renders the focus modifiers (tags 505 to 510: `focusRequester`,
+   * `onFocusChanged`, `onFocusEvent`, `focusProperties`, `focusRestorer` and the composition's
+   * `FocusManager`), runs the guest's `FocusRequester` and `FocusManager` commands and sends focus
+   * states back. A host without it would not know the tags, so a guest does not send them: its focus
+   * commands then do nothing, and it says so once.
+   */
+  public const val FOCUS_1: String = "keliver.focus@1"
+
+  /**
    * Every feature Keliver defines, each with the features it requires (as `keliver.nav.reveal@1`
    * will require `keliver.nav.retainedContainer@2`). A host that declares a feature without all of
    * them is to be treated as not declaring it (docs/SHOW_BEFORE_COMPUTE.md 3.2), and Keliver's
@@ -89,6 +98,7 @@ public object KeliverHostFeatures {
     FRAME_SCOPE_1 to setOf(CACHED_FRAME_1),
     SCHEMA_MISMATCH_REPORTS_1 to emptySet(),
     RECORDED_DRAW_1 to emptySet(),
+    FOCUS_1 to emptySet(),
   )
 
   /** Every name Keliver defines. */

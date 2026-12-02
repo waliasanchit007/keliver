@@ -28,7 +28,7 @@ public fun LazyColumn(
   userScrollEnabled: kotlin.Boolean = true,
   content: dev.keliver.compose.foundation.lazy.LazyListScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_contentPadding = PaddingValues(0.dp)
   val default_verticalArrangement = if (!reverseLayout) Arrangement.Top else Arrangement.Bottom
   val window_content = dev.keliver.compose.foundation.lazy.rememberLazyWindow(state, content)
@@ -75,7 +75,7 @@ public fun LazyRow(
   userScrollEnabled: kotlin.Boolean = true,
   content: dev.keliver.compose.foundation.lazy.LazyListScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_contentPadding = PaddingValues(0.dp)
   val default_horizontalArrangement = if (!reverseLayout) Arrangement.Start else Arrangement.End
   val window_content = dev.keliver.compose.foundation.lazy.rememberLazyWindow(state, content)

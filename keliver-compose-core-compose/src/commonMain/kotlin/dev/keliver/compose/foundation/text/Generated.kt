@@ -21,7 +21,7 @@ public fun BasicText(
   maxLines: kotlin.Int = Int.MAX_VALUE,
   minLines: kotlin.Int = 1,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_style = TextStyle.Default
   GenBasicText1(
     text = text,
@@ -64,7 +64,7 @@ public fun BasicTextField(
   minLines: kotlin.Int = 1,
   decorationBox: @androidx.compose.runtime.Composable (@androidx.compose.runtime.Composable () -> kotlin.Unit) -> kotlin.Unit = @Composable { innerTextField -> innerTextField() },
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_textStyle = TextStyle.Default
   val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
   GenBasicTextField1(
