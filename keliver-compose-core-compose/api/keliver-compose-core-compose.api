@@ -773,8 +773,8 @@ public final class dev/keliver/compose/internal/ModifierRecordedElement : dev/ke
 
 public final class dev/keliver/compose/internal/ModifierRemoteElement : dev/keliver/Modifier$UnscopedElement, dev/keliver/compose/internal/ModifierNeedsFeature {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/keliver/compose/remote/RemoteObject;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/keliver/compose/remote/RemoteObject;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/keliver/compose/remote/RemoteObject;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ldev/keliver/compose/remote/RemoteObject;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFactory ()Lkotlin/jvm/functions/Function2;
 	public fun getFeature ()Ljava/lang/String;

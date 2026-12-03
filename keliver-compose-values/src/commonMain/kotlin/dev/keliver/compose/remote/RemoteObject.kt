@@ -206,6 +206,22 @@ public class RemoteObject(
     for (s in seqs) waiting.remove(s)?.cancel(CancellationException("$name: the widget it was sent to left composition"))
   }
 
+  private var targets = 0
+
+  /** A widget that this object's commands are meant for is composed (one object may have several: [targetLeft]). */
+  public fun targetEntered() {
+    targets++
+  }
+
+  /**
+   * One such widget left composition: when it was the last, [cancelPending] runs (a command still has
+   * another target while one remains, so it is kept).
+   */
+  public fun targetLeft() {
+    if (targets > 0) targets--
+    if (targets == 0) cancelPending()
+  }
+
   /** A command the guest does not await. */
   public fun send(member: Int, args: JsonObject) {
     enqueue(member, args)

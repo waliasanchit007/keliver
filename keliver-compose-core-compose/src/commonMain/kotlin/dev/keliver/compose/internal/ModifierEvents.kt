@@ -174,9 +174,9 @@ public class ModifierRemoteElement(
   override val feature: String,
   override val what: String,
   public val remote: RemoteObject,
+  public val factory: (wire: RemoteObjectWire, handle: Int) -> Modifier.Element,
   /** Told (the message) when the host could not run a command: said once by the owner of [remote], not thrown. */
   public val onFailed: (String) -> Unit = {},
-  public val factory: (wire: RemoteObjectWire, handle: Int) -> Modifier.Element,
 ) : Modifier.UnscopedElement,
   ModifierNeedsFeature {
   override fun equals(other: Any?): Boolean = other is ModifierRemoteElement && other.remote === remote && other.what == what
@@ -240,7 +240,11 @@ public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier 
     key(remote) {
       remote.bind()
       // A command waiting for a target that left composition must not run when the object is bound again.
-      DisposableEffect(remote) { onDispose { remote.cancelPending() } }
+      // Only when the LAST widget the object is bound to leaves: one requester may be on several targets.
+      DisposableEffect(remote) {
+        remote.targetEntered()
+        onDispose { remote.targetLeft() }
+      }
     }
   }
   if (!focus) {
@@ -253,9 +257,9 @@ public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier 
   }
   val features = if (focus) setOf(KeliverHostFeatures.FOCUS_1) else emptySet()
   val append = if (manager != null && focus) {
-    ModifierRemoteElement(KeliverHostFeatures.FOCUS_1, "FocusManager", manager.remote, onFailed = manager.reports::say) { wire, handle ->
+    ModifierRemoteElement(KeliverHostFeatures.FOCUS_1, "FocusManager", manager.remote, factory = { wire, handle ->
       ExtraFocusManagerImpl(manager = wire, onReport = handle)
-    }
+    }, onFailed = manager.reports::say)
   } else {
     null
   }

@@ -849,6 +849,8 @@ final class dev.keliver.compose.remote/RemoteObject { // dev.keliver.compose.rem
     final fun read(kotlin/Int): kotlinx.serialization.json/JsonElement? // dev.keliver.compose.remote/RemoteObject.read|read(kotlin.Int){}[0]
     final fun seed(kotlin/Int, kotlinx.serialization.json/JsonElement) // dev.keliver.compose.remote/RemoteObject.seed|seed(kotlin.Int;kotlinx.serialization.json.JsonElement){}[0]
     final fun send(kotlin/Int, kotlinx.serialization.json/JsonObject) // dev.keliver.compose.remote/RemoteObject.send|send(kotlin.Int;kotlinx.serialization.json.JsonObject){}[0]
+    final fun targetEntered() // dev.keliver.compose.remote/RemoteObject.targetEntered|targetEntered(){}[0]
+    final fun targetLeft() // dev.keliver.compose.remote/RemoteObject.targetLeft|targetLeft(){}[0]
     final suspend fun call(kotlin/Int, kotlinx.serialization.json/JsonObject): kotlinx.serialization.json/JsonElement // dev.keliver.compose.remote/RemoteObject.call|call(kotlin.Int;kotlinx.serialization.json.JsonObject){}[0]
 
     final object Companion { // dev.keliver.compose.remote/RemoteObject.Companion|null[0]

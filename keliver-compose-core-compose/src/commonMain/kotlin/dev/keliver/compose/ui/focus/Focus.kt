@@ -208,10 +208,9 @@ public fun Modifier.focusRequester(focusRequester: FocusRequester): Modifier =
       KeliverHostFeatures.FOCUS_1,
       "Modifier.focusRequester",
       focusRequester.remote,
+      factory = { wire, handle -> ExtraFocusRequesterImpl(requester = wire, onReport = handle) },
       onFailed = focusRequester.reports::say,
-    ) { wire, handle ->
-      ExtraFocusRequesterImpl(requester = wire, onReport = handle)
-    },
+    ),
   )
 
 /** `Modifier.onFocusChanged`: [onFocusChanged] is called with the host's `FocusState` when it changes. */
@@ -313,6 +312,9 @@ private fun sendOrSay(remote: RemoteObject, reports: FocusReports, member: Int, 
  */
 internal object FocusManagerHolder {
   /** The scopes by composition key (the composition's composer), made when a screen asks for `LocalFocusManager`. */
+  // A plain map on purpose: this runs in a guest, and every composition of one guest runs on the guest's
+  // single dispatcher (Zipline's JS thread; a jvm test is one thread too), so access is confined to one
+  // thread. (`published` is snapshot state, as the stubs read it from their compositions.)
   private val scopes = HashMap<Any, FocusScope>()
 
   /** The scopes whose manager is published (set once composed): the stubs of that composition read this. */

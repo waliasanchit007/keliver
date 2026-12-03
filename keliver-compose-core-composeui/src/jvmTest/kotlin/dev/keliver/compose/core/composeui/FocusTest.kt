@@ -315,6 +315,57 @@ class FocusTest {
     host.close()
   }
 
+  @Test fun aRequestStaysPendingWhileOneRequesterStillHasATargetAndIsDroppedWhenTheLastLeaves() = runComposeUiTest {
+    val requester = GuestFocusRequester()
+    var firstShown by mutableStateOf(true)
+    var secondShown by mutableStateOf(true)
+    val log = mutableListOf<String>()
+    val host = start(hosted) {
+      Column {
+        if (firstShown) {
+          GuestBox(
+            dev.keliver.compose.ui.Modifier.guestSize(40.guestDp).guestFocusRequester(requester).guestOnFocusChanged { log += "first:${it.isFocused}" }.focusable(),
+          )
+        }
+        if (secondShown) {
+          GuestBox(
+            dev.keliver.compose.ui.Modifier.guestSize(40.guestDp).guestFocusRequester(requester).guestOnFocusChanged { log += "second:${it.isFocused}" }.focusable(),
+          )
+        }
+        Text(
+          "request-and-remove-first",
+          modifier = dev.keliver.compose.ui.Modifier.clickable {
+            requester.requestFocus()
+            firstShown = false
+          },
+        )
+        Text(
+          "request-and-remove-all",
+          modifier = dev.keliver.compose.ui.Modifier.clickable {
+            requester.requestFocus()
+            firstShown = false
+            secondShown = false
+          },
+        )
+        Text("show", modifier = dev.keliver.compose.ui.Modifier.clickable { firstShown = true; secondShown = true })
+      }
+    }
+    onNodeWithText("request-and-remove-first").performClick()
+    sync(host)
+    assertTrue("second:true" in log, "the request did not reach the target that stayed: $log")
+
+    // Both targets leave with a request pending: it is dropped, so it does not run when they come back.
+    onNodeWithText("show").performClick()
+    sync(host)
+    log.clear()
+    onNodeWithText("request-and-remove-all").performClick()
+    sync(host)
+    onNodeWithText("show").performClick()
+    sync(host)
+    assertTrue("first:true" !in log && "second:true" !in log, "the request replayed after the last target left: $log")
+    host.close()
+  }
+
   /** The host's acknowledgement of a failed command (word `seq * 4 + 1`) reaches the guest as a failure, said once. */
   @Test fun aFailedAcknowledgementIsReportedOnceAndTheCommandLeavesTheWire() = runComposeUiTest {
     val requester = GuestFocusRequester()

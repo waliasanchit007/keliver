@@ -1187,6 +1187,8 @@ public final class dev/keliver/compose/remote/RemoteObject {
 	public final fun read (I)Lkotlinx/serialization/json/JsonElement;
 	public final fun seed (ILkotlinx/serialization/json/JsonElement;)V
 	public final fun send (ILkotlinx/serialization/json/JsonObject;)V
+	public final fun targetEntered ()V
+	public final fun targetLeft ()V
 }
 
 public final class dev/keliver/compose/remote/RemoteObject$Companion {
