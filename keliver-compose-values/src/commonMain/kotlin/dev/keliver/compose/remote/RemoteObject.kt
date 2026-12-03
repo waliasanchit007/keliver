@@ -193,6 +193,19 @@ public class RemoteObject(
     }
   }
 
+  /**
+   * Takes every command not yet acknowledged off the wire (the host cancels one it is running), and
+   * cancels the callers waiting for them. For an object whose commands must not outlive the widget they
+   * were meant for (MS4-44: a focus request whose target left composition would otherwise run when the
+   * object is bound again, and take the focus then).
+   */
+  public fun cancelPending() {
+    if (pending.isEmpty()) return
+    val seqs = pending.map { it.seq }
+    pending.clear()
+    for (s in seqs) waiting.remove(s)?.cancel(CancellationException("$name: the widget it was sent to left composition"))
+  }
+
   /** A command the guest does not await. */
   public fun send(member: Int, args: JsonObject) {
     enqueue(member, args)

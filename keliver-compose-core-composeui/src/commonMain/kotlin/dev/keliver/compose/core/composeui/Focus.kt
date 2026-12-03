@@ -144,12 +144,17 @@ internal object FocusManagerRemote : RemoteDispatcher<FocusManager> {
   }
 }
 
-/** A command that finished, failed or was cancelled is over for the guest: its sequence number, then [handle]. */
+/**
+ * A command that finished, failed or was cancelled is over for the guest: one payload word each
+ * (`-1 - (seq * 4 + kind)`, kind 0 ran, 1 failed, 2 cancelled), then [handle]. A failed command (a
+ * request to a requester no element has taken) is told as failed, so the guest can say so.
+ */
 private fun acknowledge(handle: Int, owner: GeneratedWidget?): (RemoteReport) -> Unit = { report ->
-  val seqs = report.done.keys + report.failed.keys + report.cancelled
   val sink = owner?.modifierEventSink
-  if (sink != null && seqs.isNotEmpty()) {
-    for (s in seqs) sink(-1 - s)
+  if (sink != null && (report.done.isNotEmpty() || report.failed.isNotEmpty() || report.cancelled.isNotEmpty())) {
+    for (s in report.done.keys) sink(-1 - s * 4)
+    for (s in report.failed.keys) sink(-1 - (s * 4 + 1))
+    for (s in report.cancelled) sink(-1 - (s * 4 + 2))
     sink(handle)
   }
 }

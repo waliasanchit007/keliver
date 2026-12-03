@@ -16,21 +16,47 @@
 package dev.keliver.compose.ui.platform
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.RememberObserver
+import androidx.compose.runtime.currentComposer
+import androidx.compose.runtime.remember
 import dev.keliver.compose.ui.focus.FocusManager
 import dev.keliver.compose.ui.focus.FocusManagerHolder
-import dev.keliver.compose.ui.focus.FocusManagerProxy
+import dev.keliver.compose.ui.focus.FocusScope
 
 /**
  * `LocalFocusManager.current` (MS4-44): the guest's focus manager, whose `clearFocus` and `moveFocus` run
- * on the host's. Its wire rides on one widget of the composition (see `rememberModifierEvents`).
+ * on the host's. One per composition (the composer is the key); its wire rides on one widget of that
+ * composition (see `rememberModifierEvents`).
  */
 public object LocalFocusManager {
   public val current: FocusManager
     @Composable get() {
-      val p = FocusManagerHolder.proxy ?: FocusManagerProxy().also { FocusManagerHolder.proxy = it }
-      // Published once composed, so the widgets that can carry it recompose and one takes it.
-      SideEffect { if (FocusManagerHolder.manager !== p) FocusManagerHolder.manager = p }
-      return p
+      val composer = currentComposer
+      val scope = remember(composer) { FocusManagerHolder.scope(composer) }
+      // Published once composed (and withdrawn when the last screen asking for it leaves), so the widgets
+      // of this composition recompose and one takes it.
+      remember(scope) { Publication(scope) }
+      return scope.proxy
     }
+
+  private class Publication(private val scope: FocusScope) : RememberObserver {
+    private var remembered = false
+
+    override fun onRemembered() {
+      remembered = true
+      scope.users++
+      FocusManagerHolder.publish(scope)
+    }
+
+    override fun onForgotten() = release()
+    override fun onAbandoned() = release()
+
+    private fun release() {
+      if (remembered) {
+        remembered = false
+        scope.users--
+      }
+      if (scope.users <= 0) FocusManagerHolder.drop(scope)
+    }
+  }
 }

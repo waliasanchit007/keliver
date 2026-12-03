@@ -18,7 +18,9 @@
 package dev.keliver.compose.internal
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.currentComposer
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -165,13 +167,15 @@ public class ModifierWordsEventElement(
  * A modifier that carries a remote object (MS4-44: `Modifier.focusRequester(requester)`): the widget that
  * sends the chain binds [remote] ([rememberModifierEvents]), sends its wire through [factory] with the
  * handle of its acknowledgements, and re-sends it whenever the wire changes (a new command). The host
- * acknowledges a command it ran by sending the command's sequence number as a payload word, then the
- * handle. Equal when it is the same object: a new command is the stub's own read, not a new chain.
+ * acknowledges a command by sending a payload word, then the handle: the word is the command's sequence
+ * number times 4, plus 0 when it ran, 1 when it failed and 2 when it was cancelled. Equal when it is the same object: a new command is the stub's own read, not a new chain.
  */
 public class ModifierRemoteElement(
   override val feature: String,
   override val what: String,
   public val remote: RemoteObject,
+  /** Told (the message) when the host could not run a command: said once by the owner of [remote], not thrown. */
+  public val onFailed: (String) -> Unit = {},
   public val factory: (wire: RemoteObjectWire, handle: Int) -> Modifier.Element,
 ) : Modifier.UnscopedElement,
   ModifierNeedsFeature {
@@ -217,27 +221,41 @@ public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier 
   var needsFeature = false
   modifier.forEach { if (it is ModifierNeedsFeature) needsFeature = true }
   // The one state read every stub makes: null until a screen asks for LocalFocusManager.
-  val published = FocusManagerHolder.manager
+  // The scope is this composition's (its composer is the key), so two compositions of one guest each
+  // carry their own manager.
+  val scope = FocusManagerHolder.published[currentComposer]
   var manager: FocusManagerProxy? = null
-  if (published != null) {
-    FocusManagerHolder.epoch // a carrier left: whoever composes next may take over
-    val claim = remember { FocusManagerHolder.Claim() }
-    if (FocusManagerHolder.carrier == null) FocusManagerHolder.carrier = claim
-    if (FocusManagerHolder.carrier === claim) manager = published
+  if (scope != null) {
+    scope.epoch // a carrier left: whoever composes next may take over
+    val claim = remember(scope) { FocusManagerHolder.Claim(scope) }
+    if (scope.carrier == null) scope.carrier = claim
+    if (scope.carrier === claim) manager = scope.proxy
   }
   if (!needsFeature && manager == null) return split(modifier, features = null, append = null)
   val focus = KeliverHostFeatures.FOCUS_1 in LocalHostFeatures.current
   val remotes = ArrayList<RemoteObject>()
   modifier.forEach { e -> if (e is ModifierRemoteElement) remotes += e.remote }
   if (manager != null) remotes += manager.remote
-  for (remote in remotes) key(remote) { remote.bind() }
+  for (remote in remotes) {
+    key(remote) {
+      remote.bind()
+      // A command waiting for a target that left composition must not run when the object is bound again.
+      DisposableEffect(remote) { onDispose { remote.cancelPending() } }
+    }
+  }
   if (!focus) {
     ReportMissingFeature(modifier)
+    if (manager != null && scope != null && !scope.missingFeatureSaid) {
+      scope.missingFeatureSaid = true
+      println("keliver: `LocalFocusManager` needs the host feature ${KeliverHostFeatures.FOCUS_1}, which this host has not declared; its commands are not sent, so they have no effect.")
+    }
     for (remote in remotes) DropCommandsOnce(remote)
   }
   val features = if (focus) setOf(KeliverHostFeatures.FOCUS_1) else emptySet()
   val append = if (manager != null && focus) {
-    ModifierRemoteElement(KeliverHostFeatures.FOCUS_1, "FocusManager", manager.remote) { wire, handle -> ExtraFocusManagerImpl(manager = wire, onReport = handle) }
+    ModifierRemoteElement(KeliverHostFeatures.FOCUS_1, "FocusManager", manager.remote, onFailed = manager.reports::say) { wire, handle ->
+      ExtraFocusManagerImpl(manager = wire, onReport = handle)
+    }
   } else {
     null
   }
@@ -297,8 +315,22 @@ private fun split(modifier: Modifier, features: Set<String>?, append: ModifierRe
   }
 
   fun remote(e: ModifierRemoteElement): Modifier.Element {
-    lambdas += words { seqs ->
-      if (seqs.isNotEmpty()) e.remote.onHostReport(RemoteReport(done = seqs.associate { it to JsonNull }))
+    lambdas += words { acks ->
+      if (acks.isNotEmpty()) {
+        val done = HashMap<Int, kotlinx.serialization.json.JsonElement>()
+        val failed = HashMap<Int, String>()
+        val cancelled = ArrayList<Int>()
+        for (a in acks) {
+          val seq = a shr 2
+          when (a and 3) {
+            1 -> failed[seq] = "the host could not run the command (a focus target no element has taken yet?)"
+            2 -> cancelled += seq
+            else -> done[seq] = JsonNull
+          }
+        }
+        failed.values.firstOrNull()?.let(e.onFailed)
+        e.remote.onHostReport(RemoteReport(done = done, failed = failed, cancelled = cancelled))
+      }
     }
     return e.factory(e.remote.wire, lambdas.size - 1)
   }

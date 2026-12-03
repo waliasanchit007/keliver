@@ -18,6 +18,7 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column as HostColumn
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -27,6 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotFocused
@@ -52,6 +56,8 @@ import dev.keliver.compose.ui.focus.focusRequester as guestFocusRequester
 import dev.keliver.compose.ui.focus.onFocusChanged as guestOnFocusChanged
 import dev.keliver.compose.ui.platform.LocalFocusManager as GuestLocalFocusManager
 import dev.keliver.compose.ui.unit.dp as guestDp
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -198,6 +204,220 @@ class FocusTest {
     sync(host)
     onNodeWithText("state: idle").assertExists()
     assertTrue(log.isEmpty(), "$log")
+    host.close()
+  }
+
+  private fun capture(block: () -> Unit): String {
+    val old = System.out
+    val buffer = ByteArrayOutputStream()
+    System.setOut(PrintStream(buffer, true))
+    try {
+      block()
+    } finally {
+      System.setOut(old)
+    }
+    return buffer.toString()
+  }
+
+  private val guestModifier get() = dev.keliver.compose.ui.Modifier
+
+  @Composable
+  private fun Mini(tag: String, log: MutableList<String>) {
+    val manager = GuestLocalFocusManager.current
+    Column {
+      Text("clear-$tag", modifier = guestModifier.clickable { manager.clearFocus() })
+      Text("move-$tag", modifier = guestModifier.clickable { manager.moveFocus(GuestFocusDirection.Next) })
+    }
+  }
+
+  /** A host manager that records what it is asked, then does it. */
+  @Composable
+  private fun Recording(log: MutableList<String>, content: @Composable () -> Unit) {
+    val real = LocalFocusManager.current
+    val recording = remember {
+      object : FocusManager by real {
+        override fun clearFocus(force: Boolean) {
+          log += "clear"
+          real.clearFocus(force)
+        }
+
+        override fun moveFocus(focusDirection: FocusDirection): Boolean {
+          log += "move"
+          return real.moveFocus(focusDirection)
+        }
+      }
+    }
+    CompositionLocalProvider(LocalFocusManager provides recording, content = content)
+  }
+
+  @Test fun eachCompositionOfAGuestHasItsOwnFocusManager() = runComposeUiTest {
+    val log1 = mutableListOf<String>()
+    val log2 = mutableListOf<String>()
+    val h1 = guestOnHost { CompositionLocalProvider(LocalHostFeatures provides hosted) { Mini("1", log1) } }
+    val h2 = guestOnHost { CompositionLocalProvider(LocalHostFeatures provides hosted) { Mini("2", log2) } }
+    setContent {
+      HostColumn {
+        Recording(log1) { Box(Modifier.size(100.dp)) { h1.root.Render(null) } }
+        Recording(log2) { Box(Modifier.size(100.dp)) { h2.root.Render(null) } }
+      }
+    }
+    repeat(5) {
+      Snapshot.sendApplyNotifications()
+      h1.pump()
+      h2.pump()
+      waitForIdle()
+    }
+    fun syncBoth() = repeat(5) {
+      Snapshot.sendApplyNotifications()
+      h1.pump()
+      h2.pump()
+      waitForIdle()
+    }
+    onNodeWithText("clear-2").performClick()
+    syncBoth()
+    assertEquals(emptyList(), log1, "the first composition's host manager was asked by the second")
+    assertEquals(listOf("clear"), log2)
+    onNodeWithText("move-1").performClick()
+    syncBoth()
+    assertEquals(listOf("move"), log1)
+    assertEquals(listOf("clear"), log2)
+    h1.close()
+    h2.close()
+  }
+
+  @Test fun aCommandQueuedForATargetThatLeftIsDroppedNotReplayed() = runComposeUiTest {
+    val requester = GuestFocusRequester()
+    var shown by mutableStateOf(true)
+    val log = mutableListOf<String>()
+    val host = start(hosted) {
+      Column {
+        if (shown) {
+          GuestBox(
+            dev.keliver.compose.ui.Modifier.guestSize(40.guestDp).guestFocusRequester(requester).guestOnFocusChanged { log += "focus:${it.isFocused}" }.focusable(),
+          )
+        }
+        Text(
+          "request-and-remove",
+          modifier = dev.keliver.compose.ui.Modifier.clickable {
+            requester.requestFocus()
+            shown = false
+          },
+        )
+        Text("show", modifier = dev.keliver.compose.ui.Modifier.clickable { shown = true })
+      }
+    }
+    onNodeWithText("request-and-remove").performClick()
+    sync(host)
+    onNodeWithText("show").performClick()
+    sync(host)
+    assertTrue("focus:true" !in log, "the request replayed on the target that came back: $log")
+    host.close()
+  }
+
+  /** The host's acknowledgement of a failed command (word `seq * 4 + 1`) reaches the guest as a failure, said once. */
+  @Test fun aFailedAcknowledgementIsReportedOnceAndTheCommandLeavesTheWire() = runComposeUiTest {
+    val requester = GuestFocusRequester()
+    var events: ((Int) -> Unit)? = null
+    val chain = dev.keliver.compose.ui.Modifier.guestFocusRequester(requester)
+    lateinit var remote: dev.keliver.compose.remote.RemoteObject
+    chain.forEach { if (it is dev.keliver.compose.internal.ModifierRemoteElement) remote = it.remote }
+    val out = capture {
+      val host = start(hosted) {
+        events = dev.keliver.compose.internal.rememberModifierEvents(chain).events
+        Column { Text("x") }
+      }
+      repeat(2) {
+        requester.requestFocus()
+        sync(host)
+        val seq = remote.wire.commands.last().seq
+        events!!(-1 - (seq * 4 + 1))
+        events!!(0)
+        sync(host)
+        assertTrue(remote.wire.commands.none { it.seq == seq }, "the failed command left the wire")
+      }
+      host.close()
+    }
+    assertEquals(1, out.lines().count { "keliver: FocusRequester:" in it }, "reported once: $out")
+  }
+
+  @Test fun aRequestBeforeAnyWidgetCarriesTheRequesterIsReportedOnceNotThrown() {
+    val requester = GuestFocusRequester()
+    val out = capture {
+      requester.requestFocus()
+      requester.captureFocus()
+    }
+    assertEquals(1, out.lines().count { "keliver: FocusRequester:" in it }, out)
+  }
+
+  @Test fun aHostWithoutTheFeatureReportsALocalFocusManagerOnlyCompositionOnce() = runComposeUiTest {
+    val out = capture {
+      val host = start(emptySet()) { Mini("1", mutableListOf()) }
+      onNodeWithText("clear-1").performClick()
+      sync(host)
+      host.close()
+    }
+    assertEquals(1, out.lines().count { "`LocalFocusManager` needs the host feature" in it }, out)
+  }
+
+  @Test fun moveFocusFollowsFocusPropertiesRequesterReferencesOnTheHost() = runComposeUiTest {
+    val a = GuestFocusRequester()
+    val c = GuestFocusRequester()
+    val b = GuestFocusRequester()
+    val log = mutableListOf<String>()
+    var manager: dev.keliver.compose.ui.focus.FocusManager? = null
+    // The commands are sent from the test, not by clicking a Text (a click takes the focus itself).
+    val host = start(hosted) {
+      manager = GuestLocalFocusManager.current
+      Column {
+        GuestBox(
+          dev.keliver.compose.ui.Modifier.guestSize(20.guestDp).guestFocusRequester(a).guestFocusProperties { next = b }.focusable(),
+        )
+        GuestBox(
+          dev.keliver.compose.ui.Modifier.guestSize(20.guestDp).guestFocusRequester(c).guestOnFocusChanged { if (it.isFocused) log += "c" }.focusable(),
+        )
+        GuestBox(
+          dev.keliver.compose.ui.Modifier.guestSize(20.guestDp).guestFocusRequester(b).guestOnFocusChanged { if (it.isFocused) log += "b" }.focusable(),
+        )
+      }
+    }
+    a.requestFocus()
+    sync(host)
+    manager!!.moveFocus(GuestFocusDirection.Next)
+    sync(host)
+    assertEquals(listOf("b"), log, "next from a goes to b (the property), skipping c")
+    host.close()
+  }
+
+  @Test fun saveAndRestoreFocusedChildRunOnTheHostsRequester() = runComposeUiTest {
+    val container = GuestFocusRequester()
+    val child = GuestFocusRequester()
+    val log = mutableListOf<String>()
+    val other = GuestFocusRequester()
+    val host = start(hosted) {
+      Column {
+        GuestBox(
+          dev.keliver.compose.ui.Modifier.guestSize(20.guestDp).guestFocusRequester(other).focusable(),
+        )
+        GuestBox(
+          dev.keliver.compose.ui.Modifier.guestSize(60.guestDp).guestFocusRequester(container).focusable(),
+          content = {
+            GuestBox(
+              dev.keliver.compose.ui.Modifier.guestSize(20.guestDp).guestFocusRequester(child).guestOnFocusChanged { log += "child:${it.isFocused}" }.focusable(),
+            )
+          },
+        )
+      }
+    }
+    child.requestFocus()
+    sync(host)
+    container.saveFocusedChild()
+    sync(host)
+    other.requestFocus()
+    sync(host)
+    assertEquals("child:false", log.last(), "$log")
+    container.restoreFocusedChild()
+    sync(host)
+    assertEquals("child:true", log.last(), "restoreFocusedChild brought the saved child back: $log")
     host.close()
   }
 
