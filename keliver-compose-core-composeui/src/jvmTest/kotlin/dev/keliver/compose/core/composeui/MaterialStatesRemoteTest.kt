@@ -392,7 +392,11 @@ class MaterialStatesRemoteTest {
     assertEquals(DrawerValue.Closed, (run.real as DrawerState).currentValue, "the unknown command did not change state")
     assertEquals(1, reports.size)
     assertEquals(1, reports.single().failed.size)
-    assertTrue("NewerGuestValue" in reports.single().failed.values.single())
+    // The decode's own message, not a caught valueOf exception (which the old code also reported).
+    assertEquals(
+      "unknown enum entry 'NewerGuestValue' for androidx.compose.material3.DrawerValue",
+      reports.single().failed.values.single(),
+    )
   }
 
   @Test fun datePickerStateRoundTripsBothWays() = roundTrips(datePicker)
