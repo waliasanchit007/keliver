@@ -17,6 +17,8 @@ import dev.keliver.schema.Schema.Dependency
   dependencies = [
     Dependency(10, dev.keliver.compose.core.KeliverComposeCore::class),
     Dependency(17, dev.keliver.compose.coil.KeliverComposeCoil::class),
+    Dependency(18, dev.keliver.compose.material3pickers.KeliverComposeMaterial3Pickers::class),
+    Dependency(19, dev.keliver.compose.material3overlays.KeliverComposeMaterial3Overlays::class),
   ],
 )
 public interface KeliverCompose

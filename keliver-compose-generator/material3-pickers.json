@@ -1,0 +1,15 @@
+{
+  "group": "material3-pickers",
+  "schemaPackage": "dev.keliver.compose.material3pickers",
+  "schemaName": "KeliverComposeMaterial3Pickers",
+  "base": "dev.keliver.compose.core",
+  "guestFileSuffix": "Pickers",
+  "declarations": [
+    "androidx.compose.material3.TimeInput(state,modifier,colors)"
+  ],
+  "remoteObjects": [
+    "androidx.compose.material3.DatePickerState|initialSelectedDateMillis=selectedDateMillis",
+    "androidx.compose.material3.DateRangePickerState|initialSelectedStartDateMillis=selectedStartDateMillis,initialSelectedEndDateMillis=selectedEndDateMillis",
+    "androidx.compose.material3.TimePickerState|initialHour=hour,initialMinute=minute"
+  ]
+}

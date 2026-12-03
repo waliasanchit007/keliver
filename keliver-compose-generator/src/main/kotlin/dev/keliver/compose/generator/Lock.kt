@@ -49,6 +49,23 @@ data class Lock(
   @OptIn(ExperimentalSerializationApi::class)
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   val remotes: Map<String, LockEntry> = emptyMap(),
+  /**
+   * SIZE_OPTIONS step 3: entries this lock gave to another group before the freeze. The key is
+   * `<kind> <lock key>` (kind `widget`, `modifier`, `factory` or `remote object`), the value the group
+   * that now owns the declaration. The entry itself is gone from this lock (its tags stay reserved by the
+   * next-tag counters); [checkAppendOnly] accepts that removal only because it is recorded here, only
+   * while [frozen] is false, and a record is never dropped or changed. Written only when there is one.
+   */
+  @OptIn(ExperimentalSerializationApi::class)
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  val moved: Map<String, String> = emptyMap(),
+  /**
+   * The lock is frozen (Q2: set by hand in the release step that tags `v0.5.0`, in every product lock). A
+   * frozen lock refuses every removal, move included, and never unfreezes. Written only when true.
+   */
+  @OptIn(ExperimentalSerializationApi::class)
+  @EncodeDefault(EncodeDefault.Mode.NEVER)
+  val frozen: Boolean = false,
 )
 
 @Serializable
@@ -169,6 +186,32 @@ class LockBuilder(
     return updated.also { remotes[fq] = it }
   }
 
+  private val moved = old.moved.toMutableMap()
+
+  /**
+   * Gives the entry of [kind] `[key]` to group [to] (config `moved`): drops it from this lock and records
+   * where it went. Refused when the lock is frozen, and for a target that is this group. A record that
+   * is already there is kept as it is, so the move is idempotent.
+   */
+  fun move(kind: String, key: String, to: String) {
+    require(to != old.group) { "$kind $key: cannot move to its own group ${old.group}" }
+    val recorded = moved["$kind $key"]
+    if (recorded != null) {
+      require(recorded == to) { "$kind $key was already moved to $recorded; a record is never changed (not to $to)" }
+    } else {
+      require(!old.frozen) { "$kind $key: the ${old.group} lock is frozen (v0.5.0); a declaration is no longer moved out of a group (a bundle may already carry its tag)" }
+      moved["$kind $key"] = to
+      appended = true
+    }
+    when (kind) {
+      "widget" -> widgets.remove(key)
+      "modifier" -> modifiers.remove(key)
+      "factory" -> factories.remove(key)
+      "remote object" -> remotes.remove(key)
+      else -> error("unknown kind $kind")
+    }
+  }
+
   private var appended = false
   private val newLevel = old.level + 1
 
@@ -239,6 +282,8 @@ class LockBuilder(
     factories = factories.toSortedMap(),
     nextRemoteTag = nextRemoteTag,
     remotes = remotes.toSortedMap(),
+    moved = moved.toSortedMap(),
+    frozen = old.frozen,
   )
 }
 
@@ -250,10 +295,18 @@ fun checkAppendOnly(old: Lock, new: Lock): List<String> = buildList {
     Triple("factory", old.factories, new.factories),
     Triple("remote object", old.remotes, new.remotes),
   )
+  // A move out of the group (SIZE_OPTIONS step 3) is the one removal accepted: recorded in the new lock's `moved`,
+  // and only while the old lock is not frozen. A frozen lock accepts no removal and no new record.
+  for ((k, to) in old.moved) if (new.moved[k] != to) add("the record that $k moved to $to was dropped or changed")
+  if (old.frozen && !new.frozen) add("the lock was unfrozen")
+  if (old.frozen) for ((k, to) in new.moved) if (old.moved[k] != to) add("$k cannot move to $to: the lock is frozen")
   for ((kind, o, n) in kinds) {
     for ((key, entry) in o) {
       val now = n[key]
+      val movedTo = new.moved["$kind $key"]
       when {
+        now == null && movedTo != null && !old.frozen -> Unit
+        now != null && movedTo != null -> add("$kind $key is recorded as moved to $movedTo but is still in this lock")
         now == null -> add("$kind $key was removed (retire it with reserved tags instead)")
         now.tag != entry.tag || now.name != entry.name -> add("$kind $key changed its tag or name")
         entry.params.any { (p, t) -> now.params[p] != t } -> add("$kind $key changed a parameter tag")

@@ -349,7 +349,7 @@ class Emitter(
       out(pkg).append("public val dev.keliver.compose.material.icons.Icons.$theme.$name: dev.keliver.compose.ui.graphics.vector.ImageVector\n")
         .append("  get() = dev.keliver.compose.ui.graphics.vector.ImageVector(\"$icon\")\n\n")
     }
-    return files.mapKeys { (pkg, _) -> "${pkg.replace('.', '/')}/Generated.kt" }.mapValues { (path, sb) ->
+    return files.mapKeys { (pkg, _) -> "${pkg.replace('.', '/')}/Generated${config.guestFileSuffix}.kt" }.mapValues { (path, sb) ->
       val pkg = path.substringBeforeLast('/').replace('/', '.')
       buildString {
         append(header(config.group))
@@ -972,7 +972,7 @@ class Emitter(
       add("dev.keliver.widget.KeliverFrameWidgetApi::class")
       // Generated renderers call experimental Compose API (TopAppBar) on the guest's behalf; a based
       // group's renderers call only its own library (coil), which need not depend on material3.
-      if (config.base == null) add("androidx.compose.material3.ExperimentalMaterial3Api::class")
+      if (config.base == null || config.declarations.any { it.startsWith("androidx.compose.material3.") }) add("androidx.compose.material3.ExperimentalMaterial3Api::class")
       // The shared runtime's applier and converters (MS4-03), in the group that owns them and its users,
       // and the frame hooks every renderer reaches the recorder through (`FrameReporting`, `hooks()`).
       add("dev.keliver.RedwoodCodegenApi::class")

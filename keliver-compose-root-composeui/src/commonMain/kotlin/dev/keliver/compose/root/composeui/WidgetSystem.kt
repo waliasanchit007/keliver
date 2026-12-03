@@ -23,6 +23,8 @@ import dev.keliver.compose.core.composeui.ComposeUiKeliverComposeCoreWidgetFacto
 import dev.keliver.compose.core.composeui.IconRegistry
 import dev.keliver.compose.core.composeui.IconResolver
 import dev.keliver.compose.icons.core.composeui.IconsCore
+import dev.keliver.compose.material3overlays.widget.KeliverComposeMaterial3OverlaysWidgetFactory
+import dev.keliver.compose.material3pickers.widget.KeliverComposeMaterial3PickersWidgetFactory
 import dev.keliver.compose.root.widget.KeliverComposeWidgetFactory
 import dev.keliver.compose.root.widget.KeliverComposeWidgetSystem
 import dev.keliver.widget.Widget
@@ -37,6 +39,12 @@ import dev.keliver.widget.Widget
  * [ProtocolMismatchHandler][dev.keliver.protocol.host.ProtocolMismatchHandler], which a Treehouse
  * app passes to its EventListener), draws nothing, and the rest of the tree renders.
  *
+ * [material3Pickers] and [material3Overlays] are the optional Material 3 groups (SIZE_OPTIONS step 3): TimeInput and the
+ * picker states; the sheet and tooltip states (their widgets come with MS4-18). Each is
+ * `ComposeUiKeliverComposeMaterial3<Group>WidgetFactory()` from its composeui module, or null for a host built without it:
+ * such a host links none of the time-picker code or Material 3's strings, and a guest's node from the group is reported once
+ * and draws nothing. A group the host lacks counts as level 0 (MS4-23: a bundle that needs it is refused with `compose-missing`).
+ *
  * The icons (MS4-19) are not widgets: a guest sends an icon's name and the host looks it up in the
  * icon groups installed here. `icons-core` ([IconsCore], material-icons-core's names) is always
  * installed. [iconsExtended] is the opt-in `icons-extended` group, `IconsExtended` from
@@ -50,12 +58,16 @@ import dev.keliver.widget.Widget
 public fun keliverComposeWidgetSystem(
   coil: KeliverComposeCoilWidgetFactory<@Composable (Modifier) -> Unit>? = null,
   iconsExtended: IconResolver? = null,
+  material3Pickers: KeliverComposeMaterial3PickersWidgetFactory<@Composable (Modifier) -> Unit>? = null,
+  material3Overlays: KeliverComposeMaterial3OverlaysWidgetFactory<@Composable (Modifier) -> Unit>? = null,
 ): KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit> {
   IconRegistry.install(listOfNotNull(IconsCore, iconsExtended))
   return KeliverComposeWidgetSystem(
     KeliverCompose = RootWidgetFactory,
     KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory(),
     KeliverComposeCoil = coil,
+    KeliverComposeMaterial3Pickers = material3Pickers,
+    KeliverComposeMaterial3Overlays = material3Overlays,
     absentWidget = ::AbsentWidget,
   )
 }

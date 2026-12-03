@@ -380,7 +380,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       g.append("public enum class ${simple(enumFq)} {\n").append(entries.joinToString("") { "  $it,\n" }).append("}\n\n")
     }
     val guestFiles = guest.entries.associate { (pkg, body) ->
-      (pkg.replace('.', '/') + "/GeneratedRemote.kt") to (guestHeader() + "package $pkg\n\n" + guestImports + "\n" + body)
+      (pkg.replace('.', '/') + "/GeneratedRemote${config.guestFileSuffix}.kt") to (guestHeader() + "package $pkg\n\n" + guestImports + "\n" + body)
     }
     val hostPkg = config.schemaPackage + ".composeui"
     host.append(hostHeader()).append("package $hostPkg\n\n").append(hostImports).append("\n")
@@ -504,7 +504,10 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     g.append("\n  }\n  return remember(remote) { $sn(remote) }\n}\n\n")
   }
 
-  private val hostImports = listOf(
+  private val hostImports = listOfNotNull(
+    // A based group (SIZE_OPTIONS step 3) runs its states on its base's host runtime, public behind @RedwoodCodegenApi.
+    config.base?.let { "$it.composeui.RemoteDispatcher" },
+    config.base?.let { "$it.composeui.RemoteHost" },
     "androidx.compose.runtime.Composable",
     "androidx.compose.runtime.getValue",
     "androidx.compose.runtime.key",

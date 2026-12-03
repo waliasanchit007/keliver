@@ -1,0 +1,12 @@
+{
+  "group": "material3-overlays",
+  "schemaPackage": "dev.keliver.compose.material3overlays",
+  "schemaName": "KeliverComposeMaterial3Overlays",
+  "base": "dev.keliver.compose.core",
+  "guestFileSuffix": "Overlays",
+  "declarations": [],
+  "remoteObjects": [
+    "androidx.compose.material3.SheetState#rememberModalBottomSheetState",
+    "androidx.compose.material3.TooltipState|initialIsVisible=isVisible"
+  ]
+}

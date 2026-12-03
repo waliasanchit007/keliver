@@ -98,7 +98,6 @@
     "androidx.compose.material3.OutlinedButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)",
     "androidx.compose.material3.IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)",
     "androidx.compose.material3.HorizontalDivider(modifier,thickness,color)",
-    "androidx.compose.material3.TimeInput(state,modifier,colors)",
     "androidx.compose.material3.TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)",
     "androidx.compose.material3.Scaffold(modifier,topBar,bottomBar,snackbarHost,floatingActionButton,floatingActionButtonPosition,containerColor,contentColor,contentWindowInsets,content)",
     "androidx.compose.material3.FloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)",
@@ -244,11 +243,6 @@
     "androidx.compose.foundation.pager.PagerState|initialPage=currentPage,initialPageOffsetFraction=currentPageOffsetFraction",
     "androidx.compose.foundation.lazy.grid.LazyGridState|initialFirstVisibleItemIndex=firstVisibleItemIndex,initialFirstVisibleItemScrollOffset=firstVisibleItemScrollOffset",
     "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState|initialFirstVisibleItemIndex=firstVisibleItemIndex,initialFirstVisibleItemScrollOffset=firstVisibleItemScrollOffset",
-    "androidx.compose.material3.SheetState#rememberModalBottomSheetState",
-    "androidx.compose.material3.DatePickerState|initialSelectedDateMillis=selectedDateMillis",
-    "androidx.compose.material3.DateRangePickerState|initialSelectedStartDateMillis=selectedStartDateMillis,initialSelectedEndDateMillis=selectedEndDateMillis",
-    "androidx.compose.material3.TimePickerState|initialHour=hour,initialMinute=minute",
-    "androidx.compose.material3.TooltipState|initialIsVisible=isVisible",
     "androidx.compose.material3.SwipeToDismissBoxState",
     "androidx.compose.material3.SliderState|value=value",
     "androidx.compose.material3.RangeSliderState|activeRangeStart=activeRangeStart,activeRangeEnd=activeRangeEnd",
@@ -256,6 +250,14 @@
     "androidx.compose.material3.DrawerState|initialValue=currentValue",
     "androidx.compose.material3.SnackbarHostState#<init>",
     "androidx.compose.material3.pulltorefresh.PullToRefreshState"
+  ],
+  "moved": [
+    {"widget": "androidx.compose.material3.TimeInput(state,modifier,colors)", "to": "material3-pickers"},
+    {"remote": "androidx.compose.material3.DatePickerState", "to": "material3-pickers"},
+    {"remote": "androidx.compose.material3.DateRangePickerState", "to": "material3-pickers"},
+    {"remote": "androidx.compose.material3.TimePickerState", "to": "material3-pickers"},
+    {"remote": "androidx.compose.material3.SheetState", "to": "material3-overlays"},
+    {"remote": "androidx.compose.material3.TooltipState", "to": "material3-overlays"}
   ],
   "scrollContainers": [
     "androidx.compose.foundation.horizontalScroll(state,enabled,flingBehavior,reverseScrolling)",

@@ -1,0 +1,30 @@
+// SIZE_OPTIONS step 3: the product's optional group material3-pickers: its Redwood schema, Material 3's
+// `TimeInput` (and, as they are generated, its pickers). src/main/kotlin/…/Generated.kt and
+// material3-pickers.editor.json are written by :keliver-compose-generator:generateComposeApi (from
+// material3-pickers.json and its lock). The root lists it as a dependency at tag 18; a host built without it
+// leaves the group out (keliverComposeWidgetSystem(material3Pickers = null)), and its widgets report as unknown.
+import static dev.keliver.buildsupport.TargetGroup.Tooling
+
+redwoodBuild {
+  targets(Tooling)
+  publishing()
+}
+
+apply plugin: 'dev.keliver.schema'
+
+dependencies {
+  api projects.keliverComposeValues
+}
+
+redwoodSchema {
+  type = 'dev.keliver.compose.material3pickers.KeliverComposeMaterial3Pickers'
+}
+
+// The generator writes Generated.kt and the staleness guard compares it byte for byte: no spotless.
+afterEvaluate {
+  spotless {
+    kotlin {
+      targetExclude("src/**/Generated.kt")
+    }
+  }
+}

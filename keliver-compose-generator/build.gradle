@@ -65,6 +65,8 @@ def composeInputVersions = "Compose Multiplatform ${libs.versions.jbCompose.get(
 // - `coil` (MS4-03; Q1: optional) is `AsyncImage` alone, on core's host runtime (`base`), so a host
 //   built without keliver-compose-coil-composeui links no Coil. It reads core's factory tags and
 //   writes no values.
+// - `material3-pickers` and `material3-overlays` (SIZE_OPTIONS step 3; optional, as coil) hold what moved out of core
+//   before the freeze: TimeInput and the picker states, the sheet and tooltip states. Core's lock records each move.
 // - `gatea` is the Gate A/B prototype, kept beside the product for NF5's measurements until MS4-40.
 //   It reads the factory tags from core's lock and writes no values. Its own lock carries Gate A's
 //   history (levels 1-5) and is not reset.
@@ -87,6 +89,30 @@ def groups = [
       '--out-guest', rootProject.file('keliver-compose-coil-compose/src/commonMain/kotlin').absolutePath,
       '--out-host', rootProject.file('keliver-compose-coil-composeui/src/commonMain/kotlin').absolutePath,
       '--out-editor', rootProject.file('keliver-compose-coil-schema/coil.editor.json').absolutePath,
+    ],
+  ],
+  // SIZE_OPTIONS step 3: Material 3's pickers and its overlays' state, optional groups on core's runtime (as coil).
+  // They are generated after core (core's lock records what moved to them) and read its factory tags.
+  [
+    name: 'material3-pickers',
+    task: 'Material3Pickers',
+    args: [
+      '--factories-lock', file('core.lock.json').absolutePath,
+      '--out-schema', rootProject.file('keliver-compose-material3-pickers-schema/src/main/kotlin').absolutePath,
+      '--out-guest', rootProject.file('keliver-compose-material3-pickers-compose/src/commonMain/kotlin').absolutePath,
+      '--out-host', rootProject.file('keliver-compose-material3-pickers-composeui/src/commonMain/kotlin').absolutePath,
+      '--out-editor', rootProject.file('keliver-compose-material3-pickers-schema/material3-pickers.editor.json').absolutePath,
+    ],
+  ],
+  [
+    name: 'material3-overlays',
+    task: 'Material3Overlays',
+    args: [
+      '--factories-lock', file('core.lock.json').absolutePath,
+      '--out-schema', rootProject.file('keliver-compose-material3-overlays-schema/src/main/kotlin').absolutePath,
+      '--out-guest', rootProject.file('keliver-compose-material3-overlays-compose/src/commonMain/kotlin').absolutePath,
+      '--out-host', rootProject.file('keliver-compose-material3-overlays-composeui/src/commonMain/kotlin').absolutePath,
+      '--out-editor', rootProject.file('keliver-compose-material3-overlays-schema/material3-overlays.editor.json').absolutePath,
     ],
   ],
   [
@@ -133,7 +159,7 @@ def editorRenderArgs = { List extra ->
 }
 
 def generateTasks = groups.collect { group ->
-  tasks.register("generateComposeApi${group.name.capitalize()}", JavaExec) {
+  tasks.register("generateComposeApi${group.task ?: group.name.capitalize()}", JavaExec) {
     description = "Regenerate group ${group.name} (schema, guest stubs, host renderers, lock, editor metadata) from Compose"
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'dev.keliver.compose.generator.MainKt'
@@ -249,7 +275,7 @@ tasks.named('test') {
 }
 
 def checkTasks = groups.collect { group ->
-  tasks.register("checkComposeApi${group.name.capitalize()}", JavaExec) {
+  tasks.register("checkComposeApi${group.task ?: group.name.capitalize()}", JavaExec) {
     description = "Fails when group ${group.name}'s checked-in sources or lock differ from a fresh generation, or its lock changed other than by appends"
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'dev.keliver.compose.generator.MainKt'

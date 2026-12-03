@@ -109,10 +109,27 @@ class Config(
    * `fq#<remember function>` (the factory defaults to `remember<Name>`). RemoteObjectEmit.kt.
    */
   val remoteObjects: List<String> = emptyList(),
+  /**
+   * SIZE_OPTIONS step 3: declarations this group gave to another group before the freeze, each
+   * `widget <spec>` or `remote <fq>` and the group that owns it now. The lock drops the entry and records
+   * the move ([LockBuilder.move]); a frozen lock refuses it. The declaration is no longer in
+   * [declarations] or [remoteObjects].
+   */
+  val moved: List<MovedDecl> = emptyList(),
+  /**
+   * A suffix for the guest's file names (`Generated<suffix>.kt`, `GeneratedRemote<suffix>.kt`) when the
+   * group writes into a guest package another group's module also writes (the optional material3 groups
+   * and core, both in `dev.keliver.compose.material3`): two modules with the same file name in one
+   * package would be one JVM facade class each, and clash in an app that links both.
+   */
+  val guestFileSuffix: String = "",
 ) {
   /** The Compose versions read (for the schema's header), or null. */
   var input: String? = null
 }
+
+/** A declaration this group gave to group [to] (see [Config.moved]): a widget by its spec, or a remote object by its class. */
+data class MovedDecl(val kind: String, val id: String, val to: String)
 
 const val DESIGN = "docs/COMPOSE_GENERATOR_DESIGN.md"
 

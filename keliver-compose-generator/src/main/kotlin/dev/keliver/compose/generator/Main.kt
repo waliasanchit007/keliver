@@ -67,8 +67,20 @@ fun loadConfig(file: File): Config {
       )
     }.orEmpty(),
     remoteObjects = strings("remoteObjects"),
+    moved = o["moved"]?.jsonArray?.map {
+      val m = it.jsonObject
+      val to = m.getValue("to").jsonPrimitive.content
+      when {
+        "widget" in m -> MovedDecl("widget", m.getValue("widget").jsonPrimitive.content, to)
+        "remote" in m -> MovedDecl("remote object", m.getValue("remote").jsonPrimitive.content, to)
+        else -> error("moved: an entry names a widget or a remote object: $m")
+      }
+    }.orEmpty(),
+    guestFileSuffix = o["guestFileSuffix"]?.jsonPrimitive?.content.orEmpty(),
   ).also { c ->
-    require(c.base == null || c.remoteObjects.isEmpty()) { "${c.group}: a group with a base has widgets only; it may not have remoteObjects" }
+    // A based group's remote objects (SIZE_OPTIONS step 3) get their own registry in the group's own host
+    // package, on the base's RemoteHost; only the group's own widgets may take them.
+    require(c.moved.none { it.to == c.group }) { "${c.group}: moved to itself" }
     val unknown = c.animated.filter { it !in c.declarations }
     require(unknown.isEmpty()) { "animated: not in declarations: $unknown" }
     val unknownScroll = c.scrollContainers.filter { it !in c.declarations }
@@ -136,6 +148,12 @@ fun generate(
   // Every *Defaults member a configured default names (this also registers the factory-made types),
   // then what those factories' own defaults name.
   for (d in decls) for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }
+  // A widget this group gave to another still has its `*Defaults` factories generated here: the group that owns the
+  // values (core) writes every factory's guest stub and host replay, and the other group only names them.
+  for (m in config.moved.filter { it.kind == "widget" }) {
+    val d = api.find(m.id).also(src::complete)
+    for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }
+  }
   repeat(2) {
     for (f in defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().toList()) {
       for (o in f.overloads) for (p in o.params) p.defaultText?.let { defaults.resolve(it, o.imports, o.pkg) }
@@ -151,6 +169,7 @@ fun generate(
   }
   if (orphans.isNotEmpty()) error(orphans.joinToString("\n"))
   val lock = LockBuilder(oldLock, factoryOwner)
+  for (m in config.moved) lock.move(m.kind, if (m.kind == "widget") api.find(m.id).key else m.id, m.to)
   val plans = plan(config, decls, lock, defaults) + errorDecls.map { (d, message) -> Plan.ErrorStub(d, classify(d), "Keliver: $message") }
   val factories = planFactories(config, defaults, lock)
   if (config.base != null) {
@@ -158,8 +177,11 @@ fun generate(
     // factories would need the base to dispatch to this group (Q1's cross-group dispatch), so not yet.
     val modifiers = plans.filterIsInstance<Plan.Generated>().filter { it.decl.kind != DeclKind.WIDGET }.map { it.decl.spec }
     require(modifiers.isEmpty()) { "${config.group}: a group with a base has widgets only; it declares modifiers $modifiers" }
-    val made = factories.filter { it.error == null }.map { "${it.decl.owner}.${it.decl.name}" }.distinct()
-    require(made.isEmpty()) { "${config.group}: a group with a base cannot name *Defaults factories yet: $made" }
+    // Factories the values owner's lock already has (`--factories-lock`) are only named: their stubs and replay are
+    // the owner's (SIZE_OPTIONS step 3: TimeInput's `TimePickerDefaults.colors`). One it does not have would need a group of its own.
+    val made = factories.filter { it.error == null && (factoryOwner == null || it.decl.key !in factoryOwner.factories) }
+      .map { "${it.decl.owner}.${it.decl.name}" }.distinct()
+    require(made.isEmpty()) { "${config.group}: a group with a base cannot name *Defaults factories the values owner's lock lacks: $made" }
   }
   FrameRuleEmitter(config, plans.filterIsInstance<Plan.Generated>()).checkExceptions()
   // MS4-07: the generic error stubs read the whole Compose index, and skip names the guest already declares
@@ -256,7 +278,7 @@ fun runGroup(args: List<String>): List<String> {
   class GroupRoot(val root: File, val files: Map<String, String>, val ownFileNames: Set<String>)
   val roots = listOf(
     GroupRoot(File(arg("--out-schema")), out.schema, setOf("Generated.kt")),
-    GroupRoot(File(arg("--out-guest")), out.guest + out.remoteGuest, setOf("Generated.kt", REMOTE_FILE)),
+    GroupRoot(File(arg("--out-guest")), out.guest + out.remoteGuest, setOf("Generated${config.guestFileSuffix}.kt", "GeneratedRemote${config.guestFileSuffix}.kt")),
     GroupRoot(File(arg("--out-host")), out.host + out.remoteHost, setOf("Generated.kt", REMOTE_FILE)),
   ) + (if ("--out-values" in args) listOf(GroupRoot(File(arg("--out-values")), out.values, setOf(GENERATED_DEFAULTS))) else emptyList()) +
     (if ("--out-editor-render" in args) listOf(GroupRoot(File(arg("--out-editor-render")), out.editorRender, setOf(editorRenderFile(config.group)))) else emptyList())
