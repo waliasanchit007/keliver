@@ -881,8 +881,15 @@ Still prototype-only. Results and the timing comparison: [`GATE_B_RESULTS.md`](G
   `ElevatedCard`, `OutlinedCard` (both overloads); `Surface` (selectable and toggleable overloads);
   `AssistChip`, `FilterChip`, `InputChip`, `SuggestionChip` and their elevated forms;
   `VerticalDivider`, `Badge`, `BadgedBox`, and the **indeterminate** `LinearProgressIndicator` and
-  `CircularProgressIndicator`. `Text`, `Button`, `TextButton`, `OutlinedButton`, `IconButton`, `Card`,
-  `Surface`, `HorizontalDivider` and `ListItem` were already generated (MS4-09, MS4-39).
+  `CircularProgressIndicator`; and the floating action buttons `SmallFloatingActionButton`,
+  `LargeFloatingActionButton` and both `ExtendedFloatingActionButton` overloads (the same shape as
+  the already generated `FloatingActionButton`). `Text(String)`, `Button`, `TextButton`,
+  `OutlinedButton`, `IconButton`, `Card`, `Surface`, `HorizontalDivider` and `ListItem` were already
+  generated (MS4-09, MS4-39).
+- **Not generated, and what a guest is told.** `Text(AnnotatedString, …, inlineContent, …)` is still
+  the generic stub: it needs the `AnnotatedString` value type, which is MS4-49 (rich text), and the
+  plain `Text(String)` is the generated one. `Divider` is Material 2's name: its stub (a `stubMessages`
+  entry) says to use `HorizontalDivider` or `VerticalDivider`.
 - **Determinate progress stays an error stub.** `progress = { … }` is a K12 per-frame lambda
   (MS4-51b). Compose 1.12's Material 3 hides the plain-`Float` overload (it is
   `@Deprecated(HIDDEN)` in favour of the lambda one), so there is no plain-value overload to
@@ -898,9 +905,26 @@ Still prototype-only. Results and the timing comparison: [`GATE_B_RESULTS.md`](G
   does this check; the non-elevated chips and the toggle button lose `border` in the guest for now
   (the elevated chips default it to `null`, so they keep it). `ProgressIndicatorDefaults.*StrokeCap`
   has no mirror either, so `strokeCap` is dropped from the progress indicators.
+- **A type only a deprecated overload returns is not mirrored.** `ChipBorder` (what the deprecated
+  `assistChipBorder(borderColor, …)` overloads return; Compose replaced it by `BorderStroke?`) has no
+  host converter and no use, so `DefaultsMirror` leaves those overloads out and no `ChipBorder` class
+  exists in the values module.
+- **A factory argument the guest did not send does not crash the host.** A mirrored factory parameter
+  with no Compose default the host can write (such as `enabled` of `outlinedIconButtonBorder`) used to
+  be `error("… not sent")`; it now reports one mismatch (`reportMismatchOnce`) and the factory result is
+  null, so Compose's own default applies, as for an unknown factory tag.
+- **The double-tap limit of §23 applies here too.** `IconToggleButton` and its filled, tonal and
+  outlined forms, and `Surface(checked)`, send `!old` from the value the guest last composed with: two
+  taps before the guest recomposes send the negation twice, and the second is lost (as in
+  `toggleable`, MS4-12).
 - **Lock:** `core.lock.json` reaches level 10, appended (no tag changed).
-- **Samples:** `M3Panel` (a same-source pair, 0 differing pixels; a tap on a button and on a chip reach
-  the guest). Google's material3 samples for these families join the ratchet with MS4-05's second half.
+- **Samples:** `M3Panel` and `M3PanelMore` (same-source pairs, 0 differing pixels) draw every generated
+  widget of this PR except the determinate indicators; `M3PanelMore` includes an explicit
+  `ButtonDefaults.elevatedButtonColors(containerColor = …)` call, the three other floating action
+  buttons, and taps that reach the guest as `onCheckedChange(true)` for an icon toggle button and for
+  `Surface(checked)`. `M3Progress` draws the indeterminate indicators with the clock paused. Google's
+  material3 samples for these families join the ratchet with MS4-05b, and the corpus (PR #373)
+  covers every entry once it merges and regenerates. This row's Google-samples gate completes with MS4-05b.
 
 ## 25. MS4-17: Material 3, part 2 (inputs)
 

@@ -1283,7 +1283,7 @@ class Emitter(
       val read = "call.arg<${TypeMap.wireType(t, false)}>(${f.entry!!.params.getValue(n)})" +
         if (TypeMap.isPrimitive(t)) "" else "?.toCompose()"
       val default = f.hostDefaults[n]?.also { imports += expressionImports(it, f.decl, mirror = false) }
-      "val $n = $read ?: ${default ?: "error(\"${f.decl.owner}.${f.decl.name}: '$n' not sent\")"}"
+      "val $n = $read ?: ${default ?: "return@run reportMismatchOnce(\"${f.decl.owner}.${f.decl.name}: '$n' not sent; Compose's default instead\").let { null }"}"
     }
     val args = f.params.joinToString(", ") { "${it.param.name} = ${it.param.name}" }
     return "run { $locals; ${f.decl.pkg}.${f.decl.owner}.${f.decl.name}($args) }"

@@ -218,6 +218,8 @@ import dev.keliver.compose.core.widget.GenElevatedCard1
 import dev.keliver.compose.core.widget.GenElevatedCard2
 import dev.keliver.compose.core.widget.GenElevatedFilterChip1
 import dev.keliver.compose.core.widget.GenElevatedSuggestionChip1
+import dev.keliver.compose.core.widget.GenExtendedFloatingActionButton1
+import dev.keliver.compose.core.widget.GenExtendedFloatingActionButton2
 import dev.keliver.compose.core.widget.GenFilledIconButton1
 import dev.keliver.compose.core.widget.GenFilledIconToggleButton1
 import dev.keliver.compose.core.widget.GenFilledTonalButton1
@@ -236,6 +238,7 @@ import dev.keliver.compose.core.widget.GenIconToggleButton1
 import dev.keliver.compose.core.widget.GenImage1
 import dev.keliver.compose.core.widget.GenImage2
 import dev.keliver.compose.core.widget.GenInputChip1
+import dev.keliver.compose.core.widget.GenLargeFloatingActionButton1
 import dev.keliver.compose.core.widget.GenLazyColumn1
 import dev.keliver.compose.core.widget.GenLazyHorizontalGrid1
 import dev.keliver.compose.core.widget.GenLazyHorizontalStaggeredGrid1
@@ -256,6 +259,7 @@ import dev.keliver.compose.core.widget.GenRow1
 import dev.keliver.compose.core.widget.GenRowScopeAnimatedVisibility1
 import dev.keliver.compose.core.widget.GenScaffold1
 import dev.keliver.compose.core.widget.GenSlider1
+import dev.keliver.compose.core.widget.GenSmallFloatingActionButton1
 import dev.keliver.compose.core.widget.GenSpacer1
 import dev.keliver.compose.core.widget.GenSuggestionChip1
 import dev.keliver.compose.core.widget.GenSurface1
@@ -3501,6 +3505,172 @@ internal class ComposeUiGenBasicTextField2 : GenBasicTextField2<@Composable (Mod
   }
 }
 
+/** Calls the real `androidx.compose.material3.SmallFloatingActionButton`. */
+internal class ComposeUiGenSmallFloatingActionButton1 : GenSmallFloatingActionButton1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_onClick: Any? = null
+  override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_elevation: Any? = null
+  override fun elevation(elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?) { if (p_elevation != elevation) { p_elevation = elevation; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: FloatingActionButtonDefaults.smallShape
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: FloatingActionButtonDefaults.containerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
+      val elevation = (p_elevation as dev.keliver.compose.material3.FloatingActionButtonElevation?)?.toCompose() ?: FloatingActionButtonDefaults.elevation()
+      androidx.compose.material3.SmallFloatingActionButton(
+        onClick = onClick,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenSmallFloatingActionButton1),
+        shape = shape,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        elevation = elevation,
+        content = { this@ComposeUiGenSmallFloatingActionButton1.content.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.LargeFloatingActionButton`. */
+internal class ComposeUiGenLargeFloatingActionButton1 : GenLargeFloatingActionButton1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_onClick: Any? = null
+  override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_elevation: Any? = null
+  override fun elevation(elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?) { if (p_elevation != elevation) { p_elevation = elevation; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: FloatingActionButtonDefaults.largeShape
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: FloatingActionButtonDefaults.containerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
+      val elevation = (p_elevation as dev.keliver.compose.material3.FloatingActionButtonElevation?)?.toCompose() ?: FloatingActionButtonDefaults.elevation()
+      androidx.compose.material3.LargeFloatingActionButton(
+        onClick = onClick,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLargeFloatingActionButton1),
+        shape = shape,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        elevation = elevation,
+        content = { this@ComposeUiGenLargeFloatingActionButton1.content.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.ExtendedFloatingActionButton`. */
+internal class ComposeUiGenExtendedFloatingActionButton1 : GenExtendedFloatingActionButton1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_onClick: Any? = null
+  override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_elevation: Any? = null
+  override fun elevation(elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?) { if (p_elevation != elevation) { p_elevation = elevation; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: FloatingActionButtonDefaults.extendedFabShape
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: FloatingActionButtonDefaults.containerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
+      val elevation = (p_elevation as dev.keliver.compose.material3.FloatingActionButtonElevation?)?.toCompose() ?: FloatingActionButtonDefaults.elevation()
+      androidx.compose.material3.ExtendedFloatingActionButton(
+        onClick = onClick,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenExtendedFloatingActionButton1),
+        shape = shape,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        elevation = elevation,
+        content = { this@ComposeUiGenExtendedFloatingActionButton1.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.ExtendedFloatingActionButton`. */
+internal class ComposeUiGenExtendedFloatingActionButton2 : GenExtendedFloatingActionButton2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  override val text: ScopedChildren = ScopedChildren()
+  override val icon: ScopedChildren = ScopedChildren()
+  private var p_onClick: Any? = null
+  override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
+  private var p_expanded: Any? = null
+  override fun expanded(expanded: kotlin.Boolean) { if (p_expanded != expanded) { p_expanded = expanded; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_elevation: Any? = null
+  override fun elevation(elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?) { if (p_elevation != elevation) { p_elevation = elevation; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val expanded = (p_expanded as kotlin.Boolean?) ?: true
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: FloatingActionButtonDefaults.extendedFabShape
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: FloatingActionButtonDefaults.containerColor
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
+      val elevation = (p_elevation as dev.keliver.compose.material3.FloatingActionButtonElevation?)?.toCompose() ?: FloatingActionButtonDefaults.elevation()
+      androidx.compose.material3.ExtendedFloatingActionButton(
+        text = { this@ComposeUiGenExtendedFloatingActionButton2.text.Render(null) },
+        icon = { this@ComposeUiGenExtendedFloatingActionButton2.icon.Render(null) },
+        onClick = onClick,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenExtendedFloatingActionButton2),
+        expanded = expanded,
+        shape = shape,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        elevation = elevation,
+      )
+    }
+  }
+}
+
 /** Calls the real `androidx.compose.foundation.layout.BoxWithConstraints`. */
 internal class ComposeUiGenBoxWithConstraints1 : GenBoxWithConstraints1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
@@ -3765,6 +3935,10 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenTextField2(): GenTextField2<@Composable (Modifier) -> Unit> = ComposeUiGenTextField2()
   override fun GenOutlinedTextField2(): GenOutlinedTextField2<@Composable (Modifier) -> Unit> = ComposeUiGenOutlinedTextField2()
   override fun GenBasicTextField2(): GenBasicTextField2<@Composable (Modifier) -> Unit> = ComposeUiGenBasicTextField2()
+  override fun GenSmallFloatingActionButton1(): GenSmallFloatingActionButton1<@Composable (Modifier) -> Unit> = ComposeUiGenSmallFloatingActionButton1()
+  override fun GenLargeFloatingActionButton1(): GenLargeFloatingActionButton1<@Composable (Modifier) -> Unit> = ComposeUiGenLargeFloatingActionButton1()
+  override fun GenExtendedFloatingActionButton1(): GenExtendedFloatingActionButton1<@Composable (Modifier) -> Unit> = ComposeUiGenExtendedFloatingActionButton1()
+  override fun GenExtendedFloatingActionButton2(): GenExtendedFloatingActionButton2<@Composable (Modifier) -> Unit> = ComposeUiGenExtendedFloatingActionButton2()
   override fun GenBoxWithConstraints1(): GenBoxWithConstraints1<@Composable (Modifier) -> Unit> = ComposeUiGenBoxWithConstraints1()
   override fun GenBasicTextField1(): GenBasicTextField1<@Composable (Modifier) -> Unit> = ComposeUiGenBasicTextField1()
   override fun GenAnimatedVisibility1(): GenAnimatedVisibility1<@Composable (Modifier) -> Unit> = ComposeUiGenAnimatedVisibility1()
@@ -4157,7 +4331,7 @@ internal fun dev.keliver.compose.material3.TopAppBarColors.toCompose(): androidx
 internal fun defaultsBorderStroke(call: dev.keliver.compose.wire.DefaultsCall): androidx.compose.foundation.BorderStroke? = when (call.factory) {
   11 -> run { val enabled = call.arg<kotlin.Boolean>(1) ?: true; androidx.compose.material3.ButtonDefaults.outlinedButtonBorder(enabled = enabled) }
   27 -> run { val enabled = call.arg<kotlin.Boolean>(1) ?: true; androidx.compose.material3.CardDefaults.outlinedCardBorder(enabled = enabled) }
-  40 -> run { val enabled = call.arg<kotlin.Boolean>(1) ?: error("IconButtonDefaults.outlinedIconButtonBorder: 'enabled' not sent"); androidx.compose.material3.IconButtonDefaults.outlinedIconButtonBorder(enabled = enabled) }
+  40 -> run { val enabled = call.arg<kotlin.Boolean>(1) ?: return@run reportMismatchOnce("IconButtonDefaults.outlinedIconButtonBorder: 'enabled' not sent; Compose's default instead").let { null }; androidx.compose.material3.IconButtonDefaults.outlinedIconButtonBorder(enabled = enabled) }
   else -> null
 }
 
@@ -4195,6 +4369,9 @@ internal fun defaultsShape(name: String): androidx.compose.ui.graphics.Shape? = 
   "SuggestionChipDefaults.shape" -> androidx.compose.material3.SuggestionChipDefaults.shape
   "TextFieldDefaults.shape" -> androidx.compose.material3.TextFieldDefaults.shape
   "OutlinedTextFieldDefaults.shape" -> androidx.compose.material3.OutlinedTextFieldDefaults.shape
+  "FloatingActionButtonDefaults.smallShape" -> androidx.compose.material3.FloatingActionButtonDefaults.smallShape
+  "FloatingActionButtonDefaults.largeShape" -> androidx.compose.material3.FloatingActionButtonDefaults.largeShape
+  "FloatingActionButtonDefaults.extendedFabShape" -> androidx.compose.material3.FloatingActionButtonDefaults.extendedFabShape
   else -> null
 }
 

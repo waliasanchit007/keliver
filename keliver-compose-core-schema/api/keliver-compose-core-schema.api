@@ -952,6 +952,58 @@ public final class dev/keliver/compose/core/GenElevatedSuggestionChip1 {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/GenExtendedFloatingActionButton1 {
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lkotlin/jvm/functions/Function0;
+	public final fun component2 ()Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun component3-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun component4-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun component5 ()Ldev/keliver/compose/material3/FloatingActionButtonElevation;
+	public final fun component6 ()Lkotlin/jvm/functions/Function1;
+	public final fun component7 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy-d9jfiwQ (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenExtendedFloatingActionButton1;
+	public static synthetic fun copy-d9jfiwQ$default (Ldev/keliver/compose/core/GenExtendedFloatingActionButton1;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenExtendedFloatingActionButton1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContainerColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun getContent ()Lkotlin/jvm/functions/Function1;
+	public final fun getContentColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun getElevation ()Ldev/keliver/compose/material3/FloatingActionButtonElevation;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenExtendedFloatingActionButton2 {
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lkotlin/jvm/functions/Function0;
+	public final fun component2 ()Lkotlin/jvm/functions/Function0;
+	public final fun component3 ()Lkotlin/jvm/functions/Function0;
+	public final fun component4 ()Z
+	public final fun component5 ()Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun component6-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun component7-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun component8 ()Ldev/keliver/compose/material3/FloatingActionButtonElevation;
+	public final fun component9 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy-4IhuLwc (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenExtendedFloatingActionButton2;
+	public static synthetic fun copy-4IhuLwc$default (Ldev/keliver/compose/core/GenExtendedFloatingActionButton2;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenExtendedFloatingActionButton2;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContainerColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun getContentColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun getElevation ()Ldev/keliver/compose/material3/FloatingActionButtonElevation;
+	public final fun getExpanded ()Z
+	public final fun getIcon ()Lkotlin/jvm/functions/Function0;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getText ()Lkotlin/jvm/functions/Function0;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/GenFillMaxHeight1 {
 	public fun <init> (F)V
 	public final fun component1 ()F
@@ -1507,6 +1559,30 @@ public final class dev/keliver/compose/core/GenInputChip1 {
 	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getTrailingIcon ()Lkotlin/jvm/functions/Function0;
 	public final fun getTrailingIconPresent ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenLargeFloatingActionButton1 {
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lkotlin/jvm/functions/Function0;
+	public final fun component2 ()Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun component3-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun component4-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun component5 ()Ldev/keliver/compose/material3/FloatingActionButtonElevation;
+	public final fun component6 ()Lkotlin/jvm/functions/Function0;
+	public final fun component7 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy-d9jfiwQ (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenLargeFloatingActionButton1;
+	public static synthetic fun copy-d9jfiwQ$default (Ldev/keliver/compose/core/GenLargeFloatingActionButton1;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenLargeFloatingActionButton1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContainerColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun getContent ()Lkotlin/jvm/functions/Function0;
+	public final fun getContentColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun getElevation ()Ldev/keliver/compose/material3/FloatingActionButtonElevation;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -2560,6 +2636,30 @@ public final class dev/keliver/compose/core/GenSlider1 {
 	public final fun getOnValueChangeFinished ()Lkotlin/jvm/functions/Function0;
 	public final fun getSteps ()I
 	public final fun getValue ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenSmallFloatingActionButton1 {
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lkotlin/jvm/functions/Function0;
+	public final fun component2 ()Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun component3-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun component4-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun component5 ()Ldev/keliver/compose/material3/FloatingActionButtonElevation;
+	public final fun component6 ()Lkotlin/jvm/functions/Function0;
+	public final fun component7 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy-d9jfiwQ (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenSmallFloatingActionButton1;
+	public static synthetic fun copy-d9jfiwQ$default (Ldev/keliver/compose/core/GenSmallFloatingActionButton1;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/material3/FloatingActionButtonElevation;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenSmallFloatingActionButton1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContainerColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun getContent ()Lkotlin/jvm/functions/Function0;
+	public final fun getContentColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun getElevation ()Ldev/keliver/compose/material3/FloatingActionButtonElevation;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

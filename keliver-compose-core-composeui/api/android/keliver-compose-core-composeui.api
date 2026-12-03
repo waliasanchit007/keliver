@@ -75,6 +75,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenElevatedCard2 ()Ldev/keliver/compose/core/widget/GenElevatedCard2;
 	public fun GenElevatedFilterChip1 ()Ldev/keliver/compose/core/widget/GenElevatedFilterChip1;
 	public fun GenElevatedSuggestionChip1 ()Ldev/keliver/compose/core/widget/GenElevatedSuggestionChip1;
+	public fun GenExtendedFloatingActionButton1 ()Ldev/keliver/compose/core/widget/GenExtendedFloatingActionButton1;
+	public fun GenExtendedFloatingActionButton2 ()Ldev/keliver/compose/core/widget/GenExtendedFloatingActionButton2;
 	public synthetic fun GenFillMaxHeight1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenFillMaxHeight1;)V
 	public fun GenFillMaxHeight1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenFillMaxHeight1;)V
 	public synthetic fun GenFillMaxSize1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenFillMaxSize1;)V
@@ -113,6 +115,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenImage1 ()Ldev/keliver/compose/core/widget/GenImage1;
 	public fun GenImage2 ()Ldev/keliver/compose/core/widget/GenImage2;
 	public fun GenInputChip1 ()Ldev/keliver/compose/core/widget/GenInputChip1;
+	public fun GenLargeFloatingActionButton1 ()Ldev/keliver/compose/core/widget/GenLargeFloatingActionButton1;
 	public fun GenLazyColumn1 ()Ldev/keliver/compose/core/widget/GenLazyColumn1;
 	public fun GenLazyHorizontalGrid1 ()Ldev/keliver/compose/core/widget/GenLazyHorizontalGrid1;
 	public fun GenLazyHorizontalStaggeredGrid1 ()Ldev/keliver/compose/core/widget/GenLazyHorizontalStaggeredGrid1;
@@ -187,6 +190,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public synthetic fun GenSizeIn1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSizeIn1;)V
 	public fun GenSizeIn1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenSizeIn1;)V
 	public fun GenSlider1 ()Ldev/keliver/compose/core/widget/GenSlider1;
+	public fun GenSmallFloatingActionButton1 ()Ldev/keliver/compose/core/widget/GenSmallFloatingActionButton1;
 	public fun GenSpacer1 ()Ldev/keliver/compose/core/widget/GenSpacer1;
 	public fun GenSuggestionChip1 ()Ldev/keliver/compose/core/widget/GenSuggestionChip1;
 	public fun GenSurface1 ()Ldev/keliver/compose/core/widget/GenSurface1;

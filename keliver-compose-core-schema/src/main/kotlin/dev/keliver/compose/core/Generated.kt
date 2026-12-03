@@ -87,6 +87,10 @@ import dev.keliver.schema.Widget
     GenTextField2::class,
     GenOutlinedTextField2::class,
     GenBasicTextField2::class,
+    GenSmallFloatingActionButton1::class,
+    GenLargeFloatingActionButton1::class,
+    GenExtendedFloatingActionButton1::class,
+    GenExtendedFloatingActionButton2::class,
     GenBoxWithConstraints1::class,
     GenBasicTextField1::class,
     GenAnimatedVisibility1::class,
@@ -1021,7 +1025,7 @@ public data class GenLinearProgressIndicator1(
 )
 
 /** `androidx.compose.material3.Checkbox`: [Material Design checkbox](https://m3.material.io/components/checkbox/overview) Checkboxes allow users to select one or more items from a set. */
-@Widget(68)
+@Widget(72)
 public data class GenCheckbox1(
   @Property(1) val checked: kotlin.Boolean,
   @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
@@ -1031,7 +1035,7 @@ public data class GenCheckbox1(
 )
 
 /** `androidx.compose.material3.TriStateCheckbox`: [Material Design checkbox](https://m3.material.io/components/checkbox/guidelines) Checkboxes can have a parent-child relationship with other checkboxes. */
-@Widget(69)
+@Widget(73)
 public data class GenTriStateCheckbox1(
   @Property(1) val state: dev.keliver.compose.ui.state.ToggleableState,
   @Property(2) val onClick: (() -> Unit)?,
@@ -1041,7 +1045,7 @@ public data class GenTriStateCheckbox1(
 )
 
 /** `androidx.compose.material3.Switch`: [Material Design switch](https://m3.material.io/components/switch) Switches toggle the state of a single item on or off. */
-@Widget(70)
+@Widget(74)
 public data class GenSwitch1(
   @Property(1) val checked: kotlin.Boolean,
   @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
@@ -1053,7 +1057,7 @@ public data class GenSwitch1(
 )
 
 /** `androidx.compose.material3.RadioButton`: [Material Design radio button](https://m3.material.io/components/radio-button/overview) Radio buttons allow users to select one option from a set. */
-@Widget(71)
+@Widget(75)
 public data class GenRadioButton1(
   @Property(1) val selected: kotlin.Boolean,
   @Property(2) val onClick: (() -> Unit)?,
@@ -1063,7 +1067,7 @@ public data class GenRadioButton1(
 )
 
 /** `androidx.compose.material3.Slider`: [Material Design slider](https://m3.material.io/components/sliders/overview) Sliders allow users to make selections from a range of values. */
-@Widget(72)
+@Widget(76)
 public data class GenSlider1(
   @Property(1) val value: kotlin.Float,
   @Property(2) val onValueChange: ((kotlin.Float) -> Unit)?,
@@ -1075,7 +1079,7 @@ public data class GenSlider1(
 )
 
 /** `androidx.compose.material3.TextField`: [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
-@Widget(73)
+@Widget(77)
 public data class GenTextField1(
   @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(26) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
@@ -1104,7 +1108,7 @@ public data class GenTextField1(
 )
 
 /** `androidx.compose.material3.OutlinedTextField`: [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
-@Widget(74)
+@Widget(78)
 public data class GenOutlinedTextField1(
   @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(26) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
@@ -1133,7 +1137,7 @@ public data class GenOutlinedTextField1(
 )
 
 /** `androidx.compose.material3.TextField`: [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
-@Widget(75)
+@Widget(79)
 public data class GenTextField2(
   @Property(1) val value: kotlin.String,
   @Property(2) val onValueChange: ((kotlin.String) -> Unit)?,
@@ -1164,7 +1168,7 @@ public data class GenTextField2(
 )
 
 /** `androidx.compose.material3.OutlinedTextField`: [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
-@Widget(76)
+@Widget(80)
 public data class GenOutlinedTextField2(
   @Property(1) val value: kotlin.String,
   @Property(2) val onValueChange: ((kotlin.String) -> Unit)?,
@@ -1195,7 +1199,7 @@ public data class GenOutlinedTextField2(
 )
 
 /** `androidx.compose.foundation.text.BasicTextField`: Basic text composable that provides an interactive box that accepts text input through software or hardware keyboard, but provides no decorations like hint or placeholder. */
-@Widget(77)
+@Widget(81)
 public data class GenBasicTextField2(
   @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(16) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
@@ -1203,6 +1207,56 @@ public data class GenBasicTextField2(
   @Property(4) val readOnly: kotlin.Boolean,
   @Property(6) val textStyle: dev.keliver.compose.ui.text.TextStyle?,
   @Property(15) val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SmallFloatingActionButton`: [Material Design small floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
+@Widget(68)
+public data class GenSmallFloatingActionButton1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
+  @Children(8) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.LargeFloatingActionButton`: [Material Design large floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
+@Widget(69)
+public data class GenLargeFloatingActionButton1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
+  @Children(8) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ExtendedFloatingActionButton`: [Material Design extended floating action button](https://m3.material.io/components/extended-fab/overview) Extended FABs help people take primary actions. */
+@Widget(70)
+public data class GenExtendedFloatingActionButton1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
+  @Children(8) val content: GenRowScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ExtendedFloatingActionButton`: [Material Design extended floating action button](https://m3.material.io/components/extended-fab/overview) Extended FABs help people take primary actions. */
+@Widget(71)
+public data class GenExtendedFloatingActionButton2(
+  @Children(1) val text: () -> Unit,
+  @Children(2) val icon: () -> Unit,
+  @Property(3) val onClick: (() -> Unit)?,
+  @Property(5) val expanded: kotlin.Boolean,
+  @Property(6) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(7) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(9) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

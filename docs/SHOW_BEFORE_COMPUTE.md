@@ -126,6 +126,9 @@ declines it (3.2).
      guest step on the charger is within −4% to +8% of battery, so G on battery is about 23.4 at
      most, still under 25 (inferred; the idle arm was not run on battery).
    - **The heavy arm's G** (for B1's slice budget): 43.6 ms.
+
+**R1 (A12, 2026-11-28, PR #336):** the readings MET the owner's bar on both sizes (simple: first draw 13 ms, buffer 26.5 ms against native's 19 / 39.2; heavy: 12, 32.4 against 24.5 / 82.1; Record View#draw() 4.5 / 8.2 ms with the idle measure). The pre-registered identity check gave NO VERDICT: it failed on every guest arm by an always-positive 2.0–5.4 ms, because the trace's span includes the bridge crossings. The re-based check, proposed after the run, passes every arm; the owner adopted it on 2026-12-04. R1 passes, and B1 starts.
+
 3. **R1, a reveal-only arm on the A12**: the shell's first frame on the pixels, with and without
    measuring the shell while idle (3.5). Its arm (`-e x r1prep`, with `reveal` and `idlemeasure`), the
    phone session's scripts and queries, and the bar fixed before the run are in
