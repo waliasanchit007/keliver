@@ -636,6 +636,8 @@
   </modifier>
   <modifier tag="60" type="dev.keliver.compose.core.GenLazyGridItemScopeAnimateItem1" />
   <modifier tag="61" type="dev.keliver.compose.core.GenLazyStaggeredGridItemScopeAnimateItem1" />
+  <modifier tag="62" type="dev.keliver.compose.core.GenFocusTarget1" />
+  <modifier tag="63" type="dev.keliver.compose.core.GenFocusGroup1" />
   <modifier tag="500" type="dev.keliver.compose.core.ExtraAnimated">
     <property name="param" type="kotlin.String" />
     <property name="ref" type="dev.keliver.compose.animation.core.AnimatedRef" />
@@ -655,5 +657,33 @@
   <modifier tag="504" type="dev.keliver.compose.core.ExtraGraphicsLayer">
     <property name="block" type="kotlin.String" />
     <property name="onSize" type="kotlin.Int" />
+  </modifier>
+  <modifier tag="505" type="dev.keliver.compose.core.ExtraFocusRequester">
+    <property name="onReport" type="kotlin.Int" />
+    <property name="requester" type="dev.keliver.compose.remote.RemoteObjectWire" />
+  </modifier>
+  <modifier tag="506" type="dev.keliver.compose.core.ExtraOnFocusChanged">
+    <property name="onFocusChanged" type="kotlin.Int" />
+  </modifier>
+  <modifier tag="507" type="dev.keliver.compose.core.ExtraOnFocusEvent">
+    <property name="onFocusEvent" type="kotlin.Int" />
+  </modifier>
+  <modifier tag="508" type="dev.keliver.compose.core.ExtraFocusProperties">
+    <property name="canFocus" type="kotlin.Int" />
+    <property name="down" type="kotlin.String" />
+    <property name="end" type="kotlin.String" />
+    <property name="left" type="kotlin.String" />
+    <property name="next" type="kotlin.String" />
+    <property name="previous" type="kotlin.String" />
+    <property name="right" type="kotlin.String" />
+    <property name="start" type="kotlin.String" />
+    <property name="up" type="kotlin.String" />
+  </modifier>
+  <modifier tag="509" type="dev.keliver.compose.core.ExtraFocusRestorer">
+    <property name="fallback" type="kotlin.String" />
+  </modifier>
+  <modifier tag="510" type="dev.keliver.compose.core.ExtraFocusManager">
+    <property name="manager" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property name="onReport" type="kotlin.Int" />
   </modifier>
 </schema>

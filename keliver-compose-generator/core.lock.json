@@ -1,8 +1,8 @@
 {
   "group": "core",
-  "level": 6,
+  "level": 7,
   "nextWidgetTag": 41,
-  "nextModifierTag": 62,
+  "nextModifierTag": 64,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
       "tag": 24,
@@ -1665,6 +1665,13 @@
         "onClick": 1
       }
     },
+    "androidx.compose.foundation/focusGroup()": {
+      "tag": 63,
+      "name": "GenFocusGroup1",
+      "params": {},
+      "since": 7,
+      "wire": {}
+    },
     "androidx.compose.foundation/focusable(enabled:kotlin.Boolean,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
       "tag": 58,
       "name": "GenFocusable1",
@@ -1774,6 +1781,13 @@
         "ambientColor": 1,
         "spotColor": 1
       }
+    },
+    "androidx.compose.ui.focus/focusTarget()": {
+      "tag": 62,
+      "name": "GenFocusTarget1",
+      "params": {},
+      "since": 7,
+      "wire": {}
     }
   },
   "nextFactoryTag": 21,

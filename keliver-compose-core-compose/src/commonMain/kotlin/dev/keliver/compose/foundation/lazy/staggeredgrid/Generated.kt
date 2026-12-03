@@ -25,7 +25,7 @@ public fun LazyVerticalStaggeredGrid(
   userScrollEnabled: kotlin.Boolean = true,
   content: dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_contentPadding = PaddingValues(0.dp)
   val default_horizontalArrangement = Arrangement.spacedBy(0.dp)
   val stateWire = state.remote.bind()
@@ -77,7 +77,7 @@ public fun LazyHorizontalStaggeredGrid(
   userScrollEnabled: kotlin.Boolean = true,
   content: dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_contentPadding = PaddingValues(0.dp)
   val default_verticalArrangement = Arrangement.spacedBy(0.dp)
   val stateWire = state.remote.bind()

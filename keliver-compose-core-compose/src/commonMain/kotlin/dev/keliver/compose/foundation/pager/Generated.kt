@@ -24,7 +24,7 @@ public fun HorizontalPager(
   reverseLayout: kotlin.Boolean = false,
   pageContent: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.pager.PagerScope.(kotlin.Int) -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_contentPadding = PaddingValues(0.dp)
   val default_pageSize = PageSize.Fill
   val stateWire = state.remote.bind()
@@ -80,7 +80,7 @@ public fun VerticalPager(
   reverseLayout: kotlin.Boolean = false,
   pageContent: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.pager.PagerScope.(kotlin.Int) -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_contentPadding = PaddingValues(0.dp)
   val default_pageSize = PageSize.Fill
   val stateWire = state.remote.bind()

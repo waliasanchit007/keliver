@@ -1090,10 +1090,10 @@ public data class GenAnimateContentSize2(
 )
 
 /** `androidx.compose.ui.focus.focusTarget`: Add this modifier to a component to make it focusable. */
-@Modifier(60)
+@Modifier(62)
 public object GenFocusTarget1
 
 /** `androidx.compose.foundation.focusGroup`: Creates a focus group or marks this component as a focus group. */
-@Modifier(61)
+@Modifier(63)
 public object GenFocusGroup1
 

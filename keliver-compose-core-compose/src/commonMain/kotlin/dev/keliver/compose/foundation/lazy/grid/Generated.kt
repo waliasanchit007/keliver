@@ -25,7 +25,7 @@ public fun LazyVerticalGrid(
   userScrollEnabled: kotlin.Boolean = true,
   content: dev.keliver.compose.foundation.lazy.grid.LazyGridScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_contentPadding = PaddingValues(0.dp)
   val default_verticalArrangement = if (!reverseLayout) Arrangement.Top else Arrangement.Bottom
   val stateWire = state.remote.bind()
@@ -77,7 +77,7 @@ public fun LazyHorizontalGrid(
   userScrollEnabled: kotlin.Boolean = true,
   content: dev.keliver.compose.foundation.lazy.grid.LazyGridScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_contentPadding = PaddingValues(0.dp)
   val default_horizontalArrangement = if (!reverseLayout) Arrangement.Start else Arrangement.End
   val stateWire = state.remote.bind()
