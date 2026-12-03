@@ -18,6 +18,8 @@ import dev.keliver.compose.core.compose.GenElevatedCard1
 import dev.keliver.compose.core.compose.GenElevatedCard2
 import dev.keliver.compose.core.compose.GenElevatedFilterChip1
 import dev.keliver.compose.core.compose.GenElevatedSuggestionChip1
+import dev.keliver.compose.core.compose.GenExtendedFloatingActionButton1
+import dev.keliver.compose.core.compose.GenExtendedFloatingActionButton2
 import dev.keliver.compose.core.compose.GenFilledIconButton1
 import dev.keliver.compose.core.compose.GenFilledIconToggleButton1
 import dev.keliver.compose.core.compose.GenFilledTonalButton1
@@ -31,6 +33,7 @@ import dev.keliver.compose.core.compose.GenIcon2
 import dev.keliver.compose.core.compose.GenIconButton1
 import dev.keliver.compose.core.compose.GenIconToggleButton1
 import dev.keliver.compose.core.compose.GenInputChip1
+import dev.keliver.compose.core.compose.GenLargeFloatingActionButton1
 import dev.keliver.compose.core.compose.GenLinearProgressIndicator1
 import dev.keliver.compose.core.compose.GenListItem1
 import dev.keliver.compose.core.compose.GenOutlinedButton1
@@ -39,6 +42,7 @@ import dev.keliver.compose.core.compose.GenOutlinedCard2
 import dev.keliver.compose.core.compose.GenOutlinedIconButton1
 import dev.keliver.compose.core.compose.GenOutlinedIconToggleButton1
 import dev.keliver.compose.core.compose.GenScaffold1
+import dev.keliver.compose.core.compose.GenSmallFloatingActionButton1
 import dev.keliver.compose.core.compose.GenSuggestionChip1
 import dev.keliver.compose.core.compose.GenSurface1
 import dev.keliver.compose.core.compose.GenSurface2
@@ -1752,6 +1756,176 @@ public fun LinearProgressIndicator(
   gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
 ): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
+/** [Material Design small floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
+@androidx.compose.runtime.Composable
+public fun SmallFloatingActionButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  shape: dev.keliver.compose.ui.graphics.Shape = FloatingActionButtonDefaults.smallShape,
+  containerColor: dev.keliver.compose.ui.graphics.Color = FloatingActionButtonDefaults.containerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+  elevation: dev.keliver.compose.material3.FloatingActionButtonElevation = FloatingActionButtonDefaults.elevation(),
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = FloatingActionButtonDefaults.smallShape
+  val default_containerColor = FloatingActionButtonDefaults.containerColor
+  val default_contentColor = contentColorFor(containerColor)
+  val default_elevation = FloatingActionButtonDefaults.elevation()
+  GenSmallFloatingActionButton1(
+    onClick = onClick,
+    shape = if (shape == default_shape) null else shape,
+    containerColor = if (containerColor == default_containerColor) null else containerColor,
+    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    elevation = if (elevation == default_elevation) null else elevation,
+    content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun SmallFloatingActionButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  shape: dev.keliver.compose.ui.graphics.Shape = FloatingActionButtonDefaults.smallShape,
+  containerColor: dev.keliver.compose.ui.graphics.Color = FloatingActionButtonDefaults.containerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+  elevation: dev.keliver.compose.material3.FloatingActionButtonElevation = FloatingActionButtonDefaults.elevation(),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design large floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
+@androidx.compose.runtime.Composable
+public fun LargeFloatingActionButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  shape: dev.keliver.compose.ui.graphics.Shape = FloatingActionButtonDefaults.largeShape,
+  containerColor: dev.keliver.compose.ui.graphics.Color = FloatingActionButtonDefaults.containerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+  elevation: dev.keliver.compose.material3.FloatingActionButtonElevation = FloatingActionButtonDefaults.elevation(),
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = FloatingActionButtonDefaults.largeShape
+  val default_containerColor = FloatingActionButtonDefaults.containerColor
+  val default_contentColor = contentColorFor(containerColor)
+  val default_elevation = FloatingActionButtonDefaults.elevation()
+  GenLargeFloatingActionButton1(
+    onClick = onClick,
+    shape = if (shape == default_shape) null else shape,
+    containerColor = if (containerColor == default_containerColor) null else containerColor,
+    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    elevation = if (elevation == default_elevation) null else elevation,
+    content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun LargeFloatingActionButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  shape: dev.keliver.compose.ui.graphics.Shape = FloatingActionButtonDefaults.largeShape,
+  containerColor: dev.keliver.compose.ui.graphics.Color = FloatingActionButtonDefaults.containerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+  elevation: dev.keliver.compose.material3.FloatingActionButtonElevation = FloatingActionButtonDefaults.elevation(),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design extended floating action button](https://m3.material.io/components/extended-fab/overview) Extended FABs help people take primary actions. */
+@androidx.compose.runtime.Composable
+public fun ExtendedFloatingActionButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  shape: dev.keliver.compose.ui.graphics.Shape = FloatingActionButtonDefaults.extendedFabShape,
+  containerColor: dev.keliver.compose.ui.graphics.Color = FloatingActionButtonDefaults.containerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+  elevation: dev.keliver.compose.material3.FloatingActionButtonElevation = FloatingActionButtonDefaults.elevation(),
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = FloatingActionButtonDefaults.extendedFabShape
+  val default_containerColor = FloatingActionButtonDefaults.containerColor
+  val default_contentColor = contentColorFor(containerColor)
+  val default_elevation = FloatingActionButtonDefaults.elevation()
+  GenExtendedFloatingActionButton1(
+    onClick = onClick,
+    shape = if (shape == default_shape) null else shape,
+    containerColor = if (containerColor == default_containerColor) null else containerColor,
+    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    elevation = if (elevation == default_elevation) null else elevation,
+    content = { RowScopeInstance.content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun ExtendedFloatingActionButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  shape: dev.keliver.compose.ui.graphics.Shape = FloatingActionButtonDefaults.extendedFabShape,
+  containerColor: dev.keliver.compose.ui.graphics.Color = FloatingActionButtonDefaults.containerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+  elevation: dev.keliver.compose.material3.FloatingActionButtonElevation = FloatingActionButtonDefaults.elevation(),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design extended floating action button](https://m3.material.io/components/extended-fab/overview) Extended FABs help people take primary actions. */
+@androidx.compose.runtime.Composable
+public fun ExtendedFloatingActionButton(
+  text: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  icon: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  expanded: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = FloatingActionButtonDefaults.extendedFabShape,
+  containerColor: dev.keliver.compose.ui.graphics.Color = FloatingActionButtonDefaults.containerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+  elevation: dev.keliver.compose.material3.FloatingActionButtonElevation = FloatingActionButtonDefaults.elevation(),
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = FloatingActionButtonDefaults.extendedFabShape
+  val default_containerColor = FloatingActionButtonDefaults.containerColor
+  val default_contentColor = contentColorFor(containerColor)
+  val default_elevation = FloatingActionButtonDefaults.elevation()
+  GenExtendedFloatingActionButton2(
+    text = { text() },
+    icon = { icon() },
+    onClick = onClick,
+    expanded = expanded,
+    shape = if (shape == default_shape) null else shape,
+    containerColor = if (containerColor == default_containerColor) null else containerColor,
+    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    elevation = if (elevation == default_elevation) null else elevation,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun ExtendedFloatingActionButton(
+  text: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  icon: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  expanded: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = FloatingActionButtonDefaults.extendedFabShape,
+  containerColor: dev.keliver.compose.ui.graphics.Color = FloatingActionButtonDefaults.containerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+  elevation: dev.keliver.compose.material3.FloatingActionButtonElevation = FloatingActionButtonDefaults.elevation(),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
 /** Placeholder: Compose's `FabPosition` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class FabPosition private constructor()
 
@@ -1850,7 +2024,7 @@ public fun DismissibleDrawerSheet(drawerState: Any?, modifier: Any? = null, draw
 @dev.keliver.compose.KeliverErrorStub
 public fun DismissibleNavigationDrawer(drawerContent: Any?, modifier: Any? = null, drawerState: Any? = null, gesturesEnabled: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `Divider` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: Compose renamed Divider in Material 3 1.2. Use HorizontalDivider(), or VerticalDivider() inside a Row with a height.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Divider(modifier: Any? = null, thickness: Any? = null, color: Any? = null): Unit = throw UnsupportedOperationException()
 
@@ -1882,14 +2056,6 @@ public fun ExpandedFullScreenSearchBar(state: Any?, inputField: Any?, modifier: 
 @dev.keliver.compose.KeliverErrorStub
 public fun ExposedDropdownMenuBox(expanded: Any?, onExpandedChange: Any?, modifier: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `ExtendedFloatingActionButton` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun ExtendedFloatingActionButton(onClick: Any?, modifier: Any? = null, shape: Any? = null, containerColor: Any? = null, contentColor: Any? = null, elevation: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `ExtendedFloatingActionButton` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun ExtendedFloatingActionButton(text: Any?, icon: Any?, onClick: Any?, modifier: Any? = null, expanded: Any? = null, shape: Any? = null, containerColor: Any? = null, contentColor: Any? = null, elevation: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `Icon` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Icon(bitmap: Any?, contentDescription: Any?, modifier: Any? = null, tint: Any? = null): Unit = throw UnsupportedOperationException()
@@ -1897,10 +2063,6 @@ public fun Icon(bitmap: Any?, contentDescription: Any?, modifier: Any? = null, t
 @Deprecated("Keliver: `Label` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Label(label: Any?, modifier: Any? = null, interactionSource: Any? = null, isPersistent: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `LargeFloatingActionButton` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun LargeFloatingActionButton(onClick: Any?, modifier: Any? = null, shape: Any? = null, containerColor: Any? = null, contentColor: Any? = null, elevation: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `LargeTopAppBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -2069,10 +2231,6 @@ public fun Slider(value: Any?, onValueChange: Any?, modifier: Any? = null, enabl
 @Deprecated("Keliver: `Slider` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'thumb': `@Composable (androidx.compose.material3.SliderState)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Slider(state: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null, thumb: Any? = null, track: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `SmallFloatingActionButton` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun SmallFloatingActionButton(onClick: Any?, modifier: Any? = null, shape: Any? = null, containerColor: Any? = null, contentColor: Any? = null, elevation: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `Snackbar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -2363,6 +2521,10 @@ public class CheckboxColors private constructor()
 @Deprecated("Keliver: `CheckboxDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object CheckboxDefaults
+
+@Deprecated("Keliver: `ChipBorder` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class ChipBorder private constructor()
 
 @Deprecated("Keliver: `DatePickerColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

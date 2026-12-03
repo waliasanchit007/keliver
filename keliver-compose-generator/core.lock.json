@@ -1,7 +1,7 @@
 {
   "group": "core",
-  "level": 10,
-  "nextWidgetTag": 68,
+  "level": 11,
+  "nextWidgetTag": 72,
   "nextModifierTag": 69,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -906,6 +906,56 @@
         "icon.present": 10
       }
     },
+    "androidx.compose.material3/ExtendedFloatingActionButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,elevation:androidx.compose.material3.FloatingActionButtonElevation,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit)": {
+      "tag": 70,
+      "name": "GenExtendedFloatingActionButton1",
+      "params": {
+        "onClick": 1,
+        "modifier": 2,
+        "shape": 3,
+        "containerColor": 4,
+        "contentColor": 5,
+        "elevation": 6,
+        "interactionSource": 7,
+        "content": 8
+      },
+      "since": 11,
+      "wire": {
+        "onClick": 11,
+        "shape": 11,
+        "containerColor": 11,
+        "contentColor": 11,
+        "elevation": 11,
+        "content": 11
+      }
+    },
+    "androidx.compose.material3/ExtendedFloatingActionButton(text:@Composable ()->kotlin.Unit,icon:@Composable ()->kotlin.Unit,onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,expanded:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,elevation:androidx.compose.material3.FloatingActionButtonElevation,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 71,
+      "name": "GenExtendedFloatingActionButton2",
+      "params": {
+        "text": 1,
+        "icon": 2,
+        "onClick": 3,
+        "modifier": 4,
+        "expanded": 5,
+        "shape": 6,
+        "containerColor": 7,
+        "contentColor": 8,
+        "elevation": 9,
+        "interactionSource": 10
+      },
+      "since": 11,
+      "wire": {
+        "text": 11,
+        "icon": 11,
+        "onClick": 11,
+        "expanded": 11,
+        "shape": 11,
+        "containerColor": 11,
+        "contentColor": 11,
+        "elevation": 11
+      }
+    },
     "androidx.compose.material3/FilledIconButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.IconButtonColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
       "tag": 49,
       "name": "GenFilledIconButton1",
@@ -1208,6 +1258,29 @@
         "trailingIcon.present": 10
       }
     },
+    "androidx.compose.material3/LargeFloatingActionButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,elevation:androidx.compose.material3.FloatingActionButtonElevation,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
+      "tag": 69,
+      "name": "GenLargeFloatingActionButton1",
+      "params": {
+        "onClick": 1,
+        "modifier": 2,
+        "shape": 3,
+        "containerColor": 4,
+        "contentColor": 5,
+        "elevation": 6,
+        "interactionSource": 7,
+        "content": 8
+      },
+      "since": 11,
+      "wire": {
+        "onClick": 11,
+        "shape": 11,
+        "containerColor": 11,
+        "contentColor": 11,
+        "elevation": 11,
+        "content": 11
+      }
+    },
     "androidx.compose.material3/LinearProgressIndicator(modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,trackColor:androidx.compose.ui.graphics.Color,strokeCap:androidx.compose.ui.graphics.StrokeCap,gapSize:androidx.compose.ui.unit.Dp)": {
       "tag": 67,
       "name": "GenLinearProgressIndicator1",
@@ -1407,6 +1480,29 @@
         "content": 5,
         "content.padding": 5,
         "content.paddingReport": 5
+      }
+    },
+    "androidx.compose.material3/SmallFloatingActionButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,elevation:androidx.compose.material3.FloatingActionButtonElevation,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
+      "tag": 68,
+      "name": "GenSmallFloatingActionButton1",
+      "params": {
+        "onClick": 1,
+        "modifier": 2,
+        "shape": 3,
+        "containerColor": 4,
+        "contentColor": 5,
+        "elevation": 6,
+        "interactionSource": 7,
+        "content": 8
+      },
+      "since": 11,
+      "wire": {
+        "onClick": 11,
+        "shape": 11,
+        "containerColor": 11,
+        "contentColor": 11,
+        "elevation": 11,
+        "content": 11
       }
     },
     "androidx.compose.material3/SuggestionChip(onClick:()->kotlin.Unit,label:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,icon:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ChipColors,elevation:androidx.compose.material3.ChipElevation?,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {

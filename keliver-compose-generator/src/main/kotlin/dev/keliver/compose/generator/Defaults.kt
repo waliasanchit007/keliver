@@ -87,31 +87,7 @@ class DefaultsMirror(
       resolved
     }.toList()
 
-  /** The arguments of the call whose `(` is just before [open] in [expr]: how many are positional, and the named ones. */
-  private fun callArguments(expr: String, open: Int): Pair<Int, Set<String>> {
-    var depth = 1
-    var i = open
-    val parts = mutableListOf<StringBuilder>(StringBuilder())
-    while (i < expr.length && depth > 0) {
-      val c = expr[i]
-      when {
-        c == '(' || c == '[' || c == '{' -> {
-          depth++
-          parts.last().append(c)
-        }
-        c == ')' || c == ']' || c == '}' -> {
-          depth--
-          if (depth > 0) parts.last().append(c)
-        }
-        c == ',' && depth == 1 -> parts += StringBuilder()
-        else -> parts.last().append(c)
-      }
-      i++
-    }
-    val args = parts.map { it.toString().trim() }.filter { it.isNotEmpty() }
-    val named = args.mapNotNull { Regex("""^([A-Za-z_][A-Za-z0-9_]*)\s*=[^=]""").find(it)?.groupValues?.get(1) }.toSet()
-    return (args.size - named.size) to named
-  }
+  private fun callArguments(expr: String, open: Int): Pair<Int, Set<String>> = Companion.callArguments(expr, open)
 
   /** Whether a call with [positional] leading arguments and the [named] ones binds to [o] with every other parameter defaulted. */
   private fun callable(o: DeclInfo, positional: Int, named: Set<String>): Boolean {
@@ -153,7 +129,9 @@ class DefaultsMirror(
     // Overloads the sources do not show (platform-specific ones) are left out.
     val overloads = api.functions(ownerFq, name).filter { runCatching { src.complete(it) }.isSuccess }
     if (overloads.isEmpty()) return Member.Unsupported(ownerFq, name, "no public function $name", call = true)
-    val visible = overloads.filter { !it.isHidden }
+    // A type only a deprecated overload returns (material3's `ChipBorder`, which Compose replaced by
+    // `BorderStroke?`) is not mirrored: the host has no converter for it and the guest could not use it.
+    val visible = overloads.filter { !it.isHidden && !(it.deprecation != null && it.returns.fq == DEPRECATED_ONLY_RETURN) }
     visible.map { it.returns.fq }.distinct().singleOrNull()?.let { refused[it] }
       ?.let { return Member.Unsupported(ownerFq, name, it.removeSuffix("."), call = true) }
     return Member.Factory(ownerFq, name, visible)
@@ -249,6 +227,34 @@ class DefaultsMirror(
   private fun fmt(f: Float): String = if (f == f.toInt().toFloat()) f.toInt().toString() else f.toString()
 
   companion object {
+    private const val DEPRECATED_ONLY_RETURN = "androidx.compose.material3.ChipBorder"
+
+    /** The arguments of the call whose `(` is just before [open] in [expr]: how many are positional, and the named ones. */
+    internal fun callArguments(expr: String, open: Int): Pair<Int, Set<String>> {
+      var depth = 1
+      var i = open
+      val parts = mutableListOf<StringBuilder>(StringBuilder())
+      while (i < expr.length && depth > 0) {
+        val c = expr[i]
+        when {
+          c == '(' || c == '[' || c == '{' -> {
+            depth++
+            parts.last().append(c)
+          }
+          c == ')' || c == ']' || c == '}' -> {
+            depth--
+            if (depth > 0) parts.last().append(c)
+          }
+          c == ',' && depth == 1 -> parts += StringBuilder()
+          else -> parts.last().append(c)
+        }
+        i++
+      }
+      val args = parts.map { it.toString().trim() }.filter { it.isNotEmpty() }
+      val named = args.mapNotNull { Regex("""^([A-Za-z_][A-Za-z0-9_]*)\s*=[^=]""").find(it)?.groupValues?.get(1) }.toSet()
+      return (args.size - named.size) to named
+    }
+
     val DEFAULTS_REF = Regex("""\b([A-Z][A-Za-z0-9]*Defaults)\.([A-Za-z_][A-Za-z0-9_]*)(\s*\()?""")
 
     /** A capitalised name not after a dot, optionally `.member`, and whether a call follows. */

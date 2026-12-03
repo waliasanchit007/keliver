@@ -56,18 +56,6 @@ public class CardElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.ke
   }
 }
 
-/** Compose's `androidx.compose.material3.ChipBorder`, made only by `AssistChipDefaults.assistChipBorder`, `SuggestionChipDefaults.suggestionChipBorder`: the call, made by the host. */
-@androidx.compose.runtime.Immutable
-@kotlinx.serialization.Serializable(with = ChipBorder.Codec::class)
-public class ChipBorder(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
-  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<ChipBorder>("dev.keliver.compose.material3.ChipBorder", ::ChipBorder)
-
-  public companion object {
-    /** An explicit `null` where the parameter's default is not null. */
-    public val ExplicitNull: ChipBorder = ChipBorder(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
-  }
-}
-
 /** Compose's `androidx.compose.material3.ChipColors`, made only by `AssistChipDefaults.assistChipColors`, `AssistChipDefaults.elevatedAssistChipColors`, `SuggestionChipDefaults.suggestionChipColors`, `SuggestionChipDefaults.elevatedSuggestionChipColors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = ChipColors.Codec::class)
@@ -199,15 +187,6 @@ public object AssistChipDefaults {
     disabledBorderColor: dev.keliver.compose.ui.graphics.Color,
     borderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
   ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `AssistChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
-
-  /** Creates a [ChipBorder] that represents the default border used in a flat [AssistChip]. */
-  @Deprecated("Keliver: 'borderColor': its default `AssistChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  @androidx.compose.runtime.Composable
-  public fun assistChipBorder(
-    borderColor: dev.keliver.compose.ui.graphics.Color,
-    disabledBorderColor: dev.keliver.compose.ui.graphics.Color,
-    borderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
-  ): dev.keliver.compose.material3.ChipBorder = throw UnsupportedOperationException("Keliver: 'borderColor': its default `AssistChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** Creates a [ChipColors] that represents the default container , label, and icon colors used in a flat [AssistChip]. */
   @androidx.compose.runtime.Composable
@@ -845,10 +824,25 @@ public object FloatingActionButtonDefaults {
     return dev.keliver.compose.material3.FloatingActionButtonElevation(dev.keliver.compose.wire.DefaultsCall(18, args))
   }
 
+  /** A reference: the host reads `FloatingActionButtonDefaults.extendedFabShape` where the widget renders. */
+  public val extendedFabShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("FloatingActionButtonDefaults.extendedFabShape")
+
+  /** A reference: the host reads `FloatingActionButtonDefaults.largeShape` where the widget renders. */
+  public val largeShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("FloatingActionButtonDefaults.largeShape")
+
   /** A reference: the host reads `FloatingActionButtonDefaults.shape` where the widget renders. */
   public val shape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("FloatingActionButtonDefaults.shape")
+
+  /** A reference: the host reads `FloatingActionButtonDefaults.smallShape` where the widget renders. */
+  public val smallShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("FloatingActionButtonDefaults.smallShape")
 }
 
 /** The guest's `androidx.compose.material3.IconButtonDefaults`: the members the generated API names (design §5–§7). */
@@ -1297,15 +1291,6 @@ public object SuggestionChipDefaults {
     disabledBorderColor: dev.keliver.compose.ui.graphics.Color,
     borderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
   ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `SuggestionChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
-
-  /** Creates a [ChipBorder] that represents the default border used in a flat [SuggestionChip]. */
-  @Deprecated("Keliver: 'borderColor': its default `SuggestionChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  @androidx.compose.runtime.Composable
-  public fun suggestionChipBorder(
-    borderColor: dev.keliver.compose.ui.graphics.Color,
-    disabledBorderColor: dev.keliver.compose.ui.graphics.Color,
-    borderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
-  ): dev.keliver.compose.material3.ChipBorder = throw UnsupportedOperationException("Keliver: 'borderColor': its default `SuggestionChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** Creates a [ChipColors] that represents the default container, label, and icon colors used in a flat [SuggestionChip]. */
   @androidx.compose.runtime.Composable

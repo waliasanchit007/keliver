@@ -77,6 +77,10 @@ import dev.keliver.schema.Widget
     GenBadgedBox1::class,
     GenCircularProgressIndicator1::class,
     GenLinearProgressIndicator1::class,
+    GenSmallFloatingActionButton1::class,
+    GenLargeFloatingActionButton1::class,
+    GenExtendedFloatingActionButton1::class,
+    GenExtendedFloatingActionButton2::class,
     GenBoxWithConstraints1::class,
     GenBasicTextField1::class,
     GenAnimatedVisibility1::class,
@@ -1004,6 +1008,56 @@ public data class GenLinearProgressIndicator1(
   @Property(2) val color: dev.keliver.compose.ui.graphics.Color?,
   @Property(3) val trackColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(5) val gapSize: dev.keliver.compose.ui.unit.Dp?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SmallFloatingActionButton`: [Material Design small floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
+@Widget(68)
+public data class GenSmallFloatingActionButton1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
+  @Children(8) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.LargeFloatingActionButton`: [Material Design large floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
+@Widget(69)
+public data class GenLargeFloatingActionButton1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
+  @Children(8) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ExtendedFloatingActionButton`: [Material Design extended floating action button](https://m3.material.io/components/extended-fab/overview) Extended FABs help people take primary actions. */
+@Widget(70)
+public data class GenExtendedFloatingActionButton1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
+  @Children(8) val content: GenRowScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ExtendedFloatingActionButton`: [Material Design extended floating action button](https://m3.material.io/components/extended-fab/overview) Extended FABs help people take primary actions. */
+@Widget(71)
+public data class GenExtendedFloatingActionButton2(
+  @Children(1) val text: () -> Unit,
+  @Children(2) val icon: () -> Unit,
+  @Property(3) val onClick: (() -> Unit)?,
+  @Property(5) val expanded: kotlin.Boolean,
+  @Property(6) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(7) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(9) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
