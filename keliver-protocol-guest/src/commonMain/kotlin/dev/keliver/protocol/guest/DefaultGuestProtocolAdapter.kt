@@ -68,6 +68,7 @@ public class DefaultGuestProtocolAdapter(
     } else if (event.id.value <= Id.Root.value || event.id.value >= nextValue) {
       mismatchHandler.onUnknownEventNode(event.id, event.tag)
     } else {
+      // IDs are monotonic and never reused, so a missing ID below nextValue is stale.
       mismatchHandler.onStaleEventNode(event.id, event.tag)
     }
   }

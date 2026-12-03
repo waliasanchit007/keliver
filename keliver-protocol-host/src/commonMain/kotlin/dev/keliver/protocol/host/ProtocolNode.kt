@@ -52,7 +52,7 @@ public abstract class ProtocolNode<W : Any>(
 
   public abstract fun apply(change: UiPropertyChange, eventSink: UiEventSink)
 
-  /** Enables or disables events for this node while it is retained for reuse. */
+  /** Enables or disables events for this node while it is retained for reuse; never after detach. */
   public open fun setEventGateEnabled(enabled: Boolean): Unit = Unit
 
   public fun updateModifier(modifier: Modifier) {

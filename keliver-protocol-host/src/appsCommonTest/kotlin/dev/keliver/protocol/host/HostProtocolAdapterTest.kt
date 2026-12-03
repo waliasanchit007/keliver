@@ -48,6 +48,7 @@ import dev.keliver.widget.MutableListChildren
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.json.JsonPrimitive
 
 @OptIn(RedwoodCodegenApi::class)
 class HostProtocolAdapterTest {
@@ -97,6 +98,70 @@ class HostProtocolAdapterTest {
 
     assertThat(eventSink.events.single().toProtocol())
       .isEqualTo(Event(Id(2), EventTag(4), listOf(kotlinx.serialization.json.JsonPrimitive("PT10S"))))
+  }
+
+  @Test fun pooledParentStopsNestedChildEventsUntilBothAreReused() {
+    val container = MutableListChildren<WidgetValue>()
+    val eventSink = RecordingUiEventSink()
+    val host = HostProtocolAdapter(
+      guestVersion = guestRedwoodVersion,
+      container = container,
+      protocol = TestSchemaHostProtocol.create(),
+      widgetSystem = TestSchemaWidgetSystem(
+        TestSchema = TestSchemaTestingWidgetFactory(),
+        RedwoodUiBasic = RedwoodUiBasicTestingWidgetFactory(),
+        RedwoodLayout = RedwoodLayoutTestingWidgetFactory(),
+        RedwoodLazyLayout = RedwoodLazyLayoutTestingWidgetFactory(),
+      ),
+      eventSink = eventSink,
+      leakDetector = LeakDetector.none(),
+    )
+
+    host.sendChanges(
+      listOf(
+        UiCreate(Id(1), WidgetTag(1)),
+        UiModifierChange(Id(1), true, Modifier),
+        UiCreate(Id(2), WidgetTag(5)),
+        UiPropertyChange(Id(2), PropertyTag(3), true),
+        UiPropertyChange(Id(2), PropertyTag(4), true),
+        UiModifierChange(Id(2), false, Modifier),
+        UiChildrenChange(Add(Id(1), ChildrenTag(1), Id(2), 0)),
+        UiChildrenChange(Add(Id.Root, ChildrenTag.Root, Id(1), 0)),
+      ),
+    )
+    val textInput = host.node(Id(2)).widget.value as TextInputValue
+    val onChange = textInput.onChange!!
+    val onChangeCustomType = textInput.onChangeCustomType!!
+
+    host.sendChanges(
+      listOf(UiChildrenChange(Remove(Id.Root, ChildrenTag.Root, 0, detach = false))),
+    )
+    onChange("removed")
+    onChangeCustomType(10.seconds)
+    assertThat(eventSink.events).hasSize(0)
+
+    host.sendChanges(
+      listOf(
+        UiCreate(Id(3), WidgetTag(1)),
+        UiModifierChange(Id(3), true, Modifier),
+        UiCreate(Id(4), WidgetTag(5)),
+        UiPropertyChange(Id(4), PropertyTag(3), true),
+        UiPropertyChange(Id(4), PropertyTag(4), true),
+        UiModifierChange(Id(4), false, Modifier),
+        UiChildrenChange(Add(Id(3), ChildrenTag(1), Id(4), 0)),
+        UiChildrenChange(Add(Id.Root, ChildrenTag.Root, Id(3), 0)),
+      ),
+    )
+    onChange("reused")
+    onChangeCustomType(10.seconds)
+
+    assertThat(eventSink.events.map { it.toProtocol() })
+      .isEqualTo(
+        listOf(
+          Event(Id(4), EventTag(3), listOf(JsonPrimitive("reused"))),
+          Event(Id(4), EventTag(4), listOf(JsonPrimitive("PT10S"))),
+        ),
+      )
   }
 
   @Test fun createRootIdThrows() {
