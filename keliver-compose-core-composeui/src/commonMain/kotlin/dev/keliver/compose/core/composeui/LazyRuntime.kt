@@ -20,6 +20,8 @@ import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -27,6 +29,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.pager.PagerScope
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -84,6 +92,42 @@ internal fun LazyListScope.lazyWindow(window: ScopedChildren, before: Int, after
   }
 }
 
+/** The items of a generated lazy grid (MS4-38), as a list's: the guest's window between placeholders. */
+internal fun LazyGridScope.lazyWindow(window: ScopedChildren, before: Int, after: Int, host: LazyHost? = null) {
+  val items = window.widgets
+  items(
+    count = before + items.size + after,
+    key = { index -> (items.getOrNull(index - before) as? ComposeUiExtraLazyItem)?.key ?: "\u0000$index" },
+    contentType = { index -> if (items.getOrNull(index - before) is ComposeUiExtraLazyItem) GuestItem else PlaceholderItem },
+  ) { index ->
+    val item = items.getOrNull(index - before) as? ComposeUiExtraLazyItem
+    if (item != null) item.content.Render(this) else LazyPlaceholder(host)
+  }
+}
+
+/** The items of a generated staggered grid (MS4-38). */
+internal fun LazyStaggeredGridScope.lazyWindow(window: ScopedChildren, before: Int, after: Int, host: LazyHost? = null) {
+  val items = window.widgets
+  items(
+    count = before + items.size + after,
+    key = { index -> (items.getOrNull(index - before) as? ComposeUiExtraLazyItem)?.key ?: "\u0000$index" },
+    contentType = { index -> if (items.getOrNull(index - before) is ComposeUiExtraLazyItem) GuestItem else PlaceholderItem },
+  ) { index ->
+    val item = items.getOrNull(index - before) as? ComposeUiExtraLazyItem
+    if (item != null) item.content.Render(this) else LazyPlaceholder(host)
+  }
+}
+
+/**
+ * One page of a generated pager (MS4-38): the guest's page when it composed it, else a placeholder
+ * that fills the page (a pager's pages are screens, not rows).
+ */
+@Composable
+internal fun PagerScope.lazyPage(window: ScopedChildren, before: Int, page: Int, host: LazyHost? = null) {
+  val item = window.widgets.getOrNull(page - before) as? ComposeUiExtraLazyItem
+  if (item != null) item.content.Render(this) else LazyPlaceholder(host)
+}
+
 /** Material's minimum list-item height: a placeholder's size until a guest row has been measured. */
 private val DefaultPlaceholderExtent = 48.dp
 
@@ -103,7 +147,16 @@ private fun LazyPlaceholder(host: LazyHost?) {
   val density = LocalDensity.current
   fun Float.orDefault(): Dp = if (this > 0f) with(density) { toDp() } else DefaultPlaceholderExtent
   val extent = (host?.itemExtentPx ?: 0f).orDefault()
-  val modifier = if (host == null || host.vertical) {
+  val modifier = if (host?.source is PagerSource) {
+    Modifier.fillMaxSize().padding(16.dp)
+  } else if (host?.source?.cellular == true) {
+    // A grid's cell takes its cross size from the grid's lines: only the main axis is the rows' mean.
+    if (host.vertical) {
+      Modifier.fillMaxWidth().height(extent).padding(4.dp)
+    } else {
+      Modifier.fillMaxHeight().width(extent).padding(4.dp)
+    }
+  } else if (host == null || host.vertical) {
     Modifier.fillMaxWidth().height(extent).padding(horizontal = 16.dp, vertical = 4.dp)
   } else {
     Modifier.width(extent).height(host.crossExtentPx.orDefault()).padding(horizontal = 4.dp, vertical = 8.dp)
@@ -117,7 +170,9 @@ private fun LazyPlaceholder(host: LazyHost?) {
  * the list's orientation, which the generator knows (a `LazyRow` passes false), so placeholders
  * are sized right from the first frame.
  */
-internal class LazyHost(private val state: LazyListState, internal val vertical: Boolean = true) {
+internal class LazyHost(internal val source: LazySource, internal val vertical: Boolean = true) {
+  constructor(state: LazyListState, vertical: Boolean = true) : this(ListSource(state), vertical)
+
   /** The platform's default fling ([ScrollableDefaults.flingBehavior]), which [fling] runs unchanged. */
   internal var delegate: FlingBehavior? = null
 
@@ -146,7 +201,7 @@ internal class LazyHost(private val state: LazyListState, internal val vertical:
    * none is. The guest's window reaches past the viewport; the list lays out only what it shows.
    */
   internal fun laidOutPositions(before: Int, windowSize: Int): IntRange {
-    val visible = state.layoutInfo.visibleItemsInfo
+    val visible = source.visible()
     val firstIndex = visible.firstOrNull()?.index ?: return IntRange.EMPTY
     val from = maxOf(firstIndex - before, 0)
     val to = minOf(visible.last().index - before, windowSize - 1)
@@ -154,10 +209,9 @@ internal class LazyHost(private val state: LazyListState, internal val vertical:
   }
 
   /** Folds the visible guest rows into [itemExtentPx]: a running mean over distinct rows, so it settles. */
-  internal fun measure(info: LazyListLayoutInfo) {
-    val visible = info.visibleItemsInfo
-    if (!vertical && visible.isNotEmpty() && visible.all { it.contentType === GuestItem }) {
-      val cross = info.viewportSize.height.toFloat()
+  internal fun measure(visible: List<LazyLaid>, crossSize: Int) {
+    if (!vertical && !source.cellular && visible.isNotEmpty() && visible.all { it.contentType === GuestItem }) {
+      val cross = crossSize.toFloat()
       if (cross > 0f && cross != crossExtentPx) crossExtentPx = cross
     }
     if (measured.size >= MAX_MEASURED_ROWS) return
@@ -184,10 +238,13 @@ internal class LazyHost(private val state: LazyListState, internal val vertical:
   val fling: FlingBehavior = object : FlingBehavior {
     override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
       val fling = delegate ?: return initialVelocity
-      val info = state.layoutInfo
-      val here = info.visibleItemsInfo.let { (it.firstOrNull()?.index ?: 0) to (it.lastOrNull()?.index ?: 0) }
+      val here = source.visible().let { (it.firstOrNull()?.index ?: 0) to (it.lastOrNull()?.index ?: 0) }
       // A fling that stays in this window (a short one) changes nothing: no prediction, no report.
-      predicted = info.geometry()?.restingWindow(fling.flingDistance(initialVelocity))?.takeIf { it != here }
+      // A grid's geometry is in lines (a line holds `lanes` items); the window is in items.
+      val lanes = source.lanes
+      predicted = source.geometry()?.restingWindow(fling.flingDistance(initialVelocity))
+        ?.let { (first, last) -> first * lanes to minOf((last + 1) * lanes - 1, source.total - 1) }
+        ?.takeIf { it != here }
       try {
         return with(fling) { performFling(initialVelocity) }
       } finally {
@@ -204,11 +261,146 @@ internal class LazyHost(private val state: LazyListState, internal val vertical:
 
 /** The [LazyHost] of a generated lazy list with [state]; [vertical] is false for a `LazyRow`. */
 @Composable
-internal fun rememberLazyHost(state: LazyListState, vertical: Boolean = true): LazyHost {
+internal fun rememberLazyHost(state: LazyListState, vertical: Boolean = true): LazyHost = rememberLazyHost(state, vertical) { ListSource(state) }
+
+/** The host of a generated lazy grid (MS4-38); [vertical] is false for a `LazyHorizontalGrid`. */
+@Composable
+internal fun rememberLazyHost(state: LazyGridState, vertical: Boolean = true): LazyHost = rememberLazyHost(state, vertical) { GridSource(state, vertical) }
+
+/** The host of a generated staggered grid (MS4-38). */
+@Composable
+internal fun rememberLazyHost(state: LazyStaggeredGridState, vertical: Boolean = true): LazyHost = rememberLazyHost(state, vertical) { StaggeredSource(state, vertical) }
+
+/** The host of a generated pager (MS4-38): its own snapping fling stays; its target page is the prediction. */
+@Composable
+internal fun rememberLazyHost(state: PagerState, vertical: Boolean = true): LazyHost = rememberLazyHost(state, vertical) { PagerSource(state) }
+
+@Composable
+private fun rememberLazyHost(key: Any, vertical: Boolean, source: () -> LazySource): LazyHost {
   val delegate = ScrollableDefaults.flingBehavior()
-  val host = remember(state, vertical) { LazyHost(state, vertical).also { it.delegate = delegate } }
+  val host = remember(key, vertical) { LazyHost(source(), vertical).also { it.delegate = delegate } }
   SideEffect { host.delegate = delegate }
   return host
+}
+
+/** One laid-out item, as the host reports it (the lists', grids' and staggered grids' own item infos differ). */
+internal class LazyLaid(val index: Int, val line: Int, val offset: Int, val size: Int, val key: Any, val contentType: Any?)
+
+/**
+ * What a lazy layout's state tells the host (MS4-38): the one place that knows `LazyListState`,
+ * `LazyGridState`, `LazyStaggeredGridState` and `PagerState`'s layout infos, so the window, the
+ * placeholders, the prediction and the report are the same code for all four.
+ */
+internal interface LazySource {
+  /** The items laid out, in index order. */
+  fun visible(): List<LazyLaid>
+
+  /** The first and last item (page) the host shows, or null before the first layout. */
+  fun range(): Pair<Int, Int>?
+
+  fun firstOffset(): Int
+  val total: Int get() = 0
+
+  /** Items per line: a grid's lines, in a prediction. 1 for lists and for layouts with no line geometry. */
+  val lanes: Int get() = 1
+
+  /** A grid's or a pager's cells take their cross size from the layout: placeholders do not use the list's. */
+  val cellular: Boolean get() = false
+
+  /** The viewport's cross size, px. */
+  fun crossSize(): Int = 0
+
+  /** The fling prediction's geometry (in lines for a grid); null: no prediction (staggered grids, pagers). */
+  fun geometry(): ListGeometry? = null
+}
+
+private class ListSource(private val state: LazyListState) : LazySource {
+  override fun visible() = state.layoutInfo.visibleItemsInfo.map { LazyLaid(it.index, it.index, it.offset, it.size, it.key, it.contentType) }
+  override fun range() = state.layoutInfo.visibleItemsInfo.let { v -> v.firstOrNull()?.index?.let { it to v.last().index } }
+  override fun firstOffset() = state.firstVisibleItemScrollOffset
+  override val total: Int get() = state.layoutInfo.totalItemsCount
+  override fun crossSize() = state.layoutInfo.viewportSize.height
+  override fun geometry() = state.layoutInfo.geometry()
+}
+
+internal class GridSource(private val state: LazyGridState, private val vertical: Boolean) : LazySource {
+  override val cellular get() = true
+  override fun visible() = state.layoutInfo.visibleItemsInfo.map {
+    LazyLaid(
+      it.index,
+      if (vertical) it.row else it.column,
+      if (vertical) it.offset.y else it.offset.x,
+      if (vertical) it.size.height else it.size.width,
+      it.key,
+      it.contentType,
+    )
+  }
+  override fun range() = state.layoutInfo.visibleItemsInfo.let { v -> v.firstOrNull()?.index?.let { it to v.last().index } }
+  override fun firstOffset() = state.firstVisibleItemScrollOffset
+  override val total: Int get() = state.layoutInfo.totalItemsCount
+
+  /**
+   * The grid's lane count, from the layout and not from how wide the lines in view are: the first
+   * item of line L (L > 0) is item `L * lanes` (no spans: spans are deferred), so one visible line
+   * past the first gives the count even when the last, short line is alone in view. In line 0 only,
+   * the widest line in view is the count.
+   */
+  override val lanes: Int
+    get() {
+      val lines = visible().groupBy { it.line }
+      val fromLayout = lines.entries.firstOrNull { it.key > 0 }?.let { (line, items) -> items.minOf { it.index } / line }
+      return (fromLayout ?: lines.values.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
+    }
+
+  override fun geometry(): ListGeometry? {
+    val info = state.layoutInfo
+    val laid = visible()
+    if (laid.isEmpty() || info.totalItemsCount <= 0) return null
+    val lanes = lanes
+    val lines = laid.groupBy { it.line }.entries.sortedBy { it.key }.map { (line, items) ->
+      LaidItem(line, items.minOf { it.offset }, items.maxOf { it.size })
+    }
+    return ListGeometry(
+      items = lines,
+      viewportStart = info.viewportStartOffset,
+      viewportEnd = info.viewportEndOffset,
+      afterPadding = info.afterContentPadding,
+      spacing = info.mainAxisItemSpacing,
+      totalItems = (info.totalItemsCount + lanes - 1) / lanes,
+    )
+  }
+}
+
+internal class StaggeredSource(private val state: LazyStaggeredGridState, private val vertical: Boolean) : LazySource {
+  override val cellular get() = true
+  override fun visible() = state.layoutInfo.visibleItemsInfo.map {
+    LazyLaid(
+      it.index,
+      it.index,
+      if (vertical) it.offset.y else it.offset.x,
+      if (vertical) it.size.height else it.size.width,
+      it.key,
+      it.contentType,
+    )
+  }.sortedBy { it.index }
+  override fun range() = state.layoutInfo.visibleItemsInfo.let { v -> v.minOfOrNull { it.index }?.let { it to v.maxOf { i -> i.index } } }
+  override fun firstOffset() = state.firstVisibleItemScrollOffset
+  override val total: Int get() = state.layoutInfo.totalItemsCount
+}
+
+internal class PagerSource(private val state: PagerState) : LazySource {
+  override val cellular get() = true
+  override fun visible() = state.layoutInfo.visiblePagesInfo.map { LazyLaid(it.index, it.index, it.offset, 0, it.key, null) }
+
+  /** The pages in view, widened to the page a swipe settles on (the pager's own prediction). */
+  override fun range(): Pair<Int, Int>? {
+    val v = state.layoutInfo.visiblePagesInfo
+    val first = v.firstOrNull()?.index ?: return null
+    val target = state.targetPage
+    return minOf(first, target) to maxOf(v.last().index, target)
+  }
+  override fun firstOffset() = 0
+  override val total: Int get() = state.pageCount
 }
 
 /** About 33 s of frames at 60 Hz: past it a probed fling is cut off (no platform fling runs that long). */
@@ -329,26 +521,26 @@ private inline fun lowest(from: Int, to: Int, test: (Int) -> Boolean): Int? {
  * differs). An unchanged window is never sent again.
  */
 @Composable
-internal fun ReportLazyViewport(state: LazyListState, host: LazyHost? = null, report: (firstIndex: Int, lastIndex: Int, firstOffset: Int) -> Unit) {
+internal fun ReportLazyViewport(host: LazyHost, report: (firstIndex: Int, lastIndex: Int, firstOffset: Int) -> Unit) {
   val latest by rememberUpdatedState(report)
-  val viewport by remember(state, host) {
+  val source = host.source
+  val viewport by remember(host) {
     derivedStateOf {
-      host?.predicted?.let { Viewport(it.first, it.second, predicted = true) } ?: run {
-        val visible = state.layoutInfo.visibleItemsInfo
-        Viewport(visible.firstOrNull()?.index ?: 0, visible.lastOrNull()?.index ?: 0, predicted = false)
+      host.predicted?.let { Viewport(it.first, it.second, predicted = true) } ?: run {
+        val range = source.range()
+        Viewport(range?.first ?: 0, range?.second ?: 0, predicted = false)
       }
     }
   }
-  if (host != null) {
-    LaunchedEffect(state, host) {
-      snapshotFlow { state.layoutInfo }.collect(host::measure)
-    }
+  LaunchedEffect(host) {
+    // Pages have no row size to measure; the others fold their laid-out rows into the placeholders' size.
+    if (source !is PagerSource) snapshotFlow { source.visible() to source.crossSize() }.collect { (v, c) -> host.measure(v, c) }
   }
-  LaunchedEffect(state, viewport) {
+  LaunchedEffect(host, viewport) {
     // A predicted window is reported with offset 0: the list is not there yet. When the fling ends
     // in that same window, one more report carries the real offset (the window is unchanged, so
     // the guest's window does not move).
-    latest(viewport.first, viewport.last, if (viewport.predicted) 0 else state.firstVisibleItemScrollOffset)
+    latest(viewport.first, viewport.last, if (viewport.predicted) 0 else source.firstOffset())
   }
 }
 

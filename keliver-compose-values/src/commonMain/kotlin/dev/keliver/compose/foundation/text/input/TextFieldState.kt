@@ -39,6 +39,12 @@ import kotlinx.serialization.json.put
 @Suppress("ktlint:standard:property-naming")
 public object HandWrittenRemoteTypes {
   public const val TextFieldState: Int = 1001
+
+  /** MS4-44: `androidx.compose.ui.focus.FocusRequester` (keliver-compose-core-compose's proxy). */
+  public const val FocusRequester: Int = 1002
+
+  /** MS4-44: `androidx.compose.ui.focus.FocusManager`, a guest composition's `LocalFocusManager`. */
+  public const val FocusManager: Int = 1003
 }
 
 /** The members of [TextFieldState] by tag: fields 1–3, commands 4–7. Shared with the host's dispatcher. */

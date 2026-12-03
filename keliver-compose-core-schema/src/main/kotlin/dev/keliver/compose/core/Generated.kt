@@ -29,6 +29,12 @@ import dev.keliver.schema.Widget
     GenImage2::class,
     GenLazyColumn1::class,
     GenLazyRow1::class,
+    GenLazyVerticalGrid1::class,
+    GenLazyHorizontalGrid1::class,
+    GenLazyVerticalStaggeredGrid1::class,
+    GenLazyHorizontalStaggeredGrid1::class,
+    GenHorizontalPager1::class,
+    GenVerticalPager1::class,
     GenIcon2::class,
     GenSurface1::class,
     GenSurface2::class,
@@ -108,16 +114,26 @@ import dev.keliver.schema.Widget
     GenLazyItemScopeFillParentMaxWidth1::class,
     GenLazyItemScopeFillParentMaxHeight1::class,
     GenLazyItemScopeAnimateItem1::class,
+    GenLazyGridItemScopeAnimateItem1::class,
+    GenLazyStaggeredGridItemScopeAnimateItem1::class,
     GenOffset1::class,
     GenRotate1::class,
     GenScale1::class,
     GenAnimateContentSize1::class,
     GenAnimateContentSize2::class,
+    GenFocusTarget1::class,
+    GenFocusGroup1::class,
     ExtraAnimated::class,
     ExtraPress::class,
     ExtraDrawBehind::class,
     ExtraDrawWithContent::class,
     ExtraGraphicsLayer::class,
+    ExtraFocusRequester::class,
+    ExtraOnFocusChanged::class,
+    ExtraOnFocusEvent::class,
+    ExtraFocusProperties::class,
+    ExtraFocusRestorer::class,
+    ExtraFocusManager::class,
   ],
   dependencies = [
   ],
@@ -147,6 +163,12 @@ public object GenRowScope
 
 /** The schema's marker for `androidx.compose.foundation.lazy.LazyItemScope`. */
 public object GenLazyItemScope
+
+/** The schema's marker for `androidx.compose.foundation.lazy.grid.LazyGridItemScope`. */
+public object GenLazyGridItemScope
+
+/** The schema's marker for `androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope`. */
+public object GenLazyStaggeredGridItemScope
 
 /** `androidx.compose.foundation.layout.Box`: A layout composable with [content]. */
 @Widget(1)
@@ -306,6 +328,114 @@ public data class GenLazyRow1(
   @Property(11) val contentBefore: kotlin.Int,
   @Property(12) val contentAfter: kotlin.Int,
   @Property(13) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.lazy.grid.LazyVerticalGrid`: A lazy vertical grid layout. */
+@Widget(35)
+public data class GenLazyVerticalGrid1(
+  @Property(1) val columns: dev.keliver.compose.foundation.lazy.grid.GridCells,
+  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(15) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(4) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(5) val reverseLayout: kotlin.Boolean,
+  @Property(6) val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical?,
+  @Property(7) val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal,
+  @Property(9) val userScrollEnabled: kotlin.Boolean,
+  @Children(11) val content: () -> Unit,
+  @Property(12) val contentBefore: kotlin.Int,
+  @Property(13) val contentAfter: kotlin.Int,
+  @Property(14) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.lazy.grid.LazyHorizontalGrid`: A lazy horizontal grid layout. */
+@Widget(36)
+public data class GenLazyHorizontalGrid1(
+  @Property(1) val rows: dev.keliver.compose.foundation.lazy.grid.GridCells,
+  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(15) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(4) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(5) val reverseLayout: kotlin.Boolean,
+  @Property(6) val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal?,
+  @Property(7) val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical,
+  @Property(9) val userScrollEnabled: kotlin.Boolean,
+  @Children(11) val content: () -> Unit,
+  @Property(12) val contentBefore: kotlin.Int,
+  @Property(13) val contentAfter: kotlin.Int,
+  @Property(14) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid`: Vertical staggered grid layout that composes and lays out only items currently visible on screen. */
+@Widget(37)
+public data class GenLazyVerticalStaggeredGrid1(
+  @Property(1) val columns: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
+  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(15) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(4) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(5) val reverseLayout: kotlin.Boolean,
+  @Property(6) val verticalItemSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(7) val horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal?,
+  @Property(9) val userScrollEnabled: kotlin.Boolean,
+  @Children(11) val content: () -> Unit,
+  @Property(12) val contentBefore: kotlin.Int,
+  @Property(13) val contentAfter: kotlin.Int,
+  @Property(14) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid`: Horizontal staggered grid layout that composes and lays out only items currently visible on screen. */
+@Widget(38)
+public data class GenLazyHorizontalStaggeredGrid1(
+  @Property(1) val rows: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,
+  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(15) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(4) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(5) val reverseLayout: kotlin.Boolean,
+  @Property(6) val verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical?,
+  @Property(7) val horizontalItemSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(9) val userScrollEnabled: kotlin.Boolean,
+  @Children(11) val content: () -> Unit,
+  @Property(12) val contentBefore: kotlin.Int,
+  @Property(13) val contentAfter: kotlin.Int,
+  @Property(14) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.pager.HorizontalPager`: A Pager that scrolls horizontally. */
+@Widget(39)
+public data class GenHorizontalPager1(
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(19) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(4) val pageSize: dev.keliver.compose.foundation.pager.PageSize?,
+  @Property(6) val pageSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(7) val verticalAlignment: dev.keliver.compose.ui.Alignment.Vertical,
+  @Property(9) val userScrollEnabled: kotlin.Boolean,
+  @Property(10) val reverseLayout: kotlin.Boolean,
+  @Children(15) val pageContent: () -> Unit,
+  @Property(16) val pageContentBefore: kotlin.Int,
+  @Property(17) val pageContentAfter: kotlin.Int,
+  @Property(18) val pageContentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.pager.VerticalPager`: A Pager that scrolls vertically. */
+@Widget(40)
+public data class GenVerticalPager1(
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(19) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(4) val pageSize: dev.keliver.compose.foundation.pager.PageSize?,
+  @Property(6) val pageSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(7) val horizontalAlignment: dev.keliver.compose.ui.Alignment.Horizontal,
+  @Property(9) val userScrollEnabled: kotlin.Boolean,
+  @Property(10) val reverseLayout: kotlin.Boolean,
+  @Children(15) val pageContent: () -> Unit,
+  @Property(16) val pageContentBefore: kotlin.Int,
+  @Property(17) val pageContentAfter: kotlin.Int,
+  @Property(18) val pageContentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -917,6 +1047,14 @@ public data class GenLazyItemScopeFillParentMaxHeight1(
 @Modifier(30, GenLazyItemScope::class)
 public object GenLazyItemScopeAnimateItem1
 
+/** `androidx.compose.foundation.lazy.grid.LazyGridItemScope.animateItem`: This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
+@Modifier(60, GenLazyGridItemScope::class)
+public object GenLazyGridItemScopeAnimateItem1
+
+/** `androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope.animateItem`: This modifier animates the item appearance (fade in), disappearance (fade out) and placement changes (such as an item reordering). */
+@Modifier(61, GenLazyStaggeredGridItemScope::class)
+public object GenLazyStaggeredGridItemScopeAnimateItem1
+
 /** `androidx.compose.foundation.layout.offset`: Offset the content by ([x] dp, [y] dp). */
 @Modifier(31)
 public data class GenOffset1(
@@ -950,4 +1088,12 @@ public data class GenAnimateContentSize2(
   val animationSpecIsDefault: kotlin.Boolean,
   val alignment: dev.keliver.compose.ui.Alignment,
 )
+
+/** `androidx.compose.ui.focus.focusTarget`: Add this modifier to a component to make it focusable. */
+@Modifier(62)
+public object GenFocusTarget1
+
+/** `androidx.compose.foundation.focusGroup`: Creates a focus group or marks this component as a focus group. */
+@Modifier(63)
+public object GenFocusGroup1
 
