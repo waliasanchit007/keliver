@@ -62,7 +62,8 @@ class GeneratedCorpusIngestTest {
         text.startsWith("TopAppBar(") ||
         text.startsWith("Box(Modifier.size(size)") ||
         text.startsWith("Text(if (expanded)") ||
-        text.startsWith("Box(\n") && ("if (agreed)" in text || "when (tri)" in text)
+        text.startsWith("Box(\n") &&
+        ("if (agreed)" in text || "when (tri)" in text)
     }
     assertTrue(outsideD6.isEmpty(), "RawCode not explained by constructs outside D6: $outsideD6")
 
