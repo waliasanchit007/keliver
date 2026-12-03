@@ -61,7 +61,7 @@ public fun Box(
   propagateMinConstraints: kotlin.Boolean = false,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.BoxScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   GenBox1(
     contentAlignment = contentAlignment,
     propagateMinConstraints = propagateMinConstraints,
@@ -76,7 +76,7 @@ public fun Box(
 public fun Box(
   modifier: dev.keliver.compose.ui.Modifier,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   GenBox2(
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -91,7 +91,7 @@ public fun Row(
   verticalAlignment: dev.keliver.compose.ui.Alignment.Vertical = Alignment.Top,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   GenRow1(
     horizontalArrangement = horizontalArrangement,
     verticalAlignment = verticalAlignment,
@@ -109,7 +109,7 @@ public fun Column(
   horizontalAlignment: dev.keliver.compose.ui.Alignment.Horizontal = Alignment.Start,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   GenColumn1(
     verticalArrangement = verticalArrangement,
     horizontalAlignment = horizontalAlignment,
@@ -124,7 +124,7 @@ public fun Column(
 public fun Spacer(
   modifier: dev.keliver.compose.ui.Modifier,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   GenSpacer1(
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -143,7 +143,7 @@ public fun FlowRow(
   maxLines: kotlin.Int = Int.MAX_VALUE,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.FlowRowScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   GenFlowRow1(
     horizontalArrangement = horizontalArrangement,
     verticalArrangement = verticalArrangement,
@@ -181,7 +181,7 @@ public fun FlowColumn(
   maxLines: kotlin.Int = Int.MAX_VALUE,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.FlowColumnScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   GenFlowColumn1(
     verticalArrangement = verticalArrangement,
     horizontalArrangement = horizontalArrangement,
@@ -458,7 +458,7 @@ public fun BoxWithConstraints(
   propagateMinConstraints: kotlin.Boolean = false,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.BoxWithConstraintsScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val contentMeasurement = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<dev.keliver.compose.ui.unit.Dp>?>(null) }
   GenBoxWithConstraints1(
     contentAlignment = contentAlignment,

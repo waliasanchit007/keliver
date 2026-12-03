@@ -21,6 +21,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +49,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -88,6 +90,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.DefaultShadowColor
@@ -103,7 +106,13 @@ import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.modifier.ExtraAnimated
 import dev.keliver.compose.core.modifier.ExtraDrawBehind
 import dev.keliver.compose.core.modifier.ExtraDrawWithContent
+import dev.keliver.compose.core.modifier.ExtraFocusManager
+import dev.keliver.compose.core.modifier.ExtraFocusProperties
+import dev.keliver.compose.core.modifier.ExtraFocusRequester
+import dev.keliver.compose.core.modifier.ExtraFocusRestorer
 import dev.keliver.compose.core.modifier.ExtraGraphicsLayer
+import dev.keliver.compose.core.modifier.ExtraOnFocusChanged
+import dev.keliver.compose.core.modifier.ExtraOnFocusEvent
 import dev.keliver.compose.core.modifier.ExtraPress
 import dev.keliver.compose.core.modifier.GenAlpha1
 import dev.keliver.compose.core.modifier.GenAnimateContentSize1
@@ -122,15 +131,19 @@ import dev.keliver.compose.core.modifier.GenDefaultMinSize1
 import dev.keliver.compose.core.modifier.GenFillMaxHeight1
 import dev.keliver.compose.core.modifier.GenFillMaxSize1
 import dev.keliver.compose.core.modifier.GenFillMaxWidth1
+import dev.keliver.compose.core.modifier.GenFocusGroup1
+import dev.keliver.compose.core.modifier.GenFocusTarget1
 import dev.keliver.compose.core.modifier.GenFocusable1
 import dev.keliver.compose.core.modifier.GenHeight1
 import dev.keliver.compose.core.modifier.GenHeight2
 import dev.keliver.compose.core.modifier.GenHeightIn1
 import dev.keliver.compose.core.modifier.GenHorizontalScroll1
+import dev.keliver.compose.core.modifier.GenLazyGridItemScopeAnimateItem1
 import dev.keliver.compose.core.modifier.GenLazyItemScopeAnimateItem1
 import dev.keliver.compose.core.modifier.GenLazyItemScopeFillParentMaxHeight1
 import dev.keliver.compose.core.modifier.GenLazyItemScopeFillParentMaxSize1
 import dev.keliver.compose.core.modifier.GenLazyItemScopeFillParentMaxWidth1
+import dev.keliver.compose.core.modifier.GenLazyStaggeredGridItemScopeAnimateItem1
 import dev.keliver.compose.core.modifier.GenOffset1
 import dev.keliver.compose.core.modifier.GenPadding1
 import dev.keliver.compose.core.modifier.GenPadding2
@@ -184,13 +197,18 @@ import dev.keliver.compose.core.widget.GenFloatingActionButton1
 import dev.keliver.compose.core.widget.GenFlowColumn1
 import dev.keliver.compose.core.widget.GenFlowRow1
 import dev.keliver.compose.core.widget.GenHorizontalDivider1
+import dev.keliver.compose.core.widget.GenHorizontalPager1
 import dev.keliver.compose.core.widget.GenIcon1
 import dev.keliver.compose.core.widget.GenIcon2
 import dev.keliver.compose.core.widget.GenIconButton1
 import dev.keliver.compose.core.widget.GenImage1
 import dev.keliver.compose.core.widget.GenImage2
 import dev.keliver.compose.core.widget.GenLazyColumn1
+import dev.keliver.compose.core.widget.GenLazyHorizontalGrid1
+import dev.keliver.compose.core.widget.GenLazyHorizontalStaggeredGrid1
 import dev.keliver.compose.core.widget.GenLazyRow1
+import dev.keliver.compose.core.widget.GenLazyVerticalGrid1
+import dev.keliver.compose.core.widget.GenLazyVerticalStaggeredGrid1
 import dev.keliver.compose.core.widget.GenListItem1
 import dev.keliver.compose.core.widget.GenOutlinedButton1
 import dev.keliver.compose.core.widget.GenRow1
@@ -203,6 +221,7 @@ import dev.keliver.compose.core.widget.GenText1
 import dev.keliver.compose.core.widget.GenTextButton1
 import dev.keliver.compose.core.widget.GenTimeInput1
 import dev.keliver.compose.core.widget.GenTopAppBar1
+import dev.keliver.compose.core.widget.GenVerticalPager1
 import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactory
 import dev.keliver.compose.wire.arg
 
@@ -709,7 +728,7 @@ internal class ComposeUiGenLazyColumn1 : GenLazyColumn1<@Composable (Modifier) -
         content = { lazyWindow(this@ComposeUiGenLazyColumn1.content, count_contentBefore, count_contentAfter, lazyHost_content) },
         flingBehavior = lazyHost_content.fling,
       )
-      ReportLazyViewport(state, lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+      ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
     }
   }
 }
@@ -765,7 +784,377 @@ internal class ComposeUiGenLazyRow1 : GenLazyRow1<@Composable (Modifier) -> Unit
         content = { lazyWindow(this@ComposeUiGenLazyRow1.content, count_contentBefore, count_contentAfter, lazyHost_content) },
         flingBehavior = lazyHost_content.fling,
       )
-      ReportLazyViewport(state, lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+      ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.foundation.lazy.grid.LazyVerticalGrid`. */
+internal class ComposeUiGenLazyVerticalGrid1 : GenLazyVerticalGrid1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_columns: Any? = Unset
+  override fun columns(columns: dev.keliver.compose.foundation.lazy.grid.GridCells) { if (p_columns != columns) { p_columns = columns; version++ } }
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  private var p_reverseLayout: Any? = null
+  override fun reverseLayout(reverseLayout: kotlin.Boolean) { if (p_reverseLayout != reverseLayout) { p_reverseLayout = reverseLayout; version++ } }
+  private var p_verticalArrangement: Any? = null
+  override fun verticalArrangement(verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical?) { if (p_verticalArrangement != verticalArrangement) { p_verticalArrangement = verticalArrangement; version++ } }
+  private var p_horizontalArrangement: Any? = null
+  override fun horizontalArrangement(horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal) { if (p_horizontalArrangement != horizontalArrangement) { p_horizontalArrangement = horizontalArrangement; version++ } }
+  private var p_userScrollEnabled: Any? = null
+  override fun userScrollEnabled(userScrollEnabled: kotlin.Boolean) { if (p_userScrollEnabled != userScrollEnabled) { p_userScrollEnabled = userScrollEnabled; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  private var count_contentBefore by mutableIntStateOf(0)
+  override fun contentBefore(contentBefore: kotlin.Int) { count_contentBefore = contentBefore }
+  private var count_contentAfter by mutableIntStateOf(0)
+  override fun contentAfter(contentAfter: kotlin.Int) { count_contentAfter = contentAfter }
+  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
+  private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
+  override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_columns !== Unset) {
+      val columns = (p_columns as dev.keliver.compose.foundation.lazy.grid.GridCells).toCompose()
+      val state = GeneratedRemoteObjects.host(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.lazy.grid.LazyGridState
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
+      val reverseLayout = (p_reverseLayout as kotlin.Boolean?) ?: false
+      val verticalArrangement = (p_verticalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Vertical?)?.toCompose() ?: if (!reverseLayout) Arrangement.Top else Arrangement.Bottom
+      val horizontalArrangement = (p_horizontalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Horizontal?)?.toCompose() ?: Arrangement.Start
+      val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      val lazyHost_content = rememberLazyHost(state)
+      if (frameListening != null) SideEffect { this@ComposeUiGenLazyVerticalGrid1.hooks().registerLazyRows(11) { laidOutRows_content(lazyHost_content) } }
+      androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+        columns = columns,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLazyVerticalGrid1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenLazyVerticalGrid1),
+        state = state,
+        contentPadding = contentPadding,
+        reverseLayout = reverseLayout,
+        verticalArrangement = verticalArrangement,
+        horizontalArrangement = horizontalArrangement,
+        userScrollEnabled = userScrollEnabled,
+        content = { lazyWindow(this@ComposeUiGenLazyVerticalGrid1.content, count_contentBefore, count_contentAfter, lazyHost_content) },
+        flingBehavior = lazyHost_content.fling,
+      )
+      ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.foundation.lazy.grid.LazyHorizontalGrid`. */
+internal class ComposeUiGenLazyHorizontalGrid1 : GenLazyHorizontalGrid1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_rows: Any? = Unset
+  override fun rows(rows: dev.keliver.compose.foundation.lazy.grid.GridCells) { if (p_rows != rows) { p_rows = rows; version++ } }
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  private var p_reverseLayout: Any? = null
+  override fun reverseLayout(reverseLayout: kotlin.Boolean) { if (p_reverseLayout != reverseLayout) { p_reverseLayout = reverseLayout; version++ } }
+  private var p_horizontalArrangement: Any? = null
+  override fun horizontalArrangement(horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal?) { if (p_horizontalArrangement != horizontalArrangement) { p_horizontalArrangement = horizontalArrangement; version++ } }
+  private var p_verticalArrangement: Any? = null
+  override fun verticalArrangement(verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical) { if (p_verticalArrangement != verticalArrangement) { p_verticalArrangement = verticalArrangement; version++ } }
+  private var p_userScrollEnabled: Any? = null
+  override fun userScrollEnabled(userScrollEnabled: kotlin.Boolean) { if (p_userScrollEnabled != userScrollEnabled) { p_userScrollEnabled = userScrollEnabled; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  private var count_contentBefore by mutableIntStateOf(0)
+  override fun contentBefore(contentBefore: kotlin.Int) { count_contentBefore = contentBefore }
+  private var count_contentAfter by mutableIntStateOf(0)
+  override fun contentAfter(contentAfter: kotlin.Int) { count_contentAfter = contentAfter }
+  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
+  private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
+  override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_rows !== Unset) {
+      val rows = (p_rows as dev.keliver.compose.foundation.lazy.grid.GridCells).toCompose()
+      val state = GeneratedRemoteObjects.host(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.lazy.grid.LazyGridState
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
+      val reverseLayout = (p_reverseLayout as kotlin.Boolean?) ?: false
+      val horizontalArrangement = (p_horizontalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Horizontal?)?.toCompose() ?: if (!reverseLayout) Arrangement.Start else Arrangement.End
+      val verticalArrangement = (p_verticalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Vertical?)?.toCompose() ?: Arrangement.Top
+      val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      val lazyHost_content = rememberLazyHost(state, vertical = false)
+      if (frameListening != null) SideEffect { this@ComposeUiGenLazyHorizontalGrid1.hooks().registerLazyRows(11) { laidOutRows_content(lazyHost_content) } }
+      androidx.compose.foundation.lazy.grid.LazyHorizontalGrid(
+        rows = rows,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLazyHorizontalGrid1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenLazyHorizontalGrid1),
+        state = state,
+        contentPadding = contentPadding,
+        reverseLayout = reverseLayout,
+        horizontalArrangement = horizontalArrangement,
+        verticalArrangement = verticalArrangement,
+        userScrollEnabled = userScrollEnabled,
+        content = { lazyWindow(this@ComposeUiGenLazyHorizontalGrid1.content, count_contentBefore, count_contentAfter, lazyHost_content) },
+        flingBehavior = lazyHost_content.fling,
+      )
+      ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid`. */
+internal class ComposeUiGenLazyVerticalStaggeredGrid1 : GenLazyVerticalStaggeredGrid1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_columns: Any? = Unset
+  override fun columns(columns: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells) { if (p_columns != columns) { p_columns = columns; version++ } }
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  private var p_reverseLayout: Any? = null
+  override fun reverseLayout(reverseLayout: kotlin.Boolean) { if (p_reverseLayout != reverseLayout) { p_reverseLayout = reverseLayout; version++ } }
+  private var p_verticalItemSpacing: Any? = null
+  override fun verticalItemSpacing(verticalItemSpacing: dev.keliver.compose.ui.unit.Dp) { if (p_verticalItemSpacing != verticalItemSpacing) { p_verticalItemSpacing = verticalItemSpacing; version++ } }
+  private var p_horizontalArrangement: Any? = null
+  override fun horizontalArrangement(horizontalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Horizontal?) { if (p_horizontalArrangement != horizontalArrangement) { p_horizontalArrangement = horizontalArrangement; version++ } }
+  private var p_userScrollEnabled: Any? = null
+  override fun userScrollEnabled(userScrollEnabled: kotlin.Boolean) { if (p_userScrollEnabled != userScrollEnabled) { p_userScrollEnabled = userScrollEnabled; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  private var count_contentBefore by mutableIntStateOf(0)
+  override fun contentBefore(contentBefore: kotlin.Int) { count_contentBefore = contentBefore }
+  private var count_contentAfter by mutableIntStateOf(0)
+  override fun contentAfter(contentAfter: kotlin.Int) { count_contentAfter = contentAfter }
+  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
+  private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
+  override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_columns !== Unset) {
+      val columns = (p_columns as dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells).toCompose()
+      val state = GeneratedRemoteObjects.host(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
+      val reverseLayout = (p_reverseLayout as kotlin.Boolean?) ?: false
+      val verticalItemSpacing = (p_verticalItemSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
+      val horizontalArrangement = (p_horizontalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Horizontal?)?.toCompose() ?: Arrangement.spacedBy(0.dp)
+      val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      val lazyHost_content = rememberLazyHost(state)
+      if (frameListening != null) SideEffect { this@ComposeUiGenLazyVerticalStaggeredGrid1.hooks().registerLazyRows(11) { laidOutRows_content(lazyHost_content) } }
+      androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid(
+        columns = columns,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLazyVerticalStaggeredGrid1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenLazyVerticalStaggeredGrid1),
+        state = state,
+        contentPadding = contentPadding,
+        reverseLayout = reverseLayout,
+        verticalItemSpacing = verticalItemSpacing,
+        horizontalArrangement = horizontalArrangement,
+        userScrollEnabled = userScrollEnabled,
+        content = { lazyWindow(this@ComposeUiGenLazyVerticalStaggeredGrid1.content, count_contentBefore, count_contentAfter, lazyHost_content) },
+        flingBehavior = lazyHost_content.fling,
+      )
+      ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid`. */
+internal class ComposeUiGenLazyHorizontalStaggeredGrid1 : GenLazyHorizontalStaggeredGrid1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_rows: Any? = Unset
+  override fun rows(rows: dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells) { if (p_rows != rows) { p_rows = rows; version++ } }
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  private var p_reverseLayout: Any? = null
+  override fun reverseLayout(reverseLayout: kotlin.Boolean) { if (p_reverseLayout != reverseLayout) { p_reverseLayout = reverseLayout; version++ } }
+  private var p_verticalArrangement: Any? = null
+  override fun verticalArrangement(verticalArrangement: dev.keliver.compose.foundation.layout.Arrangement.Vertical?) { if (p_verticalArrangement != verticalArrangement) { p_verticalArrangement = verticalArrangement; version++ } }
+  private var p_horizontalItemSpacing: Any? = null
+  override fun horizontalItemSpacing(horizontalItemSpacing: dev.keliver.compose.ui.unit.Dp) { if (p_horizontalItemSpacing != horizontalItemSpacing) { p_horizontalItemSpacing = horizontalItemSpacing; version++ } }
+  private var p_userScrollEnabled: Any? = null
+  override fun userScrollEnabled(userScrollEnabled: kotlin.Boolean) { if (p_userScrollEnabled != userScrollEnabled) { p_userScrollEnabled = userScrollEnabled; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  private var count_contentBefore by mutableIntStateOf(0)
+  override fun contentBefore(contentBefore: kotlin.Int) { count_contentBefore = contentBefore }
+  private var count_contentAfter by mutableIntStateOf(0)
+  override fun contentAfter(contentAfter: kotlin.Int) { count_contentAfter = contentAfter }
+  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
+  private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
+  override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_rows !== Unset) {
+      val rows = (p_rows as dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells).toCompose()
+      val state = GeneratedRemoteObjects.host(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
+      val reverseLayout = (p_reverseLayout as kotlin.Boolean?) ?: false
+      val verticalArrangement = (p_verticalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Vertical?)?.toCompose() ?: Arrangement.spacedBy(0.dp)
+      val horizontalItemSpacing = (p_horizontalItemSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
+      val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      val lazyHost_content = rememberLazyHost(state, vertical = false)
+      if (frameListening != null) SideEffect { this@ComposeUiGenLazyHorizontalStaggeredGrid1.hooks().registerLazyRows(11) { laidOutRows_content(lazyHost_content) } }
+      androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid(
+        rows = rows,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLazyHorizontalStaggeredGrid1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenLazyHorizontalStaggeredGrid1),
+        state = state,
+        contentPadding = contentPadding,
+        reverseLayout = reverseLayout,
+        verticalArrangement = verticalArrangement,
+        horizontalItemSpacing = horizontalItemSpacing,
+        userScrollEnabled = userScrollEnabled,
+        content = { lazyWindow(this@ComposeUiGenLazyHorizontalStaggeredGrid1.content, count_contentBefore, count_contentAfter, lazyHost_content) },
+        flingBehavior = lazyHost_content.fling,
+      )
+      ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.foundation.pager.HorizontalPager`. */
+internal class ComposeUiGenHorizontalPager1 : GenHorizontalPager1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  private var p_pageSize: Any? = null
+  override fun pageSize(pageSize: dev.keliver.compose.foundation.pager.PageSize?) { if (p_pageSize != pageSize) { p_pageSize = pageSize; version++ } }
+  private var p_pageSpacing: Any? = null
+  override fun pageSpacing(pageSpacing: dev.keliver.compose.ui.unit.Dp) { if (p_pageSpacing != pageSpacing) { p_pageSpacing = pageSpacing; version++ } }
+  private var p_verticalAlignment: Any? = null
+  override fun verticalAlignment(verticalAlignment: dev.keliver.compose.ui.Alignment.Vertical) { if (p_verticalAlignment != verticalAlignment) { p_verticalAlignment = verticalAlignment; version++ } }
+  private var p_userScrollEnabled: Any? = null
+  override fun userScrollEnabled(userScrollEnabled: kotlin.Boolean) { if (p_userScrollEnabled != userScrollEnabled) { p_userScrollEnabled = userScrollEnabled; version++ } }
+  private var p_reverseLayout: Any? = null
+  override fun reverseLayout(reverseLayout: kotlin.Boolean) { if (p_reverseLayout != reverseLayout) { p_reverseLayout = reverseLayout; version++ } }
+  override val pageContent: ScopedChildren = ScopedChildren()
+  private var count_pageContentBefore by mutableIntStateOf(0)
+  override fun pageContentBefore(pageContentBefore: kotlin.Int) { count_pageContentBefore = pageContentBefore }
+  private var count_pageContentAfter by mutableIntStateOf(0)
+  override fun pageContentAfter(pageContentAfter: kotlin.Int) { count_pageContentAfter = pageContentAfter }
+  private fun laidOutRows_pageContent(host: LazyHost): IntRange = host.laidOutPositions(count_pageContentBefore, pageContent.widgets.size)
+  private var p_pageContentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
+  override fun pageContentViewport(pageContentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_pageContentViewport = pageContentViewport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset) {
+      val state = GeneratedRemoteObjects.host(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.pager.PagerState
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
+      val pageSize = (p_pageSize as dev.keliver.compose.foundation.pager.PageSize?)?.toCompose() ?: PageSize.Fill
+      val pageSpacing = (p_pageSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
+      val verticalAlignment = (p_verticalAlignment as dev.keliver.compose.ui.Alignment.Vertical?)?.toCompose() ?: Alignment.CenterVertically
+      val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
+      val reverseLayout = (p_reverseLayout as kotlin.Boolean?) ?: false
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      val lazyHost_pageContent = rememberLazyHost(state, vertical = false)
+      if (frameListening != null) SideEffect { this@ComposeUiGenHorizontalPager1.hooks().registerLazyRows(15) { laidOutRows_pageContent(lazyHost_pageContent) } }
+      androidx.compose.foundation.pager.HorizontalPager(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenHorizontalPager1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenHorizontalPager1),
+        contentPadding = contentPadding,
+        pageSize = pageSize,
+        pageSpacing = pageSpacing,
+        verticalAlignment = verticalAlignment,
+        userScrollEnabled = userScrollEnabled,
+        reverseLayout = reverseLayout,
+        pageContent = { page -> lazyPage(this@ComposeUiGenHorizontalPager1.pageContent, count_pageContentBefore, page, lazyHost_pageContent) },
+      )
+      ReportLazyViewport(lazyHost_pageContent) { first, last, offset -> p_pageContentViewport?.invoke(first, last, offset) }
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.foundation.pager.VerticalPager`. */
+internal class ComposeUiGenVerticalPager1 : GenVerticalPager1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  private var p_pageSize: Any? = null
+  override fun pageSize(pageSize: dev.keliver.compose.foundation.pager.PageSize?) { if (p_pageSize != pageSize) { p_pageSize = pageSize; version++ } }
+  private var p_pageSpacing: Any? = null
+  override fun pageSpacing(pageSpacing: dev.keliver.compose.ui.unit.Dp) { if (p_pageSpacing != pageSpacing) { p_pageSpacing = pageSpacing; version++ } }
+  private var p_horizontalAlignment: Any? = null
+  override fun horizontalAlignment(horizontalAlignment: dev.keliver.compose.ui.Alignment.Horizontal) { if (p_horizontalAlignment != horizontalAlignment) { p_horizontalAlignment = horizontalAlignment; version++ } }
+  private var p_userScrollEnabled: Any? = null
+  override fun userScrollEnabled(userScrollEnabled: kotlin.Boolean) { if (p_userScrollEnabled != userScrollEnabled) { p_userScrollEnabled = userScrollEnabled; version++ } }
+  private var p_reverseLayout: Any? = null
+  override fun reverseLayout(reverseLayout: kotlin.Boolean) { if (p_reverseLayout != reverseLayout) { p_reverseLayout = reverseLayout; version++ } }
+  override val pageContent: ScopedChildren = ScopedChildren()
+  private var count_pageContentBefore by mutableIntStateOf(0)
+  override fun pageContentBefore(pageContentBefore: kotlin.Int) { count_pageContentBefore = pageContentBefore }
+  private var count_pageContentAfter by mutableIntStateOf(0)
+  override fun pageContentAfter(pageContentAfter: kotlin.Int) { count_pageContentAfter = pageContentAfter }
+  private fun laidOutRows_pageContent(host: LazyHost): IntRange = host.laidOutPositions(count_pageContentBefore, pageContent.widgets.size)
+  private var p_pageContentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
+  override fun pageContentViewport(pageContentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_pageContentViewport = pageContentViewport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset) {
+      val state = GeneratedRemoteObjects.host(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.pager.PagerState
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
+      val pageSize = (p_pageSize as dev.keliver.compose.foundation.pager.PageSize?)?.toCompose() ?: PageSize.Fill
+      val pageSpacing = (p_pageSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
+      val horizontalAlignment = (p_horizontalAlignment as dev.keliver.compose.ui.Alignment.Horizontal?)?.toCompose() ?: Alignment.CenterHorizontally
+      val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
+      val reverseLayout = (p_reverseLayout as kotlin.Boolean?) ?: false
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      val lazyHost_pageContent = rememberLazyHost(state)
+      if (frameListening != null) SideEffect { this@ComposeUiGenVerticalPager1.hooks().registerLazyRows(15) { laidOutRows_pageContent(lazyHost_pageContent) } }
+      androidx.compose.foundation.pager.VerticalPager(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenVerticalPager1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenVerticalPager1),
+        contentPadding = contentPadding,
+        pageSize = pageSize,
+        pageSpacing = pageSpacing,
+        horizontalAlignment = horizontalAlignment,
+        userScrollEnabled = userScrollEnabled,
+        reverseLayout = reverseLayout,
+        pageContent = { page -> lazyPage(this@ComposeUiGenVerticalPager1.pageContent, count_pageContentBefore, page, lazyHost_pageContent) },
+      )
+      ReportLazyViewport(lazyHost_pageContent) { first, last, offset -> p_pageContentViewport?.invoke(first, last, offset) }
     }
   }
 }
@@ -1576,6 +1965,12 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenImage2(): GenImage2<@Composable (Modifier) -> Unit> = ComposeUiGenImage2()
   override fun GenLazyColumn1(): GenLazyColumn1<@Composable (Modifier) -> Unit> = ComposeUiGenLazyColumn1()
   override fun GenLazyRow1(): GenLazyRow1<@Composable (Modifier) -> Unit> = ComposeUiGenLazyRow1()
+  override fun GenLazyVerticalGrid1(): GenLazyVerticalGrid1<@Composable (Modifier) -> Unit> = ComposeUiGenLazyVerticalGrid1()
+  override fun GenLazyHorizontalGrid1(): GenLazyHorizontalGrid1<@Composable (Modifier) -> Unit> = ComposeUiGenLazyHorizontalGrid1()
+  override fun GenLazyVerticalStaggeredGrid1(): GenLazyVerticalStaggeredGrid1<@Composable (Modifier) -> Unit> = ComposeUiGenLazyVerticalStaggeredGrid1()
+  override fun GenLazyHorizontalStaggeredGrid1(): GenLazyHorizontalStaggeredGrid1<@Composable (Modifier) -> Unit> = ComposeUiGenLazyHorizontalStaggeredGrid1()
+  override fun GenHorizontalPager1(): GenHorizontalPager1<@Composable (Modifier) -> Unit> = ComposeUiGenHorizontalPager1()
+  override fun GenVerticalPager1(): GenVerticalPager1<@Composable (Modifier) -> Unit> = ComposeUiGenVerticalPager1()
   override fun GenIcon2(): GenIcon2<@Composable (Modifier) -> Unit> = ComposeUiGenIcon2()
   override fun GenSurface1(): GenSurface1<@Composable (Modifier) -> Unit> = ComposeUiGenSurface1()
   override fun GenSurface2(): GenSurface2<@Composable (Modifier) -> Unit> = ComposeUiGenSurface2()
@@ -1650,11 +2045,19 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenScale1(value: @Composable (Modifier) -> Unit, modifier: GenScale1) {}
   override fun GenAnimateContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenAnimateContentSize1) {}
   override fun GenAnimateContentSize2(value: @Composable (Modifier) -> Unit, modifier: GenAnimateContentSize2) {}
+  override fun GenFocusTarget1(value: @Composable (Modifier) -> Unit, modifier: GenFocusTarget1) {}
+  override fun GenFocusGroup1(value: @Composable (Modifier) -> Unit, modifier: GenFocusGroup1) {}
   override fun ExtraAnimated(value: @Composable (Modifier) -> Unit, modifier: ExtraAnimated) {}
   override fun ExtraPress(value: @Composable (Modifier) -> Unit, modifier: ExtraPress) {}
   override fun ExtraDrawBehind(value: @Composable (Modifier) -> Unit, modifier: ExtraDrawBehind) {}
   override fun ExtraDrawWithContent(value: @Composable (Modifier) -> Unit, modifier: ExtraDrawWithContent) {}
   override fun ExtraGraphicsLayer(value: @Composable (Modifier) -> Unit, modifier: ExtraGraphicsLayer) {}
+  override fun ExtraFocusRequester(value: @Composable (Modifier) -> Unit, modifier: ExtraFocusRequester) {}
+  override fun ExtraOnFocusChanged(value: @Composable (Modifier) -> Unit, modifier: ExtraOnFocusChanged) {}
+  override fun ExtraOnFocusEvent(value: @Composable (Modifier) -> Unit, modifier: ExtraOnFocusEvent) {}
+  override fun ExtraFocusProperties(value: @Composable (Modifier) -> Unit, modifier: ExtraFocusProperties) {}
+  override fun ExtraFocusRestorer(value: @Composable (Modifier) -> Unit, modifier: ExtraFocusRestorer) {}
+  override fun ExtraFocusManager(value: @Composable (Modifier) -> Unit, modifier: ExtraFocusManager) {}
 }
 
 /** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */
@@ -1726,10 +2129,18 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenScale1 -> run { val scale = e.scale.animated(pending, "scale"); m.scale(scale = scale) }
         is GenAnimateContentSize1 -> run { val animationSpec = (if (e.animationSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ) else e.animationSpec.toCompose<androidx.compose.ui.unit.IntSize>()); m.animateContentSize(animationSpec = animationSpec) }
         is GenAnimateContentSize2 -> run { val animationSpec = (if (e.animationSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ) else e.animationSpec.toCompose<androidx.compose.ui.unit.IntSize>()); val alignment = e.alignment.toCompose(); m.animateContentSize(animationSpec = animationSpec, alignment = alignment) }
+        is GenFocusTarget1 -> m.focusTarget()
+        is GenFocusGroup1 -> m.focusGroup()
         is ExtraPress -> m.applyExtraPress(e, owner)
         is ExtraDrawBehind -> m.applyExtraDrawBehind(e, owner)
         is ExtraDrawWithContent -> m.applyExtraDrawWithContent(e, owner)
         is ExtraGraphicsLayer -> m.applyExtraGraphicsLayer(e, owner)
+        is ExtraFocusRequester -> m.applyExtraFocusRequester(e, owner)
+        is ExtraOnFocusChanged -> m.applyExtraOnFocusChanged(e, owner)
+        is ExtraOnFocusEvent -> m.applyExtraOnFocusEvent(e, owner)
+        is ExtraFocusProperties -> m.applyExtraFocusProperties(e, owner)
+        is ExtraFocusRestorer -> m.applyExtraFocusRestorer(e, owner)
+        is ExtraFocusManager -> m.applyExtraFocusManager(e, owner)
         else -> m
       }
     }
@@ -1755,6 +2166,8 @@ internal fun Modifier.applyScoped(chain: KeliverModifier, scope: Any?): Modifier
       e is GenLazyItemScopeFillParentMaxWidth1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; m.fillParentMaxWidth(fraction = fraction) } }
       e is GenLazyItemScopeFillParentMaxHeight1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { run { val fraction = e.fraction; m.fillParentMaxHeight(fraction = fraction) } }
       e is GenLazyItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.LazyItemScope -> with(scope) { m.animateItem() }
+      e is GenLazyGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.grid.LazyGridItemScope -> with(scope) { m.animateItem() }
+      e is GenLazyStaggeredGridItemScopeAnimateItem1 && scope is androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope -> with(scope) { m.animateItem() }
       else -> m
     }
   }

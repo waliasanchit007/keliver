@@ -8,6 +8,7 @@ import dev.keliver.compose.core.compose.GenBackground1Impl
 import dev.keliver.compose.core.compose.GenBorder1Impl
 import dev.keliver.compose.core.compose.GenBorder2Impl
 import dev.keliver.compose.core.compose.GenClickable1Impl
+import dev.keliver.compose.core.compose.GenFocusGroup1Impl
 import dev.keliver.compose.core.compose.GenFocusable1Impl
 import dev.keliver.compose.core.compose.GenHorizontalScroll1Impl
 import dev.keliver.compose.core.compose.GenImage1
@@ -162,7 +163,7 @@ public fun Image(
   alpha: kotlin.Float = DefaultAlpha,
   colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_alpha = DefaultAlpha
   GenImage1(
     painter = painter,
@@ -187,7 +188,7 @@ public fun Image(
   alpha: kotlin.Float = DefaultAlpha,
   colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_alpha = DefaultAlpha
   GenImage2(
     imageVector = imageVector,
@@ -201,6 +202,12 @@ public fun Image(
   )
 }
 
+/** Creates a focus group or marks this component as a focus group. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.focusGroup(
+): dev.keliver.compose.ui.Modifier {
+  return then(GenFocusGroup1Impl)
+}
 /** Placeholder: Compose's `Indication` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class Indication private constructor()
 
@@ -294,10 +301,6 @@ public fun dev.keliver.compose.ui.Modifier.contextMenuOpenDetector(key: Any? = n
 @Deprecated("Keliver: `defaultScrollbarStyle` (function in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun defaultScrollbarStyle(): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `focusGroup` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.focusGroup(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `hoverable` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

@@ -15,6 +15,7 @@
  */
 package dev.keliver.compose.generator
 
+import kotlin.metadata.ClassKind
 import kotlin.metadata.KmClass
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
@@ -26,6 +27,7 @@ import kotlin.metadata.isNullable
 import kotlin.metadata.isSuspend
 import kotlin.metadata.isVar
 import kotlin.metadata.jvm.signature
+import kotlin.metadata.kind
 import kotlin.metadata.visibility
 
 /**
@@ -82,7 +84,30 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
 
   private fun fqOf(t: KmType): String? = (t.classifier as? KmClassifier.Class)?.name?.replace('/', '.')
 
-  private fun crosses(t: KmType): Boolean = fqOf(t) in prims && t.arguments.isEmpty()
+  /**
+   * MS4-39: a public enum (`DrawerValue`, `SheetValue`, `SnackbarResult`) crosses as its entry's name. The guest
+   * gets a same-named enum of the same entries ([emitEnums]); the host reads the name back from its entries. A new
+   * entry on the host that an old guest lacks reads as the first entry; a new guest entry sent as a command to an
+   * older host is ignored and reported as a failed command.
+   */
+  private fun enumOf(t: KmType): KmClass? {
+    if (t.arguments.isNotEmpty()) return null
+    val fq = fqOf(t) ?: return null
+    val k = index.classes[fq] ?: return null
+    return k.takeIf { it.kind == ClassKind.ENUM_CLASS && it.visibility == Visibility.PUBLIC && it.kmEnumEntries.isNotEmpty() }
+  }
+
+  private fun crosses(t: KmType): Boolean = (fqOf(t) in prims && t.arguments.isEmpty()) || enumOf(t) != null
+
+  /** The enums the guest declares (fq to entries), filled as the guest's text names them. */
+  private val usedEnums = linkedMapOf<String, List<String>>()
+
+  /** An enum's guest type: same simple name, in the guest package of its Compose package. */
+  private fun guestEnum(t: KmType): String {
+    val fq = fqOf(t)!!
+    usedEnums.putIfAbsent(fq, enumOf(t)!!.kmEnumEntries.map { it.name })
+    return guestPackage(packageOf(fq)) + "." + simple(fq)
+  }
 
   /** A type's text in a member's canonical signature. */
   private fun typeKey(t: KmType): String {
@@ -152,24 +177,47 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   private fun isSupplier(t: KmType): Boolean =
     fqOf(t) == "kotlin.Function0" && t.arguments.singleOrNull()?.type?.let(::crosses) == true
 
-  private fun guestTypeOf(t: KmType): String = fqOf(t)!! + if (t.isNullable) "?" else ""
+  private fun guestTypeOf(t: KmType): String = (if (enumOf(t) != null) guestEnum(t) else fqOf(t)!!) + if (t.isNullable) "?" else ""
 
-  private fun encodeGuest(t: KmType, v: String): String =
-    if (t.isNullable) "if ($v == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive($v)" else "kotlinx.serialization.json.JsonPrimitive($v)"
+  private fun encodeGuest(t: KmType, v: String): String {
+    val value = if (enumOf(t) != null) "$v${if (t.isNullable) "?" else ""}.name" else v
+    return if (t.isNullable) "if ($v == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive($value)" else "kotlinx.serialization.json.JsonPrimitive($value)"
+  }
+
+  /** An enum read back by name; a name this guest does not know (a newer host's entry) is the first entry. */
+  private fun enumByName(t: KmType, name: String): String = "${guestEnum(t)}.entries.firstOrNull { it.name == $name }"
 
   private fun decodeGuest(t: KmType, j: String): String {
+    if (enumOf(t) != null) {
+      val read = "$j?.jsonPrimitive?.contentOrNull?.let { n -> ${enumByName(t, "n")} }"
+      return if (t.isNullable) read else "$read ?: ${guestEnum(t)}.entries.first()"
+    }
     val p = prims.getValue(fqOf(t)!!)
     val read = "$j?.jsonPrimitive?.${p.read}"
     return if (t.isNullable) read else "$read ?: ${p.zero}"
   }
 
   private fun decodeHost(t: KmType, j: String): String {
+    if (enumOf(t) != null) {
+      val fq = fqOf(t)!!
+      val read = if (t.isNullable) {
+        "$j.takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.content?.let { n -> $fq.entries.firstOrNull { it.name == n } ?: run { reportFailure(\"unknown enum entry '\$n' for $fq\"); return null } }"
+      } else {
+        "$j.jsonPrimitive.content.let { n -> $fq.entries.firstOrNull { it.name == n } ?: run { reportFailure(\"unknown enum entry '\$n' for $fq\"); return null } }"
+      }
+      return read
+    }
     val p = prims.getValue(fqOf(t)!!)
     return if (t.isNullable) "$j.takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.${p.read}" else "$j.jsonPrimitive.${p.accessor}"
   }
 
-  private fun encodeHost(t: KmType, v: String): String =
-    if (t.isNullable) "$v?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull" else "kotlinx.serialization.json.JsonPrimitive($v)"
+  private fun encodeHost(t: KmType, v: String): String {
+    val e = enumOf(t) != null
+    return when {
+      t.isNullable -> "$v?.let { kotlinx.serialization.json.JsonPrimitive(it${if (e) ".name" else ""}) } ?: kotlinx.serialization.json.JsonNull"
+      else -> "kotlinx.serialization.json.JsonPrimitive($v${if (e) ".name" else ""})"
+    }
+  }
 
   /** The factory a remote object is created by: its `remember*` composable function. */
   private fun factoryOf(fq: String, name: String?): KmFunction {
@@ -255,7 +303,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
    * each setter's value type, and each argument of the factory (`@init.<name>`; a lambda the guest samples
    * is `()->T`). A Compose upgrade that changes any of them changes the wire, and fails `checkAppendOnly`.
    */
-  private fun wireTypes(fq: String, crossing: List<Member>, factory: KmFunction): Map<String, String> {
+  private fun wireTypes(fq: String, crossing: List<Member>, factory: KmFunction?): Map<String, String> {
     val commands = commandsOf(fq)
     val out = linkedMapOf<String, String>()
     for (m in crossing) {
@@ -265,14 +313,23 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       }
     }
     val pkg = packageOf(fq)
-    for (p in paramsOf(pkg, null, factory.name, factory.valueParameters, true).sent) {
+    for (p in factoryParams(pkg, factory).sent) {
       out["@init.${p.name}"] = if (isSupplier(p.type)) "()->" + typeKey(p.type.arguments.single().type!!) else typeKey(p.type)
     }
     return out
   }
 
-  /** `<specs>`: each `fq` or `fq#factoryFunction`. */
+  /** A factory's arguments as sent; the constructor route (`fq#<init>`, [factory] null) has none. */
+  private fun factoryParams(pkg: String, factory: KmFunction?): Params =
+    if (factory == null) Params(emptyList(), emptyMap(), emptyList(), null) else paramsOf(pkg, null, factory.name, factory.valueParameters, true)
+
+  /**
+   * `<specs>`: each `fq` or `fq#factoryFunction`. `fq#<init>` (MS4-39: `SnackbarHostState`, which Compose
+   * makes with `remember { SnackbarHostState() }` and has no `remember*` function) is the public no-argument
+   * constructor in a `remember`, and a guest factory named `remember<Class>`.
+   */
   fun generate(specs: List<String>): Result {
+    usedEnums.clear()
     val guest = linkedMapOf<String, StringBuilder>()
     val host = StringBuilder()
     val classes = mutableListOf<ClassReport>()
@@ -290,10 +347,13 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       require(simpleNames.add(simple(fq))) { "two remote objects named ${simple(fq)}: the host's dispatcher names are their simple names" }
       val members = classify(fq)
       val crossing = members.filter { it.kind != Member.Kind.STUB }
-      val factory = factoryOf(fq, factoryName)
+      val ctor = factoryName == "<init>"
+      val factory = if (ctor) null else factoryOf(fq, factoryName)
+      require(!ctor || restore.isEmpty()) { "$spec: a constructor-made state has no factory arguments to restore" }
       val entry = lock.remote(fq, crossing.map { it.key }, wireTypes(fq, crossing, factory))
       val tag = { m: Member -> entry.params.getValue(m.key) }
-      classes += ClassReport(fq, entry.tag, members, factory.name)
+      val factoryFunction = factory?.name ?: "remember${simple(fq)}"
+      classes += ClassReport(fq, entry.tag, members, factoryFunction)
 
       val pkg = packageOf(fq)
       val sn = simple(fq)
@@ -302,13 +362,20 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       guestClass(g, fq, sn, entry.tag, members, tag)
       val restoreTags = restore.mapValues { (param, field) ->
         val m = members.firstOrNull { it.kind == Member.Kind.OBSERVED && it.name == field } ?: error("$spec: restore `$param=$field`: $sn has no observed field `$field`")
-        val p = factory.valueParameters.firstOrNull { it.name == param && crosses(it.type) } ?: error("$spec: restore `$param=$field`: ${factory.name} has no crossing parameter `$param`")
+        val p = factory!!.valueParameters.firstOrNull { it.name == param && crosses(it.type) } ?: error("$spec: restore `$param=$field`: ${factory.name} has no crossing parameter `$param`")
         require(typeKey(p.type) == typeKey(propertyType(fq, field))) { "$spec: restore `$param=$field`: the types differ (${typeKey(p.type)} and ${typeKey(propertyType(fq, field))})" }
         tag(m)
       }
-      guestFactory(g, fq, sn, entry.tag, factory, pkg, restoreTags)
+      guestFactory(g, fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), restoreTags)
       hostBodies += hostDispatcher(fq, sn, members, tag, commands)
-      registry += hostFactory(fq, sn, entry.tag, factory, pkg)
+      registry += hostFactory(fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), ctor, pkg)
+    }
+    // The enums the proxies name (a state's value, a command's result, a factory's argument), written once each, last: a
+    // command's own members above name them in guest text, and the stub emitter skips names this file declares.
+    for ((enumFq, entries) in usedEnums.toMap()) {
+      val g = guest.getOrPut(guestPackage(packageOf(enumFq))) { StringBuilder() }
+      g.append("/** The guest's copy of the host's `$enumFq`: it crosses as the entry's name. An entry a newer host adds is read as the first one. */\n")
+      g.append("public enum class ${simple(enumFq)} {\n").append(entries.joinToString("") { "  $it,\n" }).append("}\n\n")
     }
     val guestFiles = guest.entries.associate { (pkg, body) ->
       (pkg.replace('.', '/') + "/GeneratedRemote.kt") to (guestHeader() + "package $pkg\n\n" + guestImports + "\n" + body)
@@ -395,17 +462,16 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     g.append("}\n\n")
   }
 
-  private fun guestFactory(g: StringBuilder, fq: String, sn: String, typeTag: Int, f: KmFunction, pkg: String, restore: Map<String, Int>) {
-    val ps = paramsOf(pkg, null, f.name, f.valueParameters, true)
+  private fun guestFactory(g: StringBuilder, fq: String, sn: String, typeTag: Int, factoryName: String, ps: Params, restore: Map<String, Int>) {
     val params = ps.sent.joinToString(", ") { p ->
       val t = if (isSupplier(p.type)) "() -> ${guestTypeOf(p.type.arguments.single().type!!)}" else guestTypeOf(p.type)
       "${p.name}: $t" + (ps.defaults[p.name]?.let { " = $it" } ?: "")
     }
-    g.append("/**\n * Creates the proxy of a host `$sn`, made on the host by `${f.name}` with these arguments. A lambda is sampled: its value is sent\n * whenever it changes.")
+    g.append("/**\n * Creates the proxy of a host `$sn`, made on the host by `$factoryName` with these arguments. A lambda is sampled: its value is sent\n * whenever it changes.")
     if (restore.isNotEmpty()) {
       g.append("\n * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host\n * reported of ${restore.keys.joinToString { "`$it`" }}'s fields (once the state has been still: a scroll reports nothing per frame unless the\n * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.")
     }
-    g.append("\n */\n@Composable\npublic fun ${f.name}($params): $sn {\n")
+    g.append("\n */\n@Composable\npublic fun $factoryName($params): $sn {\n")
     for (p in ps.sent.filter { isSupplier(it.type) }) g.append("  val ${p.name}Latest by rememberUpdatedState(${p.name})\n")
     if (restore.isNotEmpty()) g.append("  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }\n")
     g.append("  val remote = remember {\n    RemoteObject(RemoteObject.nextId(), $typeTag, \"$sn\", listOf(${restore.values.joinToString(", ")})) {\n      kotlinx.serialization.json.buildJsonObject {\n")
@@ -469,30 +535,59 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       append("    ${tag(m)} -> ${encodeHost(propertyType(fq, m.name), "state.${m.name}")}\n")
     }
     append("    else -> null\n  }\n\n")
-    append("  override suspend fun invoke(state: $fq, member: Int, args: JsonObject): JsonElement? = when (member) {\n")
+    val enumArguments = members.any { m ->
+      when (m.kind) {
+        Member.Kind.SETTER -> enumOf(propertyType(fq, m.name)) != null
+        Member.Kind.AWAITED, Member.Kind.UNAWAITED -> {
+          val (owner, f) = commands.getValue(m.key)
+          paramsOf(packageOf(owner), owner.removePrefix(packageOf(owner) + "."), f.name, f.valueParameters, false).sent.any { enumOf(it.type) != null }
+        }
+        else -> false
+      }
+    }
+    val branchIndent = if (enumArguments) "      " else "    "
+    append(
+      if (enumArguments) {
+        "  override suspend fun invoke(state: $fq, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? {\n    return when (member) {\n"
+      } else {
+        "  override suspend fun invoke(state: $fq, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {\n"
+      },
+    )
     for (m in members.filter { it.kind == Member.Kind.SETTER }) {
       val t = propertyType(fq, m.name)
-      append("    ${tag(m)} -> {\n      state.${m.name} = ${decodeHost(t, "args.getValue(\"value\")")}\n      JsonNull\n    }\n")
+      append("${branchIndent}${tag(m)} -> {\n$branchIndent  state.${m.name} = ${decodeHost(t, "args.getValue(\"value\")")}\n$branchIndent  JsonNull\n$branchIndent}\n")
     }
     for (m in members.filter { it.kind == Member.Kind.AWAITED || it.kind == Member.Kind.UNAWAITED }) {
       val (owner, f) = commands.getValue(m.key)
       val ps = paramsOf(packageOf(owner), owner.removePrefix(packageOf(owner) + "."), f.name, f.valueParameters, false)
       val call = "state.${f.name}(" + ps.sent.joinToString(", ") { p -> "${p.name} = ${decodeHost(p.type, "args.getValue(\"${p.name}\")")}" } + ")"
       val unit = fqOf(f.returnType) == "kotlin.Unit"
-      append("    ${tag(m)} -> ${if (unit) "{\n      $call\n      JsonNull\n    }" else encodeHost(f.returnType, call)}\n")
+      append("${branchIndent}${tag(m)} -> ${if (unit) "{\n$branchIndent  $call\n$branchIndent  JsonNull\n$branchIndent}" else encodeHost(f.returnType, call)}\n")
     }
-    append("    else -> null\n  }\n}\n")
+    if (enumArguments) {
+      append("      else -> null\n    }\n  }\n}\n")
+    } else {
+      append("    else -> null\n  }\n}\n")
+    }
   }
 
   /** A factory argument read from the guest's `init`, never throwing: a missing or mistyped one is the factory's default. */
   private fun decodeInit(t: KmType, j: String, default: String?): String {
+    if (enumOf(t) != null) {
+      // Host side: the Compose enum itself, by name, else its first entry (an argument the guest did not send).
+      val fq = fqOf(t)!!
+      val read = "($j as? JsonPrimitive)?.contentOrNull?.let { n -> $fq.entries.firstOrNull { it.name == n } }"
+      return if (t.isNullable) read else "$read ?: $fq.entries.first()"
+    }
     val p = prims.getValue(fqOf(t)!!)
     val read = "($j as? JsonPrimitive)?.${p.read}"
     return if (t.isNullable) read else "$read ?: ${default?.takeIf { it != "null" } ?: p.zero}"
   }
 
-  private fun hostFactory(fq: String, sn: String, typeTag: Int, f: KmFunction, pkg: String): String {
-    val ps = paramsOf(pkg, null, f.name, f.valueParameters, true)
+  private fun hostFactory(fq: String, sn: String, typeTag: Int, factoryName: String, ps: Params, ctor: Boolean, pkg: String): String {
+    if (ctor) {
+      return "    $typeTag -> key(wire.id) {\n      val state = androidx.compose.runtime.remember { $fq() }\n      RemoteHost(wire, state, ${sn}Remote, report)\n      state\n    }\n"
+    }
     val args = ps.sent.joinToString(",\n            ") { p ->
       if (isSupplier(p.type)) {
         val t = p.type.arguments.single().type!!
@@ -502,7 +597,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       }
     }
     // Keyed by the guest's id: a binding that receives another proxy of the same class gets its own state (and its own commands).
-    return "    $typeTag -> key(wire.id) {\n      val init = rememberUpdatedState(wire.init)\n      val state = $pkg.${f.name}(\n            $args\n      )\n" +
+    return "    $typeTag -> key(wire.id) {\n      val init = rememberUpdatedState(wire.init)\n      val state = $pkg.$factoryName(\n            $args\n      )\n" +
       "      RemoteHost(wire, state, ${sn}Remote, report)\n      state\n    }\n"
   }
 }
