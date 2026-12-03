@@ -114,7 +114,8 @@ class SlotStubMessageTest {
     assertEquals(ExitCode.COMPILATION_ERROR, code, text)
     val line = text.lines().first { "Snippet.kt:3:" in it }
     assertTrue("Keliver: 'content'" in line && "(K5)" in line, line)
-    assertTrue("transitionSpec" !in line, line)
+    // Only Keliver's part: the compiler puts the deprecated overload's signature, transitionSpec included, before it.
+    assertTrue("transitionSpec" !in line.substringAfter("Keliver:"), line)
   }
 
   /**
