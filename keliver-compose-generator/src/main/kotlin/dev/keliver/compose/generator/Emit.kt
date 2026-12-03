@@ -1221,7 +1221,9 @@ class Emitter(
     append("public fun ${d.name}(\n")
     for (c in f.params) {
       val default = f.guestDefaults[c.param.name]?.also { imports += expressionImports(it, d, mirror = true) }
-      append("  ${c.param.name}: ${guestType(c.param.type)}${default?.let { " = $it" } ?: ""},\n")
+      // A stub's parameter that cannot cross has no guest type (`TextSelectionColors`): it is `Any?` (MS4-17).
+      val type = if (f.error != null && c.kind != ParamKind.VALUE) "Any?" else guestType(c.param.type)
+      append("  ${c.param.name}: $type${default?.let { " = $it" } ?: ""},\n")
     }
     val ret = guestType(d.returns)
     if (f.error != null) {
