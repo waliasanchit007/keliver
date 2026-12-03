@@ -2,6 +2,9 @@
  * Copyright (C) 2026 Keliver contributors.
  * Licensed under the Apache License, Version 2.0.
  */
+// The bench measures the guest-clocked Animatable on purpose (MS4-21's opt-in).
+@file:OptIn(dev.keliver.compose.animation.core.KeliverGuestClockedAnimation::class)
+
 package dev.keliver.sample.gateb
 
 import androidx.compose.runtime.Composable

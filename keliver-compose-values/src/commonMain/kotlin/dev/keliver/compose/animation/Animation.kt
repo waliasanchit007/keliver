@@ -24,6 +24,7 @@ import androidx.compose.runtime.State
 import dev.keliver.compose.animation.core.Animatable
 import dev.keliver.compose.animation.core.AnimationSpec
 import dev.keliver.compose.animation.core.FiniteAnimationSpec
+import dev.keliver.compose.animation.core.KeliverGuestClockedAnimation
 import dev.keliver.compose.animation.core.Spring
 import dev.keliver.compose.animation.core.SpringSpec
 import dev.keliver.compose.animation.core.TwoWayConverter
@@ -60,7 +61,8 @@ public fun animateColorAsState(
 
 @Deprecated(
   "Keliver: 'finishedListener' runs when the host's animation ends, which is not reported to the guest yet (Gate B-e). " +
-    "Leave it out, or animate on the guest's frame clock with Animatable in a LaunchedEffect.",
+    "Leave it out, or animate on the guest's frame clock with Animatable in a LaunchedEffect, which needs " +
+    "@OptIn(KeliverGuestClockedAnimation::class) because it sends one change over the bridge per frame.",
   level = DeprecationLevel.ERROR,
 )
 @Composable
@@ -72,6 +74,7 @@ public fun animateColorAsState(
 ): State<Color> = throw UnsupportedOperationException()
 
 /** As `androidx.compose.animation.Animatable(Color)`: animates in Oklab, as Compose's does. */
+@KeliverGuestClockedAnimation
 public fun Animatable(initialValue: Color): Animatable<Color, dev.keliver.compose.animation.core.AnimationVector4D> =
   Animatable(initialValue, Color.VectorConverter)
 

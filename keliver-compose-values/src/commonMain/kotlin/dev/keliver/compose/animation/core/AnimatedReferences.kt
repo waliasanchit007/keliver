@@ -19,10 +19,16 @@ package dev.keliver.compose.animation.core
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.wire.JsonCodec
@@ -54,8 +60,10 @@ import kotlinx.serialization.json.put
  * and nothing crosses the bridge while it runs: one change per new target.
  *
  * Arithmetic on a tagged value (`1f - alpha`, `size * 2`) gives an untagged value, a plain literal
- * with no animation (the design's rule for theme references). A host built before Gate B-e does not
- * know `ExtraAnimated` and ignores it: it renders the target with no animation.
+ * with no animation (the design's rule for theme references); so does passing it to a parameter that
+ * is not `animated`. A host that declares `keliver.animationAudit@1` (in its debug builds) has the
+ * guest report such uses (MS4-21, [Handle.audit]). A host built before Gate B-e does not know
+ * `ExtraAnimated` and ignores it: it renders the target with no animation.
  */
 
 /** What travels for one animated value: `{"id":3,"spec":…,"vt":0.01,"label":"…"}`. */
@@ -100,7 +108,18 @@ public object AnimatedRefCodec : JsonCodec<AnimatedRef>("dev.keliver.compose.Ani
 /** The guest's table of tagged values, read by the generated stubs. */
 @KeliverGeneratedApi
 public object AnimatedReferences {
-  internal class Registration<T>(val target: T, val ref: AnimatedRef)
+  internal class Registration<T>(val target: T, val ref: AnimatedRef) {
+    /**
+     * How many times a generated stub received the tagged value as itself, at a parameter the host
+     * animates (MS4-21's audit compares it with the reads).
+     */
+    var consumptions: Int = 0
+
+    fun consume(): AnimatedRef {
+      consumptions++
+      return ref
+    }
+  }
 
   private var nextId = 1
   internal val floats: HashMap<Int, Registration<Float>> = HashMap()
@@ -113,9 +132,9 @@ public object AnimatedReferences {
   internal fun newId(): Int = nextId++
 
   /** The reference a tagged value carries, or null for a plain value. */
-  public fun refOf(value: Float): AnimatedRef? = if (floats.isEmpty()) null else floats[value.toBits()]?.ref
-  public fun refOf(value: Dp): AnimatedRef? = if (dps.isEmpty()) null else dps[value.value.toBits()]?.ref
-  public fun refOf(value: Color): AnimatedRef? = if (colors.isEmpty()) null else colors[value.value]?.ref
+  public fun refOf(value: Float): AnimatedRef? = if (floats.isEmpty()) null else floats[value.toBits()]?.consume()
+  public fun refOf(value: Dp): AnimatedRef? = if (dps.isEmpty()) null else dps[value.value.toBits()]?.consume()
+  public fun refOf(value: Color): AnimatedRef? = if (colors.isEmpty()) null else colors[value.value]?.consume()
 
   /** The exact target of a tagged value; a plain value is returned as it is. */
   public fun targetOf(value: Float): Float = if (floats.isEmpty()) value else floats[value.toBits()]?.target ?: value
@@ -149,6 +168,55 @@ internal abstract class Handle<T, K>(
   private var base: K? = null
   private var count: Int = 0
   private var tagged: T? = null
+  private var registration: AnimatedReferences.Registration<T>? = null
+
+  /** Reads of the tagged value through its State since it was last tagged (MS4-21's audit). */
+  var reads: Int = 0
+
+  /** Whether this call site's untracked use was reported; once is enough. */
+  var reported: Boolean = false
+    private set
+
+  /** What the call is named in a report. */
+  abstract val kind: String
+
+  /**
+   * MS4-21: the untracked-value check. Each read of the tagged value through its State should reach
+   * a parameter the host animates ([ANIMATED_PARAMETERS]) as itself, where the generated stub
+   * consumes it. A read that did not went through arithmetic (`1f - alpha`) or a comparison, which
+   * gives a plain value, or was passed to a parameter that does not animate: either way the host
+   * shows the target at once. So the check reports when the reads since the last new target exceed
+   * the consumptions; a value read once into a local and passed twice is consumed twice and passes.
+   *
+   * Run a frame after each new target (the composition has settled), and only when the host
+   * declares `keliver.animationAudit@1` (its debug builds); reported to [AnimationMismatches] once
+   * per call site. Known limits: a value consumed more than a frame after it was read (inside a lazy
+   * item composed later) is reported although it animates, and reads made in a later frame (a child
+   * that reads the State itself and recomposes after the audit) are not counted.
+   */
+  fun audit() {
+    if (reported) return
+    val r = registration ?: return
+    if (reads <= r.consumptions) return
+    reported = true
+    val name = r.ref.label?.let { "'$it' " } ?: ""
+    val unlabelled = if (r.ref.label == null) " Give the call a `label = \"…\"` so that its reports can be told apart." else ""
+    val reached = if (r.consumptions == 0) {
+      "never reached a parameter the host animates"
+    } else {
+      "reached a parameter the host animates only ${times(r.consumptions)}"
+    }
+    AnimationMismatches.report(
+      "the animated value ${name}of $kind was read ${times(reads)} but $reached, so at least one use shows the " +
+        "target at once instead of animating. Either it went " +
+        "through arithmetic or a comparison (`1f - alpha`, `size * 2`, `alpha > 0.5f`), which gives a plain value, or " +
+        "it was passed to a parameter that does not animate (`Text(color = …)`, `Icon(tint = …)`, `Modifier.border`, " +
+        "a property set inside `graphicsLayer { alpha = … }`). The host animates it only at $ANIMATED_PARAMETERS. " +
+        "Pass the value itself to one of them, or give the derived value its own $kind.$unlabelled",
+    )
+  }
+
+  private fun times(n: Int): String = if (n == 1) "once" else "$n times"
 
   /** The target's own key: what a plain read of the target looks up. */
   abstract fun baseOf(target: T): K
@@ -182,7 +250,10 @@ internal abstract class Handle<T, K>(
       // Another target's tag (1f + 2 ULPs is both 1f's count 2 and (1f + 1 ULP)'s count 1): this
       // count is skipped for good (it never goes back to the free list), so a clash costs once.
       if (table.containsKey(k)) continue
-      table[k] = AnimatedReferences.Registration(target, ref)
+      val created = AnimatedReferences.Registration(target, ref)
+      table[k] = created
+      registration = created
+      reads = 0
       s.live++
       key = k
       base = b
@@ -202,6 +273,7 @@ internal abstract class Handle<T, K>(
     key = null
     base = null
     tagged = null
+    registration = null
   }
 
   override fun onRemembered() {}
@@ -224,18 +296,21 @@ internal fun taggedFloatBits(target: Float, count: Int): Int? {
 }
 
 internal class FloatHandle : Handle<Float, Int>(AnimatedReferences.floats, AnimatedReferences.floatSlots) {
+  override val kind get() = "animateFloatAsState"
   override fun baseOf(target: Float) = target.toBits()
   override fun keyOf(target: Float, count: Int) = taggedFloatBits(target, count)
   override fun valueOf(key: Int) = Float.fromBits(key)
 }
 
 internal class DpHandle : Handle<Dp, Int>(AnimatedReferences.dps, AnimatedReferences.dpSlots) {
+  override val kind get() = "animateDpAsState"
   override fun baseOf(target: Dp) = target.value.toBits()
   override fun keyOf(target: Dp, count: Int) = taggedFloatBits(target.value, count)
   override fun valueOf(key: Int) = Dp(Float.fromBits(key))
 }
 
 internal class ColorHandle : Handle<Color, ULong>(AnimatedReferences.colors, AnimatedReferences.colorSlots) {
+  override val kind get() = "animateColorAsState"
   override fun baseOf(target: Color) = target.value
 
   // A literal keeps its ARGB (bits 32–63) and colour space (bits 0–5); a reference keeps its name,
@@ -253,10 +328,38 @@ internal class ColorHandle : Handle<Color, ULong>(AnimatedReferences.colors, Ani
 private val defaultFloatAnimation: SpringSpec<Float> = spring()
 private val dpDefaultSpring: SpringSpec<Dp> = spring(visibilityThreshold = Dp.VisibilityThreshold)
 
+@OptIn(ExperimentalKeliverHostFeaturesApi::class)
 @Composable
 private fun <T, K> animatedReference(handle: Handle<T, K>, target: T, ref: (Int) -> AnimatedRef): State<T> {
   val tagged = handle.tag(target, ref(handle.id))
-  return rememberUpdatedState(tagged)
+  // MS4-21's audit runs only for a host that declares it (its debug builds). Without it this is the
+  // plain path: no read counting, no effect, no extra frame. The set is static for a composition.
+  if (KeliverHostFeatures.ANIMATION_AUDIT_1 !in LocalHostFeatures.current) return rememberUpdatedState(tagged)
+  val state = remember(handle) { ReadCountingState(tagged, handle) }
+  state.set(tagged)
+  // After the composition that follows a new target has settled (a frame later), check that every
+  // read of the tagged value reached a parameter the host animates (MS4-21).
+  if (!handle.reported) {
+    LaunchedEffect(tagged) {
+      withFrameNanos { }
+      handle.audit()
+    }
+  }
+  return state
+}
+
+/** The State an animated reference returns: as `rememberUpdatedState`'s, counting the reads (MS4-21). */
+internal class ReadCountingState<T>(initial: T, private val handle: Handle<T, *>) : State<T> {
+  private val inner = mutableStateOf(initial)
+  fun set(value: T) {
+    inner.value = value
+  }
+
+  override val value: T
+    get() {
+      handle.reads++
+      return inner.value
+    }
 }
 
 /**
@@ -296,7 +399,8 @@ public fun animateDpAsState(
 
 @Deprecated(
   "Keliver: 'finishedListener' runs when the host's animation ends, which is not reported to the guest yet (Gate B-e). " +
-    "Leave it out, or animate on the guest's frame clock with Animatable in a LaunchedEffect.",
+    "Leave it out, or animate on the guest's frame clock with Animatable in a LaunchedEffect, which needs " +
+    "@OptIn(KeliverGuestClockedAnimation::class) because it sends one change over the bridge per frame.",
   level = DeprecationLevel.ERROR,
 )
 @Composable
@@ -310,7 +414,8 @@ public fun animateFloatAsState(
 
 @Deprecated(
   "Keliver: 'finishedListener' runs when the host's animation ends, which is not reported to the guest yet (Gate B-e). " +
-    "Leave it out, or animate on the guest's frame clock with Animatable in a LaunchedEffect.",
+    "Leave it out, or animate on the guest's frame clock with Animatable in a LaunchedEffect, which needs " +
+    "@OptIn(KeliverGuestClockedAnimation::class) because it sends one change over the bridge per frame.",
   level = DeprecationLevel.ERROR,
 )
 @Composable

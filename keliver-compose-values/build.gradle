@@ -28,6 +28,9 @@ kotlin {
         // Otherwise compose-runtime brings coroutines 1.9.0, whose JS klib fails to link against
         // Kotlin 2.4's stdlib (SubclassOptInRequired's constructor changed).
         api libs.kotlinx.coroutines.core
+        // MS4-21: `animate*AsState` reads LocalHostFeatures to run its untracked-value audit only
+        // for a host that declares keliver.animationAudit@1 (in its debug builds).
+        implementation projects.keliverCompose
       }
     }
     commonTest {
