@@ -1176,6 +1176,7 @@ public final class dev/keliver/compose/remote/RemoteObject {
 	public final fun attach ()Lkotlin/jvm/functions/Function0;
 	public final fun bind (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/remote/RemoteObjectWire;
 	public final fun call (ILkotlinx/serialization/json/JsonObject;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun cancelPending ()V
 	public final fun getId ()Ljava/lang/String;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getType ()I

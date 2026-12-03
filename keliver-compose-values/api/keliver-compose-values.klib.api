@@ -842,6 +842,7 @@ final class dev.keliver.compose.remote/RemoteObject { // dev.keliver.compose.rem
     final fun assign(kotlin/Int, kotlinx.serialization.json/JsonElement, kotlin/Int, kotlinx.serialization.json/JsonObject) // dev.keliver.compose.remote/RemoteObject.assign|assign(kotlin.Int;kotlinx.serialization.json.JsonElement;kotlin.Int;kotlinx.serialization.json.JsonObject){}[0]
     final fun attach(): kotlin/Function0<kotlin/Unit> // dev.keliver.compose.remote/RemoteObject.attach|attach(){}[0]
     final fun bind(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.remote/RemoteObjectWire // dev.keliver.compose.remote/RemoteObject.bind|bind(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun cancelPending() // dev.keliver.compose.remote/RemoteObject.cancelPending|cancelPending(){}[0]
     final fun onHostReport(dev.keliver.compose.remote/RemoteReport) // dev.keliver.compose.remote/RemoteObject.onHostReport|onHostReport(dev.keliver.compose.remote.RemoteReport){}[0]
     final fun peek(kotlin/Int): kotlinx.serialization.json/JsonElement? // dev.keliver.compose.remote/RemoteObject.peek|peek(kotlin.Int){}[0]
     final fun preset(kotlin/Int, kotlinx.serialization.json/JsonElement) // dev.keliver.compose.remote/RemoteObject.preset|preset(kotlin.Int;kotlinx.serialization.json.JsonElement){}[0]

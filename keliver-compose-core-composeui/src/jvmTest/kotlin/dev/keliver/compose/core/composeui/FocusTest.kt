@@ -222,7 +222,7 @@ class FocusTest {
   private val guestModifier get() = dev.keliver.compose.ui.Modifier
 
   @Composable
-  private fun Mini(tag: String, log: MutableList<String>) {
+  private fun Mini(tag: String) {
     val manager = GuestLocalFocusManager.current
     Column {
       Text("clear-$tag", modifier = guestModifier.clickable { manager.clearFocus() })
@@ -231,6 +231,7 @@ class FocusTest {
   }
 
   /** A host manager that records what it is asked, then does it. */
+  @Suppress("ktlint:compose:mutable-params-check")
   @Composable
   private fun Recording(log: MutableList<String>, content: @Composable () -> Unit) {
     val real = LocalFocusManager.current
@@ -253,8 +254,8 @@ class FocusTest {
   @Test fun eachCompositionOfAGuestHasItsOwnFocusManager() = runComposeUiTest {
     val log1 = mutableListOf<String>()
     val log2 = mutableListOf<String>()
-    val h1 = guestOnHost { CompositionLocalProvider(LocalHostFeatures provides hosted) { Mini("1", log1) } }
-    val h2 = guestOnHost { CompositionLocalProvider(LocalHostFeatures provides hosted) { Mini("2", log2) } }
+    val h1 = guestOnHost { CompositionLocalProvider(LocalHostFeatures provides hosted) { Mini("1") } }
+    val h2 = guestOnHost { CompositionLocalProvider(LocalHostFeatures provides hosted) { Mini("2") } }
     setContent {
       HostColumn {
         Recording(log1) { Box(Modifier.size(100.dp)) { h1.root.Render(null) } }
@@ -351,7 +352,7 @@ class FocusTest {
 
   @Test fun aHostWithoutTheFeatureReportsALocalFocusManagerOnlyCompositionOnce() = runComposeUiTest {
     val out = capture {
-      val host = start(emptySet()) { Mini("1", mutableListOf()) }
+      val host = start(emptySet()) { Mini("1") }
       onNodeWithText("clear-1").performClick()
       sync(host)
       host.close()
