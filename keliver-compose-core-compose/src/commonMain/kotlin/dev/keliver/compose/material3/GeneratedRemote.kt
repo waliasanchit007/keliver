@@ -35,11 +35,11 @@ public class SheetState(public val remote: RemoteObject) {
     remote.onHostReport(report)
   }
 
-  @Deprecated("Keliver: `SheetState.currentValue` (SheetValue) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val currentValue: Nothing get() = error("not remote")
+  /** The host's `currentValue`, as last reported (observed from the first read; at most once a frame). */
+  public val currentValue: dev.keliver.compose.material3.SheetValue get() = remote.read(9)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SheetValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SheetValue.entries.first()
 
-  @Deprecated("Keliver: `SheetState.targetValue` (SheetValue) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val targetValue: Nothing get() = error("not remote")
+  /** The host's `targetValue`, as last reported (observed from the first read; at most once a frame). */
+  public val targetValue: dev.keliver.compose.material3.SheetValue get() = remote.read(10)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SheetValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SheetValue.entries.first()
 
   /** The host's `isVisible`, as last reported (observed from the first read; at most once a frame). */
   public val isVisible: kotlin.Boolean get() = remote.read(1)?.jsonPrimitive?.booleanOrNull ?: false
@@ -425,26 +425,30 @@ public class SwipeToDismissBoxState(public val remote: RemoteObject) {
     remote.onHostReport(report)
   }
 
-  @Deprecated("Keliver: `SwipeToDismissBoxState.currentValue` (SwipeToDismissBoxValue) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val currentValue: Nothing get() = error("not remote")
+  /** The host's `currentValue`, as last reported (observed from the first read; at most once a frame). */
+  public val currentValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(3)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.first()
 
-  @Deprecated("Keliver: `SwipeToDismissBoxState.targetValue` (SwipeToDismissBoxValue) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val targetValue: Nothing get() = error("not remote")
+  /** The host's `targetValue`, as last reported (observed from the first read; at most once a frame). */
+  public val targetValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(4)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.first()
 
-  @Deprecated("Keliver: `SwipeToDismissBoxState.settledValue` (SwipeToDismissBoxValue) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val settledValue: Nothing get() = error("not remote")
+  /** The host's `settledValue`, as last reported (observed from the first read; at most once a frame). */
+  public val settledValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(5)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.first()
 
   /** The host's `progress`, as last reported (observed from the first read; at most once a frame). */
   public val progress: kotlin.Float get() = remote.read(1)?.jsonPrimitive?.floatOrNull ?: 0f
 
-  @Deprecated("Keliver: `SwipeToDismissBoxState.dismissDirection` (SwipeToDismissBoxValue) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public val dismissDirection: Nothing get() = error("not remote")
+  /** The host's `dismissDirection`, as last reported (observed from the first read; at most once a frame). */
+  public val dismissDirection: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(6)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.first()
 
   @Deprecated("Keliver: `SwipeToDismissBoxState.requireOffset` returns a value synchronously: the host's answer cannot be waited for in composition.", level = DeprecationLevel.ERROR)
   public fun requireOffset(vararg args: Any?, block: Any? = null): Nothing = error("not remote")
 
-  @Deprecated("Keliver: `SwipeToDismissBoxState.snapTo` takes an argument type (`targetValue`: SwipeToDismissBoxValue), which does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public fun snapTo(vararg args: Any?, block: Any? = null): Nothing = error("not remote")
+  /** `snapTo(targetValue:androidx.compose.material3.SwipeToDismissBoxValue)` on the host's state; returns when the host's call returns. */
+  public suspend fun snapTo(targetValue: dev.keliver.compose.material3.SwipeToDismissBoxValue) {
+    remote.call(7, kotlinx.serialization.json.buildJsonObject {
+      put("targetValue", kotlinx.serialization.json.JsonPrimitive(targetValue.name))
+    })
+  }
 
   /** `reset()` on the host's state; returns when the host's call returns. */
   public suspend fun reset() {
@@ -453,8 +457,12 @@ public class SwipeToDismissBoxState(public val remote: RemoteObject) {
     })
   }
 
-  @Deprecated("Keliver: `SwipeToDismissBoxState.dismiss` takes an argument type (`direction`: SwipeToDismissBoxValue), which does not cross to the guest.", level = DeprecationLevel.ERROR)
-  public fun dismiss(vararg args: Any?, block: Any? = null): Nothing = error("not remote")
+  /** `dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)` on the host's state; returns when the host's call returns. */
+  public suspend fun dismiss(direction: dev.keliver.compose.material3.SwipeToDismissBoxValue) {
+    remote.call(8, kotlinx.serialization.json.buildJsonObject {
+      put("direction", kotlinx.serialization.json.JsonPrimitive(direction.name))
+    })
+  }
 }
 
 /**
@@ -524,7 +532,7 @@ public class SliderState(public val remote: RemoteObject) {
   /** The host's `isDragging`, as last reported (observed from the first read; at most once a frame). */
   public val isDragging: kotlin.Boolean get() = remote.read(7)?.jsonPrimitive?.booleanOrNull ?: false
 
-  @Deprecated("Keliver: `SliderState.drag` takes an argument type (`dragPriority`: MutatePriority), which does not cross to the guest.", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: `SliderState.drag` takes a lambda argument (`block`), which does not cross to the guest.", level = DeprecationLevel.ERROR)
   public fun drag(vararg args: Any?, block: Any? = null): Nothing = error("not remote")
 
   /** `dispatchRawDelta(delta:kotlin.Float)` on the host's state; sent, not awaited. */
@@ -720,5 +728,162 @@ public fun rememberTopAppBarState(initialHeightOffset: kotlin.Float = 0f, initia
     }
   }
   return remember(remote) { TopAppBarState(remote) }
+}
+
+/**
+ * The guest's proxy of the host's `androidx.compose.material3.DrawerState`: a field is read from the host's last report (and observed from its
+ * first read), a command is sent to the host. Created by the factory below. Class tag 13.
+ */
+@Stable
+public class DrawerState(public val remote: RemoteObject) {
+  /** The property the state's widget sends. */
+  public val wire: RemoteObjectWire get() = remote.wire
+
+  /** The widget's event: the host's report. */
+  public fun onHostReport(report: RemoteReport) {
+    remote.onHostReport(report)
+  }
+
+  /** The host's `isOpen`, as last reported (observed from the first read; at most once a frame). */
+  public val isOpen: kotlin.Boolean get() = remote.read(1)?.jsonPrimitive?.booleanOrNull ?: false
+
+  /** The host's `isClosed`, as last reported (observed from the first read; at most once a frame). */
+  public val isClosed: kotlin.Boolean get() = remote.read(2)?.jsonPrimitive?.booleanOrNull ?: false
+
+  /** The host's `currentValue`, as last reported (observed from the first read; at most once a frame). */
+  public val currentValue: dev.keliver.compose.material3.DrawerValue get() = remote.read(3)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.DrawerValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.DrawerValue.entries.first()
+
+  /** The host's `isAnimationRunning`, as last reported (observed from the first read; at most once a frame). */
+  public val isAnimationRunning: kotlin.Boolean get() = remote.read(4)?.jsonPrimitive?.booleanOrNull ?: false
+
+  /** The host's `targetValue`, as last reported (observed from the first read; at most once a frame). */
+  public val targetValue: dev.keliver.compose.material3.DrawerValue get() = remote.read(5)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.DrawerValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.DrawerValue.entries.first()
+
+  @Deprecated("Keliver: `DrawerState.offset` (State<Float>) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
+  public val offset: Nothing get() = error("not remote")
+
+  /** The host's `currentOffset`, as last reported (observed from the first read; at most once a frame). */
+  public val currentOffset: kotlin.Float get() = remote.read(6)?.jsonPrimitive?.floatOrNull ?: 0f
+
+  /** `open()` on the host's state; returns when the host's call returns. */
+  public suspend fun open() {
+    remote.call(7, kotlinx.serialization.json.buildJsonObject {
+
+    })
+  }
+
+  /** `close()` on the host's state; returns when the host's call returns. */
+  public suspend fun close() {
+    remote.call(8, kotlinx.serialization.json.buildJsonObject {
+
+    })
+  }
+
+  @Deprecated("Keliver: `DrawerState.animateTo` takes an argument type (`anim`: AnimationSpec<Float>), which does not cross to the guest.", level = DeprecationLevel.ERROR)
+  public fun animateTo(vararg args: Any?, block: Any? = null): Nothing = error("not remote")
+
+  /** `snapTo(targetValue:androidx.compose.material3.DrawerValue)` on the host's state; returns when the host's call returns. */
+  public suspend fun snapTo(targetValue: dev.keliver.compose.material3.DrawerValue) {
+    remote.call(9, kotlinx.serialization.json.buildJsonObject {
+      put("targetValue", kotlinx.serialization.json.JsonPrimitive(targetValue.name))
+    })
+  }
+}
+
+/**
+ * Creates the proxy of a host `DrawerState`, made on the host by `rememberDrawerState` with these arguments. A lambda is sampled: its value is sent
+ * whenever it changes.
+ * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
+ * reported of `initialValue`'s fields (once the state has been still: a scroll reports nothing per frame unless the
+ * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
+ */
+@Composable
+public fun rememberDrawerState(initialValue: dev.keliver.compose.material3.DrawerValue): DrawerState {
+  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember {
+    RemoteObject(RemoteObject.nextId(), 13, "DrawerState", listOf(3)) {
+      kotlinx.serialization.json.buildJsonObject {
+        put("initialValue", peek(3) ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      }
+    }.also { r ->
+      r.seed(3, restore.saved?.get("initialValue") ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      restore.saved = null
+      restore.live = {
+        kotlinx.serialization.json.buildJsonObject {
+          r.peek(3)?.let { put("initialValue", it) }
+        }
+      }
+    }
+  }
+  return remember(remote) { DrawerState(remote) }
+}
+
+/**
+ * The guest's proxy of the host's `androidx.compose.material3.SnackbarHostState`: a field is read from the host's last report (and observed from its
+ * first read), a command is sent to the host. Created by the factory below. Class tag 14.
+ */
+@Stable
+public class SnackbarHostState(public val remote: RemoteObject) {
+  /** The property the state's widget sends. */
+  public val wire: RemoteObjectWire get() = remote.wire
+
+  /** The widget's event: the host's report. */
+  public fun onHostReport(report: RemoteReport) {
+    remote.onHostReport(report)
+  }
+
+  @Deprecated("Keliver: `SnackbarHostState.currentSnackbarData` (SnackbarData?) is a type that does not cross to the guest.", level = DeprecationLevel.ERROR)
+  public val currentSnackbarData: Nothing get() = error("not remote")
+
+  /** `showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)` on the host's state; returns when the host's call returns. Left to Compose's defaults: duration. */
+  public suspend fun showSnackbar(message: kotlin.String, actionLabel: kotlin.String? = null, withDismissAction: kotlin.Boolean = false): dev.keliver.compose.material3.SnackbarResult = (remote.call(1, kotlinx.serialization.json.buildJsonObject {
+      put("message", kotlinx.serialization.json.JsonPrimitive(message))
+      put("actionLabel", if (actionLabel == null) kotlinx.serialization.json.JsonNull else kotlinx.serialization.json.JsonPrimitive(actionLabel))
+      put("withDismissAction", kotlinx.serialization.json.JsonPrimitive(withDismissAction))
+    }))?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SnackbarResult.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SnackbarResult.entries.first()
+
+  @Deprecated("Keliver: `SnackbarHostState.showSnackbar` takes an argument type (`visuals`: SnackbarVisuals), which does not cross to the guest.", level = DeprecationLevel.ERROR)
+  public fun showSnackbar(vararg args: Any?, block: Any? = null): Nothing = error("not remote")
+}
+
+/**
+ * Creates the proxy of a host `SnackbarHostState`, made on the host by `rememberSnackbarHostState` with these arguments. A lambda is sampled: its value is sent
+ * whenever it changes.
+ */
+@Composable
+public fun rememberSnackbarHostState(): SnackbarHostState {
+  val remote = remember {
+    RemoteObject(RemoteObject.nextId(), 14, "SnackbarHostState", listOf()) {
+      kotlinx.serialization.json.buildJsonObject {
+      }
+    }
+  }
+  return remember(remote) { SnackbarHostState(remote) }
+}
+
+/** The guest's copy of the host's `androidx.compose.material3.SheetValue`: it crosses as the entry's name. An entry a newer host adds is read as the first one. */
+public enum class SheetValue {
+  Hidden,
+  Expanded,
+  PartiallyExpanded,
+}
+
+/** The guest's copy of the host's `androidx.compose.material3.SwipeToDismissBoxValue`: it crosses as the entry's name. An entry a newer host adds is read as the first one. */
+public enum class SwipeToDismissBoxValue {
+  StartToEnd,
+  EndToStart,
+  Settled,
+}
+
+/** The guest's copy of the host's `androidx.compose.material3.DrawerValue`: it crosses as the entry's name. An entry a newer host adds is read as the first one. */
+public enum class DrawerValue {
+  Closed,
+  Open,
+}
+
+/** The guest's copy of the host's `androidx.compose.material3.SnackbarResult`: it crosses as the entry's name. An entry a newer host adds is read as the first one. */
+public enum class SnackbarResult {
+  Dismissed,
+  ActionPerformed,
 }
 

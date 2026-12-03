@@ -358,6 +358,79 @@ class LazyScrollTest {
     assertEquals(10 to 17, spaced.restingWindow(1_100f))
   }
 
+  /**
+   * MS4-38: a grid's geometry counts lines, not items (LazyRuntime's `geometry()` groups by line and
+   * divides the item total by the lanes), so the prediction is in lines: a 3-lane grid of 3,000 items
+   * is 1,000 lines, and the window reported is in lines too.
+   */
+  @Test fun aGridsPredictionIsInLines() {
+    // 100 px lines, 0..7 laid out in an 800 px viewport, 3,000 items in 3 lanes = 1,000 lines.
+    val lines = (3_000 + 3 - 1) / 3
+    val top = ListGeometry(List(8) { LaidItem(it, it * 100, 100) }, viewportStart = 0, viewportEnd = 800, totalItems = lines)
+    assertEquals(10 to 17, top.restingWindow(1_000f), "ten lines, not ten items")
+    assertNull(top.restingWindow(799f), "a fling shorter than the viewport predicts nothing")
+    assertNull(top.restingWindow(-5_000f), "a fling back at the top goes nowhere")
+    assertEquals(992 to 999, top.restingWindow(100_000f), "clamped at the last line (999), not the last item")
+
+    // A last line that is short (3,001 items in 3 lanes = 1,001 lines) still counts as a line.
+    val ragged = ListGeometry(List(8) { LaidItem(it, it * 100, 100) }, 0, 800, totalItems = (3_001 + 2) / 3)
+    assertEquals(993 to 1_000, ragged.restingWindow(100_000f))
+
+    // A line is as tall as its tallest item: staggered lanes are measured by the longest column.
+    val tall = ListGeometry(List(8) { LaidItem(it, it * 150, 150) }, 0, 1_200, spacing = 0, totalItems = lines)
+    assertEquals(10 to 17, tall.restingWindow(1_500f))
+
+    // Spacing between lines counts, as it does between a list's items.
+    val spaced = ListGeometry(List(8) { LaidItem(it, it * 110, 100) }, 0, 800, spacing = 10, totalItems = lines)
+    assertEquals(10 to 17, spaced.restingWindow(1_100f))
+
+    // Fewer lines than the viewport holds: nowhere to go.
+    assertNull(ListGeometry(List(3) { LaidItem(it, it * 100, 100) }, 0, 800, totalItems = 3).restingWindow(1_000f))
+  }
+
+  /**
+   * MS4-38 review: a Fixed(3) grid whose only line in view is the one-item last line (3,001 items)
+   * still has 3 lanes, from the layout's slots per line; the lanes were read off the widest VISIBLE
+   * line, so a fling prediction from the end counted 1,001 lines as 3,001.
+   */
+  @Test fun aGridsLanesComeFromTheLayoutNotTheVisibleLines() = runComposeUiTest {
+    lateinit var state: androidx.compose.foundation.lazy.grid.LazyGridState
+    setContent {
+      state = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+      Box(Modifier.size(300.dp, 400.dp)) {
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(3), Modifier.size(300.dp, 400.dp), state = state) {
+          items(3_001) { Box(Modifier.size(100.dp, 400.dp)) }
+        }
+      }
+    }
+    waitForIdle()
+    val source = GridSource(state, vertical = true)
+    assertEquals(3, source.lanes, "at the top")
+    // 400 dp lines fill the viewport: scrolled to the last item only the short last line is in view.
+    runOnIdle { kotlinx.coroutines.runBlocking { state.scrollToItem(3_000) } }
+    waitForIdle()
+    assertEquals(listOf(3_000), source.visible().map { it.index }, "only the one-item last line is in view")
+    assertEquals(3, source.lanes, "the short last line does not make one lane")
+    assertEquals(1_001, source.geometry()!!.totalItems, "1,001 lines, not 3,001")
+  }
+
+  /** The staggered grids' accepted behaviour (MS4-38): no line geometry, so no fling prediction. */
+  @Test fun aStaggeredGridHasNoGeometryToPredictWith() = runComposeUiTest {
+    lateinit var state: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+    setContent {
+      state = androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState()
+      androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid(
+        androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed(2),
+        Modifier.size(300.dp, 400.dp),
+        state = state,
+      ) {
+        items(500) { Box(Modifier.size(100.dp, if (it % 3 == 0) 80.dp else 40.dp)) }
+      }
+    }
+    waitForIdle()
+    assertNull(StaggeredSource(state, vertical = true).geometry(), "no prediction: placeholders until the window catches up")
+  }
+
   @Test fun contentPaddingAndATallFirstRowPredictNothingForAShortFling() {
     // 30 px of leading padding: item 39 is drawn in it (its end is past the viewport's start, -30).
     val padded = ListGeometry(

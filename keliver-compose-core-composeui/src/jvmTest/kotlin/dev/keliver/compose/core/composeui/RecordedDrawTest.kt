@@ -31,7 +31,9 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Offset as HostOffset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Size as HostSize
 import androidx.compose.ui.graphics.Color as HostColor
 import androidx.compose.ui.graphics.StrokeCap as HostStrokeCap
@@ -48,8 +50,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import dev.keliver.calls.compose.ui.geometry.Offset
-import dev.keliver.calls.compose.ui.geometry.Size
 import dev.keliver.calls.compose.ui.graphics.StrokeCap
 import dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope
 import dev.keliver.calls.compose.ui.graphics.drawscope.Stroke

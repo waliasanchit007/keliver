@@ -27,11 +27,61 @@ abstract interface dev.keliver.compose.core.modifier/ExtraDrawWithContent : dev.
         abstract fun <get-onSize>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraDrawWithContent.onSize.<get-onSize>|<get-onSize>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/ExtraFocusManager : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraFocusManager|null[0]
+    abstract val manager // dev.keliver.compose.core.modifier/ExtraFocusManager.manager|{}manager[0]
+        abstract fun <get-manager>(): dev.keliver.compose.remote/RemoteObjectWire // dev.keliver.compose.core.modifier/ExtraFocusManager.manager.<get-manager>|<get-manager>(){}[0]
+    abstract val onReport // dev.keliver.compose.core.modifier/ExtraFocusManager.onReport|{}onReport[0]
+        abstract fun <get-onReport>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraFocusManager.onReport.<get-onReport>|<get-onReport>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/ExtraFocusProperties : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraFocusProperties|null[0]
+    abstract val canFocus // dev.keliver.compose.core.modifier/ExtraFocusProperties.canFocus|{}canFocus[0]
+        abstract fun <get-canFocus>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraFocusProperties.canFocus.<get-canFocus>|<get-canFocus>(){}[0]
+    abstract val down // dev.keliver.compose.core.modifier/ExtraFocusProperties.down|{}down[0]
+        abstract fun <get-down>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraFocusProperties.down.<get-down>|<get-down>(){}[0]
+    abstract val end // dev.keliver.compose.core.modifier/ExtraFocusProperties.end|{}end[0]
+        abstract fun <get-end>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraFocusProperties.end.<get-end>|<get-end>(){}[0]
+    abstract val left // dev.keliver.compose.core.modifier/ExtraFocusProperties.left|{}left[0]
+        abstract fun <get-left>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraFocusProperties.left.<get-left>|<get-left>(){}[0]
+    abstract val next // dev.keliver.compose.core.modifier/ExtraFocusProperties.next|{}next[0]
+        abstract fun <get-next>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraFocusProperties.next.<get-next>|<get-next>(){}[0]
+    abstract val previous // dev.keliver.compose.core.modifier/ExtraFocusProperties.previous|{}previous[0]
+        abstract fun <get-previous>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraFocusProperties.previous.<get-previous>|<get-previous>(){}[0]
+    abstract val right // dev.keliver.compose.core.modifier/ExtraFocusProperties.right|{}right[0]
+        abstract fun <get-right>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraFocusProperties.right.<get-right>|<get-right>(){}[0]
+    abstract val start // dev.keliver.compose.core.modifier/ExtraFocusProperties.start|{}start[0]
+        abstract fun <get-start>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraFocusProperties.start.<get-start>|<get-start>(){}[0]
+    abstract val up // dev.keliver.compose.core.modifier/ExtraFocusProperties.up|{}up[0]
+        abstract fun <get-up>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraFocusProperties.up.<get-up>|<get-up>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/ExtraFocusRequester : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraFocusRequester|null[0]
+    abstract val onReport // dev.keliver.compose.core.modifier/ExtraFocusRequester.onReport|{}onReport[0]
+        abstract fun <get-onReport>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraFocusRequester.onReport.<get-onReport>|<get-onReport>(){}[0]
+    abstract val requester // dev.keliver.compose.core.modifier/ExtraFocusRequester.requester|{}requester[0]
+        abstract fun <get-requester>(): dev.keliver.compose.remote/RemoteObjectWire // dev.keliver.compose.core.modifier/ExtraFocusRequester.requester.<get-requester>|<get-requester>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/ExtraFocusRestorer : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraFocusRestorer|null[0]
+    abstract val fallback // dev.keliver.compose.core.modifier/ExtraFocusRestorer.fallback|{}fallback[0]
+        abstract fun <get-fallback>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraFocusRestorer.fallback.<get-fallback>|<get-fallback>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/ExtraGraphicsLayer : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraGraphicsLayer|null[0]
     abstract val block // dev.keliver.compose.core.modifier/ExtraGraphicsLayer.block|{}block[0]
         abstract fun <get-block>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraGraphicsLayer.block.<get-block>|<get-block>(){}[0]
     abstract val onSize // dev.keliver.compose.core.modifier/ExtraGraphicsLayer.onSize|{}onSize[0]
         abstract fun <get-onSize>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraGraphicsLayer.onSize.<get-onSize>|<get-onSize>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/ExtraOnFocusChanged : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraOnFocusChanged|null[0]
+    abstract val onFocusChanged // dev.keliver.compose.core.modifier/ExtraOnFocusChanged.onFocusChanged|{}onFocusChanged[0]
+        abstract fun <get-onFocusChanged>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraOnFocusChanged.onFocusChanged.<get-onFocusChanged>|<get-onFocusChanged>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/ExtraOnFocusEvent : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraOnFocusEvent|null[0]
+    abstract val onFocusEvent // dev.keliver.compose.core.modifier/ExtraOnFocusEvent.onFocusEvent|{}onFocusEvent[0]
+        abstract fun <get-onFocusEvent>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraOnFocusEvent.onFocusEvent.<get-onFocusEvent>|<get-onFocusEvent>(){}[0]
 }
 
 abstract interface dev.keliver.compose.core.modifier/ExtraPress : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraPress|null[0]
@@ -145,6 +195,10 @@ abstract interface dev.keliver.compose.core.modifier/GenFillMaxWidth1 : dev.keli
         abstract fun <get-fraction>(): kotlin/Float // dev.keliver.compose.core.modifier/GenFillMaxWidth1.fraction.<get-fraction>|<get-fraction>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/GenFocusGroup1 : dev.keliver/Modifier.UnscopedElement // dev.keliver.compose.core.modifier/GenFocusGroup1|null[0]
+
+abstract interface dev.keliver.compose.core.modifier/GenFocusTarget1 : dev.keliver/Modifier.UnscopedElement // dev.keliver.compose.core.modifier/GenFocusTarget1|null[0]
+
 abstract interface dev.keliver.compose.core.modifier/GenFocusable1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenFocusable1|null[0]
     abstract val enabled // dev.keliver.compose.core.modifier/GenFocusable1.enabled|{}enabled[0]
         abstract fun <get-enabled>(): kotlin/Boolean // dev.keliver.compose.core.modifier/GenFocusable1.enabled.<get-enabled>|<get-enabled>(){}[0]
@@ -176,6 +230,8 @@ abstract interface dev.keliver.compose.core.modifier/GenHorizontalScroll1 : dev.
         abstract fun <get-state>(): dev.keliver.compose.foundation/ScrollStateWire // dev.keliver.compose.core.modifier/GenHorizontalScroll1.state.<get-state>|<get-state>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1 : dev.keliver/Modifier.ScopedElement // dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1|null[0]
+
 abstract interface dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1 : dev.keliver/Modifier.ScopedElement // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1|null[0]
 
 abstract interface dev.keliver.compose.core.modifier/GenLazyItemScopeFillParentMaxHeight1 : dev.keliver/Modifier.ScopedElement { // dev.keliver.compose.core.modifier/GenLazyItemScopeFillParentMaxHeight1|null[0]
@@ -192,6 +248,8 @@ abstract interface dev.keliver.compose.core.modifier/GenLazyItemScopeFillParentM
     abstract val fraction // dev.keliver.compose.core.modifier/GenLazyItemScopeFillParentMaxWidth1.fraction|{}fraction[0]
         abstract fun <get-fraction>(): kotlin/Float // dev.keliver.compose.core.modifier/GenLazyItemScopeFillParentMaxWidth1.fraction.<get-fraction>|<get-fraction>(){}[0]
 }
+
+abstract interface dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1 : dev.keliver/Modifier.ScopedElement // dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1|null[0]
 
 abstract interface dev.keliver.compose.core.modifier/GenOffset1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenOffset1|null[0]
     abstract val x // dev.keliver.compose.core.modifier/GenOffset1.x|{}x[0]

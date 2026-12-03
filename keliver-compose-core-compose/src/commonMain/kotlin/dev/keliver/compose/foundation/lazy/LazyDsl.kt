@@ -107,28 +107,19 @@ public inline fun <T> LazyListScope.itemsIndexed(
   contentType = { index -> contentType(index, items[index]) },
 ) { itemContent(it, items[it]) }
 
-/** The items a content block declares, as intervals (the same model as Compose's own). */
-private class Intervals : LazyListScope {
-  class Interval(val start: Int, val count: Int, val key: ((Int) -> Any)?, val content: @Composable LazyItemScope.(Int) -> Unit)
+/**
+ * The items a content block declares, as intervals (the same model as Compose's own). Each interval's
+ * content is already bound to its item scope (a list's `LazyItemScope`, a grid's `LazyGridItemScope`),
+ * so the window composes lists and grids alike (MS4-38).
+ */
+internal open class ItemIntervals {
+  class Interval(val start: Int, val count: Int, val key: ((Int) -> Any)?, val content: @Composable (Int) -> Unit)
 
   val list = ArrayList<Interval>()
   var count = 0
     private set
 
-  override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) {
-    add(1, if (key != null) { _ -> key } else null) { content() }
-  }
-
-  override fun items(
-    count: Int,
-    key: ((index: Int) -> Any)?,
-    contentType: (index: Int) -> Any?,
-    itemContent: @Composable LazyItemScope.(index: Int) -> Unit,
-  ) {
-    add(count, key, itemContent)
-  }
-
-  private fun add(n: Int, key: ((Int) -> Any)?, content: @Composable LazyItemScope.(Int) -> Unit) {
+  fun add(n: Int, key: ((Int) -> Any)?, content: @Composable (Int) -> Unit) {
     require(n >= 0) { "count should be non-negative ($n)" }
     if (n == 0) return
     list += Interval(count, n, key, content)
@@ -146,22 +137,56 @@ private class Intervals : LazyListScope {
   }
 }
 
+/** A list's content block, collected. */
+private class Intervals :
+  ItemIntervals(),
+  LazyListScope {
+  override fun item(key: Any?, contentType: Any?, content: @Composable LazyItemScope.() -> Unit) {
+    add(1, if (key != null) { _ -> key } else null) { LazyItemScopeInstance.content() }
+  }
+
+  override fun items(
+    count: Int,
+    key: ((index: Int) -> Any)?,
+    contentType: (index: Int) -> Any?,
+    itemContent: @Composable LazyItemScope.(index: Int) -> Unit,
+  ) {
+    add(count, key) { LazyItemScopeInstance.itemContent(it) }
+  }
+}
+
 /**
- * The window of a lazy list's items that the guest composes. Generated `LazyColumn`/`LazyRow` stubs
- * use it; screens do not.
+ * The window of a lazy list's (or a lazy grid's, MS4-38) items that the guest composes. Generated
+ * `LazyColumn`/`LazyRow`/`LazyVerticalGrid`/`LazyHorizontalGrid` stubs use it; screens do not.
+ *
+ * A grid's window is in items, as a list's: the host reports its first and last visible ITEM, so a
+ * viewport of 4 rows of 3 is 12 items, and the loading strategy's preload is in items too. A pager's
+ * is in pages, with a preload of a page or two ([pagerPreload]): a page is a screen of content.
  */
 public class LazyWindow internal constructor(
-  private val state: LazyListState,
+  /** Where the state starts (a restored or initial first visible item). */
+  initialIndex: Int,
+  /** The state's latest programmatic scroll, if its commands move the window directly (a list's do). */
+  private val pendingScroll: () -> ScrollCommand?,
+  /** Called with each host viewport, so the state's mirrored fields follow it. */
+  private val onHost: (firstIndex: Int, lastIndex: Int, firstOffset: Int) -> Unit,
   /** Where this list is in the composition (its compound key hash): the key of its measured viewport. */
   private val site: Int = 0,
   private val viewports: MeasuredViewports = MeasuredViewports.Shared,
+  preload: LoadingStrategy = ScrollOptimizedLoadingStrategy(),
 ) {
+  internal constructor(
+    state: LazyListState,
+    site: Int = 0,
+    viewports: MeasuredViewports = MeasuredViewports.Shared,
+  ) : this(state.firstVisibleItemIndex, { state.pendingScroll }, state::onHostViewport, site, viewports)
+
   private val strategy = ViewportSizedStrategy(
-    ScrollOptimizedLoadingStrategy(),
+    preload,
     if (LazyWindowSizing.viewportSized) viewports.rows(site) else null,
   )
   private val window = LazyWindowState(strategy).apply {
-    if (state.firstVisibleItemIndex > 0) programmaticScroll(state.firstVisibleItemIndex, clobberUserScroll = false)
+    if (initialIndex > 0) programmaticScroll(initialIndex, clobberUserScroll = false)
   }
   private var count = 0
   private var range: IntRange = IntRange.EMPTY
@@ -177,8 +202,11 @@ public class LazyWindow internal constructor(
     private set
 
   internal fun update(content: LazyListScope.() -> Unit) {
-    val intervals = Intervals().apply(content)
-    state.pendingScroll?.let { c ->
+    update(Intervals().apply(content))
+  }
+
+  internal fun update(intervals: ItemIntervals) {
+    pendingScroll()?.let { c ->
       if (c.id != lastCommand) {
         lastCommand = c.id
         window.programmaticScroll(c.index)
@@ -198,7 +226,7 @@ public class LazyWindow internal constructor(
 
   /** The host's viewport changed: move the window and update the state's mirrored fields. */
   public fun onViewport(firstIndex: Int, lastIndex: Int, firstOffset: Int) {
-    state.onHostViewport(firstIndex, lastIndex, firstOffset)
+    onHost(firstIndex, lastIndex, firstOffset)
     if (count > 0 && lastIndex >= firstIndex) {
       // The viewport is full when items follow its last visible one: then it holds this many rows
       // here. A list shorter than its viewport only shows that it holds at least as many.
@@ -218,6 +246,17 @@ public class LazyWindow internal constructor(
     window.onUserScroll(firstIndex, lastIndex)
   }
 }
+
+/**
+ * A pager's preload (MS4-38): the next page ahead of a new or stopped pager and two in the swipe's
+ * direction, one behind. A page is a screen of content, where a list's row is a fraction of one.
+ */
+internal fun pagerPreload(): LoadingStrategy = ScrollOptimizedLoadingStrategy(
+  defaultPreloadItemCount = 2,
+  scrollInProgressPreloadItemCount = 1,
+  primaryPreloadItemCount = 3,
+  secondaryPreloadItemCount = 1,
+)
 
 /**
  * The switch for NF3's viewport-sized first window ([ViewportSizedStrategy]), on by default. Off, a
@@ -309,7 +348,7 @@ internal class MeasuredViewports(private val capacity: Int = 64) {
 }
 
 @Composable
-private fun Items(intervals: Intervals, range: IntRange) {
+private fun Items(intervals: ItemIntervals, range: IntRange) {
   val sent = HashMap<String, Any>()
   for (index in range) {
     val interval = intervals.locate(index)
@@ -319,7 +358,7 @@ private fun Items(intervals: Intervals, range: IntRange) {
     val wire = itemKey?.let(::wireKey)
     if (wire != null) checkWireKey(sent, wire, itemKey)
     key(itemKey ?: index) {
-      ExtraLazyItem(key = wire, content = { LazyItemScopeInstance.content(local) })
+      ExtraLazyItem(key = wire, content = { content(local) })
     }
   }
 }

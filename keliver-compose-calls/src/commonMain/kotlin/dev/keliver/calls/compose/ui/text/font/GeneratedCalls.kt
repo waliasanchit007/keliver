@@ -23,16 +23,16 @@ public interface FontFamily : dev.keliver.calls.runtime.CallRecorded {
   @Deprecated("Keliver: `FontFamily.canLoadSynchronously` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val canLoadSynchronously: Nothing get() = error("call-recorded")
   public companion object {
-    /** `androidx.compose.ui.text.font.FontFamily.Companion#Cursive`, recorded: the host makes the same call (lock tag 566). */
-    public val Cursive: dev.keliver.calls.compose.ui.text.font.GenericFontFamily get() = dev.keliver.calls.compose.ui.text.font.GenericFontFamily(dev.keliver.calls.runtime.CallRecord(566))
-    /** `androidx.compose.ui.text.font.FontFamily.Companion#Default`, recorded: the host makes the same call (lock tag 567). */
-    public val Default: dev.keliver.calls.compose.ui.text.font.SystemFontFamily get() = dev.keliver.calls.compose.ui.text.font.SystemFontFamilyCall(dev.keliver.calls.runtime.CallRecord(567))
-    /** `androidx.compose.ui.text.font.FontFamily.Companion#Monospace`, recorded: the host makes the same call (lock tag 568). */
-    public val Monospace: dev.keliver.calls.compose.ui.text.font.GenericFontFamily get() = dev.keliver.calls.compose.ui.text.font.GenericFontFamily(dev.keliver.calls.runtime.CallRecord(568))
-    /** `androidx.compose.ui.text.font.FontFamily.Companion#SansSerif`, recorded: the host makes the same call (lock tag 569). */
-    public val SansSerif: dev.keliver.calls.compose.ui.text.font.GenericFontFamily get() = dev.keliver.calls.compose.ui.text.font.GenericFontFamily(dev.keliver.calls.runtime.CallRecord(569))
-    /** `androidx.compose.ui.text.font.FontFamily.Companion#Serif`, recorded: the host makes the same call (lock tag 570). */
-    public val Serif: dev.keliver.calls.compose.ui.text.font.GenericFontFamily get() = dev.keliver.calls.compose.ui.text.font.GenericFontFamily(dev.keliver.calls.runtime.CallRecord(570))
+    /** `androidx.compose.ui.text.font.FontFamily.Companion#Cursive`, recorded: the host makes the same call (lock tag 552). */
+    public val Cursive: dev.keliver.calls.compose.ui.text.font.GenericFontFamily get() = dev.keliver.calls.compose.ui.text.font.GenericFontFamily(dev.keliver.calls.runtime.CallRecord(552))
+    /** `androidx.compose.ui.text.font.FontFamily.Companion#Default`, recorded: the host makes the same call (lock tag 553). */
+    public val Default: dev.keliver.calls.compose.ui.text.font.SystemFontFamily get() = dev.keliver.calls.compose.ui.text.font.SystemFontFamilyCall(dev.keliver.calls.runtime.CallRecord(553))
+    /** `androidx.compose.ui.text.font.FontFamily.Companion#Monospace`, recorded: the host makes the same call (lock tag 554). */
+    public val Monospace: dev.keliver.calls.compose.ui.text.font.GenericFontFamily get() = dev.keliver.calls.compose.ui.text.font.GenericFontFamily(dev.keliver.calls.runtime.CallRecord(554))
+    /** `androidx.compose.ui.text.font.FontFamily.Companion#SansSerif`, recorded: the host makes the same call (lock tag 555). */
+    public val SansSerif: dev.keliver.calls.compose.ui.text.font.GenericFontFamily get() = dev.keliver.calls.compose.ui.text.font.GenericFontFamily(dev.keliver.calls.runtime.CallRecord(555))
+    /** `androidx.compose.ui.text.font.FontFamily.Companion#Serif`, recorded: the host makes the same call (lock tag 556). */
+    public val Serif: dev.keliver.calls.compose.ui.text.font.GenericFontFamily get() = dev.keliver.calls.compose.ui.text.font.GenericFontFamily(dev.keliver.calls.runtime.CallRecord(556))
   }
 }
 @dev.keliver.calls.runtime.InternalCallApi
@@ -46,12 +46,12 @@ public class FontLoadingStrategy @dev.keliver.calls.runtime.InternalCallApi cons
   @Deprecated("Keliver: `FontLoadingStrategy.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("call-recorded")
   public companion object {
-    /** `androidx.compose.ui.text.font.FontLoadingStrategy.Companion#Async`, recorded: the host makes the same call (lock tag 571). */
-    public val Async: dev.keliver.calls.compose.ui.text.font.FontLoadingStrategy get() = dev.keliver.calls.compose.ui.text.font.FontLoadingStrategy(dev.keliver.calls.runtime.CallRecord(571))
-    /** `androidx.compose.ui.text.font.FontLoadingStrategy.Companion#Blocking`, recorded: the host makes the same call (lock tag 572). */
-    public val Blocking: dev.keliver.calls.compose.ui.text.font.FontLoadingStrategy get() = dev.keliver.calls.compose.ui.text.font.FontLoadingStrategy(dev.keliver.calls.runtime.CallRecord(572))
-    /** `androidx.compose.ui.text.font.FontLoadingStrategy.Companion#OptionalLocal`, recorded: the host makes the same call (lock tag 573). */
-    public val OptionalLocal: dev.keliver.calls.compose.ui.text.font.FontLoadingStrategy get() = dev.keliver.calls.compose.ui.text.font.FontLoadingStrategy(dev.keliver.calls.runtime.CallRecord(573))
+    /** `androidx.compose.ui.text.font.FontLoadingStrategy.Companion#Async`, recorded: the host makes the same call (lock tag 557). */
+    public val Async: dev.keliver.calls.compose.ui.text.font.FontLoadingStrategy get() = dev.keliver.calls.compose.ui.text.font.FontLoadingStrategy(dev.keliver.calls.runtime.CallRecord(557))
+    /** `androidx.compose.ui.text.font.FontLoadingStrategy.Companion#Blocking`, recorded: the host makes the same call (lock tag 558). */
+    public val Blocking: dev.keliver.calls.compose.ui.text.font.FontLoadingStrategy get() = dev.keliver.calls.compose.ui.text.font.FontLoadingStrategy(dev.keliver.calls.runtime.CallRecord(558))
+    /** `androidx.compose.ui.text.font.FontLoadingStrategy.Companion#OptionalLocal`, recorded: the host makes the same call (lock tag 559). */
+    public val OptionalLocal: dev.keliver.calls.compose.ui.text.font.FontLoadingStrategy get() = dev.keliver.calls.compose.ui.text.font.FontLoadingStrategy(dev.keliver.calls.runtime.CallRecord(559))
   }
 }
 
@@ -60,10 +60,10 @@ public class FontStyle @dev.keliver.calls.runtime.InternalCallApi constructor(ca
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val value: kotlin.Int get() = (readValues("FontStyle.value")["value"] as kotlin.Int)
   public companion object {
-    /** `androidx.compose.ui.text.font.FontStyle.Companion#Italic`, recorded: the host makes the same call (lock tag 575). */
-    public val Italic: dev.keliver.calls.compose.ui.text.font.FontStyle get() = dev.keliver.calls.compose.ui.text.font.FontStyle(dev.keliver.calls.runtime.CallRecord(575))
-    /** `androidx.compose.ui.text.font.FontStyle.Companion#Normal`, recorded: the host makes the same call (lock tag 576). */
-    public val Normal: dev.keliver.calls.compose.ui.text.font.FontStyle get() = dev.keliver.calls.compose.ui.text.font.FontStyle(dev.keliver.calls.runtime.CallRecord(576))
+    /** `androidx.compose.ui.text.font.FontStyle.Companion#Italic`, recorded: the host makes the same call (lock tag 561). */
+    public val Italic: dev.keliver.calls.compose.ui.text.font.FontStyle get() = dev.keliver.calls.compose.ui.text.font.FontStyle(dev.keliver.calls.runtime.CallRecord(561))
+    /** `androidx.compose.ui.text.font.FontStyle.Companion#Normal`, recorded: the host makes the same call (lock tag 562). */
+    public val Normal: dev.keliver.calls.compose.ui.text.font.FontStyle get() = dev.keliver.calls.compose.ui.text.font.FontStyle(dev.keliver.calls.runtime.CallRecord(562))
   }
 }
 /** "Not passed", for a nullable parameter whose default is not null: compared by identity, never sent (M3). */
@@ -75,20 +75,20 @@ public class FontSynthesis @dev.keliver.calls.runtime.InternalCallApi constructo
   @Deprecated("Keliver: `FontSynthesis.value` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val value: Nothing get() = error("call-recorded")
   public companion object {
-    /** `androidx.compose.ui.text.font.FontSynthesis.Companion#All`, recorded: the host makes the same call (lock tag 577). */
-    public val All: dev.keliver.calls.compose.ui.text.font.FontSynthesis get() = dev.keliver.calls.compose.ui.text.font.FontSynthesis(dev.keliver.calls.runtime.CallRecord(577))
-    /** `androidx.compose.ui.text.font.FontSynthesis.Companion#None`, recorded: the host makes the same call (lock tag 578). */
-    public val None: dev.keliver.calls.compose.ui.text.font.FontSynthesis get() = dev.keliver.calls.compose.ui.text.font.FontSynthesis(dev.keliver.calls.runtime.CallRecord(578))
-    /** `androidx.compose.ui.text.font.FontSynthesis.Companion#Style`, recorded: the host makes the same call (lock tag 579). */
-    public val Style: dev.keliver.calls.compose.ui.text.font.FontSynthesis get() = dev.keliver.calls.compose.ui.text.font.FontSynthesis(dev.keliver.calls.runtime.CallRecord(579))
-    /** `androidx.compose.ui.text.font.FontSynthesis.Companion#Weight`, recorded: the host makes the same call (lock tag 580). */
-    public val Weight: dev.keliver.calls.compose.ui.text.font.FontSynthesis get() = dev.keliver.calls.compose.ui.text.font.FontSynthesis(dev.keliver.calls.runtime.CallRecord(580))
-    /** `androidx.compose.ui.text.font.FontSynthesis.Companion#valueOf(value:Int)`, recorded: the host makes the same call (lock tag 581). */
+    /** `androidx.compose.ui.text.font.FontSynthesis.Companion#All`, recorded: the host makes the same call (lock tag 563). */
+    public val All: dev.keliver.calls.compose.ui.text.font.FontSynthesis get() = dev.keliver.calls.compose.ui.text.font.FontSynthesis(dev.keliver.calls.runtime.CallRecord(563))
+    /** `androidx.compose.ui.text.font.FontSynthesis.Companion#None`, recorded: the host makes the same call (lock tag 564). */
+    public val None: dev.keliver.calls.compose.ui.text.font.FontSynthesis get() = dev.keliver.calls.compose.ui.text.font.FontSynthesis(dev.keliver.calls.runtime.CallRecord(564))
+    /** `androidx.compose.ui.text.font.FontSynthesis.Companion#Style`, recorded: the host makes the same call (lock tag 565). */
+    public val Style: dev.keliver.calls.compose.ui.text.font.FontSynthesis get() = dev.keliver.calls.compose.ui.text.font.FontSynthesis(dev.keliver.calls.runtime.CallRecord(565))
+    /** `androidx.compose.ui.text.font.FontSynthesis.Companion#Weight`, recorded: the host makes the same call (lock tag 566). */
+    public val Weight: dev.keliver.calls.compose.ui.text.font.FontSynthesis get() = dev.keliver.calls.compose.ui.text.font.FontSynthesis(dev.keliver.calls.runtime.CallRecord(566))
+    /** `androidx.compose.ui.text.font.FontSynthesis.Companion#valueOf(value:Int)`, recorded: the host makes the same call (lock tag 567). */
     public fun valueOf(
       value: kotlin.Int,
     ): dev.keliver.calls.compose.ui.text.font.FontSynthesis = dev.keliver.calls.compose.ui.text.font.FontSynthesis(
       dev.keliver.calls.runtime.CallRecord(
-        581,
+        567,
         kotlinx.serialization.json.buildJsonObject {
           put("value", kotlinx.serialization.json.JsonPrimitive(value))
         },
@@ -105,42 +105,42 @@ public class FontWeight @dev.keliver.calls.runtime.InternalCallApi constructor(c
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val weight: kotlin.Int get() = (readValues("FontWeight.weight")["weight"] as kotlin.Int)
   public companion object {
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#Black`, recorded: the host makes the same call (lock tag 583). */
-    public val Black: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(583))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#Bold`, recorded: the host makes the same call (lock tag 584). */
-    public val Bold: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(584))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#ExtraBold`, recorded: the host makes the same call (lock tag 585). */
-    public val ExtraBold: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(585))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#ExtraLight`, recorded: the host makes the same call (lock tag 586). */
-    public val ExtraLight: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(586))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#Light`, recorded: the host makes the same call (lock tag 587). */
-    public val Light: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(587))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#Medium`, recorded: the host makes the same call (lock tag 588). */
-    public val Medium: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(588))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#Normal`, recorded: the host makes the same call (lock tag 589). */
-    public val Normal: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(589))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#SemiBold`, recorded: the host makes the same call (lock tag 590). */
-    public val SemiBold: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(590))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#Thin`, recorded: the host makes the same call (lock tag 591). */
-    public val Thin: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(591))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#W100`, recorded: the host makes the same call (lock tag 592). */
-    public val W100: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(592))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#W200`, recorded: the host makes the same call (lock tag 593). */
-    public val W200: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(593))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#W300`, recorded: the host makes the same call (lock tag 594). */
-    public val W300: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(594))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#W400`, recorded: the host makes the same call (lock tag 595). */
-    public val W400: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(595))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#W500`, recorded: the host makes the same call (lock tag 596). */
-    public val W500: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(596))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#W600`, recorded: the host makes the same call (lock tag 597). */
-    public val W600: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(597))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#W700`, recorded: the host makes the same call (lock tag 598). */
-    public val W700: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(598))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#W800`, recorded: the host makes the same call (lock tag 599). */
-    public val W800: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(599))
-    /** `androidx.compose.ui.text.font.FontWeight.Companion#W900`, recorded: the host makes the same call (lock tag 600). */
-    public val W900: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(600))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#Black`, recorded: the host makes the same call (lock tag 569). */
+    public val Black: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(569))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#Bold`, recorded: the host makes the same call (lock tag 570). */
+    public val Bold: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(570))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#ExtraBold`, recorded: the host makes the same call (lock tag 571). */
+    public val ExtraBold: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(571))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#ExtraLight`, recorded: the host makes the same call (lock tag 572). */
+    public val ExtraLight: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(572))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#Light`, recorded: the host makes the same call (lock tag 573). */
+    public val Light: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(573))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#Medium`, recorded: the host makes the same call (lock tag 574). */
+    public val Medium: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(574))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#Normal`, recorded: the host makes the same call (lock tag 575). */
+    public val Normal: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(575))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#SemiBold`, recorded: the host makes the same call (lock tag 576). */
+    public val SemiBold: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(576))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#Thin`, recorded: the host makes the same call (lock tag 577). */
+    public val Thin: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(577))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#W100`, recorded: the host makes the same call (lock tag 578). */
+    public val W100: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(578))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#W200`, recorded: the host makes the same call (lock tag 579). */
+    public val W200: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(579))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#W300`, recorded: the host makes the same call (lock tag 580). */
+    public val W300: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(580))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#W400`, recorded: the host makes the same call (lock tag 581). */
+    public val W400: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(581))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#W500`, recorded: the host makes the same call (lock tag 582). */
+    public val W500: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(582))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#W600`, recorded: the host makes the same call (lock tag 583). */
+    public val W600: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(583))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#W700`, recorded: the host makes the same call (lock tag 584). */
+    public val W700: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(584))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#W800`, recorded: the host makes the same call (lock tag 585). */
+    public val W800: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(585))
+    /** `androidx.compose.ui.text.font.FontWeight.Companion#W900`, recorded: the host makes the same call (lock tag 586). */
+    public val W900: dev.keliver.calls.compose.ui.text.font.FontWeight get() = dev.keliver.calls.compose.ui.text.font.FontWeight(dev.keliver.calls.runtime.CallRecord(586))
   }
 }
 /** "Not passed", for a nullable parameter whose default is not null: compared by identity, never sent (M3). */
@@ -159,7 +159,7 @@ public interface SystemFontFamily : dev.keliver.calls.runtime.CallRecorded, dev.
 @dev.keliver.calls.runtime.InternalCallApi
 internal class SystemFontFamilyCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), SystemFontFamily
 
-/** `androidx.compose.ui.text.font.Font(resId:Int,weight:FontWeight,style:FontStyle,loadingStrategy:FontLoadingStrategy)`, recorded: the host makes the same call (lock tag 563). */
+/** `androidx.compose.ui.text.font.Font(resId:Int,weight:FontWeight,style:FontStyle,loadingStrategy:FontLoadingStrategy)`, recorded: the host makes the same call (lock tag 549). */
 public fun Font(
   resId: kotlin.Int,
   weight: dev.keliver.calls.compose.ui.text.font.FontWeight? = null,
@@ -167,7 +167,7 @@ public fun Font(
   loadingStrategy: dev.keliver.calls.compose.ui.text.font.FontLoadingStrategy? = null,
 ): dev.keliver.calls.compose.ui.text.font.Font = dev.keliver.calls.compose.ui.text.font.FontCall(
   dev.keliver.calls.runtime.CallRecord(
-    563,
+    549,
     kotlinx.serialization.json.buildJsonObject {
       put("resId", kotlinx.serialization.json.JsonPrimitive(resId))
       if (weight != null) put("weight", weight.call.toJson())
@@ -177,36 +177,36 @@ public fun Font(
   ),
 )
 
-/** `androidx.compose.ui.text.font.FontFamily(fonts:Font...)`, recorded: the host makes the same call (lock tag 564). */
+/** `androidx.compose.ui.text.font.FontFamily(fonts:Font...)`, recorded: the host makes the same call (lock tag 550). */
 public fun FontFamily(
   vararg fonts: dev.keliver.calls.compose.ui.text.font.Font,
 ): dev.keliver.calls.compose.ui.text.font.FontFamily = dev.keliver.calls.compose.ui.text.font.FontFamilyCall(
   dev.keliver.calls.runtime.CallRecord(
-    564,
+    550,
     kotlinx.serialization.json.buildJsonObject {
       put("fonts", kotlinx.serialization.json.JsonArray(fonts.map { it.call.toJson() }))
     },
   ),
 )
 
-/** `androidx.compose.ui.text.font.FontFamily(fonts:List<Font>)`, recorded: the host makes the same call (lock tag 565). */
+/** `androidx.compose.ui.text.font.FontFamily(fonts:List<Font>)`, recorded: the host makes the same call (lock tag 551). */
 public fun FontFamily(
   fonts: kotlin.collections.List<dev.keliver.calls.compose.ui.text.font.Font>,
 ): dev.keliver.calls.compose.ui.text.font.FontFamily = dev.keliver.calls.compose.ui.text.font.FontFamilyCall(
   dev.keliver.calls.runtime.CallRecord(
-    565,
+    551,
     kotlinx.serialization.json.buildJsonObject {
       put("fonts", kotlinx.serialization.json.JsonArray(fonts.map { it.call.toJson() }))
     },
   ),
 )
 
-/** `androidx.compose.ui.text.font.FontStyle#<init>(value:Int)`, recorded: the host makes the same call (lock tag 574). */
+/** `androidx.compose.ui.text.font.FontStyle#<init>(value:Int)`, recorded: the host makes the same call (lock tag 560). */
 public fun FontStyle(
   value: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.font.FontStyle = dev.keliver.calls.compose.ui.text.font.FontStyle(
   dev.keliver.calls.runtime.CallRecord(
-    574,
+    560,
     kotlinx.serialization.json.buildJsonObject {
       put("value", kotlinx.serialization.json.JsonPrimitive(value))
     },
@@ -214,12 +214,12 @@ public fun FontStyle(
   fieldValues = buildMap<String, Any?> { put("value", value) },
 )
 
-/** `androidx.compose.ui.text.font.FontWeight#<init>(weight:Int)`, recorded: the host makes the same call (lock tag 582). */
+/** `androidx.compose.ui.text.font.FontWeight#<init>(weight:Int)`, recorded: the host makes the same call (lock tag 568). */
 public fun FontWeight(
   weight: kotlin.Int,
 ): dev.keliver.calls.compose.ui.text.font.FontWeight = dev.keliver.calls.compose.ui.text.font.FontWeight(
   dev.keliver.calls.runtime.CallRecord(
-    582,
+    568,
     kotlinx.serialization.json.buildJsonObject {
       put("weight", kotlinx.serialization.json.JsonPrimitive(weight))
     },
@@ -227,14 +227,14 @@ public fun FontWeight(
   fieldValues = buildMap<String, Any?> { put("weight", weight) },
 )
 
-/** `androidx.compose.ui.text.font.lerp(start:FontWeight,stop:FontWeight,fraction:Float)`, recorded: the host makes the same call (lock tag 601). */
+/** `androidx.compose.ui.text.font.lerp(start:FontWeight,stop:FontWeight,fraction:Float)`, recorded: the host makes the same call (lock tag 587). */
 public fun lerp(
   start: dev.keliver.calls.compose.ui.text.font.FontWeight,
   stop: dev.keliver.calls.compose.ui.text.font.FontWeight,
   fraction: kotlin.Float,
 ): dev.keliver.calls.compose.ui.text.font.FontWeight = dev.keliver.calls.compose.ui.text.font.FontWeight(
   dev.keliver.calls.runtime.CallRecord(
-    601,
+    587,
     kotlinx.serialization.json.buildJsonObject {
       put("start", start.call.toJson())
       put("stop", stop.call.toJson())
