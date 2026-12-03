@@ -109,6 +109,13 @@ class Config(
    * `fq#<remember function>` (the factory defaults to `remember<Name>`). RemoteObjectEmit.kt.
    */
   val remoteObjects: List<String> = emptyList(),
+  /**
+   * MS4-17: remote objects whose proxy and host dispatcher are written by hand (`TextFieldState`: editing is a
+   * lambda). A widget parameter of one binds as a generated remote object's does (the wire, the report event),
+   * and the renderer takes the real state from `handWrittenRemoteHost` (core-composeui's FoundationRemote.kt)
+   * instead of the generated registry. No class is generated.
+   */
+  val handWrittenRemoteObjects: List<String> = emptyList(),
 ) {
   /** The Compose versions read (for the schema's header), or null. */
   var input: String? = null

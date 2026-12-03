@@ -129,7 +129,18 @@
     "androidx.compose.material3.Badge(modifier,containerColor,contentColor,content)",
     "androidx.compose.material3.BadgedBox(badge,modifier,content)",
     "androidx.compose.material3.CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)",
-    "androidx.compose.material3.LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)",    "androidx.compose.foundation.layout.BoxWithConstraints(modifier,contentAlignment,propagateMinConstraints,content)",
+    "androidx.compose.material3.LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)",
+    "androidx.compose.material3.Checkbox(checked,onCheckedChange,modifier,enabled,colors,interactionSource)",
+    "androidx.compose.material3.TriStateCheckbox(state,onClick,modifier,enabled,colors,interactionSource)",
+    "androidx.compose.material3.Switch(checked,onCheckedChange,modifier,thumbContent,enabled,colors,interactionSource)",
+    "androidx.compose.material3.RadioButton(selected,onClick,modifier,enabled,colors,interactionSource)",
+    "androidx.compose.material3.Slider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors,interactionSource)",
+    "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)",
+    "androidx.compose.material3.OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)",
+    "androidx.compose.material3.TextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",
+    "androidx.compose.material3.OutlinedTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",
+    "androidx.compose.foundation.text.BasicTextField(state,modifier,enabled,readOnly,inputTransformation,textStyle,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,interactionSource,cursorBrush,outputTransformation,decorator,scrollState)",
+    "androidx.compose.foundation.layout.BoxWithConstraints(modifier,contentAlignment,propagateMinConstraints,content)",
     "androidx.compose.foundation.text.BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)",
     "androidx.compose.foundation.layout.offset(x,y)",
     "androidx.compose.ui.draw.rotate(degrees)",
@@ -284,6 +295,9 @@
     "androidx.compose.material3.DrawerState|initialValue=currentValue",
     "androidx.compose.material3.SnackbarHostState#<init>",
     "androidx.compose.material3.pulltorefresh.PullToRefreshState"
+  ],
+  "handWrittenRemoteObjects": [
+    "androidx.compose.foundation.text.input.TextFieldState"
   ],
   "scrollContainers": [
     "androidx.compose.foundation.horizontalScroll(state,enabled,flingBehavior,reverseScrolling)",
