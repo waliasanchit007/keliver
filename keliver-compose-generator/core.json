@@ -296,6 +296,12 @@
     "androidx.compose.material3.SnackbarHostState#<init>",
     "androidx.compose.material3.pulltorefresh.PullToRefreshState"
   ],
+  "dropParams": [
+    "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#labelPosition",
+    "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#contentPadding",
+    "androidx.compose.material3.OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#labelPosition",
+    "androidx.compose.material3.OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#contentPadding"
+  ],
   "handWrittenRemoteObjects": [
     "androidx.compose.foundation.text.input.TextFieldState"
   ],

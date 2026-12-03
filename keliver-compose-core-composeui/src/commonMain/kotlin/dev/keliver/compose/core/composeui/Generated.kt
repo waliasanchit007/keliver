@@ -77,7 +77,6 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
@@ -3168,8 +3167,6 @@ internal class ComposeUiGenTextField1 : GenTextField1<@Composable (Modifier) -> 
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
-  private var p_contentPadding: Any? = null
-  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -3182,7 +3179,6 @@ internal class ComposeUiGenTextField1 : GenTextField1<@Composable (Modifier) -> 
       val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: TextFieldDefaults.colors()
-      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: if (label == null || labelPosition is TextFieldLabelPosition.Above) { TextFieldDefaults.contentPaddingWithoutLabel() } else { TextFieldDefaults.contentPaddingWithLabel() }
       androidx.compose.material3.TextField(
         state = state,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTextField1),
@@ -3200,7 +3196,6 @@ internal class ComposeUiGenTextField1 : GenTextField1<@Composable (Modifier) -> 
         scrollState = scrollState,
         shape = shape,
         colors = colors,
-        contentPadding = contentPadding,
       )
     }
   }
@@ -3252,8 +3247,6 @@ internal class ComposeUiGenOutlinedTextField1 : GenOutlinedTextField1<@Composabl
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.TextFieldColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
-  private var p_contentPadding: Any? = null
-  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -3266,7 +3259,6 @@ internal class ComposeUiGenOutlinedTextField1 : GenOutlinedTextField1<@Composabl
       val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: OutlinedTextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: OutlinedTextFieldDefaults.colors()
-      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: OutlinedTextFieldDefaults.contentPadding()
       androidx.compose.material3.OutlinedTextField(
         state = state,
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenOutlinedTextField1),
@@ -3284,7 +3276,6 @@ internal class ComposeUiGenOutlinedTextField1 : GenOutlinedTextField1<@Composabl
         scrollState = scrollState,
         shape = shape,
         colors = colors,
-        contentPadding = contentPadding,
       )
     }
   }

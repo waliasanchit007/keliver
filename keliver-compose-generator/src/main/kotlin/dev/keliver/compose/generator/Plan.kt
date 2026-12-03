@@ -116,6 +116,12 @@ class Config(
    * instead of the generated registry. No class is generated.
    */
   val handWrittenRemoteObjects: List<String> = emptyList(),
+  /**
+   * MS4-17: `<declaration spec>#<parameter>` entries left out of the guest's function: the renderer does not
+   * pass them, so Compose's own default applies on the host (`TextField(state)`'s `contentPadding`, whose default
+   * reads the label's position, and `labelPosition`, whose type is not mirrored). The parameter must have a default.
+   */
+  val dropParams: List<String> = emptyList(),
 ) {
   /** The Compose versions read (for the schema's header), or null. */
   var input: String? = null

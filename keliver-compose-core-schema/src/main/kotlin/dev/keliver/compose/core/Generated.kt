@@ -1100,7 +1100,6 @@ public data class GenTextField1(
   @Property(21) val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
   @Property(22) val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(23) val colors: dev.keliver.compose.material3.TextFieldColors?,
-  @Property(24) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1130,7 +1129,6 @@ public data class GenOutlinedTextField1(
   @Property(21) val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
   @Property(22) val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(23) val colors: dev.keliver.compose.material3.TextFieldColors?,
-  @Property(24) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

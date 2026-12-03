@@ -68,6 +68,7 @@ fun loadConfig(file: File): Config {
     }.orEmpty(),
     remoteObjects = strings("remoteObjects"),
     handWrittenRemoteObjects = strings("handWrittenRemoteObjects"),
+    dropParams = strings("dropParams"),
   ).also { c ->
     require(c.base == null || c.remoteObjects.isEmpty()) { "${c.group}: a group with a base has widgets only; it may not have remoteObjects" }
     val unknown = c.animated.filter { it !in c.declarations }
@@ -131,6 +132,8 @@ fun generate(
   // A widget parameter of a remote object's class is bound to its widget (MS4-43).
   TypeMap.remoteState.clear()
   TypeMap.remoteState += config.remoteObjects.map { it.substringBefore('|').substringBefore('#') }
+  TypeMap.droppedParams.clear()
+  TypeMap.droppedParams += config.dropParams
   TypeMap.handWrittenRemote.clear()
   TypeMap.handWrittenRemote += config.handWrittenRemoteObjects
   TypeMap.remoteState += config.handWrittenRemoteObjects
