@@ -86,10 +86,21 @@ internal class HostWordsReport {
   var owner: GeneratedWidget? = null
   private var lastHandle = -1
   private var last: IntArray? = null
+  private var lastSink: ((Int) -> Unit)? = null
+
+  /** Forgets what was sent, so the next value is sent whatever it equals (a rebound sink, a new node). */
+  fun reset() {
+    lastHandle = -1
+    last = null
+    lastSink = null
+  }
 
   fun send(handle: Int, words: IntArray) {
-    if (handle == lastHandle && last.contentEquals(words)) return
     val sink = owner?.modifierEventSink ?: return
+    // A rebound sink (the guest reconnected) is a new receiver: it has seen nothing yet.
+    if (sink !== lastSink) reset()
+    if (handle == lastHandle && last.contentEquals(words)) return
+    lastSink = sink
     lastHandle = handle
     last = words
     for (w in words) sink(-1 - w)
@@ -101,6 +112,8 @@ internal class HostWordsReport {
 @Composable
 internal fun rememberHostWords(owner: GeneratedWidget?): HostWordsReport {
   val report = remember { HostWordsReport() }
+  // The same reporter given another owner (a recycled node) starts afresh too.
+  if (report.owner !== owner) report.reset()
   report.owner = owner
   return report
 }
