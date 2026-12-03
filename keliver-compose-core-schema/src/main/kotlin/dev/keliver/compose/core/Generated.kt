@@ -842,7 +842,6 @@ public data class GenOutlinedIconToggleButton1(
   @Property(4) val enabled: kotlin.Boolean,
   @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(6) val colors: dev.keliver.compose.material3.IconToggleButtonColors?,
-  @Property(7) val border: dev.keliver.compose.foundation.BorderStroke?,
   @Children(9) val content: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )

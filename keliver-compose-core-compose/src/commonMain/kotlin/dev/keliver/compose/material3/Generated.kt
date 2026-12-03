@@ -1246,27 +1246,24 @@ public fun OutlinedIconToggleButton(
   enabled: kotlin.Boolean = true,
   shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.outlinedShape,
   colors: dev.keliver.compose.material3.IconToggleButtonColors = IconButtonDefaults.outlinedIconToggleButtonColors(),
-  border: dev.keliver.compose.foundation.BorderStroke? = IconButtonDefaults.outlinedIconToggleButtonBorder(enabled, checked),
   content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_shape = IconButtonDefaults.outlinedShape
   val default_colors = IconButtonDefaults.outlinedIconToggleButtonColors()
-  val default_border = IconButtonDefaults.outlinedIconToggleButtonBorder(enabled, checked)
   GenOutlinedIconToggleButton1(
     checked = checked,
     onCheckedChange = onCheckedChange,
     enabled = enabled,
     shape = if (shape == default_shape) null else shape,
     colors = if (colors == default_colors) null else colors,
-    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     content = { content() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': its default: `IconButtonDefaults.outlinedIconToggleButtonBorder`: its default calls outlinedIconToggleButtonBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun OutlinedIconToggleButton(
   checked: kotlin.Boolean,
@@ -1275,10 +1272,10 @@ public fun OutlinedIconToggleButton(
   enabled: kotlin.Boolean = true,
   shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.outlinedShape,
   colors: dev.keliver.compose.material3.IconToggleButtonColors = IconButtonDefaults.outlinedIconToggleButtonColors(),
-  border: dev.keliver.compose.foundation.BorderStroke? = IconButtonDefaults.outlinedIconToggleButtonBorder(enabled, checked),
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `IconButtonDefaults.outlinedIconToggleButtonBorder`: its default calls outlinedIconToggleButtonBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable

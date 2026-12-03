@@ -48,6 +48,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.AnimatedPanel as GuestAnimatedPanel
 import dev.keliver.compose.core.composeui.samples.guest.FoundationPanel as GuestFoundationPanel
+import dev.keliver.compose.core.composeui.samples.guest.M3Panel as GuestM3Panel
 import dev.keliver.compose.core.composeui.samples.guest.FrameClockPanel as GuestFrameClockPanel
 import dev.keliver.compose.core.composeui.samples.guest.InsertedModifierPanel as GuestInsertedModifierPanel
 import dev.keliver.compose.core.composeui.samples.guest.ItemDetail as GuestItemDetail
@@ -56,6 +57,7 @@ import dev.keliver.compose.core.composeui.samples.guest.SampleCard as GuestSampl
 import dev.keliver.compose.core.composeui.samples.guest.SampleOrders as GuestSampleOrders
 import dev.keliver.compose.core.composeui.samples.native.AnimatedPanel as NativeAnimatedPanel
 import dev.keliver.compose.core.composeui.samples.native.FoundationPanel as NativeFoundationPanel
+import dev.keliver.compose.core.composeui.samples.native.M3Panel as NativeM3Panel
 import dev.keliver.compose.core.composeui.samples.native.FrameClockPanel as NativeFrameClockPanel
 import dev.keliver.compose.core.composeui.samples.native.InsertedModifierPanel as NativeInsertedModifierPanel
 import dev.keliver.compose.core.composeui.samples.native.ItemDetail as NativeItemDetail
@@ -574,6 +576,50 @@ class SameSourceTest {
     // guest recomposes, so both send the negation of the value it last composed with and the second
     // is lost. Native Compose does the same within one frame. The guest ends where ONE tap leaves it.
     checkAfter(listOf(0, 0), listOf(0), "two toggleable taps before the guest recomposes")
+  }
+
+  /**
+   * MS4-16: Material 3 part 1 (buttons of every kind, icon and toggle buttons, chips, cards,
+   * surfaces, list items, dividers, a badge) draws the same pixels as native Compose, and a tap on
+   * a button and on a chip reaches the guest. Google's material3 samples for these families join
+   * this ratchet with MS4-05's second half.
+   */
+  @Test fun samePixelsForTheMaterial3Part1Sample() = runComposeUiTest {
+    val picked = mutableListOf<String>()
+    val host = guestOnHost { GuestM3Panel(onPick = { picked += it }) }
+    var showGuest by mutableStateOf(false)
+    setContent {
+      Theme {
+        Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
+          if (showGuest) {
+            Box(Modifier.testTag("guest")) { host.root.Render(null) }
+          } else {
+            NativeM3Panel(onPick = {})
+          }
+        }
+      }
+    }
+    waitForIdle()
+    val native = onNodeWithTag("slot").captureToImage()
+    showGuest = true
+    repeat(3) {
+      waitForIdle()
+      host.pump()
+    }
+    waitForIdle()
+    val guest = onNodeWithTag("slot").captureToImage()
+    saveImage("ms4-16/m3-native.png", native)
+    saveImage("ms4-16/m3-guest.png", guest)
+    assertEquals(native.width to native.height, guest.width to guest.height, "sizes")
+    assertEquals(0, differingPixels(native, guest, "ms4-16/m3-diff.png"), "pixels that differ between native Compose and the generated guest")
+
+    onNodeWithText("Tonal").performClick()
+    waitForIdle()
+    host.pump()
+    onNodeWithText("Filter").performClick()
+    waitForIdle()
+    host.pump()
+    assertEquals(listOf("tonal", "filter"), picked)
   }
 
   @Composable

@@ -2401,8 +2401,6 @@ internal class ComposeUiGenOutlinedIconToggleButton1 : GenOutlinedIconToggleButt
   override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.IconToggleButtonColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
-  private var p_border: Any? = null
-  override fun border(border: dev.keliver.compose.foundation.BorderStroke?) { if (p_border != border) { p_border = border; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -2413,7 +2411,6 @@ internal class ComposeUiGenOutlinedIconToggleButton1 : GenOutlinedIconToggleButt
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: IconButtonDefaults.outlinedShape
       val colors = (p_colors as dev.keliver.compose.material3.IconToggleButtonColors?)?.toCompose() ?: IconButtonDefaults.outlinedIconToggleButtonColors()
-      val border = (p_border as dev.keliver.compose.foundation.BorderStroke?).let { v -> if (v == null) IconButtonDefaults.outlinedIconToggleButtonBorder(enabled, checked) else if (v.isExplicitNull()) null else v.toCompose() }
       androidx.compose.material3.OutlinedIconToggleButton(
         checked = checked,
         onCheckedChange = onCheckedChange,
@@ -2421,7 +2418,6 @@ internal class ComposeUiGenOutlinedIconToggleButton1 : GenOutlinedIconToggleButt
         enabled = enabled,
         shape = shape,
         colors = colors,
-        border = border,
         content = { this@ComposeUiGenOutlinedIconToggleButton1.content.Render(null) },
       )
     }

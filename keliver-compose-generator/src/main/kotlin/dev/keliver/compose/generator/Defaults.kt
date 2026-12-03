@@ -65,11 +65,53 @@ class DefaultsMirror(
 
   /** The members [expr] names, resolved (and their factories' defaults, recursively). */
   fun resolve(expr: String, imports: Map<String, String>, pkg: String): List<Member> =
-    DEFAULTS_REF.findAll(expr).map { m ->
+    DEFAULTS_REF.findAll(expr).map<MatchResult, Member> { m ->
       val obj = m.groupValues[1]
       val ownerFq = imports[obj] ?: "$pkg.$obj"
-      member(ownerFq, m.groupValues[2], isCall = m.groupValues[3].isNotEmpty())
+      val resolved = member(ownerFq, m.groupValues[2], isCall = m.groupValues[3].isNotEmpty())
+      if (resolved is Member.Factory && m.groupValues[3].isNotEmpty()) {
+        val (positional, named) = callArguments(expr, m.range.last + 1)
+        if (resolved.overloads.none { callable(it, positional, named) }) {
+          // MS4-16: `SuggestionChipDefaults.suggestionChipBorder(enabled)` is a composable overload whose
+          // other parameters default to theme tokens; the mirror has no such overload (a mirrored
+          // parameter without a snapshot has no default), and a factory returning null is not mirrored.
+          // The parameter is left out, and the host's own default applies.
+          return@map Member.Unsupported(
+            ownerFq,
+            resolved.name,
+            "its default calls ${resolved.name} with ($positional positional arguments), which needs the theme's tokens or may return null; the host's default applies",
+            call = true,
+          )
+        }
+      }
+      resolved
     }.toList()
+
+  /** The arguments of the call whose `(` is just before [open] in [expr]: how many are positional, and the named ones. */
+  private fun callArguments(expr: String, open: Int): Pair<Int, Set<String>> {
+    var depth = 1
+    var i = open
+    val parts = mutableListOf<StringBuilder>(StringBuilder())
+    while (i < expr.length && depth > 0) {
+      val c = expr[i]
+      when {
+        c == '(' || c == '[' || c == '{' -> { depth++; parts.last().append(c) }
+        c == ')' || c == ']' || c == '}' -> { depth--; if (depth > 0) parts.last().append(c) }
+        c == ',' && depth == 1 -> parts += StringBuilder()
+        else -> parts.last().append(c)
+      }
+      i++
+    }
+    val args = parts.map { it.toString().trim() }.filter { it.isNotEmpty() }
+    val named = args.mapNotNull { Regex("""^([A-Za-z_][A-Za-z0-9_]*)\s*=[^=]""").find(it)?.groupValues?.get(1) }.toSet()
+    return (args.size - named.size) to named
+  }
+
+  /** Whether a call with [positional] leading arguments and the [named] ones binds to [o] with every other parameter defaulted. */
+  private fun callable(o: DeclInfo, positional: Int, named: Set<String>): Boolean {
+    if (o.returns.nullable || positional + named.size > o.params.size) return false
+    return o.params.withIndex().all { (index, p) -> index < positional || p.name in named || p.hasDefault }
+  }
 
   private fun member(ownerFq: String, name: String, isCall: Boolean): Member {
     val key = "$ownerFq.$name"
