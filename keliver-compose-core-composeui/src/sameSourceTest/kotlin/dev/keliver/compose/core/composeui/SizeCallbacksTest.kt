@@ -347,11 +347,7 @@ class SizeCallbacksTest {
     val visible = mutableStateListOf<Boolean>()
     val sizes = mutableStateListOf<GuestIntSize>()
     var present by mutableStateOf(true)
-    // KNOWN BUG (reported in the PR): removing a node that has onVisibilityChanged makes the host's Compose detach fire
-    // the exit (false) after the host protocol node was already detached, and the guest's default handler throws
-    // "Unknown node ID". Recorded here so this test can check what it is about: the new node's callbacks.
-    val unknown = mutableListOf<Int>()
-    val host = guestOnHost(EventTap(), unknownEventNodes = unknown) {
+    val host = guestOnHost(EventTap()) {
       dev.keliver.compose.foundation.layout.Column {
         if (present) {
           @Suppress("DEPRECATION")

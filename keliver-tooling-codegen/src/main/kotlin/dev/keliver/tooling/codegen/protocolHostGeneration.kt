@@ -276,6 +276,7 @@ internal fun generateProtocolNode(
   val widgetSystem = generatingSchema.getWidgetSystemType().parameterizedBy(typeVariableW)
   val widgetProtocolType = generatingSchema.widgetHostProtocolType(widget, widgetSchema)
   val widgetNodeType = widgetProtocolType.peerClass("${widget.type.flatName}ProtocolNode")
+  val eventStateType = widgetProtocolType.peerClass("${widget.type.flatName}ProtocolEventState")
   // A widget of a group the generating root's host may leave out (MS4-03).
   val absentable = generatingSchema.acceptsAbsentGroups && widgetSchema.type != generatingSchema.type
 
@@ -308,6 +309,19 @@ internal fun generateProtocolNode(
 
   return buildFileSpec(widgetProtocolType) {
     addAnnotation(suppressDeprecations)
+    if (properties.any { it is ProtocolEvent }) {
+      addType(
+        TypeSpec.classBuilder(eventStateType)
+          .addModifiers(PRIVATE)
+          .addProperty(
+            PropertySpec.builder("attached", BOOLEAN)
+              .mutable(true)
+              .initializer("true")
+              .build(),
+          )
+          .build(),
+      )
+    }
     addType(
       TypeSpec.classBuilder(widgetProtocolType)
         .addModifiers(INTERNAL)
@@ -492,9 +506,29 @@ internal fun generateProtocolNode(
             .build(),
         )
         .apply {
+          if (properties.any { it is ProtocolEvent }) {
+            addProperty(
+              PropertySpec.builder(
+                "eventState",
+                eventStateType,
+                PRIVATE,
+              )
+                .initializer("%T()", eventStateType)
+                .build(),
+            )
+          }
+        }
+        .apply {
           for (trait in properties) {
             if (trait is ProtocolEvent) {
-              addType(generateEventHandler(trait, widgetProtocolType, serializerIds))
+              addType(
+                generateEventHandler(
+                  trait,
+                  widgetProtocolType,
+                  serializerIds,
+                  eventStateType,
+                ),
+              )
             }
           }
 
@@ -529,12 +563,12 @@ internal fun generateProtocolNode(
                       )
                       if (trait.parameters.isEmpty()) {
                         addStatement(
-                          "%L(id, eventSink)::invoke",
+                          "%L(id, eventSink, eventState)::invoke",
                           trait.eventHandlerName,
                         )
                       } else {
                         addStatement(
-                          "%L(id, eventSink, protocol)::invoke",
+                          "%L(id, eventSink, eventState, protocol)::invoke",
                           trait.eventHandlerName,
                         )
                       }
@@ -625,6 +659,9 @@ internal fun generateProtocolNode(
           FunSpec.builder("detach")
             .addModifiers(OVERRIDE)
             .apply {
+              if (properties.any { it is ProtocolEvent }) {
+                addStatement("eventState.attached = false")
+              }
               for (trait in widget.traits) {
                 if (trait is ProtocolChildren) {
                   addStatement("%N.detach()", trait.name)
@@ -677,6 +714,7 @@ private fun generateEventHandler(
   trait: ProtocolEvent,
   widgetProtocolType: ClassName,
   serializerIds: Map<TypeName, Int>,
+  eventStateType: ClassName,
 ): TypeSpec {
   val constructor = FunSpec.constructorBuilder()
   val invoke = FunSpec.builder("invoke")
@@ -691,6 +729,7 @@ private fun generateEventHandler(
 
   addConstructorParameterAndProperty(classBuilder, constructor, "id", Protocol.Id)
   addConstructorParameterAndProperty(classBuilder, constructor, "eventSink", ProtocolHost.UiEventSink)
+  addConstructorParameterAndProperty(classBuilder, constructor, "eventState", eventStateType)
   if (trait.parameters.isNotEmpty()) {
     addConstructorParameterAndProperty(classBuilder, constructor, "protocol", widgetProtocolType)
   }
@@ -713,15 +752,16 @@ private fun generateEventHandler(
     )
   }
 
+  invoke.beginControlFlow("if (eventState.attached)")
   if (serializers.isEmpty()) {
-    invoke.addCode(
+    invoke.addStatement(
       "eventSink.sendEvent(%T(id, %T(%L), null, null, null))",
       ProtocolHost.GeneratedUiEvent,
       Protocol.EventTag,
       trait.tag,
     )
   } else {
-    invoke.addCode(
+    invoke.addStatement(
       "eventSink.sendEvent(⇥\n%T(⇥\nid,\n%T(%L),\nprotocol.json,\narrayOf(⇥\n%L,\n⇤),\narrayOf(⇥\n%L,\n⇤),\n⇤),\n⇤)",
       ProtocolHost.GeneratedUiEvent,
       Protocol.EventTag,
@@ -730,6 +770,7 @@ private fun generateEventHandler(
       serializers.joinToCode(separator = ",\n"),
     )
   }
+  invoke.endControlFlow()
 
   classBuilder.primaryConstructor(constructor.build())
   classBuilder.addFunction(invoke.build())

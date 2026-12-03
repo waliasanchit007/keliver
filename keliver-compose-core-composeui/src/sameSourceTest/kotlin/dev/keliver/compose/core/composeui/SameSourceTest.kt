@@ -722,23 +722,12 @@ internal fun guestOnHost(
   backDispatcher: OnBackPressedDispatcher? = null,
   /** The guest's saved state (what the host app persists across process death); RemoteObjectTest saves and restores it. */
   saveableStateRegistry: androidx.compose.runtime.saveable.SaveableStateRegistry? = null,
-  /** When given, events for nodes the guest no longer has are recorded here instead of throwing (the default). */
-  unknownEventNodes: MutableList<Int>? = null,
   content: @Composable () -> Unit,
 ): GuestOnHost {
   // Each guest starts with no measured viewports, as a new Zipline guest does: in one JVM every
   // test's lists would otherwise share them, and a list's first window would depend on test order.
   LazyWindowSizing.forgetMeasuredViewports()
-  val guestAdapter = if (unknownEventNodes == null) {
-    DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory)
-  } else {
-    val lenient = object : dev.keliver.protocol.guest.ProtocolMismatchHandler by dev.keliver.protocol.guest.ProtocolMismatchHandler.Throwing {
-      override fun onUnknownEventNode(id: dev.keliver.protocol.Id, tag: dev.keliver.protocol.EventTag) {
-        unknownEventNodes += id.value.toInt()
-      }
-    }
-    DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory, mismatchHandler = lenient)
-  }
+  val guestAdapter = DefaultGuestProtocolAdapter(hostVersion = hostRedwoodVersion, widgetSystemFactory = KeliverComposeProtocolWidgetSystemFactory)
   val clock = BroadcastFrameClock()
   val scope = CoroutineScope(Dispatchers.Unconfined + clock)
   val composition = ProtocolRedwoodComposition(
