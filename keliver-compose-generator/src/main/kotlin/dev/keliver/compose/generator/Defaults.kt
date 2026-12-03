@@ -95,8 +95,14 @@ class DefaultsMirror(
     while (i < expr.length && depth > 0) {
       val c = expr[i]
       when {
-        c == '(' || c == '[' || c == '{' -> { depth++; parts.last().append(c) }
-        c == ')' || c == ']' || c == '}' -> { depth--; if (depth > 0) parts.last().append(c) }
+        c == '(' || c == '[' || c == '{' -> {
+          depth++
+          parts.last().append(c)
+        }
+        c == ')' || c == ']' || c == '}' -> {
+          depth--
+          if (depth > 0) parts.last().append(c)
+        }
         c == ',' && depth == 1 -> parts += StringBuilder()
         else -> parts.last().append(c)
       }
@@ -111,7 +117,8 @@ class DefaultsMirror(
   private fun callable(o: DeclInfo, positional: Int, named: Set<String>): Boolean {
     if (o.returns.nullable || positional + named.size > o.params.size) return false
     return o.params.withIndex().all { (index, p) ->
-      index < positional || p.name in named ||
+      index < positional ||
+        p.name in named ||
         // An omitted parameter keeps its default in the mirror only when the default can be written there
         // (a value like `AssistChipTokens.FlatOutlineColor.value` cannot, and the overload is then an error stub).
         (p.hasDefault && p.defaultText?.let { isLiteralDefault(it) || snapshotTokens(it, o.imports, o.pkg, mirror = true) != null } == true)

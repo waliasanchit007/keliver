@@ -48,19 +48,19 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.AnimatedPanel as GuestAnimatedPanel
 import dev.keliver.compose.core.composeui.samples.guest.FoundationPanel as GuestFoundationPanel
-import dev.keliver.compose.core.composeui.samples.guest.M3Panel as GuestM3Panel
 import dev.keliver.compose.core.composeui.samples.guest.FrameClockPanel as GuestFrameClockPanel
 import dev.keliver.compose.core.composeui.samples.guest.InsertedModifierPanel as GuestInsertedModifierPanel
 import dev.keliver.compose.core.composeui.samples.guest.ItemDetail as GuestItemDetail
 import dev.keliver.compose.core.composeui.samples.guest.LongList as GuestLongList
+import dev.keliver.compose.core.composeui.samples.guest.M3Panel as GuestM3Panel
 import dev.keliver.compose.core.composeui.samples.guest.SampleCard as GuestSampleCard
 import dev.keliver.compose.core.composeui.samples.guest.SampleOrders as GuestSampleOrders
 import dev.keliver.compose.core.composeui.samples.native.AnimatedPanel as NativeAnimatedPanel
 import dev.keliver.compose.core.composeui.samples.native.FoundationPanel as NativeFoundationPanel
-import dev.keliver.compose.core.composeui.samples.native.M3Panel as NativeM3Panel
 import dev.keliver.compose.core.composeui.samples.native.FrameClockPanel as NativeFrameClockPanel
 import dev.keliver.compose.core.composeui.samples.native.InsertedModifierPanel as NativeInsertedModifierPanel
 import dev.keliver.compose.core.composeui.samples.native.ItemDetail as NativeItemDetail
+import dev.keliver.compose.core.composeui.samples.native.M3Panel as NativeM3Panel
 import dev.keliver.compose.core.composeui.samples.native.SampleCard as NativeSampleCard
 import dev.keliver.compose.core.composeui.samples.native.SampleOrders as NativeSampleOrders
 import dev.keliver.compose.foundation.lazy.LazyListState as GuestLazyListState

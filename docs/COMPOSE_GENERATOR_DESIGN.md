@@ -873,3 +873,31 @@ Still prototype-only. Results and the timing comparison: [`GATE_B_RESULTS.md`](G
   recomposes, both send `!old` and the second tap is lost. A caller written `{ x = !x }` is immune.
   Sending the host's Boolean instead would be worse, because the host lags the guest. The
   same-source test pins this case.
+
+## 24. MS4-16: Material 3, part 1
+
+- **Generated:** `ElevatedButton`, `FilledTonalButton`; `FilledIconButton`, `FilledTonalIconButton`,
+  `OutlinedIconButton`; `IconToggleButton` and the filled, filled-tonal and outlined toggle buttons;
+  `ElevatedCard`, `OutlinedCard` (both overloads); `Surface` (selectable and toggleable overloads);
+  `AssistChip`, `FilterChip`, `InputChip`, `SuggestionChip` and their elevated forms;
+  `VerticalDivider`, `Badge`, `BadgedBox`, and the **indeterminate** `LinearProgressIndicator` and
+  `CircularProgressIndicator`. `Text`, `Button`, `TextButton`, `OutlinedButton`, `IconButton`, `Card`,
+  `Surface`, `HorizontalDivider` and `ListItem` were already generated (MS4-09, MS4-39).
+- **Determinate progress stays an error stub.** `progress = { … }` is a K12 per-frame lambda
+  (MS4-51b). Compose 1.12's Material 3 hides the plain-`Float` overload (it is
+  `@Deprecated(HIDDEN)` in favour of the lambda one), so there is no plain-value overload to
+  generate. Both stubs carry one curated message (`stubMessages`, kind `notYet`) that names MS4-51b,
+  `animateFloatAsState` (MS4-20) and the indeterminate indicators.
+- **A default that calls a factory the guest cannot mirror is left to the host.** The chips' and
+  `OutlinedIconToggleButton`'s `border` default is `XDefaults.xBorder(enabled[, selected])`. Those
+  overloads' other parameters default to theme tokens (`AssistChipTokens.FlatOutlineColor.value`) that
+  cannot be written in the guest, and `outlinedIconToggleButtonBorder` may return null. A call whose
+  arguments no mirrored overload satisfies (every other parameter defaulted with a default the guest
+  can write, a non-null result) makes the parameter a DROP, as `interactionSource` is: the host's
+  default applies and a guest that passes `border` gets the error. `DefaultsMirror.resolve`
+  does this check; the non-elevated chips and the toggle button lose `border` in the guest for now
+  (the elevated chips default it to `null`, so they keep it). `ProgressIndicatorDefaults.*StrokeCap`
+  has no mirror either, so `strokeCap` is dropped from the progress indicators.
+- **Lock:** `core.lock.json` reaches level 10, appended (no tag changed).
+- **Samples:** `M3Panel` (a same-source pair, 0 differing pixels; a tap on a button and on a chip reach
+  the guest). Google's material3 samples for these families join the ratchet with MS4-05's second half.
