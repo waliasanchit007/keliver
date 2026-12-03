@@ -257,6 +257,9 @@
     "androidx.compose.material3.SnackbarHostState#<init>",
     "androidx.compose.material3.pulltorefresh.PullToRefreshState"
   ],
+  "corpus": {
+    "exempt": []
+  },
   "scrollContainers": [
     "androidx.compose.foundation.horizontalScroll(state,enabled,flingBehavior,reverseScrolling)",
     "androidx.compose.foundation.horizontalScroll(state,overscrollEffect,enabled,flingBehavior,reverseScrolling)",
