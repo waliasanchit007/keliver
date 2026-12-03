@@ -181,9 +181,9 @@ class Emitter(
               if (c.slotArg == SlotArg.PADDING) {
                 append("  @Property(${p.getValue("$n.padding")}) ${frameRules.bookkeepingAnnotation()}val ${n}Padding: kotlin.Int,\n")
                 // The host's padding after layout, sent only when the guest reads a value (HostPaddingValues.reporter).
-                append("  @Property(${p.getValue("$n.paddingReport")}) val ${n}PaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,\n")
+                append("  @Property(${p.getValue("$n.paddingReport")}) ${frameRules.reportAnnotation()}val ${n}PaddingReport: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,\n")
               }
-              if (c.slotArg == SlotArg.CONSTRAINTS) append("  @Property(${p.getValue("$n.constraints")}) val ${n}Constraints: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,\n")
+              if (c.slotArg == SlotArg.CONSTRAINTS) append("  @Property(${p.getValue("$n.constraints")}) ${frameRules.reportAnnotation()}val ${n}Constraints: ((kotlin.Float, kotlin.Float, kotlin.Float, kotlin.Float) -> Unit)?,\n")
             }
             ParamKind.LAZY -> {
               // The window of composed items (each an ExtraLazyItem) and its place in the whole list (§16).
@@ -192,14 +192,14 @@ class Emitter(
               append("  @Children($tag) val $n: () -> Unit,\n")
               append("  @Property(${p.getValue("$n.before")}) ${frameRules.bookkeepingAnnotation()}val ${n}Before: kotlin.Int,\n")
               append("  @Property(${p.getValue("$n.after")}) ${frameRules.bookkeepingAnnotation()}val ${n}After: kotlin.Int,\n")
-              append("  @Property(${p.getValue("$n.viewport")}) val ${n}Viewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,\n")
+              append("  @Property(${p.getValue("$n.viewport")}) ${frameRules.reportAnnotation()}val ${n}Viewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,\n")
             }
             ParamKind.EVENT -> append("  @Property($tag) val ${c.param.name}: ((${t.functionParams.joinToString(", ") { TypeMap.eventWireType(it) }}) -> Unit)?,\n")
             else -> {
               append("  @Property($tag) ${frameRules.valueAnnotation(w, c)}val ${c.param.name}: ${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)},\n")
               // A remote object's state (MS4-43): the host's report comes back as this widget's event.
               if (t.fq in TypeMap.remoteState) {
-                append("  @Property(${w.entry.params.getValue("${c.param.name}.report")}) val ${c.param.name}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)?,\n")
+                append("  @Property(${w.entry.params.getValue("${c.param.name}.report")}) ${frameRules.reportAnnotation()}val ${c.param.name}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)?,\n")
               }
             }
           }
@@ -416,7 +416,11 @@ class Emitter(
     append(animatedPrologue(animated))
     genericWireImports(p, imports)
     val hasModifier = p.params.any { it.kind == ParamKind.MODIFIER }
-    if (hasModifier) append("  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)\n")
+    // MS4-44: the product's groups (core's runtime: core itself and the groups based on it) split the chain in
+    // composition, which binds the remote objects a modifier carries (a FocusRequester) and the composition's
+    // FocusManager; the prototype's own runtime has no focus and keeps the plain split.
+    val split = if (config.sharedRuntime || config.base != null) "rememberModifierEvents" else "splitModifierEvents"
+    if (hasModifier) append("  val split = dev.keliver.compose.internal.$split(modifier)\n")
     p.params.filter { it.defaultCase == DefaultCase.EXPRESSION }.forEach {
       append("  val default_${it.param.name} = ${it.param.defaultText}\n")
     }
@@ -424,8 +428,11 @@ class Emitter(
       append("  val ${c.param.name}Wire = ${c.param.name}.remote.bind()\n")
     }
     for (c in p.params.filter { it.kind == ParamKind.LAZY }) {
-      val state = p.lazyState ?: error("${d.spec}: a lazy list needs a LazyListState parameter")
-      append("  val window_${c.param.name} = dev.keliver.compose.foundation.lazy.rememberLazyWindow(${state.param.name}, ${c.param.name})\n")
+      val scope = lazyScopeOf(c.param.type)!!
+      val state = p.lazyState ?: error("${d.spec}: a lazy layout's content needs a ${scope.state} parameter")
+      // The grids' and the pager's windows are the generated API's (KeliverGeneratedApi); the list's predates it.
+      if (scope.scope != TypeMap.LAZY_LIST_SCOPE) generatedApiPkgs += d.mirrorPkg
+      append("  val window_${c.param.name} = ${scope.window}(${state.param.name}, ${c.param.name})\n")
     }
     for (c in p.params.filter { it.kind == ParamKind.SLOT }) {
       when (c.slotArg) {
@@ -545,14 +552,23 @@ class Emitter(
       // written `{ x = !x }` is immune. Sending the host's Boolean instead would be worse: the host
       // lags the guest. See docs/COMPOSE_GENERATOR_DESIGN.md.
       val eventType = event.param.type
-      val lambda = when (eventType.functionParams.size) {
-        0 -> event.param.name
+      val arg = eventType.functionParams.singleOrNull()
+      val hasBooleanValue = p.params.any { it.param.name == "value" && it.param.type.fq == "kotlin.Boolean" }
+      if (arg != null && wordsEvent(p.decl, arg, hasBooleanValue)) {
+        // MS4-46 (K11): the host sends the value (`onSizeChanged`'s IntSize, `onVisibilityChanged`'s Boolean) as
+        // payload words before the handle; the element decodes them, and skips words it cannot read.
+        val decode = "dev.keliver.compose.internal.HostWords.${TypeMap.hostWords.getValue(arg.fq)}(w)"
+        val lambda = "{ w -> $decode?.let { ${event.param.name}(it) } }"
+        // No host feature (null: every host renders it); equal to another element of the same modifier only.
+        append("  return ${before}then(dev.keliver.compose.internal.ModifierWordsEventElement(null, \"Modifier.${d.name}\", $lambda) { handle -> $construct })\n}\n")
+        return@buildString
+      }
+      val lambda = when (arg) {
+        null -> event.param.name
         else -> {
-          val arg = eventType.functionParams.single()
           // Keyed on the declaration itself: another modifier shaped like toggleable would not
           // necessarily call its event with the negation.
-          negatedEventRefusal(p.decl, arg, p.params.any { it.param.name == "value" && it.param.type.fq == "kotlin.Boolean" })
-            ?.let { error(it) }
+          negatedEventRefusal(p.decl, arg, hasBooleanValue)?.let { error(it) }
           "{ ${event.param.name}(!value) }"
         }
       }
@@ -732,12 +748,20 @@ class Emitter(
       // A lazy list's host state (LazyRuntime.kt): its fling predicts where the list comes to rest,
       // so the guest is asked only for that window (NF1). Compose's own fling, unless the guest sets one.
       val lazyParams = w.called.filter { it.kind == ParamKind.LAZY }
+      // A pager keeps its own snapping fling (PagerDefaults.flingBehavior): its target page is the prediction.
       val lazyFling = lazyParams.isNotEmpty() &&
+        lazyParams.none { lazyScopeOf(it.param.type)!!.pager } &&
         d.params.any { it.name == "flingBehavior" } &&
         w.called.none { it.param.name == "flingBehavior" && it.kind != ParamKind.DROP }
       // The orientation is known here, so placeholders are sized right from the first frame: a
       // horizontal list (it takes a horizontalArrangement, not a verticalArrangement) says so.
-      val horizontal = d.params.any { it.name == "horizontalArrangement" } && d.params.none { it.name == "verticalArrangement" }
+      // A grid takes both arrangements (and a staggered grid an item spacing for its main axis), so its
+      // name says it: `LazyHorizontalGrid`, `HorizontalPager` (MS4-38).
+      val horizontal = when {
+        "Horizontal" in d.name -> true
+        "Vertical" in d.name -> false
+        else -> d.params.any { it.name == "horizontalArrangement" } && d.params.none { it.name == "verticalArrangement" }
+      }
       val orientation = if (horizontal) ", vertical = false" else ""
       // NF5 A4a (M1): a text hooks its layout only while a recorder listens to this content; a lazy
       // list registers its rows only then too.
@@ -763,7 +787,14 @@ class Emitter(
         when (c.kind) {
           ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
           ParamKind.SLOT -> body.append("        $n = ${hostSlot(cls, c)},\n")
-          ParamKind.LAZY -> body.append("        $n = { lazyWindow(this@$cls.$n, count_${n}Before, count_${n}After, lazyHost_$n) },\n")
+          ParamKind.LAZY -> body.append(
+            if (lazyScopeOf(c.param.type)!!.pager) {
+              // A pager asks for each page it lays out: the guest's page, or a placeholder outside the window.
+              "        $n = { page -> lazyPage(this@$cls.$n, count_${n}Before, page, lazyHost_$n) },\n"
+            } else {
+              "        $n = { lazyWindow(this@$cls.$n, count_${n}Before, count_${n}After, lazyHost_$n) },\n"
+            },
+          )
           ParamKind.VALUE, ParamKind.EVENT -> body.append("        $n = $n,\n")
           else -> {}
         }
@@ -773,7 +804,7 @@ class Emitter(
       body.append("      )\n")
       for (c in lazyParams) {
         val n = c.param.name
-        body.append("      ReportLazyViewport(${w.lazyState!!.param.name}, lazyHost_$n) { first, last, offset -> p_${n}Viewport?.invoke(first, last, offset) }\n")
+        body.append("      ReportLazyViewport(lazyHost_$n) { first, last, offset -> p_${n}Viewport?.invoke(first, last, offset) }\n")
       }
       body.append("    }\n  }\n}\n\n")
     }
@@ -795,11 +826,76 @@ class Emitter(
       body.append("  override fun Extra$e(value: @Composable (Modifier) -> Unit, modifier: Extra$e) {}\n")
     }
     body.append("}\n")
+    // NF5 A5, precondition 1: each group with an image model has its own copy (a based group shares
+    // no file with its base's), so no module gains a dependency.
+    if (widgets.any { w -> w.wire.any { it.kind == ParamKind.VALUE && it.param.type.fq == TypeMap.IMAGE_MODEL } }) {
+      body.append(frameReplayImageHelper())
+    }
     // A group with a base (MS4-03: coil on core) has widgets only: its renderers use the base's
     // applier, converters and widget runtime, imported from the base's host package.
     if (config.base == null) body.append(hostRuntime(imports))
     return hostFile(hostPkg, imports, body)
   }
+
+  private companion object {
+    /** The renderers' image-model helper (NF5 A5, [frameReplayImageHelper]). */
+    const val FRAME_REPLAY_IMAGE = "frameReplayImage"
+  }
+
+  /**
+   * The image model a renderer hands Coil: as sent, except in a replayed frame (NF5,
+   * `LocalFrameReplay`), where it is a request that may read Coil's memory and disk caches but not the
+   * network. A stored frame's image that is not cached draws as it would on a failed load.
+   */
+  private fun frameReplayImageHelper(): String = """
+    |
+    |/**
+    | * NF5 (docs/SHOW_BEFORE_COMPUTE.md 2.5, I5): [model] as sent; in a replayed frame
+    | * ([dev.keliver.widget.compose.LocalFrameReplay]), a request that reads Coil's memory and disk
+    | * caches only, so drawing a stored frame never reaches the network. Its own fetcher reads the disk
+    | * cache: Coil's NetworkFetcher still asks its client with the network disabled (it leaves
+    | * `only-if-cached` to the HTTP library, which Ktor without a cache does not honour).
+    | */
+    |@Composable
+    |internal fun $FRAME_REPLAY_IMAGE(model: kotlin.String?): Any? {
+    |  if (model == null || !dev.keliver.widget.compose.LocalFrameReplay.current) return model
+    |  val context = coil3.compose.LocalPlatformContext.current
+    |  return androidx.compose.runtime.remember(model, context) {
+    |    coil3.request.ImageRequest.Builder(context)
+    |      .data(model)
+    |      .networkCachePolicy(coil3.request.CachePolicy.DISABLED)
+    |      .fetcherFactory(FrameReplayCacheFetcher.Factory)
+    |      .build()
+    |  }
+    |}
+    |
+    |/** An http(s) image from the loader's disk cache, or an error: never a request (a replayed frame's). */
+    |private class FrameReplayCacheFetcher(
+    |  private val key: kotlin.String,
+    |  private val options: coil3.request.Options,
+    |  private val imageLoader: coil3.ImageLoader,
+    |) : coil3.fetch.Fetcher {
+    |  override suspend fun fetch(): coil3.fetch.FetchResult {
+    |    check(options.diskCachePolicy.readEnabled) { "a replayed frame reads images from the disk cache only" }
+    |    val diskCache = checkNotNull(imageLoader.diskCache) { "no disk cache: a replayed frame draws no image" }
+    |    val snapshot = checkNotNull(diskCache.openSnapshot(key)) { "not cached: a replayed frame draws no image" }
+    |    return coil3.fetch.SourceFetchResult(
+    |      source = coil3.decode.ImageSource(file = snapshot.data, fileSystem = diskCache.fileSystem, diskCacheKey = key, closeable = snapshot),
+    |      mimeType = null,
+    |      dataSource = coil3.decode.DataSource.DISK,
+    |    )
+    |  }
+    |
+    |  object Factory : coil3.fetch.Fetcher.Factory<coil3.Uri> {
+    |    override fun create(data: coil3.Uri, options: coil3.request.Options, imageLoader: coil3.ImageLoader): coil3.fetch.Fetcher? {
+    |      // Anything else (a file, a resource) is local: the loader's own fetchers read it.
+    |      if (data.scheme != "http" && data.scheme != "https") return null
+    |      return FrameReplayCacheFetcher(options.diskCacheKey ?: data.toString(), options, imageLoader)
+    |    }
+    |  }
+    |}
+    |
+  """.trimMargin()
 
   /** The group's own applier, scoped applier, `*Defaults` and icons: the runtime a based group shares. */
   private fun hostRuntime(imports: MutableSet<String>): String = buildString {
@@ -855,7 +951,9 @@ class Emitter(
     // `*Defaults`.
     body.append(hostDefaults(imports))
     imports += "dev.keliver.compose.wire.arg"
-    // Icons.
+    // Icons. A group with none (the product's core, since MS4-19) resolves them through the host's
+    // `IconRegistry`, which the icon groups' resolvers fill.
+    if (config.icons.isEmpty()) return@buildString
     body.append("/** The icon group's allowlist: the host resolves a guest's icon by name. */\n")
     body.append("internal fun iconByName(name: String): androidx.compose.ui.graphics.vector.ImageVector? = when (name) {\n")
     for (icon in config.icons) {
@@ -934,7 +1032,7 @@ class Emitter(
         val default = c.param.defaultText
         if (default != null && c.defaultCase != DefaultCase.NONE) imports += expressionImports(default, d, mirror = false)
         val conv = hostConversion(t)
-        when {
+        val local = when {
           c.explicitNull ->
             // A factory-made value from a factory this host does not know is null: Compose's default.
             "val $n = (p_$n as $wt).let { v -> if (v == null) $default else if (v.isExplicitNull()) null else v.$conv${if (t.fq in TypeMap.opaque) " ?: $default" else ""} }"
@@ -950,6 +1048,13 @@ class Emitter(
           } else {
             ".$conv"
           }}"
+        }
+        if (t.fq == TypeMap.IMAGE_MODEL) {
+          // NF5 A5, precondition 1: an image in a replayed frame (LocalFrameReplay) is read from Coil's
+          // memory and disk caches only, so drawing a stored frame never reaches the network (2.5, I5).
+          "val $n = $FRAME_REPLAY_IMAGE(${local.removePrefix("val $n = ")})"
+        } else {
+          local
         }
       }
       ParamKind.EVENT -> {
@@ -1008,7 +1113,15 @@ class Emitter(
         }
         ParamKind.EVENT -> {
           locals += "val handle = e.$n"
-          args += "$n = { owner?.modifierEventSink?.invoke(handle) }"
+          val arg = t.functionParams.singleOrNull()
+          val hasBooleanValue = mod.params.any { it.param.name == "value" && it.param.type.fq == "kotlin.Boolean" }
+          args += if (arg != null && wordsEvent(d, arg, hasBooleanValue)) {
+            // MS4-46 (K11): the host's value goes back as payload words, once per change (HostWordsReport).
+            locals += "val report = rememberHostWords(owner)"
+            "$n = { a -> report.send(handle, HostWords.of(a)) }"
+          } else {
+            "$n = { owner?.modifierEventSink?.invoke(handle) }"
+          }
         }
         else -> {}
       }
@@ -1376,8 +1489,17 @@ internal fun negatedEventRefusal(decl: DeclInfo, arg: TypeRef, hasBooleanValue: 
   if (decl.pkg == "androidx.compose.foundation.selection" && decl.name == "toggleable" && arg.fq == "kotlin.Boolean" && hasBooleanValue) {
     null
   } else {
-    "${decl.spec}: a modifier's event can take an argument only for androidx.compose.foundation.selection.toggleable (onValueChange receives the negation of `value`)"
+    "${decl.spec}: a modifier's event can take an argument only for androidx.compose.foundation.selection.toggleable (onValueChange receives the negation of `value`) " +
+      "or of a type with payload words (${TypeMap.hostWords.keys.joinToString()})"
   }
+
+/**
+ * MS4-46 (K11): whether a modifier's one-argument event takes the host's value as payload words: one whose type has
+ * a codec ([TypeMap.hostWords]), except `toggleable`'s `onValueChange`, which the guest answers with the negation of
+ * its own `value` (the host lags the guest there).
+ */
+internal fun wordsEvent(decl: DeclInfo, arg: TypeRef, hasBooleanValue: Boolean): Boolean =
+  TypeMap.isWordsArg(arg) && negatedEventRefusal(decl, arg, hasBooleanValue) != null
 
 fun kotlinString(s: String): String = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$") + "\""
 fun jsonString(s: String): String = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""

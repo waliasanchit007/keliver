@@ -58,7 +58,12 @@ private object FrameFqNames {
   val Url = FqName("dev.keliver.schema.Url")
   val PositionKey = FqName("dev.keliver.schema.PositionKey")
   val TextPaths = FqName("dev.keliver.schema.TextPaths")
+  val Report = FqName("dev.keliver.schema.Report")
 }
+
+/** `@Report`: an event the host widget sends about its own state (checked by the caller to be on an event). */
+internal fun List<FirAnnotation>.hasReport(session: FirSession): Boolean =
+  any { it.fqName(session) == FrameFqNames.Report }
 
 internal fun List<FirAnnotation>.hasReplayable(session: FirSession): Boolean =
   any { it.fqName(session) == FrameFqNames.Replayable }

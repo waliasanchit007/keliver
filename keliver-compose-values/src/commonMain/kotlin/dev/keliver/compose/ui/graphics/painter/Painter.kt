@@ -33,7 +33,7 @@ import kotlinx.serialization.json.put
  * (`rememberVectorPainter(Icons.Filled.Search)`) and a [ColorPainter]. A guest-drawn painter is
  * per-frame code; `painterResource` names the host app's resources (§11, open question 6).
  *
- * Wire: `{"vec":"Filled.Search"}` or `{"color":<color>}`.
+ * Wire: `{"vec":"Filled.Search"}`, `{"color":<color>}` or `{"res":"<registered name>"}` ([HostPainter]).
  */
 @Immutable
 @Serializable(with = PainterCodec::class)
@@ -59,8 +59,24 @@ public class VectorPainter internal constructor(public val image: ImageVector) :
   }
 }
 
+/**
+ * A painter the host app registered under [name] (MS4-13; a Keliver extra, not Compose API: a guest
+ * has no `R.drawable`, so `painterResource` stays an error stub). The host looks the name up in
+ * `HostResources`; a name it does not know draws nothing and is reported once.
+ */
+@Immutable
+public class HostPainter internal constructor(public val name: String) : Painter() {
+  override fun equals(other: Any?): Boolean = other is HostPainter && other.name == name
+  override fun hashCode(): Int = name.hashCode()
+  override fun toString(): String = "HostPainter($name)"
+}
+
+/** The painter the host registered under [name]; wire `{"res":name}`. */
+public fun hostPainter(name: String): Painter = HostPainter(name)
+
 public object PainterCodec : JsonCodec<Painter>("dev.keliver.compose.Painter") {
   override fun toJson(value: Painter): JsonElement = when (value) {
+    is HostPainter -> buildJsonObject { put("res", value.name) }
     is VectorPainter -> buildJsonObject { put("vec", value.image.name) }
     is ColorPainter -> buildJsonObject { put("color", ColorCodec.toJson(value.color)) }
     else -> error("unsupported painter $value")
@@ -68,6 +84,7 @@ public object PainterCodec : JsonCodec<Painter>("dev.keliver.compose.Painter") {
 
   override fun fromJson(json: JsonElement): Painter {
     val o = json.jsonObject
+    o["res"]?.let { return HostPainter(it.jsonPrimitive.content) }
     o["vec"]?.let { return VectorPainter(ImageVector(it.jsonPrimitive.content)) }
     return ColorPainter(ColorCodec.fromJson(o.getValue("color")))
   }

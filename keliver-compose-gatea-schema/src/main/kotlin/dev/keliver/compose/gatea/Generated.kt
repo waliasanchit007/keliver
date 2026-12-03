@@ -13,6 +13,7 @@ import dev.keliver.schema.Widget
 import dev.keliver.schema.NeverCached
 import dev.keliver.schema.NotData
 import dev.keliver.schema.Replayable
+import dev.keliver.schema.Report
 import dev.keliver.schema.Scrolls
 import dev.keliver.schema.StyleToken
 import dev.keliver.schema.Url
@@ -302,7 +303,7 @@ public data class GenLazyColumn1(
   @Children(10) val content: () -> Unit,
   @Property(11) @NotData val contentBefore: kotlin.Int,
   @Property(12) @NotData val contentAfter: kotlin.Int,
-  @Property(13) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(13) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -320,7 +321,7 @@ public data class GenLazyRow1(
   @Children(10) val content: () -> Unit,
   @Property(11) @NotData val contentBefore: kotlin.Int,
   @Property(12) @NotData val contentAfter: kotlin.Int,
-  @Property(13) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(13) @Report val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
@@ -315,6 +316,32 @@ class FrameHandOffTest {
     assertThat(state.reason).isEqualTo(HandOffReason.Ready)
   }
 
+  @Test fun aDeferredUpdateFailureOnDisposeIsReportedAndDoesNotStopTheRest() = runComposeUiTest {
+    val failure = IllegalStateException("released session")
+    val failures = mutableListOf<Throwable>()
+    val updates = mutableListOf<String>()
+    val state = FrameHandOff(nowMillis = { now }, onDeferredUpdateFailure = { failures += it })
+    var composed by mutableStateOf(true)
+    setContent {
+      if (composed) Screen(state, mutableListOf(), mutableListOf()) {}
+    }
+    waitForIdle()
+
+    runOnUiThread {
+      state.deferUpdate { updates += "first" }
+      state.deferUpdate {
+        updates += "throws"
+        throw failure
+      }
+      state.deferUpdate { updates += "last" }
+      composed = false
+    }
+    waitForIdle()
+
+    assertThat(updates).isEqualTo(listOf("first", "throws", "last"))
+    assertThat(failures).isEqualTo(listOf(failure))
+  }
+
   @Test fun theHiddenLiveTreeGetsNoTapsAndNoFocusWhereTheFrameDoesNotCoverIt() = runComposeUiTest {
     val state = FrameHandOff(nowMillis = { now })
     var liveClicks = 0
@@ -329,7 +356,7 @@ class FrameHandOffTest {
           Box(
             Modifier.testTag("live").size(100.dp)
               .focusRequester(requester)
-              .onFocusChanged { liveFocused = it.isFocused }
+              .onFocusChanged { liveFocused = it.hasFocus }
               .focusable()
               .clickable { liveClicks++ },
           )
@@ -339,12 +366,48 @@ class FrameHandOffTest {
     }
     waitForIdle()
     onNodeWithTag("host").performTouchInput { click(androidx.compose.ui.geometry.Offset(90f, 90f)) }
-    // An auto-focus request on a plain focusable that has no other focus target above it (the case
-    // `canFocus = false` reaches; a field inside a LazyColumn or a clickable Card is not covered, see 2.7).
+    // An auto-focus request on a plain focusable. A field inside a clickable card, a LazyColumn or a
+    // focus group: FrameHandOffInputTest (A5 closed that gap).
     runOnUiThread { runCatching { requester.requestFocus() } }
     waitForIdle()
     assertThat(liveClicks).isEqualTo(0)
     assertThat(liveFocused).isFalse()
+  }
+
+  /**
+   * The control for the test above: the same live tree (without the clickable) and the same request take focus
+   * once the frame is gone,
+   * so "unfocusable while the frame shows" is a property of the frame and not of a test window that never focuses.
+   */
+  @Test fun theLiveTreeTakesFocusOnceTheFrameIsGone() = runComposeUiTest {
+    val state = FrameHandOff(nowMillis = { now })
+    var liveFocused = false
+    val requester = androidx.compose.ui.focus.FocusRequester()
+    setContent {
+      FrameHandOff(
+        state = state,
+        frame = { Box(Modifier.testTag("frame").size(10.dp).background(Color.Red)) },
+        live = {
+          Box(
+            Modifier.testTag("live").size(100.dp)
+              .focusRequester(requester)
+              .onFocusChanged { liveFocused = it.hasFocus }
+              .focusable(),
+          )
+        },
+        modifier = Modifier.size(100.dp).testTag("host"),
+      )
+    }
+    waitForIdle()
+    runOnUiThread {
+      state.batchReceived(listOf(mark(ready = true)))
+      state.batchApplied()
+    }
+    waitForIdle()
+    onAllNodesWithTag("frame").assertCountEquals(0)
+    runOnUiThread { requester.requestFocus() }
+    waitForIdle()
+    assertThat(liveFocused).isTrue()
   }
 
   private fun androidx.compose.ui.test.ComposeUiTest.paneTitles(): List<String> =

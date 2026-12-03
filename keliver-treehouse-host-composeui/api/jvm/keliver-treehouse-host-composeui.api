@@ -21,8 +21,8 @@ public final class dev/keliver/treehouse/composeui/ComposableSingletons$EmptyDyn
 
 public final class dev/keliver/treehouse/composeui/FrameHandOff : dev/keliver/treehouse/FrameTap {
 	public static final field $stable I
-	public fun <init> (Lkotlin/jvm/functions/Function0;JJLkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;JJLkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lkotlin/jvm/functions/Function0;JJLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;JJLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun batchApplied ()V
 	public fun batchReceived (Ljava/util/List;)V
 	public final fun deferUpdate (Lkotlin/jvm/functions/Function0;)V

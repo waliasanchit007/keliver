@@ -149,6 +149,7 @@ internal data class ParsedProtocolEvent(
   override val defaultExpression: String? = null,
   override val deprecation: ParsedDeprecation? = null,
   override val documentation: String? = null,
+  override val isReport: Boolean = false,
 ) : ProtocolEvent
 
 @Serializable

@@ -4,6 +4,67 @@
 
 package dev.keliver.compose.ui.layout
 
+import dev.keliver.compose.core.compose.GenOnFirstVisible1Impl
+import dev.keliver.compose.core.compose.GenOnGloballyPositioned1Impl
+import dev.keliver.compose.core.compose.GenOnPlaced1Impl
+import dev.keliver.compose.core.compose.GenOnSizeChanged1Impl
+import dev.keliver.compose.core.compose.GenOnVisibilityChanged1Impl
+
+/** Invoked with the size of the modified Compose UI element when the element is first measured or when the size of the element changes. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.onSizeChanged(
+  onSizeChanged: (dev.keliver.compose.ui.unit.IntSize) -> kotlin.Unit,
+): dev.keliver.compose.ui.Modifier {
+  return then(dev.keliver.compose.internal.ModifierWordsEventElement(null, "Modifier.onSizeChanged", { w -> dev.keliver.compose.internal.HostWords.intSize(w)?.let { onSizeChanged(it) } }) { handle -> GenOnSizeChanged1Impl(onSizeChanged = handle) })
+}
+/** Invoke [onGloballyPositioned] with the [LayoutCoordinates] of the element when the global position of the content may have changed. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.onGloballyPositioned(
+  onGloballyPositioned: (dev.keliver.compose.ui.layout.LayoutCoordinates) -> kotlin.Unit,
+): dev.keliver.compose.ui.Modifier {
+  return then(dev.keliver.compose.internal.ModifierWordsEventElement(null, "Modifier.onGloballyPositioned", { w -> dev.keliver.compose.internal.HostWords.layoutCoordinates(w)?.let { onGloballyPositioned(it) } }) { handle -> GenOnGloballyPositioned1Impl(onGloballyPositioned = handle) })
+}
+/** Invoke [onPlaced] after the parent [LayoutModifier] and parent layout has been placed and before child [LayoutModifier] is placed. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.onPlaced(
+  onPlaced: (dev.keliver.compose.ui.layout.LayoutCoordinates) -> kotlin.Unit,
+): dev.keliver.compose.ui.Modifier {
+  return then(dev.keliver.compose.internal.ModifierWordsEventElement(null, "Modifier.onPlaced", { w -> dev.keliver.compose.internal.HostWords.layoutCoordinates(w)?.let { onPlaced(it) } }) { handle -> GenOnPlaced1Impl(onPlaced = handle) })
+}
+/** Registers a callback to monitor whether or not the node is inside of the viewport of the window or not. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.onVisibilityChanged(
+  minDurationMs: kotlin.Long = 0,
+  minFractionVisible: kotlin.Float = 1f,
+  callback: (kotlin.Boolean) -> kotlin.Unit,
+): dev.keliver.compose.ui.Modifier {
+  return then(dev.keliver.compose.internal.ModifierWordsEventElement(null, "Modifier.onVisibilityChanged", { w -> dev.keliver.compose.internal.HostWords.boolean(w)?.let { callback(it) } }) { handle -> GenOnVisibilityChanged1Impl(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = handle) })
+}
+@Deprecated("Keliver: 'viewportBounds': a LayoutBoundsHolder is a host object another node's visibility is measured against, and not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.", level = DeprecationLevel.ERROR)
+public fun dev.keliver.compose.ui.Modifier.onVisibilityChanged(
+  minDurationMs: kotlin.Long = 0,
+  minFractionVisible: kotlin.Float = 1f,
+  viewportBounds: dev.keliver.compose.ui.layout.LayoutBoundsHolder? = null,
+  callback: (kotlin.Boolean) -> kotlin.Unit,
+): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'viewportBounds': a LayoutBoundsHolder is a host object another node's visibility is measured against, and not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.")
+
+/** Registers a callback to monitor when the node is first inside of the viewport of the window or not. */
+@Deprecated("Compose: This modifier is deprecated as its behavior is misleading and doesn't always follow the contract claimed by the name. For example, when it is added on an item of LazyColumn, this callback will be called everytime this item became visible after scrolling.It is not what the users of the modifier with this name might have expected. It is recommended to use Modifier.onVisibilityChanged() instead and manually track if the layout was visible already previously based on the requirement of the specific use case.")
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.onFirstVisible(
+  minDurationMs: kotlin.Long = 0,
+  minFractionVisible: kotlin.Float = 1f,
+  callback: () -> kotlin.Unit,
+): dev.keliver.compose.ui.Modifier {
+  return then(dev.keliver.compose.internal.ModifierEventElement(callback) { handle -> GenOnFirstVisible1Impl(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = handle) })
+}
+@Deprecated("Keliver: 'viewportBounds': a LayoutBoundsHolder is a host object another node's visibility is measured against, and not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.", level = DeprecationLevel.ERROR)
+public fun dev.keliver.compose.ui.Modifier.onFirstVisible(
+  minDurationMs: kotlin.Long = 0,
+  minFractionVisible: kotlin.Float = 1f,
+  viewportBounds: dev.keliver.compose.ui.layout.LayoutBoundsHolder? = null,
+  callback: () -> kotlin.Unit,
+): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException("Keliver: 'viewportBounds': a LayoutBoundsHolder is a host object another node's visibility is measured against, and not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.")
 
 @Deprecated("Keliver: custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
@@ -12,6 +73,9 @@ public fun Layout(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   measurePolicy: dev.keliver.compose.ui.layout.MeasurePolicy,
 ): Unit = throw UnsupportedOperationException("Keliver: custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component.")
+
+/** Placeholder: Compose's `LayoutBoundsHolder` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
+public class LayoutBoundsHolder private constructor()
 
 /** Placeholder: Compose's `MeasurePolicy` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class MeasurePolicy private constructor()
@@ -60,11 +124,15 @@ public fun TestModifierUpdaterLayout(onAttached: Any?): Unit = throw Unsupported
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.approachLayout(isMeasurementApproachInProgress: Any?, isPlacementApproachInProgress: Any? = null, approachMeasure: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
+@Deprecated("Keliver: the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or boundsInRoot(), boundsInWindow(), boundsInParent(), or use an app component.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun dev.keliver.compose.ui.layout.LayoutCoordinates.findRootCoordinates(): Nothing = throw UnsupportedOperationException()
+
 @Deprecated("Keliver: Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, size or offset, Row/Column/Box with weight and align, or an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.layout(measure: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `layoutBounds` (modifier in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: a LayoutBoundsHolder is a host object another node's visibility is measured against; it is not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.layoutBounds(holder: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
@@ -76,33 +144,17 @@ public fun dev.keliver.compose.ui.Modifier.layoutId(layoutId: Any?): dev.keliver
 @dev.keliver.compose.KeliverErrorStub
 public fun lerp(start: Any?, stop: Any?, fraction: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `onFirstVisible` (modifier in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.onFirstVisible(minDurationMs: Any? = null, minFractionVisible: Any? = null, viewportBounds: Any? = null, callback: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Size and position callbacks (onSizeChanged, onGloballyPositioned) come in MS4-46 as events with host values. Until then use an app component.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.onGloballyPositioned(onGloballyPositioned: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `onLayoutRectChanged` (modifier in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onLayoutRectChanged(throttleMillis: Any? = null, debounceMillis: Any? = null, callback: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: Modifier.onPlaced is not yet generated (0.5.x): MS4-46 delivers it to the guest as an event. Until then, use Modifier.padding, size or offset, or an app component.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.onPlaced(onPlaced: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `onSizeChanged` (modifier in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.onSizeChanged(onSizeChanged: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `onVisibilityChanged` (modifier in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.onVisibilityChanged(minDurationMs: Any? = null, minFractionVisible: Any? = null, viewportBounds: Any? = null, callback: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: a Modifier.Node runs inside the host's layout and draw passes and can never run in the guest. Compose the generated modifiers, or write the modifier in an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun onVisibilityChangedNode(minDurationMs: Any? = null, minFractionVisible: Any? = null, viewportBounds: Any? = null, callback: Any?): Nothing = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or boundsInRoot(), boundsInWindow(), boundsInParent(), or use an app component.", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun dev.keliver.compose.ui.layout.LayoutCoordinates.positionOnScreen(): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `FirstBaseline` (property in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -167,14 +219,6 @@ public interface IntrinsicMeasurable
 @Deprecated("Keliver: `IntrinsicMeasureScope` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface IntrinsicMeasureScope
-
-@Deprecated("Keliver: `LayoutBoundsHolder` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class LayoutBoundsHolder private constructor()
-
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Size and position callbacks (onSizeChanged, onGloballyPositioned) come in MS4-46 as events with host values. Until then use an app component.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface LayoutCoordinates
 
 @Deprecated("Keliver: `LayoutIdParentData` (class in `androidx.compose.ui.layout`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

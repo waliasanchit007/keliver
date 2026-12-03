@@ -26,7 +26,7 @@ public fun AnimatedVisibility(
   label: kotlin.String = "AnimatedVisibility",
   content: @androidx.compose.runtime.Composable dev.keliver.compose.animation.AnimatedVisibilityScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_enter = fadeIn() + expandIn()
   val default_exit = shrinkOut() + fadeOut()
   val default_label = "AnimatedVisibility"
@@ -51,7 +51,7 @@ public fun dev.keliver.compose.foundation.layout.ColumnScope.AnimatedVisibility(
   label: kotlin.String = "AnimatedVisibility",
   content: @androidx.compose.runtime.Composable dev.keliver.compose.animation.AnimatedVisibilityScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_enter = fadeIn() + expandVertically()
   val default_exit = fadeOut() + shrinkVertically()
   val default_label = "AnimatedVisibility"
@@ -76,7 +76,7 @@ public fun dev.keliver.compose.foundation.layout.RowScope.AnimatedVisibility(
   label: kotlin.String = "AnimatedVisibility",
   content: @androidx.compose.runtime.Composable dev.keliver.compose.animation.AnimatedVisibilityScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_enter = fadeIn() + expandHorizontally()
   val default_exit = fadeOut() + shrinkHorizontally()
   val default_label = "AnimatedVisibility"
@@ -142,7 +142,7 @@ internal object AnimatedVisibilityScopeInstance : AnimatedVisibilityScope
 @dev.keliver.compose.KeliverErrorStub
 public fun Animatable(initialValue: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `AnimatedContent` (composable function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'transitionSpec': `androidx.compose.animation.AnimatedContentTransitionScope<T0>.()->androidx.compose.animation.ContentTransform` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'content': `@Composable androidx.compose.animation.AnimatedContentScope.(T0)->kotlin.Unit` is a slot that takes guest data and keeps the old content for a transition (K5); it comes with AnimatedContent and Crossfade (MS4-20) (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun AnimatedContent(targetState: Any?, modifier: Any? = null, transitionSpec: Any? = null, contentAlignment: Any? = null, label: Any? = null, contentKey: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
@@ -266,7 +266,7 @@ public fun slideOutHorizontally(animationSpec: Any? = null, targetOffsetX: Any? 
 @dev.keliver.compose.KeliverErrorStub
 public fun slideOutVertically(animationSpec: Any?, targetOffsetY: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Size and position callbacks (onSizeChanged, onGloballyPositioned) come in MS4-46 as events with host values. Until then use an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun splineBasedDecay(density: Any?): Nothing = throw UnsupportedOperationException()
 

@@ -113,16 +113,17 @@ fun testRecordingRules(
   knownModifierProperties: Map<Int, Set<String>> = emptyMap(),
   textPathWidgetProperties: Map<Int, Map<Int, Set<String>>> = emptyMap(),
   textPathModifierProperties: Map<Int, Map<String, Set<String>>> = emptyMap(),
+  reportEvents: Map<Int, Set<Int>> = emptyMap(),
 ): RecordingRules = RecordingRules(
   replayableWidgets, replayableModifiers, scrollingWidgets, scrollingModifiers,
   blockingWidgetProperties, blockingModifierProperties, textWidgetProperties, textModifierProperties,
   neverCachedWidgetProperties, neverCachedModifierProperties, urlWidgetProperties, urlModifierProperties,
   positionKeyWidgetProperties, positionKeyModifierProperties, knownWidgetProperties, knownModifierProperties,
-  textPathWidgetProperties, textPathModifierProperties,
+  textPathWidgetProperties, textPathModifierProperties, reportEvents,
 )
 
 /**
- * THE shared helper: [RecordingRules] from the generated `gatea` `<Schema>FrameRules`, all 18 lists.
+ * THE shared helper: [RecordingRules] from the generated `gatea` `<Schema>FrameRules`, all 19 lists.
  * A test that records gatea frames uses this and never names the lists itself.
  */
 fun gateaRecordingRules(): RecordingRules = RecordingRules(
@@ -144,6 +145,7 @@ fun gateaRecordingRules(): RecordingRules = RecordingRules(
   knownModifierProperties = GateaFrameRules.knownModifierProperties,
   textPathWidgetProperties = GateaFrameRules.textPathWidgetProperties,
   textPathModifierProperties = GateaFrameRules.textPathModifierProperties,
+  reportEvents = GateaFrameRules.reportEvents,
 )
 
 /** A fold with nothing hidden and no measurement (each string keeps its own lines), said out loud. */

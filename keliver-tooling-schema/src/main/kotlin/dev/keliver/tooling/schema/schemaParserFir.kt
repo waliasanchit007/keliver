@@ -406,6 +406,10 @@ private fun FirContext.parseWidget(
         "@Url, @PositionKey and @TextPaths $memberType#$name: go on a value @Property only, not on an " +
           "event or @Children"
       }
+      val isReport = property.annotations.hasReport(firSession)
+      require(!isReport || (propertyAnnotation != null && type.isBasicFunctionType(firSession))) {
+        "@Report $memberType#$name: goes on an event (a function-typed @Property) only"
+      }
 
       if (propertyAnnotation != null) {
         if (type.isBasicFunctionType(firSession)) {
@@ -442,6 +446,7 @@ private fun FirContext.parseWidget(
             isNullable = type.isMarkedNullable,
             defaultExpression = defaultExpression,
             deprecation = deprecation,
+            isReport = isReport,
           )
         } else {
           val marked = frameRule != null || property.annotations.hasFrameMarker(firSession)
@@ -655,6 +660,9 @@ private fun FirContext.parseModifier(
         .any { it.fqName(firSession) == FqNames.Serializable }
 
       val frameRule = property.annotations.findFrameRule(firSession, "$memberType#$name")
+      require(!property.annotations.hasReport(firSession)) {
+        "@Report $memberType#$name: goes on a widget's event only, not on a modifier's property"
+      }
       val marked = frameRule != null || property.annotations.hasFrameMarker(firSession)
       val containsString = (replayable || marked) && firSession.containsString(resolvedType)
       checkFrameRule(

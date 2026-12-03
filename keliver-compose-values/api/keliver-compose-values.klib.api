@@ -199,6 +199,108 @@ sealed interface dev.keliver.compose.animation.core/DecodedSpec { // dev.keliver
     }
 }
 
+sealed interface dev.keliver.compose.foundation.lazy.grid/GridCells { // dev.keliver.compose.foundation.lazy.grid/GridCells|null[0]
+    final class Adaptive : dev.keliver.compose.foundation.lazy.grid/GridCells { // dev.keliver.compose.foundation.lazy.grid/GridCells.Adaptive|null[0]
+        constructor <init>(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.foundation.lazy.grid/GridCells.Adaptive.<init>|<init>(dev.keliver.compose.ui.unit.Dp){}[0]
+
+        final val minSize // dev.keliver.compose.foundation.lazy.grid/GridCells.Adaptive.minSize|{}minSize[0]
+            final fun <get-minSize>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.foundation.lazy.grid/GridCells.Adaptive.minSize.<get-minSize>|<get-minSize>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.foundation.lazy.grid/GridCells.Adaptive.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.keliver.compose.foundation.lazy.grid/GridCells.Adaptive.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.keliver.compose.foundation.lazy.grid/GridCells.Adaptive.toString|toString(){}[0]
+    }
+
+    final class Fixed : dev.keliver.compose.foundation.lazy.grid/GridCells { // dev.keliver.compose.foundation.lazy.grid/GridCells.Fixed|null[0]
+        constructor <init>(kotlin/Int) // dev.keliver.compose.foundation.lazy.grid/GridCells.Fixed.<init>|<init>(kotlin.Int){}[0]
+
+        final val count // dev.keliver.compose.foundation.lazy.grid/GridCells.Fixed.count|{}count[0]
+            final fun <get-count>(): kotlin/Int // dev.keliver.compose.foundation.lazy.grid/GridCells.Fixed.count.<get-count>|<get-count>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.foundation.lazy.grid/GridCells.Fixed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.keliver.compose.foundation.lazy.grid/GridCells.Fixed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.keliver.compose.foundation.lazy.grid/GridCells.Fixed.toString|toString(){}[0]
+    }
+
+    final class FixedSize : dev.keliver.compose.foundation.lazy.grid/GridCells { // dev.keliver.compose.foundation.lazy.grid/GridCells.FixedSize|null[0]
+        constructor <init>(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.foundation.lazy.grid/GridCells.FixedSize.<init>|<init>(dev.keliver.compose.ui.unit.Dp){}[0]
+
+        final val size // dev.keliver.compose.foundation.lazy.grid/GridCells.FixedSize.size|{}size[0]
+            final fun <get-size>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.foundation.lazy.grid/GridCells.FixedSize.size.<get-size>|<get-size>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.foundation.lazy.grid/GridCells.FixedSize.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.keliver.compose.foundation.lazy.grid/GridCells.FixedSize.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.keliver.compose.foundation.lazy.grid/GridCells.FixedSize.toString|toString(){}[0]
+    }
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.keliver.compose.foundation.lazy.grid/GridCells.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.foundation.lazy.grid/GridCells> // dev.keliver.compose.foundation.lazy.grid/GridCells.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.keliver.compose.foundation.lazy.grid/GridCells.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+sealed interface dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells { // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells|null[0]
+    final class Adaptive : dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells { // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Adaptive|null[0]
+        constructor <init>(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Adaptive.<init>|<init>(dev.keliver.compose.ui.unit.Dp){}[0]
+
+        final val minSize // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Adaptive.minSize|{}minSize[0]
+            final fun <get-minSize>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Adaptive.minSize.<get-minSize>|<get-minSize>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Adaptive.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Adaptive.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Adaptive.toString|toString(){}[0]
+    }
+
+    final class Fixed : dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells { // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Fixed|null[0]
+        constructor <init>(kotlin/Int) // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Fixed.<init>|<init>(kotlin.Int){}[0]
+
+        final val count // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Fixed.count|{}count[0]
+            final fun <get-count>(): kotlin/Int // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Fixed.count.<get-count>|<get-count>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Fixed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Fixed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Fixed.toString|toString(){}[0]
+    }
+
+    final class FixedSize : dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells { // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.FixedSize|null[0]
+        constructor <init>(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.FixedSize.<init>|<init>(dev.keliver.compose.ui.unit.Dp){}[0]
+
+        final val size // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.FixedSize.size|{}size[0]
+            final fun <get-size>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.FixedSize.size.<get-size>|<get-size>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.FixedSize.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.FixedSize.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.FixedSize.toString|toString(){}[0]
+    }
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells> // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+sealed interface dev.keliver.compose.foundation.pager/PageSize { // dev.keliver.compose.foundation.pager/PageSize|null[0]
+    final class Fixed : dev.keliver.compose.foundation.pager/PageSize { // dev.keliver.compose.foundation.pager/PageSize.Fixed|null[0]
+        constructor <init>(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.foundation.pager/PageSize.Fixed.<init>|<init>(dev.keliver.compose.ui.unit.Dp){}[0]
+
+        final val pageSize // dev.keliver.compose.foundation.pager/PageSize.Fixed.pageSize|{}pageSize[0]
+            final fun <get-pageSize>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.foundation.pager/PageSize.Fixed.pageSize.<get-pageSize>|<get-pageSize>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.foundation.pager/PageSize.Fixed.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.keliver.compose.foundation.pager/PageSize.Fixed.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.keliver.compose.foundation.pager/PageSize.Fixed.toString|toString(){}[0]
+    }
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.keliver.compose.foundation.pager/PageSize.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.foundation.pager/PageSize> // dev.keliver.compose.foundation.pager/PageSize.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.keliver.compose.foundation.pager/PageSize.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+
+    final object Fill : dev.keliver.compose.foundation.pager/PageSize { // dev.keliver.compose.foundation.pager/PageSize.Fill|null[0]
+        final fun toString(): kotlin/String // dev.keliver.compose.foundation.pager/PageSize.Fill.toString|toString(){}[0]
+    }
+}
+
 abstract class <#A: kotlin/Any?> dev.keliver.compose.wire/JsonCodec : kotlinx.serialization/KSerializer<#A> { // dev.keliver.compose.wire/JsonCodec|null[0]
     constructor <init>(kotlin/String) // dev.keliver.compose.wire/JsonCodec.<init>|<init>(kotlin.String){}[0]
 
@@ -844,13 +946,17 @@ final class dev.keliver.compose.remote/RemoteObject { // dev.keliver.compose.rem
         final fun <get-wire>(): dev.keliver.compose.remote/RemoteObjectWire // dev.keliver.compose.remote/RemoteObject.wire.<get-wire>|<get-wire>(){}[0]
 
     final fun assign(kotlin/Int, kotlinx.serialization.json/JsonElement, kotlin/Int, kotlinx.serialization.json/JsonObject) // dev.keliver.compose.remote/RemoteObject.assign|assign(kotlin.Int;kotlinx.serialization.json.JsonElement;kotlin.Int;kotlinx.serialization.json.JsonObject){}[0]
+    final fun attach(): kotlin/Function0<kotlin/Unit> // dev.keliver.compose.remote/RemoteObject.attach|attach(){}[0]
     final fun bind(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.remote/RemoteObjectWire // dev.keliver.compose.remote/RemoteObject.bind|bind(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun cancelPending() // dev.keliver.compose.remote/RemoteObject.cancelPending|cancelPending(){}[0]
     final fun onHostReport(dev.keliver.compose.remote/RemoteReport) // dev.keliver.compose.remote/RemoteObject.onHostReport|onHostReport(dev.keliver.compose.remote.RemoteReport){}[0]
     final fun peek(kotlin/Int): kotlinx.serialization.json/JsonElement? // dev.keliver.compose.remote/RemoteObject.peek|peek(kotlin.Int){}[0]
     final fun preset(kotlin/Int, kotlinx.serialization.json/JsonElement) // dev.keliver.compose.remote/RemoteObject.preset|preset(kotlin.Int;kotlinx.serialization.json.JsonElement){}[0]
     final fun read(kotlin/Int): kotlinx.serialization.json/JsonElement? // dev.keliver.compose.remote/RemoteObject.read|read(kotlin.Int){}[0]
     final fun seed(kotlin/Int, kotlinx.serialization.json/JsonElement) // dev.keliver.compose.remote/RemoteObject.seed|seed(kotlin.Int;kotlinx.serialization.json.JsonElement){}[0]
     final fun send(kotlin/Int, kotlinx.serialization.json/JsonObject) // dev.keliver.compose.remote/RemoteObject.send|send(kotlin.Int;kotlinx.serialization.json.JsonObject){}[0]
+    final fun targetEntered() // dev.keliver.compose.remote/RemoteObject.targetEntered|targetEntered(){}[0]
+    final fun targetLeft() // dev.keliver.compose.remote/RemoteObject.targetLeft|targetLeft(){}[0]
     final suspend fun call(kotlin/Int, kotlinx.serialization.json/JsonObject): kotlinx.serialization.json/JsonElement // dev.keliver.compose.remote/RemoteObject.call|call(kotlin.Int;kotlinx.serialization.json.JsonObject){}[0]
 
     final object Companion { // dev.keliver.compose.remote/RemoteObject.Companion|null[0]
@@ -966,6 +1072,15 @@ final class dev.keliver.compose.ui.graphics.painter/ColorPainter : dev.keliver.c
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.graphics.painter/ColorPainter.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.graphics.painter/ColorPainter.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.keliver.compose.ui.graphics.painter/ColorPainter.toString|toString(){}[0]
+}
+
+final class dev.keliver.compose.ui.graphics.painter/HostPainter : dev.keliver.compose.ui.graphics.painter/Painter { // dev.keliver.compose.ui.graphics.painter/HostPainter|null[0]
+    final val name // dev.keliver.compose.ui.graphics.painter/HostPainter.name|{}name[0]
+        final fun <get-name>(): kotlin/String // dev.keliver.compose.ui.graphics.painter/HostPainter.name.<get-name>|<get-name>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.graphics.painter/HostPainter.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.graphics.painter/HostPainter.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.ui.graphics.painter/HostPainter.toString|toString(){}[0]
 }
 
 final class dev.keliver.compose.ui.graphics.painter/VectorPainter : dev.keliver.compose.ui.graphics.painter/Painter { // dev.keliver.compose.ui.graphics.painter/VectorPainter|null[0]
@@ -1798,12 +1913,39 @@ final object dev.keliver.compose.foundation.layout/VerticalArrangementCodec : de
     final fun toJson(dev.keliver.compose.foundation.layout/Arrangement.Vertical): kotlinx.serialization.json/JsonElement // dev.keliver.compose.foundation.layout/VerticalArrangementCodec.toJson|toJson(dev.keliver.compose.foundation.layout.Arrangement.Vertical){}[0]
 }
 
+final object dev.keliver.compose.foundation.lazy.grid/GridCellsCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.foundation.lazy.grid/GridCells> { // dev.keliver.compose.foundation.lazy.grid/GridCellsCodec|null[0]
+    final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.foundation.lazy.grid/GridCells // dev.keliver.compose.foundation.lazy.grid/GridCellsCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+    final fun toJson(dev.keliver.compose.foundation.lazy.grid/GridCells): kotlinx.serialization.json/JsonElement // dev.keliver.compose.foundation.lazy.grid/GridCellsCodec.toJson|toJson(dev.keliver.compose.foundation.lazy.grid.GridCells){}[0]
+}
+
+final object dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCellsCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells> { // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCellsCodec|null[0]
+    final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCellsCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+    final fun toJson(dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCells): kotlinx.serialization.json/JsonElement // dev.keliver.compose.foundation.lazy.staggeredgrid/StaggeredGridCellsCodec.toJson|toJson(dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells){}[0]
+}
+
 final object dev.keliver.compose.foundation.lazy/LazyListStateWireCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.foundation.lazy/LazyListStateWire> { // dev.keliver.compose.foundation.lazy/LazyListStateWireCodec|null[0]
     final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.foundation.lazy/LazyListStateWire // dev.keliver.compose.foundation.lazy/LazyListStateWireCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
     final fun toJson(dev.keliver.compose.foundation.lazy/LazyListStateWire): kotlinx.serialization.json/JsonElement // dev.keliver.compose.foundation.lazy/LazyListStateWireCodec.toJson|toJson(dev.keliver.compose.foundation.lazy.LazyListStateWire){}[0]
 }
 
+final object dev.keliver.compose.foundation.pager/PageSizeCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.foundation.pager/PageSize> { // dev.keliver.compose.foundation.pager/PageSizeCodec|null[0]
+    final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.foundation.pager/PageSize // dev.keliver.compose.foundation.pager/PageSizeCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+    final fun toJson(dev.keliver.compose.foundation.pager/PageSize): kotlinx.serialization.json/JsonElement // dev.keliver.compose.foundation.pager/PageSizeCodec.toJson|toJson(dev.keliver.compose.foundation.pager.PageSize){}[0]
+}
+
+final object dev.keliver.compose.foundation.pager/PagerDefaults { // dev.keliver.compose.foundation.pager/PagerDefaults|null[0]
+    final val BeyondViewportPageCount // dev.keliver.compose.foundation.pager/PagerDefaults.BeyondViewportPageCount|{}BeyondViewportPageCount[0]
+        final fun <get-BeyondViewportPageCount>(): kotlin/Nothing // dev.keliver.compose.foundation.pager/PagerDefaults.BeyondViewportPageCount.<get-BeyondViewportPageCount>|<get-BeyondViewportPageCount>(){}[0]
+
+    final fun flingBehavior(kotlin/Array<out kotlin/Any?>...): kotlin/Nothing // dev.keliver.compose.foundation.pager/PagerDefaults.flingBehavior|flingBehavior(kotlin.Array<out|kotlin.Any?>...){}[0]
+    final fun pageNestedScrollConnection(kotlin/Array<out kotlin/Any?>...): kotlin/Nothing // dev.keliver.compose.foundation.pager/PagerDefaults.pageNestedScrollConnection|pageNestedScrollConnection(kotlin.Array<out|kotlin.Any?>...){}[0]
+}
+
 final object dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes { // dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes|null[0]
+    final const val FocusManager // dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes.FocusManager|{}FocusManager[0]
+        final fun <get-FocusManager>(): kotlin/Int // dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes.FocusManager.<get-FocusManager>|<get-FocusManager>(){}[0]
+    final const val FocusRequester // dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes.FocusRequester|{}FocusRequester[0]
+        final fun <get-FocusRequester>(): kotlin/Int // dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes.FocusRequester.<get-FocusRequester>|<get-FocusRequester>(){}[0]
     final const val TextFieldState // dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes.TextFieldState|{}TextFieldState[0]
         final fun <get-TextFieldState>(): kotlin/Int // dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes.TextFieldState.<get-TextFieldState>|<get-TextFieldState>(){}[0]
 }
@@ -2085,6 +2227,27 @@ final object dev.keliver.compose.remote/CommandLedger { // dev.keliver.compose.r
     final fun reset() // dev.keliver.compose.remote/CommandLedger.reset|reset(){}[0]
 }
 
+final object dev.keliver.compose.ui.focus/FocusRemoteMembers { // dev.keliver.compose.ui.focus/FocusRemoteMembers|null[0]
+    final const val Cancel // dev.keliver.compose.ui.focus/FocusRemoteMembers.Cancel|{}Cancel[0]
+        final fun <get-Cancel>(): kotlin/String // dev.keliver.compose.ui.focus/FocusRemoteMembers.Cancel.<get-Cancel>|<get-Cancel>(){}[0]
+    final const val CaptureFocus // dev.keliver.compose.ui.focus/FocusRemoteMembers.CaptureFocus|{}CaptureFocus[0]
+        final fun <get-CaptureFocus>(): kotlin/Int // dev.keliver.compose.ui.focus/FocusRemoteMembers.CaptureFocus.<get-CaptureFocus>|<get-CaptureFocus>(){}[0]
+    final const val ClearFocus // dev.keliver.compose.ui.focus/FocusRemoteMembers.ClearFocus|{}ClearFocus[0]
+        final fun <get-ClearFocus>(): kotlin/Int // dev.keliver.compose.ui.focus/FocusRemoteMembers.ClearFocus.<get-ClearFocus>|<get-ClearFocus>(){}[0]
+    final const val Default // dev.keliver.compose.ui.focus/FocusRemoteMembers.Default|{}Default[0]
+        final fun <get-Default>(): kotlin/String // dev.keliver.compose.ui.focus/FocusRemoteMembers.Default.<get-Default>|<get-Default>(){}[0]
+    final const val FreeFocus // dev.keliver.compose.ui.focus/FocusRemoteMembers.FreeFocus|{}FreeFocus[0]
+        final fun <get-FreeFocus>(): kotlin/Int // dev.keliver.compose.ui.focus/FocusRemoteMembers.FreeFocus.<get-FreeFocus>|<get-FreeFocus>(){}[0]
+    final const val MoveFocus // dev.keliver.compose.ui.focus/FocusRemoteMembers.MoveFocus|{}MoveFocus[0]
+        final fun <get-MoveFocus>(): kotlin/Int // dev.keliver.compose.ui.focus/FocusRemoteMembers.MoveFocus.<get-MoveFocus>|<get-MoveFocus>(){}[0]
+    final const val RequestFocus // dev.keliver.compose.ui.focus/FocusRemoteMembers.RequestFocus|{}RequestFocus[0]
+        final fun <get-RequestFocus>(): kotlin/Int // dev.keliver.compose.ui.focus/FocusRemoteMembers.RequestFocus.<get-RequestFocus>|<get-RequestFocus>(){}[0]
+    final const val RestoreFocusedChild // dev.keliver.compose.ui.focus/FocusRemoteMembers.RestoreFocusedChild|{}RestoreFocusedChild[0]
+        final fun <get-RestoreFocusedChild>(): kotlin/Int // dev.keliver.compose.ui.focus/FocusRemoteMembers.RestoreFocusedChild.<get-RestoreFocusedChild>|<get-RestoreFocusedChild>(){}[0]
+    final const val SaveFocusedChild // dev.keliver.compose.ui.focus/FocusRemoteMembers.SaveFocusedChild|{}SaveFocusedChild[0]
+        final fun <get-SaveFocusedChild>(): kotlin/Int // dev.keliver.compose.ui.focus/FocusRemoteMembers.SaveFocusedChild.<get-SaveFocusedChild>|<get-SaveFocusedChild>(){}[0]
+}
+
 final object dev.keliver.compose.ui.graphics.painter/PainterCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.ui.graphics.painter/Painter> { // dev.keliver.compose.ui.graphics.painter/PainterCodec|null[0]
     final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.graphics.painter/Painter // dev.keliver.compose.ui.graphics.painter/PainterCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
     final fun toJson(dev.keliver.compose.ui.graphics.painter/Painter): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.graphics.painter/PainterCodec.toJson|toJson(dev.keliver.compose.ui.graphics.painter.Painter){}[0]
@@ -2272,10 +2435,22 @@ final val dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_l
 final val dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_PaddingValues$stableprop // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_PaddingValues$stableprop|#static{}dev_keliver_compose_foundation_layout_PaddingValues$stableprop[0]
 final val dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_PaddingValuesCodec$stableprop // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_PaddingValuesCodec$stableprop|#static{}dev_keliver_compose_foundation_layout_PaddingValuesCodec$stableprop[0]
 final val dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_VerticalArrangementCodec$stableprop // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_VerticalArrangementCodec$stableprop|#static{}dev_keliver_compose_foundation_layout_VerticalArrangementCodec$stableprop[0]
+final val dev.keliver.compose.foundation.lazy.grid/dev_keliver_compose_foundation_lazy_grid_GridCellsCodec$stableprop // dev.keliver.compose.foundation.lazy.grid/dev_keliver_compose_foundation_lazy_grid_GridCellsCodec$stableprop|#static{}dev_keliver_compose_foundation_lazy_grid_GridCellsCodec$stableprop[0]
+final val dev.keliver.compose.foundation.lazy.grid/dev_keliver_compose_foundation_lazy_grid_GridCells_Adaptive$stableprop // dev.keliver.compose.foundation.lazy.grid/dev_keliver_compose_foundation_lazy_grid_GridCells_Adaptive$stableprop|#static{}dev_keliver_compose_foundation_lazy_grid_GridCells_Adaptive$stableprop[0]
+final val dev.keliver.compose.foundation.lazy.grid/dev_keliver_compose_foundation_lazy_grid_GridCells_Fixed$stableprop // dev.keliver.compose.foundation.lazy.grid/dev_keliver_compose_foundation_lazy_grid_GridCells_Fixed$stableprop|#static{}dev_keliver_compose_foundation_lazy_grid_GridCells_Fixed$stableprop[0]
+final val dev.keliver.compose.foundation.lazy.grid/dev_keliver_compose_foundation_lazy_grid_GridCells_FixedSize$stableprop // dev.keliver.compose.foundation.lazy.grid/dev_keliver_compose_foundation_lazy_grid_GridCells_FixedSize$stableprop|#static{}dev_keliver_compose_foundation_lazy_grid_GridCells_FixedSize$stableprop[0]
+final val dev.keliver.compose.foundation.lazy.staggeredgrid/dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCellsCodec$stableprop // dev.keliver.compose.foundation.lazy.staggeredgrid/dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCellsCodec$stableprop|#static{}dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCellsCodec$stableprop[0]
+final val dev.keliver.compose.foundation.lazy.staggeredgrid/dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_Adaptive$stableprop // dev.keliver.compose.foundation.lazy.staggeredgrid/dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_Adaptive$stableprop|#static{}dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_Adaptive$stableprop[0]
+final val dev.keliver.compose.foundation.lazy.staggeredgrid/dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_Fixed$stableprop // dev.keliver.compose.foundation.lazy.staggeredgrid/dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_Fixed$stableprop|#static{}dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_Fixed$stableprop[0]
+final val dev.keliver.compose.foundation.lazy.staggeredgrid/dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_FixedSize$stableprop // dev.keliver.compose.foundation.lazy.staggeredgrid/dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_FixedSize$stableprop|#static{}dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_FixedSize$stableprop[0]
 final val dev.keliver.compose.foundation.lazy/dev_keliver_compose_foundation_lazy_LazyListState$stableprop // dev.keliver.compose.foundation.lazy/dev_keliver_compose_foundation_lazy_LazyListState$stableprop|#static{}dev_keliver_compose_foundation_lazy_LazyListState$stableprop[0]
 final val dev.keliver.compose.foundation.lazy/dev_keliver_compose_foundation_lazy_LazyListStateWire$stableprop // dev.keliver.compose.foundation.lazy/dev_keliver_compose_foundation_lazy_LazyListStateWire$stableprop|#static{}dev_keliver_compose_foundation_lazy_LazyListStateWire$stableprop[0]
 final val dev.keliver.compose.foundation.lazy/dev_keliver_compose_foundation_lazy_LazyListStateWireCodec$stableprop // dev.keliver.compose.foundation.lazy/dev_keliver_compose_foundation_lazy_LazyListStateWireCodec$stableprop|#static{}dev_keliver_compose_foundation_lazy_LazyListStateWireCodec$stableprop[0]
 final val dev.keliver.compose.foundation.lazy/dev_keliver_compose_foundation_lazy_ScrollCommand$stableprop // dev.keliver.compose.foundation.lazy/dev_keliver_compose_foundation_lazy_ScrollCommand$stableprop|#static{}dev_keliver_compose_foundation_lazy_ScrollCommand$stableprop[0]
+final val dev.keliver.compose.foundation.pager/dev_keliver_compose_foundation_pager_PageSizeCodec$stableprop // dev.keliver.compose.foundation.pager/dev_keliver_compose_foundation_pager_PageSizeCodec$stableprop|#static{}dev_keliver_compose_foundation_pager_PageSizeCodec$stableprop[0]
+final val dev.keliver.compose.foundation.pager/dev_keliver_compose_foundation_pager_PageSize_Fill$stableprop // dev.keliver.compose.foundation.pager/dev_keliver_compose_foundation_pager_PageSize_Fill$stableprop|#static{}dev_keliver_compose_foundation_pager_PageSize_Fill$stableprop[0]
+final val dev.keliver.compose.foundation.pager/dev_keliver_compose_foundation_pager_PageSize_Fixed$stableprop // dev.keliver.compose.foundation.pager/dev_keliver_compose_foundation_pager_PageSize_Fixed$stableprop|#static{}dev_keliver_compose_foundation_pager_PageSize_Fixed$stableprop[0]
+final val dev.keliver.compose.foundation.pager/dev_keliver_compose_foundation_pager_PagerDefaults$stableprop // dev.keliver.compose.foundation.pager/dev_keliver_compose_foundation_pager_PagerDefaults$stableprop|#static{}dev_keliver_compose_foundation_pager_PagerDefaults$stableprop[0]
 final val dev.keliver.compose.foundation.shape/CircleShape // dev.keliver.compose.foundation.shape/CircleShape|{}CircleShape[0]
     final fun <get-CircleShape>(): dev.keliver.compose.foundation.shape/RoundedCornerShape // dev.keliver.compose.foundation.shape/CircleShape.<get-CircleShape>|<get-CircleShape>(){}[0]
 final val dev.keliver.compose.foundation.shape/ZeroCornerSize // dev.keliver.compose.foundation.shape/ZeroCornerSize|{}ZeroCornerSize[0]
@@ -2344,7 +2519,9 @@ final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteObjectWire
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport$stableprop|#static{}dev_keliver_compose_remote_RemoteReport$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport_$serializer$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport_$serializer$stableprop|#static{}dev_keliver_compose_remote_RemoteReport_$serializer$stableprop[0]
 final val dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteRestore$stableprop // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteRestore$stableprop|#static{}dev_keliver_compose_remote_RemoteRestore$stableprop[0]
+final val dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop|#static{}dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop[0]
 final val dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop|#static{}dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop[0]
+final val dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_HostPainter$stableprop // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_HostPainter$stableprop|#static{}dev_keliver_compose_ui_graphics_painter_HostPainter$stableprop[0]
 final val dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_Painter$stableprop // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_Painter$stableprop|#static{}dev_keliver_compose_ui_graphics_painter_Painter$stableprop[0]
 final val dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_PainterCodec$stableprop // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_PainterCodec$stableprop|#static{}dev_keliver_compose_ui_graphics_painter_PainterCodec$stableprop[0]
 final val dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_VectorPainter$stableprop // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_VectorPainter$stableprop|#static{}dev_keliver_compose_ui_graphics_painter_VectorPainter$stableprop[0]
@@ -2491,11 +2668,23 @@ final fun dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_l
 final fun dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_PaddingValues$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_PaddingValues$stableprop_getter|dev_keliver_compose_foundation_layout_PaddingValues$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_PaddingValuesCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_PaddingValuesCodec$stableprop_getter|dev_keliver_compose_foundation_layout_PaddingValuesCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_VerticalArrangementCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.layout/dev_keliver_compose_foundation_layout_VerticalArrangementCodec$stableprop_getter|dev_keliver_compose_foundation_layout_VerticalArrangementCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.foundation.lazy.grid/dev_keliver_compose_foundation_lazy_grid_GridCellsCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.lazy.grid/dev_keliver_compose_foundation_lazy_grid_GridCellsCodec$stableprop_getter|dev_keliver_compose_foundation_lazy_grid_GridCellsCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.foundation.lazy.grid/dev_keliver_compose_foundation_lazy_grid_GridCells_Adaptive$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.lazy.grid/dev_keliver_compose_foundation_lazy_grid_GridCells_Adaptive$stableprop_getter|dev_keliver_compose_foundation_lazy_grid_GridCells_Adaptive$stableprop_getter(){}[0]
+final fun dev.keliver.compose.foundation.lazy.grid/dev_keliver_compose_foundation_lazy_grid_GridCells_Fixed$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.lazy.grid/dev_keliver_compose_foundation_lazy_grid_GridCells_Fixed$stableprop_getter|dev_keliver_compose_foundation_lazy_grid_GridCells_Fixed$stableprop_getter(){}[0]
+final fun dev.keliver.compose.foundation.lazy.grid/dev_keliver_compose_foundation_lazy_grid_GridCells_FixedSize$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.lazy.grid/dev_keliver_compose_foundation_lazy_grid_GridCells_FixedSize$stableprop_getter|dev_keliver_compose_foundation_lazy_grid_GridCells_FixedSize$stableprop_getter(){}[0]
+final fun dev.keliver.compose.foundation.lazy.staggeredgrid/dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCellsCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.lazy.staggeredgrid/dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCellsCodec$stableprop_getter|dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCellsCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.foundation.lazy.staggeredgrid/dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_Adaptive$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.lazy.staggeredgrid/dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_Adaptive$stableprop_getter|dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_Adaptive$stableprop_getter(){}[0]
+final fun dev.keliver.compose.foundation.lazy.staggeredgrid/dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_Fixed$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.lazy.staggeredgrid/dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_Fixed$stableprop_getter|dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_Fixed$stableprop_getter(){}[0]
+final fun dev.keliver.compose.foundation.lazy.staggeredgrid/dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_FixedSize$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.lazy.staggeredgrid/dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_FixedSize$stableprop_getter|dev_keliver_compose_foundation_lazy_staggeredgrid_StaggeredGridCells_FixedSize$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.lazy/dev_keliver_compose_foundation_lazy_LazyListState$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.lazy/dev_keliver_compose_foundation_lazy_LazyListState$stableprop_getter|dev_keliver_compose_foundation_lazy_LazyListState$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.lazy/dev_keliver_compose_foundation_lazy_LazyListStateWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.lazy/dev_keliver_compose_foundation_lazy_LazyListStateWire$stableprop_getter|dev_keliver_compose_foundation_lazy_LazyListStateWire$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.lazy/dev_keliver_compose_foundation_lazy_LazyListStateWireCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.lazy/dev_keliver_compose_foundation_lazy_LazyListStateWireCodec$stableprop_getter|dev_keliver_compose_foundation_lazy_LazyListStateWireCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.lazy/dev_keliver_compose_foundation_lazy_ScrollCommand$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.lazy/dev_keliver_compose_foundation_lazy_ScrollCommand$stableprop_getter|dev_keliver_compose_foundation_lazy_ScrollCommand$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.lazy/rememberLazyListState(kotlin/Int, kotlin/Int, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.keliver.compose.foundation.lazy/LazyListState // dev.keliver.compose.foundation.lazy/rememberLazyListState|rememberLazyListState(kotlin.Int;kotlin.Int;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun dev.keliver.compose.foundation.pager/dev_keliver_compose_foundation_pager_PageSizeCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.pager/dev_keliver_compose_foundation_pager_PageSizeCodec$stableprop_getter|dev_keliver_compose_foundation_pager_PageSizeCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.foundation.pager/dev_keliver_compose_foundation_pager_PageSize_Fill$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.pager/dev_keliver_compose_foundation_pager_PageSize_Fill$stableprop_getter|dev_keliver_compose_foundation_pager_PageSize_Fill$stableprop_getter(){}[0]
+final fun dev.keliver.compose.foundation.pager/dev_keliver_compose_foundation_pager_PageSize_Fixed$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.pager/dev_keliver_compose_foundation_pager_PageSize_Fixed$stableprop_getter|dev_keliver_compose_foundation_pager_PageSize_Fixed$stableprop_getter(){}[0]
+final fun dev.keliver.compose.foundation.pager/dev_keliver_compose_foundation_pager_PagerDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.pager/dev_keliver_compose_foundation_pager_PagerDefaults$stableprop_getter|dev_keliver_compose_foundation_pager_PagerDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.shape/CornerSize(dev.keliver.compose.ui.unit/Dp): dev.keliver.compose.foundation.shape/CornerSize // dev.keliver.compose.foundation.shape/CornerSize|CornerSize(dev.keliver.compose.ui.unit.Dp){}[0]
 final fun dev.keliver.compose.foundation.shape/CornerSize(kotlin/Int): dev.keliver.compose.foundation.shape/CornerSize // dev.keliver.compose.foundation.shape/CornerSize|CornerSize(kotlin.Int){}[0]
 final fun dev.keliver.compose.foundation.shape/CutCornerShape(dev.keliver.compose.ui.unit/Dp): dev.keliver.compose.foundation.shape/CutCornerShape // dev.keliver.compose.foundation.shape/CutCornerShape|CutCornerShape(dev.keliver.compose.ui.unit.Dp){}[0]
@@ -2571,10 +2760,13 @@ final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteObjectWire
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport$stableprop_getter|dev_keliver_compose_remote_RemoteReport$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteReport_$serializer$stableprop_getter|dev_keliver_compose_remote_RemoteReport_$serializer$stableprop_getter(){}[0]
 final fun dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteRestore$stableprop_getter(): kotlin/Int // dev.keliver.compose.remote/dev_keliver_compose_remote_RemoteRestore$stableprop_getter|dev_keliver_compose_remote_RemoteRestore$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.focus/dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop_getter|dev_keliver_compose_ui_focus_FocusRemoteMembers$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop_getter|dev_keliver_compose_ui_graphics_painter_ColorPainter$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_HostPainter$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_HostPainter$stableprop_getter|dev_keliver_compose_ui_graphics_painter_HostPainter$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_Painter$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_Painter$stableprop_getter|dev_keliver_compose_ui_graphics_painter_Painter$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_PainterCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_PainterCodec$stableprop_getter|dev_keliver_compose_ui_graphics_painter_PainterCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_VectorPainter$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.painter/dev_keliver_compose_ui_graphics_painter_VectorPainter$stableprop_getter|dev_keliver_compose_ui_graphics_painter_VectorPainter$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.graphics.painter/hostPainter(kotlin/String): dev.keliver.compose.ui.graphics.painter/Painter // dev.keliver.compose.ui.graphics.painter/hostPainter|hostPainter(kotlin.String){}[0]
 final fun dev.keliver.compose.ui.graphics.vector/dev_keliver_compose_ui_graphics_vector_ImageVector$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.vector/dev_keliver_compose_ui_graphics_vector_ImageVector$stableprop_getter|dev_keliver_compose_ui_graphics_vector_ImageVector$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics.vector/dev_keliver_compose_ui_graphics_vector_ImageVectorCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.graphics.vector/dev_keliver_compose_ui_graphics_vector_ImageVectorCodec$stableprop_getter|dev_keliver_compose_ui_graphics_vector_ImageVectorCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.graphics.vector/rememberVectorPainter(dev.keliver.compose.ui.graphics.vector/ImageVector, androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics.painter/VectorPainter // dev.keliver.compose.ui.graphics.vector/rememberVectorPainter|rememberVectorPainter(dev.keliver.compose.ui.graphics.vector.ImageVector;androidx.compose.runtime.Composer?;kotlin.Int){}[0]

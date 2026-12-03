@@ -8,6 +8,7 @@ import dev.keliver.compose.core.compose.GenBackground1Impl
 import dev.keliver.compose.core.compose.GenBorder1Impl
 import dev.keliver.compose.core.compose.GenBorder2Impl
 import dev.keliver.compose.core.compose.GenClickable1Impl
+import dev.keliver.compose.core.compose.GenFocusGroup1Impl
 import dev.keliver.compose.core.compose.GenFocusable1Impl
 import dev.keliver.compose.core.compose.GenHorizontalScroll1Impl
 import dev.keliver.compose.core.compose.GenImage1
@@ -162,7 +163,7 @@ public fun Image(
   alpha: kotlin.Float = DefaultAlpha,
   colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_alpha = DefaultAlpha
   GenImage1(
     painter = painter,
@@ -187,7 +188,7 @@ public fun Image(
   alpha: kotlin.Float = DefaultAlpha,
   colorFilter: dev.keliver.compose.ui.graphics.ColorFilter? = null,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_alpha = DefaultAlpha
   GenImage2(
     imageVector = imageVector,
@@ -201,6 +202,12 @@ public fun Image(
   )
 }
 
+/** Creates a focus group or marks this component as a focus group. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.focusGroup(
+): dev.keliver.compose.ui.Modifier {
+  return then(GenFocusGroup1Impl)
+}
 /** Placeholder: Compose's `Indication` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class Indication private constructor()
 
@@ -295,10 +302,6 @@ public fun dev.keliver.compose.ui.Modifier.contextMenuOpenDetector(key: Any? = n
 @dev.keliver.compose.KeliverErrorStub
 public fun defaultScrollbarStyle(): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `focusGroup` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.focusGroup(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `hoverable` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.hoverable(interactionSource: Any?, enabled: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
@@ -319,7 +322,7 @@ public fun dev.keliver.compose.ui.Modifier.onClick(enabled: Any? = null, matcher
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onClick(enabled: Any? = null, interactionSource: Any?, matcher: Any? = null, keyboardModifiers: Any? = null, onDoubleClick: Any? = null, onLongClick: Any? = null, onClick: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Size and position callbacks (onSizeChanged, onGloballyPositioned) come in MS4-46 as events with host values. Until then use an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `onFocusedBoundsChanged` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onFocusedBoundsChanged(onPositioned: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 

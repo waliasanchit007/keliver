@@ -140,6 +140,12 @@ public class RecordingRules(
   public val knownModifierProperties: Map<Int, Set<String>>,
   public val textPathWidgetProperties: Map<Int, Map<Int, Set<String>>>,
   public val textPathModifierProperties: Map<Int, Map<String, Set<String>>>,
+  /**
+   * Per widget tag, its `@Report` event tags (the generated `reportEvents`): events the host widget
+   * sends about its own state, which [FrameRecorder] does not count as input. Empty counts every event
+   * as input, so a screen with a lazy list never records (fail closed, but no frame).
+   */
+  public val reportEvents: Map<Int, Set<Int>>,
 ) {
   /** The lists [ChangeFolder] reads. */
   public fun foldRules(): FrameFoldRules = FrameFoldRules(
@@ -240,8 +246,11 @@ public class FrameRecorder(
   private val contentVisible: () -> Boolean,
   /** Where the encode and the store write run, off the UI thread. */
   private val writer: FrameWriteExecutor,
-  /** Per widget tag, the event tags that are reports and not input (the lazy layouts' viewport reports). */
-  private val reportEvents: Map<Int, Set<Int>> = emptyMap(),
+  /**
+   * Per widget tag, the event tags that are reports and not input (the lazy layouts' viewport reports).
+   * By default the rules' generated `reportEvents`.
+   */
+  private val reportEvents: Map<Int, Set<Int>> = rules.reportEvents,
   private val listener: FrameRecorderListener = FrameRecorderListener.None,
 ) : FrameObserver {
   private val measured = MeasuredText()

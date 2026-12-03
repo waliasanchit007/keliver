@@ -33,12 +33,14 @@ import dev.keliver.schema.NotData
 import dev.keliver.schema.PositionKey
 import dev.keliver.schema.Property
 import dev.keliver.schema.Replayable
+import dev.keliver.schema.Report
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Scrolls
 import dev.keliver.schema.StyleToken
 import dev.keliver.schema.TextPaths
 import dev.keliver.schema.Url
 import dev.keliver.schema.Widget
+import dev.keliver.tooling.schema.ProtocolWidget.ProtocolEvent
 import dev.keliver.tooling.schema.ProtocolWidget.ProtocolProperty
 import kotlin.jvm.JvmInline
 import kotlinx.serialization.KSerializer
@@ -255,6 +257,59 @@ class FrameRulesParserTest {
     assertFailure { parseTestSchema(RuleOnEventSchema::class) }
       .isInstanceOf<IllegalArgumentException>()
       .message().isNotNull().contains("frame-rule annotations go on a value @Property only")
+  }
+
+  @Schema(members = [Reporting::class])
+  interface ReportingSchema
+
+  @Widget(1)
+  data class Reporting(
+    @Property(1) @Report val viewport: ((Int, Int) -> Unit)?,
+    @Property(2) val onClick: () -> Unit,
+  )
+
+  @Test fun aReportIsReadOnAnEventAndSurvivesTheEmbeddedJson() {
+    val schema = parseTestSchema(ReportingSchema::class).schema
+    val events = schema.widgets.single().traits.filterIsInstance<ProtocolEvent>().associateBy { it.name }
+    assertThat(events.getValue("viewport").isReport).isTrue()
+    assertThat(events.getValue("onClick").isReport).isFalse()
+    assertThat(ParsedProtocolSchema.parseEmbeddedJson(schema.toEmbeddedSchema().json)).isEqualTo(schema)
+  }
+
+  @Schema(members = [ClickOnly::class])
+  interface ClickOnlySchema
+
+  @Widget(1)
+  data class ClickOnly(@Property(1) val onClick: () -> Unit)
+
+  @Test fun anUnreportedEventLeavesTheJsonUnchanged() {
+    assertThat(parseTestSchema(ClickOnlySchema::class).schema.toEmbeddedSchema().json.contains("isReport")).isFalse()
+  }
+
+  @Schema(members = [ReportOnValue::class])
+  interface ReportOnValueSchema
+
+  @Widget(1)
+  data class ReportOnValue(@Property(1) @Report val count: Int)
+
+  @Test fun aReportGoesOnAnEventOnly() {
+    assertFailure { parseTestSchema(ReportOnValueSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isEqualTo(
+        "@Report dev.keliver.tooling.schema.FrameRulesParserTest.ReportOnValue#count: goes on an event (a function-typed @Property) only",
+      )
+  }
+
+  @Schema(members = [ReportOnModifier::class])
+  interface ReportOnModifierSchema
+
+  @Modifier(1)
+  data class ReportOnModifier(@Report val count: Int)
+
+  @Test fun aModifiersPropertyIsNeverAReport() {
+    assertFailure { parseTestSchema(ReportOnModifierSchema::class) }
+      .isInstanceOf<IllegalArgumentException>()
+      .message().isNotNull().contains("@Report dev.keliver.tooling.schema.FrameRulesParserTest.ReportOnModifier#count: goes on a widget's event only")
   }
 
   class Row(val label: String, val kind: String)

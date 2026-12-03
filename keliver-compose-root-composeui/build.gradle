@@ -19,6 +19,8 @@ kotlin {
       dependencies {
         api projects.keliverComposeRootWidget
         api projects.keliverComposeCoreComposeui
+        // icons-core is part of every host (MS4-19); icons-extended is the host app's to add.
+        api projects.keliverComposeIconsCoreComposeui
         implementation projects.keliverWidgetComposeui
         implementation libs.jetbrains.compose.ui
       }
@@ -34,6 +36,9 @@ kotlin {
         implementation projects.keliverComposeCoreCompose
         implementation projects.keliverComposeCoilCompose
         implementation projects.keliverComposeCoilComposeui
+        implementation projects.keliverComposeIconsCoreCompose
+        implementation projects.keliverComposeIconsExtendedCompose
+        implementation projects.keliverComposeIconsExtendedComposeui
         implementation projects.keliverComposeRootProtocolGuest
         implementation projects.keliverComposeRootProtocolHost
         implementation projects.keliverProtocolGuest

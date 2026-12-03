@@ -60,7 +60,7 @@ def composeInputVersions = "Compose Multiplatform ${libs.versions.jbCompose.get(
 // The product's locks (core, coil and the root's) started fresh at level 1 (MS4-06, Q2): free until
 // the v0.5.0 tag, then append-only. Every generation refuses a lock change other than an append.
 // - `core` is the product's group (Q1: foundation-layout, foundation, ui, material3, animation and the
-//   extras; the icons stay in it until their own groups, MS4-19). It owns keliver-compose-values and
+//   extras; the icons are the icon groups', below, MS4-19). It owns keliver-compose-values and
 //   the `*Defaults` factory tags, and shares its host runtime with `coil` (`sharedRuntime`).
 // - `coil` (MS4-03; Q1: optional) is `AsyncImage` alone, on core's host runtime (`base`), so a host
 //   built without keliver-compose-coil-composeui links no Coil. It reads core's factory tags and
@@ -179,12 +179,56 @@ def generateValues = tasks.register('generateComposeApiValues', JavaExec) {
   args = valuesArgs([])
 }
 
+// The icon groups (MS4-19): no schema, lock or Compose input, only the allowlist in icons-<x>.json.
+// `icons-core` is material-icons-core's names, `icons-extended` the app's allowlist of
+// material-icons-extended names. Each name belongs to one group.
+def iconGroups = [
+  [name: 'core', guest: 'keliver-compose-icons-core-compose', host: 'keliver-compose-icons-core-composeui', other: 'extended', jars: 'iconJarsCore'],
+  [name: 'extended', guest: 'keliver-compose-icons-extended-compose', host: 'keliver-compose-icons-extended-composeui', other: 'core', jars: 'iconJarsExtended'],
+]
+// Each group is validated against only the material-icons artifact its host depends on.
+configurations {
+  iconJarsCore { canBeConsumed = false; transitive = false }
+  iconJarsExtended { canBeConsumed = false; transitive = false }
+}
+dependencies {
+  iconJarsCore "${libs.jetbrains.compose.material.icons.core.get().module}-desktop:${libs.jetbrains.compose.material.icons.core.get().versionConstraint.requiredVersion}"
+  iconJarsExtended "${libs.jetbrains.compose.material.icons.extended.get().module}-desktop:${libs.jetbrains.compose.material.icons.extended.get().versionConstraint.requiredVersion}"
+}
+def iconArgs = { Map g, List extra ->
+  [
+    '--icons',
+    '--icon-jars', configurations[g.jars].asPath,
+    '--config', file("icons-${g.name}.json").absolutePath,
+    '--others', file("icons-${g.other}.json").absolutePath,
+    '--out-guest', rootProject.file("${g.guest}/src/commonMain/kotlin").absolutePath,
+    '--out-host', rootProject.file("${g.host}/src/commonMain/kotlin").absolutePath,
+  ] + extra
+}
+def generateIconTasks = iconGroups.collect { g ->
+  tasks.register("generateComposeApiIcons${g.name.capitalize()}", JavaExec) {
+    description = "Regenerate icon group icons-${g.name} (guest stubs and the host resolver) from its allowlist"
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'dev.keliver.compose.generator.MainKt'
+    args = iconArgs(g, [])
+  }
+}
+def checkIconTasks = iconGroups.collect { g ->
+  tasks.register("checkComposeApiIcons${g.name.capitalize()}", JavaExec) {
+    description = "Fails when icon group icons-${g.name}'s checked-in sources differ from its allowlist"
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'dev.keliver.compose.generator.MainKt'
+    args = iconArgs(g, ['--check'])
+  }
+}
+tasks.register('generateComposeApiIcons') { dependsOn(generateIconTasks) }
+
 // The aggregate stays what CI and the docs run; each group's own task is generateComposeApi<Group>
 // (generateComposeApiCore, ...Coil, ...Gatea), writing and checking only that group's files.
 tasks.register('generateComposeApi') {
   group = 'build'
   description = 'Regenerate every generated group (the product\'s core and coil, and the prototype), the shared values, the root schema and the editor dispatcher from Compose'
-  dependsOn(generateTasks + [generateValues, generateRoot, generateEditorRender])
+  dependsOn(generateTasks + generateIconTasks + [generateValues, generateRoot, generateEditorRender])
 }
 
 // GeneratorTest reads the same Compose API (and, for default texts, its sources) the generator does.
@@ -199,6 +243,8 @@ tasks.named('test') {
     systemProperty 'keliver.composeApi', configurations.composeApi.asPath
     systemProperty 'keliver.composeSources', configurations.composeSources.asPath
     systemProperty 'keliver.composeInput', composeInputVersions
+    systemProperty 'keliver.iconJarsCore', configurations.iconJarsCore.asPath
+    systemProperty 'keliver.iconJarsExtended', configurations.iconJarsExtended.asPath
   }
 }
 
@@ -234,5 +280,5 @@ def checkValues = tasks.register('checkComposeApiValues', JavaExec) {
 tasks.register('checkComposeApi') {
   group = 'verification'
   description = 'Fails when any generated group\'s (or the shared values\', or the root\'s, or the editor dispatcher\'s) checked-in sources or lock differ from a fresh generation, or a lock changed other than by appends'
-  dependsOn(checkTasks + [checkValues, checkRoot, checkEditorRender])
+  dependsOn(checkTasks + checkIconTasks + [checkValues, checkRoot, checkEditorRender])
 }

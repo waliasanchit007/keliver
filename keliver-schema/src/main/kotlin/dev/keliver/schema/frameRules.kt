@@ -149,3 +149,16 @@ public annotation class TextPaths(vararg val paths: String)
 @Retention(RUNTIME)
 @Target(PROPERTY)
 public annotation class NotData
+
+/**
+ * Only on an event (a function-typed [Property]): the host widget sends it on its own, to tell the
+ * guest about its state (a lazy list's visible window, a slot's measured padding or constraints, a
+ * remote object's state), and not because the user did anything. A recording does not count it as
+ * input (docs/SHOW_BEFORE_COMPUTE.md 2.3, condition 4), so a screen with a lazy list can be recorded.
+ * Emitted as `reportEvents`. Leave it off every event a user's touch, key, text or accessibility
+ * action can cause: such an event that is listed here would let a frame be stored after the user
+ * changed the screen.
+ */
+@Retention(RUNTIME)
+@Target(PROPERTY)
+public annotation class Report

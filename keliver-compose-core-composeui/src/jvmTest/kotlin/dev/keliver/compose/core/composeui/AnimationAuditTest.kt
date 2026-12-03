@@ -76,7 +76,14 @@ class AnimationAuditTest {
     AnimationMismatches.sink = { beforeTheHost += it }
   }
 
+  // A guest's recomposer would outlive its test: a later write to snapshot state its stubs read (a
+  // guest publishing its FocusManager) has it wait for a frame no one sends, which a later test's
+  // frame checks (RetainedHostBackTest's framesAsked) count as pending work.
+  private val hosts = mutableListOf<GuestOnHost>()
+
   @AfterTest fun restore() {
+    hosts.forEach { it.close() }
+    hosts.clear()
     GeneratedMismatches.sink = hostSink
     GeneratedMismatches.reset()
     AnimationMismatches.sink = guestSink
@@ -89,7 +96,7 @@ class AnimationAuditTest {
     features: Set<String> = setOf(KeliverHostFeatures.ANIMATION_AUDIT_1),
     guest: @Composable () -> Unit,
   ): GuestOnHost {
-    val host = guestOnHost { CompositionLocalProvider(LocalHostFeatures provides features) { guest() } }
+    val host = guestOnHost { CompositionLocalProvider(LocalHostFeatures provides features) { guest() } }.also { hosts += it }
     setContent {
       Box(Modifier.size(200.dp, 240.dp)) { host.root.Render(null) }
     }

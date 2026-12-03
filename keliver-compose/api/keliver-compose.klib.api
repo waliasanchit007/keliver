@@ -71,6 +71,8 @@ final object dev.keliver.compose/KeliverHostFeatures { // dev.keliver.compose/Ke
         final fun <get-ANIMATION_AUDIT_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.ANIMATION_AUDIT_1.<get-ANIMATION_AUDIT_1>|<get-ANIMATION_AUDIT_1>(){}[0]
     final const val CACHED_FRAME_1 // dev.keliver.compose/KeliverHostFeatures.CACHED_FRAME_1|{}CACHED_FRAME_1[0]
         final fun <get-CACHED_FRAME_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.CACHED_FRAME_1.<get-CACHED_FRAME_1>|<get-CACHED_FRAME_1>(){}[0]
+    final const val FOCUS_1 // dev.keliver.compose/KeliverHostFeatures.FOCUS_1|{}FOCUS_1[0]
+        final fun <get-FOCUS_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.FOCUS_1.<get-FOCUS_1>|<get-FOCUS_1>(){}[0]
     final const val FRAME_SCOPE_1 // dev.keliver.compose/KeliverHostFeatures.FRAME_SCOPE_1|{}FRAME_SCOPE_1[0]
         final fun <get-FRAME_SCOPE_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.FRAME_SCOPE_1.<get-FRAME_SCOPE_1>|<get-FRAME_SCOPE_1>(){}[0]
     final const val NAV_RETAINED_CONTAINER_1 // dev.keliver.compose/KeliverHostFeatures.NAV_RETAINED_CONTAINER_1|{}NAV_RETAINED_CONTAINER_1[0]

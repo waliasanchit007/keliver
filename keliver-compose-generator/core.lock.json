@@ -1,8 +1,8 @@
 {
   "group": "core",
-  "level": 5,
-  "nextWidgetTag": 35,
-  "nextModifierTag": 60,
+  "level": 9,
+  "nextWidgetTag": 41,
+  "nextModifierTag": 69,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
       "tag": 24,
@@ -194,6 +194,150 @@
       "since": 1,
       "wire": {}
     },
+    "androidx.compose.foundation.lazy.grid/LazyHorizontalGrid(rows:androidx.compose.foundation.lazy.grid.GridCells,modifier:androidx.compose.ui.Modifier,state:androidx.compose.foundation.lazy.grid.LazyGridState,contentPadding:androidx.compose.foundation.layout.PaddingValues,reverseLayout:kotlin.Boolean,horizontalArrangement:androidx.compose.foundation.layout.Arrangement.Horizontal,verticalArrangement:androidx.compose.foundation.layout.Arrangement.Vertical,flingBehavior:androidx.compose.foundation.gestures.FlingBehavior,userScrollEnabled:kotlin.Boolean,overscrollEffect:androidx.compose.foundation.OverscrollEffect?,content:androidx.compose.foundation.lazy.grid.LazyGridScope.()->kotlin.Unit)": {
+      "tag": 36,
+      "name": "GenLazyHorizontalGrid1",
+      "params": {
+        "rows": 1,
+        "modifier": 2,
+        "state": 3,
+        "contentPadding": 4,
+        "reverseLayout": 5,
+        "horizontalArrangement": 6,
+        "verticalArrangement": 7,
+        "flingBehavior": 8,
+        "userScrollEnabled": 9,
+        "overscrollEffect": 10,
+        "content": 11,
+        "content.before": 12,
+        "content.after": 13,
+        "content.viewport": 14,
+        "state.report": 15
+      },
+      "since": 6,
+      "wire": {
+        "rows": 6,
+        "state": 6,
+        "contentPadding": 6,
+        "reverseLayout": 6,
+        "horizontalArrangement": 6,
+        "verticalArrangement": 6,
+        "userScrollEnabled": 6,
+        "content": 6,
+        "content.before": 6,
+        "content.after": 6,
+        "content.viewport": 6,
+        "state.report": 6
+      }
+    },
+    "androidx.compose.foundation.lazy.grid/LazyVerticalGrid(columns:androidx.compose.foundation.lazy.grid.GridCells,modifier:androidx.compose.ui.Modifier,state:androidx.compose.foundation.lazy.grid.LazyGridState,contentPadding:androidx.compose.foundation.layout.PaddingValues,reverseLayout:kotlin.Boolean,verticalArrangement:androidx.compose.foundation.layout.Arrangement.Vertical,horizontalArrangement:androidx.compose.foundation.layout.Arrangement.Horizontal,flingBehavior:androidx.compose.foundation.gestures.FlingBehavior,userScrollEnabled:kotlin.Boolean,overscrollEffect:androidx.compose.foundation.OverscrollEffect?,content:androidx.compose.foundation.lazy.grid.LazyGridScope.()->kotlin.Unit)": {
+      "tag": 35,
+      "name": "GenLazyVerticalGrid1",
+      "params": {
+        "columns": 1,
+        "modifier": 2,
+        "state": 3,
+        "contentPadding": 4,
+        "reverseLayout": 5,
+        "verticalArrangement": 6,
+        "horizontalArrangement": 7,
+        "flingBehavior": 8,
+        "userScrollEnabled": 9,
+        "overscrollEffect": 10,
+        "content": 11,
+        "content.before": 12,
+        "content.after": 13,
+        "content.viewport": 14,
+        "state.report": 15
+      },
+      "since": 6,
+      "wire": {
+        "columns": 6,
+        "state": 6,
+        "contentPadding": 6,
+        "reverseLayout": 6,
+        "verticalArrangement": 6,
+        "horizontalArrangement": 6,
+        "userScrollEnabled": 6,
+        "content": 6,
+        "content.before": 6,
+        "content.after": 6,
+        "content.viewport": 6,
+        "state.report": 6
+      }
+    },
+    "androidx.compose.foundation.lazy.staggeredgrid/LazyHorizontalStaggeredGrid(rows:androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,modifier:androidx.compose.ui.Modifier,state:androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState,contentPadding:androidx.compose.foundation.layout.PaddingValues,reverseLayout:kotlin.Boolean,verticalArrangement:androidx.compose.foundation.layout.Arrangement.Vertical,horizontalItemSpacing:androidx.compose.ui.unit.Dp,flingBehavior:androidx.compose.foundation.gestures.FlingBehavior,userScrollEnabled:kotlin.Boolean,overscrollEffect:androidx.compose.foundation.OverscrollEffect?,content:androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope.()->kotlin.Unit)": {
+      "tag": 38,
+      "name": "GenLazyHorizontalStaggeredGrid1",
+      "params": {
+        "rows": 1,
+        "modifier": 2,
+        "state": 3,
+        "contentPadding": 4,
+        "reverseLayout": 5,
+        "verticalArrangement": 6,
+        "horizontalItemSpacing": 7,
+        "flingBehavior": 8,
+        "userScrollEnabled": 9,
+        "overscrollEffect": 10,
+        "content": 11,
+        "content.before": 12,
+        "content.after": 13,
+        "content.viewport": 14,
+        "state.report": 15
+      },
+      "since": 6,
+      "wire": {
+        "rows": 6,
+        "state": 6,
+        "contentPadding": 6,
+        "reverseLayout": 6,
+        "verticalArrangement": 6,
+        "horizontalItemSpacing": 6,
+        "userScrollEnabled": 6,
+        "content": 6,
+        "content.before": 6,
+        "content.after": 6,
+        "content.viewport": 6,
+        "state.report": 6
+      }
+    },
+    "androidx.compose.foundation.lazy.staggeredgrid/LazyVerticalStaggeredGrid(columns:androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells,modifier:androidx.compose.ui.Modifier,state:androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState,contentPadding:androidx.compose.foundation.layout.PaddingValues,reverseLayout:kotlin.Boolean,verticalItemSpacing:androidx.compose.ui.unit.Dp,horizontalArrangement:androidx.compose.foundation.layout.Arrangement.Horizontal,flingBehavior:androidx.compose.foundation.gestures.FlingBehavior,userScrollEnabled:kotlin.Boolean,overscrollEffect:androidx.compose.foundation.OverscrollEffect?,content:androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope.()->kotlin.Unit)": {
+      "tag": 37,
+      "name": "GenLazyVerticalStaggeredGrid1",
+      "params": {
+        "columns": 1,
+        "modifier": 2,
+        "state": 3,
+        "contentPadding": 4,
+        "reverseLayout": 5,
+        "verticalItemSpacing": 6,
+        "horizontalArrangement": 7,
+        "flingBehavior": 8,
+        "userScrollEnabled": 9,
+        "overscrollEffect": 10,
+        "content": 11,
+        "content.before": 12,
+        "content.after": 13,
+        "content.viewport": 14,
+        "state.report": 15
+      },
+      "since": 6,
+      "wire": {
+        "columns": 6,
+        "state": 6,
+        "contentPadding": 6,
+        "reverseLayout": 6,
+        "verticalItemSpacing": 6,
+        "horizontalArrangement": 6,
+        "userScrollEnabled": 6,
+        "content": 6,
+        "content.before": 6,
+        "content.after": 6,
+        "content.viewport": 6,
+        "state.report": 6
+      }
+    },
     "androidx.compose.foundation.lazy/LazyColumn(modifier:androidx.compose.ui.Modifier,state:androidx.compose.foundation.lazy.LazyListState,contentPadding:androidx.compose.foundation.layout.PaddingValues,reverseLayout:kotlin.Boolean,verticalArrangement:androidx.compose.foundation.layout.Arrangement.Vertical,horizontalAlignment:androidx.compose.ui.Alignment.Horizontal,flingBehavior:androidx.compose.foundation.gestures.FlingBehavior,userScrollEnabled:kotlin.Boolean,overscrollEffect:androidx.compose.foundation.OverscrollEffect?,content:androidx.compose.foundation.lazy.LazyListScope.()->kotlin.Unit)": {
       "tag": 11,
       "name": "GenLazyColumn1",
@@ -256,6 +400,86 @@
         "content.before": 1,
         "content.after": 1,
         "content.viewport": 1
+      }
+    },
+    "androidx.compose.foundation.pager/HorizontalPager(state:androidx.compose.foundation.pager.PagerState,modifier:androidx.compose.ui.Modifier,contentPadding:androidx.compose.foundation.layout.PaddingValues,pageSize:androidx.compose.foundation.pager.PageSize,beyondViewportPageCount:kotlin.Int,pageSpacing:androidx.compose.ui.unit.Dp,verticalAlignment:androidx.compose.ui.Alignment.Vertical,flingBehavior:androidx.compose.foundation.gestures.TargetedFlingBehavior,userScrollEnabled:kotlin.Boolean,reverseLayout:kotlin.Boolean,key:((kotlin.Int)->kotlin.Any)?,pageNestedScrollConnection:androidx.compose.ui.input.nestedscroll.NestedScrollConnection,snapPosition:androidx.compose.foundation.gestures.snapping.SnapPosition,overscrollEffect:androidx.compose.foundation.OverscrollEffect?,pageContent:@Composable androidx.compose.foundation.pager.PagerScope.(kotlin.Int)->kotlin.Unit)": {
+      "tag": 39,
+      "name": "GenHorizontalPager1",
+      "params": {
+        "state": 1,
+        "modifier": 2,
+        "contentPadding": 3,
+        "pageSize": 4,
+        "beyondViewportPageCount": 5,
+        "pageSpacing": 6,
+        "verticalAlignment": 7,
+        "flingBehavior": 8,
+        "userScrollEnabled": 9,
+        "reverseLayout": 10,
+        "key": 11,
+        "pageNestedScrollConnection": 12,
+        "snapPosition": 13,
+        "overscrollEffect": 14,
+        "pageContent": 15,
+        "pageContent.before": 16,
+        "pageContent.after": 17,
+        "pageContent.viewport": 18,
+        "state.report": 19
+      },
+      "since": 6,
+      "wire": {
+        "state": 6,
+        "contentPadding": 6,
+        "pageSize": 6,
+        "pageSpacing": 6,
+        "verticalAlignment": 6,
+        "userScrollEnabled": 6,
+        "reverseLayout": 6,
+        "pageContent": 6,
+        "pageContent.before": 6,
+        "pageContent.after": 6,
+        "pageContent.viewport": 6,
+        "state.report": 6
+      }
+    },
+    "androidx.compose.foundation.pager/VerticalPager(state:androidx.compose.foundation.pager.PagerState,modifier:androidx.compose.ui.Modifier,contentPadding:androidx.compose.foundation.layout.PaddingValues,pageSize:androidx.compose.foundation.pager.PageSize,beyondViewportPageCount:kotlin.Int,pageSpacing:androidx.compose.ui.unit.Dp,horizontalAlignment:androidx.compose.ui.Alignment.Horizontal,flingBehavior:androidx.compose.foundation.gestures.TargetedFlingBehavior,userScrollEnabled:kotlin.Boolean,reverseLayout:kotlin.Boolean,key:((kotlin.Int)->kotlin.Any)?,pageNestedScrollConnection:androidx.compose.ui.input.nestedscroll.NestedScrollConnection,snapPosition:androidx.compose.foundation.gestures.snapping.SnapPosition,overscrollEffect:androidx.compose.foundation.OverscrollEffect?,pageContent:@Composable androidx.compose.foundation.pager.PagerScope.(kotlin.Int)->kotlin.Unit)": {
+      "tag": 40,
+      "name": "GenVerticalPager1",
+      "params": {
+        "state": 1,
+        "modifier": 2,
+        "contentPadding": 3,
+        "pageSize": 4,
+        "beyondViewportPageCount": 5,
+        "pageSpacing": 6,
+        "horizontalAlignment": 7,
+        "flingBehavior": 8,
+        "userScrollEnabled": 9,
+        "reverseLayout": 10,
+        "key": 11,
+        "pageNestedScrollConnection": 12,
+        "snapPosition": 13,
+        "overscrollEffect": 14,
+        "pageContent": 15,
+        "pageContent.before": 16,
+        "pageContent.after": 17,
+        "pageContent.viewport": 18,
+        "state.report": 19
+      },
+      "since": 6,
+      "wire": {
+        "state": 6,
+        "contentPadding": 6,
+        "pageSize": 6,
+        "pageSpacing": 6,
+        "horizontalAlignment": 6,
+        "userScrollEnabled": 6,
+        "reverseLayout": 6,
+        "pageContent": 6,
+        "pageContent.before": 6,
+        "pageContent.after": 6,
+        "pageContent.viewport": 6,
+        "state.report": 6
       }
     },
     "androidx.compose.foundation.text/BasicText(text:kotlin.String,modifier:androidx.compose.ui.Modifier,style:androidx.compose.ui.text.TextStyle,onTextLayout:((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)?,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,color:androidx.compose.ui.graphics.ColorProducer?,autoSize:androidx.compose.foundation.text.TextAutoSize?)": {
@@ -1259,6 +1483,28 @@
         "unbounded": 3
       }
     },
+    "androidx.compose.foundation.lazy.grid/LazyGridItemScope#animateItem(fadeInSpec:androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?,placementSpec:androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?,fadeOutSpec:androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?)": {
+      "tag": 60,
+      "name": "GenLazyGridItemScopeAnimateItem1",
+      "params": {
+        "fadeInSpec": 1,
+        "placementSpec": 2,
+        "fadeOutSpec": 3
+      },
+      "since": 6,
+      "wire": {}
+    },
+    "androidx.compose.foundation.lazy.staggeredgrid/LazyStaggeredGridItemScope#animateItem(fadeInSpec:androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?,placementSpec:androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?,fadeOutSpec:androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?)": {
+      "tag": 61,
+      "name": "GenLazyStaggeredGridItemScopeAnimateItem1",
+      "params": {
+        "fadeInSpec": 1,
+        "placementSpec": 2,
+        "fadeOutSpec": 3
+      },
+      "since": 6,
+      "wire": {}
+    },
     "androidx.compose.foundation.lazy/LazyItemScope#animateItem(fadeInSpec:androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?,placementSpec:androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?,fadeOutSpec:androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?)": {
       "tag": 30,
       "name": "GenLazyItemScopeAnimateItem1",
@@ -1419,6 +1665,13 @@
         "onClick": 1
       }
     },
+    "androidx.compose.foundation/focusGroup()": {
+      "tag": 63,
+      "name": "GenFocusGroup1",
+      "params": {},
+      "since": 7,
+      "wire": {}
+    },
     "androidx.compose.foundation/focusable(enabled:kotlin.Boolean,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
       "tag": 58,
       "name": "GenFocusable1",
@@ -1527,6 +1780,78 @@
         "clip": 1,
         "ambientColor": 1,
         "spotColor": 1
+      }
+    },
+    "androidx.compose.ui.focus/focusTarget()": {
+      "tag": 62,
+      "name": "GenFocusTarget1",
+      "params": {},
+      "since": 7,
+      "wire": {}
+    },
+    "androidx.compose.ui.layout/onFirstVisible(minDurationMs:kotlin.Long,minFractionVisible:kotlin.Float,viewportBounds:androidx.compose.ui.layout.LayoutBoundsHolder?,callback:()->kotlin.Unit)": {
+      "tag": 68,
+      "name": "GenOnFirstVisible1",
+      "params": {
+        "minDurationMs": 1,
+        "minFractionVisible": 2,
+        "viewportBounds": 3,
+        "callback": 4
+      },
+      "since": 9,
+      "wire": {
+        "minDurationMs": 9,
+        "minFractionVisible": 9,
+        "callback": 9
+      }
+    },
+    "androidx.compose.ui.layout/onGloballyPositioned(onGloballyPositioned:(androidx.compose.ui.layout.LayoutCoordinates)->kotlin.Unit)": {
+      "tag": 65,
+      "name": "GenOnGloballyPositioned1",
+      "params": {
+        "onGloballyPositioned": 1
+      },
+      "since": 9,
+      "wire": {
+        "onGloballyPositioned": 9
+      }
+    },
+    "androidx.compose.ui.layout/onPlaced(onPlaced:(androidx.compose.ui.layout.LayoutCoordinates)->kotlin.Unit)": {
+      "tag": 66,
+      "name": "GenOnPlaced1",
+      "params": {
+        "onPlaced": 1
+      },
+      "since": 9,
+      "wire": {
+        "onPlaced": 9
+      }
+    },
+    "androidx.compose.ui.layout/onSizeChanged(onSizeChanged:(androidx.compose.ui.unit.IntSize)->kotlin.Unit)": {
+      "tag": 64,
+      "name": "GenOnSizeChanged1",
+      "params": {
+        "onSizeChanged": 1
+      },
+      "since": 9,
+      "wire": {
+        "onSizeChanged": 9
+      }
+    },
+    "androidx.compose.ui.layout/onVisibilityChanged(minDurationMs:kotlin.Long,minFractionVisible:kotlin.Float,viewportBounds:androidx.compose.ui.layout.LayoutBoundsHolder?,callback:(kotlin.Boolean)->kotlin.Unit)": {
+      "tag": 67,
+      "name": "GenOnVisibilityChanged1",
+      "params": {
+        "minDurationMs": 1,
+        "minFractionVisible": 2,
+        "viewportBounds": 3,
+        "callback": 4
+      },
+      "since": 9,
+      "wire": {
+        "minDurationMs": 9,
+        "minFractionVisible": 9,
+        "callback": 9
       }
     }
   },
@@ -1827,7 +2152,7 @@
       }
     }
   },
-  "nextRemoteTag": 13,
+  "nextRemoteTag": 16,
   "remotes": {
     "androidx.compose.foundation.lazy.grid.LazyGridState": {
       "tag": 2,
@@ -2020,6 +2345,45 @@
         "@init.initialSelectedEndDateMillis": "kotlin.Long?"
       }
     },
+    "androidx.compose.material3.DrawerState": {
+      "tag": 13,
+      "name": "DrawerState",
+      "params": {
+        "isOpen": 1,
+        "isClosed": 2,
+        "currentValue": 3,
+        "isAnimationRunning": 4,
+        "targetValue": 5,
+        "currentOffset": 6,
+        "open()": 7,
+        "close()": 8,
+        "snapTo(targetValue:androidx.compose.material3.DrawerValue)": 9
+      },
+      "since": 8,
+      "wire": {
+        "isOpen": 8,
+        "isClosed": 8,
+        "currentValue": 8,
+        "isAnimationRunning": 8,
+        "targetValue": 8,
+        "currentOffset": 8,
+        "open()": 8,
+        "close()": 8,
+        "snapTo(targetValue:androidx.compose.material3.DrawerValue)": 8
+      },
+      "types": {
+        "isOpen": "kotlin.Boolean",
+        "isClosed": "kotlin.Boolean",
+        "currentValue": "androidx.compose.material3.DrawerValue",
+        "isAnimationRunning": "kotlin.Boolean",
+        "targetValue": "androidx.compose.material3.DrawerValue",
+        "currentOffset": "kotlin.Float",
+        "open()": "kotlin.Unit",
+        "close()": "kotlin.Unit",
+        "snapTo(targetValue:androidx.compose.material3.DrawerValue)": "kotlin.Unit",
+        "@init.initialValue": "androidx.compose.material3.DrawerValue"
+      }
+    },
     "androidx.compose.material3.RangeSliderState": {
       "tag": 11,
       "name": "RangeSliderState",
@@ -2060,10 +2424,14 @@
         "expand()": 5,
         "partialExpand()": 6,
         "show()": 7,
-        "hide()": 8
+        "hide()": 8,
+        "currentValue": 9,
+        "targetValue": 10
       },
       "since": 2,
       "wire": {
+        "currentValue": 8,
+        "targetValue": 8,
         "isVisible": 2,
         "isAnimationRunning": 2,
         "hasExpandedState": 2,
@@ -2074,6 +2442,8 @@
         "hide()": 2
       },
       "types": {
+        "currentValue": "androidx.compose.material3.SheetValue",
+        "targetValue": "androidx.compose.material3.SheetValue",
         "isVisible": "kotlin.Boolean",
         "isAnimationRunning": "kotlin.Boolean",
         "hasExpandedState": "kotlin.Boolean",
@@ -2122,21 +2492,53 @@
         "@init.steps": "kotlin.Int"
       }
     },
+    "androidx.compose.material3.SnackbarHostState": {
+      "tag": 14,
+      "name": "SnackbarHostState",
+      "params": {
+        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)": 1
+      },
+      "since": 8,
+      "wire": {
+        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)": 8
+      },
+      "types": {
+        "showSnackbar(message:kotlin.String,actionLabel:kotlin.String?,withDismissAction:kotlin.Boolean,duration:androidx.compose.material3.SnackbarDuration)": "androidx.compose.material3.SnackbarResult"
+      }
+    },
     "androidx.compose.material3.SwipeToDismissBoxState": {
       "tag": 9,
       "name": "SwipeToDismissBoxState",
       "params": {
         "progress": 1,
-        "reset()": 2
+        "reset()": 2,
+        "currentValue": 3,
+        "targetValue": 4,
+        "settledValue": 5,
+        "dismissDirection": 6,
+        "snapTo(targetValue:androidx.compose.material3.SwipeToDismissBoxValue)": 7,
+        "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": 8
       },
       "since": 2,
       "wire": {
+        "currentValue": 8,
+        "targetValue": 8,
+        "settledValue": 8,
         "progress": 2,
-        "reset()": 2
+        "dismissDirection": 8,
+        "snapTo(targetValue:androidx.compose.material3.SwipeToDismissBoxValue)": 8,
+        "reset()": 2,
+        "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": 8
       },
       "types": {
+        "currentValue": "androidx.compose.material3.SwipeToDismissBoxValue",
+        "targetValue": "androidx.compose.material3.SwipeToDismissBoxValue",
+        "settledValue": "androidx.compose.material3.SwipeToDismissBoxValue",
         "progress": "kotlin.Float",
-        "reset()": "kotlin.Unit"
+        "dismissDirection": "androidx.compose.material3.SwipeToDismissBoxValue",
+        "snapTo(targetValue:androidx.compose.material3.SwipeToDismissBoxValue)": "kotlin.Unit",
+        "reset()": "kotlin.Unit",
+        "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": "kotlin.Unit"
       }
     },
     "androidx.compose.material3.TimePickerState": {
@@ -2233,6 +2635,32 @@
         "overlappedFraction": "kotlin.Float",
         "@init.initialHeightOffset": "kotlin.Float",
         "@init.initialContentOffset": "kotlin.Float"
+      }
+    },
+    "androidx.compose.material3.pulltorefresh.PullToRefreshState": {
+      "tag": 15,
+      "name": "PullToRefreshState",
+      "params": {
+        "distanceFraction": 1,
+        "isAnimating": 2,
+        "animateToThreshold()": 3,
+        "animateToHidden()": 4,
+        "snapTo(targetValue:kotlin.Float)": 5
+      },
+      "since": 8,
+      "wire": {
+        "distanceFraction": 8,
+        "isAnimating": 8,
+        "animateToThreshold()": 8,
+        "animateToHidden()": 8,
+        "snapTo(targetValue:kotlin.Float)": 8
+      },
+      "types": {
+        "distanceFraction": "kotlin.Float",
+        "isAnimating": "kotlin.Boolean",
+        "animateToThreshold()": "kotlin.Unit",
+        "animateToHidden()": "kotlin.Unit",
+        "snapTo(targetValue:kotlin.Float)": "kotlin.Unit"
       }
     }
   }

@@ -23,7 +23,7 @@ final enum class dev.keliver.treehouse.composeui/HandOffReason : kotlin/Enum<dev
 }
 
 final class dev.keliver.treehouse.composeui/FrameHandOff : dev.keliver.treehouse/FrameTap { // dev.keliver.treehouse.composeui/FrameHandOff|null[0]
-    constructor <init>(kotlin/Function0<kotlin/Long>, kotlin/Long = ..., kotlin/Long = ..., kotlin/Function1<dev.keliver.treehouse.composeui/HandOffReason, kotlin/Unit> = ...) // dev.keliver.treehouse.composeui/FrameHandOff.<init>|<init>(kotlin.Function0<kotlin.Long>;kotlin.Long;kotlin.Long;kotlin.Function1<dev.keliver.treehouse.composeui.HandOffReason,kotlin.Unit>){}[0]
+    constructor <init>(kotlin/Function0<kotlin/Long>, kotlin/Long = ..., kotlin/Long = ..., kotlin/Function1<dev.keliver.treehouse.composeui/HandOffReason, kotlin/Unit> = ..., kotlin/Function1<kotlin/Throwable, kotlin/Unit> = ...) // dev.keliver.treehouse.composeui/FrameHandOff.<init>|<init>(kotlin.Function0<kotlin.Long>;kotlin.Long;kotlin.Long;kotlin.Function1<dev.keliver.treehouse.composeui.HandOffReason,kotlin.Unit>;kotlin.Function1<kotlin.Throwable,kotlin.Unit>){}[0]
 
     final val frameLimitMillis // dev.keliver.treehouse.composeui/FrameHandOff.frameLimitMillis|{}frameLimitMillis[0]
         final fun <get-frameLimitMillis>(): kotlin/Long // dev.keliver.treehouse.composeui/FrameHandOff.frameLimitMillis.<get-frameLimitMillis>|<get-frameLimitMillis>(){}[0]

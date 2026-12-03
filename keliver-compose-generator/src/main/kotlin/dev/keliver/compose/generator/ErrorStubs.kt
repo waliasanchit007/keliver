@@ -109,7 +109,9 @@ class ErrorStubs(
    * fail with the alternative that fits the parameter's type, not a generic text.
    */
   private fun kindMessage(f: KmFunction, generic: String): String? {
-    for (p in f.valueParameters) {
+    // A required parameter's kind first: an optional one listed before it must not name itself under the generic text
+    // while a call can only fail on the required one (review of #351, low).
+    for (p in f.valueParameters.sortedBy { it.declaresDefaultValue }) {
       val t = p.type.toRef()
       if (!t.isFunction) continue
       if (slotKind(t) !in kindMessages) continue

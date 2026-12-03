@@ -56,6 +56,10 @@ object TypeMap {
     // Gate B-e: enter and exit transitions (AnimatedVisibility), sent as the parts they were built from.
     "androidx.compose.animation.EnterTransition",
     "androidx.compose.animation.ExitTransition",
+    // MS4-38: how a grid splits its cross axis, and a pager's page size (the host measures; the guest names the rule).
+    "androidx.compose.foundation.lazy.grid.GridCells",
+    "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells",
+    "androidx.compose.foundation.pager.PageSize",
   )
 
   /**
@@ -98,6 +102,26 @@ object TypeMap {
   const val IMAGE_MODEL = "kotlin.Any"
 
   const val LAZY_LIST_SCOPE = "androidx.compose.foundation.lazy.LazyListScope"
+  const val LAZY_GRID_SCOPE = "androidx.compose.foundation.lazy.grid.LazyGridScope"
+  const val LAZY_STAGGERED_GRID_SCOPE = "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope"
+
+  /** A pager's `pageContent` (`@Composable PagerScope.(page: Int) -> Unit`): windowed as a lazy list's items are (MS4-38). */
+  const val PAGER_SCOPE = "androidx.compose.foundation.pager.PagerScope"
+
+  /**
+   * The windowed contents (design §16; grids and pagers MS4-38): each scope with the guest's window
+   * factory a generated stub calls, and the host state the window follows (the widget's `state`).
+   */
+  val lazyScopes: Map<String, LazyScope> = listOf(
+    LazyScope(LAZY_LIST_SCOPE, "dev.keliver.compose.foundation.lazy.rememberLazyWindow", "androidx.compose.foundation.lazy.LazyListState"),
+    LazyScope(LAZY_GRID_SCOPE, "dev.keliver.compose.foundation.lazy.grid.rememberLazyGridWindow", "androidx.compose.foundation.lazy.grid.LazyGridState"),
+    LazyScope(
+      LAZY_STAGGERED_GRID_SCOPE,
+      "dev.keliver.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridWindow",
+      "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState",
+    ),
+    LazyScope(PAGER_SCOPE, "dev.keliver.compose.foundation.pager.rememberPagerWindow", "androidx.compose.foundation.pager.PagerState"),
+  ).associateBy { it.scope }
 
   fun isMapped(t: TypeRef): Boolean = !t.isFunction &&
     (
@@ -110,7 +134,8 @@ object TypeMap {
    * MS4-09 (K11), the reverse decoder: Compose values a host passes to a guest's event (`onSizeChanged`'s
    * `IntSize`), each with the host's expression making the guest's mirror from the Compose value `a`. The
    * mirror is a serializable class the guest decodes. Hand codecs for mirrors the guest only ever
-   * receives (an argument, never a parameter); more arrive with the types' own PRs (MS4-44, MS4-46).
+   * receives (an argument, never a parameter); more arrive with the types' own PRs (MS4-44). A modifier's
+   * event sends its value as payload words instead ([hostWords], MS4-46).
    */
   val reverse: Map<String, String> = mapOf(
     "androidx.compose.ui.unit.Dp" to "a.toGuest()",
@@ -121,6 +146,22 @@ object TypeMap {
 
   /** An event argument the host can send: a primitive, or a value with a reverse decoder. */
   fun isEventArg(t: TypeRef): Boolean = !t.nullable && !t.isFunction && t.args.isEmpty() && (isPrimitive(t) || t.fq in reverse)
+
+  /**
+   * MS4-46 (K11), a modifier's event with a host value (`onSizeChanged`, `onGloballyPositioned`,
+   * `onVisibilityChanged`): the value travels as payload words on the widget's modifier-event channel
+   * before the handle (as G3's size reports do), so no widget carries another property. Each type
+   * names its guest decoder in `dev.keliver.compose.internal.HostWords`; the host's encoder is
+   * `HostWords.of(a)` in the host module.
+   */
+  val hostWords: Map<String, String> = mapOf(
+    "kotlin.Boolean" to "boolean",
+    "androidx.compose.ui.unit.IntSize" to "intSize",
+    "androidx.compose.ui.layout.LayoutCoordinates" to "layoutCoordinates",
+  )
+
+  /** A modifier event's argument that crosses as payload words. */
+  fun isWordsArg(t: TypeRef): Boolean = !t.nullable && !t.isFunction && t.args.isEmpty() && t.fq in hostWords
 
   /** The type an event argument has on the wire: the primitive, or the guest's mirror. */
   fun eventWireType(t: TypeRef): String = if (isPrimitive(t)) t.fq else mirrorFq(t.fq)
@@ -212,6 +253,28 @@ fun slotArg(t: TypeRef): SlotArg? {
   }
 }
 
+/** A windowed content's scope (TypeMap.lazyScopes): the guest's [window] factory and the [state] class it follows. */
+data class LazyScope(val scope: String, val window: String, val state: String) {
+  /** A pager's pages: the content is a composable taking the page, not a DSL block. */
+  val pager: Boolean get() = scope == TypeMap.PAGER_SCOPE
+}
+
+/**
+ * The windowed content [t] is (K9), or null: a lazy layout's `LazyListScope.() -> Unit` (and the
+ * grids' kin), or a pager's `@Composable PagerScope.(page: Int) -> Unit`.
+ */
+fun lazyScopeOf(t: TypeRef): LazyScope? {
+  if (!t.isFunction || t.suspend || t.nullable || t.functionReturn?.fq != "kotlin.Unit") return null
+  val scope = TypeMap.lazyScopes[t.receiver?.fq] ?: return null
+  val params = t.functionParams
+  val fits = if (scope.pager) {
+    t.composable && params.size == 1 && params[0].fq == "kotlin.Int" && !params[0].nullable
+  } else {
+    !t.composable && params.isEmpty()
+  }
+  return scope.takeIf { fits }
+}
+
 /** Case 1, 2 or 3 of docs/COMPOSE_GENERATOR_DESIGN.md §5 for a VALUE parameter with a default. */
 enum class DefaultCase { NONE, LITERAL, EXPRESSION }
 
@@ -251,21 +314,16 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
   val kind = when {
     p.name == "modifier" && t.fq == MODIFIER -> ParamKind.MODIFIER
     slotArg(t) != null -> ParamKind.SLOT
-    t.isFunction &&
-      !t.composable &&
-      !t.suspend &&
-      t.receiver?.fq == TypeMap.LAZY_LIST_SCOPE &&
-      t.functionParams.isEmpty() &&
-      t.functionReturn?.fq == "kotlin.Unit" &&
-      decl.kind == DeclKind.WIDGET -> ParamKind.LAZY
+    decl.kind == DeclKind.WIDGET && lazyScopeOf(t) != null -> ParamKind.LAZY
     t.isFunction &&
       !t.composable &&
       !t.suspend &&
       t.receiver == null &&
       t.functionReturn?.fq == "kotlin.Unit" &&
       t.functionParams.size <= 1 &&
-      // K11: a widget's event may carry a host value with a reverse decoder; a modifier's events carry none (MS4-46).
-      t.functionParams.all { if (decl.kind == DeclKind.WIDGET) TypeMap.isEventArg(it) else TypeMap.isPrimitive(it) } -> ParamKind.EVENT
+      // K11: a widget's event may carry a host value with a reverse decoder (its own property); a modifier's
+      // event a primitive, or (MS4-46) a host value with a payload-word codec (`onSizeChanged`'s IntSize).
+      t.functionParams.all { if (decl.kind == DeclKind.WIDGET) TypeMap.isEventArg(it) else TypeMap.isPrimitive(it) || TypeMap.isWordsArg(it) } -> ParamKind.EVENT
     // A remote object's state (MS4-43): bound to the widget that takes it (RemoteObjectEmit.kt).
     decl.kind == DeclKind.WIDGET && t.fq in TypeMap.remoteState && t.args.isEmpty() && !t.nullable && !t.isFunction -> ParamKind.VALUE
     // Redwood's modifier serializers cannot take a nullable property (KotlinPoet writes `T?::class`).

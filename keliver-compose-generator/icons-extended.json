@@ -1,0 +1,11 @@
+{
+  "group": "icons-extended",
+  "resolver": "IconsExtended",
+  "hostPackage": "dev.keliver.compose.icons.extended.composeui",
+  "artifact": "material-icons-extended",
+  "icons": [
+    "Filled.AccountBalance", "Filled.ChevronRight", "Filled.ContentCopy", "Filled.CreditCard", "Filled.FilterList",
+    "Filled.History", "Filled.Receipt", "Filled.Schedule", "AutoMirrored.Filled.TrendingUp", "Filled.Visibility",
+    "Filled.VisibilityOff"
+  ]
+}

@@ -50,7 +50,7 @@ public fun Text(
   minLines: kotlin.Int = 1,
   style: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_style = LocalTextStyle.current
   GenText1(
     text = text,
@@ -104,7 +104,7 @@ public fun Icon(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   tint: dev.keliver.compose.ui.graphics.Color = LocalContentColor.current,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_tint = LocalContentColor.current
   GenIcon1(
     imageVector = imageVector,
@@ -123,7 +123,7 @@ public fun Icon(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   tint: dev.keliver.compose.ui.graphics.Color = LocalContentColor.current,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_tint = LocalContentColor.current
   GenIcon2(
     painter = painter,
@@ -146,7 +146,7 @@ public fun Surface(
   border: dev.keliver.compose.foundation.BorderStroke? = null,
   content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_color = MaterialTheme.colorScheme.surface
   val default_contentColor = contentColorFor(color)
   GenSurface1(
@@ -176,7 +176,7 @@ public fun Surface(
   border: dev.keliver.compose.foundation.BorderStroke? = null,
   content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_color = MaterialTheme.colorScheme.surface
   val default_contentColor = contentColorFor(color)
   GenSurface2(
@@ -220,7 +220,7 @@ public fun Card(
   border: dev.keliver.compose.foundation.BorderStroke? = null,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_shape = CardDefaults.shape
   val default_colors = CardDefaults.cardColors()
   val default_elevation = CardDefaults.cardElevation()
@@ -247,7 +247,7 @@ public fun Card(
   border: dev.keliver.compose.foundation.BorderStroke? = null,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_shape = CardDefaults.shape
   val default_colors = CardDefaults.cardColors()
   val default_elevation = CardDefaults.cardElevation()
@@ -291,7 +291,7 @@ public fun Button(
   contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = ButtonDefaults.ContentPadding,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_shape = ButtonDefaults.shape
   val default_colors = ButtonDefaults.buttonColors()
   val default_elevation = ButtonDefaults.buttonElevation()
@@ -338,7 +338,7 @@ public fun TextButton(
   contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = ButtonDefaults.TextButtonContentPadding,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_shape = ButtonDefaults.textShape
   val default_colors = ButtonDefaults.textButtonColors()
   val default_contentPadding = ButtonDefaults.TextButtonContentPadding
@@ -384,7 +384,7 @@ public fun OutlinedButton(
   contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = ButtonDefaults.ContentPadding,
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_shape = ButtonDefaults.outlinedShape
   val default_colors = ButtonDefaults.outlinedButtonColors()
   val default_border = ButtonDefaults.outlinedButtonBorder(enabled)
@@ -428,7 +428,7 @@ public fun IconButton(
   shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.standardShape,
   content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_colors = IconButtonDefaults.iconButtonColors()
   val default_shape = IconButtonDefaults.standardShape
   GenIconButton1(
@@ -461,7 +461,7 @@ public fun HorizontalDivider(
   thickness: dev.keliver.compose.ui.unit.Dp = DividerDefaults.Thickness,
   color: dev.keliver.compose.ui.graphics.Color = DividerDefaults.color,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_thickness = DividerDefaults.Thickness
   val default_color = DividerDefaults.color
   GenHorizontalDivider1(
@@ -479,7 +479,7 @@ public fun TimeInput(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   colors: dev.keliver.compose.material3.TimePickerColors = TimePickerDefaults.colors(),
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_colors = TimePickerDefaults.colors()
   val stateWire = state.remote.bind()
   GenTimeInput1(
@@ -501,7 +501,7 @@ public fun TopAppBar(
   expandedHeight: dev.keliver.compose.ui.unit.Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
   colors: dev.keliver.compose.material3.TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_expandedHeight = TopAppBarDefaults.TopAppBarExpandedHeight
   val default_colors = TopAppBarDefaults.topAppBarColors()
   GenTopAppBar1(
@@ -540,7 +540,7 @@ public fun Scaffold(
   contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
   content: @androidx.compose.runtime.Composable (dev.keliver.compose.foundation.layout.PaddingValues) -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_containerColor = MaterialTheme.colorScheme.background
   val default_contentColor = contentColorFor(containerColor)
   val contentValues = androidx.compose.runtime.remember { dev.keliver.compose.foundation.layout.HostPaddingValues(dev.keliver.compose.foundation.layout.HostPaddingValues.newHandle()) }
@@ -586,7 +586,7 @@ public fun FloatingActionButton(
   elevation: dev.keliver.compose.material3.FloatingActionButtonElevation = FloatingActionButtonDefaults.elevation(),
   content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_shape = FloatingActionButtonDefaults.shape
   val default_containerColor = FloatingActionButtonDefaults.containerColor
   val default_contentColor = contentColorFor(containerColor)
@@ -629,7 +629,7 @@ public fun ListItem(
   tonalElevation: dev.keliver.compose.ui.unit.Dp = ListItemDefaults.Elevation,
   shadowElevation: dev.keliver.compose.ui.unit.Dp = ListItemDefaults.Elevation,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_colors = ListItemDefaults.colors()
   val default_tonalElevation = ListItemDefaults.Elevation
   val default_shadowElevation = ListItemDefaults.Elevation
@@ -1419,14 +1419,6 @@ public class DragHandleSizes private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public object DrawerDefaults
 
-@Deprecated("Keliver: `DrawerState` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class DrawerState private constructor()
-
-@Deprecated("Keliver: `DrawerValue` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class DrawerValue private constructor()
-
 @Deprecated("Keliver: `ExposedDropdownMenuAnchorType` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ExposedDropdownMenuAnchorType private constructor()
@@ -1587,10 +1579,6 @@ public interface SelectableDates
 @dev.keliver.compose.KeliverErrorStub
 public object ShapeDefaults
 
-@Deprecated("Keliver: `SheetValue` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class SheetValue private constructor()
-
 @Deprecated("Keliver: `ShortNavigationBarArrangement` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ShortNavigationBarArrangement private constructor()
@@ -1631,14 +1619,6 @@ public object SnackbarDefaults
 @dev.keliver.compose.KeliverErrorStub
 public class SnackbarDuration private constructor()
 
-@Deprecated("Keliver: `SnackbarHostState` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class SnackbarHostState private constructor()
-
-@Deprecated("Keliver: `SnackbarResult` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class SnackbarResult private constructor()
-
 @Deprecated("Keliver: `SnackbarVisuals` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface SnackbarVisuals
@@ -1650,10 +1630,6 @@ public object SuggestionChipDefaults
 @Deprecated("Keliver: `SwipeToDismissBoxDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object SwipeToDismissBoxDefaults
-
-@Deprecated("Keliver: `SwipeToDismissBoxValue` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class SwipeToDismissBoxValue private constructor()
 
 @Deprecated("Keliver: `SwitchColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

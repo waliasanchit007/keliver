@@ -201,7 +201,11 @@ fun main(argv: Array<String>) {
     return
   }
   if ("--editor-dispatcher" in args) return editorDispatcherMain(arg("--editor-dispatcher").split(',').filter { it.isNotEmpty() }, File(arg("--out-editor-render")), check)
-  val problems = if ("--values" in args) runValues(args).problems else runGroup(args)
+  val problems = when {
+    "--values" in args -> runValues(args).problems
+    "--icons" in args -> runIcons(args)
+    else -> runGroup(args)
+  }
   if (problems.isNotEmpty()) {
     System.err.println(
       if (check) {

@@ -20,6 +20,9 @@ import androidx.compose.ui.Modifier
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.coil.widget.KeliverComposeCoilWidgetFactory
 import dev.keliver.compose.core.composeui.ComposeUiKeliverComposeCoreWidgetFactory
+import dev.keliver.compose.core.composeui.IconRegistry
+import dev.keliver.compose.core.composeui.IconResolver
+import dev.keliver.compose.icons.core.composeui.IconsCore
 import dev.keliver.compose.root.widget.KeliverComposeWidgetFactory
 import dev.keliver.compose.root.widget.KeliverComposeWidgetSystem
 import dev.keliver.widget.Widget
@@ -34,17 +37,28 @@ import dev.keliver.widget.Widget
  * [ProtocolMismatchHandler][dev.keliver.protocol.host.ProtocolMismatchHandler], which a Treehouse
  * app passes to its EventListener), draws nothing, and the rest of the tree renders.
  *
+ * The icons (MS4-19) are not widgets: a guest sends an icon's name and the host looks it up in the
+ * icon groups installed here. `icons-core` ([IconsCore], material-icons-core's names) is always
+ * installed. [iconsExtended] is the opt-in `icons-extended` group, `IconsExtended` from
+ * keliver-compose-icons-extended-composeui, which resolves the app's allowlist; null for a host built
+ * without it, which then links none of material-icons-extended. An icon no installed group has draws a
+ * placeholder and is reported once. The installation is process-wide ([IconRegistry]).
+ *
  * Unlike the prototype's, it takes no legacy keliver-material system: the generated root does not
  * depend on the legacy schemas (MS4-01).
  */
 public fun keliverComposeWidgetSystem(
   coil: KeliverComposeCoilWidgetFactory<@Composable (Modifier) -> Unit>? = null,
-): KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit> = KeliverComposeWidgetSystem(
-  KeliverCompose = RootWidgetFactory,
-  KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory(),
-  KeliverComposeCoil = coil,
-  absentWidget = ::AbsentWidget,
-)
+  iconsExtended: IconResolver? = null,
+): KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit> {
+  IconRegistry.install(listOfNotNull(IconsCore, iconsExtended))
+  return KeliverComposeWidgetSystem(
+    KeliverCompose = RootWidgetFactory,
+    KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory(),
+    KeliverComposeCoil = coil,
+    absentWidget = ::AbsentWidget,
+  )
+}
 
 /** The root has no widgets of its own: each group is a dependency. */
 private object RootWidgetFactory : KeliverComposeWidgetFactory<@Composable (Modifier) -> Unit>

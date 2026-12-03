@@ -26,6 +26,9 @@ public abstract interface annotation class dev/keliver/schema/Property : java/la
 public abstract interface annotation class dev/keliver/schema/Replayable : java/lang/annotation/Annotation {
 }
 
+public abstract interface annotation class dev/keliver/schema/Report : java/lang/annotation/Annotation {
+}
+
 public abstract interface annotation class dev/keliver/schema/Schema : java/lang/annotation/Annotation {
 	public abstract fun dependencies ()[Ldev/keliver/schema/Schema$Dependency;
 	public abstract fun members ()[Ljava/lang/Class;

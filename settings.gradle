@@ -93,6 +93,12 @@ include ':keliver-compose-coil-schema'
 include ':keliver-compose-coil-widget'
 include ':keliver-compose-coil-compose'
 include ':keliver-compose-coil-composeui'
+// The icon groups (MS4-19): names a guest sends and a host resolves; no schema. icons-core is
+// material-icons-core, icons-extended (opt-in, an app's allowlist) material-icons-extended.
+include ':keliver-compose-icons-core-compose'
+include ':keliver-compose-icons-core-composeui'
+include ':keliver-compose-icons-extended-compose'
+include ':keliver-compose-icons-extended-composeui'
 // MS4-03's size harness (Q11, C9): the product route's cost in a release APK, an iOS binary and the
 // guest bundle. Only with -Pkeliver.composeSize (scripts/keliver-compose-size.sh); never published.
 if (providers.gradleProperty('keliver.composeSize').present) {

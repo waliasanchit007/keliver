@@ -77,6 +77,15 @@ public object KeliverHostFeatures {
   public const val RECORDED_DRAW_1: String = "keliver.recordedDraw@1"
 
   /**
+   * Focus (MS4-44): the host renders the focus modifiers (tags 505 to 510: `focusRequester`,
+   * `onFocusChanged`, `onFocusEvent`, `focusProperties`, `focusRestorer` and the composition's
+   * `FocusManager`), runs the guest's `FocusRequester` and `FocusManager` commands and sends focus
+   * states back. A host without it would not know the tags, so a guest does not send them: its focus
+   * commands then do nothing, and it says so once.
+   */
+  public const val FOCUS_1: String = "keliver.focus@1"
+
+  /**
    * The untracked animated-value audit (MS4-21), a diagnostic for DEBUG builds: a frame after each new
    * target of an `animate*AsState` call, the guest checks that every read of its value reached a
    * parameter the host animates, and reports a use that did not (arithmetic such as `1f - alpha`, a
@@ -100,6 +109,7 @@ public object KeliverHostFeatures {
     FRAME_SCOPE_1 to setOf(CACHED_FRAME_1),
     SCHEMA_MISMATCH_REPORTS_1 to emptySet(),
     RECORDED_DRAW_1 to emptySet(),
+    FOCUS_1 to emptySet(),
     ANIMATION_AUDIT_1 to emptySet(),
   )
 
