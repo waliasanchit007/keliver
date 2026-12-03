@@ -197,7 +197,7 @@
   ],
   "stubMessages": [
     {"match": ["androidx.compose.material3.LinearProgressIndicator", "androidx.compose.material3.CircularProgressIndicator"], "kind": "notYet",
-     "message": "'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator()."},
+     "message": "not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator()."},
     {"match": ["androidx.compose.ui.layout.Layout", "androidx.compose.ui.layout.SubcomposeLayout"], "kind": "never",
      "message": "custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component."},
     {"match": ["androidx.compose.ui.layout.layout", "androidx.compose.ui.layout.layoutId"], "kind": "never",

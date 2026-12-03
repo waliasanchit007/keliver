@@ -67,7 +67,7 @@ class SlotStubMessageTest {
     assertEquals(ExitCode.COMPILATION_ERROR, code, text)
     // K12, a Float: MS4-16 generates the indeterminate indicators, and this Material 3 hides the plain-value overload,
     // so the message names the indeterminate ones, animateFloatAsState and MS4-51b.
-    assertTrue(Regex("""Snippet\.kt:6:.*Keliver: 'progress'.*\(K12\).*animateFloatAsState.*MS4-51b""").containsMatchIn(text) || Regex("""Snippet\.kt:6:.*Keliver: 'progress'.*\(K12\).*MS4-51b.*animateFloatAsState""").containsMatchIn(text), text)
+    assertTrue(Regex("""Snippet\.kt:6:.*Keliver: not yet.*'progress'.*\(K12\).*MS4-51b.*animateFloatAsState.*indeterminate""").containsMatchIn(text), text)
     // K12, an IntOffset: Dp values (not a Float), and no mention of 0.4f.
     val offsetLine = text.lines().first { "Snippet.kt:7:" in it }
     assertTrue("Keliver: 'offset'" in offsetLine && "(K12)" in offsetLine && "Modifier.offset(x = 8.dp, y = 4.dp)" in offsetLine && "0.4f" !in offsetLine, offsetLine)
