@@ -291,6 +291,33 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenElevatedS
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.core.widget/GenElevatedSuggestionChip1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenExtendedFloatingActionButton1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton1|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton1.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun containerColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton1.containerColor|containerColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun contentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton1.contentColor|contentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun elevation(dev.keliver.compose.material3/FloatingActionButtonElevation?) // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton1.elevation|elevation(dev.keliver.compose.material3.FloatingActionButtonElevation?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun onClick(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton1.onClick|onClick(kotlin.Function0<kotlin.Unit>?){}[0]
+    abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenExtendedFloatingActionButton2 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton2|null[0]
+    abstract val icon // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton2.icon|{}icon[0]
+        abstract fun <get-icon>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton2.icon.<get-icon>|<get-icon>(){}[0]
+    abstract val text // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton2.text|{}text[0]
+        abstract fun <get-text>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton2.text.<get-text>|<get-text>(){}[0]
+
+    abstract fun containerColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton2.containerColor|containerColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun contentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton2.contentColor|contentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun elevation(dev.keliver.compose.material3/FloatingActionButtonElevation?) // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton2.elevation|elevation(dev.keliver.compose.material3.FloatingActionButtonElevation?){}[0]
+    abstract fun expanded(kotlin/Boolean) // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton2.expanded|expanded(kotlin.Boolean){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton2.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun onClick(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton2.onClick|onClick(kotlin.Function0<kotlin.Unit>?){}[0]
+    abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.core.widget/GenExtendedFloatingActionButton2.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenFilledIconButton1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenFilledIconButton1|null[0]
     abstract val content // dev.keliver.compose.core.widget/GenFilledIconButton1.content|{}content[0]
         abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenFilledIconButton1.content.<get-content>|<get-content>(){}[0]
@@ -507,6 +534,18 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenInputChip
     abstract fun selected(kotlin/Boolean) // dev.keliver.compose.core.widget/GenInputChip1.selected|selected(kotlin.Boolean){}[0]
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.core.widget/GenInputChip1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
     abstract fun trailingIconPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenInputChip1.trailingIconPresent|trailingIconPresent(kotlin.Boolean){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenLargeFloatingActionButton1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenLargeFloatingActionButton1|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenLargeFloatingActionButton1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenLargeFloatingActionButton1.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun containerColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenLargeFloatingActionButton1.containerColor|containerColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun contentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenLargeFloatingActionButton1.contentColor|contentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun elevation(dev.keliver.compose.material3/FloatingActionButtonElevation?) // dev.keliver.compose.core.widget/GenLargeFloatingActionButton1.elevation|elevation(dev.keliver.compose.material3.FloatingActionButtonElevation?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenLargeFloatingActionButton1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun onClick(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.core.widget/GenLargeFloatingActionButton1.onClick|onClick(kotlin.Function0<kotlin.Unit>?){}[0]
+    abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.core.widget/GenLargeFloatingActionButton1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenLazyColumn1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenLazyColumn1|null[0]
@@ -743,6 +782,18 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenScaffold1
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenScaffold1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenSmallFloatingActionButton1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenSmallFloatingActionButton1|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenSmallFloatingActionButton1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenSmallFloatingActionButton1.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun containerColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenSmallFloatingActionButton1.containerColor|containerColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun contentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenSmallFloatingActionButton1.contentColor|contentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun elevation(dev.keliver.compose.material3/FloatingActionButtonElevation?) // dev.keliver.compose.core.widget/GenSmallFloatingActionButton1.elevation|elevation(dev.keliver.compose.material3.FloatingActionButtonElevation?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenSmallFloatingActionButton1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun onClick(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.core.widget/GenSmallFloatingActionButton1.onClick|onClick(kotlin.Function0<kotlin.Unit>?){}[0]
+    abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.core.widget/GenSmallFloatingActionButton1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenSpacer1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenSpacer1|null[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenSpacer1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
 }
@@ -947,6 +998,8 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun GenElevatedCard2(): dev.keliver.compose.core.widget/GenElevatedCard2<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenElevatedCard2|GenElevatedCard2(){}[0]
     abstract fun GenElevatedFilterChip1(): dev.keliver.compose.core.widget/GenElevatedFilterChip1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenElevatedFilterChip1|GenElevatedFilterChip1(){}[0]
     abstract fun GenElevatedSuggestionChip1(): dev.keliver.compose.core.widget/GenElevatedSuggestionChip1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenElevatedSuggestionChip1|GenElevatedSuggestionChip1(){}[0]
+    abstract fun GenExtendedFloatingActionButton1(): dev.keliver.compose.core.widget/GenExtendedFloatingActionButton1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenExtendedFloatingActionButton1|GenExtendedFloatingActionButton1(){}[0]
+    abstract fun GenExtendedFloatingActionButton2(): dev.keliver.compose.core.widget/GenExtendedFloatingActionButton2<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenExtendedFloatingActionButton2|GenExtendedFloatingActionButton2(){}[0]
     abstract fun GenFillMaxHeight1(#A, dev.keliver.compose.core.modifier/GenFillMaxHeight1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenFillMaxHeight1|GenFillMaxHeight1(1:0;dev.keliver.compose.core.modifier.GenFillMaxHeight1){}[0]
     abstract fun GenFillMaxSize1(#A, dev.keliver.compose.core.modifier/GenFillMaxSize1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenFillMaxSize1|GenFillMaxSize1(1:0;dev.keliver.compose.core.modifier.GenFillMaxSize1){}[0]
     abstract fun GenFillMaxWidth1(#A, dev.keliver.compose.core.modifier/GenFillMaxWidth1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenFillMaxWidth1|GenFillMaxWidth1(1:0;dev.keliver.compose.core.modifier.GenFillMaxWidth1){}[0]
@@ -975,6 +1028,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun GenImage1(): dev.keliver.compose.core.widget/GenImage1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenImage1|GenImage1(){}[0]
     abstract fun GenImage2(): dev.keliver.compose.core.widget/GenImage2<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenImage2|GenImage2(){}[0]
     abstract fun GenInputChip1(): dev.keliver.compose.core.widget/GenInputChip1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenInputChip1|GenInputChip1(){}[0]
+    abstract fun GenLargeFloatingActionButton1(): dev.keliver.compose.core.widget/GenLargeFloatingActionButton1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenLargeFloatingActionButton1|GenLargeFloatingActionButton1(){}[0]
     abstract fun GenLazyColumn1(): dev.keliver.compose.core.widget/GenLazyColumn1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenLazyColumn1|GenLazyColumn1(){}[0]
     abstract fun GenLazyHorizontalGrid1(): dev.keliver.compose.core.widget/GenLazyHorizontalGrid1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenLazyHorizontalGrid1|GenLazyHorizontalGrid1(){}[0]
     abstract fun GenLazyHorizontalStaggeredGrid1(): dev.keliver.compose.core.widget/GenLazyHorizontalStaggeredGrid1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenLazyHorizontalStaggeredGrid1|GenLazyHorizontalStaggeredGrid1(){}[0]
@@ -1018,6 +1072,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun GenSize1(#A, dev.keliver.compose.core.modifier/GenSize1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSize1|GenSize1(1:0;dev.keliver.compose.core.modifier.GenSize1){}[0]
     abstract fun GenSize2(#A, dev.keliver.compose.core.modifier/GenSize2) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSize2|GenSize2(1:0;dev.keliver.compose.core.modifier.GenSize2){}[0]
     abstract fun GenSizeIn1(#A, dev.keliver.compose.core.modifier/GenSizeIn1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSizeIn1|GenSizeIn1(1:0;dev.keliver.compose.core.modifier.GenSizeIn1){}[0]
+    abstract fun GenSmallFloatingActionButton1(): dev.keliver.compose.core.widget/GenSmallFloatingActionButton1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSmallFloatingActionButton1|GenSmallFloatingActionButton1(){}[0]
     abstract fun GenSpacer1(): dev.keliver.compose.core.widget/GenSpacer1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSpacer1|GenSpacer1(){}[0]
     abstract fun GenSuggestionChip1(): dev.keliver.compose.core.widget/GenSuggestionChip1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSuggestionChip1|GenSuggestionChip1(){}[0]
     abstract fun GenSurface1(): dev.keliver.compose.core.widget/GenSurface1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSurface1|GenSurface1(){}[0]

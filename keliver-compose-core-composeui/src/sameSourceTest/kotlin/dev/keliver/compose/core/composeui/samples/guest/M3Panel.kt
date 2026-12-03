@@ -138,7 +138,10 @@ fun M3PanelMore(onPick: (String) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
       FilledTonalIconButton(onClick = {}) { Icon(Icons.Filled.Search, contentDescription = null) }
       OutlinedIconButton(onClick = {}) { Icon(Icons.Filled.Search, contentDescription = null) }
-      IconToggleButton(checked = iconOn, onCheckedChange = { iconOn = it; onPick("icon:$it") }) {
+      IconToggleButton(checked = iconOn, onCheckedChange = {
+        iconOn = it
+        onPick("icon:$it")
+      }) {
         Icon(Icons.Filled.Search, contentDescription = null)
       }
       FilledTonalIconToggleButton(checked = true, onCheckedChange = {}) { Icon(Icons.Filled.Search, contentDescription = null) }
@@ -161,7 +164,10 @@ fun M3PanelMore(onPick: (String) -> Unit) {
     }
     Surface(
       checked = surfaceOn,
-      onCheckedChange = { surfaceOn = it; onPick("surface:$it") },
+      onCheckedChange = {
+        surfaceOn = it
+        onPick("surface:$it")
+      },
       modifier = Modifier.fillMaxWidth(),
       shape = RoundedCornerShape(8.dp),
       tonalElevation = 2.dp,

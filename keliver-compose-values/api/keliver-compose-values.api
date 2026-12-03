@@ -936,7 +936,6 @@ public final class dev/keliver/compose/material3/AssistChipDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/AssistChipDefaults;
 	public final fun assistChipBorder-2trkw0I (ZJJFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/BorderStroke;
-	public final fun assistChipBorder-T0u7ttU (JJFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipBorder;
 	public final fun assistChipColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/ChipColors;
 	public final fun assistChipColors-_lY0cjM (JJJJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipColors;
 	public final fun assistChipElevation-EVUnJrg (FFFFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipElevation;
@@ -1060,22 +1059,6 @@ public final class dev/keliver/compose/material3/CardElevation$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class dev/keliver/compose/material3/ChipBorder : dev/keliver/compose/wire/DefaultsValue {
-	public static final field $stable I
-	public static final field Companion Ldev/keliver/compose/material3/ChipBorder$Companion;
-	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
-}
-
-public final class dev/keliver/compose/material3/ChipBorder$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/material3/ChipBorder$Codec;
-}
-
-public final class dev/keliver/compose/material3/ChipBorder$Companion {
-	public final fun getExplicitNull ()Ldev/keliver/compose/material3/ChipBorder;
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
 public final class dev/keliver/compose/material3/ChipColors : dev/keliver/compose/wire/DefaultsValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/material3/ChipColors$Companion;
@@ -1177,7 +1160,10 @@ public final class dev/keliver/compose/material3/FloatingActionButtonDefaults {
 	public static final field INSTANCE Ldev/keliver/compose/material3/FloatingActionButtonDefaults;
 	public final fun elevation-_wF0ftk (FFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/FloatingActionButtonElevation;
 	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getExtendedFabShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getLargeShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getSmallShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 }
 
 public final class dev/keliver/compose/material3/FloatingActionButtonElevation : dev/keliver/compose/wire/DefaultsValue {
@@ -1382,7 +1368,6 @@ public final class dev/keliver/compose/material3/SuggestionChipDefaults {
 	public final fun elevatedSuggestionChipElevation-EVUnJrg (FFFFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipElevation;
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun suggestionChipBorder-2trkw0I (ZJJFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/BorderStroke;
-	public final fun suggestionChipBorder-T0u7ttU (JJFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipBorder;
 	public final fun suggestionChipColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/ChipColors;
 	public final fun suggestionChipColors-gkGVqsI (JJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipColors;
 	public final fun suggestionChipElevation-EVUnJrg (FFFFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipElevation;
