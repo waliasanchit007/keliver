@@ -1,0 +1,156 @@
+name: Kotlin/Native cache
+
+# Keeps main's Kotlin/Native compiler-cache entry (the one ci.yml's Build job restores) present.
+# Background: ci.yml saves it from main only, right after the iOS simulator tests, which a COLD run
+# reaches at about 2h55m. On 2026-12-02 GitHub evicted the entry (the repository's caches hit the
+# 10 GB limit, least recently used first), main's next Build timed out before its save, and every
+# pull request has linked cold since (about 3 hours a build): one missed save keeps everything cold.
+# Here a cheap Linux job looks the entry up, and only a miss on main starts a macOS job that builds
+# just the caches (the simulator test LINKS, not the tests) and saves them in minutes-to-an-hour
+# instead of waiting for a full Build. The key and paths come from .github/actions/kn-cache-key,
+# the same action ci.yml uses.
+
+on:
+  push:
+    branches: [main]
+    tags-ignore: ['**']
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch: {}
+  pull_request:
+    branches: [main]
+    # Only a change to this workflow or the key definition (ci.yml reads it too) is checked here;
+    # such a pull request runs the lookup (it can read main's entries) and never the warm job.
+    paths:
+      - .github/workflows/kn-cache.yml
+      - .github/actions/kn-cache-key/**
+
+jobs:
+  # Does the entry a hosted macOS arm64 Build job on main would restore exist? Linux is enough:
+  # actions/cache's lookup sends the key and the cache "version", a hash of the PATH STRINGS (as
+  # given in the `path` input, not resolved on disk: restoreCache only checks the list is not
+  # empty), the compression method (zstd on both runners) and a salt (the "windows-only" part
+  # applies to Windows only). The action is given macOS/ARM64 and /Users/runner so those strings
+  # equal the macOS job's, and hashFiles is the same content hash on every OS. The entry is scoped
+  # by branch (main's, or what a pull request may read), so this job reads the same scope as the
+  # Build job on that ref. If a lookup from here ever disagrees with a real Build restore (a hit
+  # here, a cold Build), move this job to the macOS runner: it is a one-line change of runs-on
+  # and the two inputs.
+  check:
+    name: Is main's Kotlin/Native cache present?
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      hit: ${{ steps.lookup.outputs.cache-hit }}
+      key: ${{ steps.kn.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kotlin/Native cache location (as a hosted macOS arm64 runner computes it)
+        id: kn
+        uses: ./.github/actions/kn-cache-key
+        with:
+          host: macos-aarch64
+          os: macOS
+          arch: ARM64
+          home: /Users/runner
+      - name: Look the entry up
+        id: lookup
+        if: steps.kn.outputs.key != ''
+        uses: actions/cache/restore@v4
+        timeout-minutes: 5
+        with:
+          lookup-only: true
+          path: ${{ steps.kn.outputs.paths }}
+          key: ${{ steps.kn.outputs.key }}
+      - name: Report
+        run: |
+          echo "key: ${{ steps.kn.outputs.key }}"
+          echo "exact entry present: ${{ steps.lookup.outputs.cache-hit == 'true' }}"
+
+  # Builds the missing entry. Only on main (or a manual run) and only on a miss; never for a pull
+  # request. Same runner expression as ci.yml's Build job: the CI_RUNNER variable, with a hosted
+  # macOS runner for a pull request from a fork (no outside code on a self-hosted machine; a
+  # pull request never reaches this job, the expression is kept identical on purpose). The cache
+  # is used on hosted runners only (a self-hosted Mac keeps its own ~/.konan), so with CI_RUNNER
+  # self-hosted this job does nothing.
+  warm:
+    name: Warm the Kotlin/Native cache
+    needs: check
+    if: needs.check.outputs.hit != 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_RUNNER || 'macos-latest' }}
+    timeout-minutes: 120
+    # Two warms never run at once (a push to main and the schedule can overlap); a waiting one is
+    # replaced by the next, a running one is never cancelled.
+    concurrency:
+      group: kn-cache-warm
+      cancel-in-progress: false
+    env:
+      GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dkotlin.incremental=false"
+      # Links always run, never FROM-CACHE, so Kotlin/Native builds the library caches
+      # (RedwoodBuildPlugin reads this; see the comment in ci.yml).
+      KELIVER_CI_LINK_WITHOUT_BUILD_CACHE: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version-file: .github/workflows/.java-version
+      # Read-only: this job must not add a Gradle-cache entry to a repository at its 10 GB limit.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Kotlin/Native cache location
+        id: kn
+        if: runner.environment == 'github-hosted'
+        uses: ./.github/actions/kn-cache-key
+      - name: Kotlin/Native compiler caches (iOS simulator), restore
+        id: kn-restore
+        if: steps.kn.outputs.dir != ''
+        uses: actions/cache/restore@v4
+        timeout-minutes: 10
+        continue-on-error: true
+        with:
+          path: ${{ steps.kn.outputs.paths }}
+          key: ${{ steps.kn.outputs.key }}
+          # After a catalog change, start from the previous set: a changed library gets a new
+          # fingerprint beside the old (see ci.yml).
+          restore-keys: ${{ steps.kn.outputs.restore-key }}
+      # Same rule as ci.yml: a restore that did not finish may leave half-written files.
+      - name: Kotlin/Native compiler caches, clear an incomplete restore
+        if: steps.kn-restore.outcome == 'failure' || (steps.kn-restore.outcome == 'success' && steps.kn-restore.outputs.cache-matched-key == '')
+        env:
+          DIR: ${{ steps.kn.outputs.dir }}
+          KN_PATHS: ${{ steps.kn.outputs.paths }}
+        run: |
+          set -euo pipefail
+          : "${DIR:?}"
+          while IFS= read -r p; do
+            if [ -n "$p" ]; then rm -rf "$p"; fi
+          done <<< "$KN_PATHS"
+      # Only the debug simulator test LINKS (they build the library caches), for the modules whose
+      # iosSimulatorArm64Test ci.yml's "Test (portal multiplatform modules)" step runs. Keep this
+      # list equal to that step's.
+      - name: Link the iOS simulator test executables
+        if: steps.kn.outputs.dir != ''
+        run: >
+          ./gradlew
+          :keliver-bridge:linkDebugTestIosSimulatorArm64
+          :keliver-http-fixtures:linkDebugTestIosSimulatorArm64
+          :keliver-http-replay-debug:linkDebugTestIosSimulatorArm64
+          :keliver-compose-gatea-composeui:linkDebugTestIosSimulatorArm64
+          :keliver-compose-core-composeui:linkDebugTestIosSimulatorArm64
+          :keliver-compose-calls-composeui:linkDebugTestIosSimulatorArm64
+          :keliver-image:linkDebugTestIosSimulatorArm64
+          -DRELEASE_SIGNING_ENABLED=false
+      # If main's Build job saved the same key first (it does, about three hours into a cold run),
+      # this save finds the entry existing and only warns; continue-on-error makes that harmless.
+      - name: Kotlin/Native compiler caches (iOS simulator), save
+        if: steps.kn.outputs.dir != '' && steps.kn-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        timeout-minutes: 10
+        continue-on-error: true
+        with:
+          path: ${{ steps.kn.outputs.paths }}
+          key: ${{ steps.kn.outputs.key }}

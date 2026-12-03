@@ -24,7 +24,12 @@ class SameSourceFilesTest {
   @Test fun onlyImportsDiffer() {
     val dir = File("src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples")
     fun body(f: File) = f.readLines().filterNot {
-      it.startsWith("import ") || it.startsWith("package ") || it.startsWith("//")
+      it.startsWith("import ") ||
+        it.startsWith("package ") ||
+        // the formatter puts a blank line after the guest's file annotation
+        it.isBlank() ||
+        it.startsWith("//") ||
+        it.startsWith("@file:OptIn(dev.keliver.compose.animation.core.KeliverGuestClockedAnimation") // MS4-21: guest-only
     }
     for (sample in listOf("SampleCard.kt", "SampleOrders.kt", "ItemDetail.kt", "AnimatedPanel.kt", "FoundationPanel.kt", "SlotSamples.kt")) {
       assertEquals(body(File(dir, "native/$sample")), body(File(dir, "guest/$sample")), sample)

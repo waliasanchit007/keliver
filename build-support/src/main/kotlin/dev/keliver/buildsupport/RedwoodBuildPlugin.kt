@@ -18,6 +18,7 @@ package dev.keliver.buildsupport
 import com.android.build.api.variant.AndroidComponentsExtension
 import com.android.build.gradle.BaseExtension
 import com.diffplug.gradle.spotless.SpotlessExtension
+import com.diffplug.gradle.spotless.SpotlessTask
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import dev.keliver.buildsupport.JsTests.NodeJs
 import dev.keliver.buildsupport.TargetGroup.Common
@@ -206,6 +207,24 @@ class RedwoodBuildPlugin : Plugin<Project> {
           )
         it.licenseHeaderFile(licenseHeaderFile, KELIVER_HEADER_DELIMITER)
           .onlyIfContentMatches(GETS_KELIVER_HEADER)
+      }
+    }
+
+    // `--rerun-tasks` makes Spotless's incremental task process no files when the previous run left
+    // its output under build/spotless-clean (a run that failed always does), so the next
+    // `spotlessCheck --rerun-tasks` PASSES on a file CI rejects (alternating fail/pass, #339,
+    // #345, #354). Refuse it rather than report a check that did not run. Drop it: a plain
+    // `spotlessCheck` re-checks every changed file. The flag and the path are read at configuration
+    // time, so the action captures neither the Project nor the task.
+    val rerunTasks = gradle.startParameter.isRerunTasks
+    tasks.withType(SpotlessTask::class.java).configureEach { task ->
+      val path = task.path
+      task.doFirst {
+        check(!rerunTasks) {
+          "$path: --rerun-tasks makes Spotless skip files and report a false pass (see " +
+            "CLAUDE.md). Run it without --rerun-tasks; to force a re-check, delete the module's " +
+            "build/spotless-clean directory."
+        }
       }
     }
   }
