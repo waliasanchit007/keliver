@@ -192,12 +192,12 @@ private fun S010() {
 
 @Composable
 private fun S011() {
-  Box(modifier = Modifier.padding(4.dp))
+  Box(modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)))
 }
 
 @Composable
 private fun S012() {
-  Box(modifier = Modifier.padding(4.dp))
+  Box(modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)))
 }
 
 @Composable
@@ -322,12 +322,12 @@ private fun S036() {
 
 @Composable
 private fun S037() {
-  Spacer(modifier = Modifier.padding(4.dp))
+  Spacer(modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)))
 }
 
 @Composable
 private fun S038() {
-  Spacer(modifier = Modifier.padding(4.dp))
+  Spacer(modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)))
 }
 
 @Composable
@@ -657,7 +657,7 @@ private fun S103() {
 
 @Composable
 private fun S104() {
-  LazyHorizontalGrid(rows = GridCells.Fixed(2), modifier = Modifier.padding(4.dp), state = rememberLazyGridState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyHorizontalGrid(rows = GridCells.Fixed(2), modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)), state = rememberLazyGridState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
@@ -667,7 +667,7 @@ private fun S105() {
 
 @Composable
 private fun S106() {
-  LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.padding(4.dp), state = rememberLazyGridState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)), state = rememberLazyGridState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
@@ -677,7 +677,7 @@ private fun S107() {
 
 @Composable
 private fun S108() {
-  LazyHorizontalStaggeredGrid(rows = StaggeredGridCells.Fixed(2), modifier = Modifier.padding(4.dp), state = rememberLazyStaggeredGridState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalItemSpacing = 16.dp, userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyHorizontalStaggeredGrid(rows = StaggeredGridCells.Fixed(2), modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)), state = rememberLazyStaggeredGridState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalItemSpacing = 16.dp, userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
@@ -697,7 +697,7 @@ private fun S111() {
 
 @Composable
 private fun S112() {
-  LazyVerticalStaggeredGrid(columns = StaggeredGridCells.Fixed(2), modifier = Modifier.padding(4.dp), state = rememberLazyStaggeredGridState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalItemSpacing = 16.dp, horizontalArrangement = Arrangement.spacedBy(6.dp), userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyVerticalStaggeredGrid(columns = StaggeredGridCells.Fixed(2), modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)), state = rememberLazyStaggeredGridState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalItemSpacing = 16.dp, horizontalArrangement = Arrangement.spacedBy(6.dp), userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
@@ -707,7 +707,7 @@ private fun S113() {
 
 @Composable
 private fun S114() {
-  LazyColumn(modifier = Modifier.padding(4.dp), state = rememberLazyListState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End, userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyColumn(modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)), state = rememberLazyListState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End, userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
@@ -757,7 +757,7 @@ private fun S123() {
 
 @Composable
 private fun S124() {
-  LazyRow(modifier = Modifier.padding(4.dp), state = rememberLazyListState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom, userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
+  LazyRow(modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)), state = rememberLazyListState(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), reverseLayout = true, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom, userScrollEnabled = false, content = { item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) }; item { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))) } })
 }
 
 @Composable
@@ -827,7 +827,7 @@ private fun S137() {
 
 @Composable
 private fun S138() {
-  BasicText(text = "Sample", modifier = Modifier.padding(4.dp), style = MaterialTheme.typography.titleMedium, overflow = TextOverflow.Ellipsis, softWrap = false, maxLines = 3, minLines = 1)
+  BasicText(text = "Sample", modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)), style = MaterialTheme.typography.titleMedium, overflow = TextOverflow.Ellipsis, softWrap = false, maxLines = 3, minLines = 1)
 }
 
 @Composable
@@ -847,7 +847,7 @@ private fun S141() {
 
 @Composable
 private fun S142() {
-  Image(imageVector = Icons.Filled.Info, contentDescription = "Description", modifier = Modifier.padding(4.dp), alignment = Alignment.BottomEnd, contentScale = ContentScale.Crop, alpha = 0.5f, colorFilter = ColorFilter.tint(Color(0xFF3366CC)))
+  Image(imageVector = Icons.Filled.Info, contentDescription = "Description", modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)), alignment = Alignment.BottomEnd, contentScale = ContentScale.Crop, alpha = 0.5f, colorFilter = ColorFilter.tint(Color(0xFF3366CC)))
 }
 
 @Composable
@@ -857,7 +857,7 @@ private fun S143() {
 
 @Composable
 private fun S144() {
-  Image(painter = rememberVectorPainter(Icons.Filled.Info), contentDescription = "Description", modifier = Modifier.padding(4.dp), alignment = Alignment.BottomEnd, contentScale = ContentScale.Crop, alpha = 0.5f, colorFilter = ColorFilter.tint(Color(0xFF3366CC)))
+  Image(painter = rememberVectorPainter(Icons.Filled.Info), contentDescription = "Description", modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)), alignment = Alignment.BottomEnd, contentScale = ContentScale.Crop, alpha = 0.5f, colorFilter = ColorFilter.tint(Color(0xFF3366CC)))
 }
 
 @Composable
@@ -987,7 +987,7 @@ private fun S169() {
 
 @Composable
 private fun S170() {
-  HorizontalDivider(modifier = Modifier.padding(4.dp), thickness = 2.dp, color = Color(0xFF3366CC))
+  HorizontalDivider(modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)), thickness = 2.dp, color = Color(0xFF3366CC))
 }
 
 @Composable
@@ -997,7 +997,7 @@ private fun S171() {
 
 @Composable
 private fun S172() {
-  Icon(imageVector = Icons.Filled.Info, contentDescription = "Description", modifier = Modifier.padding(4.dp), tint = Color(0xFF3366CC))
+  Icon(imageVector = Icons.Filled.Info, contentDescription = "Description", modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)), tint = Color(0xFF3366CC))
 }
 
 @Composable
@@ -1007,7 +1007,7 @@ private fun S173() {
 
 @Composable
 private fun S174() {
-  Icon(painter = rememberVectorPainter(Icons.Filled.Info), contentDescription = "Description", modifier = Modifier.padding(4.dp), tint = Color(0xFF3366CC))
+  Icon(painter = rememberVectorPainter(Icons.Filled.Info), contentDescription = "Description", modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)), tint = Color(0xFF3366CC))
 }
 
 @Composable
@@ -1077,7 +1077,7 @@ private fun S187() {
 
 @Composable
 private fun S188() {
-  Text(text = "Sample", modifier = Modifier.padding(4.dp), color = Color(0xFF3366CC), fontSize = 16.sp, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, letterSpacing = 16.sp, textDecoration = TextDecoration.Underline, textAlign = TextAlign.Center, lineHeight = 16.sp, overflow = TextOverflow.Ellipsis, softWrap = false, maxLines = 3, minLines = 1, style = MaterialTheme.typography.titleMedium)
+  Text(text = "Sample", modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)), color = Color(0xFF3366CC), fontSize = 16.sp, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, letterSpacing = 16.sp, textDecoration = TextDecoration.Underline, textAlign = TextAlign.Center, lineHeight = 16.sp, overflow = TextOverflow.Ellipsis, softWrap = false, maxLines = 3, minLines = 1, style = MaterialTheme.typography.titleMedium)
 }
 
 @Composable
@@ -1097,7 +1097,7 @@ private fun S191() {
 
 @Composable
 private fun S192() {
-  TimeInput(state = rememberTimePickerState(), modifier = Modifier.padding(4.dp), colors = TimePickerDefaults.colors())
+  TimeInput(state = rememberTimePickerState(), modifier = Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5)), colors = TimePickerDefaults.colors())
 }
 
 @Composable
@@ -1373,10 +1373,10 @@ private fun S246() {
 internal val generatedCorpus: List<CorpusEntry> = listOf(
   CorpusEntry("AnimatedVisibility(visible,modifier,enter,exit,label,content)#defaults") { S001() },
   CorpusEntry("AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit") { S002() },
-  CorpusEntry("AnimatedVisibility(visible,modifier,enter,exit,label,content)#defaults") { S003() },
-  CorpusEntry("AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit") { S004() },
-  CorpusEntry("AnimatedVisibility(visible,modifier,enter,exit,label,content)#defaults") { S005() },
-  CorpusEntry("AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit") { S006() },
+  CorpusEntry("ColumnScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)#defaults") { S003() },
+  CorpusEntry("ColumnScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit") { S004() },
+  CorpusEntry("RowScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)#defaults") { S005() },
+  CorpusEntry("RowScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit") { S006() },
   CorpusEntry("animateContentSize(animationSpec,alignment,finishedListener)#defaults") { S007() },
   CorpusEntry("animateContentSize(animationSpec,alignment,finishedListener)#explicit") { S008() },
   CorpusEntry("animateContentSize(animationSpec,finishedListener)#defaults") { S009() },
@@ -1587,26 +1587,26 @@ internal val generatedCorpus: List<CorpusEntry> = listOf(
   CorpusEntry("onSizeChanged(onSizeChanged)#explicit") { S214() },
   CorpusEntry("onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)#defaults") { S215() },
   CorpusEntry("onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit") { S216() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.buttonColors") { S217() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.buttonColors") { S218() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.buttonElevation") { S219() },
-  CorpusEntry("Surface(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)#factory ButtonDefaults.outlinedButtonBorder") { S220() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.outlinedButtonColors") { S221() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.outlinedButtonColors") { S222() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.textButtonColors") { S223() },
-  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.textButtonColors") { S224() },
-  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.cardColors") { S225() },
-  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.cardColors") { S226() },
-  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.cardElevation") { S227() },
-  CorpusEntry("FloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#factory FloatingActionButtonDefaults.elevation") { S228() },
-  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.iconButtonColors") { S229() },
-  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.iconButtonColors") { S230() },
-  CorpusEntry("ListItem(headlineContent,modifier,overlineContent,supportingContent,leadingContent,trailingContent,colors,tonalElevation,shadowElevation)#factory ListItemDefaults.colors") { S231() },
-  CorpusEntry("ListItem(headlineContent,modifier,overlineContent,supportingContent,leadingContent,trailingContent,colors,tonalElevation,shadowElevation)#factory ListItemDefaults.colors") { S232() },
-  CorpusEntry("TimeInput(state,modifier,colors)#factory TimePickerDefaults.colors") { S233() },
-  CorpusEntry("TimeInput(state,modifier,colors)#factory TimePickerDefaults.colors") { S234() },
-  CorpusEntry("TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#factory TopAppBarDefaults.topAppBarColors") { S235() },
-  CorpusEntry("TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#factory TopAppBarDefaults.topAppBarColors") { S236() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.buttonColors()") { S217() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.buttonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S218() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.buttonElevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation,disabledElevation)") { S219() },
+  CorpusEntry("Surface(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)#factory ButtonDefaults.outlinedButtonBorder(enabled)") { S220() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.outlinedButtonColors()") { S221() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.outlinedButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S222() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.textButtonColors()") { S223() },
+  CorpusEntry("Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)#factory ButtonDefaults.textButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S224() },
+  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.cardColors()") { S225() },
+  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.cardColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S226() },
+  CorpusEntry("Card(modifier,shape,colors,elevation,border,content)#factory CardDefaults.cardElevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation,draggedElevation,disabledElevation)") { S227() },
+  CorpusEntry("FloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)#factory FloatingActionButtonDefaults.elevation(defaultElevation,pressedElevation,focusedElevation,hoveredElevation)") { S228() },
+  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.iconButtonColors()") { S229() },
+  CorpusEntry("IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)#factory IconButtonDefaults.iconButtonColors(containerColor,contentColor,disabledContainerColor,disabledContentColor)") { S230() },
+  CorpusEntry("ListItem(headlineContent,modifier,overlineContent,supportingContent,leadingContent,trailingContent,colors,tonalElevation,shadowElevation)#factory ListItemDefaults.colors()") { S231() },
+  CorpusEntry("ListItem(headlineContent,modifier,overlineContent,supportingContent,leadingContent,trailingContent,colors,tonalElevation,shadowElevation)#factory ListItemDefaults.colors(containerColor,headlineColor,leadingIconColor,overlineColor,supportingColor,trailingIconColor,disabledHeadlineColor,disabledLeadingIconColor,disabledTrailingIconColor)") { S232() },
+  CorpusEntry("TimeInput(state,modifier,colors)#factory TimePickerDefaults.colors()") { S233() },
+  CorpusEntry("TimeInput(state,modifier,colors)#factory TimePickerDefaults.colors(clockDialColor,clockDialSelectedContentColor,clockDialUnselectedContentColor,selectorColor,containerColor,periodSelectorBorderColor,periodSelectorSelectedContainerColor,periodSelectorUnselectedContainerColor,periodSelectorSelectedContentColor,periodSelectorUnselectedContentColor,timeSelectorSelectedContainerColor,timeSelectorUnselectedContainerColor,timeSelectorSelectedContentColor,timeSelectorUnselectedContentColor)") { S234() },
+  CorpusEntry("TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#factory TopAppBarDefaults.topAppBarColors()") { S235() },
+  CorpusEntry("TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#factory TopAppBarDefaults.topAppBarColors(containerColor,scrolledContainerColor,navigationIconContentColor,titleContentColor,actionIconContentColor,subtitleContentColor)") { S236() },
   CorpusEntry("DatePickerState#created") { S237() },
   CorpusEntry("DateRangePickerState#created") { S238() },
   CorpusEntry("DrawerState#created") { S239() },

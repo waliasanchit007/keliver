@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.core.composeui.samples.native.generatedIconResolver
 import dev.keliver.compose.root.widget.KeliverComposeWidgetFactory
 import dev.keliver.compose.root.widget.KeliverComposeWidgetSystem
 import dev.keliver.widget.Widget
@@ -34,7 +35,8 @@ import dev.keliver.widget.Widget
  * keliverComposeWidgetSystem() there is the one a host uses. No sample here uses another group.
  */
 internal fun coreWidgetSystem(): KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit> {
-  IconRegistry.install(listOf(testIcons))
+  // The generated corpus's icons (MS4-05a): one name per allowlisted icon of icons-core.
+  IconRegistry.install(listOf(testIcons, generatedIconResolver))
   return coreSystem()
 }
 

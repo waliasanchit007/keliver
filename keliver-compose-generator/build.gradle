@@ -207,7 +207,11 @@ def iconArgs = { Map g, List extra ->
     '--others', file("icons-${g.other}.json").absolutePath,
     '--out-guest', rootProject.file("${g.guest}/src/commonMain/kotlin").absolutePath,
     '--out-host', rootProject.file("${g.host}/src/commonMain/kotlin").absolutePath,
-  ] + extra
+  ] + (g.name == 'core' ? [
+    // MS4-05a: material-icons-core's allowlist is a product group (the extended one is the app's).
+    '--out-samples', rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples').absolutePath,
+    '--out-corpus-report', file('corpus.icons-core.report.md').absolutePath,
+  ] : []) + extra
 }
 def generateIconTasks = iconGroups.collect { g ->
   tasks.register("generateComposeApiIcons${g.name.capitalize()}", JavaExec) {
