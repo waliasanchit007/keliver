@@ -16,6 +16,7 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +48,9 @@ import dev.keliver.compose.foundation.layout.fillMaxWidth as guestFillMaxWidth
 import dev.keliver.compose.foundation.layout.height as guestHeight
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
+import dev.keliver.compose.ui.layout.onFirstVisible as guestOnFirstVisible
 import dev.keliver.compose.ui.layout.onSizeChanged as guestOnSizeChanged
+import dev.keliver.compose.ui.layout.onVisibilityChanged as guestOnVisibilityChanged
 import dev.keliver.compose.ui.unit.IntSize as GuestIntSize
 import dev.keliver.compose.ui.unit.dp as guestDp
 import kotlin.test.Test
@@ -166,6 +169,125 @@ class SizeCallbacksTest {
     onNode(hasText("reports: 4")).assertExists()
     assertTrue(tap.sent.all { it.tag.value == 1000 }, "every report travels on the modifier-event channel")
     host.close()
+  }
+
+  /** The guest's visibility callback across a trip out of the window and back: one report per transition. */
+  @Test fun visibilityReportsEachTransitionOutOfAndBackIntoView() = runComposeUiTest {
+    val reports = mutableStateListOf<Boolean>()
+    val host = guestOnHost(EventTap()) {
+      dev.keliver.compose.foundation.layout.Box(GuestModifier.guestFillMaxWidth().guestHeight(80.guestDp).guestOnVisibilityChanged(minDurationMs = 0, minFractionVisible = 0.5f) { reports += it })
+    }
+    var offset by mutableStateOf(0)
+    setContent { Theme { Box(Modifier.size(200.dp).offset(y = offset.dp)) { host.root.Render(null) } } }
+    fun settle() {
+      repeat(3) {
+        waitForIdle()
+        host.pump()
+      }
+      waitForIdle()
+    }
+    settle()
+    assertEquals(listOf(true), reports.toList(), "in view at first")
+    offset = 5000
+    settle()
+    assertEquals(listOf(true, false), reports.toList(), "scrolled out of view")
+    offset = 0
+    settle()
+    assertEquals(listOf(true, false, true), reports.toList(), "and back into view")
+    // Partly in view: 60 of 80 dp is 75%, above the 50% bar; only 20 of 80 dp is not.
+    offset = -20
+    settle()
+    assertEquals(listOf(true, false, true), reports.toList(), "still above minFractionVisible")
+    offset = -60
+    settle()
+    assertEquals(listOf(true, false, true, false), reports.toList(), "below minFractionVisible")
+    host.close()
+  }
+
+  /** `minDurationMs`: a brief visit shorter than the duration reports nothing; a stay of that long reports once. */
+  @Test fun visibilityHonoursMinDurationAcrossTransitions() = runComposeUiTest {
+    val reports = mutableStateListOf<Boolean>()
+    val host = guestOnHost(EventTap()) {
+      dev.keliver.compose.foundation.layout.Box(GuestModifier.guestFillMaxWidth().guestHeight(80.guestDp).guestOnVisibilityChanged(minDurationMs = 500, minFractionVisible = 0.5f) { reports += it })
+    }
+    var offset by mutableStateOf(5000)
+    setContent { Theme { Box(Modifier.size(200.dp).offset(y = offset.dp)) { host.root.Render(null) } } }
+    fun settle(advanceMs: Long) {
+      repeat(3) {
+        waitForIdle()
+        mainClock.advanceTimeBy(advanceMs)
+        host.pump()
+      }
+      waitForIdle()
+    }
+    settle(0)
+    offset = 0
+    settle(50) // in view for far less than 500 ms
+    offset = 5000
+    settle(0)
+    assertTrue(reports.none { it }, "a visit shorter than minDurationMs reports no visibility: $reports")
+    offset = 0
+    settle(400) // 1200 ms in view
+    assertEquals(1, reports.count { it }, "a stay longer than minDurationMs reports visible once: $reports")
+    host.close()
+  }
+
+  /** `onFirstVisible`: reaches the guest once when the node comes into view, and not again when the same node returns. */
+  @Test fun onFirstVisibleReachesTheGuestOnce() = runComposeUiTest {
+    var firsts by mutableStateOf(0)
+    val host = guestOnHost(EventTap()) {
+      @Suppress("DEPRECATION")
+      dev.keliver.compose.foundation.layout.Box(GuestModifier.guestFillMaxWidth().guestHeight(80.guestDp).guestOnFirstVisible(minDurationMs = 0, minFractionVisible = 0.5f) { firsts++ })
+    }
+    var offset by mutableStateOf(0)
+    setContent { Theme { Box(Modifier.size(200.dp).offset(y = offset.dp)) { host.root.Render(null) } } }
+    fun settle() {
+      repeat(3) {
+        waitForIdle()
+        host.pump()
+      }
+      waitForIdle()
+    }
+    settle()
+    assertEquals(1, firsts, "once when first in view, and not again while it stays")
+    settle()
+    assertEquals(1, firsts, "recomposition of the host's renderer does not repeat it")
+    offset = 5000
+    settle()
+    assertEquals(1, firsts, "leaving view is not a report")
+    offset = 0
+    settle()
+    // A node that stays attached reports its first visibility once; Compose repeats it only for a node that is
+    // recreated (a lazy item scrolled away and composed again), which is a new node with new state.
+    assertEquals(1, firsts, "the same node back in view does not report a second 'first' visibility")
+    host.close()
+  }
+
+  /** The send-once cache must not outlive its receiver: a rebound sink (the guest reconnected) gets the value again. */
+  @Test fun aReboundEventSinkGetsTheSameValueAgain() {
+    class Owner : GeneratedWidget {
+      override var modifierEventSink: ((Int) -> Unit)? = null
+    }
+    val owner = Owner()
+    val report = HostWordsReport()
+    report.owner = owner
+    val first = mutableListOf<Int>()
+    owner.modifierEventSink = { first += it }
+    report.send(7, intArrayOf(10, 20))
+    report.send(7, intArrayOf(10, 20))
+    assertEquals(3, first.size, "the same value for the same handle is sent once")
+    val second = mutableListOf<Int>()
+    owner.modifierEventSink = { second += it }
+    report.send(7, intArrayOf(10, 20))
+    assertEquals(3, second.size, "a new sink has seen nothing, so the same value goes to it")
+    // A recycled node: the same reporter under another owner.
+    val other = Owner()
+    val third = mutableListOf<Int>()
+    other.modifierEventSink = { third += it }
+    report.owner = other
+    report.reset()
+    report.send(7, intArrayOf(10, 20))
+    assertEquals(3, third.size, "a node recreated at the same geometry reports its first value")
   }
 
   @Composable
