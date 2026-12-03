@@ -40,11 +40,12 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * What the generator writes per state class: field reads and command calls by lock tag. A tag this
- * host does not know (a newer guest's) is `null`: the field is ignored, the command fails.
+ * host does not know (a newer guest's) is `null`: the field is ignored, the command fails. A command
+ * with an unsupported value can report its specific failure through `reportFailure`.
  */
 internal interface RemoteDispatcher<S> {
   fun read(state: S, member: Int): JsonElement?
-  suspend fun invoke(state: S, member: Int, args: JsonObject): JsonElement?
+  suspend fun invoke(state: S, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement?
 }
 
 /** Tests only: told the real state of each bound remote object, by the guest's id. */
@@ -73,8 +74,13 @@ internal fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: Remote
       LaunchedEffect(Unit) {
         if (!started.add(command.seq)) return@LaunchedEffect
         val outcome = try {
-          val result = dispatcher.invoke(state, command.member, command.args)
-          if (result == null) RemoteReport(failed = mapOf(command.seq to "unknown command ${command.member}: this host does not have it (a newer guest?)")) else RemoteReport(done = mapOf(command.seq to result))
+          var commandFailure: String? = null
+          val result = dispatcher.invoke(state, command.member, command.args) { commandFailure = it }
+          if (result == null) {
+            RemoteReport(failed = mapOf(command.seq to (commandFailure ?: "unknown command ${command.member}: this host does not have it (a newer guest?)")))
+          } else {
+            RemoteReport(done = mapOf(command.seq to result))
+          }
         } catch (e: CancellationException) {
           // The guest took the command off the wire (this coroutine is cancelled): nobody waits. Otherwise
           // Compose cancelled the call itself (an interrupted scroll): the guest's caller is cancelled too.

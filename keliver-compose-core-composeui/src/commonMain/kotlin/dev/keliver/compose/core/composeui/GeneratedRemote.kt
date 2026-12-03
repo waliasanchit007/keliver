@@ -43,7 +43,7 @@ internal object PagerStateRemote : RemoteDispatcher<androidx.compose.foundation.
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.foundation.pager.PagerState, member: Int, args: JsonObject): JsonElement? = when (member) {
+  override suspend fun invoke(state: androidx.compose.foundation.pager.PagerState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     11 -> {
       state.scrollToPage(page = args.getValue("page").jsonPrimitive.int, pageOffsetFraction = args.getValue("pageOffsetFraction").jsonPrimitive.float)
       JsonNull
@@ -73,7 +73,7 @@ internal object LazyGridStateRemote : RemoteDispatcher<androidx.compose.foundati
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.foundation.lazy.grid.LazyGridState, member: Int, args: JsonObject): JsonElement? = when (member) {
+  override suspend fun invoke(state: androidx.compose.foundation.lazy.grid.LazyGridState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     8 -> {
       state.scrollToItem(index = args.getValue("index").jsonPrimitive.int, scrollOffset = args.getValue("scrollOffset").jsonPrimitive.int)
       JsonNull
@@ -103,7 +103,7 @@ internal object LazyStaggeredGridStateRemote : RemoteDispatcher<androidx.compose
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, member: Int, args: JsonObject): JsonElement? = when (member) {
+  override suspend fun invoke(state: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     8 -> {
       state.scrollToItem(index = args.getValue("index").jsonPrimitive.int, scrollOffset = args.getValue("scrollOffset").jsonPrimitive.int)
       JsonNull
@@ -132,7 +132,7 @@ internal object SheetStateRemote : RemoteDispatcher<androidx.compose.material3.S
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.material3.SheetState, member: Int, args: JsonObject): JsonElement? = when (member) {
+  override suspend fun invoke(state: androidx.compose.material3.SheetState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     5 -> {
       state.expand()
       JsonNull
@@ -161,7 +161,7 @@ internal object DatePickerStateRemote : RemoteDispatcher<androidx.compose.materi
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.material3.DatePickerState, member: Int, args: JsonObject): JsonElement? = when (member) {
+  override suspend fun invoke(state: androidx.compose.material3.DatePickerState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     2 -> {
       state.selectedDateMillis = args.getValue("value").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.longOrNull
       JsonNull
@@ -183,7 +183,7 @@ internal object DateRangePickerStateRemote : RemoteDispatcher<androidx.compose.m
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.material3.DateRangePickerState, member: Int, args: JsonObject): JsonElement? = when (member) {
+  override suspend fun invoke(state: androidx.compose.material3.DateRangePickerState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     4 -> {
       state.displayedMonthMillis = args.getValue("value").jsonPrimitive.long
       JsonNull
@@ -205,7 +205,7 @@ internal object TimePickerStateRemote : RemoteDispatcher<androidx.compose.materi
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.material3.TimePickerState, member: Int, args: JsonObject): JsonElement? = when (member) {
+  override suspend fun invoke(state: androidx.compose.material3.TimePickerState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     2 -> {
       state.minute = args.getValue("value").jsonPrimitive.int
       JsonNull
@@ -230,7 +230,7 @@ internal object TooltipStateRemote : RemoteDispatcher<androidx.compose.material3
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.material3.TooltipState, member: Int, args: JsonObject): JsonElement? = when (member) {
+  override suspend fun invoke(state: androidx.compose.material3.TooltipState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     3 -> {
       state.show()
       JsonNull
@@ -258,20 +258,22 @@ internal object SwipeToDismissBoxStateRemote : RemoteDispatcher<androidx.compose
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.material3.SwipeToDismissBoxState, member: Int, args: JsonObject): JsonElement? = when (member) {
-    7 -> {
-      state.snapTo(targetValue = androidx.compose.material3.SwipeToDismissBoxValue.valueOf(args.getValue("targetValue").jsonPrimitive.content))
-      JsonNull
+  override suspend fun invoke(state: androidx.compose.material3.SwipeToDismissBoxState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? {
+    return when (member) {
+      7 -> {
+        state.snapTo(targetValue = args.getValue("targetValue").jsonPrimitive.content.let { n -> androidx.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } ?: run { reportFailure("unknown enum entry '$n' for androidx.compose.material3.SwipeToDismissBoxValue"); return null } })
+        JsonNull
+      }
+      2 -> {
+        state.reset()
+        JsonNull
+      }
+      8 -> {
+        state.dismiss(direction = args.getValue("direction").jsonPrimitive.content.let { n -> androidx.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } ?: run { reportFailure("unknown enum entry '$n' for androidx.compose.material3.SwipeToDismissBoxValue"); return null } })
+        JsonNull
+      }
+      else -> null
     }
-    2 -> {
-      state.reset()
-      JsonNull
-    }
-    8 -> {
-      state.dismiss(direction = androidx.compose.material3.SwipeToDismissBoxValue.valueOf(args.getValue("direction").jsonPrimitive.content))
-      JsonNull
-    }
-    else -> null
   }
 }
 
@@ -286,7 +288,7 @@ internal object SliderStateRemote : RemoteDispatcher<androidx.compose.material3.
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.material3.SliderState, member: Int, args: JsonObject): JsonElement? = when (member) {
+  override suspend fun invoke(state: androidx.compose.material3.SliderState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     3 -> {
       state.value = args.getValue("value").jsonPrimitive.float
       JsonNull
@@ -312,7 +314,7 @@ internal object RangeSliderStateRemote : RemoteDispatcher<androidx.compose.mater
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.material3.RangeSliderState, member: Int, args: JsonObject): JsonElement? = when (member) {
+  override suspend fun invoke(state: androidx.compose.material3.RangeSliderState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     3 -> {
       state.activeRangeStart = args.getValue("value").jsonPrimitive.float
       JsonNull
@@ -336,7 +338,7 @@ internal object TopAppBarStateRemote : RemoteDispatcher<androidx.compose.materia
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.material3.TopAppBarState, member: Int, args: JsonObject): JsonElement? = when (member) {
+  override suspend fun invoke(state: androidx.compose.material3.TopAppBarState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     2 -> {
       state.heightOffsetLimit = args.getValue("value").jsonPrimitive.float
       JsonNull
@@ -365,20 +367,22 @@ internal object DrawerStateRemote : RemoteDispatcher<androidx.compose.material3.
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.material3.DrawerState, member: Int, args: JsonObject): JsonElement? = when (member) {
-    7 -> {
-      state.open()
-      JsonNull
+  override suspend fun invoke(state: androidx.compose.material3.DrawerState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? {
+    return when (member) {
+      7 -> {
+        state.open()
+        JsonNull
+      }
+      8 -> {
+        state.close()
+        JsonNull
+      }
+      9 -> {
+        state.snapTo(targetValue = args.getValue("targetValue").jsonPrimitive.content.let { n -> androidx.compose.material3.DrawerValue.entries.firstOrNull { it.name == n } ?: run { reportFailure("unknown enum entry '$n' for androidx.compose.material3.DrawerValue"); return null } })
+        JsonNull
+      }
+      else -> null
     }
-    8 -> {
-      state.close()
-      JsonNull
-    }
-    9 -> {
-      state.snapTo(targetValue = androidx.compose.material3.DrawerValue.valueOf(args.getValue("targetValue").jsonPrimitive.content))
-      JsonNull
-    }
-    else -> null
   }
 }
 
@@ -388,7 +392,7 @@ internal object SnackbarHostStateRemote : RemoteDispatcher<androidx.compose.mate
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.material3.SnackbarHostState, member: Int, args: JsonObject): JsonElement? = when (member) {
+  override suspend fun invoke(state: androidx.compose.material3.SnackbarHostState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     1 -> kotlinx.serialization.json.JsonPrimitive(state.showSnackbar(message = args.getValue("message").jsonPrimitive.content, actionLabel = args.getValue("actionLabel").takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull, withDismissAction = args.getValue("withDismissAction").jsonPrimitive.boolean).name)
     else -> null
   }
@@ -402,7 +406,7 @@ internal object PullToRefreshStateRemote : RemoteDispatcher<androidx.compose.mat
     else -> null
   }
 
-  override suspend fun invoke(state: androidx.compose.material3.pulltorefresh.PullToRefreshState, member: Int, args: JsonObject): JsonElement? = when (member) {
+  override suspend fun invoke(state: androidx.compose.material3.pulltorefresh.PullToRefreshState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     3 -> {
       state.animateToThreshold()
       JsonNull

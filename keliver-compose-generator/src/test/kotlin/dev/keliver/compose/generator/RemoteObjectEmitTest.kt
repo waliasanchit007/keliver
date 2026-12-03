@@ -178,9 +178,13 @@ class RemoteObjectEmitTest {
     assertTrue("JsonPrimitive(initialValue.name)" in guest)
     // A field reads back by name; an entry the guest does not know is the first one, never an error.
     assertTrue("DrawerValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.DrawerValue.entries.first()" in guest)
-    // A command argument goes by name; the host reads it with valueOf, and reports a field by name.
+    // A command argument goes by name; an entry unknown to this host is ignored, and fields report by name.
     assertTrue("public suspend fun snapTo(targetValue: dev.keliver.compose.material3.DrawerValue)" in guest)
-    assertTrue("androidx.compose.material3.DrawerValue.valueOf(args.getValue(\"targetValue\").jsonPrimitive.content)" in host)
+    assertTrue(
+      "androidx.compose.material3.DrawerValue.entries.firstOrNull { it.name == n } ?: run { reportFailure(\"unknown enum entry '\$n' for androidx.compose.material3.DrawerValue\"); return null }" in host,
+      host,
+    )
+    assertTrue(".valueOf(" !in host, "enum decoding must not throw for a newer guest's entry")
     assertTrue("JsonPrimitive(state.currentValue.name)" in host)
     // The host's factory argument is the Compose enum by name, else its first entry.
     assertTrue("initialValue = (wire.init[\"initialValue\"] as? JsonPrimitive)?.contentOrNull?.let { n -> androidx.compose.material3.DrawerValue.entries.firstOrNull { it.name == n } } ?: androidx.compose.material3.DrawerValue.entries.first()" in host)

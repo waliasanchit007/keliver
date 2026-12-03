@@ -60,7 +60,9 @@ import dev.keliver.compose.material3.rememberSwipeToDismissBoxState as guestSwip
 import dev.keliver.compose.material3.rememberTimePickerState as guestTimePickerState
 import dev.keliver.compose.material3.rememberTooltipState as guestTooltipState
 import dev.keliver.compose.material3.rememberTopAppBarState as guestTopAppBarState
+import dev.keliver.compose.remote.RemoteCommandException
 import dev.keliver.compose.remote.RemoteObject
+import dev.keliver.compose.remote.RemoteReport
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -70,6 +72,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 
 /**
  * MS4-39: Material 3's host-owned state objects, as G2 config (`core.json`'s `remoteObjects`): `SheetState`,
@@ -356,6 +360,40 @@ class MaterialStatesRemoteTest {
   @Test fun sheetStateRoundTripsBothWays() = roundTrips(sheet)
 
   @Test fun drawerStateRoundTripsBothWays() = roundTrips(drawer)
+
+  @Test fun drawerStateIgnoresAndReportsAnUnknownEnumCommand() = runComposeUiTest {
+    val run = Run<dev.keliver.compose.material3.DrawerState>()
+    val reports = mutableListOf<RemoteReport>()
+    fakeHost(
+      make = { guestDrawerState(GuestDrawerValue.Closed).also { run.proxy = it } },
+      remoteOf = { it.remote },
+      onReport = { reports += it },
+      widget = { s ->
+        run.real = s
+        ModalNavigationDrawer(
+          drawerContent = { ModalDrawerSheet { Box(Modifier.size(100.dp)) } },
+          drawerState = s as DrawerState,
+        ) { Box(Modifier.fillMaxSize()) }
+      },
+    )
+    idle()
+
+    val call = GlobalScope.async(Dispatchers.Unconfined) {
+      runCatching {
+        run.proxy.remote.call(
+          9,
+          buildJsonObject { put("targetValue", JsonPrimitive("NewerGuestValue")) },
+        )
+      }
+    }
+    until("the unknown enum command is reported") { call.isCompleted }
+
+    assertTrue(call.getCompleted().exceptionOrNull() is RemoteCommandException)
+    assertEquals(DrawerValue.Closed, (run.real as DrawerState).currentValue, "the unknown command did not change state")
+    assertEquals(1, reports.size)
+    assertEquals(1, reports.single().failed.size)
+    assertTrue("NewerGuestValue" in reports.single().failed.values.single())
+  }
 
   @Test fun datePickerStateRoundTripsBothWays() = roundTrips(datePicker)
 

@@ -86,8 +86,9 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
 
   /**
    * MS4-39: a public enum (`DrawerValue`, `SheetValue`, `SnackbarResult`) crosses as its entry's name. The guest
-   * gets a same-named enum of the same entries ([emitEnums]); the host reads the name back with `valueOf`. A new
-   * entry on the host that an old guest lacks reads as the first entry, never an error.
+   * gets a same-named enum of the same entries ([emitEnums]); the host reads the name back from its entries. A new
+   * entry on the host that an old guest lacks reads as the first entry; a new guest entry sent as a command to an
+   * older host is ignored and reported as a failed command.
    */
   private fun enumOf(t: KmType): KmClass? {
     if (t.arguments.isNotEmpty()) return null
@@ -199,7 +200,12 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   private fun decodeHost(t: KmType, j: String): String {
     if (enumOf(t) != null) {
       val fq = fqOf(t)!!
-      return if (t.isNullable) "$j.takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.content?.let { $fq.valueOf(it) }" else "$fq.valueOf($j.jsonPrimitive.content)"
+      val read = if (t.isNullable) {
+        "$j.takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.content?.let { n -> $fq.entries.firstOrNull { it.name == n } ?: run { reportFailure(\"unknown enum entry '\$n' for $fq\"); return null } }"
+      } else {
+        "$j.jsonPrimitive.content.let { n -> $fq.entries.firstOrNull { it.name == n } ?: run { reportFailure(\"unknown enum entry '\$n' for $fq\"); return null } }"
+      }
+      return read
     }
     val p = prims.getValue(fqOf(t)!!)
     return if (t.isNullable) "$j.takeUnless { it is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.${p.read}" else "$j.jsonPrimitive.${p.accessor}"
@@ -529,19 +535,40 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       append("    ${tag(m)} -> ${encodeHost(propertyType(fq, m.name), "state.${m.name}")}\n")
     }
     append("    else -> null\n  }\n\n")
-    append("  override suspend fun invoke(state: $fq, member: Int, args: JsonObject): JsonElement? = when (member) {\n")
+    val enumArguments = members.any { m ->
+      when (m.kind) {
+        Member.Kind.SETTER -> enumOf(propertyType(fq, m.name)) != null
+        Member.Kind.AWAITED, Member.Kind.UNAWAITED -> {
+          val (owner, f) = commands.getValue(m.key)
+          paramsOf(packageOf(owner), owner.removePrefix(packageOf(owner) + "."), f.name, f.valueParameters, false).sent.any { enumOf(it.type) != null }
+        }
+        else -> false
+      }
+    }
+    val branchIndent = if (enumArguments) "      " else "    "
+    append(
+      if (enumArguments) {
+        "  override suspend fun invoke(state: $fq, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? {\n    return when (member) {\n"
+      } else {
+        "  override suspend fun invoke(state: $fq, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {\n"
+      },
+    )
     for (m in members.filter { it.kind == Member.Kind.SETTER }) {
       val t = propertyType(fq, m.name)
-      append("    ${tag(m)} -> {\n      state.${m.name} = ${decodeHost(t, "args.getValue(\"value\")")}\n      JsonNull\n    }\n")
+      append("${branchIndent}${tag(m)} -> {\n$branchIndent  state.${m.name} = ${decodeHost(t, "args.getValue(\"value\")")}\n$branchIndent  JsonNull\n$branchIndent}\n")
     }
     for (m in members.filter { it.kind == Member.Kind.AWAITED || it.kind == Member.Kind.UNAWAITED }) {
       val (owner, f) = commands.getValue(m.key)
       val ps = paramsOf(packageOf(owner), owner.removePrefix(packageOf(owner) + "."), f.name, f.valueParameters, false)
       val call = "state.${f.name}(" + ps.sent.joinToString(", ") { p -> "${p.name} = ${decodeHost(p.type, "args.getValue(\"${p.name}\")")}" } + ")"
       val unit = fqOf(f.returnType) == "kotlin.Unit"
-      append("    ${tag(m)} -> ${if (unit) "{\n      $call\n      JsonNull\n    }" else encodeHost(f.returnType, call)}\n")
+      append("${branchIndent}${tag(m)} -> ${if (unit) "{\n$branchIndent  $call\n$branchIndent  JsonNull\n$branchIndent}" else encodeHost(f.returnType, call)}\n")
     }
-    append("    else -> null\n  }\n}\n")
+    if (enumArguments) {
+      append("      else -> null\n    }\n  }\n}\n")
+    } else {
+      append("    else -> null\n  }\n}\n")
+    }
   }
 
   /** A factory argument read from the guest's `init`, never throwing: a missing or mistyped one is the factory's default. */
