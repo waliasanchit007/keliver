@@ -1305,6 +1305,69 @@ public final class dev/keliver/compose/core/GenOffset1 {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/GenOnFirstVisible1 {
+	public fun <init> (JFI)V
+	public final fun component1 ()J
+	public final fun component2 ()F
+	public final fun component3 ()I
+	public final fun copy (JFI)Ldev/keliver/compose/core/GenOnFirstVisible1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenOnFirstVisible1;JFIILjava/lang/Object;)Ldev/keliver/compose/core/GenOnFirstVisible1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCallback ()I
+	public final fun getMinDurationMs ()J
+	public final fun getMinFractionVisible ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenOnGloballyPositioned1 {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/keliver/compose/core/GenOnGloballyPositioned1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenOnGloballyPositioned1;IILjava/lang/Object;)Ldev/keliver/compose/core/GenOnGloballyPositioned1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOnGloballyPositioned ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenOnPlaced1 {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/keliver/compose/core/GenOnPlaced1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenOnPlaced1;IILjava/lang/Object;)Ldev/keliver/compose/core/GenOnPlaced1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOnPlaced ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenOnSizeChanged1 {
+	public fun <init> (I)V
+	public final fun component1 ()I
+	public final fun copy (I)Ldev/keliver/compose/core/GenOnSizeChanged1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenOnSizeChanged1;IILjava/lang/Object;)Ldev/keliver/compose/core/GenOnSizeChanged1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOnSizeChanged ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenOnVisibilityChanged1 {
+	public fun <init> (JFI)V
+	public final fun component1 ()J
+	public final fun component2 ()F
+	public final fun component3 ()I
+	public final fun copy (JFI)Ldev/keliver/compose/core/GenOnVisibilityChanged1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenOnVisibilityChanged1;JFIILjava/lang/Object;)Ldev/keliver/compose/core/GenOnVisibilityChanged1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCallback ()I
+	public final fun getMinDurationMs ()J
+	public final fun getMinFractionVisible ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/GenOutlinedButton1 {
 	public fun <init> (Lkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ButtonColors;Ldev/keliver/compose/material3/ButtonElevation;Ldev/keliver/compose/foundation/BorderStroke;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ButtonColors;Ldev/keliver/compose/material3/ButtonElevation;Ldev/keliver/compose/foundation/BorderStroke;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

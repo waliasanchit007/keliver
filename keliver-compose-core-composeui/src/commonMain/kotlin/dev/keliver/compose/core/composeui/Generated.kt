@@ -86,6 +86,11 @@ import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.DefaultShadowColor
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onFirstVisible
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -135,6 +140,11 @@ import dev.keliver.compose.core.modifier.GenLazyItemScopeFillParentMaxSize1
 import dev.keliver.compose.core.modifier.GenLazyItemScopeFillParentMaxWidth1
 import dev.keliver.compose.core.modifier.GenLazyStaggeredGridItemScopeAnimateItem1
 import dev.keliver.compose.core.modifier.GenOffset1
+import dev.keliver.compose.core.modifier.GenOnFirstVisible1
+import dev.keliver.compose.core.modifier.GenOnGloballyPositioned1
+import dev.keliver.compose.core.modifier.GenOnPlaced1
+import dev.keliver.compose.core.modifier.GenOnSizeChanged1
+import dev.keliver.compose.core.modifier.GenOnVisibilityChanged1
 import dev.keliver.compose.core.modifier.GenPadding1
 import dev.keliver.compose.core.modifier.GenPadding2
 import dev.keliver.compose.core.modifier.GenPadding3
@@ -2037,6 +2047,11 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenAnimateContentSize2(value: @Composable (Modifier) -> Unit, modifier: GenAnimateContentSize2) {}
   override fun GenFocusTarget1(value: @Composable (Modifier) -> Unit, modifier: GenFocusTarget1) {}
   override fun GenFocusGroup1(value: @Composable (Modifier) -> Unit, modifier: GenFocusGroup1) {}
+  override fun GenOnSizeChanged1(value: @Composable (Modifier) -> Unit, modifier: GenOnSizeChanged1) {}
+  override fun GenOnGloballyPositioned1(value: @Composable (Modifier) -> Unit, modifier: GenOnGloballyPositioned1) {}
+  override fun GenOnPlaced1(value: @Composable (Modifier) -> Unit, modifier: GenOnPlaced1) {}
+  override fun GenOnVisibilityChanged1(value: @Composable (Modifier) -> Unit, modifier: GenOnVisibilityChanged1) {}
+  override fun GenOnFirstVisible1(value: @Composable (Modifier) -> Unit, modifier: GenOnFirstVisible1) {}
   override fun ExtraAnimated(value: @Composable (Modifier) -> Unit, modifier: ExtraAnimated) {}
   override fun ExtraPress(value: @Composable (Modifier) -> Unit, modifier: ExtraPress) {}
   override fun ExtraDrawBehind(value: @Composable (Modifier) -> Unit, modifier: ExtraDrawBehind) {}
@@ -2121,6 +2136,11 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenAnimateContentSize2 -> run { val animationSpec = (if (e.animationSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ) else e.animationSpec.toCompose<androidx.compose.ui.unit.IntSize>()); val alignment = e.alignment.toCompose(); m.animateContentSize(animationSpec = animationSpec, alignment = alignment) }
         is GenFocusTarget1 -> m.focusTarget()
         is GenFocusGroup1 -> m.focusGroup()
+        is GenOnSizeChanged1 -> run { val handle = e.onSizeChanged; val report = rememberHostWords(owner); m.onSizeChanged(onSizeChanged = { a -> report.send(handle, HostWords.of(a)) }) }
+        is GenOnGloballyPositioned1 -> run { val handle = e.onGloballyPositioned; val report = rememberHostWords(owner); m.onGloballyPositioned(onGloballyPositioned = { a -> report.send(handle, HostWords.of(a)) }) }
+        is GenOnPlaced1 -> run { val handle = e.onPlaced; val report = rememberHostWords(owner); m.onPlaced(onPlaced = { a -> report.send(handle, HostWords.of(a)) }) }
+        is GenOnVisibilityChanged1 -> run { val minDurationMs = e.minDurationMs; val minFractionVisible = e.minFractionVisible; val handle = e.callback; val report = rememberHostWords(owner); m.onVisibilityChanged(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = { a -> report.send(handle, HostWords.of(a)) }) }
+        is GenOnFirstVisible1 -> run { val minDurationMs = e.minDurationMs; val minFractionVisible = e.minFractionVisible; val handle = e.callback; m.onFirstVisible(minDurationMs = minDurationMs, minFractionVisible = minFractionVisible, callback = { owner?.modifierEventSink?.invoke(handle) }) }
         is ExtraPress -> m.applyExtraPress(e, owner)
         is ExtraDrawBehind -> m.applyExtraDrawBehind(e, owner)
         is ExtraDrawWithContent -> m.applyExtraDrawWithContent(e, owner)

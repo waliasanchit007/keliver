@@ -190,6 +190,30 @@ public abstract interface class dev/keliver/compose/core/modifier/GenOffset1 : d
 	public abstract fun getY-2cwfqtY ()F
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenOnFirstVisible1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getCallback ()I
+	public abstract fun getMinDurationMs ()J
+	public abstract fun getMinFractionVisible ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenOnGloballyPositioned1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getOnGloballyPositioned ()I
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenOnPlaced1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getOnPlaced ()I
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenOnSizeChanged1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getOnSizeChanged ()I
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenOnVisibilityChanged1 : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getCallback ()I
+	public abstract fun getMinDurationMs ()J
+	public abstract fun getMinFractionVisible ()F
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenPadding1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getAll-2cwfqtY ()F
 }

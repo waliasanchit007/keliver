@@ -1,8 +1,8 @@
 {
   "group": "core",
-  "level": 8,
+  "level": 9,
   "nextWidgetTag": 41,
-  "nextModifierTag": 64,
+  "nextModifierTag": 69,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
       "tag": 24,
@@ -1788,6 +1788,71 @@
       "params": {},
       "since": 7,
       "wire": {}
+    },
+    "androidx.compose.ui.layout/onFirstVisible(minDurationMs:kotlin.Long,minFractionVisible:kotlin.Float,viewportBounds:androidx.compose.ui.layout.LayoutBoundsHolder?,callback:()->kotlin.Unit)": {
+      "tag": 68,
+      "name": "GenOnFirstVisible1",
+      "params": {
+        "minDurationMs": 1,
+        "minFractionVisible": 2,
+        "viewportBounds": 3,
+        "callback": 4
+      },
+      "since": 9,
+      "wire": {
+        "minDurationMs": 9,
+        "minFractionVisible": 9,
+        "callback": 9
+      }
+    },
+    "androidx.compose.ui.layout/onGloballyPositioned(onGloballyPositioned:(androidx.compose.ui.layout.LayoutCoordinates)->kotlin.Unit)": {
+      "tag": 65,
+      "name": "GenOnGloballyPositioned1",
+      "params": {
+        "onGloballyPositioned": 1
+      },
+      "since": 9,
+      "wire": {
+        "onGloballyPositioned": 9
+      }
+    },
+    "androidx.compose.ui.layout/onPlaced(onPlaced:(androidx.compose.ui.layout.LayoutCoordinates)->kotlin.Unit)": {
+      "tag": 66,
+      "name": "GenOnPlaced1",
+      "params": {
+        "onPlaced": 1
+      },
+      "since": 9,
+      "wire": {
+        "onPlaced": 9
+      }
+    },
+    "androidx.compose.ui.layout/onSizeChanged(onSizeChanged:(androidx.compose.ui.unit.IntSize)->kotlin.Unit)": {
+      "tag": 64,
+      "name": "GenOnSizeChanged1",
+      "params": {
+        "onSizeChanged": 1
+      },
+      "since": 9,
+      "wire": {
+        "onSizeChanged": 9
+      }
+    },
+    "androidx.compose.ui.layout/onVisibilityChanged(minDurationMs:kotlin.Long,minFractionVisible:kotlin.Float,viewportBounds:androidx.compose.ui.layout.LayoutBoundsHolder?,callback:(kotlin.Boolean)->kotlin.Unit)": {
+      "tag": 67,
+      "name": "GenOnVisibilityChanged1",
+      "params": {
+        "minDurationMs": 1,
+        "minFractionVisible": 2,
+        "viewportBounds": 3,
+        "callback": 4
+      },
+      "since": 9,
+      "wire": {
+        "minDurationMs": 9,
+        "minFractionVisible": 9,
+        "callback": 9
+      }
     }
   },
   "nextFactoryTag": 21,

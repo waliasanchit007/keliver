@@ -134,7 +134,8 @@ object TypeMap {
    * MS4-09 (K11), the reverse decoder: Compose values a host passes to a guest's event (`onSizeChanged`'s
    * `IntSize`), each with the host's expression making the guest's mirror from the Compose value `a`. The
    * mirror is a serializable class the guest decodes. Hand codecs for mirrors the guest only ever
-   * receives (an argument, never a parameter); more arrive with the types' own PRs (MS4-44, MS4-46).
+   * receives (an argument, never a parameter); more arrive with the types' own PRs (MS4-44). A modifier's
+   * event sends its value as payload words instead ([hostWords], MS4-46).
    */
   val reverse: Map<String, String> = mapOf(
     "androidx.compose.ui.unit.Dp" to "a.toGuest()",
@@ -145,6 +146,22 @@ object TypeMap {
 
   /** An event argument the host can send: a primitive, or a value with a reverse decoder. */
   fun isEventArg(t: TypeRef): Boolean = !t.nullable && !t.isFunction && t.args.isEmpty() && (isPrimitive(t) || t.fq in reverse)
+
+  /**
+   * MS4-46 (K11), a modifier's event with a host value (`onSizeChanged`, `onGloballyPositioned`,
+   * `onVisibilityChanged`): the value travels as payload words on the widget's modifier-event channel
+   * before the handle (as G3's size reports do), so no widget carries another property. Each type
+   * names its guest decoder in `dev.keliver.compose.internal.HostWords`; the host's encoder is
+   * `HostWords.of(a)` in the host module.
+   */
+  val hostWords: Map<String, String> = mapOf(
+    "kotlin.Boolean" to "boolean",
+    "androidx.compose.ui.unit.IntSize" to "intSize",
+    "androidx.compose.ui.layout.LayoutCoordinates" to "layoutCoordinates",
+  )
+
+  /** A modifier event's argument that crosses as payload words. */
+  fun isWordsArg(t: TypeRef): Boolean = !t.nullable && !t.isFunction && t.args.isEmpty() && t.fq in hostWords
 
   /** The type an event argument has on the wire: the primitive, or the guest's mirror. */
   fun eventWireType(t: TypeRef): String = if (isPrimitive(t)) t.fq else mirrorFq(t.fq)
@@ -304,8 +321,9 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
       t.receiver == null &&
       t.functionReturn?.fq == "kotlin.Unit" &&
       t.functionParams.size <= 1 &&
-      // K11: a widget's event may carry a host value with a reverse decoder; a modifier's events carry none (MS4-46).
-      t.functionParams.all { if (decl.kind == DeclKind.WIDGET) TypeMap.isEventArg(it) else TypeMap.isPrimitive(it) } -> ParamKind.EVENT
+      // K11: a widget's event may carry a host value with a reverse decoder (its own property); a modifier's
+      // event a primitive, or (MS4-46) a host value with a payload-word codec (`onSizeChanged`'s IntSize).
+      t.functionParams.all { if (decl.kind == DeclKind.WIDGET) TypeMap.isEventArg(it) else TypeMap.isPrimitive(it) || TypeMap.isWordsArg(it) } -> ParamKind.EVENT
     // A remote object's state (MS4-43): bound to the widget that takes it (RemoteObjectEmit.kt).
     decl.kind == DeclKind.WIDGET && t.fq in TypeMap.remoteState && t.args.isEmpty() && !t.nullable && !t.isFunction -> ParamKind.VALUE
     // Redwood's modifier serializers cannot take a nullable property (KotlinPoet writes `T?::class`).

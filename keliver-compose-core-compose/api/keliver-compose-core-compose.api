@@ -278,6 +278,11 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun genHorizontalScroll1 (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollStateWire;ZZ)Ldev/keliver/Modifier;
 	public static synthetic fun genHorizontalScroll1$default (Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollStateWire;ZZILjava/lang/Object;)Ldev/keliver/Modifier;
 	public static final fun genOffset1-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
+	public static final fun genOnFirstVisible1 (Ldev/keliver/Modifier;JFI)Ldev/keliver/Modifier;
+	public static final fun genOnGloballyPositioned1 (Ldev/keliver/Modifier;I)Ldev/keliver/Modifier;
+	public static final fun genOnPlaced1 (Ldev/keliver/Modifier;I)Ldev/keliver/Modifier;
+	public static final fun genOnSizeChanged1 (Ldev/keliver/Modifier;I)Ldev/keliver/Modifier;
+	public static final fun genOnVisibilityChanged1 (Ldev/keliver/Modifier;JFI)Ldev/keliver/Modifier;
 	public static final fun genPadding1-I2ib9OI (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun genPadding2-0deQnt4 (Ldev/keliver/Modifier;FF)Ldev/keliver/Modifier;
 	public static final fun genPadding3-7ZStQlM (Ldev/keliver/Modifier;FFFF)Ldev/keliver/Modifier;
@@ -864,6 +869,16 @@ public final class dev/keliver/compose/internal/BlockRecording {
 	public final fun getReadSize ()Z
 }
 
+public final class dev/keliver/compose/internal/HostWords {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/internal/HostWords;
+	public static final field LAYOUT_COORDINATES_WORDS I
+	public final fun boolean ([I)Ljava/lang/Boolean;
+	public final fun float (I)F
+	public final fun intSize ([I)Ldev/keliver/compose/ui/unit/IntSize;
+	public final fun layoutCoordinates ([I)Ldev/keliver/compose/ui/layout/LayoutCoordinates;
+}
+
 public final class dev/keliver/compose/internal/ModifierEventElement : dev/keliver/Modifier$UnscopedElement {
 	public static final field $stable I
 	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
@@ -1409,6 +1424,51 @@ public final class dev/keliver/compose/ui/input/pointer/PointerInputScope {
 
 public final class dev/keliver/compose/ui/layout/GeneratedKt {
 	public static final fun Layout (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/layout/MeasurePolicy;Landroidx/compose/runtime/Composer;II)V
+	public static final fun onFirstVisible (Ldev/keliver/Modifier;JFLdev/keliver/compose/ui/layout/LayoutBoundsHolder;Lkotlin/jvm/functions/Function0;)Ldev/keliver/Modifier;
+	public static final fun onFirstVisible (Ldev/keliver/Modifier;JFLkotlin/jvm/functions/Function0;)Ldev/keliver/Modifier;
+	public static synthetic fun onFirstVisible$default (Ldev/keliver/Modifier;JFLdev/keliver/compose/ui/layout/LayoutBoundsHolder;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static synthetic fun onFirstVisible$default (Ldev/keliver/Modifier;JFLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static final fun onGloballyPositioned (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;)Ldev/keliver/Modifier;
+	public static final fun onPlaced (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;)Ldev/keliver/Modifier;
+	public static final fun onSizeChanged (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;)Ldev/keliver/Modifier;
+	public static final fun onVisibilityChanged (Ldev/keliver/Modifier;JFLdev/keliver/compose/ui/layout/LayoutBoundsHolder;Lkotlin/jvm/functions/Function1;)Ldev/keliver/Modifier;
+	public static final fun onVisibilityChanged (Ldev/keliver/Modifier;JFLkotlin/jvm/functions/Function1;)Ldev/keliver/Modifier;
+	public static synthetic fun onVisibilityChanged$default (Ldev/keliver/Modifier;JFLdev/keliver/compose/ui/layout/LayoutBoundsHolder;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/Modifier;
+	public static synthetic fun onVisibilityChanged$default (Ldev/keliver/Modifier;JFLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/Modifier;
+}
+
+public final class dev/keliver/compose/ui/layout/LayoutBoundsHolder {
+	public static final field $stable I
+}
+
+public final class dev/keliver/compose/ui/layout/LayoutCoordinates {
+	public static final field $stable I
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getParentCoordinates ()Ljava/lang/Void;
+	public final fun getParentLayoutCoordinates ()Ljava/lang/Void;
+	public final fun getProvidedAlignmentLines ()Ljava/lang/Void;
+	public final fun getSize ()Ldev/keliver/compose/ui/unit/IntSize;
+	public fun hashCode ()I
+	public final fun isAttached ()Z
+	public final fun localBoundingBoxOf (Ldev/keliver/compose/ui/layout/LayoutCoordinates;Z)Ljava/lang/Void;
+	public static synthetic fun localBoundingBoxOf$default (Ldev/keliver/compose/ui/layout/LayoutCoordinates;Ldev/keliver/compose/ui/layout/LayoutCoordinates;ZILjava/lang/Object;)Ljava/lang/Void;
+	public final fun localPositionOf-Uv8p0NA (Ldev/keliver/compose/ui/layout/LayoutCoordinates;J)Ljava/lang/Void;
+	public static synthetic fun localPositionOf-Uv8p0NA$default (Ldev/keliver/compose/ui/layout/LayoutCoordinates;Ldev/keliver/compose/ui/layout/LayoutCoordinates;JILjava/lang/Object;)Ljava/lang/Void;
+	public final fun localToRoot-k-4lQ0M (J)Ljava/lang/Void;
+	public final fun localToScreen-k-4lQ0M (J)Ljava/lang/Void;
+	public final fun localToWindow-k-4lQ0M (J)Ljava/lang/Void;
+	public final fun screenToLocal-k-4lQ0M (J)Ljava/lang/Void;
+	public fun toString ()Ljava/lang/String;
+	public final fun windowToLocal-k-4lQ0M (J)Ljava/lang/Void;
+}
+
+public final class dev/keliver/compose/ui/layout/LayoutCoordinatesKt {
+	public static final fun boundsInParent (Ldev/keliver/compose/ui/layout/LayoutCoordinates;)Landroidx/compose/ui/geometry/Rect;
+	public static final fun boundsInRoot (Ldev/keliver/compose/ui/layout/LayoutCoordinates;)Landroidx/compose/ui/geometry/Rect;
+	public static final fun boundsInWindow (Ldev/keliver/compose/ui/layout/LayoutCoordinates;)Landroidx/compose/ui/geometry/Rect;
+	public static final fun positionInParent (Ldev/keliver/compose/ui/layout/LayoutCoordinates;)J
+	public static final fun positionInRoot (Ldev/keliver/compose/ui/layout/LayoutCoordinates;)J
+	public static final fun positionInWindow (Ldev/keliver/compose/ui/layout/LayoutCoordinates;)J
 }
 
 public final class dev/keliver/compose/ui/layout/MeasurePolicy {

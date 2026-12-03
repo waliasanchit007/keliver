@@ -9,7 +9,7 @@ package dev.keliver.compose.ui.unit
 @dev.keliver.compose.KeliverErrorStub
 public fun Constraints(minWidth: Any? = null, maxWidth: Any? = null, minHeight: Any? = null, maxHeight: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Size and position callbacks (onSizeChanged, onGloballyPositioned) come in MS4-46 as events with host values. Until then use an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Density(density: Any?, fontScale: Any? = null): Nothing = throw UnsupportedOperationException()
 
@@ -83,7 +83,7 @@ public object ComposeUiUnitFlags
 @dev.keliver.compose.KeliverErrorStub
 public class Constraints private constructor()
 
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Size and position callbacks (onSizeChanged, onGloballyPositioned) come in MS4-46 as events with host values. Until then use an app component.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface Density
 

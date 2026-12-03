@@ -552,14 +552,23 @@ class Emitter(
       // written `{ x = !x }` is immune. Sending the host's Boolean instead would be worse: the host
       // lags the guest. See docs/COMPOSE_GENERATOR_DESIGN.md.
       val eventType = event.param.type
-      val lambda = when (eventType.functionParams.size) {
-        0 -> event.param.name
+      val arg = eventType.functionParams.singleOrNull()
+      val hasBooleanValue = p.params.any { it.param.name == "value" && it.param.type.fq == "kotlin.Boolean" }
+      if (arg != null && wordsEvent(p.decl, arg, hasBooleanValue)) {
+        // MS4-46 (K11): the host sends the value (`onSizeChanged`'s IntSize, `onVisibilityChanged`'s Boolean) as
+        // payload words before the handle; the element decodes them, and skips words it cannot read.
+        val decode = "dev.keliver.compose.internal.HostWords.${TypeMap.hostWords.getValue(arg.fq)}(w)"
+        val lambda = "{ w -> $decode?.let { ${event.param.name}(it) } }"
+        // No host feature (null: every host renders it); equal to another element of the same modifier only.
+        append("  return ${before}then(dev.keliver.compose.internal.ModifierWordsEventElement(null, \"Modifier.${d.name}\", $lambda) { handle -> $construct })\n}\n")
+        return@buildString
+      }
+      val lambda = when (arg) {
+        null -> event.param.name
         else -> {
-          val arg = eventType.functionParams.single()
           // Keyed on the declaration itself: another modifier shaped like toggleable would not
           // necessarily call its event with the negation.
-          negatedEventRefusal(p.decl, arg, p.params.any { it.param.name == "value" && it.param.type.fq == "kotlin.Boolean" })
-            ?.let { error(it) }
+          negatedEventRefusal(p.decl, arg, hasBooleanValue)?.let { error(it) }
           "{ ${event.param.name}(!value) }"
         }
       }
@@ -1104,7 +1113,15 @@ class Emitter(
         }
         ParamKind.EVENT -> {
           locals += "val handle = e.$n"
-          args += "$n = { owner?.modifierEventSink?.invoke(handle) }"
+          val arg = t.functionParams.singleOrNull()
+          val hasBooleanValue = mod.params.any { it.param.name == "value" && it.param.type.fq == "kotlin.Boolean" }
+          args += if (arg != null && wordsEvent(d, arg, hasBooleanValue)) {
+            // MS4-46 (K11): the host's value goes back as payload words, once per change (HostWordsReport).
+            locals += "val report = rememberHostWords(owner)"
+            "$n = { a -> report.send(handle, HostWords.of(a)) }"
+          } else {
+            "$n = { owner?.modifierEventSink?.invoke(handle) }"
+          }
         }
         else -> {}
       }
@@ -1470,8 +1487,17 @@ internal fun negatedEventRefusal(decl: DeclInfo, arg: TypeRef, hasBooleanValue: 
   if (decl.pkg == "androidx.compose.foundation.selection" && decl.name == "toggleable" && arg.fq == "kotlin.Boolean" && hasBooleanValue) {
     null
   } else {
-    "${decl.spec}: a modifier's event can take an argument only for androidx.compose.foundation.selection.toggleable (onValueChange receives the negation of `value`)"
+    "${decl.spec}: a modifier's event can take an argument only for androidx.compose.foundation.selection.toggleable (onValueChange receives the negation of `value`) " +
+      "or of a type with payload words (${TypeMap.hostWords.keys.joinToString()})"
   }
+
+/**
+ * MS4-46 (K11): whether a modifier's one-argument event takes the host's value as payload words: one whose type has
+ * a codec ([TypeMap.hostWords]), except `toggleable`'s `onValueChange`, which the guest answers with the negation of
+ * its own `value` (the host lags the guest there).
+ */
+internal fun wordsEvent(decl: DeclInfo, arg: TypeRef, hasBooleanValue: Boolean): Boolean =
+  TypeMap.isWordsArg(arg) && negatedEventRefusal(decl, arg, hasBooleanValue) != null
 
 fun kotlinString(s: String): String = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$") + "\""
 fun jsonString(s: String): String = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""

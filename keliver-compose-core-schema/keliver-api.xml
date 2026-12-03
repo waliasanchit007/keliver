@@ -638,6 +638,25 @@
   <modifier tag="61" type="dev.keliver.compose.core.GenLazyStaggeredGridItemScopeAnimateItem1" />
   <modifier tag="62" type="dev.keliver.compose.core.GenFocusTarget1" />
   <modifier tag="63" type="dev.keliver.compose.core.GenFocusGroup1" />
+  <modifier tag="64" type="dev.keliver.compose.core.GenOnSizeChanged1">
+    <property name="onSizeChanged" type="kotlin.Int" />
+  </modifier>
+  <modifier tag="65" type="dev.keliver.compose.core.GenOnGloballyPositioned1">
+    <property name="onGloballyPositioned" type="kotlin.Int" />
+  </modifier>
+  <modifier tag="66" type="dev.keliver.compose.core.GenOnPlaced1">
+    <property name="onPlaced" type="kotlin.Int" />
+  </modifier>
+  <modifier tag="67" type="dev.keliver.compose.core.GenOnVisibilityChanged1">
+    <property name="callback" type="kotlin.Int" />
+    <property name="minDurationMs" type="kotlin.Long" />
+    <property name="minFractionVisible" type="kotlin.Float" />
+  </modifier>
+  <modifier tag="68" type="dev.keliver.compose.core.GenOnFirstVisible1">
+    <property name="callback" type="kotlin.Int" />
+    <property name="minDurationMs" type="kotlin.Long" />
+    <property name="minFractionVisible" type="kotlin.Float" />
+  </modifier>
   <modifier tag="500" type="dev.keliver.compose.core.ExtraAnimated">
     <property name="param" type="kotlin.String" />
     <property name="ref" type="dev.keliver.compose.animation.core.AnimatedRef" />

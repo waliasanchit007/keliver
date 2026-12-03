@@ -258,6 +258,39 @@ abstract interface dev.keliver.compose.core.modifier/GenOffset1 : dev.keliver/Mo
         abstract fun <get-y>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenOffset1.y.<get-y>|<get-y>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/GenOnFirstVisible1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenOnFirstVisible1|null[0]
+    abstract val callback // dev.keliver.compose.core.modifier/GenOnFirstVisible1.callback|{}callback[0]
+        abstract fun <get-callback>(): kotlin/Int // dev.keliver.compose.core.modifier/GenOnFirstVisible1.callback.<get-callback>|<get-callback>(){}[0]
+    abstract val minDurationMs // dev.keliver.compose.core.modifier/GenOnFirstVisible1.minDurationMs|{}minDurationMs[0]
+        abstract fun <get-minDurationMs>(): kotlin/Long // dev.keliver.compose.core.modifier/GenOnFirstVisible1.minDurationMs.<get-minDurationMs>|<get-minDurationMs>(){}[0]
+    abstract val minFractionVisible // dev.keliver.compose.core.modifier/GenOnFirstVisible1.minFractionVisible|{}minFractionVisible[0]
+        abstract fun <get-minFractionVisible>(): kotlin/Float // dev.keliver.compose.core.modifier/GenOnFirstVisible1.minFractionVisible.<get-minFractionVisible>|<get-minFractionVisible>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenOnGloballyPositioned1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenOnGloballyPositioned1|null[0]
+    abstract val onGloballyPositioned // dev.keliver.compose.core.modifier/GenOnGloballyPositioned1.onGloballyPositioned|{}onGloballyPositioned[0]
+        abstract fun <get-onGloballyPositioned>(): kotlin/Int // dev.keliver.compose.core.modifier/GenOnGloballyPositioned1.onGloballyPositioned.<get-onGloballyPositioned>|<get-onGloballyPositioned>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenOnPlaced1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenOnPlaced1|null[0]
+    abstract val onPlaced // dev.keliver.compose.core.modifier/GenOnPlaced1.onPlaced|{}onPlaced[0]
+        abstract fun <get-onPlaced>(): kotlin/Int // dev.keliver.compose.core.modifier/GenOnPlaced1.onPlaced.<get-onPlaced>|<get-onPlaced>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenOnSizeChanged1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenOnSizeChanged1|null[0]
+    abstract val onSizeChanged // dev.keliver.compose.core.modifier/GenOnSizeChanged1.onSizeChanged|{}onSizeChanged[0]
+        abstract fun <get-onSizeChanged>(): kotlin/Int // dev.keliver.compose.core.modifier/GenOnSizeChanged1.onSizeChanged.<get-onSizeChanged>|<get-onSizeChanged>(){}[0]
+}
+
+abstract interface dev.keliver.compose.core.modifier/GenOnVisibilityChanged1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenOnVisibilityChanged1|null[0]
+    abstract val callback // dev.keliver.compose.core.modifier/GenOnVisibilityChanged1.callback|{}callback[0]
+        abstract fun <get-callback>(): kotlin/Int // dev.keliver.compose.core.modifier/GenOnVisibilityChanged1.callback.<get-callback>|<get-callback>(){}[0]
+    abstract val minDurationMs // dev.keliver.compose.core.modifier/GenOnVisibilityChanged1.minDurationMs|{}minDurationMs[0]
+        abstract fun <get-minDurationMs>(): kotlin/Long // dev.keliver.compose.core.modifier/GenOnVisibilityChanged1.minDurationMs.<get-minDurationMs>|<get-minDurationMs>(){}[0]
+    abstract val minFractionVisible // dev.keliver.compose.core.modifier/GenOnVisibilityChanged1.minFractionVisible|{}minFractionVisible[0]
+        abstract fun <get-minFractionVisible>(): kotlin/Float // dev.keliver.compose.core.modifier/GenOnVisibilityChanged1.minFractionVisible.<get-minFractionVisible>|<get-minFractionVisible>(){}[0]
+}
+
 abstract interface dev.keliver.compose.core.modifier/GenPadding1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenPadding1|null[0]
     abstract val all // dev.keliver.compose.core.modifier/GenPadding1.all|{}all[0]
         abstract fun <get-all>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.core.modifier/GenPadding1.all.<get-all>|<get-all>(){}[0]

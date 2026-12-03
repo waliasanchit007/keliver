@@ -64,7 +64,9 @@ public class DefaultGuestProtocolAdapter(
     val node = widgets[event.id.value]
     if (node != null) {
       node.sendEvent(event)
-    } else {
+    } else if (event.id.value <= Id.Root.value || event.id.value >= nextValue) {
+      // A host can have emitted an event before it received the guest's removal change. IDs are
+      // monotonic and never reused, so a missing ID below nextValue is a stale event for a removed node.
       mismatchHandler.onUnknownEventNode(event.id, event.tag)
     }
   }

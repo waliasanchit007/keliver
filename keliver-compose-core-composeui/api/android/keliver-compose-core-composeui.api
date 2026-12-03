@@ -102,6 +102,16 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenListItem1 ()Ldev/keliver/compose/core/widget/GenListItem1;
 	public synthetic fun GenOffset1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOffset1;)V
 	public fun GenOffset1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenOffset1;)V
+	public synthetic fun GenOnFirstVisible1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOnFirstVisible1;)V
+	public fun GenOnFirstVisible1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenOnFirstVisible1;)V
+	public synthetic fun GenOnGloballyPositioned1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOnGloballyPositioned1;)V
+	public fun GenOnGloballyPositioned1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenOnGloballyPositioned1;)V
+	public synthetic fun GenOnPlaced1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOnPlaced1;)V
+	public fun GenOnPlaced1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenOnPlaced1;)V
+	public synthetic fun GenOnSizeChanged1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOnSizeChanged1;)V
+	public fun GenOnSizeChanged1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenOnSizeChanged1;)V
+	public synthetic fun GenOnVisibilityChanged1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOnVisibilityChanged1;)V
+	public fun GenOnVisibilityChanged1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenOnVisibilityChanged1;)V
 	public fun GenOutlinedButton1 ()Ldev/keliver/compose/core/widget/GenOutlinedButton1;
 	public synthetic fun GenPadding1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPadding1;)V
 	public fun GenPadding1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenPadding1;)V

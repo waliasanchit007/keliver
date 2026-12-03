@@ -524,6 +524,11 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenLazyVerticalStaggeredGrid1 ()Ldev/keliver/compose/core/widget/GenLazyVerticalStaggeredGrid1;
 	public abstract fun GenListItem1 ()Ldev/keliver/compose/core/widget/GenListItem1;
 	public abstract fun GenOffset1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOffset1;)V
+	public abstract fun GenOnFirstVisible1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOnFirstVisible1;)V
+	public abstract fun GenOnGloballyPositioned1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOnGloballyPositioned1;)V
+	public abstract fun GenOnPlaced1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOnPlaced1;)V
+	public abstract fun GenOnSizeChanged1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOnSizeChanged1;)V
+	public abstract fun GenOnVisibilityChanged1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOnVisibilityChanged1;)V
 	public abstract fun GenOutlinedButton1 ()Ldev/keliver/compose/core/widget/GenOutlinedButton1;
 	public abstract fun GenPadding1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPadding1;)V
 	public abstract fun GenPadding2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPadding2;)V

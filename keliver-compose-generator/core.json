@@ -114,7 +114,12 @@
     "androidx.compose.animation.animateContentSize(animationSpec,finishedListener)",
     "androidx.compose.animation.animateContentSize(animationSpec,alignment,finishedListener)",
     "androidx.compose.ui.focus.focusTarget()",
-    "androidx.compose.foundation.focusGroup()"
+    "androidx.compose.foundation.focusGroup()",
+    "androidx.compose.ui.layout.onSizeChanged(onSizeChanged)",
+    "androidx.compose.ui.layout.onGloballyPositioned(onGloballyPositioned)",
+    "androidx.compose.ui.layout.onPlaced(onPlaced)",
+    "androidx.compose.ui.layout.onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)",
+    "androidx.compose.ui.layout.onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)"
   ],
   "animated": [
     "androidx.compose.ui.draw.alpha(alpha)",
@@ -167,8 +172,6 @@
   "stubMessages": [
     {"match": ["androidx.compose.ui.layout.Layout", "androidx.compose.ui.layout.SubcomposeLayout"], "kind": "never",
      "message": "custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component."},
-    {"match": ["androidx.compose.ui.layout.onPlaced"], "kind": "notYet",
-     "message": "Modifier.onPlaced is not yet generated (0.5.x): MS4-46 delivers it to the guest as an event. Until then, use Modifier.padding, size or offset, or an app component."},
     {"match": ["androidx.compose.ui.layout.layout", "androidx.compose.ui.layout.layoutId"], "kind": "never",
      "message": "Modifier.layout and layoutId belong to custom layouts, which measure per frame on the host. Use Modifier.padding, size or offset, Row/Column/Box with weight and align, or an app component."},
     {"match": ["androidx.compose.ui.input.pointer.pointerInput"], "kind": "never",
@@ -194,9 +197,14 @@
     {"match": ["androidx.compose.ui.node.*"],
      "types": ["androidx.compose.ui.node.ModifierNodeElement", "androidx.compose.ui.Modifier.Node", "androidx.compose.ui.node.DelegatableNode", "androidx.compose.ui.node.LayoutModifierNode", "androidx.compose.ui.node.DrawModifierNode", "androidx.compose.ui.node.PointerInputModifierNode", "androidx.compose.ui.node.CompositionLocalConsumerModifierNode", "androidx.compose.ui.node.ObserverModifierNode"], "kind": "never",
      "message": "a Modifier.Node runs inside the host's layout and draw passes and can never run in the guest. Compose the generated modifiers, or write the modifier in an app component."},
-    {"match": ["androidx.compose.ui.layout.onGloballyPositioned", "androidx.compose.ui.layout.LayoutCoordinates", "androidx.compose.ui.platform.ViewConfiguration", "androidx.compose.ui.platform.WindowInfo", "androidx.compose.ui.unit.Density"],
-     "types": ["androidx.compose.ui.unit.Density", "androidx.compose.ui.layout.LayoutCoordinates", "androidx.compose.ui.platform.ViewConfiguration", "androidx.compose.ui.platform.WindowInfo"], "kind": "never",
-     "message": "this reads host measurements synchronously, which a guest cannot do. Size and position callbacks (onSizeChanged, onGloballyPositioned) come in MS4-46 as events with host values. Until then use an app component."}
+    {"match": ["androidx.compose.ui.platform.ViewConfiguration", "androidx.compose.ui.platform.WindowInfo", "androidx.compose.ui.unit.Density"],
+     "types": ["androidx.compose.ui.unit.Density", "androidx.compose.ui.platform.ViewConfiguration", "androidx.compose.ui.platform.WindowInfo"], "kind": "never",
+     "message": "this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component."},
+    {"match": ["androidx.compose.ui.layout.findRootCoordinates", "androidx.compose.ui.layout.positionOnScreen"], "kind": "never",
+     "message": "the guest's LayoutCoordinates is a snapshot the host took when it called back, and the guest cannot ask the host's layout for more. Read size, positionInRoot(), positionInWindow(), positionInParent() or boundsInRoot(), boundsInWindow(), boundsInParent(), or use an app component."},
+    {"match": ["androidx.compose.ui.layout.LayoutBoundsHolder", "androidx.compose.ui.layout.layoutBounds"],
+     "types": ["androidx.compose.ui.layout.LayoutBoundsHolder"], "kind": "notYet",
+     "message": "a LayoutBoundsHolder is a host object another node's visibility is measured against; it is not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window."}
   ],
   "extraStubs": [
     {"name": "androidx.compose.ui.platform.LocalContext", "kind": "val", "message": "LocalContext is an Android Context, and a guest has no Android. Reach the platform through a generated bridge (docs/BRIDGE_CODEGEN_DESIGN.md)."},
@@ -228,7 +236,8 @@
     "androidx.compose.foundation.Indication": "custom indications run per frame on the host. Leave it out: the theme's ripple applies.",
     "androidx.compose.material3.TopAppBarScrollBehavior": "scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).",
     "androidx.compose.foundation.layout.WindowInsets": "window insets are the host's (Gate B, part b); the default applies.",
-    "androidx.compose.ui.unit.IntSize": "sizes are measured on the host, and the end of the host's animation is not reported to the guest yet (Gate B-e). Leave it out."
+    "androidx.compose.ui.unit.IntSize": "sizes are measured on the host, and the end of the host's animation is not reported to the guest yet (Gate B-e). Leave it out.",
+    "androidx.compose.ui.layout.LayoutBoundsHolder": "a LayoutBoundsHolder is a host object another node's visibility is measured against, and not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window."
   },
   "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry", "SlotPlaceholder"],
   "remoteObjects": [

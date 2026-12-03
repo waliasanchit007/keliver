@@ -140,20 +140,24 @@ public class ModifierRecordedElement(
 /**
  * A modifier element only a host that declares [feature] renders (MS4-44: the focus modifiers). On any
  * other host [rememberModifierEvents] leaves it out of the chain and says so once, naming [what].
+ * A null [feature]: every host renders it (MS4-46's size callbacks), and it is never left out.
  */
 public interface ModifierNeedsFeature {
-  public val feature: String
+  public val feature: String?
   public val what: String
 }
 
 /**
- * A lambda modifier whose host event carries values (MS4-44: `onFocusChanged`'s `FocusState`): the host
- * sends them as payload words (`-1 - word`, never a handle) and then the handle, and [lambda] is given the
- * words, in order. Equal to another of the same [what]: the lambda may change on every recomposition
- * without resending the chain.
+ * A lambda modifier whose host event carries values (MS4-44: `onFocusChanged`'s `FocusState`; MS4-46, K11:
+ * `onSizeChanged`'s size, `onGloballyPositioned`'s coordinates, `onVisibilityChanged`'s visibility): the host
+ * sends them as payload words (`-1 - word`, never a handle; the same channel as the size report of a
+ * [ModifierRecordedElement]) and then the handle, and [lambda] is given the words, in order. The host sends
+ * a value's words and its handle in one burst, so no guest frame comes between them. Equal to another of
+ * the same [what] (the modifier's name): the lambda may change on every recomposition without resending
+ * the chain, and two different modifiers are never equal. [feature] null (the size callbacks): every host.
  */
 public class ModifierWordsEventElement(
-  override val feature: String,
+  override val feature: String?,
   override val what: String,
   public val lambda: (IntArray) -> Unit,
   public val factory: (handle: Int) -> Modifier.Element,
@@ -201,7 +205,8 @@ public class SplitModifier(public val modifier: Modifier, public val events: ((I
 /**
  * The host's size report arrives as three events in a row (the sink takes one Int each): two payload
  * words, `-1 - width` and `-1 - height` (a negative value is never a handle), then the size element's
- * handle, which takes the two words.
+ * handle, which takes the two words. A [ModifierWordsEventElement]'s value arrives the same way, with as
+ * many words as its type needs.
  *
  * Outside composition (a hand-written stub that has not moved to [rememberModifierEvents]) a remote
  * element's object is sent unbound, and an element that needs a host feature is sent as if the host had it.
@@ -220,7 +225,7 @@ public fun splitModifierEvents(modifier: Modifier): SplitModifier = split(modifi
 @Composable
 public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier {
   var needsFeature = false
-  modifier.forEach { if (it is ModifierNeedsFeature) needsFeature = true }
+  modifier.forEach { if (it is ModifierNeedsFeature && it.feature != null) needsFeature = true }
   // The one state read every stub makes: null until a screen asks for LocalFocusManager.
   // The scope is this composition's (its composer is the key), so two compositions of one guest each
   // carry their own manager.
@@ -271,7 +276,7 @@ public fun rememberModifierEvents(modifier: Modifier = Modifier): SplitModifier 
 @Composable
 private fun ReportMissingFeature(modifier: Modifier = Modifier) {
   modifier.forEach { e ->
-    if (e is ModifierNeedsFeature && reportedMissing.add(e.what)) {
+    if (e is ModifierNeedsFeature && e.feature != null && reportedMissing.add(e.what)) {
       println("keliver: `${e.what}` needs the host feature ${e.feature}, which this host has not declared; it is not sent, so it has no effect.")
     }
   }
@@ -341,7 +346,7 @@ private fun split(modifier: Modifier, features: Set<String>?, append: ModifierRe
   }
 
   modifier.forEach { e ->
-    if (e is ModifierNeedsFeature && features != null && e.feature !in features) return@forEach
+    if (e is ModifierNeedsFeature && features != null && e.feature.let { it != null && it !in features }) return@forEach
     out = out then when (e) {
       is ModifierEventElement -> {
         lambdas += e.lambda
