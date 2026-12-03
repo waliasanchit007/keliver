@@ -1,0 +1,634 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ * Licensed under the Apache License, Version 2.0.
+ */
+@file:OptIn(KeliverFrameFoldApi::class, ExperimentalKeliverBackApi::class)
+
+package dev.keliver.sample.host.threeway
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.os.Trace
+import android.text.format.DateFormat
+import android.view.View
+import android.view.ViewTreeObserver
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.lifecycle.Lifecycle
+import app.cash.zipline.ZiplineManifest
+import dev.keliver.compose.ExperimentalKeliverBackApi
+import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAFrameRules as Rules
+import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
+import dev.keliver.protocol.RedwoodVersion
+import dev.keliver.treehouse.CompositeFrameTap
+import dev.keliver.treehouse.FrameKey
+import dev.keliver.treehouse.FrameObserver
+import dev.keliver.treehouse.FrameRead
+import dev.keliver.treehouse.FrameRecorder
+import dev.keliver.treehouse.FrameRecorderListener
+import dev.keliver.treehouse.FrameRelease
+import dev.keliver.treehouse.FrameTap
+import dev.keliver.treehouse.FrameWriteExecutor
+import dev.keliver.treehouse.HiddenEntryPolicy
+import dev.keliver.treehouse.KeliverFrameFoldApi
+import dev.keliver.treehouse.LateHostedWidgets
+import dev.keliver.treehouse.RecordingFrameTap
+import dev.keliver.treehouse.RecordingRules
+import dev.keliver.treehouse.RetainedNavigation
+import dev.keliver.treehouse.StateSnapshot
+import dev.keliver.treehouse.StoredFrame
+import dev.keliver.treehouse.androidFrameStore
+import dev.keliver.treehouse.composeui.CachedFrameContent
+import dev.keliver.treehouse.composeui.FrameHandOff
+import dev.keliver.treehouse.composeui.HandOffReason
+import dev.keliver.treehouse.composeui.readCachedFrameResult
+import dev.keliver.widget.WidgetSystem
+import java.io.File
+import java.util.Locale
+import java.util.TimeZone
+import java.util.concurrent.Executors
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.Request
+import okio.ByteString.Companion.encodeUtf8
+
+/**
+ * NF5 A6 (docs/nf5-a6/README.md; docs/SHOW_BEFORE_COMPUTE.md section 7, "(A) Cold start"): the
+ * three-way bench's cached-first-frame arm, `-e form guest -e x cachedframe`. Benchmark only.
+ *
+ * It wires what A3 to A5 built the way a production host would: the list's frame is read from
+ * [androidFrameStore] in onCreate, on the main thread (gate A-6 times it); [FrameHandOff] draws it with
+ * [CachedFrameContent] over the live guest, which is composed beneath, hidden; the live content's
+ * [FrameRecorder] (the generated rules of gate A's group) stores the next start's frame at its `ready`
+ * edge. The guest's list carries `Modifier.cachedFrame` (`ready` once its first data is in) because
+ * the app declares `keliver.cachedFrame@1` (ThreewayPrestart.kt). The list has no images, so the frame
+ * is replayed through the activity's own widget system (a production host gives it one whose image
+ * loader reads only the disk cache).
+ *
+ * **The two marks** (the cold line, ms from the process start, as every mark there):
+ * - `frameDrawn`: the start of the window draw that drew the stored frame (an `OnDrawListener`, read
+ *   as the bench's `drawn` is), and `frameFrameEnd`, that frame's main-thread end (as `dataFrameEnd`);
+ * - `tookOver`: the start of the window draw of the swap (the guest's tree shown, the frame gone),
+ *   and `tookOverFrameEnd`.
+ * Without a frame the first content is the guest's own (`dataDrawn`, as today).
+ *
+ * **When the frame may show** (2.8): `cachedframe` alone is `cache-first`: at once. With `parallel`,
+ * after the lookup: a GET to the fixture's `/lookup` (LocalFixture), sent in onCreate while the code
+ * loads; a 200 confirms the cached release (SHOW_CACHED), a failure shows it too. `throttle` gives
+ * that lookup the 3G model ([A6Keys.lookupDelayMillis]: 300 ms RTT, 1.6 Mbit/s, three setup round
+ * trips, a 2,048-byte index; `--ei a6rtt`, `a6kbps`, `a6setup`, `a6bytes` change them), and
+ * `--es a6lookupUrl <url>` sends the lookup to a real server instead.
+ *
+ * **The key** (5.1): the release recorded at the last `codeLoadSuccess` (with `commit()`, as H0's
+ * lastGood), bench constants for the engine, widget version and schema, `--es a6route` (default
+ * `list`), the configuration ([A6Keys.configuration]), and the session `--es a6session` (default
+ * `bench-user`; `-` is signed out). `--es a6release <tag>` stands for a new release (the loaded and
+ * the recorded identity both change). A miss logs which key fields differ from the last frame this
+ * app wrote (`keyDiff`; gate A-7). The configuration override for A-7 is [A6Config].
+ *
+ * **A-5.** Every window draw from onCreate is classed `N` (nothing of the screen), `F` (the frame),
+ * `D` (the guest's tree with its data) or `L` (the guest's tree without it, or, in a launch without a
+ * frame, the window before the guest's data), logged as the cold line's `draws` until 1.5 s after the
+ * swap. With `a5px` the screen is recorded into a layer: one image two frames after the frame's first
+ * draw, one two frames after the swap; their differing pixels are logged, and both PNGs kept in the
+ * app's external files (`a5-<launch>-frame.png`, `-live.png`).
+ */
+internal class A6CachedFrame(
+  private val activity: ComponentActivity,
+  experiments: Set<String>,
+  private val trace: Boolean,
+) {
+  private val intent = activity.intent
+  private val main = Handler(Looper.getMainLooper())
+  private val prefs: SharedPreferences = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+  private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "a6-io").apply { isDaemon = true } }
+
+  private val parallel: Boolean = "parallel" in experiments || "throttle" in experiments
+  private val throttle: Boolean = "throttle" in experiments
+  private val pixels: Boolean = "a5px" in experiments
+  private val sessionId: String? = intent.getStringExtra("a6session").let { if (it == "-") null else it ?: "bench-user" }
+  private val route: String = intent.getStringExtra("a6route") ?: "list"
+  private val releaseTag: String = intent.getStringExtra("a6release").orEmpty()
+
+  private val store = androidFrameStore(activity.applicationContext)
+  private val hostBuild: String = hostBuild(activity)
+  private val configuration: String = configurationOf(activity)
+
+  /** The stored frame, read in [start]; null for none. */
+  private var frame: StoredFrame? = null
+  private var frameRelease: FrameRelease? = null
+
+  /** The release the guest's code loaded (codeLoadSuccess), with [releaseTag]; the recorder writes under it. */
+  @Volatile private var loadedRelease: FrameRelease? = null
+
+  /** Under `parallel`: false until the lookup confirmed the cached release (or failed). */
+  private var frameAllowed by mutableStateOf(true)
+
+  private var handOff: FrameHandOff? = null
+  private var frameComposed by mutableStateOf(false)
+  private var tookOverComposed by mutableStateOf(false)
+  private var dataInTree = false
+  private var startedAt = 0L
+  private var tookOverEndAt = 0L
+  @Volatile private var pixelsDone = false
+  private val draws = A6Keys.DrawSequence()
+  private var drawListener: ViewTreeObserver.OnDrawListener? = null
+  private var pending: (() -> Unit)? = null
+
+  /** The key fields the recorder last asked for (main thread), saved when that frame is written. */
+  @Volatile private var askedFields: Map<String, String> = emptyMap()
+
+  private val late = LateHostedWidgets()
+
+  private val recorder: FrameRecorder = FrameRecorder(
+    rules = rules(),
+    store = store,
+    cacheName = CACHE,
+    key = { recordingKey() },
+    widgets = late,
+    entryPolicy = HiddenEntryPolicy.NothingHidden,
+    navigation = RetainedNavigation.NeverNavigated,
+    // On screen to the user, not "not under the frame": the live tree beneath records too (2.3).
+    contentVisible = { activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) },
+    writer = FrameWriteExecutor { task -> io.execute { task() } },
+    listener = object : FrameRecorderListener {
+      override fun written(bytes: Int) {
+        ColdStart.note("rec", "written:$bytes")
+        // The writer's thread: what the next start compares a miss with (A-7).
+        prefs.edit().putString("lastKey", A6Keys.encode(askedFields)).commit()
+      }
+
+      override fun writeSkipped(reason: String) {
+        ColdStart.note("rec", "skipped:$reason")
+      }
+    },
+  )
+
+  private val recordingTap = RecordingFrameTap(recorder, late)
+
+  /** onCreate, main thread, before the content is set: opens the store and reads the frame (A-6). */
+  fun start() {
+    startedAt = SystemClock.uptimeMillis()
+    ColdStart.mark("a6Start")
+    ColdStart.note("startMode", if (throttle) "parallel-throttled" else if (parallel) "parallel" else "cache-first")
+    ColdStart.note("cfg", configuration)
+    intent.getStringExtra("a6case")?.let { ColdStart.note("case", it) }
+    A6Config.current?.let { ColdStart.note("cfgOverride", it) }
+    frameAllowed = !parallel
+
+    val opened = SystemClock.elapsedRealtimeNanos()
+    store.session(sessionId)
+    ColdStart.mainThreadNanos("frameOpen", SystemClock.elapsedRealtimeNanos() - opened)
+
+    val release = recordedRelease()
+    if (release == null) {
+      ColdStart.note("frame", "miss:NoRelease")
+    } else {
+      val began = SystemClock.elapsedRealtimeNanos()
+      val read = readCachedFrameResult(store, CACHE, key(release), StateSnapshot.Id(null))
+      ColdStart.mainThreadNanos("frameRead", SystemClock.elapsedRealtimeNanos() - began)
+      when (read) {
+        is FrameRead.Hit -> {
+          frame = read.frame
+          frameRelease = release
+          ColdStart.note("frame", "hit")
+          ColdStart.note("frameContent", read.frame.content.name.lowercase(Locale.US))
+          ColdStart.note("frameChanges", read.frame.snapshot.changes.size.toString())
+        }
+        is FrameRead.Miss -> ColdStart.note("frame", "miss:${read.reason}")
+        null -> ColdStart.note("frame", "miss:Restored")
+      }
+    }
+    if (frame == null) {
+      val last = A6Keys.decode(prefs.getString("lastKey", null))
+      val now = fields(release ?: FrameRelease(0, "", ""))
+      ColdStart.note("keyDiff", if (last.isEmpty()) "noEarlierFrame" else A6Keys.diff(last, now).joinToString("|").ifEmpty { "none" })
+    }
+    if (parallel) startLookup()
+    watchDraws()
+  }
+
+  /** The guest's list data is in its tree (the activity's `onContentInTree("data")`). */
+  fun dataInTree() {
+    dataInTree = true
+  }
+
+  /** From the Zipline thread: the loaded release is the frame's, or the frame goes (2.8). */
+  fun codeLoaded(manifest: ZiplineManifest) {
+    val raw = releaseOf(manifest)
+    io.execute {
+      // H0's lastGood: written with commit(), the next start's recorded identity.
+      prefs.edit()
+        .putLong("release.sequence", raw.sequence)
+        .putString("release.manifest", raw.manifestSha256)
+        .putString("release.modules", raw.moduleDigest)
+        .commit()
+    }
+    val loaded = tagged(raw)
+    loadedRelease = loaded
+    main.post {
+      val expected = frameRelease ?: return@post
+      if (loaded != expected) {
+        ColdStart.note("codeLoad", "releaseMismatch")
+        handOff?.releaseMismatch()
+      }
+    }
+  }
+
+  /**
+   * The content: the frame over the live guest when there is one, else the live guest alone (A4b's 2c:
+   * no hand-off without a frame). [live] composes `TreehouseContent` with the given back gate, observer
+   * and tap.
+   */
+  @Composable
+  fun Host(
+    widgetSystem: WidgetSystem<@Composable (Modifier) -> Unit>,
+    live: @Composable (backEnabled: Boolean, observer: FrameObserver, tap: FrameTap) -> Unit,
+  ) {
+    val stored = frame
+    if (stored == null) {
+      live(true, recorder, recordingTap)
+      return
+    }
+    val state = remember {
+      FrameHandOff(nowMillis = { SystemClock.uptimeMillis() }, onHandOff = ::onHandOff).also { handOff = it }
+    }
+    val tap = remember(state) { CompositeFrameTap(recordingTap, state) }
+    val layer = if (pixels) rememberGraphicsLayer() else null
+    val recording = if (layer != null) {
+      Modifier.drawWithContent {
+        layer.record { this@drawWithContent.drawContent() }
+        drawLayer(layer)
+      }
+    } else {
+      Modifier
+    }
+    FrameHandOff(
+      state = state,
+      frame = {
+        if (frameAllowed) {
+          CachedFrameContent(
+            frame = stored,
+            widgetSystem = widgetSystem,
+            hostProtocolFactory = KeliverComposeGateAHostProtocol.Factory,
+            guestVersion = GUEST_VERSION,
+            modifier = Modifier.fillMaxSize(),
+            handOff = state,
+          )
+          SideEffect {
+            if (!frameComposed) {
+              frameComposed = true
+              markNextDraw("frameDrawn", "frameFrameEnd")
+            }
+          }
+        }
+      },
+      live = { backEnabled -> live(backEnabled, recorder, tap) },
+      modifier = Modifier.fillMaxSize().then(recording),
+    )
+    if (!state.isFrameUp) {
+      SideEffect {
+        if (!tookOverComposed) {
+          tookOverComposed = true
+          markNextDraw("tookOver", "tookOverFrameEnd")
+        }
+      }
+    }
+    if (layer != null) SwapPixels(layer, state)
+  }
+
+  /**
+   * Runs [block] (the activity's cold line) once this launch has settled: 1.5 s after it is called
+   * (the draw trace's tail, and the recorder's write), and, with a frame, not before 1.5 s after the
+   * swap (and `a5px`'s images); never later than 8 s after onCreate.
+   */
+  fun whenSettled(block: () -> Unit) {
+    pending = block
+    main.postDelayed(::trySettle, DRAW_TRACE_TAIL_MILLIS)
+  }
+
+  private fun trySettle() {
+    if (pending == null) return
+    val now = SystemClock.uptimeMillis()
+    val capped = now - startedAt >= SETTLE_LIMIT_MILLIS
+    val waiting = when {
+      capped -> false
+      handOff?.isFrameUp == true -> true
+      tookOverEndAt != 0L && now - tookOverEndAt < DRAW_TRACE_TAIL_MILLIS -> true
+      pixels && frame != null && !pixelsDone -> true
+      else -> false
+    }
+    if (waiting) {
+      main.postDelayed(::trySettle, 100)
+      return
+    }
+    val block = pending ?: return
+    pending = null
+    stopWatchingDraws()
+    ColdStart.note("draws", draws.encode(ColdStart.processStartEpochMillis()))
+    if (capped) ColdStart.note("settle", "capped")
+    block()
+  }
+
+  private fun onHandOff(reason: HandOffReason) {
+    ColdStart.note("handOff", reason.name)
+    ColdStart.mark("handOffAt")
+    if (reason == HandOffReason.NoMarker || reason == HandOffReason.ReleaseMismatch) {
+      // 2.7: the frame is deleted.
+      io.execute { store.clearRoute(CACHE, route) }
+    }
+  }
+
+  private fun markNextDraw(name: String, endName: String) {
+    val decor = activity.window.decorView
+    val listener = object : ViewTreeObserver.OnDrawListener {
+      var fired = false
+      override fun onDraw() {
+        if (fired) return
+        fired = true
+        ColdStart.mark(name)
+        if (trace) {
+          Trace.beginSection("a6:$name")
+          Trace.endSection()
+        }
+        main.postAtFrontOfQueue {
+          ColdStart.mark(endName)
+          if (endName == "tookOverFrameEnd") tookOverEndAt = SystemClock.uptimeMillis()
+        }
+        // A draw listener cannot remove itself during onDraw.
+        main.post { decor.viewTreeObserver.removeOnDrawListener(this) }
+      }
+    }
+    decor.viewTreeObserver.addOnDrawListener(listener)
+    decor.invalidate()
+  }
+
+  /** A-5: classes every window draw (main thread, in the draw) until the launch settles. */
+  private fun watchDraws() {
+    val decor: View = activity.window.decorView
+    val listener = ViewTreeObserver.OnDrawListener {
+      draws.add(drawState(), System.currentTimeMillis())
+    }
+    drawListener = listener
+    decor.viewTreeObserver.addOnDrawListener(listener)
+  }
+
+  private fun drawState(): Char {
+    val state = handOff
+    return when {
+      // No frame this launch: the guest's tree, with or without its data.
+      state == null -> if (dataInTree) 'D' else 'L'
+      // The frame is on top: it is drawn, or (parallel, before the lookup) nothing is.
+      state.isFrameUp -> if (frameComposed && frameAllowed) 'F' else 'N'
+      // Swapped. A `Ready` swap came with the list's data (its marker is ready once the data is in);
+      // the main-thread message that reports the data in the tree can come one message later.
+      state.reason == HandOffReason.Ready || dataInTree -> 'D'
+      else -> 'L'
+    }
+  }
+
+  private fun stopWatchingDraws() {
+    val listener = drawListener ?: return
+    drawListener = null
+    activity.window.decorView.viewTreeObserver.removeOnDrawListener(listener)
+  }
+
+  /** A-5's pixels (`a5px`): the screen two frames after the frame's first draw, and two after the swap. */
+  @Composable
+  private fun SwapPixels(layer: GraphicsLayer, state: FrameHandOff) {
+    var before by remember { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(frameComposed) {
+      if (!frameComposed) return@LaunchedEffect
+      withFrameNanos { }
+      withFrameNanos { }
+      if (state.isFrameUp) before = layer.toImageBitmap()
+    }
+    LaunchedEffect(tookOverComposed) {
+      if (!tookOverComposed) return@LaunchedEffect
+      withFrameNanos { }
+      withFrameNanos { }
+      val after = layer.toImageBitmap()
+      val first = before
+      if (first == null) {
+        ColdStart.note("a5px", "missed:frame")
+        pixelsDone = true
+        return@LaunchedEffect
+      }
+      val launch = SystemClock.uptimeMillis()
+      val dir = activity.getExternalFilesDir(null)
+      io.execute {
+        ColdStart.note("a5px", comparePixels(first.asAndroidBitmap(), after.asAndroidBitmap(), dir, "a5-$launch"))
+        pixelsDone = true
+      }
+    }
+  }
+
+  /** Off the main thread: the two images' differing pixels and their bounding box; both kept as PNG. */
+  private fun comparePixels(frameImage: Bitmap, liveImage: Bitmap, dir: File?, name: String): String {
+    // A hardware bitmap cannot be read; a software copy can.
+    val a = frameImage.copy(Bitmap.Config.ARGB_8888, false)
+    val b = liveImage.copy(Bitmap.Config.ARGB_8888, false)
+    if (dir != null) {
+      for ((suffix, image) in listOf("frame" to a, "live" to b)) {
+        File(dir, "$name-$suffix.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+      }
+    }
+    if (a.width != b.width || a.height != b.height) return "size:${a.width}x${a.height}/${b.width}x${b.height};png=$name"
+    val pa = IntArray(a.width * a.height).also { a.getPixels(it, 0, a.width, 0, 0, a.width, a.height) }
+    val pb = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
+    return A6Keys.pixelDiff(pa, pb, a.width) + ";of=${a.width}x${a.height};png=$name"
+  }
+
+  private fun startLookup() {
+    ColdStart.mark("lookupStart")
+    val custom = intent.getStringExtra("a6lookupUrl")
+    val bytes = intent.getIntExtra("a6bytes", 2_048)
+    val url = custom ?: ThreewayHttp.apiBase.toHttpUrl().newBuilder().addPathSegment("lookup").apply {
+      addQueryParameter("bytes", bytes.toString())
+      if (throttle) {
+        val rtt = intent.getIntExtra("a6rtt", 300)
+        val kbps = intent.getIntExtra("a6kbps", 1_600)
+        val setup = intent.getIntExtra("a6setup", 3)
+        addQueryParameter("delay", A6Keys.lookupDelayMillis(rtt, kbps, setup, bytes).toString())
+        ColdStart.note("lookupModel", "rtt=$rtt;kbps=$kbps;setup=$setup;bytes=$bytes")
+      }
+    }.build().toString()
+    if (custom != null) ColdStart.note("lookupModel", "url")
+    io.execute {
+      val ok = runCatching {
+        ThreewayHttp.okHttp.newCall(Request.Builder().url(url).build()).execute().use { response ->
+          response.body?.bytes()
+          response.code == 200
+        }
+      }.getOrDefault(false)
+      main.post {
+        ColdStart.mark("lookupDone")
+        // 2.8 under `parallel`: SHOW_CACHED (the cached release confirmed) or a failed lookup shows the
+        // cached release, and so the frame. The bench's lookup always confirms; LOAD_NAMED is not modelled.
+        ColdStart.note("lookup", if (ok) "showCached" else "failed")
+        frameAllowed = true
+      }
+    }
+  }
+
+  private fun recordedRelease(): FrameRelease? {
+    val manifest = prefs.getString("release.manifest", null) ?: return null
+    val modules = prefs.getString("release.modules", null) ?: return null
+    return tagged(FrameRelease(prefs.getLong("release.sequence", 0), manifest, modules))
+  }
+
+  private fun tagged(release: FrameRelease): FrameRelease =
+    if (releaseTag.isEmpty()) release else release.copy(moduleDigest = "${release.moduleDigest}:$releaseTag".encodeUtf8().sha256().hex())
+
+  private fun key(release: FrameRelease) = FrameKey(release, ENGINE, WIDGET_VERSION, SCHEMA_HASH, route, configuration, VARIANT)
+
+  /** The recorder's key: the release of the code that drew the frame (2.8), else the recorded one. */
+  private fun recordingKey(): FrameKey {
+    val release = loadedRelease ?: recordedRelease() ?: FrameRelease(0, "", "")
+    askedFields = fields(release)
+    return key(release)
+  }
+
+  private fun fields(release: FrameRelease): Map<String, String> = A6Keys.fields(
+    release = "${release.sequence}/${release.manifestSha256.take(12)}/${release.moduleDigest.take(12)}",
+    engine = ENGINE,
+    widgetVersion = WIDGET_VERSION,
+    schemaHash = SCHEMA_HASH,
+    route = route,
+    configuration = configuration,
+    variant = VARIANT,
+    session = sessionId?.let { "h:" + it.encodeUtf8().sha256().hex().take(12) } ?: "signedOut",
+    hostBuild = hostBuild,
+  )
+
+  companion object {
+    const val CACHE = "threeway"
+    private const val PREFS = "threeway-a6"
+
+    // Bench constants for the key's engine, widget version and schema (a production host passes its
+    // engine, the guest's widget version and the schema's tag-lock hash): none changes in a run.
+    private const val ENGINE = "quickjs-keliver.2"
+    private const val WIDGET_VERSION = "1"
+    private const val SCHEMA_HASH = "gatea"
+    private const val VARIANT = "default"
+
+    /** HostProtocolAdapter does not read it. */
+    private val GUEST_VERSION = RedwoodVersion("0.5.0")
+    private const val DRAW_TRACE_TAIL_MILLIS = 1_500L
+    private const val SETTLE_LIMIT_MILLIS = 8_000L
+
+    /** The identity of a loaded release (2.8): the manifest's sha256 and a digest of its modules'. */
+    fun releaseOf(manifest: ZiplineManifest): FrameRelease {
+      val modules = manifest.modules.entries.sortedBy { it.key }.joinToString("\n") { (id, module) -> "$id=${module.sha256.hex()}" }
+      return FrameRelease(
+        sequence = 1,
+        manifestSha256 = manifest.encodeJson().encodeUtf8().sha256().hex(),
+        moduleDigest = modules.encodeUtf8().sha256().hex(),
+      )
+    }
+
+    private fun rules() = RecordingRules(
+      replayableWidgets = Rules.replayableWidgets,
+      replayableModifiers = Rules.replayableModifiers,
+      scrollingWidgets = Rules.scrollingWidgets,
+      scrollingModifiers = Rules.scrollingModifiers,
+      blockingWidgetProperties = Rules.blockingWidgetProperties,
+      blockingModifierProperties = Rules.blockingModifierProperties,
+      textWidgetProperties = Rules.textWidgetProperties,
+      textModifierProperties = Rules.textModifierProperties,
+      neverCachedWidgetProperties = Rules.neverCachedWidgetProperties,
+      neverCachedModifierProperties = Rules.neverCachedModifierProperties,
+      urlWidgetProperties = Rules.urlWidgetProperties,
+      urlModifierProperties = Rules.urlModifierProperties,
+      positionKeyWidgetProperties = Rules.positionKeyWidgetProperties,
+      positionKeyModifierProperties = Rules.positionKeyModifierProperties,
+      knownWidgetProperties = Rules.knownWidgetProperties,
+      knownModifierProperties = Rules.knownModifierProperties,
+      textPathWidgetProperties = Rules.textPathWidgetProperties,
+      textPathModifierProperties = Rules.textPathModifierProperties,
+      reportEvents = Rules.reportEvents,
+    )
+
+    /** As the store's own (androidFrameStore): the version code with the package's `lastUpdateTime`. */
+    @Suppress("DEPRECATION")
+    private fun hostBuild(context: Context): String {
+      val info = context.packageManager.getPackageInfo(context.packageName, 0)
+      val code = if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+      return "android:$code:${info.lastUpdateTime}"
+    }
+
+    private fun configurationOf(context: Context): String {
+      val configuration = context.resources.configuration
+      val metrics = context.resources.displayMetrics
+      return A6Keys.configuration(
+        widthDp = metrics.widthPixels / metrics.density,
+        heightDp = metrics.heightPixels / metrics.density,
+        density = metrics.density,
+        landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
+        fontScale = configuration.fontScale,
+        locale = configuration.locales[0].toLanguageTag(),
+        rtl = configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL,
+        night = (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES,
+        timeZone = TimeZone.getDefault().id,
+        is24Hour = DateFormat.is24HourFormat(context),
+      )
+    }
+  }
+}
+
+/**
+ * Gate A-7's configuration cases without changing a phone setting: `--es a6cfg "fontScale=1.3"`,
+ * `"locale=hi-IN"` or `"night=yes"` (several joined by `;`; `--es a6cfg ""` clears it) is stored by
+ * the launch that carries it and applied, from the NEXT process on, to the activity's base context
+ * (`attachBaseContext`), so the activity's resources, Compose and the frame key all see it (as the
+ * prestart acts on the previous launch's wish, ThreewayPrestart.kt). Benchmark only.
+ */
+internal object A6Config {
+  private const val PREFS = "threeway-a6-cfg"
+
+  /** The override this process applied, or null. */
+  @Volatile var current: String? = null
+    private set
+
+  fun wrap(base: Context): Context {
+    val wish = base.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("cfg", null)
+    if (wish.isNullOrEmpty()) return base
+    val configuration = Configuration(base.resources.configuration)
+    for (part in wish.split(';')) {
+      val value = part.substringAfter('=', "")
+      when (part.substringBefore('=')) {
+        "fontScale" -> value.toFloatOrNull()?.let { configuration.fontScale = it }
+        "locale" -> configuration.setLocale(Locale.forLanguageTag(value))
+        "night" -> configuration.uiMode = (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+          if (value == "yes") Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+      }
+    }
+    current = wish
+    return base.createConfigurationContext(configuration)
+  }
+
+  /** Stores the launch's `a6cfg` wish (if it has one) for the next process. */
+  fun remember(context: Context, wish: String?) {
+    if (wish == null) return
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("cfg", wish).commit()
+  }
+}

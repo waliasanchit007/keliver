@@ -47,6 +47,8 @@ import app.cash.zipline.loader.ManifestVerifier
 import app.cash.zipline.loader.ZiplineHttpClient
 import coil3.ImageLoader
 import coil3.PlatformContext
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.gatea.composeui.ComposeUiKeliverComposeGateAWidgetFactory
 import dev.keliver.compose.gatea.composeui.GeneratedWidget
 import dev.keliver.compose.gatea.composeui.samples.native.ItemDetail
@@ -117,7 +119,8 @@ import platform.posix.getenv
 private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
 /** Set once the sample's root (a Column, in both samples) exists: composed natively, or created by the guest. */
-private var contentArrived by mutableStateOf(false)
+internal var contentArrived by mutableStateOf(false)
+  private set
 
 internal fun sampleViewController(launch: LaunchArguments): UIViewController = ComposeUIViewController {
   // GATEB_CAPTURE=<file name>: record the window's content into a layer and, once it has settled,
@@ -136,7 +139,11 @@ internal fun sampleViewController(launch: LaunchArguments): UIViewController = C
   // The same wrapping in both modes: the theme SameSourceTest uses, a white window, the safe area.
   MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4), secondaryContainer = Color(0xFFE8DEF8))) {
     Box(Modifier.fillMaxSize().then(recording).background(Color.White).safeDrawingPadding()) {
-      if (launch.mode == "guest") GuestSample(launch) else NativeSample(launch.sample)
+      when (launch.mode) {
+        "guest" -> GuestSample(launch)
+        "cachedframe" -> CachedFrameSample(launch)
+        else -> NativeSample(launch.sample)
+      }
     }
   }
   FirstFrameProbe(launch.mode)
@@ -178,14 +185,7 @@ private fun NativeSample(sample: String) {
 private fun GuestSample(launch: LaunchArguments) {
   val url = launch.manifestUrl ?: error("guest mode needs a manifest URL (the third launch argument)")
   val app = remember { treehouseApp(url) }
-  val widgetSystem = remember {
-    KeliverComposeGateAWidgetSystem(
-      KeliverComposeGateA = FirstWidgetProbe(ComposeUiKeliverComposeGateAWidgetFactory()),
-      KeliverMaterial = ComposeUiKeliverMaterialWidgetFactory(ImageLoader.Builder(PlatformContext.INSTANCE).build()),
-      RedwoodLayout = ComposeUiRedwoodLayoutWidgetFactory(),
-      RedwoodLazyLayout = ComposeUiRedwoodLazyLayoutWidgetFactory(),
-    )
-  }
+  val widgetSystem = remember { guestWidgetSystem(probe = true) }
   val source = remember {
     object : TreehouseContentSource<GateBSamples> {
       override fun get(app: GateBSamples) = app.launch(launch.sample)
@@ -193,6 +193,43 @@ private fun GuestSample(launch: LaunchArguments) {
   }
   TreehouseContent(treehouseApp = app, widgetSystem = widgetSystem, contentSource = source)
 }
+
+/**
+ * NF5 A6's arm (A6CachedFrameIos.kt): the guest sample with the cached first frame. The frame is
+ * read before the first composition; it is replayed through a widget system without the first-widget
+ * probe, so `first-frame` still marks the live guest's first content.
+ */
+@OptIn(dev.keliver.treehouse.KeliverFrameFoldApi::class, dev.keliver.compose.ExperimentalKeliverBackApi::class)
+@Composable
+private fun CachedFrameSample(launch: LaunchArguments) {
+  val url = launch.manifestUrl ?: error("cachedframe mode needs a manifest URL (the third launch argument)")
+  val a6 = remember { A6CachedFrameIos(launch).also { it.start() } }
+  val app = remember { treehouseApp(url, cachedFrame = true, onCodeLoaded = a6::codeLoaded) }
+  val widgetSystem = remember { guestWidgetSystem(probe = true) }
+  val frameWidgets = remember { guestWidgetSystem(probe = false) }
+  val source = remember {
+    object : TreehouseContentSource<GateBSamples> {
+      override fun get(app: GateBSamples) = app.launch(launch.sample)
+    }
+  }
+  a6.Host(frameWidgets) { backEnabled, observer, tap ->
+    TreehouseContent(
+      treehouseApp = app,
+      widgetSystem = widgetSystem,
+      contentSource = source,
+      backEnabled = backEnabled,
+      frameObserver = observer,
+      frameTap = tap,
+    )
+  }
+}
+
+private fun guestWidgetSystem(probe: Boolean) = KeliverComposeGateAWidgetSystem(
+  KeliverComposeGateA = if (probe) FirstWidgetProbe(ComposeUiKeliverComposeGateAWidgetFactory()) else ComposeUiKeliverComposeGateAWidgetFactory(),
+  KeliverMaterial = ComposeUiKeliverMaterialWidgetFactory(ImageLoader.Builder(PlatformContext.INSTANCE).build()),
+  RedwoodLayout = ComposeUiRedwoodLayoutWidgetFactory(),
+  RedwoodLazyLayout = ComposeUiRedwoodLazyLayoutWidgetFactory(),
+)
 
 /**
  * Logs when the host creates the guest's first Column, and marks the content as arrived from inside
@@ -253,9 +290,17 @@ private fun FirstFrameProbe(mode: String) {
   }
 }
 
-private fun elapsedMs(): Long = ((CACurrentMediaTime() - startedAt) * 1000).toLong()
+internal fun elapsedMs(): Long = ((CACurrentMediaTime() - startedAt) * 1000).toLong()
 
-private fun treehouseApp(manifestUrl: String): TreehouseApp<GateBSamples> {
+/**
+ * [cachedFrame]: the app declares `keliver.cachedFrame@1` (NF5 A6's arm), and [onCodeLoaded] is
+ * told each loaded manifest.
+ */
+private fun treehouseApp(
+  manifestUrl: String,
+  cachedFrame: Boolean = false,
+  onCodeLoaded: ((ZiplineManifest) -> Unit)? = null,
+): TreehouseApp<GateBSamples> {
   val factory = TreehouseAppFactory(
     httpClient = IosZiplineHttpClient(),
     manifestVerifier = ManifestVerifier.Builder()
@@ -274,18 +319,24 @@ private fun treehouseApp(manifestUrl: String): TreehouseApp<GateBSamples> {
     override val name = "gateb"
     override val manifestUrl = flowOf(manifestUrl)
     override val serializersModule = EmptySerializersModule()
+
+    @OptIn(ExperimentalKeliverHostFeaturesApi::class)
+    override val hostFeatures: Set<String> = if (cachedFrame) setOf(KeliverHostFeatures.CACHED_FRAME_1) else emptySet()
+
     override suspend fun bindServices(treehouseApp: TreehouseApp<GateBSamples>, zipline: Zipline) = Unit
     override fun create(zipline: Zipline): GateBSamples = zipline.take("GateBSamples")
   }
-  return factory.create(appScope = appScope, spec = spec, eventListenerFactory = Events)
+  return factory.create(appScope = appScope, spec = spec, eventListenerFactory = Events(onCodeLoaded))
 }
 
-private object Events : EventListener.Factory {
+private class Events(private val onCodeLoaded: ((ZiplineManifest) -> Unit)?) : EventListener.Factory {
   override fun create(app: TreehouseApp<*>, manifestUrl: String?): EventListener = object : EventListener() {
     override fun manifestVerified(manifest: ZiplineManifest, verifiedKey: String) =
       log("manifestVerified key=$verifiedKey at ${elapsedMs()} ms")
-    override fun codeLoadSuccess(manifest: ZiplineManifest, zipline: Zipline, startValue: Any?) =
+    override fun codeLoadSuccess(manifest: ZiplineManifest, zipline: Zipline, startValue: Any?) {
       log("codeLoadSuccess at ${elapsedMs()} ms")
+      onCodeLoaded?.invoke(manifest)
+    }
     override fun codeLoadFailed(exception: Exception, startValue: Any?) =
       log("codeLoadFailed: $exception")
     override fun manifestParseFailed(exception: Exception) = log("manifestParseFailed: $exception")

@@ -112,6 +112,17 @@ internal object LocalFixture {
           head.append("HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: *\r\n")
           body = emptyList()
         }
+        path == "/lookup" -> {
+          // NF5 A6's release lookup (A6CachedFrame.kt; `x=cachedframe,parallel`): a bundle index's
+          // size of JSON (`bytes`, default 2,048), after `delay` ms (default the fixed delay; the
+          // `throttle` arm's 3G model asks for its own) counted from the request line.
+          val size = (query["bytes"]?.toIntOrNull() ?: 2_048).coerceIn(64, 1 shl 20)
+          body = listOf(lookupBody(size))
+          val delay = query["delay"]?.toLongOrNull()?.coerceIn(0, 60_000) ?: DELAY_MILLIS
+          val leftMillis = delay - (System.nanoTime() - receivedNs) / 1_000_000
+          if (leftMillis > 0) Thread.sleep(leftMillis)
+          head.append("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n")
+        }
         path != "/items" -> {
           head.append("HTTP/1.1 404 Not Found\r\n")
           body = listOf("not found".toByteArray())
@@ -131,6 +142,13 @@ internal object LocalFixture {
       body.forEach { output.write(it) }
       output.flush()
     }
+  }
+
+  /** The lookup's body: `{"channel":"bench","pad":"xxx…"}`, exactly [bytes] long (at least its frame). */
+  internal fun lookupBody(bytes: Int): ByteArray {
+    val head = "{\"channel\":\"bench\",\"pad\":\""
+    val tail = "\"}"
+    return (head + "x".repeat((bytes - head.length - tail.length).coerceAtLeast(0)) + tail).toByteArray()
   }
 
   private fun readLine(input: InputStream): String? {

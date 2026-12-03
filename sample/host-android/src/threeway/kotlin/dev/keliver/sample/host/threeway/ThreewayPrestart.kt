@@ -154,10 +154,18 @@ internal object ThreewayGuest {
 
       // NF3 `press`: the host's press signal (gate A's ExtraPress, which this host's widget system
       // answers), declared so the guest's rows send it (D2: a guest sends it only to a host that
-      // declares it). Read when the app starts: [experiments] is set before.
+      // declares it). NF5 A6 `cachedframe`: the cached first frame (the guest's list then carries
+      // its marker; A6CachedFrame.kt records and draws it). Read when the app starts: [experiments]
+      // is set before.
       @OptIn(ExperimentalKeliverHostFeaturesApi::class)
       override val hostFeatures: Set<String>
-        get() = if ("press" in experiments.split(',').map { it.trim() }) setOf(KeliverHostFeatures.PRESS_1) else emptySet()
+        get() {
+          val set = experiments.split(',').map { it.trim() }
+          return buildSet {
+            if ("press" in set) add(KeliverHostFeatures.PRESS_1)
+            if ("cachedframe" in set) add(KeliverHostFeatures.CACHED_FRAME_1)
+          }
+        }
 
       override suspend fun bindServices(treehouseApp: TreehouseApp<ThreewayAppService>, zipline: Zipline) {
         zipline.bind<HostHttpProvider>("HostHttp", BenchHostHttp(ThreewayHttp.okHttp, recorder, prefetch))
