@@ -3,7 +3,7 @@
 # keliver-compose-size — what the generated API's product route adds to an app (docs/MS4_PLAN.md,
 # MS4-03: Q11's baseline; C9 measures the candidate the same way).
 #
-#   scripts/keliver-compose-size.sh [--ios device|simulator|none] [--out FILE] [--skip-build]
+#   scripts/keliver-compose-size.sh [--ios device|simulator|none] [--only ios] [--out FILE] [--skip-build]
 #
 # Builds, from this checkout, with -Pkeliver.composeSize (nothing is published):
 #  - the guest bundle (keliver-compose-size-guest: the same-source samples on the generated root,
@@ -15,6 +15,8 @@
 #    Coil) and productCoil (plus the optional coil group);
 #  - three release executables of a Kotlin-only iOS app (keliver-compose-size-ios), the same three
 #    routes, linked for a phone (--ios device: iosArm64, unsigned; the default) or the simulator.
+# --only ios builds and reports just the iOS Native and Product executables (no Android, no bundle,
+# no ProductCoil; with --ios device or simulator): the fast route for bisecting iOS growth.
 # --skip-build reports on the outputs of an earlier run.
 # Then reports, as Markdown on stdout (and into --out FILE): each APK, its dex, its arm64-v8a
 # native libraries (as packaged, and the bytes a stripped copy keeps) and its assets; the bundle's
@@ -31,15 +33,22 @@ fail() { echo "$NAME: $*" >&2; exit 1; }
 IOS=device
 OUT=
 BUILD=1
+ONLY=
 while [ $# -gt 0 ]; do
   case "$1" in
     --ios) IOS="${2:?}"; shift 2 ;;
     --out) OUT="${2:?}"; shift 2 ;;
     --skip-build) BUILD=; shift ;;
-    -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
+    --only) ONLY="${2:?}"; shift 2 ;;
+    -h|--help) sed -n '2,27p' "$0"; exit 0 ;;
     *) fail "unknown argument $1" ;;
   esac
 done
+case "$ONLY" in
+  ""|ios) ;;
+  *) fail "--only is ios" ;;
+esac
+if [ "$ONLY" = ios ] && [ "$IOS" = none ]; then fail "--only ios needs --ios device or simulator"; fi
 case "$IOS" in
   device) IOS_TARGET=IosArm64; IOS_DIR=iosArm64 ;;
   simulator) IOS_TARGET=IosSimulatorArm64; IOS_DIR=iosSimulatorArm64 ;;
@@ -52,8 +61,13 @@ cap() { echo "$(echo "${1:0:1}" | tr '[:lower:]' '[:upper:]')${1:1}"; }
 
 ROUTES=(nativeOnly product productCoil)
 IOS_ROUTES=(Native Product ProductCoil)
-TASKS=(:keliver-compose-size-guest:compileProductionExecutableKotlinJsZipline)
-for r in "${ROUTES[@]}"; do TASKS+=(":keliver-compose-size-android:assemble$(cap "$r")Release"); done
+TASKS=()
+if [ "$ONLY" = ios ]; then
+  IOS_ROUTES=(Native Product)
+else
+  TASKS+=(:keliver-compose-size-guest:compileProductionExecutableKotlinJsZipline)
+  for r in "${ROUTES[@]}"; do TASKS+=(":keliver-compose-size-android:assemble$(cap "$r")Release"); done
+fi
 if [ -n "$IOS_TARGET" ]; then
   for r in "${IOS_ROUTES[@]}"; do TASKS+=(":keliver-compose-size-ios:link${r}ReleaseExecutable${IOS_TARGET}"); done
 fi
@@ -110,11 +124,9 @@ dir_elf_kept() {
 
 ANDROID="$ROOT/keliver-compose-size-android/build"
 GUEST="$ROOT/keliver-compose-size-guest/build/zipline/Production"
-[ -d "$GUEST" ] || fail "no bundle at $GUEST"
+[ "$ONLY" = ios ] || [ -d "$GUEST" ] || fail "no bundle at $GUEST"
 
-report() {
-  echo "## Product route size ($(git -C "$ROOT" rev-parse --short HEAD))"
-  echo
+report_android() {
   echo "### Android (release, R8)"
   echo
   echo "Native libraries are stored uncompressed (minSdk 23), so a library's bytes are its bytes in"
@@ -144,8 +156,14 @@ report() {
   echo "| Files | Uncompressed | gzip -9 |"
   echo "|---|---|---|"
   echo "| $(find "$GUEST" -type f | wc -l | tr -d ' ') | $(dirsize "$GUEST") | $(gzsize "$GUEST") |"
+}
+
+report() {
+  echo "## Product route size ($(git -C "$ROOT" rev-parse --short HEAD))"
+  echo
+  if [ "$ONLY" != ios ]; then report_android; fi
   if [ -n "$IOS_TARGET" ]; then
-    echo
+    if [ "$ONLY" != ios ]; then echo; fi
     echo "### iOS (release executables, $IOS_TARGET)"
     echo
     echo "| Executable | As linked | Δ | Stripped | Δ |"
