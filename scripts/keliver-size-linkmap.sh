@@ -20,6 +20,7 @@
 # then the top N by difference. Sizes are bytes.
 set -euo pipefail
 NAME=keliver-size-linkmap
+export LC_ALL=C # symbol names can hold bytes that are not valid UTF-8; awk must not convert them
 fail() { echo "$NAME: $*" >&2; exit 1; }
 
 DEPTH=4
@@ -70,6 +71,7 @@ attribute() {
       file = substr($0, RSTART + 1, RLENGTH - 3) + 0
       name = substr($0, RSTART + RLENGTH)
       bucket = ""
+      sub(/^_/, "", name) # Mach-O symbols carry a leading underscore: `_kfun:…`
       if (match(name, /^k[a-z]+:/)) {
         rest = substr(name, RLENGTH + 1)
         sub(/[#(].*$/, "", rest)
