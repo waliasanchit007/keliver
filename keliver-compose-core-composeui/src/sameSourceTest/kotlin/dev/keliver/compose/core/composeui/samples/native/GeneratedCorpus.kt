@@ -172,22 +172,22 @@ private fun S006() {
 
 @Composable
 private fun S007() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.animateContentSize().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.animateContentSize().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S008() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.animateContentSize(animationSpec = tween(300), alignment = Alignment.BottomEnd).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.animateContentSize(animationSpec = tween(300), alignment = Alignment.BottomEnd).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S009() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.animateContentSize().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.animateContentSize().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S010() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.animateContentSize(animationSpec = tween(300)).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.animateContentSize(animationSpec = tween(300)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
@@ -207,12 +207,12 @@ private fun S013() {
 
 @Composable
 private fun S014() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.align(alignment = Alignment.BottomEnd).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.align(alignment = Alignment.BottomEnd).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S015() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.matchParentSize().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.matchParentSize().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
@@ -237,17 +237,17 @@ private fun S019() {
 
 @Composable
 private fun S020() {
-  Column(Modifier.size(160.dp, 120.dp)) { Box(Modifier.align(alignment = Alignment.End).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Column(Modifier.size(160.dp, 120.dp)) { Box(Modifier.align(alignment = Alignment.End).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S021() {
-  Column(Modifier.size(160.dp, 120.dp)) { Box(Modifier.weight(weight = 1f).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Column(Modifier.size(160.dp, 120.dp)) { Box(Modifier.weight(weight = 1f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S022() {
-  Column(Modifier.size(160.dp, 120.dp)) { Box(Modifier.weight(weight = 1f, fill = false).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Column(Modifier.size(160.dp, 120.dp)) { Box(Modifier.weight(weight = 1f, fill = false).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
@@ -282,17 +282,17 @@ private fun S028() {
 
 @Composable
 private fun S029() {
-  Row(Modifier.size(160.dp, 120.dp)) { Box(Modifier.align(alignment = Alignment.Bottom).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Row(Modifier.size(160.dp, 120.dp)) { Box(Modifier.align(alignment = Alignment.Bottom).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S030() {
-  Row(Modifier.size(160.dp, 120.dp)) { Box(Modifier.weight(weight = 1f).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Row(Modifier.size(160.dp, 120.dp)) { Box(Modifier.weight(weight = 1f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S031() {
-  Row(Modifier.size(160.dp, 120.dp)) { Box(Modifier.weight(weight = 1f, fill = false).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Row(Modifier.size(160.dp, 120.dp)) { Box(Modifier.weight(weight = 1f, fill = false).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
@@ -302,247 +302,247 @@ private fun S032() {
 
 @Composable
 private fun S033() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.aspectRatio(ratio = 1.5f).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.aspectRatio(ratio = 1.5f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S034() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.aspectRatio(ratio = 1.5f, matchHeightConstraintsFirst = true).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.aspectRatio(ratio = 1.5f, matchHeightConstraintsFirst = true).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S035() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.defaultMinSize().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.defaultMinSize().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S036() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.defaultMinSize(minWidth = 24.dp, minHeight = 24.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.defaultMinSize(minWidth = 40.dp, minHeight = 40.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S037() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.fillMaxHeight().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.fillMaxHeight().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S038() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.fillMaxHeight(fraction = 0.5f).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.fillMaxHeight(fraction = 0.5f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S039() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.fillMaxSize().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.fillMaxSize().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S040() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.fillMaxSize(fraction = 0.5f).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.fillMaxSize(fraction = 0.5f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S041() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.fillMaxWidth().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.fillMaxWidth().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S042() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.fillMaxWidth(fraction = 0.5f).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.fillMaxWidth(fraction = 0.5f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S043() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.height(height = 16.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.height(height = 16.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S044() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.height(intrinsicSize = IntrinsicSize.Min).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.height(intrinsicSize = IntrinsicSize.Min).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S045() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.heightIn().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.heightIn().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S046() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.heightIn(min = 24.dp, max = 96.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.heightIn(min = 40.dp, max = 96.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S047() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.offset().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.offset().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S048() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.offset(x = 16.dp, y = 16.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.offset(x = 16.dp, y = 16.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S049() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.padding(all = 16.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.padding(all = 16.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S050() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.padding().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.padding().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S051() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.padding(horizontal = 16.dp, vertical = 16.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.padding(horizontal = 16.dp, vertical = 16.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S052() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.padding(paddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp)).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.padding(paddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S053() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.padding().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.padding().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S054() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S055() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredHeight(height = 16.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredHeight(height = 16.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S056() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredHeight(intrinsicSize = IntrinsicSize.Min).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredHeight(intrinsicSize = IntrinsicSize.Min).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S057() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredHeightIn().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredHeightIn().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S058() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredHeightIn(min = 24.dp, max = 96.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredHeightIn(min = 40.dp, max = 96.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S059() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredSize(size = 16.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredSize(size = 16.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S060() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredSize(width = 16.dp, height = 16.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredSize(width = 16.dp, height = 16.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S061() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredSizeIn().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredSizeIn().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S062() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredSizeIn(minWidth = 24.dp, minHeight = 24.dp, maxWidth = 96.dp, maxHeight = 96.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredSizeIn(minWidth = 40.dp, minHeight = 40.dp, maxWidth = 96.dp, maxHeight = 96.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S063() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredWidth(intrinsicSize = IntrinsicSize.Min).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredWidth(intrinsicSize = IntrinsicSize.Min).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S064() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredWidth(width = 16.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredWidth(width = 16.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S065() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredWidthIn().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredWidthIn().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S066() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredWidthIn(min = 24.dp, max = 96.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.requiredWidthIn(min = 40.dp, max = 96.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S067() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.size(size = 16.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.size(size = 16.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S068() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.size(width = 16.dp, height = 16.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.size(width = 16.dp, height = 16.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S069() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.sizeIn().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.sizeIn().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S070() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.sizeIn(minWidth = 24.dp, minHeight = 24.dp, maxWidth = 96.dp, maxHeight = 96.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.sizeIn(minWidth = 40.dp, minHeight = 40.dp, maxWidth = 96.dp, maxHeight = 96.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S071() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.width(intrinsicSize = IntrinsicSize.Min).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.width(intrinsicSize = IntrinsicSize.Min).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S072() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.width(width = 16.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.width(width = 16.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S073() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.widthIn().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.widthIn().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S074() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.widthIn(min = 24.dp, max = 96.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.widthIn(min = 40.dp, max = 96.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S075() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.wrapContentHeight().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.wrapContentHeight().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S076() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.wrapContentHeight(align = Alignment.Bottom, unbounded = true).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.wrapContentHeight(align = Alignment.Bottom, unbounded = true).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S077() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.wrapContentSize().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.wrapContentSize().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S078() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.wrapContentSize(align = Alignment.BottomEnd, unbounded = true).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.wrapContentSize(align = Alignment.BottomEnd, unbounded = true).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S079() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.wrapContentWidth().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.wrapContentWidth().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S080() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.wrapContentWidth(align = Alignment.End, unbounded = true).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.wrapContentWidth(align = Alignment.End, unbounded = true).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S081() {
-  LazyVerticalGrid(GridCells.Fixed(1), Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.animateItem().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyVerticalGrid(GridCells.Fixed(1), Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.animateItem().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
@@ -577,7 +577,7 @@ private fun S087() {
 
 @Composable
 private fun S088() {
-  LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(1), Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.animateItem().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(1), Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.animateItem().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
@@ -602,37 +602,37 @@ private fun S092() {
 
 @Composable
 private fun S093() {
-  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.animateItem().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.animateItem().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S094() {
-  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxHeight().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxHeight().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S095() {
-  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxHeight(fraction = 0.5f).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxHeight(fraction = 0.5f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S096() {
-  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxSize().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxSize().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S097() {
-  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxSize(fraction = 0.5f).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxSize(fraction = 0.5f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S098() {
-  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxWidth().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxWidth().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
 private fun S099() {
-  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxWidth(fraction = 0.5f).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
+  LazyColumn(Modifier.size(160.dp, 120.dp)) { item { Box(Modifier.fillParentMaxWidth(fraction = 0.5f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } } }
 }
 
 @Composable
@@ -667,37 +667,37 @@ private fun S105() {
 
 @Composable
 private fun S106() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.selectable(selected = true, onClick = { }).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.selectable(selected = true, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S107() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.selectable(selected = false, enabled = false, onClick = { }).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.selectable(selected = false, enabled = false, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S108() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.selectableGroup().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.selectableGroup().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S109() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.toggleable(value = true, onValueChange = { _ -> }).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.toggleable(value = true, onValueChange = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S110() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.toggleable(value = false, enabled = false, onValueChange = { _ -> }).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.toggleable(value = false, enabled = false, onValueChange = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S111() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.triStateToggleable(state = ToggleableState.On, onClick = { }).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.triStateToggleable(state = ToggleableState.On, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S112() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.triStateToggleable(state = ToggleableState.On, enabled = false, onClick = { }).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.triStateToggleable(state = ToggleableState.On, enabled = false, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
@@ -742,77 +742,77 @@ private fun S120() {
 
 @Composable
 private fun S121() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.background(color = Color(0xFFB3261E)).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.background(color = Color(0xFFB3261E)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S122() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.background(color = Color(0xFFB3261E), shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.background(color = Color(0xFFB3261E), shape = RoundedCornerShape(8.dp)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S123() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.border(border = ButtonDefaults.outlinedButtonBorder(enabled = false)).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.border(border = ButtonDefaults.outlinedButtonBorder(enabled = false)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S124() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.border(border = ButtonDefaults.outlinedButtonBorder(enabled = false), shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.border(border = ButtonDefaults.outlinedButtonBorder(enabled = false), shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S125() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.border(width = 2.dp, color = Color(0xFFB3261E)).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.border(width = 2.dp, color = Color(0xFFB3261E)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S126() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.border(width = 2.dp, color = Color(0xFFB3261E), shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.border(width = 2.dp, color = Color(0xFFB3261E), shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S127() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.clickable(onClick = { }).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.clickable(onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S128() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.clickable(enabled = false, onClick = { }).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.clickable(enabled = false, onClick = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S129() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.focusGroup().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.focusGroup().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S130() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.focusable().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.focusable().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S131() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.focusable(enabled = false).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.focusable(enabled = false).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S132() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.horizontalScroll(state = rememberScrollState()).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.horizontalScroll(state = rememberScrollState()).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S133() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.horizontalScroll(state = rememberScrollState(), enabled = false, reverseScrolling = true).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.horizontalScroll(state = rememberScrollState(), enabled = false, reverseScrolling = true).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S134() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.verticalScroll(state = rememberScrollState()).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.verticalScroll(state = rememberScrollState()).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S135() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.verticalScroll(state = rememberScrollState(), enabled = false, reverseScrolling = true).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.verticalScroll(state = rememberScrollState(), enabled = false, reverseScrolling = true).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
@@ -987,72 +987,72 @@ private fun S169() {
 
 @Composable
 private fun S170() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.alpha(alpha = 0.5f).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.alpha(alpha = 0.5f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S171() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.clip(shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.clip(shape = RoundedCornerShape(8.dp)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S172() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.rotate(degrees = 15f).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.rotate(degrees = 15f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S173() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.scale(scale = 0.8f).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.scale(scale = 0.8f).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S174() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.shadow(elevation = 16.dp).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.shadow(elevation = 16.dp).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S175() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.shadow(elevation = 16.dp, shape = RoundedCornerShape(8.dp), clip = false, ambientColor = Color(0xFF006064), spotColor = Color(0xFFBF360C)).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.shadow(elevation = 16.dp, shape = RoundedCornerShape(8.dp), clip = false, ambientColor = Color(0xFF006064), spotColor = Color(0xFFBF360C)).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S176() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.focusTarget().background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.focusTarget().background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S177() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onFirstVisible(callback = { }).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onFirstVisible(callback = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S178() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onFirstVisible(minDurationMs = 500L, minFractionVisible = 0.5f, callback = { }).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onFirstVisible(minDurationMs = 500L, minFractionVisible = 0.5f, callback = { }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S179() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onGloballyPositioned(onGloballyPositioned = { _ -> }).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onGloballyPositioned(onGloballyPositioned = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S180() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onPlaced(onPlaced = { _ -> }).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onPlaced(onPlaced = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S181() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onSizeChanged(onSizeChanged = { _ -> }).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onSizeChanged(onSizeChanged = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S182() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onVisibilityChanged(callback = { _ -> }).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onVisibilityChanged(callback = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable
 private fun S183() {
-  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onVisibilityChanged(minDurationMs = 500L, minFractionVisible = 0.5f, callback = { _ -> }).background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
+  Box(Modifier.size(160.dp, 120.dp)) { Box(Modifier.onVisibilityChanged(minDurationMs = 500L, minFractionVisible = 0.5f, callback = { _ -> }).background(Color(0xFF3366CC)).padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) } }
 }
 
 @Composable

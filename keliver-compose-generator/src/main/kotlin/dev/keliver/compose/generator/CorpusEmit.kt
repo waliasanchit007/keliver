@@ -195,7 +195,8 @@ class CorpusEmitter(
       "androidx.compose.ui.unit.Dp" -> arg(
         when {
           name.startsWith("max") -> "96.dp"
-          name.startsWith("min") -> "24.dp"
+          // Larger than the 24 dp child the hosted box wraps, so a minimum shows.
+          name.startsWith("min") -> "40.dp"
           name == "thickness" || name == "width" && decl.name == "border" -> "2.dp"
           else -> "16.dp"
         },
@@ -291,6 +292,7 @@ class CorpusEmitter(
   private fun hosted(decl: DeclInfo, call: String): Pair<String, Set<String>> {
     val box = "Box(Modifier.size(160.dp, 120.dp))"
     val frame = setOf(
+      "androidx.compose.foundation.layout.padding",
       "androidx.compose.foundation.layout.Box",
       "androidx.compose.foundation.layout.size",
       "androidx.compose.foundation.background",
@@ -298,7 +300,11 @@ class CorpusEmitter(
       "androidx.compose.ui.graphics.Color",
       "androidx.compose.ui.unit.dp",
     )
-    val inner = "Box($call.background(Color(0xFF3366CC))) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) }"
+    // A box painted blue under the modifier, so a size, an alpha or a clip shows; `background` paints itself
+    // (a second, square one over it would hide its shape).
+    val paint = if (decl.name == "background") "" else ".background(Color(0xFF3366CC))"
+    // The padding inside leaves a rim of the painted box around its child, so the paint (a shape, an alpha) is not hidden by it.
+    val inner = "Box($call$paint.padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) }"
     return when (decl.kind) {
       DeclKind.WIDGET -> when (decl.widgetReceiver?.simpleName) {
         "ColumnScope" -> "Column { $call }" to setOf("androidx.compose.foundation.layout.Column")

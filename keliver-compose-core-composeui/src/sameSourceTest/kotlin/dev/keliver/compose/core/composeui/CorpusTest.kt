@@ -193,13 +193,46 @@ class CorpusTest {
      * The corpus's known differences (see [CorpusTest]): a sample id (`<declaration>#<mode>`) → what was
      * seen and the widget it belongs to. Each is a follow-up. None have been recorded yet.
      */
-    val KNOWN_DIFFERENCES: Map<String, String> = mapOf()
+    val KNOWN_DIFFERENCES: Map<String, String> = mapOf(
+      "SwipeToDismissBoxState#created" to "the guest proxy's `currentValue` reads the enum's FIRST entry (StartToEnd) before the host's first report, " +
+        "while Compose's state starts Settled (the enum lists Settled last): an enum member's initial value should be the host's, not entries.first(). " +
+        "Follow-up in RemoteObjectEmit (DrawerState and SheetState agree only because their first entry is the real initial value).",
+    )
 
     /** The samples whose native image is one colour (nothing drawn), each with why. Asserted exactly. */
-    val EXPECTED_BLANK: Map<String, String> = mapOf()
+    val EXPECTED_BLANK: Map<String, String> = listOf(
+      "AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit",
+      "ColumnScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit",
+      "RowScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit",
+    ).associateWith {
+      "visible = false is the opposite of the defaults sample's true, so the content is hidden: a host that ignores `visible` draws it and the sample differs. " +
+        "The enter and exit transitions are not run (a follow-up: a sample that toggles visibility)"
+    }
 
     /** The explicit samples whose native image equals their defaults sample's, each with why. Asserted exactly. */
-    val UNOBSERVABLE: Map<String, String> = mapOf()
+    val UNOBSERVABLE: Map<String, String> = run {
+      val semantic = "draws nothing: a semantics, focus, visibility or click argument; the host tests (FocusTest, PressSignalTest, the frame hooks) cover its effect"
+      val layout = "the hosted box wraps a 24 x 16 dp child, so a wrap-content alignment or an aspect ratio finds no extra room to show; a sample in a larger frame is a follow-up (MS4-05b)"
+      val scroll = "the content fits, so it does not scroll; a scrolling sample is a follow-up (MS4-05b)"
+      val animation = "no size change happens, so the animation spec and the alignment have nothing to animate; a follow-up that changes the size"
+      mapOf(
+        "animateContentSize(animationSpec,alignment,finishedListener)#explicit" to animation,
+        "animateContentSize(animationSpec,finishedListener)#explicit" to animation,
+        "aspectRatio(ratio,matchHeightConstraintsFirst)#explicit" to layout,
+        "clickable(enabled,onClickLabel,role,interactionSource,onClick)#explicit" to semantic,
+        "focusable(enabled,interactionSource)#explicit" to semantic,
+        "horizontalScroll(state,enabled,flingBehavior,reverseScrolling)#explicit" to scroll,
+        "onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit" to semantic,
+        "onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)#explicit" to semantic,
+        "selectable(selected,enabled,role,interactionSource,onClick)#explicit" to semantic,
+        "toggleable(value,enabled,role,interactionSource,onValueChange)#explicit" to semantic,
+        "triStateToggleable(state,enabled,role,interactionSource,onClick)#explicit" to semantic,
+        "verticalScroll(state,enabled,flingBehavior,reverseScrolling)#explicit" to scroll,
+        "wrapContentHeight(align,unbounded)#explicit" to layout,
+        "wrapContentSize(align,unbounded)#explicit" to layout,
+        "wrapContentWidth(align,unbounded)#explicit" to layout,
+      )
+    }
 
     /** The canary's faults: the fault, the widget it is in, and the explicit-sample parts that set the property. */
     val FAULTS: List<Triple<HostFault, String, List<String>>> = listOf(
