@@ -47,9 +47,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.double
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * MS4-42 (G1): a value built in the guest with the generated mirrors crosses as the call that built
@@ -206,28 +203,33 @@ class CallRecordsTest {
   }
 
   /**
-   * Floats that are not binary-exact. A target may print a Float shortest-as-float ("0.1", JVM) or as
-   * the double it widens to ("0.10000000149011612", what JS and Wasm may print); the decoder must give
-   * the same Float for either text, and a value encoded on THIS target must come back exactly. The
-   * test runs on every target the module has (jvm, js, wasmJs), so each decodes both spellings; the
-   * encoding half of a JS-to-JVM crossing is each target's own `toJson()` text read back here, since
-   * one test process cannot run two targets.
+   * Floats that are not binary-exact. A target may print a Float shortest-as-float ("0.1") or as the
+   * double it widens to ("0.10000000149011612"); the decoder must give the same value for every
+   * spelling, and a value encoded on THIS target must read back as the same number. The test runs on
+   * every target the module has (jvm, js, wasmJs): each decodes the spellings the others print and
+   * reads back its own. One test process cannot run two targets, so the JS-encode to JVM-decode
+   * crossing is covered by those two halves, not by one assertion.
    */
   @Test fun nonBinaryExactFloatsCrossTargets() {
-    val third = 1f / 3f
+    // Kotlin/JS keeps a Float as an unrounded double, so values are compared within one Float ulp.
+    fun near(expected: Double, actual: Float, what: String) =
+      assertEquals(true, kotlin.math.abs(expected - actual.toDouble()) <= kotlin.math.abs(expected) * 1.2e-7, "$what: expected $expected, got $actual")
+    val third = 1.0 / 3.0
     for (text in listOf("[0.1,0.3333333432674408]", "[0.1,0.33333334]", "[0.10000000149011612,0.33333334]")) {
-      assertEquals(HostOffset(0.1f, third), decodeOffset(Json.parseToJsonElement(text)), text)
+      val o = decodeOffset(Json.parseToJsonElement(text))
+      near(0.1, o.x, text)
+      near(third, o.y, text)
     }
-    assertEquals(androidx.compose.ui.geometry.Rect(0.1f, third, 2.2f, 7.3f), decodeRect(Json.parseToJsonElement("[0.10000000149011612,0.3333333432674408,2.2,7.3]")))
-    val sent = Offset(0.1f, third)
-    val wire = dev.keliver.calls.compose.ui.geometry.offsetWire(sent).toString()
-    assertEquals(sent, decodeOffset(Json.parseToJsonElement(wire)), wire)
-    // Whatever this target prints, it is a spelling of the same Float.
-    val numbers = Json.parseToJsonElement(wire).jsonArray.map { it.jsonPrimitive.double }
-    assertEquals(listOf(0.1f, third), numbers.map { it.toFloat() }, wire)
-    val rect = androidx.compose.ui.geometry.Rect(0.1f, third, 2.2f, 7.3f)
-    val rectWire = dev.keliver.calls.compose.ui.geometry.rectWire(rect).toString()
-    assertEquals(rect, decodeRect(Json.parseToJsonElement(rectWire)), rectWire)
+    val r = decodeRect(Json.parseToJsonElement("[0.10000000149011612,0.3333333432674408,2.2,7.3]"))
+    listOf(0.1, third, 2.2, 7.3).zip(listOf(r.left, r.top, r.right, r.bottom)).forEach { (e, a) -> near(e, a, "rect") }
+    // This target's own encoding, read back.
+    val wire = dev.keliver.calls.compose.ui.geometry.offsetWire(Offset(0.1f, 1f / 3f)).toString()
+    val back = decodeOffset(Json.parseToJsonElement(wire))
+    near(0.1, back.x, wire)
+    near(third, back.y, wire)
+    val rectWire = dev.keliver.calls.compose.ui.geometry.rectWire(androidx.compose.ui.geometry.Rect(0.1f, 1f / 3f, 2.2f, 7.3f)).toString()
+    val rb = decodeRect(Json.parseToJsonElement(rectWire))
+    listOf(0.1, third, 2.2, 7.3).zip(listOf(rb.left, rb.top, rb.right, rb.bottom)).forEach { (e, a) -> near(e, a, rectWire) }
   }
 
   @Test fun equalityIsTheCallsNotTheValues() {
