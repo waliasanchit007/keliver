@@ -323,7 +323,7 @@ final class dev.keliver.compose.internal/ModifierRecordedElement : dev.keliver/M
 }
 
 final class dev.keliver.compose.internal/ModifierRemoteElement : dev.keliver.compose.internal/ModifierNeedsFeature, dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.internal/ModifierRemoteElement|null[0]
-    constructor <init>(kotlin/String, kotlin/String, dev.keliver.compose.remote/RemoteObject, kotlin/Function2<dev.keliver.compose.remote/RemoteObjectWire, kotlin/Int, dev.keliver/Modifier.Element>, kotlin/Function1<kotlin/String, kotlin/Unit> = ...) // dev.keliver.compose.internal/ModifierRemoteElement.<init>|<init>(kotlin.String;kotlin.String;dev.keliver.compose.remote.RemoteObject;kotlin.Function2<dev.keliver.compose.remote.RemoteObjectWire,kotlin.Int,dev.keliver.Modifier.Element>;kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
+    constructor <init>(kotlin/String, kotlin/String, dev.keliver.compose.remote/RemoteObject, kotlin/Function1<kotlin/String, kotlin/Unit> = ..., kotlin/Function2<dev.keliver.compose.remote/RemoteObjectWire, kotlin/Int, dev.keliver/Modifier.Element>) // dev.keliver.compose.internal/ModifierRemoteElement.<init>|<init>(kotlin.String;kotlin.String;dev.keliver.compose.remote.RemoteObject;kotlin.Function1<kotlin.String,kotlin.Unit>;kotlin.Function2<dev.keliver.compose.remote.RemoteObjectWire,kotlin.Int,dev.keliver.Modifier.Element>){}[0]
 
     final val factory // dev.keliver.compose.internal/ModifierRemoteElement.factory|{}factory[0]
         final fun <get-factory>(): kotlin/Function2<dev.keliver.compose.remote/RemoteObjectWire, kotlin/Int, dev.keliver/Modifier.Element> // dev.keliver.compose.internal/ModifierRemoteElement.factory.<get-factory>|<get-factory>(){}[0]

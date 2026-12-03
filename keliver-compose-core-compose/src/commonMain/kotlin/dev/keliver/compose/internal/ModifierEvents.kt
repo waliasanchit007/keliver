@@ -174,9 +174,10 @@ public class ModifierRemoteElement(
   override val feature: String,
   override val what: String,
   public val remote: RemoteObject,
-  public val factory: (wire: RemoteObjectWire, handle: Int) -> Modifier.Element,
   /** Told (the message) when the host could not run a command: said once by the owner of [remote], not thrown. */
   public val onFailed: (String) -> Unit = {},
+  // Last, so a trailing lambda is always the factory (review of #369).
+  public val factory: (wire: RemoteObjectWire, handle: Int) -> Modifier.Element,
 ) : Modifier.UnscopedElement,
   ModifierNeedsFeature {
   override fun equals(other: Any?): Boolean = other is ModifierRemoteElement && other.remote === remote && other.what == what
