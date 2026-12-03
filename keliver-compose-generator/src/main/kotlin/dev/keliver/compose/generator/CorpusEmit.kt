@@ -323,6 +323,7 @@ class CorpusEmitter(
     }
   }
 
+  private val sameAsDefault = sortedSetOf<String>()
   private val sampleList = mutableListOf<Sample>()
   private val rows = mutableListOf<Row>()
   private var counter = 0
@@ -341,8 +342,9 @@ class CorpusEmitter(
         omitted += "${c.param.name}: ${c.param.type.canonical()}"
       } else {
         // An explicit argument equal to the parameter's default shows nothing: the sample could not fail on it.
-        if (mode != "defaults" && c.param.hasDefault && a.expr == c.param.defaultText && c.param.type.fq !in SAME_AS_DEFAULT_OK && c.param.type.fq !in remotes) {
-          error("${decl.spec}: the explicit argument for `${c.param.name}` is its default (${a.expr}); give the generator another value")
+        // (A factory sample's own argument is the factory under test, whatever its arguments.)
+        if (mode != "defaults" && c.param.name !in override && c.param.hasDefault && a.expr == c.param.defaultText && c.param.type.fq !in SAME_AS_DEFAULT_OK && c.param.type.fq !in remotes) {
+          sameAsDefault += "${decl.spec}: `${c.param.name}` = ${a.expr}"
         }
         args += c.param.name to a
       }
@@ -459,6 +461,7 @@ class CorpusEmitter(
   }
 
   private fun render(): Result {
+    check(sameAsDefault.isEmpty()) { "explicit corpus arguments equal to the parameter's default (a sample cannot fail on them); give the generator another value:\n" + sameAsDefault.joinToString("\n") }
     val functions = sampleList.mapIndexed { i, s -> "S%03d".format(i + 1) to s }
     val duplicates = sampleList.groupBy { it.id }.filter { it.value.size > 1 }.keys
     check(duplicates.isEmpty()) { "corpus sample ids that are not unique: $duplicates" }

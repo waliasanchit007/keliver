@@ -25,19 +25,19 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `TimePickerDefaults.colors(clockDialColor,clockDialSelectedContentColor,clockDialUnselectedContentColor,selectorColor,containerColor,periodSelectorBorderColor,periodSelectorSelectedContainerColor,periodSelectorUnselectedContainerColor,periodSelectorSelectedContentColor,periodSelectorUnselectedContentColor,timeSelectorSelectedContainerColor,timeSelectorUnselectedContainerColor,timeSelectorSelectedContentColor,timeSelectorUnselectedContentColor)` | factory | full | 1 | as `colors` of TimeInput(state,modifier,colors) |
 | `TopAppBarDefaults.topAppBarColors()` | factory | full | 1 | as `colors` of TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior) |
 | `TopAppBarDefaults.topAppBarColors(containerColor,scrolledContainerColor,navigationIconContentColor,titleContentColor,actionIconContentColor,subtitleContentColor)` | factory | full | 1 | as `colors` of TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior) |
-| `BoxScope.align(alignment)` | modifier | full | 2 |  |
-| `BoxScope.matchParentSize()` | modifier | full | 2 |  |
-| `ColumnScope.align(alignment)` | modifier | full | 2 |  |
+| `BoxScope.align(alignment)` | modifier | full | 1 | no optional parameter: one sample |
+| `BoxScope.matchParentSize()` | modifier | full | 1 | no optional parameter: one sample |
+| `ColumnScope.align(alignment)` | modifier | full | 1 | no optional parameter: one sample |
 | `ColumnScope.weight(weight,fill)` | modifier | full | 2 |  |
-| `LazyGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)` | modifier | full | 2 | not crossing (an error stub): fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?; placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?; fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? |
-| `LazyItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)` | modifier | full | 2 | not crossing (an error stub): fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?; placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?; fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? |
+| `LazyGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)` | modifier | full | 1 | no optional parameter: one sample; not crossing (an error stub): fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?; placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?; fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? |
+| `LazyItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)` | modifier | full | 1 | no optional parameter: one sample; not crossing (an error stub): fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?; placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?; fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? |
 | `LazyItemScope.fillParentMaxHeight(fraction)` | modifier | full | 2 |  |
 | `LazyItemScope.fillParentMaxSize(fraction)` | modifier | full | 2 |  |
 | `LazyItemScope.fillParentMaxWidth(fraction)` | modifier | full | 2 |  |
-| `LazyStaggeredGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)` | modifier | full | 2 | not crossing (an error stub): fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?; placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?; fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? |
-| `RowScope.align(alignment)` | modifier | full | 2 |  |
+| `LazyStaggeredGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)` | modifier | full | 1 | no optional parameter: one sample; not crossing (an error stub): fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?; placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?; fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? |
+| `RowScope.align(alignment)` | modifier | full | 1 | no optional parameter: one sample |
 | `RowScope.weight(weight,fill)` | modifier | full | 2 |  |
-| `alpha(alpha)` | modifier | full | 2 |  |
+| `alpha(alpha)` | modifier | full | 1 | no optional parameter: one sample |
 | `animateContentSize(animationSpec,alignment,finishedListener)` | modifier | full | 2 | not crossing (an error stub): finishedListener: ((androidx.compose.ui.unit.IntSize,androidx.compose.ui.unit.IntSize)->kotlin.Unit)? |
 | `animateContentSize(animationSpec,finishedListener)` | modifier | full | 2 | not crossing (an error stub): finishedListener: ((androidx.compose.ui.unit.IntSize,androidx.compose.ui.unit.IntSize)->kotlin.Unit)? |
 | `aspectRatio(ratio,matchHeightConstraintsFirst)` | modifier | full | 2 |  |
@@ -45,73 +45,73 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `border(border,shape)` | modifier | full | 2 |  |
 | `border(width,color,shape)` | modifier | full | 2 |  |
 | `clickable(enabled,onClickLabel,role,interactionSource,onClick)` | modifier | full | 2 | not crossing (an error stub): onClickLabel: kotlin.String?; role: androidx.compose.ui.semantics.Role?; interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
-| `clip(shape)` | modifier | full | 2 |  |
+| `clip(shape)` | modifier | full | 1 | no optional parameter: one sample |
 | `defaultMinSize(minWidth,minHeight)` | modifier | full | 2 |  |
 | `fillMaxHeight(fraction)` | modifier | full | 2 |  |
 | `fillMaxSize(fraction)` | modifier | full | 2 |  |
 | `fillMaxWidth(fraction)` | modifier | full | 2 |  |
-| `focusGroup()` | modifier | full | 2 |  |
-| `focusTarget()` | modifier | full | 2 |  |
+| `focusGroup()` | modifier | full | 1 | no optional parameter: one sample |
+| `focusTarget()` | modifier | full | 1 | no optional parameter: one sample |
 | `focusable(enabled,interactionSource)` | modifier | full | 2 | not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
-| `height(height)` | modifier | full | 2 |  |
-| `height(intrinsicSize)` | modifier | full | 2 |  |
+| `height(height)` | modifier | full | 1 | no optional parameter: one sample |
+| `height(intrinsicSize)` | modifier | full | 1 | no optional parameter: one sample |
 | `heightIn(min,max)` | modifier | full | 2 |  |
 | `horizontalScroll(state,enabled,flingBehavior,reverseScrolling)` | modifier | full | 2 | not crossing (an error stub): flingBehavior: androidx.compose.foundation.gestures.FlingBehavior? |
 | `offset(x,y)` | modifier | full | 2 |  |
 | `onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)` | modifier | full | 2 | not crossing (an error stub): viewportBounds: androidx.compose.ui.layout.LayoutBoundsHolder? |
-| `onGloballyPositioned(onGloballyPositioned)` | modifier | full | 2 |  |
-| `onPlaced(onPlaced)` | modifier | full | 2 |  |
-| `onSizeChanged(onSizeChanged)` | modifier | full | 2 |  |
+| `onGloballyPositioned(onGloballyPositioned)` | modifier | full | 1 | no optional parameter: one sample |
+| `onPlaced(onPlaced)` | modifier | full | 1 | no optional parameter: one sample |
+| `onSizeChanged(onSizeChanged)` | modifier | full | 1 | no optional parameter: one sample |
 | `onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)` | modifier | full | 2 | not crossing (an error stub): viewportBounds: androidx.compose.ui.layout.LayoutBoundsHolder? |
-| `padding(all)` | modifier | full | 2 |  |
+| `padding(all)` | modifier | full | 1 | no optional parameter: one sample |
 | `padding(horizontal,vertical)` | modifier | full | 2 |  |
-| `padding(paddingValues)` | modifier | full | 2 |  |
+| `padding(paddingValues)` | modifier | full | 1 | no optional parameter: one sample |
 | `padding(start,top,end,bottom)` | modifier | full | 2 |  |
-| `requiredHeight(height)` | modifier | full | 2 |  |
-| `requiredHeight(intrinsicSize)` | modifier | full | 2 |  |
+| `requiredHeight(height)` | modifier | full | 1 | no optional parameter: one sample |
+| `requiredHeight(intrinsicSize)` | modifier | full | 1 | no optional parameter: one sample |
 | `requiredHeightIn(min,max)` | modifier | full | 2 |  |
-| `requiredSize(size:Dp)` | modifier | full | 2 |  |
-| `requiredSize(width,height)` | modifier | full | 2 |  |
+| `requiredSize(size:Dp)` | modifier | full | 1 | no optional parameter: one sample |
+| `requiredSize(width,height)` | modifier | full | 1 | no optional parameter: one sample |
 | `requiredSizeIn(minWidth,minHeight,maxWidth,maxHeight)` | modifier | full | 2 |  |
-| `requiredWidth(intrinsicSize)` | modifier | full | 2 |  |
-| `requiredWidth(width)` | modifier | full | 2 |  |
+| `requiredWidth(intrinsicSize)` | modifier | full | 1 | no optional parameter: one sample |
+| `requiredWidth(width)` | modifier | full | 1 | no optional parameter: one sample |
 | `requiredWidthIn(min,max)` | modifier | full | 2 |  |
-| `rotate(degrees)` | modifier | full | 2 |  |
-| `scale(scale)` | modifier | full | 2 |  |
+| `rotate(degrees)` | modifier | full | 1 | no optional parameter: one sample |
+| `scale(scale)` | modifier | full | 1 | no optional parameter: one sample |
 | `selectable(selected,enabled,role,interactionSource,onClick)` | modifier | full | 2 | not crossing (an error stub): role: androidx.compose.ui.semantics.Role?; interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
-| `selectableGroup()` | modifier | full | 2 |  |
+| `selectableGroup()` | modifier | full | 1 | no optional parameter: one sample |
 | `shadow(elevation,shape,clip,ambientColor,spotColor)` | modifier | full | 2 |  |
-| `size(size:Dp)` | modifier | full | 2 |  |
-| `size(width,height)` | modifier | full | 2 |  |
+| `size(size:Dp)` | modifier | full | 1 | no optional parameter: one sample |
+| `size(width,height)` | modifier | full | 1 | no optional parameter: one sample |
 | `sizeIn(minWidth,minHeight,maxWidth,maxHeight)` | modifier | full | 2 |  |
 | `toggleable(value,enabled,role,interactionSource,onValueChange)` | modifier | full | 2 | not crossing (an error stub): role: androidx.compose.ui.semantics.Role?; interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 | `triStateToggleable(state,enabled,role,interactionSource,onClick)` | modifier | full | 2 | not crossing (an error stub): role: androidx.compose.ui.semantics.Role?; interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 | `verticalScroll(state,enabled,flingBehavior,reverseScrolling)` | modifier | full | 2 | not crossing (an error stub): flingBehavior: androidx.compose.foundation.gestures.FlingBehavior? |
-| `width(intrinsicSize)` | modifier | full | 2 |  |
-| `width(width)` | modifier | full | 2 |  |
+| `width(intrinsicSize)` | modifier | full | 1 | no optional parameter: one sample |
+| `width(width)` | modifier | full | 1 | no optional parameter: one sample |
 | `widthIn(min,max)` | modifier | full | 2 |  |
 | `wrapContentHeight(align,unbounded)` | modifier | full | 2 |  |
 | `wrapContentSize(align,unbounded)` | modifier | full | 2 |  |
 | `wrapContentWidth(align,unbounded)` | modifier | full | 2 |  |
-| `DatePickerState` | remote object | partial | 1 | created, not drawn: no generated widget takes it; the host tests (*StatesRemoteTest) drive its members |
-| `DateRangePickerState` | remote object | partial | 1 | created, not drawn: no generated widget takes it; the host tests (*StatesRemoteTest) drive its members |
-| `DrawerState` | remote object | partial | 1 | created, not drawn: no generated widget takes it; the host tests (*StatesRemoteTest) drive its members |
+| `DatePickerState` | remote object | partial | 1 | created and read, not driven: it draws `state.selectedDateMillis`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members |
+| `DateRangePickerState` | remote object | partial | 1 | created and read, not driven: it draws `state.selectedStartDateMillis`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members |
+| `DrawerState` | remote object | partial | 1 | created and read, not driven: it draws `state.currentValue`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members |
 | `LazyGridState` | remote object | full | 2 | as the state of LazyHorizontalGrid(rows,modifier,state,contentPadding,reverseLayout,horizontalArrangement,verticalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content) |
 | `LazyStaggeredGridState` | remote object | full | 2 | as the state of LazyHorizontalStaggeredGrid(rows,modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalItemSpacing,flingBehavior,userScrollEnabled,overscrollEffect,content) |
 | `PagerState` | remote object | full | 2 | as the state of HorizontalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,verticalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent) |
-| `PullToRefreshState` | remote object | partial | 1 | created, not drawn: no generated widget takes it; the host tests (*StatesRemoteTest) drive its members |
-| `RangeSliderState` | remote object | partial | 1 | created, not drawn: no generated widget takes it; the host tests (*StatesRemoteTest) drive its members |
-| `SheetState` | remote object | partial | 1 | created, not drawn: no generated widget takes it; the host tests (*StatesRemoteTest) drive its members |
-| `SliderState` | remote object | partial | 1 | created, not drawn: no generated widget takes it; the host tests (*StatesRemoteTest) drive its members |
-| `SnackbarHostState` | remote object | none | 0 | no same-source form: Compose builds it with `remember { SnackbarHostState() }`, and the guest's proxy with its own `rememberSnackbarHostState()` |
-| `SwipeToDismissBoxState` | remote object | partial | 1 | created, not drawn: no generated widget takes it; the host tests (*StatesRemoteTest) drive its members |
+| `PullToRefreshState` | remote object | partial | 1 | created and read, not driven: it draws `state.distanceFraction`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members |
+| `RangeSliderState` | remote object | partial | 1 | created and read, not driven: it draws `state.activeRangeStart`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members |
+| `SheetState` | remote object | partial | 1 | created and read, not driven: it draws `state.currentValue`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members |
+| `SliderState` | remote object | partial | 1 | created and read, not driven: it draws `state.value`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members |
+| `SnackbarHostState` | remote object | none | 0 | no same-source form: Compose builds it with `remember { SnackbarHostState() }`, and the guest's proxy takes a remote object its own `rememberSnackbarHostState()` registers, which a factory called inside `remember {}` has no composition to do. MS4-07 follow-up: a compile error for `SnackbarHostState()` that points to `rememberSnackbarHostState()`; revisit when SnackbarHost joins the lock |
+| `SwipeToDismissBoxState` | remote object | partial | 1 | created and read, not driven: it draws `state.currentValue`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members |
 | `TimePickerState` | remote object | full | 2 | as the state of TimeInput(state,modifier,colors) |
-| `TooltipState` | remote object | partial | 1 | created, not drawn: no generated widget takes it; the host tests (*StatesRemoteTest) drive its members |
-| `TopAppBarState` | remote object | partial | 1 | created, not drawn: no generated widget takes it; the host tests (*StatesRemoteTest) drive its members |
+| `TooltipState` | remote object | partial | 1 | created and read, not driven: it draws `state.isVisible`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members |
+| `TopAppBarState` | remote object | partial | 1 | created and read, not driven: it draws `state.heightOffset`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members |
 | `AnimatedVisibility(visible,modifier,enter,exit,label,content)` | widget | full | 2 |  |
 | `BasicText(text,modifier,style,onTextLayout,overflow,softWrap,maxLines,minLines,color,autoSize)` | widget | full | 2 | not crossing (an error stub): onTextLayout: ((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)?; color: androidx.compose.ui.graphics.ColorProducer?; autoSize: androidx.compose.foundation.text.TextAutoSize? |
 | `BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)` | widget | full | 2 | not crossing (an error stub): keyboardOptions: androidx.compose.foundation.text.KeyboardOptions; keyboardActions: androidx.compose.foundation.text.KeyboardActions; visualTransformation: androidx.compose.ui.text.input.VisualTransformation; onTextLayout: (androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit; interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource?; cursorBrush: androidx.compose.ui.graphics.Brush |
-| `Box(modifier)` | widget | full | 2 |  |
+| `Box(modifier)` | widget | full | 1 | no optional parameter: one sample |
 | `Box(modifier,contentAlignment,propagateMinConstraints,content)` | widget | full | 2 |  |
 | `BoxWithConstraints(modifier,contentAlignment,propagateMinConstraints,content)` | widget | full | 2 |  |
 | `Button(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)` | widget | full | 2 | not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
@@ -140,7 +140,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `Row(modifier,horizontalArrangement,verticalAlignment,content)` | widget | full | 2 |  |
 | `RowScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)` | widget | full | 2 |  |
 | `Scaffold(modifier,topBar,bottomBar,snackbarHost,floatingActionButton,floatingActionButtonPosition,containerColor,contentColor,contentWindowInsets,content)` | widget | full | 2 | not crossing (an error stub): floatingActionButtonPosition: androidx.compose.material3.FabPosition; contentWindowInsets: androidx.compose.foundation.layout.WindowInsets |
-| `Spacer(modifier)` | widget | full | 2 |  |
+| `Spacer(modifier)` | widget | full | 1 | no optional parameter: one sample |
 | `Surface(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)` | widget | full | 2 |  |
 | `Surface(onClick,modifier,enabled,shape,color,contentColor,tonalElevation,shadowElevation,border,interactionSource,content)` | widget | full | 2 | not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 | `Text(text,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,onTextLayout,style)` | widget | full | 2 | not crossing (an error stub): autoSize: androidx.compose.foundation.text.TextAutoSize?; onTextLayout: ((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)? |

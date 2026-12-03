@@ -24,6 +24,10 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.core.widget.GenSurface1
+import dev.keliver.compose.core.widget.GenText1
+import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactory
+import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.core.composeui.samples.native.generatedIconResolver
 import dev.keliver.compose.root.widget.KeliverComposeWidgetFactory
 import dev.keliver.compose.root.widget.KeliverComposeWidgetSystem
@@ -34,10 +38,45 @@ import dev.keliver.widget.Widget
  * tests never depend on keliver-compose-root-composeui, which depends on core (MS4-03).
  * keliverComposeWidgetSystem() there is the one a host uses. No sample here uses another group.
  */
-internal fun coreWidgetSystem(): KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit> {
+internal fun coreWidgetSystem(fault: HostFault? = null): KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit> {
   // The generated corpus's icons (MS4-05a): one name per allowlisted icon of icons-core.
   IconRegistry.install(listOf(testIcons, generatedIconResolver))
-  return coreSystem()
+  return coreSystem(fault)
+}
+
+/**
+ * A deliberate host bug (MS4-05a's canary, CorpusTest): the generated renderer of one widget is wrapped
+ * so it drops one property, as a renderer that forgot to apply it would. The corpus must then report
+ * the samples that set that property as different from native Compose; if it did not, its samples
+ * could not see a host bug.
+ */
+internal enum class HostFault { TextIgnoresColor, SurfaceIgnoresContentColor }
+
+private class FaultyCoreFactory(
+  private val inner: KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit>,
+  private val fault: HostFault,
+) : KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit> by inner {
+  override fun GenText1(): GenText1<@Composable (Modifier) -> Unit> {
+    val real = inner.GenText1()
+    return if (fault == HostFault.TextIgnoresColor) {
+      object : GenText1<@Composable (Modifier) -> Unit> by real {
+        override fun color(color: Color) = Unit
+      }
+    } else {
+      real
+    }
+  }
+
+  override fun GenSurface1(): GenSurface1<@Composable (Modifier) -> Unit> {
+    val real = inner.GenSurface1()
+    return if (fault == HostFault.SurfaceIgnoresContentColor) {
+      object : GenSurface1<@Composable (Modifier) -> Unit> by real {
+        override fun contentColor(contentColor: Color?) = Unit
+      }
+    } else {
+      real
+    }
+  }
 }
 
 /**
@@ -56,9 +95,9 @@ private val testIcons = IconResolver { name ->
   }
 }
 
-private fun coreSystem(): KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit> = KeliverComposeWidgetSystem(
+private fun coreSystem(fault: HostFault?): KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit> = KeliverComposeWidgetSystem(
   KeliverCompose = TestRootWidgetFactory,
-  KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory(),
+  KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory().let { if (fault == null) it else FaultyCoreFactory(it, fault) },
   KeliverComposeCoil = null,
   absentWidget = {
     object : Widget<@Composable (Modifier) -> Unit> {

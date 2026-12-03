@@ -93,6 +93,43 @@ class CorpusEmitTest {
     assertTrue("0 uncovered (no sample and no reason)" in report, report.lines().last { it.isNotBlank() })
   }
 
+  /** The support counts are asserted: an entry that drops from a sample to none (or from full to partial) turns this red. */
+  @Test fun coreSupportCountsAreAsRecorded() {
+    val rows = rows(core.report("core"))
+    fun count(s: String) = rows.count { it[2] == s }
+    assertEquals(
+      listOf(132, 10, 0, 1),
+      listOf(count("full"), count("partial"), count("defaults only"), count("none")),
+      "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
+    )
+    // The one entry without a sample is the one the config exempts, with the config's reason.
+    val none = rows.single { it[2] == "none" }
+    assertEquals("SnackbarHostState", none[0])
+    assertTrue("rememberSnackbarHostState()" in none[4], none[4])
+    // Every created-only state draws a member read from the state, not a bare box.
+    for (state in listOf("DatePickerState", "DrawerState", "SheetState", "SliderState", "TooltipState")) {
+      assertTrue(core.native(CORPUS_FILE).lines().any { "Text(\"$state \${state." in it }, "$state#created draws a member of the state")
+    }
+  }
+
+  @Test fun coilsOnlyEntriesAreTheTwoExemptAsyncImages() {
+    val rows = rows(coil.report("coil"))
+    assertEquals(listOf("none", "none"), rows.map { it[2] })
+    assertTrue(rows.all { "MS4-05b" in it[4] }, "both overloads carry the config's reason")
+  }
+
+  @Test fun aReasonTheGeneratorWroteItselfDoesNotCountAsCovered() {
+    val own = CorpusEmitter.Row("X", "widget", CorpusEmitter.Support.NONE, emptyList(), "its required parameter `m` has no representative argument")
+    val exempt = CorpusEmitter.Row("Y", "widget", CorpusEmitter.Support.NONE, emptyList(), "a reason from the config", exempt = true)
+    val blank = CorpusEmitter.Row("Z", "widget", CorpusEmitter.Support.NONE, emptyList(), "", exempt = true)
+    assertEquals(listOf("X", "Z"), CorpusEmitter.uncovered(listOf(own, exempt, blank)).map { it.api })
+  }
+
+  @Test fun noExplicitSampleHoldsAnArgumentEqualToItsDefault() {
+    val explicit = core.native(CORPUS_FILE).lines().filter { "minLines = 1" in it || "PageSize.Fill" in it || "fontSize = 16.sp" in it }
+    assertEquals(emptyList(), explicit)
+  }
+
   @Test fun coilHasARowForEveryLockEntryAndNoneIsUncovered() {
     val report = coil.report("coil")
     assertEquals(entries(lock("coil")), rows(report).size, "one row per lock entry")

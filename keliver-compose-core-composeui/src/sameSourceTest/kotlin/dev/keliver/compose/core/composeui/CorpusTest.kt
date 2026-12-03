@@ -55,7 +55,7 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class CorpusTest {
-  private class Outcome(val pixels: Int, val drew: Boolean)
+  private class Outcome(val pixels: Int, val drew: Boolean, val nativeHash: Int)
 
   @Test fun everySampleRendersTheSamePixelsAsNativeCompose() {
     if (!corpusEnabled()) return println("corpus: skipped on this platform (the nightly runs it; KELIVER_IOS_CORPUS=1)")
@@ -64,11 +64,13 @@ class CorpusTest {
     assertEquals(native.map { it.id }, guest.map { it.id }, "the two generated copies list the same samples in the same order")
     val results = mutableListOf<Pair<String, String>>()
     val blank = mutableListOf<String>()
+    val nativeHashes = mutableMapOf<String, Int>()
     for (i in native.indices) {
       val id = native[i].id
       val outcome = try {
         val o = differences(i, native[i], guest[i])
         if (!o.drew) blank += id
+        nativeHashes[id] = o.nativeHash
         if (o.pixels == 0) "equal" else "${o.pixels} differing pixels"
       } catch (e: Throwable) {
         "failed: ${e::class.simpleName}: ${e.message?.lineSequence()?.firstOrNull()?.take(160)}"
@@ -80,12 +82,20 @@ class CorpusTest {
     val unexpected = results.filter { it.second != "equal" && it.first !in KNOWN_DIFFERENCES }.map { "${it.first}: ${it.second}" }
     val nowEqual = results.filter { it.second == "equal" && it.first in KNOWN_DIFFERENCES }.map { it.first }
     val unknown = KNOWN_DIFFERENCES.keys.filter { id -> native.none { it.id == id } }
+    // H2b: an explicit sample must look different from its defaults sample, or its arguments are not observable
+    // (a host that dropped them all would still match). The exceptions are listed, with why.
+    val unobserved = native.map { it.id }.filter { it.endsWith("#explicit") }.filter { explicit ->
+      val defaults = explicit.removeSuffix("#explicit") + "#defaults"
+      nativeHashes[defaults] != null && nativeHashes[defaults] == nativeHashes[explicit]
+    }
+    println("corpus: ${results.size} samples, ${results.count { it.second == "equal" }} equal, ${KNOWN_DIFFERENCES.size} known differences, ${blank.size} draw nothing, ${unobserved.size} explicit samples look like their defaults")
     assertEquals(emptyList(), unexpected, "samples that differ between native Compose and the generated guest, and are not in the known-differences list")
     assertEquals(emptyList(), nowEqual, "known differences that now render equal: remove them from the list")
     assertEquals(emptyList(), unknown, "known differences that name no sample")
-    // A sample that draws nothing proves nothing: the corpus must be mostly pictures.
-    println("corpus: ${results.size} samples, ${results.count { it.second == "equal" }} equal, ${KNOWN_DIFFERENCES.size} known differences, ${blank.size} draw nothing")
-    assertTrue(blank.size * 4 < results.size, "more than a quarter of the samples draw nothing: $blank")
+    // A sample that draws nothing proves nothing: the exact list is asserted, so a new one cannot slip in
+    // and a fixed one must leave the list.
+    assertEquals(EXPECTED_BLANK.keys.sorted(), blank.sorted(), "the samples that draw nothing on the native side (EXPECTED_BLANK, with why)")
+    assertEquals(UNOBSERVABLE.keys.sorted(), unobserved.sorted(), "explicit samples that look like their defaults sample (UNOBSERVABLE, with why)")
   }
 
   /** The oracle sees a difference: a native sample against a guest sample of another mode must not match. */
@@ -99,12 +109,31 @@ class CorpusTest {
     assertTrue(differences(a, native[a], guest[b]).pixels > 0, "a different guest sample must differ from the native one")
   }
 
-  private fun differences(index: Int, native: CorpusEntry, guest: CorpusEntry): Outcome {
-    var outcome = Outcome(0, true)
+  /**
+   * MS4-05a's host-fault canary: a host whose renderer drops one property must make the corpus FAIL on
+   * exactly the samples that set it. Each fault runs the samples of its widget (plus a Box and a Spacer
+   * as controls, which the fault does not touch): the samples that set the property differ, the rest
+   * stay equal. If a fault went unseen, the samples could not see a host bug.
+   */
+  @Test fun aHostThatDropsAPropertyMakesTheCorpusFail() {
+    if (!corpusEnabled()) return
+    val native = nativeCorpus
+    val guest = guestCorpus
+    for ((fault, widget, setsIt) in FAULTS) {
+      val indices = native.indices.filter { i -> native[i].id.startsWith("$widget(") || native[i].id.startsWith("Box(") || native[i].id.startsWith("Spacer(") }
+      val differing = indices.filter { i -> differences(i, native[i], guest[i], fault).pixels != 0 }.map { native[it].id }
+      val seen = differing.filter { it.startsWith("$widget(") }
+      assertTrue(setsIt.all { s -> seen.any { s in it } }, "$fault: the corpus must see the fault in $setsIt, saw $seen")
+      assertEquals(emptyList(), differing.filter { !it.startsWith("$widget(") }, "$fault: the controls (a Box and a Spacer) are not affected by it")
+    }
+  }
+
+  private fun differences(index: Int, native: CorpusEntry, guest: CorpusEntry, fault: HostFault? = null): Outcome {
+    var outcome = Outcome(0, true, 0)
     runComposeUiTest {
       // The test's clock drives every frame, so an infinite animation cannot keep it from idling.
       mainClock.autoAdvance = false
-      val host = guestOnHost { guest.content() }
+      val host = guestOnHost(fault = fault) { guest.content() }
       try {
         var showGuest by mutableStateOf(false)
         setContent {
@@ -132,7 +161,7 @@ class CorpusTest {
         } else {
           differingPixels(nativeImage, guestImage, "corpus/$index-diff.png")
         }
-        outcome = Outcome(pixels, drewSomething(nativeImage))
+        outcome = Outcome(pixels, drewSomething(nativeImage), nativeImage.toPixelMap().buffer.contentHashCode())
         if (pixels != 0) {
           saveImage("corpus/$index-native.png", nativeImage)
           saveImage("corpus/$index-guest.png", guestImage)
@@ -165,5 +194,17 @@ class CorpusTest {
      * seen and the widget it belongs to. Each is a follow-up. None have been recorded yet.
      */
     val KNOWN_DIFFERENCES: Map<String, String> = mapOf()
+
+    /** The samples whose native image is one colour (nothing drawn), each with why. Asserted exactly. */
+    val EXPECTED_BLANK: Map<String, String> = mapOf()
+
+    /** The explicit samples whose native image equals their defaults sample's, each with why. Asserted exactly. */
+    val UNOBSERVABLE: Map<String, String> = mapOf()
+
+    /** The canary's faults: the fault, the widget it is in, and the explicit-sample parts that set the property. */
+    val FAULTS: List<Triple<HostFault, String, List<String>>> = listOf(
+      Triple(HostFault.TextIgnoresColor, "Text", listOf("#explicit")),
+      Triple(HostFault.SurfaceIgnoresContentColor, "Surface", listOf("#explicit")),
+    )
   }
 }
