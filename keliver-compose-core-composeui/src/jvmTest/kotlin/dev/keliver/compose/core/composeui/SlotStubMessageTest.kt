@@ -55,12 +55,12 @@ class SlotStubMessageTest {
       """
       import dev.keliver.compose.foundation.layout.offset
       import dev.keliver.compose.material3.LinearProgressIndicator
-      import dev.keliver.compose.material3.Slider
+      import dev.keliver.compose.material3.TabRow
       import dev.keliver.compose.ui.Modifier
       fun bad() {
         LinearProgressIndicator(progress = { 0.4f })
         Modifier.offset { error("") }
-        Slider(value = 0f, onValueChange = {}, thumb = {})
+        TabRow(selectedTabIndex = 0, indicator = {}) {}
       }
       """.trimIndent(),
     )
@@ -73,7 +73,7 @@ class SlotStubMessageTest {
     assertTrue("Keliver: 'offset'" in offsetLine && "(K12)" in offsetLine && "Modifier.offset(x = 8.dp, y = 4.dp)" in offsetLine && "0.4f" !in offsetLine, offsetLine)
     assertTrue("reads host measurements synchronously" !in offsetLine, "MS4-07's text for a per-frame value was wrong: $offsetLine")
     // K7: a composable the host chooses.
-    assertTrue(Regex("""Snippet\.kt:8:.*If you pass 'thumb':.*\(K7\).*cannot choose a composable""").containsMatchIn(text), text)
+    assertTrue(Regex("""Snippet\.kt:8:.*If you pass 'indicator':.*\(K7\).*cannot choose a composable""").containsMatchIn(text), text)
   }
 
   /**
