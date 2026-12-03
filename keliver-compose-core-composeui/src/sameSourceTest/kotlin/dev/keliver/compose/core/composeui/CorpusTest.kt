@@ -79,7 +79,9 @@ class CorpusTest {
     }
     writeArtifact("corpus/results.txt", results.joinToString("\n") { "${it.first}: ${it.second}" }.encodeToByteArray())
     writeArtifact("corpus/blank.txt", blank.joinToString("\n").encodeToByteArray())
-    val unexpected = results.filter { it.second != "equal" && it.first !in KNOWN_DIFFERENCES }.map { "${it.first}: ${it.second}" }
+    // A known difference excuses differing pixels only: a sample on the list that fails to render still fails.
+    val unexpected = results.filter { it.second != "equal" && (it.first !in KNOWN_DIFFERENCES || it.second.startsWith("failed:")) }
+      .map { "${it.first}: ${it.second}" }
     val nowEqual = results.filter { it.second == "equal" && it.first in KNOWN_DIFFERENCES }.map { it.first }
     val unknown = KNOWN_DIFFERENCES.keys.filter { id -> native.none { it.id == id } }
     // H2b: an explicit sample must look different from its defaults sample, or its arguments are not observable
