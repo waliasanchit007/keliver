@@ -12,13 +12,13 @@ public interface AlignmentLine : dev.keliver.calls.runtime.CallRecorded {
 
 /** Guest mirror of `androidx.compose.ui.layout.ContentScale`: a recorded call the host replays (MS4-42, call records). */
 public interface ContentScale : dev.keliver.calls.runtime.CallRecorded {
-  /** `androidx.compose.ui.layout.ContentScale#computeScaleFactor(srcSize:Size,dstSize:Size)` on a recorded value: the call carries the receiver (lock tag 475). */
+  /** `androidx.compose.ui.layout.ContentScale#computeScaleFactor(srcSize:Size,dstSize:Size)` on a recorded value: the call carries the receiver (lock tag 461). */
   public fun computeScaleFactor(
     srcSize: androidx.compose.ui.geometry.Size,
     dstSize: androidx.compose.ui.geometry.Size,
   ): dev.keliver.calls.compose.ui.layout.ScaleFactor = dev.keliver.calls.compose.ui.layout.ScaleFactor(
     dev.keliver.calls.runtime.CallRecord(
-      475,
+      461,
       kotlinx.serialization.json.buildJsonObject {
         put("srcSize", dev.keliver.calls.compose.ui.geometry.sizeWire(srcSize))
         put("dstSize", dev.keliver.calls.compose.ui.geometry.sizeWire(dstSize))
@@ -27,20 +27,20 @@ public interface ContentScale : dev.keliver.calls.runtime.CallRecorded {
     ),
   )
   public companion object {
-    /** `androidx.compose.ui.layout.ContentScale.Companion#Crop`, recorded: the host makes the same call (lock tag 476). */
-    public val Crop: dev.keliver.calls.compose.ui.layout.ContentScale get() = dev.keliver.calls.compose.ui.layout.ContentScaleCall(dev.keliver.calls.runtime.CallRecord(476))
-    /** `androidx.compose.ui.layout.ContentScale.Companion#FillBounds`, recorded: the host makes the same call (lock tag 477). */
-    public val FillBounds: dev.keliver.calls.compose.ui.layout.ContentScale get() = dev.keliver.calls.compose.ui.layout.ContentScaleCall(dev.keliver.calls.runtime.CallRecord(477))
-    /** `androidx.compose.ui.layout.ContentScale.Companion#FillHeight`, recorded: the host makes the same call (lock tag 478). */
-    public val FillHeight: dev.keliver.calls.compose.ui.layout.ContentScale get() = dev.keliver.calls.compose.ui.layout.ContentScaleCall(dev.keliver.calls.runtime.CallRecord(478))
-    /** `androidx.compose.ui.layout.ContentScale.Companion#FillWidth`, recorded: the host makes the same call (lock tag 479). */
-    public val FillWidth: dev.keliver.calls.compose.ui.layout.ContentScale get() = dev.keliver.calls.compose.ui.layout.ContentScaleCall(dev.keliver.calls.runtime.CallRecord(479))
-    /** `androidx.compose.ui.layout.ContentScale.Companion#Fit`, recorded: the host makes the same call (lock tag 480). */
-    public val Fit: dev.keliver.calls.compose.ui.layout.ContentScale get() = dev.keliver.calls.compose.ui.layout.ContentScaleCall(dev.keliver.calls.runtime.CallRecord(480))
-    /** `androidx.compose.ui.layout.ContentScale.Companion#Inside`, recorded: the host makes the same call (lock tag 481). */
-    public val Inside: dev.keliver.calls.compose.ui.layout.ContentScale get() = dev.keliver.calls.compose.ui.layout.ContentScaleCall(dev.keliver.calls.runtime.CallRecord(481))
-    /** `androidx.compose.ui.layout.ContentScale.Companion#None`, recorded: the host makes the same call (lock tag 482). */
-    public val None: dev.keliver.calls.compose.ui.layout.FixedScale get() = dev.keliver.calls.compose.ui.layout.FixedScale(dev.keliver.calls.runtime.CallRecord(482))
+    /** `androidx.compose.ui.layout.ContentScale.Companion#Crop`, recorded: the host makes the same call (lock tag 462). */
+    public val Crop: dev.keliver.calls.compose.ui.layout.ContentScale get() = dev.keliver.calls.compose.ui.layout.ContentScaleCall(dev.keliver.calls.runtime.CallRecord(462))
+    /** `androidx.compose.ui.layout.ContentScale.Companion#FillBounds`, recorded: the host makes the same call (lock tag 463). */
+    public val FillBounds: dev.keliver.calls.compose.ui.layout.ContentScale get() = dev.keliver.calls.compose.ui.layout.ContentScaleCall(dev.keliver.calls.runtime.CallRecord(463))
+    /** `androidx.compose.ui.layout.ContentScale.Companion#FillHeight`, recorded: the host makes the same call (lock tag 464). */
+    public val FillHeight: dev.keliver.calls.compose.ui.layout.ContentScale get() = dev.keliver.calls.compose.ui.layout.ContentScaleCall(dev.keliver.calls.runtime.CallRecord(464))
+    /** `androidx.compose.ui.layout.ContentScale.Companion#FillWidth`, recorded: the host makes the same call (lock tag 465). */
+    public val FillWidth: dev.keliver.calls.compose.ui.layout.ContentScale get() = dev.keliver.calls.compose.ui.layout.ContentScaleCall(dev.keliver.calls.runtime.CallRecord(465))
+    /** `androidx.compose.ui.layout.ContentScale.Companion#Fit`, recorded: the host makes the same call (lock tag 466). */
+    public val Fit: dev.keliver.calls.compose.ui.layout.ContentScale get() = dev.keliver.calls.compose.ui.layout.ContentScaleCall(dev.keliver.calls.runtime.CallRecord(466))
+    /** `androidx.compose.ui.layout.ContentScale.Companion#Inside`, recorded: the host makes the same call (lock tag 467). */
+    public val Inside: dev.keliver.calls.compose.ui.layout.ContentScale get() = dev.keliver.calls.compose.ui.layout.ContentScaleCall(dev.keliver.calls.runtime.CallRecord(467))
+    /** `androidx.compose.ui.layout.ContentScale.Companion#None`, recorded: the host makes the same call (lock tag 468). */
+    public val None: dev.keliver.calls.compose.ui.layout.FixedScale get() = dev.keliver.calls.compose.ui.layout.FixedScale(dev.keliver.calls.runtime.CallRecord(468))
   }
 }
 @dev.keliver.calls.runtime.InternalCallApi
@@ -50,12 +50,12 @@ internal class ContentScaleCall(call: dev.keliver.calls.runtime.CallRecord, fiel
 public class FixedScale @dev.keliver.calls.runtime.InternalCallApi constructor(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), dev.keliver.calls.compose.ui.layout.ContentScale {
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val value: kotlin.Float get() = (readValues("FixedScale.value")["value"] as kotlin.Float)
-  /** `androidx.compose.ui.layout.FixedScale#copy(value:Float)` on a recorded value: the call carries the receiver (lock tag 485). */
+  /** `androidx.compose.ui.layout.FixedScale#copy(value:Float)` on a recorded value: the call carries the receiver (lock tag 471). */
   public fun copy(
     value: kotlin.Float? = null,
   ): dev.keliver.calls.compose.ui.layout.FixedScale = dev.keliver.calls.compose.ui.layout.FixedScale(
     dev.keliver.calls.runtime.CallRecord(
-      485,
+      471,
       kotlinx.serialization.json.buildJsonObject {
         if (value != null) put("value", dev.keliver.calls.runtime.floatWire(value))
       },
@@ -77,13 +77,13 @@ public class ScaleFactor @dev.keliver.calls.runtime.InternalCallApi constructor(
   public val scaleX: Nothing get() = error("call-recorded")
   @Deprecated("Keliver: `ScaleFactor.scaleY` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val scaleY: Nothing get() = error("call-recorded")
-  /** `androidx.compose.ui.layout.ScaleFactor#copy(scaleX:Float,scaleY:Float)` on a recorded value: the call carries the receiver (lock tag 488). */
+  /** `androidx.compose.ui.layout.ScaleFactor#copy(scaleX:Float,scaleY:Float)` on a recorded value: the call carries the receiver (lock tag 474). */
   public fun copy(
     scaleX: kotlin.Float? = null,
     scaleY: kotlin.Float? = null,
   ): dev.keliver.calls.compose.ui.layout.ScaleFactor = dev.keliver.calls.compose.ui.layout.ScaleFactor(
     dev.keliver.calls.runtime.CallRecord(
-      488,
+      474,
       kotlinx.serialization.json.buildJsonObject {
         if (scaleX != null) put("scaleX", dev.keliver.calls.runtime.floatWire(scaleX))
         if (scaleY != null) put("scaleY", dev.keliver.calls.runtime.floatWire(scaleY))
@@ -92,24 +92,24 @@ public class ScaleFactor @dev.keliver.calls.runtime.InternalCallApi constructor(
     ),
     fieldValues = fieldValues?.let { old -> old + buildMap<String, Any?> {  } },
   )
-  /** `androidx.compose.ui.layout.ScaleFactor#div(operand:Float)` on a recorded value: the call carries the receiver (lock tag 489). */
+  /** `androidx.compose.ui.layout.ScaleFactor#div(operand:Float)` on a recorded value: the call carries the receiver (lock tag 475). */
   public operator fun div(
     operand: kotlin.Float,
   ): dev.keliver.calls.compose.ui.layout.ScaleFactor = dev.keliver.calls.compose.ui.layout.ScaleFactor(
     dev.keliver.calls.runtime.CallRecord(
-      489,
+      475,
       kotlinx.serialization.json.buildJsonObject {
         put("operand", dev.keliver.calls.runtime.floatWire(operand))
       },
       on = call,
     ),
   )
-  /** `androidx.compose.ui.layout.ScaleFactor#times(operand:Float)` on a recorded value: the call carries the receiver (lock tag 490). */
+  /** `androidx.compose.ui.layout.ScaleFactor#times(operand:Float)` on a recorded value: the call carries the receiver (lock tag 476). */
   public operator fun times(
     operand: kotlin.Float,
   ): dev.keliver.calls.compose.ui.layout.ScaleFactor = dev.keliver.calls.compose.ui.layout.ScaleFactor(
     dev.keliver.calls.runtime.CallRecord(
-      490,
+      476,
       kotlinx.serialization.json.buildJsonObject {
         put("operand", dev.keliver.calls.runtime.floatWire(operand))
       },
@@ -117,8 +117,8 @@ public class ScaleFactor @dev.keliver.calls.runtime.InternalCallApi constructor(
     ),
   )
   public companion object {
-    /** `androidx.compose.ui.layout.ScaleFactor.Companion#Unspecified`, recorded: the host makes the same call (lock tag 492). */
-    public val Unspecified: dev.keliver.calls.compose.ui.layout.ScaleFactor get() = dev.keliver.calls.compose.ui.layout.ScaleFactor(dev.keliver.calls.runtime.CallRecord(492))
+    /** `androidx.compose.ui.layout.ScaleFactor.Companion#Unspecified`, recorded: the host makes the same call (lock tag 478). */
+    public val Unspecified: dev.keliver.calls.compose.ui.layout.ScaleFactor get() = dev.keliver.calls.compose.ui.layout.ScaleFactor(dev.keliver.calls.runtime.CallRecord(478))
   }
 }
 
@@ -135,38 +135,38 @@ public interface WindowInsetsRulers : dev.keliver.calls.runtime.CallRecorded {
   @Deprecated("Keliver: `WindowInsetsRulers.maximum` is not readable in the guest: this value is a recorded call (computed by Compose on the host).", level = DeprecationLevel.ERROR)
   public val maximum: Nothing get() = error("call-recorded")
   public companion object {
-    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#CaptionBar`, recorded: the host makes the same call (lock tag 494). */
-    public val CaptionBar: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(494))
-    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#DisplayCutout`, recorded: the host makes the same call (lock tag 495). */
-    public val DisplayCutout: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(495))
-    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#Ime`, recorded: the host makes the same call (lock tag 496). */
-    public val Ime: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(496))
-    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#MandatorySystemGestures`, recorded: the host makes the same call (lock tag 497). */
-    public val MandatorySystemGestures: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(497))
-    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#NavigationBars`, recorded: the host makes the same call (lock tag 498). */
-    public val NavigationBars: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(498))
-    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#SafeContent`, recorded: the host makes the same call (lock tag 499). */
-    public val SafeContent: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(499))
-    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#SafeDrawing`, recorded: the host makes the same call (lock tag 500). */
-    public val SafeDrawing: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(500))
-    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#SafeGestures`, recorded: the host makes the same call (lock tag 501). */
-    public val SafeGestures: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(501))
-    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#StatusBars`, recorded: the host makes the same call (lock tag 502). */
-    public val StatusBars: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(502))
-    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#SystemBars`, recorded: the host makes the same call (lock tag 503). */
-    public val SystemBars: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(503))
-    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#SystemGestures`, recorded: the host makes the same call (lock tag 504). */
-    public val SystemGestures: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(504))
-    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#TappableElement`, recorded: the host makes the same call (lock tag 505). */
-    public val TappableElement: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(505))
-    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#Waterfall`, recorded: the host makes the same call (lock tag 506). */
-    public val Waterfall: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(506))
-    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#innermostOf(windowInsetsRulers:WindowInsetsRulers...)`, recorded: the host makes the same call (lock tag 507). */
+    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#CaptionBar`, recorded: the host makes the same call (lock tag 480). */
+    public val CaptionBar: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(480))
+    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#DisplayCutout`, recorded: the host makes the same call (lock tag 481). */
+    public val DisplayCutout: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(481))
+    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#Ime`, recorded: the host makes the same call (lock tag 482). */
+    public val Ime: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(482))
+    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#MandatorySystemGestures`, recorded: the host makes the same call (lock tag 483). */
+    public val MandatorySystemGestures: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(483))
+    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#NavigationBars`, recorded: the host makes the same call (lock tag 484). */
+    public val NavigationBars: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(484))
+    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#SafeContent`, recorded: the host makes the same call (lock tag 485). */
+    public val SafeContent: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(485))
+    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#SafeDrawing`, recorded: the host makes the same call (lock tag 486). */
+    public val SafeDrawing: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(486))
+    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#SafeGestures`, recorded: the host makes the same call (lock tag 487). */
+    public val SafeGestures: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(487))
+    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#StatusBars`, recorded: the host makes the same call (lock tag 488). */
+    public val StatusBars: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(488))
+    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#SystemBars`, recorded: the host makes the same call (lock tag 489). */
+    public val SystemBars: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(489))
+    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#SystemGestures`, recorded: the host makes the same call (lock tag 490). */
+    public val SystemGestures: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(490))
+    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#TappableElement`, recorded: the host makes the same call (lock tag 491). */
+    public val TappableElement: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(491))
+    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#Waterfall`, recorded: the host makes the same call (lock tag 492). */
+    public val Waterfall: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers get() = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(dev.keliver.calls.runtime.CallRecord(492))
+    /** `androidx.compose.ui.layout.WindowInsetsRulers.Companion#innermostOf(windowInsetsRulers:WindowInsetsRulers...)`, recorded: the host makes the same call (lock tag 493). */
     public fun innermostOf(
       vararg windowInsetsRulers: dev.keliver.calls.compose.ui.layout.WindowInsetsRulers,
     ): dev.keliver.calls.compose.ui.layout.WindowInsetsRulers = dev.keliver.calls.compose.ui.layout.WindowInsetsRulersCall(
       dev.keliver.calls.runtime.CallRecord(
-        507,
+        493,
         kotlinx.serialization.json.buildJsonObject {
           put("windowInsetsRulers", kotlinx.serialization.json.JsonArray(windowInsetsRulers.map { it.call.toJson() }))
         },
@@ -177,15 +177,15 @@ public interface WindowInsetsRulers : dev.keliver.calls.runtime.CallRecorded {
 @dev.keliver.calls.runtime.InternalCallApi
 internal class WindowInsetsRulersCall(call: dev.keliver.calls.runtime.CallRecord, fieldValues: Map<String, Any?>? = null) : dev.keliver.calls.runtime.CallValue(call, fieldValues), WindowInsetsRulers
 
-/** `androidx.compose.ui.layout.FirstBaseline`, recorded: the host makes the same call (lock tag 483). */
-public val FirstBaseline: dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine get() = dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine(dev.keliver.calls.runtime.CallRecord(483))
+/** `androidx.compose.ui.layout.FirstBaseline`, recorded: the host makes the same call (lock tag 469). */
+public val FirstBaseline: dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine get() = dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine(dev.keliver.calls.runtime.CallRecord(469))
 
-/** `androidx.compose.ui.layout.FixedScale#<init>(value:Float)`, recorded: the host makes the same call (lock tag 484). */
+/** `androidx.compose.ui.layout.FixedScale#<init>(value:Float)`, recorded: the host makes the same call (lock tag 470). */
 public fun FixedScale(
   value: kotlin.Float,
 ): dev.keliver.calls.compose.ui.layout.FixedScale = dev.keliver.calls.compose.ui.layout.FixedScale(
   dev.keliver.calls.runtime.CallRecord(
-    484,
+    470,
     kotlinx.serialization.json.buildJsonObject {
       put("value", dev.keliver.calls.runtime.floatWire(value))
     },
@@ -193,15 +193,15 @@ public fun FixedScale(
   fieldValues = buildMap<String, Any?> { put("value", value) },
 )
 
-/** `androidx.compose.ui.layout.LastBaseline`, recorded: the host makes the same call (lock tag 486). */
-public val LastBaseline: dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine get() = dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine(dev.keliver.calls.runtime.CallRecord(486))
+/** `androidx.compose.ui.layout.LastBaseline`, recorded: the host makes the same call (lock tag 472). */
+public val LastBaseline: dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine get() = dev.keliver.calls.compose.ui.layout.HorizontalAlignmentLine(dev.keliver.calls.runtime.CallRecord(472))
 
-/** `androidx.compose.ui.layout.ScaleFactor#<init>(packedValue:Long)`, recorded: the host makes the same call (lock tag 487). */
+/** `androidx.compose.ui.layout.ScaleFactor#<init>(packedValue:Long)`, recorded: the host makes the same call (lock tag 473). */
 public fun ScaleFactor(
   packedValue: kotlin.Long,
 ): dev.keliver.calls.compose.ui.layout.ScaleFactor = dev.keliver.calls.compose.ui.layout.ScaleFactor(
   dev.keliver.calls.runtime.CallRecord(
-    487,
+    473,
     kotlinx.serialization.json.buildJsonObject {
       put("packedValue", kotlinx.serialization.json.JsonPrimitive(packedValue))
     },
@@ -209,13 +209,13 @@ public fun ScaleFactor(
   fieldValues = buildMap<String, Any?> { put("packedValue", packedValue) },
 )
 
-/** `androidx.compose.ui.layout.ScaleFactor(scaleX:Float,scaleY:Float)`, recorded: the host makes the same call (lock tag 491). */
+/** `androidx.compose.ui.layout.ScaleFactor(scaleX:Float,scaleY:Float)`, recorded: the host makes the same call (lock tag 477). */
 public fun ScaleFactor(
   scaleX: kotlin.Float,
   scaleY: kotlin.Float,
 ): dev.keliver.calls.compose.ui.layout.ScaleFactor = dev.keliver.calls.compose.ui.layout.ScaleFactor(
   dev.keliver.calls.runtime.CallRecord(
-    491,
+    477,
     kotlinx.serialization.json.buildJsonObject {
       put("scaleX", dev.keliver.calls.runtime.floatWire(scaleX))
       put("scaleY", dev.keliver.calls.runtime.floatWire(scaleY))
@@ -223,26 +223,26 @@ public fun ScaleFactor(
   ),
 )
 
-/** `androidx.compose.ui.layout.SubcomposeSlotReusePolicy(maxSlotsToRetainForReuse:Int)`, recorded: the host makes the same call (lock tag 493). */
+/** `androidx.compose.ui.layout.SubcomposeSlotReusePolicy(maxSlotsToRetainForReuse:Int)`, recorded: the host makes the same call (lock tag 479). */
 public fun SubcomposeSlotReusePolicy(
   maxSlotsToRetainForReuse: kotlin.Int,
 ): dev.keliver.calls.compose.ui.layout.SubcomposeSlotReusePolicy = dev.keliver.calls.compose.ui.layout.SubcomposeSlotReusePolicyCall(
   dev.keliver.calls.runtime.CallRecord(
-    493,
+    479,
     kotlinx.serialization.json.buildJsonObject {
       put("maxSlotsToRetainForReuse", kotlinx.serialization.json.JsonPrimitive(maxSlotsToRetainForReuse))
     },
   ),
 )
 
-/** `androidx.compose.ui.layout.lerp(start:ScaleFactor,stop:ScaleFactor,fraction:Float)`, recorded: the host makes the same call (lock tag 508). */
+/** `androidx.compose.ui.layout.lerp(start:ScaleFactor,stop:ScaleFactor,fraction:Float)`, recorded: the host makes the same call (lock tag 494). */
 public fun lerp(
   start: dev.keliver.calls.compose.ui.layout.ScaleFactor,
   stop: dev.keliver.calls.compose.ui.layout.ScaleFactor,
   fraction: kotlin.Float,
 ): dev.keliver.calls.compose.ui.layout.ScaleFactor = dev.keliver.calls.compose.ui.layout.ScaleFactor(
   dev.keliver.calls.runtime.CallRecord(
-    508,
+    494,
     kotlinx.serialization.json.buildJsonObject {
       put("start", start.call.toJson())
       put("stop", stop.call.toJson())

@@ -267,46 +267,4 @@ class ValuesTest {
     assertTrue(replay.contains("decodeOffset("))
     assertTrue(replay.contains("decodeRect("))
   }
-
-  @Test fun aProducerOfAGeometryTypeIsRetiredWithItsTagReserved() {
-    // A lock written while Rect was a call record (G1, before MS4-13).
-    val ctor = "androidx.compose.ui.geometry.Rect#<init>(left:Float,top:Float,right:Float,bottom:Float)"
-    val member = "androidx.compose.ui.geometry.Rect#inflate(delta:Float)"
-    val factory = "androidx.compose.ui.geometry.Rect(center:Offset,radius:Float)"
-    val tag = first.lock.nextTag
-    val old = first.lock.copy(
-      nextTag = tag + 3,
-      producers = first.lock.producers + mapOf(
-        ctor to ValuesEntry(tag, 1, mapOf("left" to 1, "top" to 1, "right" to 1, "bottom" to 1)),
-        member to ValuesEntry(tag + 1, 1, mapOf("delta" to 1)),
-        factory to ValuesEntry(tag + 2, 1, mapOf("center" to 1, "radius" to 1)),
-      ),
-    )
-    val out = generate(old).lock
-    assertEquals(emptyList(), checkValuesAppendOnly(old, out), "retired, not removed")
-    assertEquals(old.level + 1, out.level, "retiring is a change")
-    assertEquals(listOf(tag, tag + 1, tag + 2), listOf(ctor, member, factory).map { out.retired.getValue(it).tag })
-    assertTrue(out.retired.getValue(ctor).reason.contains("Rect"), out.retired.getValue(ctor).reason)
-    assertTrue(listOf(ctor, member, factory).none { it in out.producers })
-    assertEquals(tag + 3, out.nextTag, "the tags stay reserved: the counter does not go back")
-    // A regeneration from the new lock keeps the retired entries and appends nothing.
-    val again = generate(out).lock
-    assertEquals(out, again)
-    assertEquals(emptyList(), checkValuesAppendOnly(out, again))
-    // A key of another type that disappears is still removed, loudly.
-    val gone = "androidx.compose.ui.text.TextStyleThatIsGone#<init>(x:Int)"
-    val withGone = out.copy(nextTag = out.nextTag + 1, producers = out.producers + (gone to ValuesEntry(out.nextTag, 1, mapOf("x" to 1))))
-    assertEquals(listOf("producer $gone was removed (retire it with a reserved tag instead)"), checkValuesAppendOnly(withGone, generate(withGone).lock))
-  }
-
-  @Test fun theCheckGuardsRetiredEntries() {
-    val old = ValuesLock(level = 2, nextTag = 4, producers = mapOf("a" to ValuesEntry(1, 1), "b" to ValuesEntry(2, 2)), retired = mapOf("r" to RetiredEntry(3, 1, 2, "why")))
-    assertEquals(emptyList(), checkValuesAppendOnly(old, old))
-    // Moving a producer to the retired entries with its tag and level is allowed.
-    assertEquals(emptyList(), checkValuesAppendOnly(old, old.copy(level = 3, producers = old.producers - "b", retired = old.retired + ("b" to RetiredEntry(2, 2, 3, "why")))))
-    assertTrue(checkValuesAppendOnly(old, old.copy(producers = old.producers - "b", retired = old.retired + ("b" to RetiredEntry(9, 2, 3, "why")))).single().contains("different tag or level"))
-    assertTrue(checkValuesAppendOnly(old, old.copy(retired = emptyMap())).single().contains("retired producer r was dropped"))
-    assertTrue(checkValuesAppendOnly(old, old.copy(retired = mapOf("r" to RetiredEntry(5, 1, 2, "why")))).single().contains("retired producer r was dropped or changed"))
-    assertTrue(checkValuesAppendOnly(old, old.copy(producers = old.producers + ("c" to ValuesEntry(3, 3)))).single().contains("reserved tag 3"))
-  }
 }

@@ -45,24 +45,6 @@ data class ValuesLock(
   @OptIn(ExperimentalSerializationApi::class)
   @EncodeDefault(EncodeDefault.Mode.NEVER)
   val scopes: Map<String, ValuesEntry> = emptyMap(),
-  /**
-   * Producers that left the call records on purpose, each with its tag reserved, so no later key
-   * takes it (MS4-13: `Rect`'s producers, once the guest's `Rect` became Compose's own type with a
-   * hand codec). An entry here is never dropped, and [checkValuesAppendOnly] accepts a producer
-   * that moved here with its tag unchanged; nothing else may leave [producers].
-   */
-  @OptIn(ExperimentalSerializationApi::class)
-  @EncodeDefault(EncodeDefault.Mode.NEVER)
-  val retired: Map<String, RetiredEntry> = emptyMap(),
-)
-
-/** A [ValuesLock.retired] producer: its old [tag] and level ([since]), the level it was retired at, and why. */
-@Serializable
-data class RetiredEntry(
-  val tag: Int,
-  val since: Int,
-  val retiredAt: Int,
-  val reason: String,
 )
 
 @Serializable
@@ -108,36 +90,18 @@ class ValuesLockBuilder(private val old: ValuesLock) {
   /** Keeps [key]'s old entry unchanged (a hidden overload whose replay goes through its successor); null when the lock has no such key. */
   fun keep(key: String): ValuesEntry? = old.producers[key]?.also { producers[key] = it }
 
-  private val retired = old.retired.toMutableMap()
-
-  /**
-   * Moves [key] (a producer of the old lock the generator no longer emits) to the retired entries,
-   * its tag reserved, for [reason]. Retiring is a change, so it starts a new level. False when the
-   * old lock has no such producer.
-   */
-  fun retire(key: String, reason: String): Boolean {
-    val entry = old.producers[key] ?: return false
-    retired[key] = RetiredEntry(entry.tag, entry.since, newLevel, reason)
-    appended = true
-    return true
-  }
-
   fun build(): ValuesLock = ValuesLock(
     level = if (appended) newLevel else old.level,
     nextTag = nextTag,
     producers = producers.toSortedMap(),
-    retired = retired.toSortedMap(),
   )
 }
 
-/** Appends only: every old key keeps its tag and its parameters' levels, or is retired with its tag kept. */
+/** Appends only: every old key keeps its tag and its parameters' levels. */
 fun checkValuesAppendOnly(old: ValuesLock, new: ValuesLock): List<String> = buildList {
   for ((key, entry) in old.producers) {
     val now = new.producers[key]
-    val retired = new.retired[key]
     when {
-      now == null && retired != null && old.retired[key] == null ->
-        if (retired.tag != entry.tag || retired.since != entry.since) add("producer $key was retired with a different tag or level")
       now == null -> add("producer $key was removed (retire it with a reserved tag instead)")
       now.tag != entry.tag -> add("producer $key changed its tag")
       now.since != entry.since -> add("producer $key changed its level")
@@ -152,13 +116,6 @@ fun checkValuesAppendOnly(old: ValuesLock, new: ValuesLock): List<String> = buil
       now.since != entry.since -> add("scope member $key changed its level")
       entry.wire.any { (p, level) -> now.wire[p] != level } -> add("scope member $key stopped sending a parameter, or changed when it started")
     }
-  }
-  for ((key, entry) in old.retired) {
-    if (new.retired[key] != entry) add("retired producer $key was dropped or changed (its tag stays reserved)")
-  }
-  val reserved = new.retired.values.map { it.tag }.toSet()
-  for ((key, entry) in new.producers) {
-    if (entry.tag in reserved) add("producer $key took the reserved tag ${entry.tag} of a retired producer")
   }
   if (new.nextTag < old.nextTag) add("the next-tag counter went backwards")
   if (new.level < old.level) add("the level went backwards")

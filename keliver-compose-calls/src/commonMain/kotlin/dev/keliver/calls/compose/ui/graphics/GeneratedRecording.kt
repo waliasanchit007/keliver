@@ -11,51 +11,51 @@ public interface Path : dev.keliver.calls.runtime.ScopeRecording {
   public val isConvex: kotlin.Nothing get() = error("not recorded")
   @Deprecated("Keliver: `Path.isEmpty` is the host's, read at draw time; it does not reach the guest's recording.", level = DeprecationLevel.ERROR)
   public val isEmpty: kotlin.Nothing get() = error("not recorded")
-  /** `androidx.compose.ui.graphics.Path#moveTo(x:Float,y:Float)`, recorded (lock tag 798) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#moveTo(x:Float,y:Float)`, recorded (lock tag 784) and replayed on the host's real scope. */
   public fun moveTo(x: kotlin.Float, y: kotlin.Float)
-  /** `androidx.compose.ui.graphics.Path#relativeMoveTo(dx:Float,dy:Float)`, recorded (lock tag 799) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#relativeMoveTo(dx:Float,dy:Float)`, recorded (lock tag 785) and replayed on the host's real scope. */
   public fun relativeMoveTo(dx: kotlin.Float, dy: kotlin.Float)
-  /** `androidx.compose.ui.graphics.Path#lineTo(x:Float,y:Float)`, recorded (lock tag 800) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#lineTo(x:Float,y:Float)`, recorded (lock tag 786) and replayed on the host's real scope. */
   public fun lineTo(x: kotlin.Float, y: kotlin.Float)
-  /** `androidx.compose.ui.graphics.Path#relativeLineTo(dx:Float,dy:Float)`, recorded (lock tag 801) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#relativeLineTo(dx:Float,dy:Float)`, recorded (lock tag 787) and replayed on the host's real scope. */
   public fun relativeLineTo(dx: kotlin.Float, dy: kotlin.Float)
-  /** `androidx.compose.ui.graphics.Path#quadraticBezierTo(x1:Float,y1:Float,x2:Float,y2:Float)`, recorded (lock tag 802) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#quadraticBezierTo(x1:Float,y1:Float,x2:Float,y2:Float)`, recorded (lock tag 788) and replayed on the host's real scope. */
   public fun quadraticBezierTo(x1: kotlin.Float, y1: kotlin.Float, x2: kotlin.Float, y2: kotlin.Float)
-  /** `androidx.compose.ui.graphics.Path#quadraticTo(x1:Float,y1:Float,x2:Float,y2:Float)`, recorded (lock tag 803) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#quadraticTo(x1:Float,y1:Float,x2:Float,y2:Float)`, recorded (lock tag 789) and replayed on the host's real scope. */
   public fun quadraticTo(x1: kotlin.Float, y1: kotlin.Float, x2: kotlin.Float, y2: kotlin.Float)
-  /** `androidx.compose.ui.graphics.Path#relativeQuadraticBezierTo(dx1:Float,dy1:Float,dx2:Float,dy2:Float)`, recorded (lock tag 804) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#relativeQuadraticBezierTo(dx1:Float,dy1:Float,dx2:Float,dy2:Float)`, recorded (lock tag 790) and replayed on the host's real scope. */
   public fun relativeQuadraticBezierTo(dx1: kotlin.Float, dy1: kotlin.Float, dx2: kotlin.Float, dy2: kotlin.Float)
-  /** `androidx.compose.ui.graphics.Path#relativeQuadraticTo(dx1:Float,dy1:Float,dx2:Float,dy2:Float)`, recorded (lock tag 805) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#relativeQuadraticTo(dx1:Float,dy1:Float,dx2:Float,dy2:Float)`, recorded (lock tag 791) and replayed on the host's real scope. */
   public fun relativeQuadraticTo(dx1: kotlin.Float, dy1: kotlin.Float, dx2: kotlin.Float, dy2: kotlin.Float)
-  /** `androidx.compose.ui.graphics.Path#cubicTo(x1:Float,y1:Float,x2:Float,y2:Float,x3:Float,y3:Float)`, recorded (lock tag 806) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#cubicTo(x1:Float,y1:Float,x2:Float,y2:Float,x3:Float,y3:Float)`, recorded (lock tag 792) and replayed on the host's real scope. */
   public fun cubicTo(x1: kotlin.Float, y1: kotlin.Float, x2: kotlin.Float, y2: kotlin.Float, x3: kotlin.Float, y3: kotlin.Float)
-  /** `androidx.compose.ui.graphics.Path#relativeCubicTo(dx1:Float,dy1:Float,dx2:Float,dy2:Float,dx3:Float,dy3:Float)`, recorded (lock tag 807) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#relativeCubicTo(dx1:Float,dy1:Float,dx2:Float,dy2:Float,dx3:Float,dy3:Float)`, recorded (lock tag 793) and replayed on the host's real scope. */
   public fun relativeCubicTo(dx1: kotlin.Float, dy1: kotlin.Float, dx2: kotlin.Float, dy2: kotlin.Float, dx3: kotlin.Float, dy3: kotlin.Float)
-  /** `androidx.compose.ui.graphics.Path#arcToRad(rect:Rect,startAngleRadians:Float,sweepAngleRadians:Float,forceMoveTo:Boolean)`, recorded (lock tag 808) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#arcToRad(rect:Rect,startAngleRadians:Float,sweepAngleRadians:Float,forceMoveTo:Boolean)`, recorded (lock tag 794) and replayed on the host's real scope. */
   public fun arcToRad(rect: androidx.compose.ui.geometry.Rect, startAngleRadians: kotlin.Float, sweepAngleRadians: kotlin.Float, forceMoveTo: kotlin.Boolean)
-  /** `androidx.compose.ui.graphics.Path#arcTo(rect:Rect,startAngleDegrees:Float,sweepAngleDegrees:Float,forceMoveTo:Boolean)`, recorded (lock tag 809) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#arcTo(rect:Rect,startAngleDegrees:Float,sweepAngleDegrees:Float,forceMoveTo:Boolean)`, recorded (lock tag 795) and replayed on the host's real scope. */
   public fun arcTo(rect: androidx.compose.ui.geometry.Rect, startAngleDegrees: kotlin.Float, sweepAngleDegrees: kotlin.Float, forceMoveTo: kotlin.Boolean)
-  /** `androidx.compose.ui.graphics.Path#addRect(rect:Rect,direction:Path.Direction)`, recorded (lock tag 810) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#addRect(rect:Rect,direction:Path.Direction)`, recorded (lock tag 796) and replayed on the host's real scope. */
   public fun addRect(rect: androidx.compose.ui.geometry.Rect)
-  /** `androidx.compose.ui.graphics.Path#addOval(oval:Rect,direction:Path.Direction)`, recorded (lock tag 811) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#addOval(oval:Rect,direction:Path.Direction)`, recorded (lock tag 797) and replayed on the host's real scope. */
   public fun addOval(oval: androidx.compose.ui.geometry.Rect)
-  /** `androidx.compose.ui.graphics.Path#addRoundRect(roundRect:RoundRect,direction:Path.Direction)`, recorded (lock tag 812) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#addRoundRect(roundRect:RoundRect,direction:Path.Direction)`, recorded (lock tag 798) and replayed on the host's real scope. */
   public fun addRoundRect(roundRect: dev.keliver.calls.compose.ui.geometry.RoundRect)
-  /** `androidx.compose.ui.graphics.Path#addArcRad(oval:Rect,startAngleRadians:Float,sweepAngleRadians:Float)`, recorded (lock tag 813) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#addArcRad(oval:Rect,startAngleRadians:Float,sweepAngleRadians:Float)`, recorded (lock tag 799) and replayed on the host's real scope. */
   public fun addArcRad(oval: androidx.compose.ui.geometry.Rect, startAngleRadians: kotlin.Float, sweepAngleRadians: kotlin.Float)
-  /** `androidx.compose.ui.graphics.Path#addArc(oval:Rect,startAngleDegrees:Float,sweepAngleDegrees:Float)`, recorded (lock tag 814) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#addArc(oval:Rect,startAngleDegrees:Float,sweepAngleDegrees:Float)`, recorded (lock tag 800) and replayed on the host's real scope. */
   public fun addArc(oval: androidx.compose.ui.geometry.Rect, startAngleDegrees: kotlin.Float, sweepAngleDegrees: kotlin.Float)
-  /** `androidx.compose.ui.graphics.Path#addPath(path:Path,offset:Offset)`, recorded (lock tag 815) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#addPath(path:Path,offset:Offset)`, recorded (lock tag 801) and replayed on the host's real scope. */
   public fun addPath(path: dev.keliver.calls.compose.ui.graphics.Path, offset: androidx.compose.ui.geometry.Offset? = null)
-  /** `androidx.compose.ui.graphics.Path#close()`, recorded (lock tag 816) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#close()`, recorded (lock tag 802) and replayed on the host's real scope. */
   public fun close()
-  /** `androidx.compose.ui.graphics.Path#reset()`, recorded (lock tag 817) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#reset()`, recorded (lock tag 803) and replayed on the host's real scope. */
   public fun reset()
-  /** `androidx.compose.ui.graphics.Path#rewind()`, recorded (lock tag 818) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#rewind()`, recorded (lock tag 804) and replayed on the host's real scope. */
   public fun rewind()
-  /** `androidx.compose.ui.graphics.Path#translate(offset:Offset)`, recorded (lock tag 819) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#translate(offset:Offset)`, recorded (lock tag 805) and replayed on the host's real scope. */
   public fun translate(offset: androidx.compose.ui.geometry.Offset)
-  /** `androidx.compose.ui.graphics.Path#transform(matrix:Matrix)`, recorded (lock tag 820) and replayed on the host's real scope. */
+  /** `androidx.compose.ui.graphics.Path#transform(matrix:Matrix)`, recorded (lock tag 806) and replayed on the host's real scope. */
   public fun transform(matrix: dev.keliver.calls.compose.ui.graphics.Matrix)
   @Deprecated("Keliver: `Path.getBounds` is not recorded: it returns a value, which the guest cannot read.", level = DeprecationLevel.ERROR)
   public fun getBounds(): kotlin.Nothing = error("not recorded")
@@ -82,34 +82,34 @@ public class RecordingPath(override val stack: dev.keliver.calls.runtime.Command
   override var fillType: dev.keliver.calls.compose.ui.graphics.PathFillType
     get() = error("not readable")
     set(value) {
-      recordCommand(797, kotlinx.serialization.json.buildJsonObject { put("fillType", value.call.toJson()) }, null)
+      recordCommand(783, kotlinx.serialization.json.buildJsonObject { put("fillType", value.call.toJson()) }, null)
     }
   override fun moveTo(x: kotlin.Float, y: kotlin.Float) {
-    recordCommand(798, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(784, kotlinx.serialization.json.buildJsonObject {
       put("x", dev.keliver.calls.runtime.floatWire(x))
       put("y", dev.keliver.calls.runtime.floatWire(y))
     }, null)
   }
   override fun relativeMoveTo(dx: kotlin.Float, dy: kotlin.Float) {
-    recordCommand(799, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(785, kotlinx.serialization.json.buildJsonObject {
       put("dx", dev.keliver.calls.runtime.floatWire(dx))
       put("dy", dev.keliver.calls.runtime.floatWire(dy))
     }, null)
   }
   override fun lineTo(x: kotlin.Float, y: kotlin.Float) {
-    recordCommand(800, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(786, kotlinx.serialization.json.buildJsonObject {
       put("x", dev.keliver.calls.runtime.floatWire(x))
       put("y", dev.keliver.calls.runtime.floatWire(y))
     }, null)
   }
   override fun relativeLineTo(dx: kotlin.Float, dy: kotlin.Float) {
-    recordCommand(801, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(787, kotlinx.serialization.json.buildJsonObject {
       put("dx", dev.keliver.calls.runtime.floatWire(dx))
       put("dy", dev.keliver.calls.runtime.floatWire(dy))
     }, null)
   }
   override fun quadraticBezierTo(x1: kotlin.Float, y1: kotlin.Float, x2: kotlin.Float, y2: kotlin.Float) {
-    recordCommand(802, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(788, kotlinx.serialization.json.buildJsonObject {
       put("x1", dev.keliver.calls.runtime.floatWire(x1))
       put("y1", dev.keliver.calls.runtime.floatWire(y1))
       put("x2", dev.keliver.calls.runtime.floatWire(x2))
@@ -117,7 +117,7 @@ public class RecordingPath(override val stack: dev.keliver.calls.runtime.Command
     }, null)
   }
   override fun quadraticTo(x1: kotlin.Float, y1: kotlin.Float, x2: kotlin.Float, y2: kotlin.Float) {
-    recordCommand(803, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(789, kotlinx.serialization.json.buildJsonObject {
       put("x1", dev.keliver.calls.runtime.floatWire(x1))
       put("y1", dev.keliver.calls.runtime.floatWire(y1))
       put("x2", dev.keliver.calls.runtime.floatWire(x2))
@@ -125,7 +125,7 @@ public class RecordingPath(override val stack: dev.keliver.calls.runtime.Command
     }, null)
   }
   override fun relativeQuadraticBezierTo(dx1: kotlin.Float, dy1: kotlin.Float, dx2: kotlin.Float, dy2: kotlin.Float) {
-    recordCommand(804, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(790, kotlinx.serialization.json.buildJsonObject {
       put("dx1", dev.keliver.calls.runtime.floatWire(dx1))
       put("dy1", dev.keliver.calls.runtime.floatWire(dy1))
       put("dx2", dev.keliver.calls.runtime.floatWire(dx2))
@@ -133,7 +133,7 @@ public class RecordingPath(override val stack: dev.keliver.calls.runtime.Command
     }, null)
   }
   override fun relativeQuadraticTo(dx1: kotlin.Float, dy1: kotlin.Float, dx2: kotlin.Float, dy2: kotlin.Float) {
-    recordCommand(805, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(791, kotlinx.serialization.json.buildJsonObject {
       put("dx1", dev.keliver.calls.runtime.floatWire(dx1))
       put("dy1", dev.keliver.calls.runtime.floatWire(dy1))
       put("dx2", dev.keliver.calls.runtime.floatWire(dx2))
@@ -141,7 +141,7 @@ public class RecordingPath(override val stack: dev.keliver.calls.runtime.Command
     }, null)
   }
   override fun cubicTo(x1: kotlin.Float, y1: kotlin.Float, x2: kotlin.Float, y2: kotlin.Float, x3: kotlin.Float, y3: kotlin.Float) {
-    recordCommand(806, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(792, kotlinx.serialization.json.buildJsonObject {
       put("x1", dev.keliver.calls.runtime.floatWire(x1))
       put("y1", dev.keliver.calls.runtime.floatWire(y1))
       put("x2", dev.keliver.calls.runtime.floatWire(x2))
@@ -151,7 +151,7 @@ public class RecordingPath(override val stack: dev.keliver.calls.runtime.Command
     }, null)
   }
   override fun relativeCubicTo(dx1: kotlin.Float, dy1: kotlin.Float, dx2: kotlin.Float, dy2: kotlin.Float, dx3: kotlin.Float, dy3: kotlin.Float) {
-    recordCommand(807, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(793, kotlinx.serialization.json.buildJsonObject {
       put("dx1", dev.keliver.calls.runtime.floatWire(dx1))
       put("dy1", dev.keliver.calls.runtime.floatWire(dy1))
       put("dx2", dev.keliver.calls.runtime.floatWire(dx2))
@@ -161,7 +161,7 @@ public class RecordingPath(override val stack: dev.keliver.calls.runtime.Command
     }, null)
   }
   override fun arcToRad(rect: androidx.compose.ui.geometry.Rect, startAngleRadians: kotlin.Float, sweepAngleRadians: kotlin.Float, forceMoveTo: kotlin.Boolean) {
-    recordCommand(808, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(794, kotlinx.serialization.json.buildJsonObject {
       put("rect", dev.keliver.calls.compose.ui.geometry.rectWire(rect))
       put("startAngleRadians", dev.keliver.calls.runtime.floatWire(startAngleRadians))
       put("sweepAngleRadians", dev.keliver.calls.runtime.floatWire(sweepAngleRadians))
@@ -169,7 +169,7 @@ public class RecordingPath(override val stack: dev.keliver.calls.runtime.Command
     }, null)
   }
   override fun arcTo(rect: androidx.compose.ui.geometry.Rect, startAngleDegrees: kotlin.Float, sweepAngleDegrees: kotlin.Float, forceMoveTo: kotlin.Boolean) {
-    recordCommand(809, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(795, kotlinx.serialization.json.buildJsonObject {
       put("rect", dev.keliver.calls.compose.ui.geometry.rectWire(rect))
       put("startAngleDegrees", dev.keliver.calls.runtime.floatWire(startAngleDegrees))
       put("sweepAngleDegrees", dev.keliver.calls.runtime.floatWire(sweepAngleDegrees))
@@ -177,61 +177,61 @@ public class RecordingPath(override val stack: dev.keliver.calls.runtime.Command
     }, null)
   }
   override fun addRect(rect: androidx.compose.ui.geometry.Rect) {
-    recordCommand(810, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(796, kotlinx.serialization.json.buildJsonObject {
       put("rect", dev.keliver.calls.compose.ui.geometry.rectWire(rect))
     }, null)
   }
   override fun addOval(oval: androidx.compose.ui.geometry.Rect) {
-    recordCommand(811, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(797, kotlinx.serialization.json.buildJsonObject {
       put("oval", dev.keliver.calls.compose.ui.geometry.rectWire(oval))
     }, null)
   }
   override fun addRoundRect(roundRect: dev.keliver.calls.compose.ui.geometry.RoundRect) {
-    recordCommand(812, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(798, kotlinx.serialization.json.buildJsonObject {
       put("roundRect", roundRect.call.toJson())
     }, null)
   }
   override fun addArcRad(oval: androidx.compose.ui.geometry.Rect, startAngleRadians: kotlin.Float, sweepAngleRadians: kotlin.Float) {
-    recordCommand(813, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(799, kotlinx.serialization.json.buildJsonObject {
       put("oval", dev.keliver.calls.compose.ui.geometry.rectWire(oval))
       put("startAngleRadians", dev.keliver.calls.runtime.floatWire(startAngleRadians))
       put("sweepAngleRadians", dev.keliver.calls.runtime.floatWire(sweepAngleRadians))
     }, null)
   }
   override fun addArc(oval: androidx.compose.ui.geometry.Rect, startAngleDegrees: kotlin.Float, sweepAngleDegrees: kotlin.Float) {
-    recordCommand(814, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(800, kotlinx.serialization.json.buildJsonObject {
       put("oval", dev.keliver.calls.compose.ui.geometry.rectWire(oval))
       put("startAngleDegrees", dev.keliver.calls.runtime.floatWire(startAngleDegrees))
       put("sweepAngleDegrees", dev.keliver.calls.runtime.floatWire(sweepAngleDegrees))
     }, null)
   }
   override fun addPath(path: dev.keliver.calls.compose.ui.graphics.Path, offset: androidx.compose.ui.geometry.Offset?) {
-    recordCommand(815, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(801, kotlinx.serialization.json.buildJsonObject {
       put("path", path.recorded)
       if (offset != null) put("offset", dev.keliver.calls.compose.ui.geometry.offsetWire(offset))
     }, null)
   }
   override fun close() {
-    recordCommand(816, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(802, kotlinx.serialization.json.buildJsonObject {
     }, null)
   }
   override fun reset() {
-    this.stack.restart(intArrayOf(797))
-    recordCommand(817, kotlinx.serialization.json.buildJsonObject {
+    this.stack.restart(intArrayOf(783))
+    recordCommand(803, kotlinx.serialization.json.buildJsonObject {
     }, null)
   }
   override fun rewind() {
-    this.stack.restart(intArrayOf(797))
-    recordCommand(818, kotlinx.serialization.json.buildJsonObject {
+    this.stack.restart(intArrayOf(783))
+    recordCommand(804, kotlinx.serialization.json.buildJsonObject {
     }, null)
   }
   override fun translate(offset: androidx.compose.ui.geometry.Offset) {
-    recordCommand(819, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(805, kotlinx.serialization.json.buildJsonObject {
       put("offset", dev.keliver.calls.compose.ui.geometry.offsetWire(offset))
     }, null)
   }
   override fun transform(matrix: dev.keliver.calls.compose.ui.graphics.Matrix) {
-    recordCommand(820, kotlinx.serialization.json.buildJsonObject {
+    recordCommand(806, kotlinx.serialization.json.buildJsonObject {
       put("matrix", matrix.call.toJson())
     }, null)
   }
@@ -240,9 +240,9 @@ public class RecordingPath(override val stack: dev.keliver.calls.runtime.Command
 /** `androidx.compose.ui.graphics.Path()`: a new, empty Path the guest builds up; it crosses as its recorded commands. */
 public fun Path(): Path = RecordingPath()
 
-/** `androidx.compose.ui.graphics.Path#addSvg(pathData:String)`, recorded (lock tag 821) and replayed on the host's real scope. */
+/** `androidx.compose.ui.graphics.Path#addSvg(pathData:String)`, recorded (lock tag 807) and replayed on the host's real scope. */
 public fun dev.keliver.calls.compose.ui.graphics.Path.addSvg(pathData: kotlin.String) {
-  recordCommand(821, kotlinx.serialization.json.buildJsonObject {
+  recordCommand(807, kotlinx.serialization.json.buildJsonObject {
     put("pathData", kotlinx.serialization.json.JsonPrimitive(pathData))
   }, null)
 }
@@ -346,103 +346,103 @@ public class RecordingGraphicsLayerScope(override val stack: dev.keliver.calls.r
   override var scaleX: kotlin.Float
     get() = error("not readable")
     set(value) {
-      recordCommand(862, kotlinx.serialization.json.buildJsonObject { put("scaleX", dev.keliver.calls.runtime.floatWire(value)) }, null)
+      recordCommand(848, kotlinx.serialization.json.buildJsonObject { put("scaleX", dev.keliver.calls.runtime.floatWire(value)) }, null)
     }
   override var scaleY: kotlin.Float
     get() = error("not readable")
     set(value) {
-      recordCommand(863, kotlinx.serialization.json.buildJsonObject { put("scaleY", dev.keliver.calls.runtime.floatWire(value)) }, null)
+      recordCommand(849, kotlinx.serialization.json.buildJsonObject { put("scaleY", dev.keliver.calls.runtime.floatWire(value)) }, null)
     }
   override var alpha: kotlin.Float
     get() = error("not readable")
     set(value) {
-      recordCommand(864, kotlinx.serialization.json.buildJsonObject { put("alpha", dev.keliver.calls.runtime.floatWire(value)) }, null)
+      recordCommand(850, kotlinx.serialization.json.buildJsonObject { put("alpha", dev.keliver.calls.runtime.floatWire(value)) }, null)
     }
   override var translationX: kotlin.Float
     get() = error("not readable")
     set(value) {
-      recordCommand(865, kotlinx.serialization.json.buildJsonObject { put("translationX", dev.keliver.calls.runtime.floatWire(value)) }, null)
+      recordCommand(851, kotlinx.serialization.json.buildJsonObject { put("translationX", dev.keliver.calls.runtime.floatWire(value)) }, null)
     }
   override var translationY: kotlin.Float
     get() = error("not readable")
     set(value) {
-      recordCommand(866, kotlinx.serialization.json.buildJsonObject { put("translationY", dev.keliver.calls.runtime.floatWire(value)) }, null)
+      recordCommand(852, kotlinx.serialization.json.buildJsonObject { put("translationY", dev.keliver.calls.runtime.floatWire(value)) }, null)
     }
   override var shadowElevation: kotlin.Float
     get() = error("not readable")
     set(value) {
-      recordCommand(867, kotlinx.serialization.json.buildJsonObject { put("shadowElevation", dev.keliver.calls.runtime.floatWire(value)) }, null)
+      recordCommand(853, kotlinx.serialization.json.buildJsonObject { put("shadowElevation", dev.keliver.calls.runtime.floatWire(value)) }, null)
     }
   override var ambientShadowColor: dev.keliver.compose.ui.graphics.Color
     get() = error("not readable")
     set(value) {
-      recordCommand(868, kotlinx.serialization.json.buildJsonObject { put("ambientShadowColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(value)) }, null)
+      recordCommand(854, kotlinx.serialization.json.buildJsonObject { put("ambientShadowColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(value)) }, null)
     }
   override var spotShadowColor: dev.keliver.compose.ui.graphics.Color
     get() = error("not readable")
     set(value) {
-      recordCommand(869, kotlinx.serialization.json.buildJsonObject { put("spotShadowColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(value)) }, null)
+      recordCommand(855, kotlinx.serialization.json.buildJsonObject { put("spotShadowColor", dev.keliver.compose.ui.graphics.ColorCodec.toJson(value)) }, null)
     }
   override var rotationX: kotlin.Float
     get() = error("not readable")
     set(value) {
-      recordCommand(870, kotlinx.serialization.json.buildJsonObject { put("rotationX", dev.keliver.calls.runtime.floatWire(value)) }, null)
+      recordCommand(856, kotlinx.serialization.json.buildJsonObject { put("rotationX", dev.keliver.calls.runtime.floatWire(value)) }, null)
     }
   override var rotationY: kotlin.Float
     get() = error("not readable")
     set(value) {
-      recordCommand(871, kotlinx.serialization.json.buildJsonObject { put("rotationY", dev.keliver.calls.runtime.floatWire(value)) }, null)
+      recordCommand(857, kotlinx.serialization.json.buildJsonObject { put("rotationY", dev.keliver.calls.runtime.floatWire(value)) }, null)
     }
   override var rotationZ: kotlin.Float
     get() = error("not readable")
     set(value) {
-      recordCommand(872, kotlinx.serialization.json.buildJsonObject { put("rotationZ", dev.keliver.calls.runtime.floatWire(value)) }, null)
+      recordCommand(858, kotlinx.serialization.json.buildJsonObject { put("rotationZ", dev.keliver.calls.runtime.floatWire(value)) }, null)
     }
   override var cameraDistance: kotlin.Float
     get() = error("not readable")
     set(value) {
-      recordCommand(873, kotlinx.serialization.json.buildJsonObject { put("cameraDistance", dev.keliver.calls.runtime.floatWire(value)) }, null)
+      recordCommand(859, kotlinx.serialization.json.buildJsonObject { put("cameraDistance", dev.keliver.calls.runtime.floatWire(value)) }, null)
     }
   override var transformOrigin: dev.keliver.calls.compose.ui.graphics.TransformOrigin
     get() = error("not readable")
     set(value) {
-      recordCommand(874, kotlinx.serialization.json.buildJsonObject { put("transformOrigin", value.call.toJson()) }, null)
+      recordCommand(860, kotlinx.serialization.json.buildJsonObject { put("transformOrigin", value.call.toJson()) }, null)
     }
   override var shape: dev.keliver.calls.compose.ui.graphics.Shape
     get() = error("not readable")
     set(value) {
-      recordCommand(875, kotlinx.serialization.json.buildJsonObject { put("shape", value.call.toJson()) }, null)
+      recordCommand(861, kotlinx.serialization.json.buildJsonObject { put("shape", value.call.toJson()) }, null)
     }
   override var clip: kotlin.Boolean
     get() = error("not readable")
     set(value) {
-      recordCommand(876, kotlinx.serialization.json.buildJsonObject { put("clip", kotlinx.serialization.json.JsonPrimitive(value)) }, null)
+      recordCommand(862, kotlinx.serialization.json.buildJsonObject { put("clip", kotlinx.serialization.json.JsonPrimitive(value)) }, null)
     }
   override var renderEffect: dev.keliver.calls.compose.ui.graphics.RenderEffect?
     get() = error("not readable")
     set(value) {
-      recordCommand(877, kotlinx.serialization.json.buildJsonObject { put("renderEffect", value?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull) }, null)
+      recordCommand(863, kotlinx.serialization.json.buildJsonObject { put("renderEffect", value?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull) }, null)
     }
   override var blendMode: dev.keliver.calls.compose.ui.graphics.BlendMode
     get() = error("not readable")
     set(value) {
-      recordCommand(878, kotlinx.serialization.json.buildJsonObject { put("blendMode", value.call.toJson()) }, null)
+      recordCommand(864, kotlinx.serialization.json.buildJsonObject { put("blendMode", value.call.toJson()) }, null)
     }
   override var colorFilter: dev.keliver.calls.compose.ui.graphics.ColorFilter?
     get() = error("not readable")
     set(value) {
-      recordCommand(879, kotlinx.serialization.json.buildJsonObject { put("colorFilter", value?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull) }, null)
+      recordCommand(865, kotlinx.serialization.json.buildJsonObject { put("colorFilter", value?.let { it.call.toJson() } ?: kotlinx.serialization.json.JsonNull) }, null)
     }
   override var compositingStrategy: dev.keliver.calls.compose.ui.graphics.CompositingStrategy
     get() = error("not readable")
     set(value) {
-      recordCommand(880, kotlinx.serialization.json.buildJsonObject { put("compositingStrategy", value.call.toJson()) }, null)
+      recordCommand(866, kotlinx.serialization.json.buildJsonObject { put("compositingStrategy", value.call.toJson()) }, null)
     }
   override val size: androidx.compose.ui.geometry.Size get() = stack.readSize()
   override var outsets: dev.keliver.calls.compose.ui.graphics.LayerOutsets
     get() = error("not readable")
     set(value) {
-      recordCommand(881, kotlinx.serialization.json.buildJsonObject { put("outsets", value.call.toJson()) }, null)
+      recordCommand(867, kotlinx.serialization.json.buildJsonObject { put("outsets", value.call.toJson()) }, null)
     }
 }
 

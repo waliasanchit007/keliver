@@ -47,6 +47,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * MS4-42 (G1): a value built in the guest with the generated mirrors crosses as the call that built
@@ -202,6 +205,31 @@ class CallRecordsTest {
     assertEquals(infRect, decodeRect(Json.parseToJsonElement(dev.keliver.calls.compose.ui.geometry.rectWire(infRect).toString())))
   }
 
+  /**
+   * Floats that are not binary-exact. A target may print a Float shortest-as-float ("0.1", JVM) or as
+   * the double it widens to ("0.10000000149011612", what JS and Wasm may print); the decoder must give
+   * the same Float for either text, and a value encoded on THIS target must come back exactly. The
+   * test runs on every target the module has (jvm, js, wasmJs), so each decodes both spellings; the
+   * encoding half of a JS-to-JVM crossing is each target's own `toJson()` text read back here, since
+   * one test process cannot run two targets.
+   */
+  @Test fun nonBinaryExactFloatsCrossTargets() {
+    val third = 1f / 3f
+    for (text in listOf("[0.1,0.3333333432674408]", "[0.1,0.33333334]", "[0.10000000149011612,0.33333334]")) {
+      assertEquals(HostOffset(0.1f, third), decodeOffset(Json.parseToJsonElement(text)), text)
+    }
+    assertEquals(androidx.compose.ui.geometry.Rect(0.1f, third, 2.2f, 7.3f), decodeRect(Json.parseToJsonElement("[0.10000000149011612,0.3333333432674408,2.2,7.3]")))
+    val sent = Offset(0.1f, third)
+    val wire = dev.keliver.calls.compose.ui.geometry.offsetWire(sent).toString()
+    assertEquals(sent, decodeOffset(Json.parseToJsonElement(wire)), wire)
+    // Whatever this target prints, it is a spelling of the same Float.
+    val numbers = Json.parseToJsonElement(wire).jsonArray.map { it.jsonPrimitive.double }
+    assertEquals(listOf(0.1f, third), numbers.map { it.toFloat() }, wire)
+    val rect = androidx.compose.ui.geometry.Rect(0.1f, third, 2.2f, 7.3f)
+    val rectWire = dev.keliver.calls.compose.ui.geometry.rectWire(rect).toString()
+    assertEquals(rect, decodeRect(Json.parseToJsonElement(rectWire)), rectWire)
+  }
+
   @Test fun equalityIsTheCallsNotTheValues() {
     assertEquals(TextStyle(fontSize = 18.sp), TextStyle(fontSize = 18.sp))
     assertEquals(TextStyle(fontSize = 18.sp).hashCode(), TextStyle(fontSize = 18.sp).hashCode())
@@ -215,5 +243,5 @@ class CallRecordsTest {
 /** Lock tags the test pins (values.lock.json never changes a tag). */
 private object Tags {
   const val ROUNDED_CORNER_SHAPE_SIZE = 192
-  const val TEXT_STYLE_CTOR = 548
+  const val TEXT_STYLE_CTOR = 534
 }

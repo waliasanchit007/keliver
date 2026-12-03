@@ -27,19 +27,28 @@ import androidx.compose.ui.text.font.FontFamily
  * own (docs/COMPOSE_GENERATOR_DESIGN.md §11), so it names the host's. Register at start-up, before the
  * first screen. A name the host does not know falls back (the default font family, an empty painter)
  * and is reported once to the mismatch channel; it never crashes the host.
+ *
+ * **One host per process.** The registry is process-global: the host's converters are called from
+ * generated replay code with no host parameter, so a second host in the same process would share it.
+ * To keep two hosts from rendering each other's fonts or painters, a second registration of a name
+ * with a different value is REFUSED: the first is kept and the conflict is reported once. Registering
+ * the same value again is a no-op. A painter lambda may capture host-owned objects, so a host that
+ * tears down calls [clear].
  */
 public object HostResources {
   private val fonts = mutableMapOf<String, FontFamily>()
   private val painters = mutableMapOf<String, @Composable () -> Painter>()
 
-  /** Registers [family] for `FontFamily.named(name)`. */
+  /** Registers [family] for `FontFamily.named(name)`; a different family under a taken name is refused and reported once. */
   public fun registerFontFamily(name: String, family: FontFamily) {
-    fonts[name] = family
+    val first = fonts.getOrPut(name) { family }
+    if (first != family) reportMismatchOnce("font family $name: already registered with a different family; the first is kept (one host per process)")
   }
 
-  /** Registers [painter], called in composition, for `hostPainter(name)`. */
+  /** Registers [painter], called in composition, for `hostPainter(name)`; a different painter under a taken name is refused and reported once. */
   public fun registerPainter(name: String, painter: @Composable () -> Painter) {
-    painters[name] = painter
+    val first = painters.getOrPut(name) { painter }
+    if (first != painter) reportMismatchOnce("painter $name: already registered with a different painter; the first is kept (one host per process)")
   }
 
   /** Forgets every registration (tests; a host that reloads its resources). */

@@ -37,7 +37,7 @@ import kotlinx.serialization.json.JsonPrimitive
 /**
  * C1-lite (docs/MS4_PLAN.md, MS4-13): the geometry types the guest takes from Compose itself
  * (ui-geometry, with ui-util), not mirrored. They are hand codecs (an array of floats each way), get
- * no producers of their own, and a lock entry that made one is retired with its tag reserved.
+ * no producers of their own (the values lock was reset for this, pre-freeze: it is unpublished).
  */
 val GEOMETRY: List<String> = listOf(
   "androidx.compose.ui.geometry.Offset",
@@ -462,7 +462,6 @@ class CallRecordEmitter(
 
     // Receiver call records: members of a mirrored type that return a mirrored type.
     val members = mutableListOf<Cand>()
-    val geometryMembers = mutableListOf<Cand>()
     for (fq in set) {
       val k = index.classes.getValue(fq)
       val pkg = packageOf(fq)
@@ -470,9 +469,6 @@ class CallRecordEmitter(
       for (f in k.functions) {
         if (f.visibility != Visibility.PUBLIC || f.receiverParameterType != null || f.isSuspend || f.typeParameters.isNotEmpty()) continue
         if (f.name in memberNameDenylist || isComposable(f.signature?.descriptor)) continue
-        // MS4-13: a member returning a geometry type gives the guest Compose's own value only by
-        // computing it, which the host's replay cannot hand back; noted so its old lock entry retires.
-        fqOf(f.returnType)?.takeIf { it in GEOMETRY }?.let { geometryMembers += Cand(Kind.MEMBER, pkg, fq, f.name, it, f.valueParameters, f.isOperator) }
         val r = fqOf(f.returnType)?.takeIf { it in set && f.returnType.arguments.isEmpty() && !f.returnType.isNullable } ?: continue
         if (index.isHidden(jvm, f)) {
           hiddenCands += Cand(Kind.MEMBER, pkg, fq, f.name, r, f.valueParameters, f.isOperator)
@@ -523,16 +519,7 @@ class CallRecordEmitter(
       } ?: continue
       aliases[key] = successor
     }
-    // MS4-13 (C1-lite): a lock key that made or belonged to a type the guest now takes from Compose
-    // itself (GEOMETRY) is retired with its tag reserved, not removed. Any other missing key still fails.
-    val byKey = (all + hiddenCands + geometryMembers).associateBy { it.key }
-    val retired = linkedMapOf<String, String>()
-    for (key in oldLock.producers.keys - finalKeys - aliases.keys) {
-      val owner = key.substringBefore('#', missingDelimiterValue = "").removeSuffix(".Companion")
-      val type = owner.takeIf { it in GEOMETRY } ?: byKey[key]?.returns?.takeIf { it in GEOMETRY } ?: continue
-      retired[key] = "the guest's ${simpleOf(type)} is Compose's own since MS4-13 (C1-lite): a hand codec, not a call record"
-    }
-    return emit(final, set, aliases, retired)
+    return emit(final, set, aliases)
   }
 
   // ---------------------------------------------------------------- 3. emission
@@ -642,9 +629,8 @@ class CallRecordEmitter(
   /** Mirrored type → its constant companion producers' names (set in [emit]). */
   private var mirroredCompanionConstants: Map<String, Set<String>> = emptyMap()
 
-  private fun emit(admitted: List<Cand>, types: Set<String>, aliases: Map<String, Cand>, retired: Map<String, String>): ValuesOutput {
+  private fun emit(admitted: List<Cand>, types: Set<String>, aliases: Map<String, Cand>): ValuesOutput {
     val lockBuilder = ValuesLockBuilder(oldLock)
-    for ((key, reason) in retired) lockBuilder.retire(key, reason)
     // Sorted so a regeneration with the same inputs is byte-identical.
     val order = admitted.sortedBy { it.key }
     val entries = order.associateWith { c ->
