@@ -307,3 +307,9 @@ identity only for export, not for a phone).
    and run steps 1 and 3 first, deciding on the `--only ios` re-measure at main; or move it to the thinned/download
    metric; or accept (a) after 0.5.0 if still over?
 3. A QuickJS size pass in the next Zipline fork release (owner-gated publishing)?
+
+## Owner's decisions (2026-12-04)
+
+1. **Yes to (b):** pickers, dialogs and sheets go into optional groups before the v0.5.0 freeze, TimeInput first. Steps 1 (linker map) and 2 (type-directed remote objects) are in progress.
+2. **The iOS budget is decided after the measured result** (after steps 1–3).
+3. **Yes to a QuickJS size pass in the next Zipline fork release**; publishing stays on the owner's go.
