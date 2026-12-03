@@ -24,6 +24,7 @@ import dev.keliver.protocol.ChildrenChange
 import dev.keliver.protocol.ChildrenTag
 import dev.keliver.protocol.Create
 import dev.keliver.protocol.Event
+import dev.keliver.protocol.EventTag
 import dev.keliver.protocol.Id
 import dev.keliver.protocol.ModifierChange
 import dev.keliver.protocol.ModifierElement
@@ -46,7 +47,7 @@ public class DefaultGuestProtocolAdapter(
   public override val json: Json = Json.Default,
   hostVersion: RedwoodVersion,
   private val widgetSystemFactory: ProtocolWidgetSystemFactory,
-  private val mismatchHandler: ProtocolMismatchHandler = ProtocolMismatchHandler.Throwing,
+  private val mismatchHandler: ProtocolMismatchHandler = DefaultProtocolMismatchHandler,
 ) : GuestProtocolAdapter(hostVersion) {
   private var nextValue = Id.Root.value + 1
   private val widgets = mutableMapOf<Int, ProtocolWidget>()
@@ -65,9 +66,19 @@ public class DefaultGuestProtocolAdapter(
     if (node != null) {
       node.sendEvent(event)
     } else if (event.id.value <= Id.Root.value || event.id.value >= nextValue) {
-      // A host can have emitted an event before it received the guest's removal change. IDs are
-      // monotonic and never reused, so a missing ID below nextValue is a stale event for a removed node.
       mismatchHandler.onUnknownEventNode(event.id, event.tag)
+    } else {
+      mismatchHandler.onStaleEventNode(event.id, event.tag)
+    }
+  }
+
+  private object DefaultProtocolMismatchHandler : ProtocolMismatchHandler by ProtocolMismatchHandler.Throwing {
+    private var hasLoggedStaleEvent = false
+
+    override fun onStaleEventNode(id: Id, tag: EventTag) {
+      if (hasLoggedStaleEvent) return
+      hasLoggedStaleEvent = true
+      println("keliver: ignoring stale event for removed node ID ${id.value} (event tag ${tag.value})")
     }
   }
 

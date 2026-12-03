@@ -42,8 +42,9 @@ class ProtocolHostGenerationTest {
     val generated = generateProtocolNode(schema, schema, schema.widgets.single()).toString()
 
     assertThat(generated).contains("if (eventState.attached) {")
-    assertThat(generated).contains("eventSink.sendEvent(GeneratedUiEvent(id, EventTag(1), null, null, null))")
-    assertThat(generated).contains("eventState.attached = false")
-    assertTrue(generated.indexOf("eventState.attached = false") < generated.indexOf("_widget = null"))
+    assertThat(generated).contains("eventSink.sendEvent(GeneratedUiEvent(id(), EventTag(1), null, null, null))")
+    assertThat(generated).contains("eventState.attached = enabled")
+    assertThat(generated).contains("setEventGateEnabled(false)")
+    assertTrue(generated.indexOf("setEventGateEnabled(false)") < generated.indexOf("_widget = null"))
   }
 }

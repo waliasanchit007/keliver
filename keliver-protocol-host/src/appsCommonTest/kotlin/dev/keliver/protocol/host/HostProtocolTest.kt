@@ -301,4 +301,25 @@ class HostProtocolTest {
     assertThat(eventSink.events.single().toProtocol())
       .isEqualTo(Event(Id(1), EventTag(4), listOf(JsonPrimitive("PT10S"))))
   }
+
+  @Test fun detachedNodeStopsSendingEvents() {
+    val protocol = TestSchemaHostProtocol.create()
+    val widgetSystem = TestSchemaWidgetSystem(
+      TestSchema = TestSchemaTestingWidgetFactory(),
+      RedwoodUiBasic = RedwoodUiBasicTestingWidgetFactory(),
+      RedwoodLayout = RedwoodLayoutTestingWidgetFactory(),
+      RedwoodLazyLayout = RedwoodLazyLayoutTestingWidgetFactory(),
+    )
+    val textInput = protocol.widget(WidgetTag(5))!!.createNode(Id(1), widgetSystem)
+    val eventSink = RecordingUiEventSink()
+    textInput.apply(UiPropertyChange(Id(1), PropertyTag(4), true), eventSink)
+    val callback = (textInput.widget.value as TextInputValue).onChangeCustomType!!
+
+    callback(10.seconds)
+    textInput.detach()
+    callback(10.seconds)
+
+    assertThat(eventSink.events.map { it.toProtocol() })
+      .isEqualTo(listOf(Event(Id(1), EventTag(4), listOf(JsonPrimitive("PT10S")))))
+  }
 }

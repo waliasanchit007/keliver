@@ -25,6 +25,7 @@ import assertk.assertions.message
 import com.example.redwood.testapp.protocol.host.TestSchemaHostProtocol
 import com.example.redwood.testapp.testing.TestRowValue
 import com.example.redwood.testapp.testing.TestSchemaTestingWidgetFactory
+import com.example.redwood.testapp.testing.TextInputValue
 import com.example.redwood.testapp.widget.TestSchemaWidgetSystem
 import dev.keliver.Modifier
 import dev.keliver.RedwoodCodegenApi
@@ -34,6 +35,8 @@ import dev.keliver.leaks.LeakDetector
 import dev.keliver.protocol.ChildrenChange.Add
 import dev.keliver.protocol.ChildrenChange.Remove
 import dev.keliver.protocol.ChildrenTag
+import dev.keliver.protocol.Event
+import dev.keliver.protocol.EventTag
 import dev.keliver.protocol.Id
 import dev.keliver.protocol.PropertyTag
 import dev.keliver.protocol.WidgetTag
@@ -44,9 +47,58 @@ import dev.keliver.ui.basic.testing.TextValue
 import dev.keliver.widget.MutableListChildren
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(RedwoodCodegenApi::class)
 class HostProtocolAdapterTest {
+  @Test fun pooledNodeStopsEventsUntilReusedWithItsNewId() {
+    val container = MutableListChildren<WidgetValue>()
+    val eventSink = RecordingUiEventSink()
+    val host = HostProtocolAdapter(
+      guestVersion = guestRedwoodVersion,
+      container = container,
+      protocol = TestSchemaHostProtocol.create(),
+      widgetSystem = TestSchemaWidgetSystem(
+        TestSchema = TestSchemaTestingWidgetFactory(),
+        RedwoodUiBasic = RedwoodUiBasicTestingWidgetFactory(),
+        RedwoodLayout = RedwoodLayoutTestingWidgetFactory(),
+        RedwoodLazyLayout = RedwoodLazyLayoutTestingWidgetFactory(),
+      ),
+      eventSink = eventSink,
+      leakDetector = LeakDetector.none(),
+    )
+
+    host.sendChanges(
+      listOf(
+        UiCreate(Id(1), WidgetTag(5)),
+        UiPropertyChange(Id(1), PropertyTag(4), true),
+        UiModifierChange(Id(1), true, Modifier),
+        UiChildrenChange(Add(Id.Root, ChildrenTag.Root, Id(1), 0)),
+      ),
+    )
+    val callback = (container.single().value as TextInputValue).onChangeCustomType!!
+
+    host.sendChanges(
+      listOf(
+        UiChildrenChange(Remove(Id.Root, ChildrenTag.Root, 0, detach = false)),
+      ),
+    )
+    callback(10.seconds)
+    assertThat(eventSink.events).hasSize(0)
+
+    host.sendChanges(
+      listOf(
+        UiCreate(Id(2), WidgetTag(5)),
+        UiModifierChange(Id(2), true, Modifier),
+        UiChildrenChange(Add(Id.Root, ChildrenTag.Root, Id(2), 0)),
+      ),
+    )
+    callback(10.seconds)
+
+    assertThat(eventSink.events.single().toProtocol())
+      .isEqualTo(Event(Id(2), EventTag(4), listOf(kotlinx.serialization.json.JsonPrimitive("PT10S"))))
+  }
+
   @Test fun createRootIdThrows() {
     val hostAdapter = HostProtocolAdapter(
       guestVersion = guestRedwoodVersion,

@@ -26,6 +26,7 @@ import com.squareup.kotlinpoet.INT_ARRAY
 import com.squareup.kotlinpoet.KModifier.INTERNAL
 import com.squareup.kotlinpoet.KModifier.OVERRIDE
 import com.squareup.kotlinpoet.KModifier.PRIVATE
+import com.squareup.kotlinpoet.LambdaTypeName
 import com.squareup.kotlinpoet.MemberName
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
@@ -563,12 +564,12 @@ internal fun generateProtocolNode(
                       )
                       if (trait.parameters.isEmpty()) {
                         addStatement(
-                          "%L(id, eventSink, eventState)::invoke",
+                          "%L({ id }, eventSink, eventState)::invoke",
                           trait.eventHandlerName,
                         )
                       } else {
                         addStatement(
-                          "%L(id, eventSink, eventState, protocol)::invoke",
+                          "%L({ id }, eventSink, eventState, protocol)::invoke",
                           trait.eventHandlerName,
                         )
                       }
@@ -656,11 +657,22 @@ internal fun generateProtocolNode(
           }
         }
         .addFunction(
+          FunSpec.builder("setEventGateEnabled")
+            .addModifiers(OVERRIDE)
+            .addParameter("enabled", BOOLEAN)
+            .apply {
+              if (properties.any { it is ProtocolEvent }) {
+                addStatement("eventState.attached = enabled")
+              }
+            }
+            .build(),
+        )
+        .addFunction(
           FunSpec.builder("detach")
             .addModifiers(OVERRIDE)
             .apply {
               if (properties.any { it is ProtocolEvent }) {
-                addStatement("eventState.attached = false")
+                addStatement("setEventGateEnabled(false)")
               }
               for (trait in widget.traits) {
                 if (trait is ProtocolChildren) {
@@ -727,7 +739,12 @@ private fun generateEventHandler(
   val classBuilder = TypeSpec.classBuilder(trait.eventHandlerName)
     .addModifiers(PRIVATE)
 
-  addConstructorParameterAndProperty(classBuilder, constructor, "id", Protocol.Id)
+  addConstructorParameterAndProperty(
+    classBuilder,
+    constructor,
+    "id",
+    LambdaTypeName.get(returnType = Protocol.Id),
+  )
   addConstructorParameterAndProperty(classBuilder, constructor, "eventSink", ProtocolHost.UiEventSink)
   addConstructorParameterAndProperty(classBuilder, constructor, "eventState", eventStateType)
   if (trait.parameters.isNotEmpty()) {
@@ -755,14 +772,14 @@ private fun generateEventHandler(
   invoke.beginControlFlow("if (eventState.attached)")
   if (serializers.isEmpty()) {
     invoke.addStatement(
-      "eventSink.sendEvent(%T(id, %T(%L), null, null, null))",
+      "eventSink.sendEvent(%T(id(), %T(%L), null, null, null))",
       ProtocolHost.GeneratedUiEvent,
       Protocol.EventTag,
       trait.tag,
     )
   } else {
     invoke.addStatement(
-      "eventSink.sendEvent(⇥\n%T(⇥\nid,\n%T(%L),\nprotocol.json,\narrayOf(⇥\n%L,\n⇤),\narrayOf(⇥\n%L,\n⇤),\n⇤),\n⇤)",
+      "eventSink.sendEvent(⇥\n%T(⇥\nid(),\n%T(%L),\nprotocol.json,\narrayOf(⇥\n%L,\n⇤),\narrayOf(⇥\n%L,\n⇤),\n⇤),\n⇤)",
       ProtocolHost.GeneratedUiEvent,
       Protocol.EventTag,
       trait.tag,
