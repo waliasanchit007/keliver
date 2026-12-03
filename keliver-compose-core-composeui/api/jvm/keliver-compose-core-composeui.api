@@ -193,6 +193,18 @@ public final class dev/keliver/compose/core/composeui/HostResources {
 	public final fun registerPainter (Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
 }
 
+public final class dev/keliver/compose/core/composeui/IconRegistry {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/core/composeui/IconRegistry;
+	public final fun install (Ljava/util/List;)V
+	public final fun reset ()V
+	public final fun resolve (Ljava/lang/String;)Landroidx/compose/ui/graphics/vector/ImageVector;
+}
+
+public abstract interface class dev/keliver/compose/core/composeui/IconResolver {
+	public abstract fun resolve (Ljava/lang/String;)Landroidx/compose/ui/graphics/vector/ImageVector;
+}
+
 public final class dev/keliver/compose/core/composeui/PressKt {
 	public static final field PRESS_HOST_FEATURE Ljava/lang/String;
 	public static final fun getLocalPressSignalTiming ()Landroidx/compose/runtime/ProvidableCompositionLocal;

@@ -6,6 +6,10 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:keliver-compose-core-composeui>
+abstract fun interface dev.keliver.compose.core.composeui/IconResolver { // dev.keliver.compose.core.composeui/IconResolver|null[0]
+    abstract fun resolve(kotlin/String): androidx.compose.ui.graphics.vector/ImageVector? // dev.keliver.compose.core.composeui/IconResolver.resolve|resolve(kotlin.String){}[0]
+}
+
 abstract interface dev.keliver.compose.core.composeui/GeneratedWidget { // dev.keliver.compose.core.composeui/GeneratedWidget|null[0]
     abstract var modifierEventSink // dev.keliver.compose.core.composeui/GeneratedWidget.modifierEventSink|{}modifierEventSink[0]
         abstract fun <get-modifierEventSink>(): kotlin/Function1<kotlin/Int, kotlin/Unit>? // dev.keliver.compose.core.composeui/GeneratedWidget.modifierEventSink.<get-modifierEventSink>|<get-modifierEventSink>(){}[0]
@@ -164,6 +168,12 @@ final object dev.keliver.compose.core.composeui/HostResources { // dev.keliver.c
     final fun registerPainter(kotlin/String, kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, androidx.compose.ui.graphics.painter/Painter>) // dev.keliver.compose.core.composeui/HostResources.registerPainter|registerPainter(kotlin.String;kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,androidx.compose.ui.graphics.painter.Painter>){}[0]
 }
 
+final object dev.keliver.compose.core.composeui/IconRegistry { // dev.keliver.compose.core.composeui/IconRegistry|null[0]
+    final fun install(kotlin.collections/List<dev.keliver.compose.core.composeui/IconResolver>) // dev.keliver.compose.core.composeui/IconRegistry.install|install(kotlin.collections.List<dev.keliver.compose.core.composeui.IconResolver>){}[0]
+    final fun reset() // dev.keliver.compose.core.composeui/IconRegistry.reset|reset(){}[0]
+    final fun resolve(kotlin/String): androidx.compose.ui.graphics.vector/ImageVector? // dev.keliver.compose.core.composeui/IconRegistry.resolve|resolve(kotlin.String){}[0]
+}
+
 final const val dev.keliver.compose.core.composeui/PRESS_HOST_FEATURE // dev.keliver.compose.core.composeui/PRESS_HOST_FEATURE|{}PRESS_HOST_FEATURE[0]
     final fun <get-PRESS_HOST_FEATURE>(): kotlin/String // dev.keliver.compose.core.composeui/PRESS_HOST_FEATURE.<get-PRESS_HOST_FEATURE>|<get-PRESS_HOST_FEATURE>(){}[0]
 
@@ -176,6 +186,7 @@ final val dev.keliver.compose.core.composeui/LocalRetainedHidden // dev.keliver.
 final val dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_ComposeUiKeliverComposeCoreWidgetFactory$stableprop // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_ComposeUiKeliverComposeCoreWidgetFactory$stableprop|#static{}dev_keliver_compose_core_composeui_ComposeUiKeliverComposeCoreWidgetFactory$stableprop[0]
 final val dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_FrameHooks$stableprop // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_FrameHooks$stableprop|#static{}dev_keliver_compose_core_composeui_FrameHooks$stableprop[0]
 final val dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_HostResources$stableprop // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_HostResources$stableprop|#static{}dev_keliver_compose_core_composeui_HostResources$stableprop[0]
+final val dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_IconRegistry$stableprop // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_IconRegistry$stableprop|#static{}dev_keliver_compose_core_composeui_IconRegistry$stableprop[0]
 final val dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_PressSignalTiming$stableprop // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_PressSignalTiming$stableprop|#static{}dev_keliver_compose_core_composeui_PressSignalTiming$stableprop[0]
 final val dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_ScopedChildren$stableprop // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_ScopedChildren$stableprop|#static{}dev_keliver_compose_core_composeui_ScopedChildren$stableprop[0]
 final val dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_Unset$stableprop // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_Unset$stableprop|#static{}dev_keliver_compose_core_composeui_Unset$stableprop[0]
@@ -184,6 +195,7 @@ final fun <#A: kotlin/Any?> dev.keliver.compose.core.composeui/composeSpec(dev.k
 final fun dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_ComposeUiKeliverComposeCoreWidgetFactory$stableprop_getter(): kotlin/Int // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_ComposeUiKeliverComposeCoreWidgetFactory$stableprop_getter|dev_keliver_compose_core_composeui_ComposeUiKeliverComposeCoreWidgetFactory$stableprop_getter(){}[0]
 final fun dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_FrameHooks$stableprop_getter(): kotlin/Int // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_FrameHooks$stableprop_getter|dev_keliver_compose_core_composeui_FrameHooks$stableprop_getter(){}[0]
 final fun dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_HostResources$stableprop_getter(): kotlin/Int // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_HostResources$stableprop_getter|dev_keliver_compose_core_composeui_HostResources$stableprop_getter(){}[0]
+final fun dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_IconRegistry$stableprop_getter(): kotlin/Int // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_IconRegistry$stableprop_getter|dev_keliver_compose_core_composeui_IconRegistry$stableprop_getter(){}[0]
 final fun dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_PressSignalTiming$stableprop_getter(): kotlin/Int // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_PressSignalTiming$stableprop_getter|dev_keliver_compose_core_composeui_PressSignalTiming$stableprop_getter(){}[0]
 final fun dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_ScopedChildren$stableprop_getter(): kotlin/Int // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_ScopedChildren$stableprop_getter|dev_keliver_compose_core_composeui_ScopedChildren$stableprop_getter(){}[0]
 final fun dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_Unset$stableprop_getter(): kotlin/Int // dev.keliver.compose.core.composeui/dev_keliver_compose_core_composeui_Unset$stableprop_getter|dev_keliver_compose_core_composeui_Unset$stableprop_getter(){}[0]
