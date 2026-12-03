@@ -3,6 +3,8 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    # ready_for_review: a draft skips the macOS build (below), so marking it ready must start one.
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
     tags-ignore: ['**']
@@ -79,7 +81,11 @@ jobs:
   build:
     name: Build (full graph, incl. iOS)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # A draft pull request skips it (2026-12-03, owner): a pull request is opened as a draft, reviewed
+    # and fixed, then marked ready, and only then takes a macOS runner (the scarce one; every other
+    # job here is Linux and still runs on drafts). "Skipped" reads as green to GitHub, so the merge
+    # tooling must still require this job to have PASSED on any change that is not docs-only.
+    if: needs.changes.outputs.code == 'true' && !github.event.pull_request.draft
     # A pull request from a fork always builds on a hosted runner, so no outside
     # code reaches a self-hosted machine even if CI_RUNNER names one. The fallback
     # here is macos-latest, while ios-host.yml's is macos-15 on purpose: that
@@ -97,7 +103,12 @@ jobs:
     # attempts of #323 and #327, and main's run at 233f03e5a), with the simulator links cold
     # (the kn-caches entry was partial, below) and publishToMavenLocal alone taking 44-76
     # minutes on the same runner image.
-    timeout-minutes: 180
+    # 240 since 2026-12-03: GitHub evicted main's kn-caches entry (the repository's caches reached
+    # the 10 GB limit; least recently used goes first), so every run links cold again. #353's run
+    # 46965544257 passed every step it reached and was cancelled at 180 in the JS/wasm step, having
+    # reached the cache save's position at 2h55m. Main's run is as slow, so at 180 it could time out
+    # before it saves a new entry, and every run after it would stay cold.
+    timeout-minutes: 240
     # Debug iOS simulator links always run in this job, never FROM-CACHE, so Kotlin/Native builds
     # the library caches the kn-caches steps keep (RedwoodBuildPlugin reads this).
     env:
@@ -398,6 +409,7 @@ jobs:
           :keliver-nav:jvmTest
           :keliver-screen-states-fixture:jvmTest
           :keliver-bridge:jvmTest
+          :keliver-bridge-annotations:jvmTest
           :keliver-bridge:jsTest
           :keliver-bridge:iosSimulatorArm64Test
           :keliver-bridge-fixture:jvmTest
@@ -422,7 +434,7 @@ jobs:
       # here passed. It sits right after the last step that links for the iOS simulator, not at
       # the end of the job: the steps below run JS, wasm and JVM tests only and never touch these
       # directories, so the caches are final here, and a later failure or the job's timeout
-      # (runs have reached 150 minutes) does not throw away a set that cost a cold link to
+      # (runs have reached 180 minutes) does not throw away a set that cost a cold link to
       # build. A new step that links for the simulator goes above this one.
       - name: Kotlin/Native compiler caches (iOS simulator), save from main
         if: steps.kn.outputs.dir != '' && github.ref == 'refs/heads/main' && steps.kn-restore.outputs.cache-hit != 'true'
@@ -482,6 +494,7 @@ jobs:
           :keliver-material-modifiers:wasmJsTest :keliver-material-protocol-guest-web:wasmJsTest
           :keliver-material-protocol-host-web:wasmJsTest :keliver-material-testing:wasmJsTest
           :keliver-material-widget:wasmJsTest :keliver-nav:wasmJsTest
+          :keliver-bridge:wasmJsTest :keliver-bridge-annotations:wasmJsTest
           :keliver-screen-states-fixture:wasmJsTest :keliver-protocol:wasmJsTest
           :keliver-protocol-guest:wasmJsTest
           :keliver-protocol-host:wasmJsTest :keliver-runtime:wasmJsTest :keliver-snapshot-testing:wasmJsTest

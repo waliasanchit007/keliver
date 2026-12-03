@@ -54,6 +54,8 @@ data class ParamInfo(
   val hasDefault: Boolean,
   /** The default expression's source text, from the sources jar. */
   var defaultText: String? = null,
+  /** The KDoc's `@param` text for this parameter, first sentence (MS4-10), from the sources jar. */
+  var kdoc: String? = null,
 )
 
 enum class DeclKind { WIDGET, MODIFIER, SCOPED_MODIFIER }
@@ -77,6 +79,12 @@ data class DeclInfo(
   /** Compose's `@Deprecated` level (`WARNING`, `ERROR`, `HIDDEN`) on this declaration, or null. */
   var deprecation: String? = null,
   var deprecationMessage: String? = null,
+  /**
+   * Compose's opt-in markers on this declaration (`androidx.compose.material3.ExperimentalMaterial3Api`):
+   * a caller must opt in to them (MS4-10), fully qualified: through the file's imports, else the
+   * declaration's own package. Detected by naming convention (`Experimental*Api` on the function).
+   */
+  var optIns: List<String> = emptyList(),
 ) {
   /** Kept in the jar for binary compatibility only: callers cannot see it (design §3). */
   val isHidden: Boolean get() = deprecation == "HIDDEN"

@@ -296,9 +296,10 @@ one naming its category. First entries:
   package), property kind (from the codec: colour, dp, text unit, text style, shape, alignment,
   arrangement, icon, padding), the default as source text ("default:
   `MaterialTheme.typography.bodyLarge`"), the first KDoc sentence, slot names and whether each is
-  optional, and opt-in markers. `portal-schema-codegen` already reads Redwood schemas, so the
-  generated schemas reach its catalog, exporter and `RenderNode` emitters; its `MappedKind` gains
-  those kinds.
+  optional, and opt-in markers. (Amended by MS4-10: the generator writes this metadata itself, and
+  the editor reads it through `ComposeCatalog`; the generated schemas do not flow through
+  `portal-schema-codegen`, so its `MappedKind` gains nothing. Compose kinds matter to `portal-core`'s
+  `PropKind`, which MS4-29 and MS4-53 take from this metadata.)
 - **What the recognizer would need** (ED0): resolution by import, not by simple name (a legacy
   `Text` and `dev.keliver.compose.material3.Text` can be in one project); ordered modifier lists
   with repeats; Compose values (`16.dp` is read today as K1; theme references,

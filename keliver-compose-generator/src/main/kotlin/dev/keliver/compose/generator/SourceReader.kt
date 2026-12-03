@@ -25,6 +25,7 @@ import org.jetbrains.kotlin.cli.jvm.compiler.EnvironmentConfigFiles
 import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment
 import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
 import org.jetbrains.kotlin.config.CompilerConfiguration
+import org.jetbrains.kotlin.kdoc.parser.KDocKnownTag
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
@@ -81,8 +82,17 @@ class SourceReader(sourceJars: List<File>) {
           ?.getArgumentExpression()?.text?.let(::stringLiteral)
       }
       decl.kdoc = fn.docComment?.getDefaultSection()?.getContent()?.trim()?.let(::firstSentence)
-      decl.params.zip(fn.valueParameters).forEach { (p, kp) -> p.defaultText = kp.defaultValue?.text?.replace(Regex("\\s+"), " ") }
+      decl.params.zip(fn.valueParameters).forEach { (p, kp) ->
+        p.defaultText = kp.defaultValue?.text?.replace(Regex("\\s+"), " ")
+        // `@param` tags are children of the doc's default section.
+        p.kdoc = kp.name?.let { n -> fn.docComment?.getDefaultSection()?.findTagsByName(KDocKnownTag.PARAM.name.lowercase())?.firstOrNull { it.getSubjectName() == n } }
+          ?.getContent()?.trim()?.takeIf { it.isNotEmpty() }?.let(::firstSentence)
+      }
       decl.imports = imports(file)
+      // An opt-in marker is a `@Experimental…Api` annotation (Compose's convention for `@RequiresOptIn` markers).
+      decl.optIns = fn.annotationEntries.mapNotNull { a -> a.shortName?.asString()?.takeIf { it.startsWith("Experimental") && it.endsWith("Api") } }
+        // Not imported means declared in the composable's own package.
+        .map { n -> decl.imports[n] ?: "${decl.pkg}.$n" }.distinct().sorted()
       decl.sourcePath = name
       return
     }

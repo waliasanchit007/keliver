@@ -238,6 +238,18 @@ class GeneratorTest {
     assertEquals(2, hidden(loadConfig(File("gatea.json"))).size)
   }
 
+  @Test fun theSourceReaderReadsParameterKdocAndOptIns() {
+    // MS4-10: the editor metadata's per-parameter KDoc and opt-in markers come from the sources jar.
+    val classpath = System.getProperty("keliver.composeApi") ?: error("the test task passes keliver.composeApi")
+    val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
+    val api = ApiReader(classpath.split(File.pathSeparator).map(::File))
+    val src = SourceReader(sources.split(File.pathSeparator).map(::File))
+    val decls = loadConfig(File("core.json")).declarations.map { api.find(it).also(src::complete) }
+    val documented = decls.flatMap { it.params }.count { it.kdoc != null }
+    assertTrue(documented > 0, "some parameter has KDoc")
+    assertTrue(decls.any { "ExperimentalMaterial3Api" in it.optIns.joinToString() }, "an opt-in marker is read")
+  }
+
   private fun lockOf(path: String) = lockJson.decodeFromString(Lock.serializer(), File(path).readText())
   private fun rootLockOf(path: String) = lockJson.decodeFromString(RootLock.serializer(), File(path).readText())
 
