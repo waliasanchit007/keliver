@@ -75,7 +75,8 @@ class HostResourcesTest {
   }
 
   @OptIn(ExperimentalTestApi::class)
-  @Test fun aRegisteredPainterDraws() = runComposeUiTest {
+  @Test
+  fun aRegisteredPainterDraws() = runComposeUiTest {
     val logo = ColorPainter(Color.Red)
     HostResources.registerPainter("logo") { logo }
     var got: Painter? = null
@@ -86,7 +87,8 @@ class HostResourcesTest {
   }
 
   @OptIn(ExperimentalTestApi::class)
-  @Test fun aConflictingSecondPainterRegistrationIsRefusedAndReportedOnce() = runComposeUiTest {
+  @Test
+  fun aConflictingSecondPainterRegistrationIsRefusedAndReportedOnce() = runComposeUiTest {
     val first = ColorPainter(Color.Red)
     HostResources.registerPainter("logo") { first }
     HostResources.registerPainter("logo") { ColorPainter(Color.Blue) }
@@ -99,7 +101,8 @@ class HostResourcesTest {
   }
 
   @OptIn(ExperimentalTestApi::class)
-  @Test fun anUnknownPainterDrawsNothingAndReportsOnce() = runComposeUiTest {
+  @Test
+  fun anUnknownPainterDrawsNothingAndReportsOnce() = runComposeUiTest {
     var got: Painter? = null
     var again: Painter? = null
     setContent {
