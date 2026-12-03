@@ -117,7 +117,7 @@ private fun LazyPlaceholder(host: LazyHost?) {
  * the list's orientation, which the generator knows (a `LazyRow` passes false), so placeholders
  * are sized right from the first frame.
  */
-internal class LazyHost(private val state: LazyListState, internal val vertical: Boolean = true) {
+internal class LazyHost(internal val state: LazyListState, internal val vertical: Boolean = true) {
   /** The platform's default fling ([ScrollableDefaults.flingBehavior]), which [fling] runs unchanged. */
   internal var delegate: FlingBehavior? = null
 
@@ -351,5 +351,13 @@ internal fun ReportLazyViewport(state: LazyListState, host: LazyHost? = null, re
     latest(viewport.first, viewport.last, if (viewport.predicted) 0 else state.firstVisibleItemScrollOffset)
   }
 }
+
+/**
+ * The shape the generator emits since grids and pagers (#363): the host carries its list state.
+ * Gate A keeps only lists, so this is [ReportLazyViewport] with the host's own state.
+ */
+@Composable
+internal fun ReportLazyViewport(host: LazyHost, report: (firstIndex: Int, lastIndex: Int, firstOffset: Int) -> Unit) =
+  ReportLazyViewport(host.state, host, report)
 
 private data class Viewport(val first: Int, val last: Int, val predicted: Boolean)
