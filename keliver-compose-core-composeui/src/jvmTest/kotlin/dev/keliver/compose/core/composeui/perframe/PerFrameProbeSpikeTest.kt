@@ -217,7 +217,14 @@ class PerFrameProbeSpikeTest {
     // are a pass-through of `a`, and the debug check (also in probe mode) reproduces the same answer.
     val naive = hookedProbe(naive = true, lambda = lambda)
     assertTrue(recognise(naive, 0f..1f) is PassThrough, "the first draft reads it as a pass-through")
-    assertEquals(0.9f, run { a.rest = 0.75f; lambda() }, "Compose's value at a = 0.75 is b's, not a's")
+    assertEquals(
+      0.9f,
+      run {
+        a.rest = 0.75f
+        lambda()
+      },
+      "Compose's value at a = 0.75 is b's, not a's",
+    )
     a.rest = 0.2f
     // The revision: only the chosen input answers in probe mode; any other hooked read aborts the probe.
     val e = assertFailsWith<NotBindable> { recognise(hookedProbe(lambda = lambda), 0f..1f) }
@@ -287,7 +294,13 @@ class PerFrameProbeSpikeTest {
   @Test fun fiveCornersAreRefused() {
     val a = Hooked(0.2f)
     val e = assertFailsWith<NotBindable> {
-      recognise(hookedProbe { val x = a.read(); abs(x - 2f) + abs(x - 1f) + abs(x) + abs(x + 1f) + abs(x + 2f) }, -3f..3f)
+      recognise(
+        hookedProbe {
+          val x = a.read()
+          abs(x - 2f) + abs(x - 1f) + abs(x) + abs(x + 1f) + abs(x + 2f)
+        },
+        -3f..3f,
+      )
     }
     println("SPIKE five corners: ${e.message}")
   }
@@ -344,6 +357,7 @@ class PerFrameProbeSpikeTest {
   @Test fun graphicsLayerSettersFindTheirInputByPerturbationAtSeveralHeldValues() {
     val a = Hooked(0.5f)
     val b = Hooked(0.2f)
+
     // The block: `val p = a; scaleX = p; scaleY = p; alpha = b; rotationZ = if (b > .5f) a else b`.
     // Setter 3 is continuous at rest (a = .5), so perturbing at rest only finds b and reads it as a clamp of b.
     fun block(): FloatArray {
