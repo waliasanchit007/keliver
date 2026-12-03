@@ -347,7 +347,13 @@ class FocusTest {
             secondShown = false
           },
         )
-        Text("show", modifier = dev.keliver.compose.ui.Modifier.clickable { firstShown = true; secondShown = true })
+        Text(
+          "show",
+          modifier = dev.keliver.compose.ui.Modifier.clickable {
+            firstShown = true
+            secondShown = true
+          },
+        )
       }
     }
     onNodeWithText("request-and-remove-first").performClick()
