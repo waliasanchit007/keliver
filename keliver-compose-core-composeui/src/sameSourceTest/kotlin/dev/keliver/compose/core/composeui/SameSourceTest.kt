@@ -84,6 +84,7 @@ import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -109,6 +110,14 @@ import kotlinx.serialization.json.Json
  */
 @OptIn(ExperimentalTestApi::class)
 class SameSourceTest {
+  /** The MS4-16 tests' guests, closed after each test (a leaked guest breaks another class's frame checks). */
+  private val m3Hosts = mutableListOf<GuestOnHost>()
+
+  @AfterTest fun closeM3Guests() {
+    m3Hosts.forEach { it.close() }
+    m3Hosts.clear()
+  }
+
   internal companion object {
     // The iOS simulator app keeps a copy in GateBSampleData; SameSourceFilesTest checks they are equal.
     const val CARD_TITLE = "A long item title that will not fit on one line"
@@ -590,7 +599,7 @@ class SameSourceTest {
    */
   @Test fun samePixelsForTheMaterial3Part1Sample() = runComposeUiTest {
     val picked = mutableListOf<String>()
-    val host = guestOnHost { GuestM3Panel(onPick = { picked += it }) }
+    val host = guestOnHost { GuestM3Panel(onPick = { picked += it }) }.also { m3Hosts += it }
     var showGuest by mutableStateOf(false)
     setContent {
       Theme {
@@ -634,7 +643,7 @@ class SameSourceTest {
    */
   @Test fun samePixelsForTheMaterial3Part1MoreWidgetsAndToggleEvents() = runComposeUiTest {
     val picked = mutableListOf<String>()
-    val host = guestOnHost { GuestM3PanelMore(onPick = { picked += it }) }
+    val host = guestOnHost { GuestM3PanelMore(onPick = { picked += it }) }.also { m3Hosts += it }
     var showGuest by mutableStateOf(false)
     setContent {
       Theme {
@@ -677,26 +686,33 @@ class SameSourceTest {
    */
   @Test fun samePixelsForTheMaterial3IndeterminateProgressUnderAPausedClock() = runComposeUiTest {
     mainClock.autoAdvance = false
-    val host = guestOnHost { GuestM3Progress() }
-    var showGuest by mutableStateOf(false)
+    val host = guestOnHost { GuestM3Progress() }.also { m3Hosts += it }
+    // 0: nothing, 1: native, 2: guest. Each indicator starts its infinite transition when it is first
+    // composed, so the guest's content is delivered while nothing is shown, and both are then shown
+    // for the same number of frames: they are at the same phase when captured.
+    var mode by mutableStateOf(0)
     setContent {
       Theme {
         Box(Modifier.size(360.dp, 320.dp).testTag("slot")) {
-          if (showGuest) {
-            Box(Modifier.testTag("guest")) { host.root.Render(null) }
-          } else {
-            NativeM3Progress()
+          when (mode) {
+            1 -> NativeM3Progress()
+            2 -> Box(Modifier.testTag("guest")) { host.root.Render(null) }
           }
         }
       }
     }
     mainClock.advanceTimeByFrame()
-    val native = onNodeWithTag("slot").captureToImage()
-    showGuest = true
     repeat(3) {
-      mainClock.advanceTimeByFrame()
       host.pump()
+      mainClock.advanceTimeByFrame()
     }
+    mode = 1
+    repeat(4) { mainClock.advanceTimeByFrame() }
+    val native = onNodeWithTag("slot").captureToImage()
+    mode = 0
+    mainClock.advanceTimeByFrame()
+    mode = 2
+    repeat(4) { mainClock.advanceTimeByFrame() }
     val guest = onNodeWithTag("slot").captureToImage()
     saveImage("ms4-16/m3progress-native.png", native)
     saveImage("ms4-16/m3progress-guest.png", guest)

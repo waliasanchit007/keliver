@@ -125,7 +125,10 @@ fun M3Panel(onPick: (String) -> Unit) {
   }
 }
 
-/** MS4-16 (review round): see the guest's `M3PanelMore`. */
+/**
+ * MS4-16 (review round): the Material 3 part 1 widgets [M3Panel] does not draw, an explicit
+ * `*Defaults` colours factory call, and the toggles whose `onCheckedChange` must reach the guest.
+ */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun M3PanelMore(onPick: (String) -> Unit) {
