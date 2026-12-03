@@ -280,14 +280,111 @@ class SizeCallbacksTest {
     owner.modifierEventSink = { second += it }
     report.send(7, intArrayOf(10, 20))
     assertEquals(3, second.size, "a new sink has seen nothing, so the same value goes to it")
-    // A recycled node: the same reporter under another owner.
-    val other = Owner()
-    val third = mutableListOf<Int>()
-    other.modifierEventSink = { third += it }
-    report.owner = other
-    report.reset()
-    report.send(7, intArrayOf(10, 20))
-    assertEquals(3, third.size, "a node recreated at the same geometry reports its first value")
+  }
+
+  /**
+   * A recycled node: the same reporter remembered by a composition that is handed another owner (the same sink
+   * object, the same handle and the same words) reports again. Only rememberHostWords' own owner check can cause
+   * that, so the test fails when that reset is removed.
+   */
+  @Test fun aReporterHandedAnotherOwnerReportsItsFirstValueAgain() = runComposeUiTest {
+    class Owner : GeneratedWidget {
+      override var modifierEventSink: ((Int) -> Unit)? = null
+    }
+    val got = mutableListOf<Int>()
+    val sink: (Int) -> Unit = { got += it }
+    val a = Owner().also { it.modifierEventSink = sink }
+    val b = Owner().also { it.modifierEventSink = sink }
+    var current by mutableStateOf(a)
+    var tick by mutableStateOf(0)
+    setContent {
+      tick // recompose on demand without changing the owner
+      rememberHostWords(current).send(7, intArrayOf(10, 20))
+    }
+    waitForIdle()
+    assertEquals(3, got.size, "the first value: two words and the handle")
+    tick++
+    waitForIdle()
+    assertEquals(3, got.size, "the same owner, the same value: sent once")
+    current = b
+    waitForIdle()
+    assertEquals(6, got.size, "a node recreated at the same geometry reports its first value")
+  }
+
+  /** A node that starts out of view and comes into view reports (the first report is not swallowed by the initial state). */
+  @Test fun aNodeThatStartsHiddenReportsWhenItBecomesVisible() = runComposeUiTest {
+    val reports = mutableStateListOf<Boolean>()
+    var firsts by mutableStateOf(0)
+    val host = guestOnHost(EventTap()) {
+      dev.keliver.compose.foundation.layout.Column {
+        dev.keliver.compose.foundation.layout.Box(GuestModifier.guestFillMaxWidth().guestHeight(80.guestDp).guestOnVisibilityChanged(minDurationMs = 0, minFractionVisible = 0.5f) { reports += it })
+        @Suppress("DEPRECATION")
+        dev.keliver.compose.foundation.layout.Box(GuestModifier.guestFillMaxWidth().guestHeight(80.guestDp).guestOnFirstVisible(minDurationMs = 0, minFractionVisible = 0.5f) { firsts++ })
+      }
+    }
+    var offset by mutableStateOf(5000)
+    setContent { Theme { Box(Modifier.size(200.dp).offset(y = offset.dp)) { host.root.Render(null) } } }
+    fun settle() {
+      repeat(3) {
+        waitForIdle()
+        host.pump()
+      }
+      waitForIdle()
+    }
+    settle()
+    assertTrue(reports.none { it }, "hidden at first: $reports")
+    assertEquals(0, firsts, "hidden at first")
+    offset = 0
+    settle()
+    assertEquals(true, reports.lastOrNull(), "visible once it comes into view: $reports")
+    assertEquals(1, firsts, "the first visibility arrives")
+    host.close()
+  }
+
+  /** Lazy-item recreation: the node leaves composition and a new one appears at the same geometry; its first callback arrives. */
+  @Test fun aRecreatedNodeAtTheSameGeometryReportsAgain() = runComposeUiTest {
+    var firsts by mutableStateOf(0)
+    val visible = mutableStateListOf<Boolean>()
+    val sizes = mutableStateListOf<GuestIntSize>()
+    var present by mutableStateOf(true)
+    // KNOWN BUG (reported in the PR): removing a node that has onVisibilityChanged makes the host's Compose detach fire
+    // the exit (false) after the host protocol node was already detached, and the guest's default handler throws
+    // "Unknown node ID". Recorded here so this test can check what it is about: the new node's callbacks.
+    val unknown = mutableListOf<Int>()
+    val host = guestOnHost(EventTap(), unknownEventNodes = unknown) {
+      dev.keliver.compose.foundation.layout.Column {
+        if (present) {
+          @Suppress("DEPRECATION")
+          dev.keliver.compose.foundation.layout.Box(
+            GuestModifier.guestFillMaxWidth().guestHeight(80.guestDp)
+              .guestOnFirstVisible(minDurationMs = 0, minFractionVisible = 0.5f) { firsts++ }
+              .guestOnVisibilityChanged(minDurationMs = 0, minFractionVisible = 0.5f) { visible += it }
+              .guestOnSizeChanged { sizes += it },
+          )
+        }
+        GuestText("present: $present")
+      }
+    }
+    setContent { Theme { Box(Modifier.size(200.dp)) { host.root.Render(null) } } }
+    fun settle() {
+      repeat(3) {
+        waitForIdle()
+        host.pump()
+      }
+      waitForIdle()
+    }
+    settle()
+    assertEquals(1, firsts)
+    assertEquals(listOf(true), visible.toList())
+    assertEquals(1, sizes.size)
+    present = false
+    settle()
+    present = true
+    settle()
+    assertEquals(2, firsts, "the new node's first visibility arrives")
+    assertEquals(true, visible.lastOrNull(), "visible again: $visible")
+    assertEquals(2, sizes.size, "the new node's first size arrives although the geometry is the same")
+    host.close()
   }
 
   @Composable
