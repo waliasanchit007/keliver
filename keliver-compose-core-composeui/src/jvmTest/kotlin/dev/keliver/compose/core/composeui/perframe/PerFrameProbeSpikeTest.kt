@@ -207,6 +207,204 @@ class PerFrameProbeSpikeTest {
     assertTrue(ns < 1_000.0)
   }
 
+  // ---- The review's items (docs/PER_FRAME_LAMBDAS.md section 11): hooked reads, widenings, domains. ----
+
+  @Test fun aSecondInputReadOnlyAtSomeProbesIsRefusedAndTheFirstDraftMisreadsIt() {
+    val a = Hooked(0.2f)
+    val b = Hooked(0.9f)
+    val lambda = { if (a.read() < 0.5f) a.read() else b.read() }
+    // The first draft: every hooked read returns the probe value, and discovery at 0 sees only `a`: the results
+    // are a pass-through of `a`, and the debug check (also in probe mode) reproduces the same answer.
+    val naive = hookedProbe(naive = true, lambda = lambda)
+    assertTrue(recognise(naive, 0f..1f) is PassThrough, "the first draft reads it as a pass-through")
+    assertEquals(0.9f, run { a.rest = 0.75f; lambda() }, "Compose's value at a = 0.75 is b's, not a's")
+    a.rest = 0.2f
+    // The revision: only the chosen input answers in probe mode; any other hooked read aborts the probe.
+    val e = assertFailsWith<NotBindable> { recognise(hookedProbe(lambda = lambda), 0f..1f) }
+    assertTrue("second host value" in e.message!!, e.message)
+    println("SPIKE two inputs, the second read only above 0.5: first draft = pass-through (misread); revised = refused: ${e.message}")
+  }
+
+  @Test fun twoInputsAtRestAreRefusedAndNoInputIsAConstant() {
+    val a = Hooked(0.2f)
+    val b = Hooked(0.9f)
+    val e = assertFailsWith<NotBindable> { recognise(hookedProbe { a.read() * b.read() }, 0f..1f) }
+    assertTrue("two host values" in e.message!!, e.message)
+    val f = recognise(hookedProbe { 0.3f }, 0f..1f)
+    assertTrue(f is Constant && f.c == 0.3f, "$f")
+  }
+
+  @Test fun theFastPathMissesACornerCountChangeAndTheFullLadderFindsIt() {
+    val a = Hooked(0.2f)
+    val pinned = mutableStateOf(false)
+    val lambda = {
+      val p = a.read()
+      if (pinned.value) p.coerceAtMost(2000f) else p
+    }
+    val before = recognise(hookedProbe(lambda = lambda), 0f..1f)
+    assertTrue(before is PassThrough)
+    pinned.value = true
+    // The first draft's fast path: refit the previous form from a handful of evaluations. It PASSES (the hole).
+    val fast = hookedProbe(lambda = lambda)
+    assertTrue(fastPathHolds(fast, before, 0f..1f), "the handful of evaluations all land below the limit")
+    // The revision: the ladder and the validation probes always run.
+    val full = hookedProbe(lambda = lambda)
+    val after = recognise(full, 0f..1f) as Piecewise
+    assertEquals(2, after.segments.size, "$after")
+    assertEquals(2000f, after.segments[1].intercept)
+    println("SPIKE fast path: ${fast.calls} calls pass the corner-free form; the full ladder (${full.calls} calls) finds $after")
+  }
+
+  @Test fun absIsOneCorner() {
+    val a = Hooked(0.2f)
+    val p = hookedProbe { abs(a.read()) }
+    val form = recognise(p, -1f..1f) as Piecewise
+    assertEquals(2, form.segments.size, "$form")
+    record("{ abs(x) }", form, p, measure(p, form, -1f..1f))
+  }
+
+  @Test fun aPagerPageTransformIsThreeCorners() {
+    val a = Hooked(0.2f)
+    // lerp(0.5f, 1f, 1f - abs(offset).coerceIn(0f, 1f)) in Compose's order of operations.
+    val p = hookedProbe {
+      val f = 1f - abs(a.read()).coerceIn(0f, 1f)
+      (1f - f) * 0.5f + f * 1f
+    }
+    val form = recognise(p, -2f..2f) as Piecewise
+    assertEquals(4, form.segments.size, "$form")
+    record("pager: lerp(.5, 1, 1 - abs(x).coerceIn(0, 1))", form, p, measure(p, form, -2f..2f))
+  }
+
+  @Test fun fourCornersAreTheLimit() {
+    val a = Hooked(0.2f)
+    val p = hookedProbe { abs(a.read()).coerceIn(0.2f, 0.8f) }
+    val form = recognise(p, -1f..1f) as Piecewise
+    assertEquals(5, form.segments.size, "$form")
+    record("{ abs(x).coerceIn(.2f, .8f) }", form, p, measure(p, form, -1f..1f))
+  }
+
+  @Test fun fiveCornersAreRefused() {
+    val a = Hooked(0.2f)
+    val e = assertFailsWith<NotBindable> {
+      recognise(hookedProbe { val x = a.read(); abs(x - 2f) + abs(x - 1f) + abs(x) + abs(x + 1f) + abs(x + 2f) }, -3f..3f)
+    }
+    println("SPIKE five corners: ${e.message}")
+  }
+
+  @Test fun twoCornersBetweenAdjacentProbesAreNeverSilentlyWrong() {
+    // M3: coerceIn(.41f, .42f) puts both corners between two ladder points (.375 and .5).
+    val a = Hooked(0.2f)
+    val p = hookedProbe { a.read().coerceIn(0.41f, 0.42f) }
+    val outcome = runCatching { recognise(p, 0f..1f) }
+    val failure = outcome.exceptionOrNull()
+    if (failure != null) {
+      assertTrue(failure is NotBindable, "$failure")
+      println("SPIKE two corners inside one gap: refused: ${failure.message}")
+    } else {
+      val form = outcome.getOrThrow()
+      record("{ x.coerceIn(.41f, .42f) } (two corners in one gap)", form, p, measure(p, form, 0f..1f))
+    }
+  }
+
+  @Test fun theLadderStopsAtTheFieldsDomain() {
+    // L5: a lambda that validates its input throws at ±2^24 though it is fine on its real domain.
+    val a = Hooked(0.2f)
+    val lambda = {
+      val x = a.read()
+      require(abs(x) <= 100f) { "out of domain" }
+      x
+    }
+    assertFailsWith<IllegalArgumentException> { recognise(hookedProbe(lambda = lambda), 0f..1f) }
+    val form = recognise(hookedProbe(lambda = lambda), 0f..1f, limit = 100f)
+    assertTrue(form is PassThrough, "$form")
+  }
+
+  @Test fun aRoundedInterceptComesFromTheSteps() {
+    val a = Hooked(0.2f)
+    val p = hookedProbe { Math.round(a.read() + 24.4f).toFloat() }
+    p.discover()
+    val form = fitRounded(p)
+    val m = measureRounded(p, form, -1000f..1000f)
+    recordRounded("(x + 24.4f).roundToInt()", form, p, m)
+  }
+
+  @Test fun aRoundedSlopeBelowOneAndAboveOneComeFromTheSteps() {
+    val a = Hooked(0.2f)
+    for ((slope, intercept) in listOf(0.5f to 3.3f, 1f to 0f, 3f to -7.7f)) {
+      val p = hookedProbe { Math.round(a.read() * slope + intercept).toFloat() }
+      p.discover()
+      val form = fitRounded(p)
+      recordRounded("(x * $slope + $intercept).roundToInt()", form, p, measureRounded(p, form, -1000f..1000f))
+    }
+  }
+
+  @Test fun graphicsLayerSettersFindTheirInputByPerturbationAtSeveralHeldValues() {
+    val a = Hooked(0.5f)
+    val b = Hooked(0.2f)
+    // The block: `val p = a; scaleX = p; scaleY = p; alpha = b; rotationZ = if (b > .5f) a else b`.
+    // Setter 3 is continuous at rest (a = .5), so perturbing at rest only finds b and reads it as a clamp of b.
+    fun block(): FloatArray {
+      val p = a.read()
+      val alpha = b.read()
+      val rotation = if (b.read() > 0.5f) a.read() else b.read()
+      return floatArrayOf(p, p, alpha, rotation)
+    }
+    val inputs = listOf(a, b)
+    fun dependsOn(setter: Int, target: Hooked, helds: List<Float>): Boolean {
+      val other = inputs.single { it !== target }
+      val savedOther = other.rest
+      val savedTarget = target.rest
+      try {
+        for (h in helds) {
+          other.rest = h
+          val seen = HashSet<Float>()
+          for (v in listOf(-1000f, -1f, -0.3f, 0f, 0.1f, 0.3f, 0.6f, 0.9f, 1f, 1000f)) {
+            target.rest = v
+            seen += block()[setter]
+          }
+          if (seen.size > 1) return true
+        }
+        return false
+      } finally {
+        other.rest = savedOther
+        target.rest = savedTarget
+      }
+    }
+    val held = listOf(0.5f, 0.75f, -0.75f, 1024f)
+    fun inputsOf(setter: Int) = inputs.filter { dependsOn(setter, it, held) }
+    assertEquals(listOf(a), inputsOf(0))
+    assertEquals(listOf(b), inputsOf(2))
+    // Setter 3 at rest only: b alone (the other input held at its own rest, a = .5, b = .2).
+    val restOnlyInputs = inputs.filter { t ->
+      val other = inputs.single { it !== t }
+      dependsOn(3, t, listOf(other.rest))
+    }
+    assertEquals(listOf(b), restOnlyInputs, "perturbing at rest reads the rotation as a function of b")
+    val heldInputs = inputsOf(3)
+    assertEquals(listOf(a, b), heldInputs, "perturbing at several held values finds both: an error")
+    // Each single-input setter then probes over its own input with the other held at rest.
+    for ((setter, input) in listOf(0 to a, 2 to b)) {
+      val p = hookedProbe(holdOthers = true) { block()[setter] }
+      p.chosen = input
+      p.useHooks = false
+      val form = recognise(p, -1f..1f)
+      assertTrue(form is PassThrough, "setter $setter: $form")
+    }
+    // The second read the rest-only perturbation missed is what the form would silently ignore:
+    val silent = hookedProbe(holdOthers = true) { block()[3] }
+    silent.chosen = b
+    silent.useHooks = false
+    val form = recognise(silent, -1f..1f)
+    println("SPIKE layer setter 3, perturbed at rest only: fitted $form (it ignores a)")
+  }
+
+  private fun recordRounded(name: String, form: RoundedAffine, p: Probe, m: RoundedMeasured) {
+    println(
+      "SPIKE $name | $form | ${p.calls} lambda calls | ${m.differing} of ${m.inputs} differ by one, at most ${"%.3f".format(m.maxHalfUlps)} ULPs from a half",
+    )
+    assertTrue(m.maxHalfUlps <= TOLERANCE_ULPS, "$name: a differing frame ${m.maxHalfUlps} ULPs from a half")
+  }
+
   private fun record(name: String, form: Form, p: Probe, m: Measured) {
     println("SPIKE $name | $form | ${p.calls} lambda calls | max ${"%.3f".format(m.maxUlps)} ULPs of the largest term over ${m.inputs} inputs | ${m.notBitwise} not bitwise")
     assertTrue(m.maxUlps <= TOLERANCE_ULPS, "$name: ${m.maxUlps} ULPs > $TOLERANCE_ULPS")
@@ -221,17 +419,91 @@ private const val MAX_CORNERS = 4
 
 private class NotBindable(message: String) : Exception(message)
 
+/**
+ * A stand-in for a hooked host read (an animated reference's `State` getter, `RemoteObject.read`): in probe mode
+ * it records itself in the running probe's read set and, per section 3.1 step 1, returns the probe value only
+ * for the chosen input; any other hooked read ABORTS the probe (or, with `holdOthers`, returns its rest value:
+ * a `graphicsLayer` block's other setters). With `naive` it returns the probe value for every hooked read,
+ * which is the first draft's behaviour and the review's H2 hole.
+ */
+private class Hooked(var rest: Float) {
+  fun read(): Float {
+    val p = Hooks.current ?: return rest
+    p.readsNow += this
+    val c = p.chosen
+    return when {
+      p.naive -> p.probeValue
+      c == null -> rest
+      c === this -> p.probeValue
+      p.holdOthers -> rest
+      else -> throw NotBindable("reads a second host value in probe mode (the chosen input is the only one a probe may read)")
+    }
+  }
+}
+
+private object Hooks {
+  var current: Probe? = null
+}
+
 /** Runs the lambda at an input, under a snapshot read observer (rule (2)), counting the calls. */
 private class Probe(private val setInput: (Float) -> Unit, private val lambda: () -> Float) {
   var calls = 0
   val reads = HashSet<Any>()
 
+  // Hooked reads (section 3.1 step 1): recorded at EVERY probe; a set unlike discovery's is an error.
+  var useHooks = false
+  var naive = false
+  var holdOthers = false
+  var chosen: Hooked? = null
+  var probeValue = 0f
+  val readsNow = LinkedHashSet<Hooked>()
+  var expected: Set<Hooked>? = null
+
   fun at(x: Float): Float {
     setInput(x)
+    probeValue = x
     calls++
-    return Snapshot.observe(readObserver = { reads += it }) { lambda() }
+    readsNow.clear()
+    val previous = Hooks.current
+    Hooks.current = this
+    val y = try {
+      Snapshot.observe(readObserver = { reads += it }) { lambda() }
+    } finally {
+      Hooks.current = previous
+    }
+    val e = expected
+    if (e != null && !naive && !readsNow.containsAll(e)) throw NotBindable("read different host values at this probe than at discovery")
+    return y
+  }
+
+  /** Step 1: one run at rest, naming the hooked inputs. None: a constant; two or more: an error. */
+  fun discover(): Set<Hooked> {
+    chosen = null
+    expected = null
+    calls++
+    readsNow.clear()
+    Hooks.current = this
+    try {
+      lambda()
+    } finally {
+      Hooks.current = null
+    }
+    val d = LinkedHashSet(readsNow)
+    if (d.size > 1 && !holdOthers) throw NotBindable("reads two host values; a per-frame lambda may follow one")
+    if (d.size == 1) {
+      chosen = d.single()
+      expected = d
+    }
+    return d
   }
 }
+
+private fun hookedProbe(naive: Boolean = false, holdOthers: Boolean = false, lambda: () -> Float) =
+  Probe({}, lambda).also {
+    it.useHooks = true
+    it.naive = naive
+    it.holdOthers = holdOthers
+  }
 
 private class Pt(val x: Float, val y: Float) {
   override fun toString() = "($x, $y)"
@@ -269,8 +541,11 @@ private class Piecewise(val segments: List<Segment>) : Form {
 
   init {
     val tails = listOfNotNull(segments.first().takeIf { it.constant }, segments.last().takeIf { it.constant }).map { it.intercept }
-    lo = if (segments.first().constant && segments.last().constant) tails.min() else null
-    hi = if (segments.first().constant && segments.last().constant) tails.max() else null
+    // The clamp applied after the middle piece is the 3-segment case (constant, slope, constant); more corners
+    // are evaluated segment by segment, each constant tail or flat piece an exact value.
+    val clamp = segments.size == 3 && segments.first().constant && segments.last().constant
+    lo = if (clamp) tails.min() else null
+    hi = if (clamp) tails.max() else null
   }
 
   override fun eval(x: Float): Float {
@@ -300,14 +575,20 @@ private fun fromKey(k: Long): Float = if (k >= 0) Float.fromBits(k.toInt()) else
 private fun ulpOf(v: Double): Double = Math.ulp(abs(v).toFloat()).toDouble()
 
 /** Rule (1): the usual range, then powers of two out to ±2^24. */
-private fun ladder(usual: ClosedFloatingPointRange<Float>): List<Float> {
+private fun ladder(usual: ClosedFloatingPointRange<Float>, limit: Float = 2f.pow(24)): List<Float> {
   val xs = sortedSetOf(0f)
   for (i in 0..8) xs += usual.start + (usual.endInclusive - usual.start) * i / 8f
   for (k in -8..24) {
+    if (2f.pow(k) > limit) continue
     xs += 2f.pow(k)
     xs += -(2f.pow(k))
   }
-  return xs.toList()
+  // The field's own domain bound (M1/L5): the ladder stops where the input does.
+  if (limit < 2f.pow(24)) {
+    xs += limit
+    xs += -limit
+  }
+  return xs.filter { abs(it) <= limit }
 }
 
 private fun Pt.sameBits(o: Pt) = y.toRawBits() == o.y.toRawBits()
@@ -413,12 +694,14 @@ private fun ulps(form: Form, x: Float, compose: Float): Double {
 }
 
 /** Steps 3–7: ladder, repeat, the special forms, the corners, the fit, the off-ladder validation. */
-private fun recognise(p: Probe, usual: ClosedFloatingPointRange<Float>): Form {
+private fun recognise(p: Probe, usual: ClosedFloatingPointRange<Float>, limit: Float = 2f.pow(24)): Form {
   // Step 4 (rule (3)): the first and the last evaluation of a run are at one input inside the usual range,
   // where a Float is fine-grained enough to show a change (at ±2^24 a change of 0.5 rounds away).
   val x0 = (usual.start + usual.endInclusive) / 2f
+  // Step 1: discovery names the hooked inputs; every later probe records its reads against that set.
+  if (p.useHooks && p.discover().isEmpty()) return Constant(p.at(x0))
   val first = p.at(x0)
-  val pts = ladder(usual).map { Pt(it, p.at(it)) }
+  val pts = ladder(usual, limit).map { Pt(it, p.at(it)) }
   val again = p.at(x0)
   if (again.toRawBits() != first.toRawBits()) {
     throw NotBindable("gave $first and then $again for the same input: it reads something the guest cannot observe (a plain var, a clock, a random number)")
@@ -472,6 +755,73 @@ private fun measure(p: Probe, form: Form, usual: ClosedFloatingPointRange<Float>
     max = maxOf(max, ulps(form, x, compose))
   }
   return Measured(max, xs.size, notBitwise, boundMisses)
+}
+
+/** `(slope * x + intercept).roundToInt()`, the host's evaluation of a rounded form (an Int-typed output). */
+private class RoundedAffine(val slope: Float, val intercept: Float) : Form {
+  override fun eval(x: Float): Float = Math.round(slope * x + intercept).toFloat()
+  override fun largestTerm(x: Float) = maxOf(abs(slope.toDouble() * x), abs(intercept.toDouble()))
+  override fun toString() = "rounded ${slope}x + $intercept"
+}
+
+/**
+ * Step 6: a rounded form fitted from its STEPS. The first input at which the result leaves its value at 0
+ * has the exact value at a half (r0 + 1/2); the first input at which it reaches its value at a far input
+ * has the exact value at that value less a half. Slope and intercept come from those two steps, located by
+ * bisection on the Float bits (adjacent floats: a relative error near 2^-24 in the slope). One monotone line only.
+ */
+private fun fitRounded(p: Probe, xFar: Float = 2f.pow(20)): RoundedAffine {
+  val r0 = p.at(0f)
+  val rf = p.at(xFar)
+  if (rf == r0) throw NotBindable("a rounded form that is flat or not monotone over 0..$xFar")
+  val up = rf > r0
+  fun reached(v: Float, target: Float) = if (up) v >= target else v <= target
+  fun firstStep(target: Float): Float {
+    var lo = 0f
+    var hi = xFar
+    while (key(hi) - key(lo) > 1) {
+      val m = fromKey((key(lo) + key(hi)) / 2)
+      if (reached(p.at(m), target)) hi = m else lo = m
+    }
+    return hi
+  }
+  val near = firstStep(if (up) r0 + 1 else r0 - 1)
+  val far = firstStep(rf)
+  val halfNear = r0 + if (up) 0.5 else -0.5
+  val halfFar = rf + if (up) -0.5 else 0.5
+  val slope = (halfFar - halfNear) / (far.toDouble() - near)
+  return RoundedAffine(slope.toFloat(), (halfNear - slope * near).toFloat())
+}
+
+/** A rounded form's frames against the lambda: every difference is one, at an exact value near a half. */
+private class RoundedMeasured(val inputs: Int, val differing: Int, val maxHalfUlps: Double)
+
+private fun measureRounded(p: Probe, f: RoundedAffine, usual: ClosedFloatingPointRange<Float>): RoundedMeasured {
+  val xs = ArrayList<Float>()
+  for (i in 0..4000) xs += usual.start + (usual.endInclusive - usual.start) * i / 4000f
+  val random = Random(52)
+  repeat(2000) { xs += ((if (random.nextBoolean()) 1 else -1) * 2.0.pow(random.nextDouble(-10.0, 20.0))).toFloat() }
+  var differing = 0
+  var worst = 0.0
+  for (x in xs) {
+    val compose = p.at(x)
+    val host = f.eval(x)
+    if (host == compose) continue
+    differing++
+    assertEquals(1f, abs(host - compose), "a rounded form may differ by one only, at $x")
+    val e = f.slope.toDouble() * x + f.intercept
+    val halfDistance = abs(abs(e - Math.floor(e)) - 0.5)
+    worst = maxOf(worst, halfDistance / ulpOf(f.largestTerm(x)))
+  }
+  return RoundedMeasured(xs.size, differing, worst)
+}
+
+/** M2: the re-probe fast path as the first draft had it, refitting the previous form from a handful of evaluations. */
+private fun fastPathHolds(p: Probe, form: Form, usual: ClosedFloatingPointRange<Float>): Boolean {
+  val corners = (form as? Piecewise)?.segments?.map { it.from }?.filter { it.isFinite() }.orEmpty()
+  val xs = (0..7).map { usual.start + (usual.endInclusive - usual.start) * (it + 0.5f) / 8f } +
+    corners.flatMap { listOf(fromKey(key(it) - 1), fromKey(key(it) + 1)) }
+  return xs.all { withinTolerance(form, it, p.at(it)) }
 }
 
 /** Within 16 floats of a located corner, where the host and Compose may disagree about which side a value is on. */
