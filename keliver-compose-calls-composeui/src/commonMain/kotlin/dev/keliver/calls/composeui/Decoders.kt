@@ -16,6 +16,7 @@
 package dev.keliver.calls.composeui
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -33,8 +34,8 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 
 // The host half of the hand codecs that stay (docs/COMPOSE_GENERATOR_DESIGN.md §6): the arithmetic value
-// classes, written once. The generated replay calls these for every Color, Dp, TextUnit, Offset and Size
-// argument.
+// classes, written once. The generated replay calls these for every Color, Dp, TextUnit, Offset, Size and
+// Rect argument (the last three are Compose's own types in the guest too: MS4-13's C1-lite).
 
 /** A literal colour. A theme reference inside a call record is MS4-14's (the theme snapshot). */
 internal fun decodeColor(j: JsonElement): Color {
@@ -82,3 +83,6 @@ internal fun decodeDouble(j: JsonElement): Double = when {
 internal fun decodeOffset(j: JsonElement): Offset = j.jsonArray.let { Offset(it[0].finiteOrNot(), it[1].finiteOrNot()) }
 
 internal fun decodeSize(j: JsonElement): Size = j.jsonArray.let { Size(it[0].finiteOrNot(), it[1].finiteOrNot()) }
+
+/** `[left,top,right,bottom]`, as the guest's `rectWire` writes it (MS4-13: the guest's Rect is Compose's own). */
+internal fun decodeRect(j: JsonElement): Rect = j.jsonArray.let { Rect(it[0].finiteOrNot(), it[1].finiteOrNot(), it[2].finiteOrNot(), it[3].finiteOrNot()) }

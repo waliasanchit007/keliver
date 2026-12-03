@@ -247,4 +247,24 @@ class ValuesTest {
     assertTrue(guest.contains("dev.keliver.calls.runtime.floatWire("))
     assertFalse(guest.contains("JsonPrimitive(alpha)"))
   }
+
+  // ---------------------------------------------------------------- MS4-13: C1-lite geometry, retired entries
+
+  @Test fun offsetSizeAndRectAreComposesOwnTypesInTheGuest() {
+    for (fq in GEOMETRY) {
+      // No mirror, no producer: the guest calls Compose's own constructor, factory or constant.
+      assertTrue(first.lock.producers.keys.none { it.startsWith("$fq#") || it.startsWith("$fq.Companion#") || it.startsWith("$fq(") }, "$fq has a producer")
+      assertFalse(first.editor.contains("\"$fq\": {"), "$fq is a call-record type in the editor")
+    }
+    assertFalse(first.guest.getValue("dev/keliver/calls/compose/ui/geometry/GeneratedCalls.kt").contains("public class Rect "), "Rect is not mirrored")
+    // A parameter of one of them takes Compose's type, crosses through the hand codec and is decoded by the host's.
+    val guest = first.guest.values.joinToString("\n")
+    assertTrue(guest.contains("start: androidx.compose.ui.geometry.Offset"), "Brush.linearGradient's start is Compose's Offset")
+    assertTrue(guest.contains("dev.keliver.calls.compose.ui.geometry.offsetWire("))
+    assertTrue(guest.contains("dev.keliver.calls.compose.ui.geometry.rectWire("), "a Rect parameter (RoundRect(rect, …)) crosses as floats")
+    assertFalse(guest.contains("dev.keliver.calls.compose.ui.geometry.Offset"), "no mirror of Offset is named")
+    val replay = first.host.values.single()
+    assertTrue(replay.contains("decodeOffset("))
+    assertTrue(replay.contains("decodeRect("))
+  }
 }

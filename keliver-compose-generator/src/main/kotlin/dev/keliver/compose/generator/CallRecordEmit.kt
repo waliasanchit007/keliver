@@ -35,8 +35,19 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
+ * C1-lite (docs/MS4_PLAN.md, MS4-13): the geometry types the guest takes from Compose itself
+ * (ui-geometry, with ui-util), not mirrored. They are hand codecs (an array of floats each way), get
+ * no producers of their own (the values lock was reset for this, pre-freeze: it is unpublished).
+ */
+val GEOMETRY: List<String> = listOf(
+  "androidx.compose.ui.geometry.Offset",
+  "androidx.compose.ui.geometry.Size",
+  "androidx.compose.ui.geometry.Rect",
+)
+
+/**
  * What the values emitter reads (`values.json`, MS4-42). The guest's mirrors go to [guestRoot] plus
- * the Compose package (`dev.keliver.calls.compose.ui.text.TextStyle`; MS4-13 moves the root to
+ * the Compose package (`dev.keliver.calls.compose.ui.text.TextStyle`; a later PR moves the root to
  * `dev.keliver` when it deletes the hand mirrors of the same names, so a mirror's name is Compose's
  * under `dev.keliver`, as the widgets' are).
  */
@@ -160,9 +171,12 @@ class CallRecordEmitter(
     "androidx.compose.ui.graphics.Color" to Hand("dev.keliver.compose.ui.graphics.Color", { "dev.keliver.compose.ui.graphics.ColorCodec.toJson($it)" }, { "decodeColor($it)" }),
     "androidx.compose.ui.unit.Dp" to Hand("dev.keliver.compose.ui.unit.Dp", { "dev.keliver.compose.ui.unit.DpCodec.toJson($it)" }, { "decodeDp($it)" }),
     "androidx.compose.ui.unit.TextUnit" to Hand("dev.keliver.compose.ui.unit.TextUnit", { "dev.keliver.compose.ui.unit.TextUnitCodec.toJson($it)" }, { "decodeTextUnit($it)" }),
-    "androidx.compose.ui.geometry.Offset" to Hand("dev.keliver.calls.compose.ui.geometry.Offset", { "$it.toJson()" }, { "decodeOffset($it)" }),
-    "androidx.compose.ui.geometry.Size" to Hand("dev.keliver.calls.compose.ui.geometry.Size", { "$it.toJson()" }, { "decodeSize($it)" }),
-  )
+  ) + GEOMETRY.associateWith { fq ->
+    // C1-lite (MS4-13): the guest's type IS Compose's (ui-geometry), so it gets no mirror and no producers.
+    val simple = fq.substringAfterLast('.')
+    val wire = simple.replaceFirstChar { it.lowercase() } + "Wire"
+    Hand(fq, { "dev.keliver.calls.compose.ui.geometry.$wire($it)" }, { "decode$simple($it)" })
+  }
 
   private val primitives = mapOf(
     "kotlin.Float" to "float",
@@ -605,7 +619,8 @@ class CallRecordEmitter(
   /** Hand mirrors' constants the guest has (the codecs of keliver-compose-values, and the geometry types). */
   private fun handConstants(name: String): Set<String> = when (name) {
     "Unspecified" -> setOf("androidx.compose.ui.graphics.Color", "androidx.compose.ui.unit.Dp", "androidx.compose.ui.unit.TextUnit", "androidx.compose.ui.geometry.Offset", "androidx.compose.ui.geometry.Size")
-    "Zero", "Infinite" -> setOf("androidx.compose.ui.geometry.Offset", "androidx.compose.ui.geometry.Size")
+    "Zero" -> setOf("androidx.compose.ui.geometry.Offset", "androidx.compose.ui.geometry.Size", "androidx.compose.ui.geometry.Rect")
+    "Infinite" -> setOf("androidx.compose.ui.geometry.Offset")
     "Transparent", "Black" -> setOf("androidx.compose.ui.graphics.Color")
     "Hairline", "Infinity" -> setOf("androidx.compose.ui.unit.Dp")
     else -> emptySet()

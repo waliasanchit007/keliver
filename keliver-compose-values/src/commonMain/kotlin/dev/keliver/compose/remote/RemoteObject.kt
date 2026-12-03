@@ -193,6 +193,35 @@ public class RemoteObject(
     }
   }
 
+  /**
+   * Takes every command not yet acknowledged off the wire (the host cancels one it is running), and
+   * cancels the callers waiting for them. For an object whose commands must not outlive the widget they
+   * were meant for (MS4-44: a focus request whose target left composition would otherwise run when the
+   * object is bound again, and take the focus then).
+   */
+  public fun cancelPending() {
+    if (pending.isEmpty()) return
+    val seqs = pending.map { it.seq }
+    pending.clear()
+    for (s in seqs) waiting.remove(s)?.cancel(CancellationException("$name: the widget it was sent to left composition"))
+  }
+
+  private var targets = 0
+
+  /** A widget that this object's commands are meant for is composed (one object may have several: [targetLeft]). */
+  public fun targetEntered() {
+    targets++
+  }
+
+  /**
+   * One such widget left composition: when it was the last, [cancelPending] runs (a command still has
+   * another target while one remains, so it is kept).
+   */
+  public fun targetLeft() {
+    if (targets > 0) targets--
+    if (targets == 0) cancelPending()
+  }
+
   /** A command the guest does not await. */
   public fun send(member: Int, args: JsonObject) {
     enqueue(member, args)
@@ -229,6 +258,23 @@ public class RemoteObject(
       }
     }
     return wire
+  }
+
+  /**
+   * Counts a binding that is not a composable's, as [bind]'s does (MS4-44: a guest composition's
+   * `FocusManager`, which whichever widget is the composition's anchor carries): commands may be sent
+   * while it holds. Returns its release, which takes effect once however often it is called. A field
+   * read is recorded by [bind]'s effect only, so an object bound this way alone has no observed fields.
+   */
+  public fun attach(): () -> Unit {
+    bound++
+    var released = false
+    return {
+      if (!released) {
+        released = true
+        bound--
+      }
+    }
   }
 
   private inner class Binding : RememberObserver {

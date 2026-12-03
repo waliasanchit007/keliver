@@ -159,6 +159,22 @@ public abstract interface class dev/keliver/compose/core/widget/GenHorizontalDiv
 	public abstract fun thickness-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/GenHorizontalPager1 : dev/keliver/widget/Widget {
+	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun getPageContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun pageContentAfter (I)V
+	public abstract fun pageContentBefore (I)V
+	public abstract fun pageContentViewport (Lkotlin/jvm/functions/Function3;)V
+	public abstract fun pageSize (Ldev/keliver/compose/foundation/pager/PageSize;)V
+	public abstract fun pageSpacing-Gh-9aM4 (F)V
+	public abstract fun reverseLayout (Z)V
+	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun userScrollEnabled (Z)V
+	public abstract fun verticalAlignment (Ldev/keliver/compose/ui/Alignment$Vertical;)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/GenIcon1 : dev/keliver/widget/Widget {
 	public abstract fun contentDescription (Ljava/lang/String;)V
 	public abstract fun imageVector (Ldev/keliver/compose/ui/graphics/vector/ImageVector;)V
@@ -216,6 +232,38 @@ public abstract interface class dev/keliver/compose/core/widget/GenLazyColumn1 :
 	public abstract fun verticalArrangement (Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/GenLazyHorizontalGrid1 : dev/keliver/widget/Widget {
+	public abstract fun contentAfter (I)V
+	public abstract fun contentBefore (I)V
+	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun contentViewport (Lkotlin/jvm/functions/Function3;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun horizontalArrangement (Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun reverseLayout (Z)V
+	public abstract fun rows (Ldev/keliver/compose/foundation/lazy/grid/GridCells;)V
+	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun userScrollEnabled (Z)V
+	public abstract fun verticalArrangement (Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenLazyHorizontalStaggeredGrid1 : dev/keliver/widget/Widget {
+	public abstract fun contentAfter (I)V
+	public abstract fun contentBefore (I)V
+	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun contentViewport (Lkotlin/jvm/functions/Function3;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun horizontalItemSpacing-Gh-9aM4 (F)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun reverseLayout (Z)V
+	public abstract fun rows (Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;)V
+	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun userScrollEnabled (Z)V
+	public abstract fun verticalArrangement (Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/GenLazyRow1 : dev/keliver/widget/Widget {
 	public abstract fun contentAfter (I)V
 	public abstract fun contentBefore (I)V
@@ -228,6 +276,38 @@ public abstract interface class dev/keliver/compose/core/widget/GenLazyRow1 : de
 	public abstract fun state (Ldev/keliver/compose/foundation/lazy/LazyListStateWire;)V
 	public abstract fun userScrollEnabled (Z)V
 	public abstract fun verticalAlignment (Ldev/keliver/compose/ui/Alignment$Vertical;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenLazyVerticalGrid1 : dev/keliver/widget/Widget {
+	public abstract fun columns (Ldev/keliver/compose/foundation/lazy/grid/GridCells;)V
+	public abstract fun contentAfter (I)V
+	public abstract fun contentBefore (I)V
+	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun contentViewport (Lkotlin/jvm/functions/Function3;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun horizontalArrangement (Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun reverseLayout (Z)V
+	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun userScrollEnabled (Z)V
+	public abstract fun verticalArrangement (Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenLazyVerticalStaggeredGrid1 : dev/keliver/widget/Widget {
+	public abstract fun columns (Ldev/keliver/compose/foundation/lazy/staggeredgrid/StaggeredGridCells;)V
+	public abstract fun contentAfter (I)V
+	public abstract fun contentBefore (I)V
+	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun contentViewport (Lkotlin/jvm/functions/Function3;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun horizontalArrangement (Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun reverseLayout (Z)V
+	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun userScrollEnabled (Z)V
+	public abstract fun verticalItemSpacing-Gh-9aM4 (F)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenListItem1 : dev/keliver/widget/Widget {
@@ -362,12 +442,34 @@ public abstract interface class dev/keliver/compose/core/widget/GenTopAppBar1 : 
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/GenVerticalPager1 : dev/keliver/widget/Widget {
+	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun getPageContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun horizontalAlignment (Ldev/keliver/compose/ui/Alignment$Horizontal;)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun pageContentAfter (I)V
+	public abstract fun pageContentBefore (I)V
+	public abstract fun pageContentViewport (Lkotlin/jvm/functions/Function3;)V
+	public abstract fun pageSize (Ldev/keliver/compose/foundation/pager/PageSize;)V
+	public abstract fun pageSpacing-Gh-9aM4 (F)V
+	public abstract fun reverseLayout (Z)V
+	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun userScrollEnabled (Z)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCoreWidgetFactory {
 	public abstract fun ExtraAnimated (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraAnimated;)V
 	public abstract fun ExtraDrawBehind (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraDrawBehind;)V
 	public abstract fun ExtraDrawWithContent (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraDrawWithContent;)V
+	public abstract fun ExtraFocusManager (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraFocusManager;)V
+	public abstract fun ExtraFocusProperties (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraFocusProperties;)V
+	public abstract fun ExtraFocusRequester (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraFocusRequester;)V
+	public abstract fun ExtraFocusRestorer (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraFocusRestorer;)V
 	public abstract fun ExtraGraphicsLayer (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraGraphicsLayer;)V
 	public abstract fun ExtraLazyItem ()Ldev/keliver/compose/core/widget/ExtraLazyItem;
+	public abstract fun ExtraOnFocusChanged (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraOnFocusChanged;)V
+	public abstract fun ExtraOnFocusEvent (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraOnFocusEvent;)V
 	public abstract fun ExtraPress (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraPress;)V
 	public abstract fun ExtraRetained ()Ldev/keliver/compose/core/widget/ExtraRetained;
 	public abstract fun ExtraRetainedEntry ()Ldev/keliver/compose/core/widget/ExtraRetainedEntry;
@@ -400,11 +502,14 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenFloatingActionButton1 ()Ldev/keliver/compose/core/widget/GenFloatingActionButton1;
 	public abstract fun GenFlowColumn1 ()Ldev/keliver/compose/core/widget/GenFlowColumn1;
 	public abstract fun GenFlowRow1 ()Ldev/keliver/compose/core/widget/GenFlowRow1;
+	public abstract fun GenFocusGroup1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenFocusGroup1;)V
+	public abstract fun GenFocusTarget1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenFocusTarget1;)V
 	public abstract fun GenFocusable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenFocusable1;)V
 	public abstract fun GenHeight1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenHeight1;)V
 	public abstract fun GenHeight2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenHeight2;)V
 	public abstract fun GenHeightIn1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenHeightIn1;)V
 	public abstract fun GenHorizontalDivider1 ()Ldev/keliver/compose/core/widget/GenHorizontalDivider1;
+	public abstract fun GenHorizontalPager1 ()Ldev/keliver/compose/core/widget/GenHorizontalPager1;
 	public abstract fun GenHorizontalScroll1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenHorizontalScroll1;)V
 	public abstract fun GenIcon1 ()Ldev/keliver/compose/core/widget/GenIcon1;
 	public abstract fun GenIcon2 ()Ldev/keliver/compose/core/widget/GenIcon2;
@@ -412,7 +517,11 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenImage1 ()Ldev/keliver/compose/core/widget/GenImage1;
 	public abstract fun GenImage2 ()Ldev/keliver/compose/core/widget/GenImage2;
 	public abstract fun GenLazyColumn1 ()Ldev/keliver/compose/core/widget/GenLazyColumn1;
+	public abstract fun GenLazyHorizontalGrid1 ()Ldev/keliver/compose/core/widget/GenLazyHorizontalGrid1;
+	public abstract fun GenLazyHorizontalStaggeredGrid1 ()Ldev/keliver/compose/core/widget/GenLazyHorizontalStaggeredGrid1;
 	public abstract fun GenLazyRow1 ()Ldev/keliver/compose/core/widget/GenLazyRow1;
+	public abstract fun GenLazyVerticalGrid1 ()Ldev/keliver/compose/core/widget/GenLazyVerticalGrid1;
+	public abstract fun GenLazyVerticalStaggeredGrid1 ()Ldev/keliver/compose/core/widget/GenLazyVerticalStaggeredGrid1;
 	public abstract fun GenListItem1 ()Ldev/keliver/compose/core/widget/GenListItem1;
 	public abstract fun GenOffset1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOffset1;)V
 	public abstract fun GenOutlinedButton1 ()Ldev/keliver/compose/core/widget/GenOutlinedButton1;
@@ -449,6 +558,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenToggleable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenToggleable1;)V
 	public abstract fun GenTopAppBar1 ()Ldev/keliver/compose/core/widget/GenTopAppBar1;
 	public abstract fun GenTriStateToggleable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenTriStateToggleable1;)V
+	public abstract fun GenVerticalPager1 ()Ldev/keliver/compose/core/widget/GenVerticalPager1;
 	public abstract fun GenVerticalScroll1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenVerticalScroll1;)V
 	public abstract fun GenWidth1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenWidth1;)V
 	public abstract fun GenWidth2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenWidth2;)V

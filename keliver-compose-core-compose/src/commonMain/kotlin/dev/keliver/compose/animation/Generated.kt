@@ -26,7 +26,7 @@ public fun AnimatedVisibility(
   label: kotlin.String = "AnimatedVisibility",
   content: @androidx.compose.runtime.Composable dev.keliver.compose.animation.AnimatedVisibilityScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_enter = fadeIn() + expandIn()
   val default_exit = shrinkOut() + fadeOut()
   val default_label = "AnimatedVisibility"
@@ -51,7 +51,7 @@ public fun dev.keliver.compose.foundation.layout.ColumnScope.AnimatedVisibility(
   label: kotlin.String = "AnimatedVisibility",
   content: @androidx.compose.runtime.Composable dev.keliver.compose.animation.AnimatedVisibilityScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_enter = fadeIn() + expandVertically()
   val default_exit = fadeOut() + shrinkVertically()
   val default_label = "AnimatedVisibility"
@@ -76,7 +76,7 @@ public fun dev.keliver.compose.foundation.layout.RowScope.AnimatedVisibility(
   label: kotlin.String = "AnimatedVisibility",
   content: @androidx.compose.runtime.Composable dev.keliver.compose.animation.AnimatedVisibilityScope.() -> kotlin.Unit,
 ) {
-  val split = dev.keliver.compose.internal.splitModifierEvents(modifier)
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_enter = fadeIn() + expandHorizontally()
   val default_exit = fadeOut() + shrinkHorizontally()
   val default_label = "AnimatedVisibility"

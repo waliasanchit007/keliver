@@ -34,6 +34,9 @@ kotlin {
       dependencies {
         api projects.keliverTreehouseGuest
         implementation projects.keliverComposeCoreCompose
+        // The samples name icons (MS4-19): the guest stubs of both icon groups.
+        implementation projects.keliverComposeIconsCoreCompose
+        implementation projects.keliverComposeIconsExtendedCompose
         implementation projects.keliverComposeRootProtocolGuest
         implementation libs.jetbrains.compose.runtime
       }

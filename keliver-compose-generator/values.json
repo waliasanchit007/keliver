@@ -67,18 +67,18 @@
       "type": "androidx.compose.ui.graphics.drawscope.DrawTransform",
       "hostValues": ["size"],
       "sizeChange": {
-        "inset(left,top,right,bottom)": "dev.keliver.calls.compose.ui.geometry.Size(cur.width - left - right, cur.height - top - bottom)",
-        "inset(horizontal,vertical)": "dev.keliver.calls.compose.ui.geometry.Size(cur.width - 2f * (horizontal ?: 0f), cur.height - 2f * (vertical ?: 0f))",
-        "inset(inset)": "dev.keliver.calls.compose.ui.geometry.Size(cur.width - 2f * inset, cur.height - 2f * inset)"
+        "inset(left,top,right,bottom)": "androidx.compose.ui.geometry.Size(cur.width - left - right, cur.height - top - bottom)",
+        "inset(horizontal,vertical)": "androidx.compose.ui.geometry.Size(cur.width - 2f * (horizontal ?: 0f), cur.height - 2f * (vertical ?: 0f))",
+        "inset(inset)": "androidx.compose.ui.geometry.Size(cur.width - 2f * inset, cur.height - 2f * inset)"
       }
     },
     {
       "type": "androidx.compose.ui.graphics.drawscope.DrawScope",
       "hostValues": ["size"],
       "sizeChange": {
-        "inset(left,top,right,bottom,block)": "dev.keliver.calls.compose.ui.geometry.Size(cur.width - left - right, cur.height - top - bottom)",
-        "inset(inset,block)": "dev.keliver.calls.compose.ui.geometry.Size(cur.width - 2f * inset, cur.height - 2f * inset)",
-        "inset(horizontal,vertical,block)": "dev.keliver.calls.compose.ui.geometry.Size(cur.width - 2f * (horizontal ?: 0f), cur.height - 2f * (vertical ?: 0f))"
+        "inset(left,top,right,bottom,block)": "androidx.compose.ui.geometry.Size(cur.width - left - right, cur.height - top - bottom)",
+        "inset(inset,block)": "androidx.compose.ui.geometry.Size(cur.width - 2f * inset, cur.height - 2f * inset)",
+        "inset(horizontal,vertical,block)": "androidx.compose.ui.geometry.Size(cur.width - 2f * (horizontal ?: 0f), cur.height - 2f * (vertical ?: 0f))"
       },
       "extensionPackages": ["androidx.compose.ui.text"],
       "stubs": ["drawImage"],
