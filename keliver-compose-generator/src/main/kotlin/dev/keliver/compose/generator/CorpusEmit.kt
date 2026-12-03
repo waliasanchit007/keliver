@@ -36,7 +36,8 @@ class CorpusEmitter(
 ) {
   enum class Support(val label: String) { FULL("full"), PARTIAL("partial"), DEFAULTS_ONLY("defaults only"), NONE("none") }
 
-  class Row(val api: String, val kind: String, val support: Support, val samples: List<String>, val notes: String)
+  /** [exempt]: [notes] is a reason written in the group's config (`corpus.exempt`), the only reason that counts as covered. */
+  class Row(val api: String, val kind: String, val support: Support, val samples: List<String>, val notes: String, val exempt: Boolean = false)
 
   class Result(val guest: String, val native: String, val rows: List<Row>, val report: String, val sampleCount: Int)
 
@@ -87,14 +88,32 @@ class CorpusEmitter(
     else -> "{ " + List(n) { "_" }.joinToString(", ") + " -> "
   }
 
+  /**
+   * Each Color parameter gets a colour of its own, so a renderer that mixes two up shows: containers are
+   * pale and the colours drawn on them dark, and no two parameters of one declaration share a value
+   * (the disabled ones differ from the enabled ones).
+   */
+  private fun colorFor(name: String): String = when {
+    name == "containerColor" -> "0xFFFFE0B2"
+    name == "contentColor" -> "0xFF7A1F1F"
+    name == "disabledContainerColor" -> "0xFFD7ECD9"
+    name == "disabledContentColor" -> "0xFF1F4D2B"
+    name == "color" -> "0xFFB3261E"
+    name == "scrolledContainerColor" -> "0xFFC5CAE9"
+    name.endsWith("ContentColor") || name.endsWith("IconColor") || name.endsWith("TitleColor") -> PALETTE_DARK[(name.hashCode() and 0x7fffffff) % PALETTE_DARK.size]
+    name.endsWith("ContainerColor") || name.endsWith("Color") && name.startsWith("clockDial") -> PALETTE_PALE[(name.hashCode() and 0x7fffffff) % PALETTE_PALE.size]
+    else -> PALETTE_DARK[(name.hashCode() and 0x7fffffff) % PALETTE_DARK.size]
+  }
+
   /** A representative argument for [c] (an explicit call), or null when this generator has none. */
-  private fun represent(c: Classified, decl: DeclInfo): Arg? {
+  private fun represent(c: Classified, decl: DeclInfo, explicit: Boolean = true): Arg? {
     val p = c.param
     val t = p.type
     val name = p.name
     if (c.kind == ParamKind.MODIFIER) {
-      // A widget with no content (Box(modifier), Spacer) is invisible unless the modifier gives it a size and a colour.
-      val empty = decl.params.none { it.type.isFunction && it.type.composable }
+      // Only a widget that draws nothing of its own (Box(modifier), Spacer) is invisible unless the modifier
+      // gives it a size and a colour; every other widget keeps its own size (a size would hide its arguments).
+      val empty = decl.name == "Spacer" || (decl.name == "Box" && decl.params.none { it.type.isFunction && it.type.composable })
       return if (empty) {
         arg(
           "Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5))",
@@ -119,22 +138,39 @@ class CorpusEmitter(
         }
       }
       if (t.composable) {
-        val inside = if (name == "content") boxes else "Text(\"$name\")"
-        val imports = if (name == "content") boxesImports else textImports
-        return arg("${lambdaHead(t.functionParams.size)}$inside }", *imports.toTypedArray())
+        // A content slot gets boxes (arrangement, alignment) and a Text (the content colour shows in it);
+        // Scaffold's content takes its padding, so the bars' sizes show.
+        val padded = t.functionParams.singleOrNull()?.fq == "androidx.compose.foundation.layout.PaddingValues"
+        return when {
+          padded -> arg(
+            "{ padding -> Column(Modifier.padding(padding)) { $boxes; Text(\"content\") } }",
+            *(boxesImports + textImports + "androidx.compose.foundation.layout.Column" + "androidx.compose.foundation.layout.padding").toTypedArray(),
+          )
+          name == "content" -> arg("${lambdaHead(t.functionParams.size)}$boxes; Text(\"content\") }", *(boxesImports + textImports).toTypedArray())
+          else -> arg("${lambdaHead(t.functionParams.size)}Text(\"$name\") }", *textImports.toTypedArray())
+        }
       }
       if (t.functionReturn?.fq != "kotlin.Unit") return null
       return arg("${lambdaHead(t.functionParams.size)}}")
     }
     remotes[t.fq]?.let { return rememberRemote(t.fq) }
-    factoryByReturn[t.fq]?.firstOrNull()?.let { f -> return factoryCall(f) }
+    // The factory with the most parameters: its call has arguments, so it is not the parameter's own default.
+    factoryByReturn[t.fq]?.maxByOrNull { f -> f.params.count { it.kind == ParamKind.VALUE } }?.let { f -> return factoryCall(f) }
     return when (t.fq) {
-      "kotlin.Boolean" -> arg(if (p.defaultText == "true") "false" else "true")
+      // The opposite of the default (a parameter with none: true in the defaults sample, false in the explicit one).
+      "kotlin.Boolean" -> arg(
+        when (p.defaultText) {
+          "true" -> "false"
+          "false" -> "true"
+          else -> if (explicit) "false" else "true"
+        },
+      )
       "kotlin.Int" -> arg(
         when {
-          name == "maxLines" -> "3"
-          name == "minLines" -> "1"
-          else -> "2"
+          // A wrapped, truncated, padded-out text: a three-line text cut at two lines (the long `text` below).
+          name == "maxLines" -> "2"
+          name == "minLines" -> "2"
+          else -> "3"
         },
       )
       "kotlin.Long" -> arg("500L")
@@ -148,7 +184,14 @@ class CorpusEmitter(
           else -> "0.5f"
         },
       )
-      "kotlin.String" -> arg(if (name.contains("escription")) "\"Description\"" else "\"Sample\"")
+      "kotlin.String" -> arg(
+        when {
+          name.contains("escription") -> "\"Description\""
+          // Long enough to wrap onto three lines in the 360 dp slot, so maxLines and minLines show.
+          name == "text" -> "\"Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show\""
+          else -> "\"Sample\""
+        },
+      )
       "androidx.compose.ui.unit.Dp" -> arg(
         when {
           name.startsWith("max") -> "96.dp"
@@ -158,8 +201,16 @@ class CorpusEmitter(
         },
         "androidx.compose.ui.unit.dp",
       )
-      "androidx.compose.ui.unit.TextUnit" -> arg("16.sp", "androidx.compose.ui.unit.sp")
-      "androidx.compose.ui.graphics.Color" -> arg("Color(0xFF3366CC)", "androidx.compose.ui.graphics.Color")
+      "androidx.compose.ui.unit.TextUnit" -> arg(
+        when (name) {
+          "fontSize" -> "20.sp"
+          "letterSpacing" -> "2.sp"
+          "lineHeight" -> "30.sp"
+          else -> "14.sp"
+        },
+        "androidx.compose.ui.unit.sp",
+      )
+      "androidx.compose.ui.graphics.Color" -> arg("Color(${colorFor(name)})", "androidx.compose.ui.graphics.Color")
       "androidx.compose.ui.graphics.Shape" -> arg("RoundedCornerShape(8.dp)", "androidx.compose.foundation.shape.RoundedCornerShape", "androidx.compose.ui.unit.dp")
       "androidx.compose.ui.graphics.FilterQuality" -> arg("FilterQuality.Low", "androidx.compose.ui.graphics.FilterQuality")
       "androidx.compose.ui.text.TextStyle" -> arg("MaterialTheme.typography.titleMedium", "androidx.compose.material3.MaterialTheme")
@@ -197,7 +248,7 @@ class CorpusEmitter(
       "androidx.compose.animation.ExitTransition" -> arg("fadeOut()", "androidx.compose.animation.fadeOut")
       "androidx.compose.foundation.lazy.grid.GridCells" -> arg("GridCells.Fixed(2)", "androidx.compose.foundation.lazy.grid.GridCells")
       "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells" -> arg("StaggeredGridCells.Fixed(2)", "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells")
-      "androidx.compose.foundation.pager.PageSize" -> arg("PageSize.Fill", "androidx.compose.foundation.pager.PageSize")
+      "androidx.compose.foundation.pager.PageSize" -> arg("PageSize.Fixed(120.dp)", "androidx.compose.foundation.pager.PageSize", "androidx.compose.ui.unit.dp")
       "androidx.compose.foundation.lazy.LazyListState" -> arg("rememberLazyListState()", "androidx.compose.foundation.lazy.rememberLazyListState")
       "androidx.compose.animation.core.FiniteAnimationSpec", "androidx.compose.animation.core.AnimationSpec" ->
         arg("tween(300)", "androidx.compose.animation.core.tween")
@@ -284,11 +335,15 @@ class CorpusEmitter(
     val args = mutableListOf<Pair<String, Arg>>()
     val omitted = mutableListOf<String>()
     for (c in wanted) {
-      val a = override[c.param.name] ?: represent(c, decl)
+      val a = override[c.param.name] ?: represent(c, decl, explicit = mode != "defaults")
       if (a == null) {
         if (!c.param.hasDefault) return null to "its required parameter `${c.param.name}: ${c.param.type.canonical()}` has no representative argument"
         omitted += "${c.param.name}: ${c.param.type.canonical()}"
       } else {
+        // An explicit argument equal to the parameter's default shows nothing: the sample could not fail on it.
+        if (mode != "defaults" && c.param.hasDefault && a.expr == c.param.defaultText && c.param.type.fq !in SAME_AS_DEFAULT_OK && c.param.type.fq !in remotes) {
+          error("${decl.spec}: the explicit argument for `${c.param.name}` is its default (${a.expr}); give the generator another value")
+        }
         args += c.param.name to a
       }
     }
@@ -312,7 +367,7 @@ class CorpusEmitter(
       accounted += key
       val reason = exempt[decl.spec]
       if (reason != null) {
-        rows += Row(api, kind, Support.NONE, emptyList(), reason)
+        rows += Row(api, kind, Support.NONE, emptyList(), reason, exempt = true)
         continue
       }
       val crossing = p.params.filter { it.kind != ParamKind.DROP }
@@ -320,6 +375,13 @@ class CorpusEmitter(
       val (defaults, why) = write(decl, "defaults", required)
       if (defaults == null) {
         rows += Row(api, kind, Support.NONE, emptyList(), why)
+        continue
+      }
+      if (crossing.none { it.param.hasDefault }) {
+        // Nothing optional: an all-explicit call would be the defaults call again (a duplicate sample counts once).
+        sampleList += defaults
+        val dropped = p.dropped.map { "${it.param.name}: ${it.param.type.canonical()}" }
+        rows += Row(api, kind, Support.FULL, listOf(defaults.id), listOfNotNull("no optional parameter: one sample", dropped.takeIf { it.isNotEmpty() }?.let { "not crossing (an error stub): ${it.joinToString("; ")}" }).joinToString("; "))
         continue
       }
       val (explicit, omitted) = write(decl, "explicit", crossing)
@@ -367,6 +429,10 @@ class CorpusEmitter(
     for (fq in lock.remotes.keys.sorted()) {
       val users = rows.filter { r -> r.support != Support.NONE && r.kind == "widget" && sampleList.any { s -> s.id in r.samples && fq.substringAfterLast('.').let { n -> "remember$n" in s.body || "$n()" in s.body } } }
       val name = fq.substringAfterLast('.')
+      exempt[fq]?.let { reason ->
+        rows += Row(name, "remote object", Support.NONE, emptyList(), reason, exempt = true)
+        continue
+      }
       if (users.isNotEmpty()) {
         rows += Row(name, "remote object", Support.FULL, users.first().samples, "as the state of ${users.first().api}")
       } else {
@@ -376,14 +442,17 @@ class CorpusEmitter(
           rows += Row(name, "remote object", Support.NONE, emptyList(), "no same-source form: Compose builds it with `remember { $name() }`, and the guest's proxy with its own `remember$name()`")
           continue
         }
+        // It draws a member read from the state (the guest's proxy reads the host's report; before the
+        // first one, the member's initial value), so a sample whose state did not arrive shows as a difference.
+        val member = STATE_MEMBER[name] ?: error("corpus: no member to read from the created state $name: add one to STATE_MEMBER")
         val s = Sample(
           "$name#created",
           emptySet(),
-          "val state = ${made.expr}; Box(Modifier.size(8.dp))",
-          made.imports + boxesImports,
+          "val state = ${made.expr}; Text(\"$name \${state.$member}\")",
+          made.imports + textImports,
         )
         sampleList += s
-        rows += Row(name, "remote object", Support.PARTIAL, listOf(s.id), "created, not drawn: no generated widget takes it; the host tests (*StatesRemoteTest) drive its members")
+        rows += Row(name, "remote object", Support.PARTIAL, listOf(s.id), "created and read, not driven: it draws `state.$member`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members")
       }
     }
     return render()
@@ -445,11 +514,35 @@ class CorpusEmitter(
       append("${uncovered(rows).size} uncovered (no sample and no reason).\n")
     }
 
+    /** Parameter types whose only representative argument IS the default (a state made by its remember function). */
+    private val SAME_AS_DEFAULT_OK = setOf("androidx.compose.foundation.lazy.LazyListState", "androidx.compose.foundation.ScrollState")
+
+    private val PALETTE_DARK = listOf("0xFF1B5E20", "0xFF0D47A1", "0xFF4A148C", "0xFF880E4F", "0xFF3E2723", "0xFF006064", "0xFFBF360C")
+    private val PALETTE_PALE = listOf("0xFFFFF9C4", "0xFFE1F5FE", "0xFFF3E5F5", "0xFFFCE4EC", "0xFFE0F2F1", "0xFFFBE9E7", "0xFFF1F8E9")
+
+    /** The member each created-only state sample draws (a read the guest's proxy and Compose's own class both have). */
+    private val STATE_MEMBER = mapOf(
+      "DatePickerState" to "selectedDateMillis",
+      "DateRangePickerState" to "selectedStartDateMillis",
+      "DrawerState" to "currentValue",
+      "PullToRefreshState" to "distanceFraction",
+      "RangeSliderState" to "activeRangeStart",
+      "SheetState" to "currentValue",
+      "SliderState" to "value",
+      "SwipeToDismissBoxState" to "currentValue",
+      "TooltipState" to "isVisible",
+      "TopAppBarState" to "heightOffset",
+    )
+
     /** Compose opt-in markers the generated guest API does not declare (using one there is an error). */
     private val GUEST_WITHOUT_MARKER = setOf("androidx.compose.foundation.layout.ExperimentalLayoutApi")
 
-    /** The entries with neither a sample nor a reason (the report's check wants none). */
-    fun uncovered(rows: List<Row>): List<Row> = rows.filter { it.support == Support.NONE && it.notes.isBlank() }
+    /**
+     * The entries with neither a sample nor a reason the group's config wrote (the report's check wants
+     * none): a reason the generator wrote itself ("no representative argument", "kept in the lock only")
+     * does not count, so an entry that drops from a sample to none turns the check red.
+     */
+    fun uncovered(rows: List<Row>): List<Row> = rows.filter { it.support == Support.NONE && !(it.exempt && it.notes.isNotBlank()) }
   }
 }
 

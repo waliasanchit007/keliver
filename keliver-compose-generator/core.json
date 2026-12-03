@@ -258,7 +258,12 @@
     "androidx.compose.material3.pulltorefresh.PullToRefreshState"
   ],
   "corpus": {
-    "exempt": []
+    "exempt": [
+      {
+        "spec": "androidx.compose.material3.SnackbarHostState",
+        "reason": "no same-source form: Compose builds it with `remember { SnackbarHostState() }`, and the guest's proxy takes a remote object its own `rememberSnackbarHostState()` registers, which a factory called inside `remember {}` has no composition to do. MS4-07 follow-up: a compile error for `SnackbarHostState()` that points to `rememberSnackbarHostState()`; revisit when SnackbarHost joins the lock"
+      }
+    ]
   },
   "scrollContainers": [
     "androidx.compose.foundation.horizontalScroll(state,enabled,flingBehavior,reverseScrolling)",

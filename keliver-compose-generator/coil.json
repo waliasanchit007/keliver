@@ -12,6 +12,10 @@
       {
         "spec": "coil3.compose.AsyncImage(model,contentDescription,modifier,placeholder,error,fallback,onLoading,onSuccess,onError,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)",
         "reason": "the renderer lives in keliver-compose-coil-composeui, which core's test classpath does not have (it depends on core); a sample needs an image loader that answers without a network. A follow-up (MS4-05b) in the coil module's own tests"
+      },
+      {
+        "spec": "coil3.compose.AsyncImage(model,contentDescription,modifier,transform,onState,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)",
+        "reason": "the same as the other overload: its renderer is in keliver-compose-coil-composeui and needs an image loader that answers without a network (MS4-05b, a same-source set of the coil module's own with a fake image loader)"
       }
     ]
   },
