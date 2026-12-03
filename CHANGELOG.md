@@ -223,6 +223,20 @@ New:
 - Slots on the 14-kind classifier: nullable optional slots (present flag), slots with parameters, host-to-guest event arguments (K11) and `Scaffold`'s host-resolved `innerPadding`, with arithmetic (`calculateTopPadding()` …) through the host's report. Per-frame value lambdas (K12) and slots parameterised by host state (K7) are error stubs naming what the guest can do today. `IntSize` and `IntOffset` have one wire format, `[w,h]` (#351).
 - Frame rules: `@Url`, `@PositionKey` and `@TextPaths` markers and generated known-property allowlists; a stored frame blocks any property the schema lists don't know (#354).
 - NF5 A4b: `CachedFrameContent`, `FrameHandOff`, `FrameTap` (additive, opt-in `@KeliverFrameFoldApi`) (#355).
+- Editor metadata: `optIn` and per-parameter `doc` in `<group>.editor.json`; the portal catalog reads every product group's metadata. (#353)
+- **Compose API:** `Animatable` (guest clock) now needs `@OptIn(KeliverGuestClockedAnimation::class)` (compile error otherwise). Use `animateFloatAsState`, `animateDpAsState` or `animateColorAsState`, which the host animates at their `animated` parameters. (#356)
+- **Host features:** `keliver.animationAudit@1` (`KeliverHostFeatures.ANIMATION_AUDIT_1`), for debug builds. With it, the guest reports once per call site an `animate*AsState` value that was read but did not reach a parameter the host animates (`1f - alpha`, a comparison, `Text(color = …)`). A composeui host routes the report to its mismatch channel. (#356)
+- Tools/Build: `scripts/keliver-compose-size.sh --only ios` measures just the iOS Native and Product executables. (#357)
+- `keliver-bridge-annotations` (new in 0.5.0) targets jvm, js, iOS and wasmJs (browser), so a browser editor can compile an app's bridge contract (MS4-24, #360); `keliver-bridge` also targets wasmJs. (#360)
+- Icons are two groups: `icons-core` (in every host) and opt-in `icons-extended` (an app's allowlist, `keliverComposeWidgetSystem(iconsExtended = IconsExtended)`); core no longer carries icons. An icon the host does not have draws a placeholder and is reported once. `keliverComposeWidgetSystem` gains an `iconsExtended` parameter. (#362)
+- Added: `LazyVerticalGrid`, `LazyHorizontalGrid`, `LazyVerticalStaggeredGrid`, `LazyHorizontalStaggeredGrid`, `HorizontalPager` and `VerticalPager` in the generated Compose API, with `GridCells`, `StaggeredGridCells` and `PageSize` (item spans and sticky headers are not yet available). (#363)
+- Material 3's `DrawerState`, `SnackbarHostState` and `PullToRefreshState` are available to guests as remote objects; public enums (`DrawerValue`, `SheetValue`, `SnackbarResult`, …) now cross by name in remote objects. (#364)
+- Size and position callbacks (onSizeChanged, onGloballyPositioned, onPlaced, onVisibilityChanged) in the generated core API, with LayoutCoordinates as a snapshot (MS4-46). (#366)
+- `Offset`, `Size` and `Rect` in the guest are Compose's own types (ui-geometry); host apps register font families and painters by name with `HostResources` for `FontFamily.named(…)` and `hostPainter(…)`. (#367)
+- NF5: `@Report` schema annotation for events a host widget sends about its own state; generated `<Schema>FrameRules.reportEvents`; `RecordingRules.reportEvents` (required). (#368)
+- NF5: generated `AsyncImage` renderers read only Coil's caches inside a replayed frame (`LocalFrameReplay`). (#368)
+- NF5: `FrameHandOff` keeps focus out of the hidden live tree (nested focus groups too) and runs deferred updates when its composable leaves. (#368)
+- Focus: `FocusRequester`, `Modifier.focusRequester/onFocusChanged/onFocusEvent/focusProperties/focusRestorer/focusTarget/focusGroup` and `LocalFocusManager` in the generated core group; host feature `keliver.focus@1`. (#369)
 
 Changed:
 
