@@ -23,7 +23,7 @@ import kotlinx.serialization.json.longOrNull
 
 /**
  * The guest's proxy of the host's `androidx.compose.material3.pulltorefresh.PullToRefreshState`: a field is read from the host's last report (and observed from its
- * first read), a command is sent to the host. Created by the factory below. Class tag 13.
+ * first read), a command is sent to the host. Created by the factory below. Class tag 15.
  */
 @Stable
 public class PullToRefreshState(public val remote: RemoteObject) {
@@ -70,7 +70,7 @@ public class PullToRefreshState(public val remote: RemoteObject) {
 @Composable
 public fun rememberPullToRefreshState(): PullToRefreshState {
   val remote = remember {
-    RemoteObject(RemoteObject.nextId(), 13, "PullToRefreshState", listOf()) {
+    RemoteObject(RemoteObject.nextId(), 15, "PullToRefreshState", listOf()) {
       kotlinx.serialization.json.buildJsonObject {
       }
     }

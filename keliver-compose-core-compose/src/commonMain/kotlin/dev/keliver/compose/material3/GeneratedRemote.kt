@@ -732,7 +732,7 @@ public fun rememberTopAppBarState(initialHeightOffset: kotlin.Float = 0f, initia
 
 /**
  * The guest's proxy of the host's `androidx.compose.material3.DrawerState`: a field is read from the host's last report (and observed from its
- * first read), a command is sent to the host. Created by the factory below. Class tag 14.
+ * first read), a command is sent to the host. Created by the factory below. Class tag 13.
  */
 @Stable
 public class DrawerState(public val remote: RemoteObject) {
@@ -801,7 +801,7 @@ public class DrawerState(public val remote: RemoteObject) {
 public fun rememberDrawerState(initialValue: dev.keliver.compose.material3.DrawerValue): DrawerState {
   val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
   val remote = remember {
-    RemoteObject(RemoteObject.nextId(), 14, "DrawerState", listOf(3)) {
+    RemoteObject(RemoteObject.nextId(), 13, "DrawerState", listOf(3)) {
       kotlinx.serialization.json.buildJsonObject {
         put("initialValue", peek(3) ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
       }
@@ -820,7 +820,7 @@ public fun rememberDrawerState(initialValue: dev.keliver.compose.material3.Drawe
 
 /**
  * The guest's proxy of the host's `androidx.compose.material3.SnackbarHostState`: a field is read from the host's last report (and observed from its
- * first read), a command is sent to the host. Created by the factory below. Class tag 15.
+ * first read), a command is sent to the host. Created by the factory below. Class tag 14.
  */
 @Stable
 public class SnackbarHostState(public val remote: RemoteObject) {
@@ -853,7 +853,7 @@ public class SnackbarHostState(public val remote: RemoteObject) {
 @Composable
 public fun rememberSnackbarHostState(): SnackbarHostState {
   val remote = remember {
-    RemoteObject(RemoteObject.nextId(), 15, "SnackbarHostState", listOf()) {
+    RemoteObject(RemoteObject.nextId(), 14, "SnackbarHostState", listOf()) {
       kotlinx.serialization.json.buildJsonObject {
       }
     }

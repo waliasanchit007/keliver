@@ -535,7 +535,7 @@ internal object GeneratedRemoteObjects {
       RemoteHost(wire, state, TopAppBarStateRemote, report)
       state
     }
-    14 -> key(wire.id) {
+    13 -> key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberDrawerState(
             initialValue = (wire.init["initialValue"] as? JsonPrimitive)?.contentOrNull?.let { n -> androidx.compose.material3.DrawerValue.entries.firstOrNull { it.name == n } } ?: androidx.compose.material3.DrawerValue.entries.first()
@@ -543,12 +543,12 @@ internal object GeneratedRemoteObjects {
       RemoteHost(wire, state, DrawerStateRemote, report)
       state
     }
-    15 -> key(wire.id) {
+    14 -> key(wire.id) {
       val state = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
       RemoteHost(wire, state, SnackbarHostStateRemote, report)
       state
     }
-    13 -> key(wire.id) {
+    15 -> key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState(
             
