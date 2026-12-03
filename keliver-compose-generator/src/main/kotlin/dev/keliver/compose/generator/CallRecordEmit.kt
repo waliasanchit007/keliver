@@ -31,6 +31,7 @@ import kotlin.metadata.kind
 import kotlin.metadata.modality
 import kotlin.metadata.visibility
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -103,6 +104,7 @@ class ValuesOutput(
   /** The host's replay, path (relative to the host root) → text. */
   val host: Map<String, String>,
   val editor: String,
+  val editorValues: String,
   val lock: ValuesLock,
   val report: ValuesReport,
   /** The Compose types that have a guest mirror (a call-record type), for the emitters that build on them. */
@@ -796,7 +798,16 @@ class CallRecordEmitter(
       aliases = aliases.size,
     )
     val hostPath = cfg.hostPackage.replace('.', '/') + "/GeneratedReplay.kt"
-    return ValuesOutput(guestFiles, mapOf(hostPath to hostFile.toString()), editor(order, entries, types, ::abstractMirror), lockBuilder.build(), report, types)
+    val editor = editor(order, entries, types, ::abstractMirror)
+    return ValuesOutput(
+      guestFiles,
+      mapOf(hostPath to hostFile.toString()),
+      editor,
+      emitEditorValues(editor),
+      lockBuilder.build(),
+      report,
+      types,
+    )
   }
 
   /** A top-level or companion producer in the guest. */
@@ -970,12 +981,17 @@ class CallRecordEmitter(
                   "tag" to JsonPrimitive(entries.getValue(c).tag),
                   "key" to JsonPrimitive(c.key),
                   "call" to JsonPrimitive(c.kind.name.lowercase()),
+                  "owner" to (c.typeFq?.let(::JsonPrimitive) ?: JsonNull),
+                  "name" to JsonPrimitive(if (c.kind == Kind.CTOR) simpleOf(c.returns) else c.name),
+                  "returns" to JsonPrimitive(c.returns),
+                  "accepts" to JsonArray((listOf(c.returns) + index.allSupertypes(c.returns).filter { it in types }).distinct().map(::JsonPrimitive)),
                   "params" to JsonArray(
                     c.params.filter { supported(it.valueType) }.map { p ->
                       JsonObject(
                         mapOf(
                           "name" to JsonPrimitive(p.name),
                           "type" to JsonPrimitive(typeText(p.valueType)),
+                          "fqType" to JsonPrimitive(editorType(p.valueType)),
                           "optional" to JsonPrimitive(p.declaresDefaultValue),
                           "vararg" to JsonPrimitive(p.varargElementType != null),
                         ),
@@ -990,6 +1006,16 @@ class CallRecordEmitter(
       )
     }
     return lockJson.encodeToString(JsonObject.serializer(), JsonObject(mapOf("types" to JsonObject(typeObjects)))) + "\n"
+  }
+
+  private fun editorType(t: KmType): String {
+    val name = when (val classifier = t.classifier) {
+      is KmClassifier.Class -> classifier.name.replace('/', '.')
+      is KmClassifier.TypeAlias -> classifier.name.replace('/', '.')
+      is KmClassifier.TypeParameter -> "kotlin.Any"
+    }
+    val args = if (t.arguments.isEmpty()) "" else t.arguments.joinToString(",", "<", ">") { it.type?.let(::editorType) ?: "*" }
+    return name + args + if (t.isNullable) "?" else ""
   }
 
   private fun header(host: Boolean = false) = """
