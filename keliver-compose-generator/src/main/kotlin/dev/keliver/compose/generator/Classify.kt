@@ -180,11 +180,13 @@ object TypeMap {
    * real state the guest's commands run on. Reset by every run of the generator.
    */
   val remoteState: MutableSet<String> = sortedSetOf()
+
   /** The members of [remoteState] whose host side is hand-written (MS4-17: `TextFieldState`). Reset by every run. */
   val handWrittenRemote: MutableSet<String> = sortedSetOf()
+
   /** `<declaration spec>#<parameter>` the config leaves out of the guest's function (Plan.kt's `dropParams`). Reset by every run. */
   val droppedParams: MutableSet<String> = sortedSetOf()
-  const val REMOTE_WIRE ="dev.keliver.compose.remote.RemoteObjectWire"
+  const val REMOTE_WIRE = "dev.keliver.compose.remote.RemoteObjectWire"
   const val REMOTE_REPORT = "dev.keliver.compose.remote.RemoteReport"
 
   /** The type as the guest and the schema write it. */

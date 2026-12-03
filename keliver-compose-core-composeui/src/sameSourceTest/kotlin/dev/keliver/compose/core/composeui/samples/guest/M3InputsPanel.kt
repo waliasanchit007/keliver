@@ -55,18 +55,30 @@ fun M3InputsPanel(onEvent: (String) -> Unit) {
   val note = rememberTextFieldState()
   Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-      Checkbox(checked = checked, onCheckedChange = { checked = it; onEvent("check:$it") })
+      Checkbox(checked = checked, onCheckedChange = {
+        checked = it
+        onEvent("check:$it")
+      })
       Text("Check")
       TriStateCheckbox(state = ToggleableState.Indeterminate, onClick = { onEvent("tri") })
       Text("Tri")
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-      Switch(checked = switched, onCheckedChange = { switched = it; onEvent("switch:$it") })
+      Switch(checked = switched, onCheckedChange = {
+        switched = it
+        onEvent("switch:$it")
+      })
       Text("Switch")
-      RadioButton(selected = selected, onClick = { selected = !selected; onEvent("radio") })
+      RadioButton(selected = selected, onClick = {
+        selected = !selected
+        onEvent("radio")
+      })
       Text("Radio")
     }
-    Slider(value = slider, onValueChange = { slider = it; onEvent("slider:$it") }, modifier = Modifier.fillMaxWidth())
+    Slider(value = slider, onValueChange = {
+      slider = it
+      onEvent("slider:$it")
+    }, modifier = Modifier.fillMaxWidth())
     TextField(state = name, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
     Text("Hello, ${name.text}")
     OutlinedTextField(state = note, label = { Text("Note") }, modifier = Modifier.fillMaxWidth())
