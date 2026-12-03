@@ -162,53 +162,114 @@ and from the Compose documentation's guides (pager, swipe, collapsing toolbar):
 lambda is the stub's argument, the stub probes it, and sends the form as the parameter's property.
 
 **Steps.**
-1. **Discovery.** The lambda runs once in **probe mode**, under a snapshot read observer. Two hooks name
-   the host inputs it reads:
-   - an animated reference's `State` getter (MS4-20's read log: in probe mode it returns the probe value
-     and records the reference, and appends nothing to the log);
-   - `RemoteObject.read(member)` (G2): in probe mode it records `(object id, member)` and returns the
-     probe value, without marking the field observed. **This matters:** an observed field is reported
-     to the guest every frame it changes (G2's rule), which is the traffic the binding exists to remove.
+1. **Discovery, and the reads of every probe.** The lambda runs once at rest in **probe mode**, under a
+   snapshot read observer. Two hooks name the host inputs it reads:
+   - an animated reference's `State` getter (MS4-20's read log: in probe mode it records the reference and
+     appends **nothing** to the log);
+   - `RemoteObject.read(member)` (G2): in probe mode it records `(object id, member)` without marking the
+     field observed. **This matters:** an observed field is reported to the guest every frame it changes
+     (G2's rule), which is the traffic the binding exists to remove.
+
+   **The hooked reads are recorded at EVERY probe, not only at discovery** (review H2). Discovery's set
+   is the form's input set. In probe mode **only the chosen input returns the probe value; any other
+   hooked read aborts the probe** with the two-input error, and a probe that does not read the chosen
+   input is the same error. Without this, `{ if (a.value < .5f) a.value else b.progress }` discovers `a`
+   alone at rest, and at 0.75 `b.progress` would answer 0.75 too, so every result fits a pass-through of
+   `a`: the host would show `a` where Compose shows `b`, and a debug check that also evaluates in probe
+   mode would reproduce the wrong answer and pass. **The debug check substitutes only the bound input**,
+   so that read aborts there too. The spike measures both (section 11): the first draft reads the lambda
+   as a pass-through, the revision refuses it.
 
    Reads of guest snapshot state are recorded by the observer (rule (2)). Discrete host fields
    (`Boolean`, enums) are read as fields, not hooked: they change at events, not per frame, so they
    are constants of the form, re-probed on change, one round trip late (`CanScrollSample`). The
    `offset {}` receiver's `Density` is the guest's `UiConfiguration.density`, a constant re-probed on
    change; a read of the font scale, which the guest does not have, is an error.
+
+   **Which fields are inputs is metadata, not a type** (review M1). `Float`, `Double` and `Int` by type
+   would make `currentPage`, `settledPage`, `targetPage` and `firstVisibleItemIndex` (discrete `Int`s)
+   inputs, and `alpha = if (listState.firstVisibleItemIndex > 0) 1f else 0f` (the common "shadow once
+   scrolled" pattern) a "jump" error, while `firstVisibleItemScrollOffset` is genuinely per-frame. So G2's
+   generator (MS4-43; the survey in `keliver-compose-generator`) emits for each remote field **a
+   per-frame flag and a domain** (`progress` is per-frame in 0..1; `firstVisibleItemScrollOffset` per-frame
+   in 0..2^24 px; `currentPage` is not per-frame: an ordinary observed read). A field without the flag is
+   read as an ordinary field, never hooked; **an `Int` field is an input only when flagged**. For an
+   animated reference the domain is the value's own (a `Float` animation's is the whole `Float` range; a
+   `Dp` animation's 0..2^24 dp), and the flag is always set. The flag and the domain are lock-tracked
+   with the field, so a lock reset is the only way to change them (MS4-23's gate carries it).
 2. **Count the inputs.** None: the form is a **constant** (it still re-probes when the guest state it
-   read changes: rows 4 and 5). Two or more: an error. One: probe it.
-3. **The ladder** (rule (1)). The input's usual range (a fraction's 0–1; an offset's ±1000 px), then
-   powers of two out to ±2^24 (the range in which a `Float` holds every integer). `Int` inputs take the
-   integers of the same ladder. Probe values are `Float`-representable (`Math.fround` on Kotlin/JS), as
-   the host's inputs are.
+   read changes: rows 4 and 5). Two or more at discovery: an error. One: probe it, with step 1's per-probe
+   rule.
+3. **The ladder** (rule (1)). The input's usual range (a fraction's 0–1; an offset's ±1000 px: from the
+   field's metadata), then powers of two out to **the domain's bound, at most ±2^24** (the range in which a
+   `Float` holds every integer), and the bound itself. **The ladder never leaves the domain** (review
+   L5): a lambda that validates its input (`require(abs(x) <= 100f)`) or indexes a list throws at ±2^24
+   though it is fine on its real domain, and the spike shows the first draft refusing it and the bounded
+   ladder recognising it. A throw **inside** the domain is an error; a throw at NaN stays one the form
+   records. Probe values are `Float`-representable (`Math.fround` on Kotlin/JS), as the host's inputs are.
+   **An `Int` input** (a flagged field only) takes the integers: its ladder is integers, its corners are
+   located on integers, and "continuous" means the lambda's values at neighbouring integers lie on the
+   segment's line within the tolerance (nothing is claimed between integers, which the host never
+   reads).
 4. **Repeat** (rule (3)): a run's first and last evaluations are at one input inside the usual range
    (not at a far rung, where a `Float` is too coarse to show a change: at 2^24 a drift of 0.5 rounds
    away, so a first draft of the spike that repeated the far rung would have passed its own `var` case).
    A different result means a read the guest cannot observe (a plain `var`,
    a clock, a random number): an error.
-5. **Fit.** The results over the ladder are split into segments where they are affine; between two
-   segments, a **corner** is located by bisection to adjacent `Float`s. The form is accepted when it is
-   continuous with **at most 4 corners**, and every probe agrees with it within the tolerance (section
-   4). A jump between two probes (a branch, `if (x < 0.3f) 0f else x`) is an error. Constant end
-   segments are a clamp's bounds and are kept as **exact values**, so `== 0f` and `== 1f` hold where
-   Compose's do.
-6. **Rounded forms.** A result that is an integer at every probe is fitted from its **steps** (the
-   inputs at which it changes), as rule (4) of the row says; a form whose steps cannot be located within
-   the tolerance is an error.
-7. **Validation.** A fixed set of off-ladder probes (irrational fractions of each segment) re-checks
-   the fit, against a branch hiding between ladder points. The spike probes two fractions of every gap
-   between ladder points, 140 of its 213 calls for one line (section 11). What still hides there is caught by the
-   debug-build check (section 7).
+5. **Fit: segmentation and corners** (review M3; each rule below is exercised in section 11).
+   - **A segment is a run of at least 2 probes on one line.** The results are walked in input order; a
+     probe joins the open run if it lies on the line through the run's point nearest 0 and the run's
+     farthest point, within the tolerance plus what those two points' own rounding carries along the line.
+     A constant run (the same bits) continues only with the same bits: a clamp's bound is exact.
+   - **A corner is located by bisection on the `Float` bit pattern**, between the last point on the open
+     run and the first that is not: about 31 probes for any corner, whatever the magnitudes (the "about 30
+     per corner" assumes it). Next to a **constant** side the located float is exact and joins its run.
+     Between two **sloped** sides the bisection is only as sharp as the tolerance, and the first
+     measurement showed the located corner up to 5.7e-7 past the true one (a pager's, 4.5 ULPs), and the
+     point it located, on the other line, took the segment's slope off by 5e-7 when it joined the run: so
+     that point is **not** added to the run, and the corner is **placed where the two fitted lines meet**.
+   - **Two corners between adjacent probes** (`coerceIn(.41f, .42f)`: both between 0.375 and 0.5) put a
+     third line between two probes. The bisection assumes one corner, so the validation probes (step 7)
+     find the mismatch and the form is **refused**, never misread. The spike measures this case
+     (section 11). A developer who writes a clamp that narrow gets the not-piecewise-linear error and
+     the alternative.
+   - **At most 4 corners**; the fifth is the same error (the spike's five-`abs` sum). The form must be
+     continuous: a jump between two probes (a branch, `if (x < 0.3f) 0f else x`) is an error. Constant
+     end segments are a clamp's bounds and are kept as **exact values**, so `== 0f` and `== 1f` hold where
+     Compose's do.
+6. **Rounded forms** (an `Int`-typed output, so the stub knows). Fitted from the **steps**: the first input
+   past 0 at which the result leaves its value at 0 has the exact value at a half above it; the first input
+   at which it reaches its value at a far input has the exact value at that value less a half. Both are
+   located by bisection on the bits, and slope and intercept come from the two steps (the relative error
+   in the slope is about 2^-24, not up to 1 ÷ the span as whole numbers would give). A monotone line only;
+   a rounded form that clamps, or that has corners, is **not in 0.5.0's grammar** (the spike did not
+   cover it; it is an error with the not-piecewise-linear message).
+7. **Validation, inside the real domain** (review M3). Two irrational fractions of every gap between
+   neighbouring probe points re-check the fit, against a branch hiding between ladder points; since the
+   ladder stops at the domain's bound (step 3), all of them are inside the domain. **Sixteen further
+   probes at irrational fractions of the usual range** are added, because for an unclamped form the gaps
+   beyond the usual range are far outside a fraction's 0–1, where only the ten ladder points would
+   otherwise validate. What still hides is caught by the debug-build check (section 7).
 8. **Re-probe** when a recorded guest state changes, as G3's `RecordedBlock` re-records under
-   `derivedStateOf`. **Fast path:** first refit the previous form's corners from a handful of
-   evaluations and verify it; the full ladder runs only if that fails. Without the fast path, a lambda
-   whose guest state changes every guest frame (row 11) would cost a full probe each frame.
+   `derivedStateOf`. **There is no weaker path for a re-probe** (review M2). A first draft refitted the
+   previous corners from a handful of evaluations; the spike shows it passing a form whose corner count
+   a guest-state change had changed (`if (pinned) p.coerceAtMost(2000f) else p`: when `pinned` flips,
+   eight evaluations in 0..1 still fit the old corner-free form, and only the full ladder finds the
+   corner at 2000). **Every re-probe runs steps 1–7 in full**; the only saving allowed is skipping the
+   re-location of a corner the ladder has just re-confirmed (2 probes either side instead of the
+   bisection), about 30 calls each. A lambda whose guest state changes every guest frame (row 11) pays the
+   probe each frame, which the per-site budget of section 9.3 bounds.
 
 **Inputs in 0.5.0:** an animated reference (`Float` and `Dp` take forms; `Color` and MS4-20's vector
-types pass through); a remote object's `Float`, `Double` or `Int` field; a no-argument read that is a
-field in disguise (`requireOffset()`: the `offset` field, with `NaN` an error, as Compose throws there);
-and a read with guest-constant arguments where G2 exposes one (`getOffsetDistanceInPages(page)`, for
-pagers: MS4-38's config, not this PR's).
+types pass through); a remote object's per-frame-flagged `Float`, `Double` or `Int` field; a no-argument
+read that is a field in disguise (`requireOffset()`: the `offset` field, with `NaN` an error, as Compose
+throws there); and a read with guest-constant arguments where G2 exposes one
+(`getOffsetDistanceInPages(page)`, for pagers). **Two of these inputs are not funded elsewhere in the
+plan**: `ScrollState.value` (MS4-15 left it unfunded) and `getOffsetDistanceInPages` (a pager
+configuration of MS4-38, not recorded there as a dependency of this binding). Until they are, the
+patterns that need them (the parallax header, the pager page transform) are errors, and section 2.3 and 3.4
+count them so; **MS4-51b depends on both rows adding them, or the patterns drop out of its scope**
+(section 10).
 
 **Outputs:** `Float`, `Int`, `Dp`; `IntOffset`, `Offset`, `IntSize`, `Size`, each component its own form
 of the **one** input; `Color` only as a pass-through or a constant. A per-channel colour form is not

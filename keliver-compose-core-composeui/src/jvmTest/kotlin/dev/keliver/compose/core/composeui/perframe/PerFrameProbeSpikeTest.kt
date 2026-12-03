@@ -246,13 +246,14 @@ class PerFrameProbeSpikeTest {
     pinned.value = true
     // The first draft's fast path: refit the previous form from a handful of evaluations. It PASSES (the hole).
     val fast = hookedProbe(lambda = lambda)
+    fast.discover()
     assertTrue(fastPathHolds(fast, before, 0f..1f), "the handful of evaluations all land below the limit")
     // The revision: the ladder and the validation probes always run.
     val full = hookedProbe(lambda = lambda)
     val after = recognise(full, 0f..1f) as Piecewise
     assertEquals(2, after.segments.size, "$after")
     assertEquals(2000f, after.segments[1].intercept)
-    println("SPIKE fast path: ${fast.calls} calls pass the corner-free form; the full ladder (${full.calls} calls) finds $after")
+    println("SPIKE fast path: ${fast.calls} calls pass the corner-free form; the full ladder (${full.recogniseCalls} calls) finds $after")
   }
 
   @Test fun absIsOneCorner() {
@@ -324,6 +325,7 @@ class PerFrameProbeSpikeTest {
     val p = hookedProbe { Math.round(a.read() + 24.4f).toFloat() }
     p.discover()
     val form = fitRounded(p)
+    p.recogniseCalls = p.calls
     val m = measureRounded(p, form, -1000f..1000f)
     recordRounded("(x + 24.4f).roundToInt()", form, p, m)
   }
@@ -334,6 +336,7 @@ class PerFrameProbeSpikeTest {
       val p = hookedProbe { Math.round(a.read() * slope + intercept).toFloat() }
       p.discover()
       val form = fitRounded(p)
+      p.recogniseCalls = p.calls
       recordRounded("(x * $slope + $intercept).roundToInt()", form, p, measureRounded(p, form, -1000f..1000f))
     }
   }
@@ -400,13 +403,13 @@ class PerFrameProbeSpikeTest {
 
   private fun recordRounded(name: String, form: RoundedAffine, p: Probe, m: RoundedMeasured) {
     println(
-      "SPIKE $name | $form | ${p.calls} lambda calls | ${m.differing} of ${m.inputs} differ by one, at most ${"%.3f".format(m.maxHalfUlps)} ULPs from a half",
+      "SPIKE $name | $form | ${p.recogniseCalls} lambda calls to recognise | ${m.differing} of ${m.inputs} differ by one, at most ${"%.3f".format(m.maxHalfUlps)} ULPs from a half",
     )
     assertTrue(m.maxHalfUlps <= TOLERANCE_ULPS, "$name: a differing frame ${m.maxHalfUlps} ULPs from a half")
   }
 
   private fun record(name: String, form: Form, p: Probe, m: Measured) {
-    println("SPIKE $name | $form | ${p.calls} lambda calls | max ${"%.3f".format(m.maxUlps)} ULPs of the largest term over ${m.inputs} inputs | ${m.notBitwise} not bitwise")
+    println("SPIKE $name | $form | ${p.recogniseCalls} lambda calls to recognise | max ${"%.3f".format(m.maxUlps)} ULPs of the largest term over ${m.inputs} inputs | ${m.notBitwise} not bitwise")
     assertTrue(m.maxUlps <= TOLERANCE_ULPS, "$name: ${m.maxUlps} ULPs > $TOLERANCE_ULPS")
   }
 }
@@ -448,6 +451,7 @@ private object Hooks {
 /** Runs the lambda at an input, under a snapshot read observer (rule (2)), counting the calls. */
 private class Probe(private val setInput: (Float) -> Unit, private val lambda: () -> Float) {
   var calls = 0
+  var recogniseCalls = 0
   val reads = HashSet<Any>()
 
   // Hooked reads (section 3.1 step 1): recorded at EVERY probe; a set unlike discovery's is an error.
@@ -653,7 +657,10 @@ private fun segment(p: Probe, pts: List<Pt>): List<List<Pt>> {
     if (abs(hi.y.toDouble() - lo.y) > allowed) {
       throw NotBindable("jumps from ${lo.y} to ${hi.y} at input ${hi.x}: a branch (`if`). The host evaluates continuous forms; use coerceAtLeast/coerceIn, or branch on guest state")
     }
-    if (lo.x != run.last().x) run.add(lo)
+    // Next to a constant side the located float is exact and joins the run. Between two sloped sides it lies up to
+    // the tolerance past the corner, on the other line, so it must not feed this run's slope (the first run
+    // took .4999995 for a pager's .5 that way); the fit places that corner where the two lines meet.
+    if (lo.x != run.last().x && (leftConstant || rightConstant)) run.add(lo)
     runs += run
     if (runs.size > MAX_CORNERS) {
       throw NotBindable("not piecewise-linear: more than $MAX_CORNERS corners (it curves near input ${hi.x}). The host evaluates the value itself, a straight line of it, clamped, with abs, up to $MAX_CORNERS corners")
@@ -680,7 +687,24 @@ private fun fit(runs: List<List<Pt>>, usual: ClosedFloatingPointRange<Float>): P
       Segment(from, s.toFloat(), (anchor.y - s * anchor.x).toFloat(), constant = false)
     }
   }
-  return Piecewise(segments)
+  // A corner between two SLOPED segments is bisected only to within the tolerance (the wrong line still fits
+  // a few ULPs past the corner: the spike's first run put a pager's corner at 5.7e-7, not 0, 4.5 ULPs off).
+  // So it is placed where the two fitted lines meet. Next to a constant segment the bisection is exact.
+  val placed = segments.mapIndexed { idx, s ->
+    val prev = segments.getOrNull(idx - 1)
+    if (prev != null && !prev.constant && !s.constant && prev.slope != s.slope) {
+      val x = (s.intercept.toDouble() - prev.intercept) / (prev.slope.toDouble() - s.slope)
+      val bracket = runs[idx].first().x.toDouble()
+      val width = abs(runs[idx].first().x.toDouble() - runs[idx - 1].last().x)
+      // The bisected corner may lie past the true one by what the tolerance admits: 2 x TOLERANCE_ULPS ULPs of the
+      // largest term, divided by the slopes' difference (the lines separate that fast).
+      val reach = 2 * TOLERANCE_ULPS * ulpOf(maxOf(abs(s.slope.toDouble() * bracket), abs(s.intercept.toDouble()))) / abs(prev.slope.toDouble() - s.slope)
+      if (x.isFinite() && abs(x - bracket) <= reach + 2 * width) Segment(x.toFloat(), s.slope, s.intercept, false) else s
+    } else {
+      s
+    }
+  }
+  return Piecewise(placed)
 }
 
 private fun withinTolerance(form: Form, x: Float, compose: Float): Boolean = ulps(form, x, compose) <= TOLERANCE_ULPS
@@ -695,6 +719,12 @@ private fun ulps(form: Form, x: Float, compose: Float): Double {
 
 /** Steps 3–7: ladder, repeat, the special forms, the corners, the fit, the off-ladder validation. */
 private fun recognise(p: Probe, usual: ClosedFloatingPointRange<Float>, limit: Float = 2f.pow(24)): Form {
+  val form = recogniseForm(p, usual, limit)
+  p.recogniseCalls = p.calls // the lambda calls the recognition took, before any measurement sweep
+  return form
+}
+
+private fun recogniseForm(p: Probe, usual: ClosedFloatingPointRange<Float>, limit: Float): Form {
   // Step 4 (rule (3)): the first and the last evaluation of a run are at one input inside the usual range,
   // where a Float is fine-grained enough to show a change (at ±2^24 a change of 0.5 rounds away).
   val x0 = (usual.start + usual.endInclusive) / 2f
@@ -801,6 +831,11 @@ private fun measureRounded(p: Probe, f: RoundedAffine, usual: ClosedFloatingPoin
   for (i in 0..4000) xs += usual.start + (usual.endInclusive - usual.start) * i / 4000f
   val random = Random(52)
   repeat(2000) { xs += ((if (random.nextBoolean()) 1 else -1) * 2.0.pow(random.nextDouble(-10.0, 20.0))).toFloat() }
+  // The frames that matter: the floats around the first 41 rounding steps either side of 0.
+  for (k in -20..20) {
+    val step = ((k + 0.5 - f.intercept) / f.slope).toFloat()
+    if (step in usual) for (d in -8..8) xs += fromKey(key(step) + d)
+  }
   var differing = 0
   var worst = 0.0
   for (x in xs) {
