@@ -1,0 +1,6 @@
+1764900500001 {"cold":"guest","dataDrawn":1580,"n_frameOpenMs":4.0,"a6_draws":"L@180x80,D@1580x50","a6_frame":"miss:Absent","a6_keyDiff":"session","a6_startMode":"cache-first"}
+1764900510001 {"cold":"guest","dataDrawn":1550,"n_frameOpenMs":3.8,"a6_draws":"L@180x80,D@1550x50","a6_frame":"miss:Absent","a6_keyDiff":"session","a6_startMode":"cache-first"}
+1764900520001 {"cold":"guest","dataDrawn":1560,"n_frameOpenMs":3.9,"a6_draws":"L@181x80,D@1560x50","a6_frame":"miss:Absent","a6_keyDiff":"session","a6_startMode":"cache-first"}
+1764900530001 {"cold":"guest","dataDrawn":1570,"n_frameOpenMs":4.1,"a6_draws":"L@182x80,D@1570x50","a6_frame":"miss:Absent","a6_keyDiff":"session","a6_startMode":"cache-first"}
+1764900540001 {"cold":"guest","dataDrawn":1555,"n_frameOpenMs":3.7,"a6_draws":"L@183x80,D@1555x50","a6_frame":"miss:Absent","a6_keyDiff":"session","a6_startMode":"cache-first"}
+1764900550001 {"cold":"guest","dataDrawn":1565,"n_frameOpenMs":4.2,"a6_draws":"L@184x80,D@1565x50","a6_frame":"miss:Absent","a6_keyDiff":"session","a6_startMode":"cache-first"}

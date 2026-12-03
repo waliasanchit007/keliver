@@ -1,0 +1,7 @@
+1764900730001 {"cold":"guest","dataDrawn":1510,"a6_case":"fontscale","a6_frame":"miss:Absent","a6_keyDiff":"configuration.fontScale"}
+1764900770001 {"cold":"guest","dataDrawn":1511,"a6_case":"locale","a6_frame":"miss:Absent","a6_keyDiff":"configuration.locale"}
+1764900810001 {"cold":"guest","dataDrawn":1512,"a6_case":"dark","a6_frame":"miss:Absent","a6_keyDiff":"configuration.night"}
+1764900840001 {"cold":"guest","dataDrawn":1513,"a6_case":"signout","a6_frame":"miss:Absent","a6_keyDiff":"session"}
+1764900870001 {"cold":"guest","dataDrawn":1515,"a6_case":"deeplink","a6_frame":"miss:Absent","a6_keyDiff":"route"}
+1764900890001 {"cold":"guest","dataDrawn":1516,"a6_case":"release","a6_frame":"miss:Absent","a6_keyDiff":"none"}
+1764900920001 {"cold":"guest","frameDrawn":434,"tookOver":1514,"dataDrawn":1519,"a6_case":"control","a6_frame":"hit","a6_handOff":"Ready"}

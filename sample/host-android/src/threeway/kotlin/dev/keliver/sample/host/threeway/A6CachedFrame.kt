@@ -476,7 +476,7 @@ internal class A6CachedFrame(
     io.execute {
       val ok = runCatching {
         ThreewayHttp.okHttp.newCall(Request.Builder().url(url).build()).execute().use { response ->
-          response.body?.bytes()
+          response.body.bytes()
           response.code == 200
         }
       }.getOrDefault(false)
@@ -597,7 +597,7 @@ internal class A6CachedFrame(
 
 /**
  * Gate A-7's configuration cases without changing a phone setting: `--es a6cfg "fontScale=1.3"`,
- * `"locale=hi-IN"` or `"night=yes"` (several joined by `;`; `--es a6cfg ""` clears it) is stored by
+ * `"locale=hi-IN"` or `"night=yes"` (several joined by `;`; `--es a6cfg -` clears it) is stored by
  * the launch that carries it and applied, from the NEXT process on, to the activity's base context
  * (`attachBaseContext`), so the activity's resources, Compose and the frame key all see it (as the
  * prestart acts on the previous launch's wish, ThreewayPrestart.kt). Benchmark only.
@@ -626,9 +626,11 @@ internal object A6Config {
     return base.createConfigurationContext(configuration)
   }
 
-  /** Stores the launch's `a6cfg` wish (if it has one) for the next process. */
+  /** Stores the launch's `a6cfg` wish (if it has one) for the next process; `-` (or empty) clears it. */
   fun remember(context: Context, wish: String?) {
     if (wish == null) return
-    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("cfg", wish).commit()
+    val edit = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+    if (wish == "-" || wish.isEmpty()) edit.remove("cfg") else edit.putString("cfg", wish)
+    edit.commit()
   }
 }

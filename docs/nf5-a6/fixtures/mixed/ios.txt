@@ -1,0 +1,20 @@
+native 1 firstFrame=310
+guest 1 firstFrame=640
+cf 1 firstFrame=650 frame=hit frameDrawn=260 tookOver=648 handOff=Ready draws=N@120x2,F@260x24,D@648x60 px=-
+native 2 firstFrame=305
+guest 2 firstFrame=630
+cf 2 firstFrame=640 frame=hit frameDrawn=255 tookOver=638 handOff=Ready draws=N@121x2,F@255x24,D@638x60 px=-
+native 3 firstFrame=300
+guest 3 firstFrame=635
+cf 3 firstFrame=642 frame=hit frameDrawn=258 tookOver=640 handOff=Ready draws=N@122x2,F@258x24,D@640x60 px=-
+native 4 firstFrame=315
+guest 4 firstFrame=645
+cf 4 firstFrame=655 frame=hit frameDrawn=262 tookOver=652 handOff=Ready draws=N@123x2,F@262x24,D@652x60 px=-
+native 5 firstFrame=308
+guest 5 firstFrame=638
+cf 5 firstFrame=646 frame=hit frameDrawn=259 tookOver=644 handOff=Ready draws=N@124x2,F@259x24,D@644x60 px=-
+noframe 1 firstFrame=700 frame=miss:Absent frameDrawn=- tookOver=- handOff=- draws=L@120x30,D@700x60 px=-
+noframe 2 firstFrame=705 frame=miss:Absent frameDrawn=- tookOver=- handOff=- draws=L@121x30,D@705x60 px=-
+noframe 3 firstFrame=695 frame=miss:Absent frameDrawn=- tookOver=- handOff=- draws=L@122x30,D@695x60 px=-
+noframe 4 firstFrame=710 frame=miss:Absent frameDrawn=- tookOver=- handOff=- draws=L@123x30,D@710x60 px=-
+noframe 5 firstFrame=690 frame=miss:Absent frameDrawn=- tookOver=- handOff=- draws=L@124x30,D@690x60 px=-

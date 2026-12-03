@@ -1,0 +1,243 @@
+# NF5 A6: the cached first frame's bench arms (A12 and simulator session plan)
+
+A6 is the row of [`SHOW_BEFORE_COMPUTE.md`](../SHOW_BEFORE_COMPUTE.md) section 9 that measures (A):
+"sample, benchmarks: the bench's `x=cachedframe`, both marks, the throttled lookup; the iOS simulator
+arm; A-1 to A-8; the owner reads them before (A) is on by default". The gates are section 7's
+"(A) Cold start" table. This directory holds the phone session's script ([`run.sh`](run.sh)), the
+analysis ([`analyse.sh`](analyse.sh)) and its synthetic runs ([`fixtures/`](fixtures)). The iOS
+simulator arm is [`scripts/keliver-nf5-a6-ios-sim.sh`](../../scripts/keliver-nf5-a6-ios-sim.sh).
+**Nothing here has been run on a phone.** What ran is under "The dry run", at the end.
+
+## The arm
+
+Bench and prototype only: the three-way sample (`sample/host-android`'s `threeway` route and
+`sample/threeway-guest`) and gate A's simulator app (`keliver-compose-gatea-sample-ios`, with its
+guest `keliver-compose-gatea-sample-guest`). No library changes.
+
+**Android, `-e form guest -e x cachedframe`** ([`A6CachedFrame.kt`](../../sample/host-android/src/threeway/kotlin/dev/keliver/sample/host/threeway/A6CachedFrame.kt)):
+- **The guest.** The list's root carries `Modifier.cachedFrame(FrameCachePolicy(Whole, 12 h), ready =
+  <the list's first data is in>, paneTitle = "Orders")` (`Shell` with `x=shell`). The app declares
+  `keliver.cachedFrame@1` only in this arm, so no other arm's tree changes.
+- **The host**, as a production host would wire A3–A5: in onCreate, on the main thread, the store
+  (`androidFrameStore`) opens with the session (`store.session`) and the frame is read
+  (`readCachedFrameResult`). With a frame, `FrameHandOff` draws it with `CachedFrameContent` over the
+  live `TreehouseContent`, which is composed beneath and hidden; without one, the live content alone
+  (A4b's 2c). The live content always carries the recorder (`FrameRecorder` with gate A's generated
+  `KeliverComposeGateAFrameRules`), which stores the next start's frame at its `ready` edge.
+- **The key** (5.1): the release recorded at the last `codeLoadSuccess` (its manifest's sha256 and a
+  digest of its modules' sha256s, written with `commit()`), bench constants for the engine, widget
+  version and schema hash, the route (`--es a6route`, default `list`), the configuration (window size
+  in dp rounded to 8, density, orientation, font scale rounded to 0.05, locale, layout direction, dark
+  mode, time zone, 24-hour), the variant `default`, and the session (`--es a6session`, default
+  `bench-user`; `-` is signed out). `codeLoadSuccess` with another release than the frame's ends it
+  (`ReleaseMismatch`, 2.8); `NoMarker` and `ReleaseMismatch` delete it (2.7).
+- **When the frame may show** (2.8): `cachedframe` alone is `cache-first`: at once. `parallel`: after
+  the lookup, a GET of the fixture's `/lookup` (LocalFixture, about 2 KB, after its fixed 100 ms),
+  sent in onCreate; a 200 is `SHOW_CACHED`, a failure shows the frame too. `throttle` (implies
+  `parallel`) gives the lookup gate A-2b's 3G model: 300 ms RTT, 1.6 Mbit/s, cold DNS, TCP and TLS 1.3
+  (three round trips) before the request's own, and 2,048 bytes: 4 × 300 + 11 = 1,211 ms
+  (`A6Keys.lookupDelayMillis`; `--ei a6rtt`, `a6kbps`, `a6setup`, `a6bytes` change it, and
+  `--es a6lookupUrl <url>` sends the lookup to a real server instead).
+
+**The marks** (the `"cold"` line, ms from the process start, as every mark there):
+- `frameDrawn`: the start of the window draw that drew the stored frame, read as the bench's `drawn`
+  is (an `OnDrawListener` armed in the composition that composed the frame); `frameFrameEnd`, that
+  frame's main-thread end (as `dataFrameEnd`);
+- `tookOver`: the start of the window draw of the swap, the guest's tree shown and the frame gone;
+  `tookOverFrameEnd`;
+- `dataDrawn`, as today: the first draw after the guest's list data is in its tree. Without a frame,
+  first content is `dataDrawn`.
+
+**The launch's facts** (the cold line's `a6_*` strings): `a6_frame` (`hit`, or `miss:<FrameMiss>`,
+or `miss:NoRelease` before any release was recorded), `a6_keyDiff` on a miss (the key fields that
+differ from the last frame this app wrote, `|`-separated: gate A-7), `a6_handOff` (the
+`HandOffReason`), `a6_rec` (`written:<bytes>` or `skipped:<reason>`), `a6_startMode`, `a6_lookup`,
+`a6_lookupModel`, `a6_cfg` (the configuration in the key), `a6_cfgOverride`, `a6_case`, and:
+- `a6_draws`, gate A-5's draw trace: every window draw from onCreate until 1.5 s after the swap, as
+  `N` (nothing of the screen: the frame not yet allowed), `F` (the frame), `D` (the guest's tree with
+  the list's data: a swap at `Ready`, whose marker is ready only with the data) or `L` (the guest's
+  tree without it), run-length encoded as `<state>@<ms>x<draws>`. Without a frame, `L` also covers
+  the window before the guest's first content;
+- with `x=a5px`, `a6_a5px`: the screen recorded into a layer, one image two frames after the frame's
+  first draw and one two frames after the swap, compared pixel by pixel (`differing=<n>;of=<w>x<h>`,
+  with the differing pixels' box), both kept as `a5-<launch>-frame.png` and `-live.png` in the app's
+  external files;
+- the main thread's `n_frameOpenMs` (`store.session`, with any deletion) and `n_frameReadMs` (the
+  read, check and decode: gate A-6).
+
+The cold line waits for the launch to settle: 1.5 s after the data's frame end, not before 1.5 s
+after the swap (and the pixel comparison), 8 s after onCreate at most (`a6_settle=capped`).
+
+**A-7's configurations without changing a setting**: `--es a6cfg "fontScale=1.3"`, `"locale=hi-IN"`
+or `"night=yes"` is stored by the launch that carries it and applied by the next process to the
+activity's base context (`A6Config`), so its resources, Compose and the key all see it; `-` clears it.
+
+**iOS, mode `cachedframe`** ([`A6CachedFrameIos.kt`](../../keliver-compose-gatea-sample-ios/src/iosMain/kotlin/dev/keliver/compose/gatea/sample/ios/A6CachedFrameIos.kt)):
+the same pieces on iOS (`iosFrameStore`, `FrameHandOff`, `CachedFrameContent`, the recorder), in gate
+A's simulator app. The sample guest puts its sample under the marker, ready at once (its data is
+static), only when the host declares the feature, so Gate B's own launches see the same tree. Its
+times are the app's own: ms from main() to the second frame after the composition that showed the
+thing (the app's `first-frame` reading). The frame is replayed through a widget system without the
+app's first-widget probe, so `first-frame` stays the live guest's first content.
+
+**The startup Macrobenchmark** gained `ThreewayStartupBenchmark#cachedFrame` (`x=cachedframe` added
+to the run's `x`): the system's view of the same launches (time to initial display is about the
+frame's first draw; time to full display is the guest's data). Reported, never a gate.
+
+## The arms (`run.sh`)
+
+Each arm: one unmeasured launch, then 10 cold launches (`am force-stop`, 4 s, `am start` with
+`--ez localApi true`, wait for the cold line), in this order, all with `-e form`:
+
+| Arm | Extras | Gate |
+|---|---|---|
+| `native` | `native` | A-1, A-2's reference (native's list-data frame) |
+| `guest` | `guest` | A-3, A-4's reference ("today") |
+| `cf-cachefirst` | `guest -e x cachedframe` | A-1, A-3, A-5, A-6 |
+| `cf-parallel` | `guest -e x cachedframe,parallel` | A-2, A-5 |
+| `cf-throttle` | `guest -e x cachedframe,throttle` | A-2b, A-5 |
+| `cf-noframe` | `guest -e x cachedframe --es a6session nf<k>` (a new session each launch: the store deletes every frame first) | A-4, A-6 |
+| `cf-shell` | `guest -e x cachedframe,shell` | A-5; reported ("data" with `Shell`, section 7) |
+| `cf-a5` | `guest -e x cachedframe,a5px` (5 launches) | A-5's pixels |
+| `a7` | the sequence below | A-7 |
+
+**A-7's sequence** (every launch labelled `--es a6case`): `prime-1`, `prime-2`; then for each of
+`fontscale` (`fontScale=1.3`), `locale` (`locale=hi-IN`), `dark` (`night=yes`): `<case>-set` (the
+wish stored; this process is still default), `<case>` (the case: a screen recording,
+`a7-<case>.mp4`), `<case>-clear` and `<case>-back`; then `signout` (`--es a6session -`),
+`signout-back`, `signout-back2`; `deeplink` (`--es a6route detail/7`), `deeplink-back`; `release`
+(`--es a6release r2`: the recorded and the loaded identity both change, as a new release's would),
+`release-back`, `release-back2`; and `control` (the default again: a frame must draw).
+
+## The bar, fixed before the run
+
+Written before any phone run, as R1's ([`../nf5-r1/README.md`](../nf5-r1/README.md)). `analyse.sh`
+computes every verdict from the arms' files; its last block, `== verdicts`, is one line per gate.
+"Median" is over an arm's valid measured launches; times are ms from the process start.
+
+| Gate | Rule (`analyse.sh`) | Verdict |
+|---|---|---|
+| A-1 | median `frameDrawn` (cf-cachefirst) ≤ median `dataDrawn` (native) + 400 | MET / NOT MET |
+| A-2 | median first content (cf-parallel: `frameDrawn`, or `tookOver` in a launch whose frame never drew) ≤ median `dataDrawn` (native) + 400 | MET / NOT MET |
+| A-2b | median lead (cf-throttle: `tookOver − frameDrawn`, 0 in a launch whose frame never drew) ≥ 300 | MET / NOT MET, "decision 8: its options (b) or (c)" |
+| A-3 | median `tookOver` (cf-cachefirst) ≤ median `dataDrawn` (guest), no tolerance: "not later than today's data frame" | MET / NOT MET; the difference printed |
+| A-4 | median `dataDrawn` (cf-noframe) ≤ median `dataDrawn` (guest) + 10 | MET / NOT MET |
+| A-5 | (1) in every launch of the frame arms that drew the frame, the first state after `F` in `a6_draws` is `D` (never `N` or `L` between the frame and the guest's data); and (2) in every valid cf-a5 launch, `differing=0` | MET / NOT MET (draws or pixels) |
+| A-6 | `n_frameReadMs` and `n_frameOpenMs`: median, p90, range (cf-cachefirst's hits; cf-noframe's open, with the deletion) | REPORTED |
+| A-7 | each of `fontscale`, `locale`, `dark`, `signout`, `deeplink`, `release`: no `frameDrawn`, `a6_frame` a miss, and `a6_keyDiff` names the field (`configuration.fontScale`, `configuration.locale`, `configuration.night`, `session`, `route`, `release`); and `control` draws a frame | MET if all seven hold |
+| A-8 | iOS simulator (`ios.txt`): the frame drawn before the guest took over in every valid `cf` launch; median first-frame of `noframe` ≤ median first-frame of `guest` + 10 (A-4); A-5's draws as above, and the pixels when recorded (`--a5px`). A-1 (`frameDrawn` against native + 400) and A-3 (`tookOver` against guest) reported | MET / NOT MET (which) |
+
+**When an arm counts.** Its file has 11 cold lines (6 for cf-a5), and at least 8 of its 10 measured
+launches (4 of 5) are valid:
+- native, guest: `dataDrawn` present;
+- cf-cachefirst, cf-shell: `a6_frame=hit`, `a6_handOff=Ready`, `frameDrawn` and `tookOver` present;
+- cf-parallel, cf-throttle: `hit`, `Ready` and `tookOver` (the frame may not have drawn: the lookup
+  may come after the swap);
+- cf-noframe: `a6_frame` a miss, no `frameDrawn`, `dataDrawn` present;
+- cf-a5: `hit` and `a6_a5px` recorded;
+- iOS: 8 of 10 per arm (`cf`: `hit`, `Ready`, both marks; `noframe`: a miss, no `frameDrawn`).
+A gate whose arms do not count prints **INVALID**; one whose files are missing prints **NO DATA**.
+A-5 also needs at least 8 launches that drew the frame. Each arm's first, unmeasured launch is
+printed too (`frame=…, rec=…`: it records the frame the arm's launches read). An arm that does not
+count is rerun once (`run.sh <arm>`, then `analyse.sh`); if it fails again it is reported as it is.
+
+**Also reported, not judged:** cf-parallel's and cf-throttle's `lookupDone`, and in how many
+launches their frame drew; cf-parallel's `tookOver` beside A-3; cf-shell's marks; the A-7 screen
+recordings and the A-5 images (the owner looks at them); `ThreewayStartupBenchmark#cachedFrame`.
+
+**Prediction** (written before any run): A-1 and A-2 MET by a wide margin (the frame needs only the
+store's read and one composition: a few hundred ms after the process start, against native's
+about 1.13 s); A-3 within a few tens of ms of `guest`, either side (the frame's replay and the
+hidden live tree share the main thread with the guest's start); A-2b NOT MET with the fixture's
+model (the lookup's 1.2 s lands about when the guest's data does), so decision 8 decides; A-4 MET or
+within a few ms of the bar (the recorder's fold, and a session change's deletion, are the only
+added work).
+
+## Steps (the run sheet)
+
+Conventions: `R` is a checkout of this PR's head; `N` a scratch directory; `SERIAL` the A12's serial
+from `adb devices`. Every `am` call names `dev.keliver.sample` only; no step changes a setting. Never
+`adb kill-server`, `start-server`, `connect` or `disconnect`.
+
+**0. The phone.** As R1's step 0: `adb devices`, the Android version, `dumpsys battery`. Record the
+power state; `run.sh` stops before an arm when the battery is below 30% and not charging (exit 3,
+`done.txt` says why; charge, then `run.sh <arm> ...` for the rest).
+
+**1. The build** (about 15 minutes warm), from `R` with no local changes, JDK 17:
+
+```
+git -C R rev-parse HEAD
+M2=$(cd N && pwd)/m2
+./gradlew publishToMavenLocal -Dmaven.repo.local=$M2 -PkeliverVersion=0.0.0-gateb \
+  -PkeliverComposePrototype -DRELEASE_SIGNING_ENABLED=false
+(cd sample && ./gradlew --no-daemon :host-android:assembleBenchmark :benchmarks:assembleBenchmark \
+  -Dmaven.repo.local=$M2 -PkeliverComposePrototype)
+shasum -a 256 sample/host-android/build/outputs/apk/benchmark/host-android-benchmark.apk
+```
+
+Record the commit and the APK's size and sha256.
+
+**2. Install** (as R1's): `adb -s SERIAL install -r -d N/host-android-benchmark.apk`, then
+profileinstaller's broadcast and `cmd package compile -f -m speed-profile dev.keliver.sample`.
+
+**3. The files.**
+
+```
+adb -s SERIAL shell mkdir -p /data/local/tmp/nf5a6
+adb -s SERIAL push R/docs/nf5-a6/run.sh R/docs/nf5-a6/analyse.sh /data/local/tmp/nf5a6/
+```
+
+**4. Run** (about 20 minutes: 8 arms of 11 launches, about 9 s each, and A-7's 25 launches; detached):
+
+```
+adb -s SERIAL shell '(nohup sh /data/local/tmp/nf5a6/run.sh < /dev/null > /data/local/tmp/nf5a6/log.txt 2>&1 &)'
+```
+
+Done when `adb -s SERIAL shell cat /data/local/tmp/nf5a6/done.txt` prints `done`.
+
+**5. Check the run.** `adb -s SERIAL shell cat /data/local/tmp/nf5a6/log.txt /data/local/tmp/nf5a6/out/run.log`:
+no `TIMEOUT`; `DONE <arm> … 11 cold lines` (cf-a5 6, a7 25).
+
+**6. Read the verdicts** (the analysis ran at the end of `run.sh`; `sh analyse.sh out` again after a
+rerun): `adb -s SERIAL shell cat /data/local/tmp/nf5a6/out/analysis.txt`. Read each arm's validity
+line before its numbers, then `== verdicts`.
+
+**7. Keep everything, then clean the phone.**
+
+```
+mkdir -p N/a6 && adb -s SERIAL pull /data/local/tmp/nf5a6/out N/a6/
+adb -s SERIAL shell rm -rf /data/local/tmp/nf5a6
+```
+
+Look at `a7-<case>.mp4` (no frame before the guest's loading state, in each case) and the
+`a5-*-frame.png` / `-live.png` pairs. The app stays installed.
+
+**8. The iOS simulator** (about 15 minutes on this Mac: the release link, then 44 launches):
+
+```
+bash scripts/keliver-nf5-a6-ios-sim.sh --out N/a6-ios --a5px
+cp N/a6-ios/ios.txt N/a6/out/ && sh R/docs/nf5-a6/analyse.sh N/a6/out > N/a6/out/analysis-all.txt
+```
+
+The script prints A-8's lines; the second command gives the full block, A-1 to A-8.
+
+**9. Optional: the system's view.** `adb -s SERIAL shell am instrument -w -e class
+dev.keliver.sample.benchmarks.ThreewayStartupBenchmark#cachedFrame -e localApi true
+dev.keliver.sample.benchmarks/androidx.test.runner.AndroidJUnitRunner` (and `#guest`, `#native`).
+
+**10. Record** a section in THREE_WAY_BENCHMARK.md (the phone, power, the commit and the APK, each
+arm's validity, the verdicts, the A-7 recordings looked at), and the verdicts in
+SHOW_BEFORE_COMPUTE.md's section 0, in its own PR. The owner reads them before (A) is on by default.
+
+**What the owner reads:** `== verdicts` (A-1 to A-8); A-2b's lead and, if it misses, decision 8;
+A-3's difference; A-6's read and open times; the A-7 recordings; the A-5 image pairs.
+
+## The dry run, 2026-12-04 (no phone, no emulator)
+
+What ran tonight, on the Mac:
+- `scripts/keliver-nf5-a6-analysis-check.sh`: `analyse.sh` on three synthetic runs with known
+  verdicts (`fixtures/met`, every gate MET; `fixtures/mixed`, every kind of outcome; an empty run,
+  every gate NO DATA). The fixtures' values are made up: they test the rules, not the app.
+- The Android arm built into the benchmark APK; its pure parts (`A6Keys`: the configuration key, the
+  key diff, the lookup model, the draw and pixel encodings) under `:host-android:testDebugUnitTest`.
+- The iOS arm linked for the simulator; the simulator run, when it ran, is in the PR's body.

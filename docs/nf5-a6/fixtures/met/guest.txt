@@ -1,0 +1,6 @@
+1764800100001 {"cold":"guest","activityCreate":200,"codeLoadSuccess":900,"dataDrawn":1600,"dataFrameEnd":1612}
+1764800110001 {"cold":"guest","activityCreate":190,"codeLoadSuccess":880,"dataDrawn":1500,"dataFrameEnd":1511}
+1764800120001 {"cold":"guest","activityCreate":191,"codeLoadSuccess":881,"dataDrawn":1520,"dataFrameEnd":1531}
+1764800130001 {"cold":"guest","activityCreate":192,"codeLoadSuccess":882,"dataDrawn":1510,"dataFrameEnd":1521}
+1764800140001 {"cold":"guest","activityCreate":193,"codeLoadSuccess":883,"dataDrawn":1530,"dataFrameEnd":1541}
+1764800150001 {"cold":"guest","activityCreate":194,"codeLoadSuccess":884,"dataDrawn":1540,"dataFrameEnd":1551}

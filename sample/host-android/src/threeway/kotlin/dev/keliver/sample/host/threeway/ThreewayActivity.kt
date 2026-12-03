@@ -236,7 +236,7 @@ class ThreewayActivity : ComponentActivity() {
         window.decorView.viewTreeObserver.addOnDrawListener { reveal.onWindowDraw(System.currentTimeMillis()) }
       }
     }
-    // NF5 A6's A-7: the configuration the NEXT process applies (`--es a6cfg`; empty clears it).
+    // NF5 A6's A-7: the configuration the NEXT process applies (`--es a6cfg`; `-` clears it).
     A6Config.remember(this, intent.getStringExtra("a6cfg"))
     // NF5 A6 (`cachedframe`, guest only): the store opened and the frame read here, on the main thread.
     if (form == "guest" && "cachedframe" in experimentSet) {
