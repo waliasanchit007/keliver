@@ -882,9 +882,13 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
 
 - **The samples.** Per widget, modifier and `*Defaults` factory (a factory is the argument of the first
   widget that takes its type), an all-defaults call (the required parameters only) and an all-explicit
-  call (a representative argument for every parameter that crosses, by the parameter's type: the mirrored
-  types of `TypeMap`, slots with two coloured boxes or a `Text`, events with an empty lambda, a state
-  class by its `remember` function). Each host-owned state class without a widget in the lock is created
+  call (a representative argument for every parameter that crosses, by the parameter's type and name from
+  a hand-written table in `CorpusEmit.kt`, not from `TypeMap` or #312's index: each Color parameter its own
+  colour, a content slot two coloured boxes and a `Text`, Scaffold's padding passed on, events with an empty
+  lambda, a state class by its `remember` function). An explicit argument is never the parameter's default
+  (the generator fails when it would be), and a required Boolean is the opposite of the defaults sample's.
+  The oracle also checks that each explicit sample looks different from its defaults sample, and a
+  host-fault canary (a renderer that drops `Text.color` or `Surface.contentColor`) must make it fail. Each host-owned state class without a widget in the lock is created
   by a sample of its own. Modifiers are drawn on a coloured box in their scope (`BoxScope`, `ColumnScope`,
   `RowScope`, the lazy item scopes). Every call is by name, so overloads cannot be mixed up.
 - **Two copies of one text.** The guest copy's imports name `dev.keliver.compose.*`, the native copy's
