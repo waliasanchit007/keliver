@@ -1103,11 +1103,13 @@ their required checks pass (Standing constraints, below).
   - CI: #370 (timeout), #372 (kn-cache warm).
 - **Open, not folded (checked 2026-12-04):** none.
 - **Owner's open items:**
-  - **R1's re-based identity check (blocks B1).** #336's readings are MET on both sizes, but the pre-registered identity check gave NO VERDICT; the re-based check passes every arm and is proposed, not adopted. The owner rules on it before B1 starts.
-  - **Size budget (#352, #357, #358).** On main `1ec59fb78` (measured 2026-12-03) the iOS stripped Δ is +10.71 MB against Q11's +5 (+8.93 at #352; G1 and G3 added +1.78) and the Android arm64 Δ +2.76 MB against +2.5. Every coverage PR adds to it. Options are in #358; the owner chooses between trimming code and moving the budget.
+  - **R1's re-based identity check (blocks B1).** #336's readings are MET on both sizes, but the pre-registered identity check gave NO VERDICT; the re-based check passes every arm and is proposed, not adopted. The owner rules on it before B1 starts. (decided 2026-12-04: adopted)
+  - **Size budget (#352, #357, #358).** On main `1ec59fb78` (measured 2026-12-03) the iOS stripped Δ is +10.71 MB against Q11's +5 (+8.93 at #352; G1 and G3 added +1.78) and the Android arm64 Δ +2.76 MB against +2.5. Every coverage PR adds to it. Options are in #358; the owner chooses between trimming code and moving the budget. (decided 2026-12-04, see SIZE_OPTIONS)
   - **Devanagari cached-frame decision.** Fail-closed (`notMeasured:height:<tag>`, no cached frame for Devanagari-type text) stands. #355 recorded 0 of 432 Devanagari strings; the A12 and iOS-simulator Hindi runs are A4b's device data, not yet run. The owner decides with that data.
   - **Whether to send `role` for accessibility** (#349's M4). `role` is dropped today, so TalkBack and VoiceOver lose "checkbox" and "radio button", and samples passing `role = Role.RadioButton` do not compile. Sending it needs a non-null wire form for nullable modifier values (it would also fix `clickable`); no MS4 row owns it yet.
   - Also open from the folded PRs: #350's `ScrollState` position fields (option (d), a remote object, unfunded); #346's debug-build failure for a missing `keliver.recordedDraw@1` (how a guest learns it is a debug build); #351's missing Float `progress` overloads for the progress indicators (MS4-16 or MS4-09 to deliver).
+
+**2026-12-04 (owner decisions).** Q3 = the read log; R1's re-based identity check adopted (B1 starts); the size plan (#358) accepted: (b) for pickers, dialogs and sheets before the freeze, the iOS budget after the measured result, a QuickJS size pass in the next fork release; and MS4_PLAN's recommendations for Q5, Q8, Q9, Q10, Q13, Q15 and Q18 accepted. Recorded in MS4_PLAN 6.2, SHOW_BEFORE_COMPUTE section 0 and SIZE_OPTIONS.
 
 **2026-12-03 (records fold: the PRs merged since #348, #339–#355 and #346; #353 and #356–#358 open).**
 - **Merged since #348, folded above (IST dates; merge shas in the Status rows):**
