@@ -168,11 +168,12 @@ flagged by a lint check, as the design proposed.
 |---|---|---|
 | `AnimatedVisibility` (plain, `ColumnScope.`, `RowScope.`), `Modifier.animateContentSize` (both overloads), `offset`, `rotate`, `scale` | **Generated** from Compose's API (lock level 5). Generator changes: a spec can name an extension receiver (`AnimatedVisibility@ColumnScope(…)`), a scoped overload's renderer calls the plain one with the scoped defaults, and a generic Compose type (`FiniteAnimationSpec<IntSize>`) maps to one wire class | `gatea.json`, `keliver-compose-generator` |
 | Which parameters take an animated reference (`alpha`, `size`, `width`, `height`, `padding(all)`, `background(color)`, `offset`, `rotate`, `scale`), the stubs' `ExtraAnimated` element, the renderers' `animate*AsState` wrapping | **Generated**, from a config list (`animated`) | same |
-| `animateFloatAsState`, `animateDpAsState`, `animateColorAsState` (animated references); `tween`/`spring`/`snap`, easings; `EnterTransition`/`ExitTransition` and their factories; `IntSize`/`IntOffset` mirrors | **Hand-written** mirrors and codecs (design §6: codecs are written once). Compose's `animate*AsState` are generic state functions, not widgets or modifiers, so the generator has nothing to emit for them; their tagging (below) is runtime code | `keliver-compose-values` (`dev.keliver.compose.animation*`) |
+| `animateFloatAsState`, `animateDpAsState`, `animateColorAsState` (animated references); `tween`/`spring`/`snap`, easings; `EnterTransition`/`ExitTransition` and their factories; `IntSize`/`IntOffset` mirrors | **Hand-written** mirrors and codecs (design §6: codecs are written once). Compose's `animate*AsState` are generic state functions, not widgets or modifiers, so the generator has nothing to emit for them; their tagging (below; since MS4-20a, the read log) is runtime code | `keliver-compose-values` (`dev.keliver.compose.animation*`) |
 | The `ExtraAnimated` modifier (tag 500), the guest helper the stubs call, the host's `animated()` wrappers and transition converters | **Hand-written** runtime (one each, like the shimmer extra) | `keliver-compose-gatea-schema/Extras.kt`, `…-compose/internal/Animated.kt`, `…-composeui/Animation.kt` |
 | `Animatable` (Float, Dp; Color in Oklab) with `animateTo`, `snapTo`, `stop` on `withFrameNanos` | **Hand-written**: the guest-side alternative; Compose's `Animatable` is not usable in the guest (it takes the real `ui-unit` and `ui-graphics` types) | `keliver-compose-values` |
 
-How an animated reference crosses: the guest's `animate*AsState` returns the target *tagged* (a
+How an animated reference crosses (as Gate B-e built it; since MS4-20a the guest reads it through the
+read log, below): the guest's `animate*AsState` returns the target *tagged* (a
 `Float`/`Dp` whose bits are the target's plus a count; a `Color` with the count in packing bits no
 component read uses), the stub recognises the tag, sends the exact target plus an
 `ExtraAnimated(param, {id, spec, label})` element, and the renderer wraps that argument in the real
@@ -180,8 +181,8 @@ component read uses), the stub recognises the tag, sends the exact target plus a
 reset it). Arithmetic on a tagged value gives a plain literal; a host that predates the element
 ignores it and shows the target without animation.
 
-**What a guest read of an animated value is (decision 2).** Not the target. `AnimatedReferencesTest`
-(JVM, JS, wasm) pins each of these as it is today:
+**What a guest read of an animated value is (decision 2).** Under tagging, not the target. Gate B-e's
+`AnimatedReferencesTest` (JVM, JS, wasm) pinned each of these, which the read log has since removed:
 
 - The tagged Float is the *count*-th representable float **away from zero**. Call sites that share a
   target take counts 1, 2, 3…, so the error grows with them: 1,000 call sites animating to `1f`
@@ -198,12 +199,47 @@ ignores it and shows the target without animation.
 - False positives: a plain value equal to a live tag is taken as animated (one ULP from a live
   target); on Kotlin/JS a whole interval of doubles rounds onto the tag. Unlikely in practice.
 
-The alternative the owner chooses between is a **read log**: `animate*AsState` returns the exact
+The alternative the owner chose between was a **read log**: `animate*AsState` returns the exact
 target through a `State` whose `value` getter appends `(ref, value)` to a short log; each generated
 stub matches its arguments against the log by exact equality and clears it. Guest reads become
 exact and same-source survives, and `1f - alpha` stays a plain literal as now. Its costs: it depends
 on evaluation order (a `.value` read early and kept while other reads happen would miss its stub),
-and a plain value equal to a just-read target is taken as animated within that call. Not built.
+and a plain value equal to a just-read target is taken as animated within that call.
+
+**Built (MS4-20a; the owner chose the read log, Q3, 2026-12-04).** `AnimatedReadLog` in
+`keliver-compose-values` (`AnimatedReferences.kt`); the stubs' `animated(param, value)` matches
+against it, and the generator no longer emits `untag`. What it does, as `AnimatedReferencesTest`
+(JVM, JS, wasm) and core-composeui's `AnimationAuditTest` (a real composition) pin it:
+
+- **A read is the exact target.** `if (alpha == 0f)`, `== target`, `when (color)`, `floor(-3f)` and
+  `r >= -90f` behave as in Compose at rest.
+- **The log is one composition pass**, and a pass is one snapshot: the Recomposer composes each
+  composition, each frame, in a snapshot of its own, so the first read or match in a new snapshot
+  ends the previous pass (its reads are audited and dropped). A read in frame N is never matched in
+  frame N+1, and the log does not grow across frames. Reads outside composition share the global
+  snapshot, which need not advance; a capacity (1024) bounds them.
+- **Matching** is exact (the kind, and the value to the bit, so `-0f` is not `0f`; on Kotlin/JS the
+  double too). The most recent unconsumed read wins, so a read passed at once finds its own entry
+  even when an earlier read of an equal value is pending. A stub with two animated parameters
+  (`size(w, h)`, `offset(x, y)`) matches them **last first**, since its arguments were read first to
+  last: two animated values with equal targets each keep their own reference. When no unconsumed
+  read matches, the most recent consumed one does: a value read once into a local and passed to two
+  parameters animates at both (it did under tagging).
+- **Not logged**, so never animated (as under tagging): NaN, ±Infinity, `Dp.Unspecified`,
+  `Dp.Infinity`, `Color.Unspecified`. `±MAX_VALUE` is now logged.
+- **The trade-off (Q3):** a value read in one pass and used in another (read in an effect, a
+  callback or an earlier frame, and kept) finds no read: a missing animation, visible, and reported
+  by the audit once per call site. A plain value equal to a read in the same pass is taken as
+  animated: the host wraps it in a newly keyed `animate*AsState`, which starts at its target, so it
+  shows no animation unless the plain value keeps following the animated one's targets.
+- **MS4-21's audit, on the log:** with `keliver.animationAudit@1` declared, a pass's reads that no
+  stub consumed are reported when the pass ends (and a frame after each new target, so a last pass
+  is not left unchecked), once per call site, naming the reads and how many reached an animated
+  parameter. Without the feature nothing is reported and no frame is added; the log runs either way.
+- **The wire does not change:** the same `ExtraAnimated` element (tag 500) with the same
+  `AnimatedRef` JSON; no tag, lock or host renderer changes. The stubs drop their `untag` line.
+- **For MS4-51** (per-frame lambdas): `AnimatedReadLog.unlogged { … }` runs guest code whose reads
+  return the exact target and append nothing (its fallback's evaluation, the review of PR #374).
 
 ### Method
 

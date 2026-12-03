@@ -24,6 +24,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.snapshots.SnapshotId
 import androidx.compose.runtime.withFrameNanos
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
@@ -148,8 +149,8 @@ public object AnimatedReadLog {
   private var nextId = 1
   internal val entries: ArrayList<Entry> = ArrayList()
 
-  /** The snapshot of the pass the entries belong to. */
-  private var pass: Long = -1L
+  /** The snapshot of the pass the entries belong to (a `Long`, a `Double` on Kotlin/JS). */
+  private var pass: SnapshotId? = null
   private var unlogged = 0
 
   internal fun newId(): Int = nextId++
@@ -184,6 +185,8 @@ public object AnimatedReadLog {
   }
 
   private fun match(type: Int, float: Float, color: ULong): AnimatedRef? {
+    // Most stubs run with no read in the log (a screen without animation): no snapshot lookup.
+    if (entries.isEmpty()) return null
     enterPass()
     var consumed: Entry? = null
     for (i in entries.indices.reversed()) {

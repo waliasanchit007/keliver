@@ -241,7 +241,7 @@ modifiers. This works on generated widgets; a legacy widget keeps its own click 
 |---|---|---|
 | `rememberScrollState`, `rememberLazyListState`, `rememberPagerState`, `SheetState`, `TextFieldState` | the host owns the real object, created by an id the guest's mirror carries as a property | commands guest to host (`scrollToItem`, `animateScrollToPage`; a `suspend` command returns when the host reports completion); fields host to guest (`firstVisibleItemIndex`, `currentPage`, `isScrollInProgress`) only when the guest reads them, on change, at most once a frame. Text editing reuses `keliver-material-api`'s `TextFieldState` round trip (its `userEditCount`) |
 | `AnimatedVisibility`, `AnimatedContent`, `Crossfade`, `animateContentSize`, `animateItem`, enter and exit specs | the host (generated composables and modifiers) | the flag or target, and the spec, once per change |
-| `animate*AsState`, `rememberInfiniteTransition().animate*` | proposed: the host. The stub returns a `State` whose value is an animated reference (target + spec); the renderer wraps that argument in the real `animate*AsState` | the target and spec once per change; a guest read gets the target. The alternative (the guest's frame clock, a `PropertyChange` per frame) is what Gate B measures against. Built (§22). Only the `animated` parameters animate; a use elsewhere (`1f - alpha`, a comparison, `Text(color = c)`, `graphicsLayer { alpha = a }`) shows the target at once, and a host that declares `keliver.animationAudit@1` (its debug builds) has the guest report it once per call site (MS4-21) |
+| `animate*AsState`, `rememberInfiniteTransition().animate*` | proposed: the host. The stub returns a `State` whose value is an animated reference (target + spec); the renderer wraps that argument in the real `animate*AsState` | the target and spec once per change; a guest read gets the exact target, through the read log (Q3, MS4-20a: each read is logged, and the stub of an `animated` parameter matches the value it gets against the reads of the same composition pass). The alternative (the guest's frame clock, a `PropertyChange` per frame) is what Gate B measures against. Built (§22). Only the `animated` parameters animate; a use elsewhere (`1f - alpha`, a comparison, `Text(color = c)`, `graphicsLayer { alpha = a }`), or a value read in one pass and passed in another, shows the target at once, and a host that declares `keliver.animationAudit@1` (its debug builds) has the guest report each read no stub consumed, once per call site (MS4-21) |
 | `Animatable` with `animateTo` in a `LaunchedEffect` | the guest, on the frame clock the host drives | one change per frame: allowed and measured, behind the opt-in `@OptIn(KeliverGuestClockedAnimation::class)` at ERROR level (MS4-21; the class and its Float and Color factories carry it, and the error names the host-clocked `animate*AsState` alternatives) |
 | `Modifier.graphicsLayer { … }` | the block runs in the guest at composition, against a recording scope; the assigned values become a static element (animated references stay references) | the recorded values on change; reading layer-phase values (`size`) in the block is an error stub |
 | `Canvas`, `drawBehind`, `drawWithContent` | drawing commands recorded in the guest, replayed by the host; `size` comes from the host after the first layout | the command list on change (Gate B) |
@@ -823,10 +823,15 @@ Still prototype-only. Results and the timing comparison: [`GATE_B_RESULTS.md`](G
   target reads slightly more negative; docs/GATE_B_RESULTS.md lists the semantics and the read-log
   alternative, and `AnimatedReferencesTest` pins them. The guest keeps a table from tagged value to
   reference (id, spec, label); a call site's entry leaves the table when it leaves the composition.
+  **Since MS4-20a (Q3: the read log), a guest read is the exact target:** the `State`'s getter
+  logs the read, and each stub of an `animated` parameter matches its value against the reads of
+  the same composition pass (one snapshot) by exact equality, last parameter first, and consumes
+  the read; the stubs no longer call `untag`. The table, its counts and tagging's tests are gone;
+  the wire is unchanged. docs/GATE_B_RESULTS.md ("Built (MS4-20a)") has the rules and the trade-off.
 - **Which parameters accept one** is generator config (`gatea.json`'s `animated`: `alpha`,
   `size`, `width`, `height`, `padding(all)`, `background(color)`, `offset`, `rotate`, `scale`).
-  For those, the generated stub sends the exact target and, before the element, an
-  `ExtraAnimated(param, ref)` modifier (a hand-written extra, tag 500; at the end of a widget's own
+  For those, the generated stub sends the exact target and, before the element (when the value
+  matches a read, since MS4-20a), an `ExtraAnimated(param, ref)` modifier (a hand-written extra, tag 500; at the end of a widget's own
   chain it names the widget's parameter). The generated renderer wraps that argument in the real
   `animate*AsState`, in a movable group keyed by the element's reference ids, so the host animates
   on its own frame clock, nothing crosses while it runs, and inserting a modifier ahead of it does
