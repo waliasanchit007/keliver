@@ -102,7 +102,7 @@ private fun direction(value: Int): FocusDirection = when (value) {
 internal object FocusRequesterRemote : RemoteDispatcher<FocusRequester> {
   override fun read(state: FocusRequester, member: Int): JsonElement? = null
 
-  override suspend fun invoke(state: FocusRequester, member: Int, args: JsonObject): JsonElement? = when (member) {
+  override suspend fun invoke(state: FocusRequester, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     FocusRemoteMembers.RequestFocus -> {
       val d = args["direction"]?.jsonPrimitive?.int ?: 7
       if (d == 7) state.requestFocus() else state.requestFocus(direction(d))
@@ -131,7 +131,7 @@ internal object FocusRequesterRemote : RemoteDispatcher<FocusRequester> {
 internal object FocusManagerRemote : RemoteDispatcher<FocusManager> {
   override fun read(state: FocusManager, member: Int): JsonElement? = null
 
-  override suspend fun invoke(state: FocusManager, member: Int, args: JsonObject): JsonElement? = when (member) {
+  override suspend fun invoke(state: FocusManager, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     FocusRemoteMembers.ClearFocus -> {
       state.clearFocus(args["force"]?.jsonPrimitive?.boolean ?: false)
       JsonNull
