@@ -181,8 +181,11 @@ lambda is the stub's argument, the stub probes it, and sends the form as the par
    powers of two out to ±2^24 (the range in which a `Float` holds every integer). `Int` inputs take the
    integers of the same ladder. Probe values are `Float`-representable (`Math.fround` on Kotlin/JS), as
    the host's inputs are.
-4. **Repeat** (rule (3)): the first probe value again. A different result means a read the guest cannot
-   observe (a plain `var`, a clock, a random number): an error.
+4. **Repeat** (rule (3)): a run's first and last evaluations are at one input inside the usual range
+   (not at a far rung, where a `Float` is too coarse to show a change: at 2^24 a drift of 0.5 rounds
+   away, so a first draft of the spike that repeated the far rung would have passed its own `var` case).
+   A different result means a read the guest cannot observe (a plain `var`,
+   a clock, a random number): an error.
 5. **Fit.** The results over the ladder are split into segments where they are affine; between two
    segments, a **corner** is located by bisection to adjacent `Float`s. The form is accepted when it is
    continuous with **at most 4 corners**, and every probe agrees with it within the tolerance (section
