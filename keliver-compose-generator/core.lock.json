@@ -1,7 +1,7 @@
 {
   "group": "core",
-  "level": 10,
-  "nextWidgetTag": 68,
+  "level": 11,
+  "nextWidgetTag": 78,
   "nextModifierTag": 69,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -507,6 +507,37 @@
         "minLines": 3
       }
     },
+    "androidx.compose.foundation.text/BasicTextField(state:androidx.compose.foundation.text.input.TextFieldState,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,inputTransformation:androidx.compose.foundation.text.input.InputTransformation?,textStyle:androidx.compose.ui.text.TextStyle,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,onKeyboardAction:androidx.compose.foundation.text.input.KeyboardActionHandler?,lineLimits:androidx.compose.foundation.text.input.TextFieldLineLimits,onTextLayout:(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,cursorBrush:androidx.compose.ui.graphics.Brush,outputTransformation:androidx.compose.foundation.text.input.OutputTransformation?,decorator:androidx.compose.foundation.text.input.TextFieldDecorator?,scrollState:androidx.compose.foundation.ScrollState)": {
+      "tag": 77,
+      "name": "GenBasicTextField2",
+      "params": {
+        "state": 1,
+        "modifier": 2,
+        "enabled": 3,
+        "readOnly": 4,
+        "inputTransformation": 5,
+        "textStyle": 6,
+        "keyboardOptions": 7,
+        "onKeyboardAction": 8,
+        "lineLimits": 9,
+        "onTextLayout": 10,
+        "interactionSource": 11,
+        "cursorBrush": 12,
+        "outputTransformation": 13,
+        "decorator": 14,
+        "scrollState": 15,
+        "state.report": 16
+      },
+      "since": 11,
+      "wire": {
+        "state": 11,
+        "enabled": 11,
+        "readOnly": 11,
+        "textStyle": 11,
+        "scrollState": 11,
+        "state.report": 11
+      }
+    },
     "androidx.compose.foundation.text/BasicTextField(value:kotlin.String,onValueChange:(kotlin.String)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,keyboardActions:androidx.compose.foundation.text.KeyboardActions,singleLine:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,visualTransformation:androidx.compose.ui.text.input.VisualTransformation,onTextLayout:(androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,cursorBrush:androidx.compose.ui.graphics.Brush,decorationBox:@Composable (@Composable ()->kotlin.Unit)->kotlin.Unit)": {
       "tag": 34,
       "name": "GenBasicTextField1",
@@ -720,6 +751,25 @@
         "elevation": 1,
         "border": 1,
         "content": 1
+      }
+    },
+    "androidx.compose.material3/Checkbox(checked:kotlin.Boolean,onCheckedChange:((kotlin.Boolean)->kotlin.Unit)?,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,colors:androidx.compose.material3.CheckboxColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 68,
+      "name": "GenCheckbox1",
+      "params": {
+        "checked": 1,
+        "onCheckedChange": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "colors": 5,
+        "interactionSource": 6
+      },
+      "since": 11,
+      "wire": {
+        "checked": 11,
+        "onCheckedChange": 11,
+        "enabled": 11,
+        "colors": 11
       }
     },
     "androidx.compose.material3/CircularProgressIndicator(modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,strokeWidth:androidx.compose.ui.unit.Dp,trackColor:androidx.compose.ui.graphics.Color,strokeCap:androidx.compose.ui.graphics.StrokeCap,gapSize:androidx.compose.ui.unit.Dp)": {
@@ -1379,6 +1429,155 @@
         "content": 10
       }
     },
+    "androidx.compose.material3/OutlinedTextField(state:androidx.compose.foundation.text.input.TextFieldState,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,labelPosition:androidx.compose.material3.TextFieldLabelPosition,label:(@Composable androidx.compose.material3.TextFieldLabelScope.()->kotlin.Unit)?,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,prefix:(@Composable ()->kotlin.Unit)?,suffix:(@Composable ()->kotlin.Unit)?,supportingText:(@Composable ()->kotlin.Unit)?,isError:kotlin.Boolean,inputTransformation:androidx.compose.foundation.text.input.InputTransformation?,outputTransformation:androidx.compose.foundation.text.input.OutputTransformation?,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,onKeyboardAction:androidx.compose.foundation.text.input.KeyboardActionHandler?,lineLimits:androidx.compose.foundation.text.input.TextFieldLineLimits,onTextLayout:(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?,scrollState:androidx.compose.foundation.ScrollState,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.TextFieldColors,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 74,
+      "name": "GenOutlinedTextField1",
+      "params": {
+        "state": 1,
+        "modifier": 2,
+        "enabled": 3,
+        "readOnly": 4,
+        "textStyle": 5,
+        "labelPosition": 6,
+        "label": 7,
+        "placeholder": 8,
+        "leadingIcon": 9,
+        "trailingIcon": 10,
+        "prefix": 11,
+        "suffix": 12,
+        "supportingText": 13,
+        "isError": 14,
+        "inputTransformation": 15,
+        "outputTransformation": 16,
+        "keyboardOptions": 17,
+        "onKeyboardAction": 18,
+        "lineLimits": 19,
+        "onTextLayout": 20,
+        "scrollState": 21,
+        "shape": 22,
+        "colors": 23,
+        "contentPadding": 24,
+        "interactionSource": 25,
+        "state.report": 26,
+        "label.present": 27,
+        "placeholder.present": 28,
+        "leadingIcon.present": 29,
+        "trailingIcon.present": 30,
+        "prefix.present": 31,
+        "suffix.present": 32,
+        "supportingText.present": 33
+      },
+      "since": 11,
+      "wire": {
+        "state": 11,
+        "enabled": 11,
+        "readOnly": 11,
+        "textStyle": 11,
+        "label": 11,
+        "placeholder": 11,
+        "leadingIcon": 11,
+        "trailingIcon": 11,
+        "prefix": 11,
+        "suffix": 11,
+        "supportingText": 11,
+        "isError": 11,
+        "scrollState": 11,
+        "shape": 11,
+        "colors": 11,
+        "contentPadding": 11,
+        "state.report": 11,
+        "label.present": 11,
+        "placeholder.present": 11,
+        "leadingIcon.present": 11,
+        "trailingIcon.present": 11,
+        "prefix.present": 11,
+        "suffix.present": 11,
+        "supportingText.present": 11
+      }
+    },
+    "androidx.compose.material3/OutlinedTextField(value:kotlin.String,onValueChange:(kotlin.String)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,label:(@Composable ()->kotlin.Unit)?,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,prefix:(@Composable ()->kotlin.Unit)?,suffix:(@Composable ()->kotlin.Unit)?,supportingText:(@Composable ()->kotlin.Unit)?,isError:kotlin.Boolean,visualTransformation:androidx.compose.ui.text.input.VisualTransformation,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,keyboardActions:androidx.compose.foundation.text.KeyboardActions,singleLine:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.TextFieldColors)": {
+      "tag": 76,
+      "name": "GenOutlinedTextField2",
+      "params": {
+        "value": 1,
+        "onValueChange": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "readOnly": 5,
+        "textStyle": 6,
+        "label": 7,
+        "placeholder": 8,
+        "leadingIcon": 9,
+        "trailingIcon": 10,
+        "prefix": 11,
+        "suffix": 12,
+        "supportingText": 13,
+        "isError": 14,
+        "visualTransformation": 15,
+        "keyboardOptions": 16,
+        "keyboardActions": 17,
+        "singleLine": 18,
+        "maxLines": 19,
+        "minLines": 20,
+        "interactionSource": 21,
+        "shape": 22,
+        "colors": 23,
+        "label.present": 24,
+        "placeholder.present": 25,
+        "leadingIcon.present": 26,
+        "trailingIcon.present": 27,
+        "prefix.present": 28,
+        "suffix.present": 29,
+        "supportingText.present": 30
+      },
+      "since": 11,
+      "wire": {
+        "value": 11,
+        "onValueChange": 11,
+        "enabled": 11,
+        "readOnly": 11,
+        "textStyle": 11,
+        "label": 11,
+        "placeholder": 11,
+        "leadingIcon": 11,
+        "trailingIcon": 11,
+        "prefix": 11,
+        "suffix": 11,
+        "supportingText": 11,
+        "isError": 11,
+        "singleLine": 11,
+        "maxLines": 11,
+        "minLines": 11,
+        "shape": 11,
+        "colors": 11,
+        "label.present": 11,
+        "placeholder.present": 11,
+        "leadingIcon.present": 11,
+        "trailingIcon.present": 11,
+        "prefix.present": 11,
+        "suffix.present": 11,
+        "supportingText.present": 11
+      }
+    },
+    "androidx.compose.material3/RadioButton(selected:kotlin.Boolean,onClick:(()->kotlin.Unit)?,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,colors:androidx.compose.material3.RadioButtonColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 71,
+      "name": "GenRadioButton1",
+      "params": {
+        "selected": 1,
+        "onClick": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "colors": 5,
+        "interactionSource": 6
+      },
+      "since": 11,
+      "wire": {
+        "selected": 11,
+        "onClick": 11,
+        "enabled": 11,
+        "colors": 11
+      }
+    },
     "androidx.compose.material3/Scaffold(modifier:androidx.compose.ui.Modifier,topBar:@Composable ()->kotlin.Unit,bottomBar:@Composable ()->kotlin.Unit,snackbarHost:@Composable ()->kotlin.Unit,floatingActionButton:@Composable ()->kotlin.Unit,floatingActionButtonPosition:androidx.compose.material3.FabPosition,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,contentWindowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable (androidx.compose.foundation.layout.PaddingValues)->kotlin.Unit)": {
       "tag": 30,
       "name": "GenScaffold1",
@@ -1407,6 +1606,30 @@
         "content": 5,
         "content.padding": 5,
         "content.paddingReport": 5
+      }
+    },
+    "androidx.compose.material3/Slider(value:kotlin.Float,onValueChange:(kotlin.Float)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,valueRange:kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>,steps:kotlin.Int,onValueChangeFinished:(()->kotlin.Unit)?,colors:androidx.compose.material3.SliderColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource)": {
+      "tag": 72,
+      "name": "GenSlider1",
+      "params": {
+        "value": 1,
+        "onValueChange": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "valueRange": 5,
+        "steps": 6,
+        "onValueChangeFinished": 7,
+        "colors": 8,
+        "interactionSource": 9
+      },
+      "since": 11,
+      "wire": {
+        "value": 11,
+        "onValueChange": 11,
+        "enabled": 11,
+        "steps": 11,
+        "onValueChangeFinished": 11,
+        "colors": 11
       }
     },
     "androidx.compose.material3/SuggestionChip(onClick:()->kotlin.Unit,label:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,icon:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ChipColors,elevation:androidx.compose.material3.ChipElevation?,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
@@ -1553,6 +1776,29 @@
         "content": 10
       }
     },
+    "androidx.compose.material3/Switch(checked:kotlin.Boolean,onCheckedChange:((kotlin.Boolean)->kotlin.Unit)?,modifier:androidx.compose.ui.Modifier,thumbContent:(@Composable ()->kotlin.Unit)?,enabled:kotlin.Boolean,colors:androidx.compose.material3.SwitchColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 70,
+      "name": "GenSwitch1",
+      "params": {
+        "checked": 1,
+        "onCheckedChange": 2,
+        "modifier": 3,
+        "thumbContent": 4,
+        "enabled": 5,
+        "colors": 6,
+        "interactionSource": 7,
+        "thumbContent.present": 8
+      },
+      "since": 11,
+      "wire": {
+        "checked": 11,
+        "onCheckedChange": 11,
+        "thumbContent": 11,
+        "enabled": 11,
+        "colors": 11,
+        "thumbContent.present": 11
+      }
+    },
     "androidx.compose.material3/Text(text:kotlin.String,modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,autoSize:androidx.compose.foundation.text.TextAutoSize?,fontSize:androidx.compose.ui.unit.TextUnit,fontStyle:androidx.compose.ui.text.font.FontStyle?,fontWeight:androidx.compose.ui.text.font.FontWeight?,fontFamily:androidx.compose.ui.text.font.FontFamily?,letterSpacing:androidx.compose.ui.unit.TextUnit,textDecoration:androidx.compose.ui.text.style.TextDecoration?,textAlign:androidx.compose.ui.text.style.TextAlign?,lineHeight:androidx.compose.ui.unit.TextUnit,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,onTextLayout:((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)?,style:androidx.compose.ui.text.TextStyle)": {
       "tag": 7,
       "name": "GenText1",
@@ -1622,6 +1868,136 @@
         "content": 1
       }
     },
+    "androidx.compose.material3/TextField(state:androidx.compose.foundation.text.input.TextFieldState,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,labelPosition:androidx.compose.material3.TextFieldLabelPosition,label:(@Composable androidx.compose.material3.TextFieldLabelScope.()->kotlin.Unit)?,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,prefix:(@Composable ()->kotlin.Unit)?,suffix:(@Composable ()->kotlin.Unit)?,supportingText:(@Composable ()->kotlin.Unit)?,isError:kotlin.Boolean,inputTransformation:androidx.compose.foundation.text.input.InputTransformation?,outputTransformation:androidx.compose.foundation.text.input.OutputTransformation?,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,onKeyboardAction:androidx.compose.foundation.text.input.KeyboardActionHandler?,lineLimits:androidx.compose.foundation.text.input.TextFieldLineLimits,onTextLayout:(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?,scrollState:androidx.compose.foundation.ScrollState,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.TextFieldColors,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 73,
+      "name": "GenTextField1",
+      "params": {
+        "state": 1,
+        "modifier": 2,
+        "enabled": 3,
+        "readOnly": 4,
+        "textStyle": 5,
+        "labelPosition": 6,
+        "label": 7,
+        "placeholder": 8,
+        "leadingIcon": 9,
+        "trailingIcon": 10,
+        "prefix": 11,
+        "suffix": 12,
+        "supportingText": 13,
+        "isError": 14,
+        "inputTransformation": 15,
+        "outputTransformation": 16,
+        "keyboardOptions": 17,
+        "onKeyboardAction": 18,
+        "lineLimits": 19,
+        "onTextLayout": 20,
+        "scrollState": 21,
+        "shape": 22,
+        "colors": 23,
+        "contentPadding": 24,
+        "interactionSource": 25,
+        "state.report": 26,
+        "label.present": 27,
+        "placeholder.present": 28,
+        "leadingIcon.present": 29,
+        "trailingIcon.present": 30,
+        "prefix.present": 31,
+        "suffix.present": 32,
+        "supportingText.present": 33
+      },
+      "since": 11,
+      "wire": {
+        "state": 11,
+        "enabled": 11,
+        "readOnly": 11,
+        "textStyle": 11,
+        "label": 11,
+        "placeholder": 11,
+        "leadingIcon": 11,
+        "trailingIcon": 11,
+        "prefix": 11,
+        "suffix": 11,
+        "supportingText": 11,
+        "isError": 11,
+        "scrollState": 11,
+        "shape": 11,
+        "colors": 11,
+        "contentPadding": 11,
+        "state.report": 11,
+        "label.present": 11,
+        "placeholder.present": 11,
+        "leadingIcon.present": 11,
+        "trailingIcon.present": 11,
+        "prefix.present": 11,
+        "suffix.present": 11,
+        "supportingText.present": 11
+      }
+    },
+    "androidx.compose.material3/TextField(value:kotlin.String,onValueChange:(kotlin.String)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,label:(@Composable ()->kotlin.Unit)?,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,prefix:(@Composable ()->kotlin.Unit)?,suffix:(@Composable ()->kotlin.Unit)?,supportingText:(@Composable ()->kotlin.Unit)?,isError:kotlin.Boolean,visualTransformation:androidx.compose.ui.text.input.VisualTransformation,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,keyboardActions:androidx.compose.foundation.text.KeyboardActions,singleLine:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.TextFieldColors)": {
+      "tag": 75,
+      "name": "GenTextField2",
+      "params": {
+        "value": 1,
+        "onValueChange": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "readOnly": 5,
+        "textStyle": 6,
+        "label": 7,
+        "placeholder": 8,
+        "leadingIcon": 9,
+        "trailingIcon": 10,
+        "prefix": 11,
+        "suffix": 12,
+        "supportingText": 13,
+        "isError": 14,
+        "visualTransformation": 15,
+        "keyboardOptions": 16,
+        "keyboardActions": 17,
+        "singleLine": 18,
+        "maxLines": 19,
+        "minLines": 20,
+        "interactionSource": 21,
+        "shape": 22,
+        "colors": 23,
+        "label.present": 24,
+        "placeholder.present": 25,
+        "leadingIcon.present": 26,
+        "trailingIcon.present": 27,
+        "prefix.present": 28,
+        "suffix.present": 29,
+        "supportingText.present": 30
+      },
+      "since": 11,
+      "wire": {
+        "value": 11,
+        "onValueChange": 11,
+        "enabled": 11,
+        "readOnly": 11,
+        "textStyle": 11,
+        "label": 11,
+        "placeholder": 11,
+        "leadingIcon": 11,
+        "trailingIcon": 11,
+        "prefix": 11,
+        "suffix": 11,
+        "supportingText": 11,
+        "isError": 11,
+        "singleLine": 11,
+        "maxLines": 11,
+        "minLines": 11,
+        "shape": 11,
+        "colors": 11,
+        "label.present": 11,
+        "placeholder.present": 11,
+        "leadingIcon.present": 11,
+        "trailingIcon.present": 11,
+        "prefix.present": 11,
+        "suffix.present": 11,
+        "supportingText.present": 11
+      }
+    },
     "androidx.compose.material3/TimeInput(state:androidx.compose.material3.TimePickerState,modifier:androidx.compose.ui.Modifier,colors:androidx.compose.material3.TimePickerColors)": {
       "tag": 27,
       "name": "GenTimeInput1",
@@ -1658,6 +2034,25 @@
         "actions": 1,
         "expandedHeight": 1,
         "colors": 1
+      }
+    },
+    "androidx.compose.material3/TriStateCheckbox(state:androidx.compose.ui.state.ToggleableState,onClick:(()->kotlin.Unit)?,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,colors:androidx.compose.material3.CheckboxColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 69,
+      "name": "GenTriStateCheckbox1",
+      "params": {
+        "state": 1,
+        "onClick": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "colors": 5,
+        "interactionSource": 6
+      },
+      "since": 11,
+      "wire": {
+        "state": 11,
+        "onClick": 11,
+        "enabled": 11,
+        "colors": 11
       }
     },
     "androidx.compose.material3/VerticalDivider(modifier:androidx.compose.ui.Modifier,thickness:androidx.compose.ui.unit.Dp,color:androidx.compose.ui.graphics.Color)": {
@@ -2531,7 +2926,7 @@
       }
     }
   },
-  "nextFactoryTag": 70,
+  "nextFactoryTag": 79,
   "factories": {
     "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
       "tag": 49,
@@ -2971,6 +3366,34 @@
         "hoveredElevation": 10,
         "draggedElevation": 10,
         "disabledElevation": 10
+      }
+    },
+    "androidx.compose.material3/CheckboxDefaults#colors()": {
+      "tag": 70,
+      "name": "CheckboxDefaults.colors1",
+      "params": {},
+      "since": 11,
+      "wire": {}
+    },
+    "androidx.compose.material3/CheckboxDefaults#colors(checkedColor:androidx.compose.ui.graphics.Color,uncheckedColor:androidx.compose.ui.graphics.Color,checkmarkColor:androidx.compose.ui.graphics.Color,disabledCheckedColor:androidx.compose.ui.graphics.Color,disabledUncheckedColor:androidx.compose.ui.graphics.Color,disabledIndeterminateColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 71,
+      "name": "CheckboxDefaults.colors2",
+      "params": {
+        "checkedColor": 1,
+        "uncheckedColor": 2,
+        "checkmarkColor": 3,
+        "disabledCheckedColor": 4,
+        "disabledUncheckedColor": 5,
+        "disabledIndeterminateColor": 6
+      },
+      "since": 11,
+      "wire": {
+        "checkedColor": 11,
+        "uncheckedColor": 11,
+        "checkmarkColor": 11,
+        "disabledCheckedColor": 11,
+        "disabledUncheckedColor": 11,
+        "disabledIndeterminateColor": 11
       }
     },
     "androidx.compose.material3/FilterChipDefaults#elevatedFilterChipColors()": {
@@ -3428,6 +3851,73 @@
         "disabledTrailingIconColor": 5
       }
     },
+    "androidx.compose.material3/OutlinedTextFieldDefaults#colors()": {
+      "tag": 78,
+      "name": "OutlinedTextFieldDefaults.colors1",
+      "params": {},
+      "since": 11,
+      "wire": {}
+    },
+    "androidx.compose.material3/RadioButtonDefaults#colors()": {
+      "tag": 73,
+      "name": "RadioButtonDefaults.colors1",
+      "params": {},
+      "since": 11,
+      "wire": {}
+    },
+    "androidx.compose.material3/RadioButtonDefaults#colors(selectedColor:androidx.compose.ui.graphics.Color,unselectedColor:androidx.compose.ui.graphics.Color,disabledSelectedColor:androidx.compose.ui.graphics.Color,disabledUnselectedColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 74,
+      "name": "RadioButtonDefaults.colors2",
+      "params": {
+        "selectedColor": 1,
+        "unselectedColor": 2,
+        "disabledSelectedColor": 3,
+        "disabledUnselectedColor": 4
+      },
+      "since": 11,
+      "wire": {
+        "selectedColor": 11,
+        "unselectedColor": 11,
+        "disabledSelectedColor": 11,
+        "disabledUnselectedColor": 11
+      }
+    },
+    "androidx.compose.material3/SliderDefaults#colors()": {
+      "tag": 75,
+      "name": "SliderDefaults.colors1",
+      "params": {},
+      "since": 11,
+      "wire": {}
+    },
+    "androidx.compose.material3/SliderDefaults#colors(thumbColor:androidx.compose.ui.graphics.Color,activeTrackColor:androidx.compose.ui.graphics.Color,activeTickColor:androidx.compose.ui.graphics.Color,inactiveTrackColor:androidx.compose.ui.graphics.Color,inactiveTickColor:androidx.compose.ui.graphics.Color,disabledThumbColor:androidx.compose.ui.graphics.Color,disabledActiveTrackColor:androidx.compose.ui.graphics.Color,disabledActiveTickColor:androidx.compose.ui.graphics.Color,disabledInactiveTrackColor:androidx.compose.ui.graphics.Color,disabledInactiveTickColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 76,
+      "name": "SliderDefaults.colors2",
+      "params": {
+        "thumbColor": 1,
+        "activeTrackColor": 2,
+        "activeTickColor": 3,
+        "inactiveTrackColor": 4,
+        "inactiveTickColor": 5,
+        "disabledThumbColor": 6,
+        "disabledActiveTrackColor": 7,
+        "disabledActiveTickColor": 8,
+        "disabledInactiveTrackColor": 9,
+        "disabledInactiveTickColor": 10
+      },
+      "since": 11,
+      "wire": {
+        "thumbColor": 11,
+        "activeTrackColor": 11,
+        "activeTickColor": 11,
+        "inactiveTrackColor": 11,
+        "inactiveTickColor": 11,
+        "disabledThumbColor": 11,
+        "disabledActiveTrackColor": 11,
+        "disabledActiveTickColor": 11,
+        "disabledInactiveTrackColor": 11,
+        "disabledInactiveTickColor": 11
+      }
+    },
     "androidx.compose.material3/SuggestionChipDefaults#elevatedSuggestionChipColors()": {
       "tag": 67,
       "name": "SuggestionChipDefaults.elevatedSuggestionChipColors1",
@@ -3525,6 +4015,20 @@
         "draggedElevation": 10,
         "disabledElevation": 10
       }
+    },
+    "androidx.compose.material3/SwitchDefaults#colors()": {
+      "tag": 72,
+      "name": "SwitchDefaults.colors1",
+      "params": {},
+      "since": 11,
+      "wire": {}
+    },
+    "androidx.compose.material3/TextFieldDefaults#colors()": {
+      "tag": 77,
+      "name": "TextFieldDefaults.colors1",
+      "params": {},
+      "since": 11,
+      "wire": {}
     },
     "androidx.compose.material3/TimePickerDefaults#colors()": {
       "tag": 16,

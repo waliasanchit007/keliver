@@ -182,7 +182,7 @@ object TypeMap {
   val remoteState: MutableSet<String> = sortedSetOf()
   /** The members of [remoteState] whose host side is hand-written (MS4-17: `TextFieldState`). Reset by every run. */
   val handWrittenRemote: MutableSet<String> = sortedSetOf()
-  const val REMOTE_WIRE ="dev.keliver.compose.remote.RemoteObjectWire"
+  const val REMOTE_WIRE = "dev.keliver.compose.remote.RemoteObjectWire"
   const val REMOTE_REPORT = "dev.keliver.compose.remote.RemoteReport"
 
   /** The type as the guest and the schema write it. */

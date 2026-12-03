@@ -301,7 +301,9 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
       }
       if (problem == null && o.returns.nullable) problem = "Keliver: a factory that may return null is not mirrored."
       if (problem != null) {
-        FactoryPlan(o, null, params, guestDefaults, hostDefaults, problem)
+        // MS4-17: an error stub keeps no defaults (the `OutlinedTextFieldDefaults.contentPadding` default names an
+        // internal constant the guest cannot import, and a call to the stub is an error anyway).
+        FactoryPlan(o, null, params, emptyMap(), emptyMap(), problem)
       } else {
         FactoryPlan(o, lock.factory(o, params.map { it.param.name }), params, guestDefaults, hostDefaults)
       }
