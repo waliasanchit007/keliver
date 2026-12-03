@@ -51,6 +51,8 @@ name: zipline-fork
 
 on:
   pull_request:
+    # A draft skips the macOS job (below); marking it ready runs it (see ci.yml's build job).
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'keliver-compose-gatea-profile/engine/zipline-fork/**'
       - 'keliver-compose-gatea-profile/engine/bigint-ops.js'
@@ -159,7 +161,7 @@ jobs:
     name: Build, test and check the Zipline fork
     needs: guard
     # The guard is skipped unless this is a publish run.
-    if: ${{ !cancelled() && (needs.guard.result == 'success' || needs.guard.result == 'skipped') }}
+    if: ${{ !cancelled() && (needs.guard.result == 'success' || needs.guard.result == 'skipped') && !github.event.pull_request.draft }}
     # A Mac with Xcode: the iOS, macOS and tvOS klibs, and the iOS simulator tests.
     runs-on: macos-15
     timeout-minutes: 300
