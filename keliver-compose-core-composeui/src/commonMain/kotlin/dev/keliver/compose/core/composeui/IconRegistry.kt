@@ -16,6 +16,8 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.ui.graphics.vector.ImageVector
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * An icon group's host half (MS4-19): the icons it knows, by the name a guest sends
@@ -38,29 +40,34 @@ public fun interface IconResolver {
  * no-op, but a second installation with different groups is refused (reported once, the first
  * installation stays), so a second system can never change what the first one's icons resolve to.
  */
+@OptIn(ExperimentalAtomicApi::class)
 public object IconRegistry {
-  private var resolvers: List<IconResolver> = emptyList()
-  private var installed = false
+  private val resolvers = AtomicReference<List<IconResolver>?>(null)
 
   /**
    * Installs [groups], the first time. A later call with the same groups does nothing; one with
    * different groups is refused loudly and the first installation is kept.
    */
   public fun install(groups: List<IconResolver>) {
-    if (!installed) {
-      resolvers = groups.toList()
-      installed = true
-    } else if (!sameGroups(resolvers, groups)) {
-      reportMismatchOnce(
-        "icon groups: a second widget system installed different icon groups; the first installation is kept (one widget system per process)",
-      )
+    val installation = groups.toList()
+    while (true) {
+      val current = resolvers.load()
+      if (current == null) {
+        if (resolvers.compareAndSet(null, installation)) return
+      } else {
+        if (!sameGroups(current, groups)) {
+          reportMismatchOnce(
+            "icon groups: a second widget system installed different icon groups; the first installation is kept (one widget system per process)",
+          )
+        }
+        return
+      }
     }
   }
 
   /** Forgets the installation (tests, and a host that tears its whole widget system down). */
   public fun reset() {
-    resolvers = emptyList()
-    installed = false
+    resolvers.store(null)
   }
 
   private fun sameGroups(a: List<IconResolver>, b: List<IconResolver>): Boolean =
@@ -68,7 +75,7 @@ public object IconRegistry {
 
   /** The first installed group's icon named [name], or null. */
   public fun resolve(name: String): ImageVector? {
-    for (r in resolvers) r.resolve(name)?.let { return it }
+    for (r in resolvers.load().orEmpty()) r.resolve(name)?.let { return it }
     return null
   }
 }

@@ -141,18 +141,22 @@ fun generateIcons(config: IconsConfig): IconsOutput {
   return IconsOutput(guest, mapOf("${config.hostPackage.replace('.', '/')}/Generated.kt" to host))
 }
 
-/** `--icons --config <icons-x.json> [--others <icons-y.json,…>] [--icon-jars <material-icons jars>] --out-guest <root> --out-host <root> [--check]`. */
+/** `--icons --config <icons-x.json> --icon-jars <group material-icons jar> [--others <icons-y.json,…>] --out-guest <root> --out-host <root> [--check]`. */
 fun runIcons(args: List<String>): List<String> {
   fun arg(name: String) = args[args.indexOf(name) + 1]
   val check = "--check" in args
   val config = loadIconsConfig(File(arg("--config")))
+  val jarsIndex = args.indexOf("--icon-jars")
+  if (jarsIndex < 0 || jarsIndex + 1 >= args.size || args[jarsIndex + 1].startsWith("--")) {
+    return listOf("${config.group}: --icon-jars <path> is required to validate icons against this group's material-icons artifact")
+  }
+  val jars = args[jarsIndex + 1].split(File.pathSeparator).filter { it.isNotEmpty() }.map { File(it) }
+  if (jars.isEmpty()) {
+    return listOf("${config.group}: --icon-jars <path> must name this group's material-icons artifact")
+  }
   val others = if ("--others" in args) arg("--others").split(',').filter { it.isNotEmpty() }.map { loadIconsConfig(File(it)) } else emptyList()
   val problems = iconsProblems(config, others).toMutableList()
-  // The names are checked against the material-icons jars when the task passes them (the Gradle tasks do).
-  if ("--icon-jars" in args) {
-    val jars = arg("--icon-jars").split(File.pathSeparator).filter { it.isNotEmpty() }.map { File(it) }
-    problems += iconsMissing(config, iconJarEntries(jars))
-  }
+  problems += iconsMissing(config, iconJarEntries(jars))
   if (problems.isNotEmpty()) return problems
   val out = generateIcons(config)
   val guestRoot = File(arg("--out-guest"))

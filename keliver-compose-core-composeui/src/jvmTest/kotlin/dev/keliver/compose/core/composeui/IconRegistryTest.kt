@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import dev.keliver.compose.ui.graphics.vector.ImageVector as GuestImageVector
+import java.util.concurrent.CountDownLatch
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -87,6 +88,29 @@ class IconRegistryTest {
     assertTrue("one widget system per process" in reports.single())
     assertSame(Icons.Filled.Close, IconRegistry.resolve("Filled.Close"))
     assertNull(IconRegistry.resolve("Filled.Search"), "the second installation did not take")
+  }
+
+  @Test fun concurrentInstallationsKeepOneGroupAndRefuseTheOther() {
+    val readyGate = CountDownLatch(2)
+    val startGate = CountDownLatch(1)
+    val installers = listOf(
+      IconResolver { if (it == "Filled.Close") Icons.Filled.Close else null },
+      IconResolver { if (it == "Filled.Search") Icons.Filled.Search else null },
+    ).map { resolver ->
+      Thread {
+        readyGate.countDown()
+        startGate.await()
+        IconRegistry.install(listOf(resolver))
+      }.apply { start() }
+    }
+
+    readyGate.await()
+    startGate.countDown()
+    installers.forEach { it.join() }
+
+    val resolvedCount = listOf("Filled.Close", "Filled.Search").count { IconRegistry.resolve(it) != null }
+    assertEquals(1, resolvedCount, "only one concurrent installation is kept")
+    assertEquals(1, reports.size, "the refused installation is reported once")
   }
 
   @Test fun resetForgetsTheInstallation() {

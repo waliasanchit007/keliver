@@ -16,6 +16,9 @@
 package dev.keliver.compose.generator
 
 import java.io.File
+import java.io.FileOutputStream
+import java.util.jar.JarEntry
+import java.util.jar.JarOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -70,10 +73,14 @@ class IconsTest {
   }
 
   @Test fun theCheckedInAllowlistsNameRealIconsInTheMaterialIconsJars() {
-    val jars = System.getProperty("keliver.iconJars").split(File.pathSeparator).map { File(it) }
-    val entries = iconJarEntries(jars)
+    val jars = mapOf(
+      "icons-core" to System.getProperty("keliver.iconJarsCore"),
+      "icons-extended" to System.getProperty("keliver.iconJarsExtended"),
+    )
     for (file in listOf("icons-core.json", "icons-extended.json")) {
-      assertEquals(emptyList(), iconsMissing(loadIconsConfig(File(file)), entries), file)
+      val config = loadIconsConfig(File(file))
+      val entries = iconJarEntries(listOf(File(jars.getValue(config.group))))
+      assertEquals(emptyList(), iconsMissing(config, entries), file)
     }
   }
 
@@ -82,9 +89,51 @@ class IconsTest {
     try {
       val cfg = File(dir, "icons-core.json")
       cfg.writeText("""{"group":"icons-core","resolver":"IconsCore","hostPackage":"dev.example.icons","artifact":"material-icons-core","icons":["Filled.NoSuchIcon"]}""")
-      val jars = System.getProperty("keliver.iconJars")
+      val jars = System.getProperty("keliver.iconJarsCore")
       val problems = runIcons(listOf("--config", cfg.path, "--icon-jars", jars, "--out-guest", File(dir, "g").path, "--out-host", File(dir, "h").path, "--check"))
       assertTrue(problems.single().contains("Filled.NoSuchIcon: no such icon"), problems.toString())
+    } finally {
+      dir.deleteRecursively()
+    }
+  }
+
+  @Test fun anExtendedOnlyIconInTheCoreAllowlistIsRefused() {
+    val dir = kotlin.io.path.createTempDirectory("icons-wrong-artifact").toFile()
+    try {
+      val core = File(dir, "icons-core.json").apply {
+        writeText("""{"group":"icons-core","resolver":"IconsCore","hostPackage":"dev.example.icons","artifact":"material-icons-core","icons":["Filled.History"]}""")
+      }
+      val other = File(dir, "icons-extended.json").apply {
+        writeText("""{"group":"icons-extended","resolver":"IconsExtended","hostPackage":"dev.example.icons","artifact":"material-icons-extended","icons":["Filled.Close"]}""")
+      }
+      val coreJar = File(dir, "material-icons-core.jar")
+      JarOutputStream(FileOutputStream(coreJar)).use { jar ->
+        jar.putNextEntry(JarEntry("androidx/compose/material/icons/filled/CloseKt.class"))
+        jar.closeEntry()
+      }
+      val problems = runIcons(
+        listOf(
+          "--config", core.path,
+          "--icon-jars", coreJar.path,
+          "--others", other.path,
+          "--out-guest", File(dir, "g").path,
+          "--out-host", File(dir, "h").path,
+          "--check",
+        ),
+      )
+      assertTrue(problems.single().contains("icons-core: Filled.History: no such icon"), problems.toString())
+    } finally {
+      dir.deleteRecursively()
+    }
+  }
+
+  @Test fun iconGenerationRequiresItsArtifactJar() {
+    val dir = kotlin.io.path.createTempDirectory("icons-no-artifact").toFile()
+    try {
+      val cfg = File(dir, "icons-core.json")
+      cfg.writeText("""{"group":"icons-core","resolver":"IconsCore","hostPackage":"dev.example.icons","artifact":"material-icons-core","icons":["Filled.Close"]}""")
+      val problems = runIcons(listOf("--config", cfg.path, "--out-guest", File(dir, "g").path, "--out-host", File(dir, "h").path, "--check"))
+      assertTrue(problems.single().contains("--icon-jars <path> is required"), problems.toString())
     } finally {
       dir.deleteRecursively()
     }
