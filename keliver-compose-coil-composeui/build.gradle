@@ -22,6 +22,8 @@ kotlin {
         api projects.keliverComposeCoilWidget
         // Core's host runtime: the applier, the converters and the generated widget's base.
         implementation projects.keliverComposeCoreComposeui
+        // NF5 A5: frameReplayImage reads LocalFrameReplay (core's renderers already link it).
+        implementation projects.keliverWidgetComposeui
         implementation libs.coil.compose.full
         implementation libs.jetbrains.compose.ui
       }

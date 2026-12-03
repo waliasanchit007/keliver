@@ -11,9 +11,21 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraDrawBehind (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraDrawBehind;)V
 	public synthetic fun ExtraDrawWithContent (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraDrawWithContent;)V
 	public fun ExtraDrawWithContent (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraDrawWithContent;)V
+	public synthetic fun ExtraFocusManager (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraFocusManager;)V
+	public fun ExtraFocusManager (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraFocusManager;)V
+	public synthetic fun ExtraFocusProperties (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraFocusProperties;)V
+	public fun ExtraFocusProperties (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraFocusProperties;)V
+	public synthetic fun ExtraFocusRequester (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraFocusRequester;)V
+	public fun ExtraFocusRequester (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraFocusRequester;)V
+	public synthetic fun ExtraFocusRestorer (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraFocusRestorer;)V
+	public fun ExtraFocusRestorer (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraFocusRestorer;)V
 	public synthetic fun ExtraGraphicsLayer (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraGraphicsLayer;)V
 	public fun ExtraGraphicsLayer (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraGraphicsLayer;)V
 	public fun ExtraLazyItem ()Ldev/keliver/compose/core/widget/ExtraLazyItem;
+	public synthetic fun ExtraOnFocusChanged (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraOnFocusChanged;)V
+	public fun ExtraOnFocusChanged (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraOnFocusChanged;)V
+	public synthetic fun ExtraOnFocusEvent (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraOnFocusEvent;)V
+	public fun ExtraOnFocusEvent (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraOnFocusEvent;)V
 	public synthetic fun ExtraPress (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraPress;)V
 	public fun ExtraPress (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraPress;)V
 	public fun ExtraRetained ()Ldev/keliver/compose/core/widget/ExtraRetained;
@@ -60,6 +72,10 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenFloatingActionButton1 ()Ldev/keliver/compose/core/widget/GenFloatingActionButton1;
 	public fun GenFlowColumn1 ()Ldev/keliver/compose/core/widget/GenFlowColumn1;
 	public fun GenFlowRow1 ()Ldev/keliver/compose/core/widget/GenFlowRow1;
+	public synthetic fun GenFocusGroup1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenFocusGroup1;)V
+	public fun GenFocusGroup1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenFocusGroup1;)V
+	public synthetic fun GenFocusTarget1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenFocusTarget1;)V
+	public fun GenFocusTarget1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenFocusTarget1;)V
 	public synthetic fun GenFocusable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenFocusable1;)V
 	public fun GenFocusable1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenFocusable1;)V
 	public synthetic fun GenHeight1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenHeight1;)V
@@ -69,6 +85,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public synthetic fun GenHeightIn1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenHeightIn1;)V
 	public fun GenHeightIn1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenHeightIn1;)V
 	public fun GenHorizontalDivider1 ()Ldev/keliver/compose/core/widget/GenHorizontalDivider1;
+	public fun GenHorizontalPager1 ()Ldev/keliver/compose/core/widget/GenHorizontalPager1;
 	public synthetic fun GenHorizontalScroll1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenHorizontalScroll1;)V
 	public fun GenHorizontalScroll1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenHorizontalScroll1;)V
 	public fun GenIcon1 ()Ldev/keliver/compose/core/widget/GenIcon1;
@@ -77,7 +94,11 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenImage1 ()Ldev/keliver/compose/core/widget/GenImage1;
 	public fun GenImage2 ()Ldev/keliver/compose/core/widget/GenImage2;
 	public fun GenLazyColumn1 ()Ldev/keliver/compose/core/widget/GenLazyColumn1;
+	public fun GenLazyHorizontalGrid1 ()Ldev/keliver/compose/core/widget/GenLazyHorizontalGrid1;
+	public fun GenLazyHorizontalStaggeredGrid1 ()Ldev/keliver/compose/core/widget/GenLazyHorizontalStaggeredGrid1;
 	public fun GenLazyRow1 ()Ldev/keliver/compose/core/widget/GenLazyRow1;
+	public fun GenLazyVerticalGrid1 ()Ldev/keliver/compose/core/widget/GenLazyVerticalGrid1;
+	public fun GenLazyVerticalStaggeredGrid1 ()Ldev/keliver/compose/core/widget/GenLazyVerticalStaggeredGrid1;
 	public fun GenListItem1 ()Ldev/keliver/compose/core/widget/GenListItem1;
 	public synthetic fun GenOffset1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOffset1;)V
 	public fun GenOffset1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenOffset1;)V
@@ -138,6 +159,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenTopAppBar1 ()Ldev/keliver/compose/core/widget/GenTopAppBar1;
 	public synthetic fun GenTriStateToggleable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenTriStateToggleable1;)V
 	public fun GenTriStateToggleable1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenTriStateToggleable1;)V
+	public fun GenVerticalPager1 ()Ldev/keliver/compose/core/widget/GenVerticalPager1;
 	public synthetic fun GenVerticalScroll1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenVerticalScroll1;)V
 	public fun GenVerticalScroll1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenVerticalScroll1;)V
 	public synthetic fun GenWidth1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenWidth1;)V
@@ -161,6 +183,26 @@ public abstract interface class dev/keliver/compose/core/composeui/GeneratedWidg
 
 public abstract interface class dev/keliver/compose/core/composeui/HostBackDispatcher : dev/keliver/ui/OnBackPressedDispatcher {
 	public abstract fun onBackPressed ()V
+}
+
+public final class dev/keliver/compose/core/composeui/HostResources {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/core/composeui/HostResources;
+	public final fun clear ()V
+	public final fun registerFontFamily (Ljava/lang/String;Landroidx/compose/ui/text/font/FontFamily;)V
+	public final fun registerPainter (Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
+}
+
+public final class dev/keliver/compose/core/composeui/IconRegistry {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/core/composeui/IconRegistry;
+	public final fun install (Ljava/util/List;)V
+	public final fun reset ()V
+	public final fun resolve (Ljava/lang/String;)Landroidx/compose/ui/graphics/vector/ImageVector;
+}
+
+public abstract interface class dev/keliver/compose/core/composeui/IconResolver {
+	public abstract fun resolve (Ljava/lang/String;)Landroidx/compose/ui/graphics/vector/ImageVector;
 }
 
 public final class dev/keliver/compose/core/composeui/PressKt {

@@ -59,7 +59,8 @@ class RemoteObjectEmitTest {
     assertTrue("Left to Compose's defaults: animationSpec" in guest)
     // What cannot cross is a compile-time error that says why.
     assertTrue("`PagerState.dispatchRawDelta` returns a value synchronously" in guest)
-    assertTrue("`PagerState.scroll` takes an argument type (`scrollPriority`" in guest)
+    // `scrollPriority` is an enum now (MS4-39: it crosses by name, and has a non-literal default, so it is left to Compose's); the lambda is what fails.
+    assertTrue("`PagerState.scroll` takes a lambda argument (`block`)" in guest)
     assertTrue("`PagerState.layoutInfo` (PagerLayoutInfo) is a type that does not cross" in guest)
     // The factory, its saver (process death), and the host's real factory call.
     assertTrue("rememberSaveable(saver = RemoteRestore.Saver)" in guest)
@@ -167,9 +168,49 @@ class RemoteObjectEmitTest {
     assertTrue("public fun drag(vararg args: Any?, block: Any? = null): Nothing" in guest)
   }
 
-  @Test fun aFactoryWhoseArgumentIsAnEnumWithNoDefaultSaysSoAndWaitsForG1() {
-    val e = kotlin.runCatching { emit(listOf("androidx.compose.material3.DrawerState")) }.exceptionOrNull()
-    assertTrue("an argument type (`initialValue`: DrawerValue)" in e?.message.orEmpty(), "$e")
+  @Test fun anEnumCrossesByNameInAFactoryAFieldAndACommand() {
+    val (result, lock) = emit(listOf("androidx.compose.material3.DrawerState|initialValue=currentValue"))
+    val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
+    val host = result.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt")
+    // The guest has the enum itself, with Compose's entries, in the state's package (the stub emitter skips a name this file declares).
+    assertTrue("public enum class DrawerValue {\n  Closed,\n  Open,\n}" in guest, guest)
+    assertTrue("public fun rememberDrawerState(initialValue: dev.keliver.compose.material3.DrawerValue): DrawerState" in guest)
+    assertTrue("JsonPrimitive(initialValue.name)" in guest)
+    // A field reads back by name; an entry the guest does not know is the first one, never an error.
+    assertTrue("DrawerValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.DrawerValue.entries.first()" in guest)
+    // A command argument goes by name; an entry unknown to this host is ignored, and fields report by name.
+    assertTrue("public suspend fun snapTo(targetValue: dev.keliver.compose.material3.DrawerValue)" in guest)
+    assertTrue(
+      "androidx.compose.material3.DrawerValue.entries.firstOrNull { it.name == n } ?: run { reportFailure(\"unknown enum entry '\$n' for androidx.compose.material3.DrawerValue\"); return null }" in host,
+      host,
+    )
+    assertTrue(".valueOf(" !in host, "enum decoding must not throw for a newer guest's entry")
+    assertTrue("JsonPrimitive(state.currentValue.name)" in host)
+    // The host's factory argument is the Compose enum by name, else its first entry.
+    assertTrue("initialValue = (wire.init[\"initialValue\"] as? JsonPrimitive)?.contentOrNull?.let { n -> androidx.compose.material3.DrawerValue.entries.firstOrNull { it.name == n } } ?: androidx.compose.material3.DrawerValue.entries.first()" in host)
+    // The lock records the enum's type, so a Compose change of it fails append-only.
+    assertEquals("androidx.compose.material3.DrawerValue", lock.remotes.getValue("androidx.compose.material3.DrawerState").types.getValue("@init.initialValue"))
+  }
+
+  @Test fun aCommandThatReturnsAnEnumCrossesItsResult() {
+    val (result, _) = emit(listOf("androidx.compose.material3.SnackbarHostState#<init>"))
+    val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
+    val host = result.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt")
+    assertTrue("public suspend fun showSnackbar(message: kotlin.String, actionLabel: kotlin.String? = null, withDismissAction: kotlin.Boolean = false): dev.keliver.compose.material3.SnackbarResult" in guest, guest)
+    assertTrue("public enum class SnackbarResult {" in guest)
+    assertTrue("JsonPrimitive(state.showSnackbar(message = " in host && ").name)" in host, host)
+    // Compose's duration (an enum with a non-literal default) is left to Compose's own.
+    assertTrue("Left to Compose's defaults: duration" in guest)
+  }
+
+  @Test fun aConstructorFactoryRemembersThePublicConstructorAndTakesNoRestore() {
+    val (result, _) = emit(listOf("androidx.compose.material3.SnackbarHostState#<init>"))
+    val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
+    val host = result.host.getValue("dev/keliver/compose/t/composeui/GeneratedRemote.kt")
+    assertTrue("public fun rememberSnackbarHostState(): SnackbarHostState" in guest)
+    assertTrue("androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }" in host)
+    val e = kotlin.runCatching { emit(listOf("androidx.compose.material3.SnackbarHostState#<init>|x=y")) }.exceptionOrNull()
+    assertTrue("a constructor-made state has no factory arguments to restore" in e?.message.orEmpty(), "$e")
   }
 
   @Test fun theDateRangePickerRestoresItsSelection() {
@@ -222,15 +263,18 @@ class RemoteObjectEmitTest {
     println(report)
     // The numbers the PR and docs/MS4_PLAN.md's MS4-43 row quote: observed, awaited, not awaited, setters, error stubs.
     assertEquals(19, STATES.size)
-    assertEquals(12, generated.size)
-    assertEquals(listOf(71, 18, 8, 13, 71), totals.toList(), "classified over the 19 classes")
-    assertEquals(listOf(52, 12, 7, 13, 42), generatedTotals.toList(), "generated over the 12 classes")
-    // The seven classes that are not generated: LazyListState and ScrollState stay hand-written (docs/MS4_PLAN.md);
-    // TextFieldState is hand-written (editing is a lambda); DrawerState (an enum argument with no default),
-    // SnackbarHostState (no `remember` factory) and BottomSheetScaffoldState and MutableInteractionSource wait for G1.
+    assertEquals(15, generated.size)
+    // MS4-39: public enums cross by name (the error stubs fell from 71 to 59 and the observed fields rose from 71 to 79), and
+    // DrawerState and SnackbarHostState are classified with their enum members.
+    assertEquals(listOf(79, 22, 8, 13, 59), totals.toList(), "classified over the 19 classes")
+    assertEquals(listOf(66, 21, 7, 13, 38), generatedTotals.toList(), "generated over the 15 classes (MS4-39 adds PullToRefreshState)")
+    // The five classes that are not generated: LazyListState and ScrollState stay hand-written (docs/MS4_PLAN.md);
+    // TextFieldState is hand-written (editing is a lambda); BottomSheetScaffoldState and MutableInteractionSource
+    // wait for G1. MS4-39 generates DrawerState (an enum argument, which crosses by name) and SnackbarHostState
+    // (`#<init>`, and a `SnackbarResult` result), and adds PullToRefreshState, the 20th class.
     val waiting = STATES.filter { fq -> generated.none { it.fq == fq } }.map { it.substringAfterLast('.') }
     assertEquals(
-      listOf("LazyListState", "ScrollState", "TextFieldState", "DrawerState", "SnackbarHostState", "BottomSheetScaffoldState", "MutableInteractionSource"),
+      listOf("LazyListState", "ScrollState", "TextFieldState", "BottomSheetScaffoldState", "MutableInteractionSource"),
       waiting,
     )
   }

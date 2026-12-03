@@ -28,14 +28,14 @@ public class Stroke @dev.keliver.calls.runtime.InternalCallApi constructor(call:
   /** Readable: the guest built this value from a constructor call, so it holds the arguments (design §5, case 1). */
   public val pathEffect: dev.keliver.calls.compose.ui.graphics.PathEffect? get() = readValues("Stroke.pathEffect").let { v -> if (v.containsKey("pathEffect")) v["pathEffect"] as dev.keliver.calls.compose.ui.graphics.PathEffect? else null }
   public companion object {
-    /** `androidx.compose.ui.graphics.drawscope.Stroke.Companion#DefaultCap`, recorded: the host makes the same call (lock tag 472). */
-    public val DefaultCap: dev.keliver.calls.compose.ui.graphics.StrokeCap get() = dev.keliver.calls.compose.ui.graphics.StrokeCap(dev.keliver.calls.runtime.CallRecord(472))
-    /** `androidx.compose.ui.graphics.drawscope.Stroke.Companion#DefaultJoin`, recorded: the host makes the same call (lock tag 473). */
-    public val DefaultJoin: dev.keliver.calls.compose.ui.graphics.StrokeJoin get() = dev.keliver.calls.compose.ui.graphics.StrokeJoin(dev.keliver.calls.runtime.CallRecord(473))
+    /** `androidx.compose.ui.graphics.drawscope.Stroke.Companion#DefaultCap`, recorded: the host makes the same call (lock tag 458). */
+    public val DefaultCap: dev.keliver.calls.compose.ui.graphics.StrokeCap get() = dev.keliver.calls.compose.ui.graphics.StrokeCap(dev.keliver.calls.runtime.CallRecord(458))
+    /** `androidx.compose.ui.graphics.drawscope.Stroke.Companion#DefaultJoin`, recorded: the host makes the same call (lock tag 459). */
+    public val DefaultJoin: dev.keliver.calls.compose.ui.graphics.StrokeJoin get() = dev.keliver.calls.compose.ui.graphics.StrokeJoin(dev.keliver.calls.runtime.CallRecord(459))
   }
 }
 
-/** `androidx.compose.ui.graphics.drawscope.Stroke#<init>(width:Float,miter:Float,cap:StrokeCap,join:StrokeJoin,pathEffect:PathEffect?)`, recorded: the host makes the same call (lock tag 471). */
+/** `androidx.compose.ui.graphics.drawscope.Stroke#<init>(width:Float,miter:Float,cap:StrokeCap,join:StrokeJoin,pathEffect:PathEffect?)`, recorded: the host makes the same call (lock tag 457). */
 public fun Stroke(
   width: kotlin.Float? = null,
   miter: kotlin.Float? = null,
@@ -44,7 +44,7 @@ public fun Stroke(
   pathEffect: dev.keliver.calls.compose.ui.graphics.PathEffect? = null,
 ): dev.keliver.calls.compose.ui.graphics.drawscope.Stroke = dev.keliver.calls.compose.ui.graphics.drawscope.Stroke(
   dev.keliver.calls.runtime.CallRecord(
-    471,
+    457,
     kotlinx.serialization.json.buildJsonObject {
       if (width != null) put("width", dev.keliver.calls.runtime.floatWire(width))
       if (miter != null) put("miter", dev.keliver.calls.runtime.floatWire(miter))

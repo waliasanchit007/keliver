@@ -34,6 +34,7 @@ import dev.keliver.tooling.schema.Modifier
 import dev.keliver.tooling.schema.ProtocolModifier
 import dev.keliver.tooling.schema.ProtocolSchemaSet
 import dev.keliver.tooling.schema.ProtocolWidget
+import dev.keliver.tooling.schema.ProtocolWidget.ProtocolEvent
 import dev.keliver.tooling.schema.ProtocolWidget.ProtocolProperty
 
 // NF5 (A)'s frame rules (docs/SHOW_BEFORE_COMPUTE.md 2.4): the lists the host's fold and recorder read,
@@ -52,6 +53,7 @@ public object ExampleFrameRules {
   public val textModifierProperties: Map<Int, Set<String>> = mapOf(2 to setOf("label"))
   public val neverCachedWidgetProperties: Map<Int, Set<Int>> = emptyMap()
   public val neverCachedModifierProperties: Map<Int, Set<String>> = emptyMap()
+  public val reportEvents: Map<Int, Set<Int>> = mapOf(3 to setOf(13))
 }
 */
 /**
@@ -63,7 +65,8 @@ internal fun ProtocolSchemaSet.declaresFrameRules(): Boolean = all.any { schema 
   schema.widgets.any { w ->
     w.replayable ||
       w.scrolls ||
-      w.traits.any { it is ProtocolProperty && (it.frameRule != null || it.isUrl || it.isPositionKey || it.textPaths.isNotEmpty()) }
+      w.traits.any { it is ProtocolProperty && (it.frameRule != null || it.isUrl || it.isPositionKey || it.textPaths.isNotEmpty()) } ||
+      w.traits.any { it is ProtocolEvent && it.isReport }
   } ||
     schema.modifiers.any { m ->
       m.replayable ||
@@ -110,6 +113,7 @@ internal fun generateFrameRules(schemaSet: ProtocolSchemaSet): FileSpec {
         .addProperty(property("knownModifierProperties", modifierProperties, nameMap(rules.knownModifierProperties), "Per replayable modifier, every property name the schema knows: the fold blocks any other (`unknownModifierProperty`)."))
         .addProperty(property("textPathWidgetProperties", textPathWidgetProperties, textPathMap(rules.textPathWidgetProperties), "Per replayable widget, of a structured text property, the paths of its text strings (`@TextPaths`): `Shell` replaces and counts only those."))
         .addProperty(property("textPathModifierProperties", textPathModifierProperties, textPathMap(rules.textPathModifierProperties), "Per replayable modifier, of a structured text property, the paths of its text strings."))
+        .addProperty(property("reportEvents", widgetProperties, intMap(rules.reportEvents), "Per widget, its `@Report` event tags: events the host widget sends about its own state (a lazy list's window), which a recording does not count as input."))
         .build(),
     )
   }
@@ -202,6 +206,14 @@ internal class FrameRules(schemaSet: ProtocolSchemaSet) {
   }
   val neverCachedModifierProperties: Map<Int, List<String>> = replayableMods.associateNonEmpty { m ->
     m.properties.filter { it.frameRule == NeverCached }.map { it.name }
+  }
+
+  /**
+   * Every widget's `@Report` events, replayable or not: an event of a widget that cannot be replayed
+   * still reaches the recorder's sink before the recording is refused for that widget.
+   */
+  val reportEvents: Map<Int, List<Int>> = widgets.associateNonEmpty { w ->
+    w.traits.filterIsInstance<ProtocolEvent>().filter { it.isReport }.map { it.tag }.sorted()
   }
 }
 

@@ -4,7 +4,14 @@
 
 package dev.keliver.compose.ui.focus
 
+import dev.keliver.compose.core.compose.GenFocusTarget1Impl
 
+/** Add this modifier to a component to make it focusable. */
+@androidx.compose.runtime.Stable
+public fun dev.keliver.compose.ui.Modifier.focusTarget(
+): dev.keliver.compose.ui.Modifier {
+  return then(GenFocusTarget1Impl)
+}
 @Deprecated("Keliver: `FocusTargetModifierNode` (function in `androidx.compose.ui.focus`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun FocusTargetModifierNode(focusability: Any? = null, onFocusChange: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -31,11 +38,7 @@ public fun dev.keliver.compose.ui.Modifier.focusRequester(focusRequester: Any?):
 
 @Deprecated("Keliver: `focusRestorer` (modifier in `androidx.compose.ui.focus`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.focusRestorer(fallback: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `focusTarget` (modifier in `androidx.compose.ui.focus`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.focusTarget(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
+public fun dev.keliver.compose.ui.Modifier.focusRestorer(fallback: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `onFocusChanged` (modifier in `androidx.compose.ui.focus`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -44,10 +47,6 @@ public fun dev.keliver.compose.ui.Modifier.onFocusChanged(onFocusChanged: Any?):
 @Deprecated("Keliver: `onFocusEvent` (modifier in `androidx.compose.ui.focus`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.onFocusEvent(onFocusEvent: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `FocusDirection` (class in `androidx.compose.ui.focus`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class FocusDirection private constructor()
 
 @Deprecated("Keliver: `FocusEnterExitScope` (class in `androidx.compose.ui.focus`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -61,10 +60,6 @@ public interface FocusEventModifier
 @dev.keliver.compose.KeliverErrorStub
 public interface FocusEventModifierNode
 
-@Deprecated("Keliver: `FocusManager` (class in `androidx.compose.ui.focus`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface FocusManager
-
 @Deprecated("Keliver: `FocusOrder` (class in `androidx.compose.ui.focus`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class FocusOrder private constructor()
@@ -73,17 +68,9 @@ public class FocusOrder private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public interface FocusOrderModifier
 
-@Deprecated("Keliver: `FocusProperties` (class in `androidx.compose.ui.focus`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface FocusProperties
-
 @Deprecated("Keliver: `FocusPropertiesModifierNode` (class in `androidx.compose.ui.focus`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface FocusPropertiesModifierNode
-
-@Deprecated("Keliver: `FocusRequester` (class in `androidx.compose.ui.focus`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class FocusRequester private constructor()
 
 @Deprecated("Keliver: `FocusRequesterModifier` (class in `androidx.compose.ui.focus`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -92,10 +79,6 @@ public interface FocusRequesterModifier
 @Deprecated("Keliver: `FocusRequesterModifierNode` (class in `androidx.compose.ui.focus`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface FocusRequesterModifierNode
-
-@Deprecated("Keliver: `FocusState` (class in `androidx.compose.ui.focus`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface FocusState
 
 @Deprecated("Keliver: `FocusTargetModifierNode` (class in `androidx.compose.ui.focus`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

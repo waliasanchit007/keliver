@@ -33,6 +33,7 @@ import dev.keliver.schema.NotData
 import dev.keliver.schema.PositionKey
 import dev.keliver.schema.Property
 import dev.keliver.schema.Replayable
+import dev.keliver.schema.Report
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Schema.Dependency
 import dev.keliver.schema.Scrolls
@@ -90,13 +91,15 @@ class FrameRulesGenerationTest {
     @Property(2) val tags: Map<String, Int>,
     @Property(3) val position: Map<Int, Int>,
     @Children(1) val children: () -> Unit,
+    @Property(4) @Report val viewport: ((Int, Int) -> Unit)?,
   )
 
-  /** Not replayable: on no list, and not reviewed. */
+  /** Not replayable: on no list, and not reviewed (but its report is listed: it reaches the sink too). */
   @Widget(3)
   data class Popup(
     @Property(1) val title: String,
     @Property(2) val open: Boolean,
+    @Property(3) @Report val measured: ((Int) -> Unit)?,
   )
 
   @Replayable
@@ -146,13 +149,15 @@ class FrameRulesGenerationTest {
     assertThat(rules.positionKeyModifierProperties).isEqualTo(mapOf(2 to listOf("id")))
     assertThat(rules.textPathWidgetProperties).isEqualTo(mapOf(1 to mapOf(14 to listOf("[].text"))))
     assertThat(rules.textPathModifierProperties).isEqualTo(mapOf(2 to mapOf("spans" to listOf("[].text"))))
+    // Every widget's @Report events, replayable or not; the click (Label's 10) is input, not a report.
+    assertThat(rules.reportEvents).isEqualTo(mapOf(2 to listOf(4), 3 to listOf(3)))
   }
 
   @Test fun everyReplayableMemberKnowsEveryTagOfTheSchema() {
     val rules = FrameRules(parseTestSchema(Frames::class))
-    // Properties and events (the click), not children; a widget with no property would still have an entry.
+    // Properties and events (the click, the report), not children; a widget with no property would still have an entry.
     assertThat(rules.knownWidgetProperties)
-      .isEqualTo(mapOf(1 to (1..14).toList(), 2 to listOf(1, 2, 3)))
+      .isEqualTo(mapOf(1 to (1..14).toList(), 2 to listOf(1, 2, 3, 4)))
     assertThat(rules.knownModifierProperties).isEqualTo(
       mapOf(
         1 to listOf("all"),
@@ -187,7 +192,20 @@ class FrameRulesGenerationTest {
       contains("public val textPathWidgetProperties: Map<Int, Map<Int, Set<String>>> =")
       contains("mapOf(1 to mapOf(14 to setOf(\"[].text\")))")
       contains("mapOf(2 to mapOf(\"spans\" to setOf(\"[].text\")))")
+      contains("public val reportEvents: Map<Int, Set<Int>> = mapOf(2 to setOf(4), 3 to setOf(3))")
     }
+  }
+
+  @Schema(members = [Window::class])
+  interface ReportsOnly
+
+  @Widget(1)
+  data class Window(@Property(1) @Report val viewport: ((Int) -> Unit)?)
+
+  @Test fun aReportAloneGivesTheObject() {
+    val schemaSet = parseTestSchema(ReportsOnly::class)
+    assertThat(schemaSet.declaresFrameRules()).isTrue()
+    assertThat(FrameRules(schemaSet).reportEvents).isEqualTo(mapOf(1 to listOf(1)))
   }
 
   @Test fun onlyASchemaWithFrameRulesGetsTheObject() {

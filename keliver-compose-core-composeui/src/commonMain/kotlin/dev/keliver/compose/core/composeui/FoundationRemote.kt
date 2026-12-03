@@ -49,7 +49,7 @@ internal object TextFieldStateRemote : RemoteDispatcher<TextFieldState> {
     else -> null
   }
 
-  override suspend fun invoke(state: TextFieldState, member: Int, args: JsonObject): JsonElement? = when (member) {
+  override suspend fun invoke(state: TextFieldState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? = when (member) {
     TextFieldStateMembers.SetTextAndPlaceCursorAtEnd -> {
       state.setTextAndPlaceCursorAtEnd(args.getValue("text").jsonPrimitive.content)
       JsonNull

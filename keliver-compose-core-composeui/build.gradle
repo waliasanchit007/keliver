@@ -28,8 +28,9 @@ kotlin {
         // Animated references and AnimatedVisibility call the real animation API.
         implementation libs.jetbrains.compose.animation
         implementation libs.jetbrains.compose.material3
+        // The placeholder (Icons.Filled.Info). The icons a guest names are the icon groups'
+        // (keliver-compose-icons-*-composeui, MS4-19), which register with IconRegistry.
         implementation libs.jetbrains.compose.material.icons.core
-        implementation libs.jetbrains.compose.material.icons.extended
         // No Coil: AsyncImage is the coil group's (keliver-compose-coil-composeui, MS4-03).
         implementation libs.jetbrains.compose.ui
       }
@@ -54,6 +55,9 @@ kotlin {
         implementation libs.jetbrains.compose.material.icons.core
         implementation libs.jetbrains.compose.material.icons.extended
         implementation projects.keliverComposeCoreCompose
+        // The guest samples' icons (the guest halves depend on keliver-compose-values only).
+        implementation projects.keliverComposeIconsCoreCompose
+        implementation projects.keliverComposeIconsExtendedCompose
         // The tests' own root system (TestRoot.kt): the root's widget system with core's renderers.
         // On the test classpath only, so core's main code never depends on the root.
         implementation projects.keliverComposeRootWidget

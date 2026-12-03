@@ -18,7 +18,7 @@
 package dev.keliver.compose.ui.graphics
 
 import androidx.compose.runtime.Composable
-import dev.keliver.calls.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Size
 import dev.keliver.calls.compose.ui.graphics.GraphicsLayerScope
 import dev.keliver.calls.compose.ui.graphics.RecordingGraphicsLayerScope
 import dev.keliver.calls.runtime.CommandStack

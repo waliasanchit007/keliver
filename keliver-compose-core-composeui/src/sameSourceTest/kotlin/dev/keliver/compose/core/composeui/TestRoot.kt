@@ -15,6 +15,12 @@
  */
 package dev.keliver.compose.core.composeui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.keliver.Modifier as KeliverModifier
@@ -27,7 +33,28 @@ import dev.keliver.widget.Widget
  * tests never depend on keliver-compose-root-composeui, which depends on core (MS4-03).
  * keliverComposeWidgetSystem() there is the one a host uses. No sample here uses another group.
  */
-internal fun coreWidgetSystem(): KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit> = KeliverComposeWidgetSystem(
+internal fun coreWidgetSystem(): KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit> {
+  IconRegistry.install(listOf(testIcons))
+  return coreSystem()
+}
+
+/**
+ * The icons the samples use, by their names. The product's icon groups (keliver-compose-icons-*-composeui)
+ * depend on this module, so its tests resolve the few icons they draw themselves (each group's own
+ * tests cover its resolver).
+ */
+private val testIcons = IconResolver { name ->
+  when (name) {
+    "Filled.Search" -> Icons.Filled.Search
+    "Filled.Info" -> Icons.Filled.Info
+    "Filled.Receipt" -> Icons.Filled.Receipt
+    "Filled.ChevronRight" -> Icons.Filled.ChevronRight
+    "AutoMirrored.Filled.ArrowBack" -> Icons.AutoMirrored.Filled.ArrowBack
+    else -> null
+  }
+}
+
+private fun coreSystem(): KeliverComposeWidgetSystem<@Composable (Modifier) -> Unit> = KeliverComposeWidgetSystem(
   KeliverCompose = TestRootWidgetFactory,
   KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory(),
   KeliverComposeCoil = null,

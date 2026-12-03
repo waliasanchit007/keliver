@@ -81,6 +81,7 @@ import dev.keliver.compose.ui.graphics.FilterQuality as K_FilterQuality
 import dev.keliver.compose.ui.graphics.Shape as K_Shape
 import dev.keliver.compose.ui.graphics.ShapeReference as K_ShapeReference
 import dev.keliver.compose.ui.graphics.painter.ColorPainter as K_ColorPainter
+import dev.keliver.compose.ui.graphics.painter.HostPainter as K_HostPainter
 import dev.keliver.compose.ui.graphics.painter.Painter as K_Painter
 import dev.keliver.compose.ui.graphics.painter.VectorPainter as K_VectorPainter
 import dev.keliver.compose.ui.graphics.vector.ImageVector as K_ImageVector
@@ -237,7 +238,7 @@ internal fun K_FontFamily.toCompose(): FontFamily = when (name) {
   "serif" -> FontFamily.Serif
   "mono" -> FontFamily.Monospace
   "cursive" -> FontFamily.Cursive
-  else -> FontFamily.Default // host-registered families: Gate B
+  else -> HostResources.fontFamily(name) // a family the host registered by name (MS4-13)
 }
 
 internal fun K_TextAlign.toCompose(): TextAlign = when (this) {
@@ -321,6 +322,26 @@ public fun K_IntrinsicSize.toCompose(): IntrinsicSize = when (this) {
   K_IntrinsicSize.Max -> IntrinsicSize.Max
 }
 
+/** MS4-38: a grid's columns or rows. The host computes the lines from its measured size. */
+internal fun dev.keliver.compose.foundation.lazy.grid.GridCells.toCompose(): androidx.compose.foundation.lazy.grid.GridCells = when (this) {
+  is dev.keliver.compose.foundation.lazy.grid.GridCells.Fixed -> androidx.compose.foundation.lazy.grid.GridCells.Fixed(count)
+  is dev.keliver.compose.foundation.lazy.grid.GridCells.Adaptive -> androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize.toCompose())
+  is dev.keliver.compose.foundation.lazy.grid.GridCells.FixedSize -> androidx.compose.foundation.lazy.grid.GridCells.FixedSize(size.toCompose())
+}
+
+/** MS4-38: a staggered grid's lanes. */
+internal fun dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.toCompose(): androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells = when (this) {
+  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed(count)
+  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Adaptive(minSize.toCompose())
+  is dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize -> androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.FixedSize(size.toCompose())
+}
+
+/** MS4-38: a pager's page size. */
+internal fun dev.keliver.compose.foundation.pager.PageSize.toCompose(): androidx.compose.foundation.pager.PageSize = when (this) {
+  dev.keliver.compose.foundation.pager.PageSize.Fill -> androidx.compose.foundation.pager.PageSize.Fill
+  is dev.keliver.compose.foundation.pager.PageSize.Fixed -> androidx.compose.foundation.pager.PageSize.Fixed(pageSize.toCompose())
+}
+
 @RedwoodCodegenApi
 public fun K_ToggleableState.toCompose(): ToggleableState = when (this) {
   K_ToggleableState.On -> ToggleableState.On
@@ -365,7 +386,7 @@ internal object GeneratedMismatches {
 internal fun reportMismatchOnce(message: String) = GeneratedMismatches.report(message)
 
 /** An icon outside the host's icon groups renders a neutral placeholder, never a crash. */
-internal fun K_ImageVector.toCompose(): ImageVector = iconByName(name)
+internal fun K_ImageVector.toCompose(): ImageVector = IconRegistry.resolve(name)
   ?: Icons.Filled.Info.also { reportMismatchOnce("icon $name: not in this host's icon groups; a placeholder instead") }
 
 /**
@@ -432,6 +453,7 @@ internal fun K_BorderStroke.toCompose(): BorderStroke =
 public fun K_Painter.toCompose(): Painter = when (this) {
   is K_VectorPainter -> rememberVectorPainter(image.toCompose())
   is K_ColorPainter -> ColorPainter(color.toCompose())
+  is K_HostPainter -> HostResources.painter(name)
   else -> ColorPainter(Color.Unspecified)
 }
 

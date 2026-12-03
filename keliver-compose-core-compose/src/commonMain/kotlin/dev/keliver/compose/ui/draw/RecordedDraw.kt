@@ -19,7 +19,7 @@ package dev.keliver.compose.ui.draw
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import dev.keliver.calls.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Size
 import dev.keliver.calls.compose.ui.graphics.drawscope.ContentDrawScope
 import dev.keliver.calls.compose.ui.graphics.drawscope.DrawScope
 import dev.keliver.calls.compose.ui.graphics.drawscope.RecordingContentDrawScope

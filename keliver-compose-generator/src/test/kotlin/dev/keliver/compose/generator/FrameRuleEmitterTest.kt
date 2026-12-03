@@ -203,4 +203,32 @@ class FrameRuleEmitterTest {
     assertTrue(generatedOff >= takenOff.size, "the config takes off ${takenOff.size} declarations but only $generatedOff members are not @Replayable")
     assertEquals(4, Regex("""^@Scrolls$""", RegexOption.MULTILINE).findAll(schema).count(), "the lazy lists and the scroll modifiers")
   }
+
+  @Test fun theRenderersOwnReportsAreReportsAndAUsersEventIsNot() {
+    // NF5 A5, precondition 4: a lazy list's viewport report is not input, so a screen with a list can
+    // be recorded; a Compose event parameter (a click) is the user's and stays unannotated.
+    val schema = File("../keliver-compose-gatea-schema/src/main/kotlin/dev/keliver/compose/gatea/Generated.kt").readText()
+    val reports = Regex("""^ {2}@Property\(\d+\) @Report val (\w+):""", RegexOption.MULTILINE).findAll(schema).map { it.groupValues[1] }.toList()
+    assertEquals(listOf("contentViewport", "contentViewport"), reports, "the two lazy lists' viewports")
+    assertTrue("import dev.keliver.schema.Report\n" in schema, schema)
+    assertTrue(Regex("""@Report val on[A-Z]""").find(schema) == null, "no user event is a report")
+    assertEquals("", FrameRuleEmitter(config(null), emptyList()).reportAnnotation(), "no frame rules, no annotation")
+  }
+
+  @Test fun everyRenderedImageModelGoesThroughTheReplayCacheOnlyHelper() {
+    // NF5 A5, precondition 1: in both groups that draw images (the checked-in renderers; staleness guard
+    // checkComposeApi), every AsyncImage model is frameReplayImage(...), which reads only the caches in
+    // a replayed frame (FrameReplayImageTest runs it through Coil's own NetworkFetcher).
+    for (path in listOf(
+      "../keliver-compose-gatea-composeui/src/commonMain/kotlin/dev/keliver/compose/gatea/composeui/Generated.kt",
+      "../keliver-compose-coil-composeui/src/commonMain/kotlin/dev/keliver/compose/coil/composeui/Generated.kt",
+    )) {
+      val renderers = File(path).readText()
+      val images = Regex("""coil3\.compose\.AsyncImage\(""").findAll(renderers).count()
+      val models = Regex("""val model = frameReplayImage\(""").findAll(renderers).count()
+      assertTrue(images > 0, path)
+      assertEquals(images, models, "$path: every AsyncImage's model is cache-only in a replayed frame")
+      assertTrue(".fetcherFactory(FrameReplayCacheFetcher.Factory)" in renderers, path)
+    }
+  }
 }

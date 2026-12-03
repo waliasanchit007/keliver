@@ -17,9 +17,11 @@
 
 package dev.keliver.treehouse.composeui
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -110,6 +112,10 @@ public class FrameHandOff(
   public val frameLimitMillis: Long = FRAME_LIMIT_MILLIS,
   /** Called once, when the frame leaves; the host counts `cachedFrame.*` records from it. */
   private val onHandOff: (HandOffReason) -> Unit = {},
+  /** Reports a deferred update failure; hosts can route it to their usual error reporter. */
+  private val onDeferredUpdateFailure: (Throwable) -> Unit = {
+    println("FrameHandOff deferred update failed: $it")
+  },
 ) : FrameTap {
   /** True while the frame is on top. Starts true: a [FrameHandOff] exists for a frame that is about to be drawn. */
   public var isFrameUp: Boolean by mutableStateOf(true)
@@ -218,10 +224,35 @@ public class FrameHandOff(
    */
   public fun swapDrawn() {
     if (isFrameUp || swapShown) return
+    runDeferred()
+  }
+
+  /**
+   * The composable has left the screen (the screen closed, or it went before the swap frame was drawn):
+   * no frame is drawn over anything any more, so the deferred updates run now and later ones at once.
+   * Without it, a composable that leaves before [swapDrawn] would hold every queued and future update
+   * for good (review of #355). One [FrameHandOff] serves one composable: once released it stays so.
+   */
+  internal fun released() {
+    if (swapShown) return
+    runDeferred()
+  }
+
+  private fun runDeferred() {
     swapShown = true
     val queued = deferred
     deferred = null
-    queued?.forEach { it() }
+    queued?.forEach { update ->
+      try {
+        update()
+      } catch (failure: Throwable) {
+        try {
+          onDeferredUpdateFailure(failure)
+        } catch (reportingFailure: Throwable) {
+          println("FrameHandOff error reporter failed for $failure: $reportingFailure")
+        }
+      }
+    }
   }
 
   /**
@@ -266,6 +297,8 @@ public fun FrameHandOff(
 ) {
   val up = state.isFrameUp
   LaunchedEffect(state) { state.armed() }
+  // Leaving before the swap frame was drawn must not hold the deferred updates (review of #355).
+  DisposableEffect(state) { onDispose { state.released() } }
   if (up) {
     // Sleeps until a limit is due, not frame by frame (a per-frame loop would keep the screen
     // redrawing, and a test's idle check from ever settling). A limit that starts restarts the wait.
@@ -291,10 +324,21 @@ public fun FrameHandOff(
       val title = state.paneTitle
       Box(
         Modifier
-          // Inert while hidden: alpha 0, no semantics, and `canFocus = false` (reaches only focus targets with no other focus target above them: a field in a LazyColumn or a clickable Card can still focus; a guest dialog is another window).
+          // Inert while hidden: alpha 0, no semantics, and no focus. `canFocus = false` alone reaches only
+          // focus targets with no other focus target above them (a field in a LazyColumn or a clickable
+          // Card could still take focus and open the keyboard), so the container is also a focus group
+          // that focus may not enter, by a request (an auto-focus) or a move (the D-pad) alike (I3). A
+          // guest dialog is another window: none of this reaches it.
           .then(
             if (up) {
-              Modifier.graphicsLayer { alpha = 0f }.focusProperties { canFocus = false }.clearAndSetSemantics { }
+              Modifier
+                .graphicsLayer { alpha = 0f }
+                .focusProperties {
+                  canFocus = false
+                  onEnter = { cancelFocusChange() }
+                }
+                .focusGroup()
+                .clearAndSetSemantics { }
             } else {
               Modifier
             },

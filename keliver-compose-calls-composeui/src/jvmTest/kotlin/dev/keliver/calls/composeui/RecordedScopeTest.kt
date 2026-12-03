@@ -27,8 +27,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Offset as HostOffset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Rect as HostRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Size as HostSize
 import androidx.compose.ui.graphics.Brush as HostBrush
 import androidx.compose.ui.graphics.Color as HostColor
@@ -58,9 +61,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp as hostSp
-import dev.keliver.calls.compose.ui.geometry.Offset
-import dev.keliver.calls.compose.ui.geometry.Rect
-import dev.keliver.calls.compose.ui.geometry.Size
 import dev.keliver.calls.compose.ui.graphics.Brush
 import dev.keliver.calls.compose.ui.graphics.Path
 import dev.keliver.calls.compose.ui.graphics.PathFillType

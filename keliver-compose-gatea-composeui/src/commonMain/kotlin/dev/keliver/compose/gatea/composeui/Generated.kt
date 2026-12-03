@@ -551,7 +551,7 @@ internal class ComposeUiGenAsyncImage1 : GenAsyncImage1<@Composable (Modifier) -
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     if (p_model !== Unset && p_contentDescription !== Unset) {
-      val model = (p_model as kotlin.String?)
+      val model = frameReplayImage((p_model as kotlin.String?))
       val contentDescription = (p_contentDescription as kotlin.String?)
       val alignment = (p_alignment as dev.keliver.compose.ui.Alignment?)?.toCompose() ?: Alignment.Center
       val contentScale = (p_contentScale as dev.keliver.compose.ui.layout.ContentScale?)?.toCompose() ?: ContentScale.Fit
@@ -609,7 +609,7 @@ internal class ComposeUiGenAsyncImage2 : GenAsyncImage2<@Composable (Modifier) -
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     if (p_model !== Unset && p_contentDescription !== Unset) {
-      val model = (p_model as kotlin.String?)
+      val model = frameReplayImage((p_model as kotlin.String?))
       val contentDescription = (p_contentDescription as kotlin.String?)
       val placeholder = (p_placeholder as dev.keliver.compose.ui.graphics.painter.Painter?)?.toCompose()
       val error = (p_error as dev.keliver.compose.ui.graphics.painter.Painter?)?.toCompose()
@@ -779,7 +779,7 @@ internal class ComposeUiGenLazyColumn1 : GenLazyColumn1<@Composable (Modifier) -
         content = { lazyWindow(this@ComposeUiGenLazyColumn1.content, count_contentBefore, count_contentAfter, lazyHost_content) },
         flingBehavior = lazyHost_content.fling,
       )
-      ReportLazyViewport(state, lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+      ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
     }
   }
 }
@@ -835,7 +835,7 @@ internal class ComposeUiGenLazyRow1 : GenLazyRow1<@Composable (Modifier) -> Unit
         content = { lazyWindow(this@ComposeUiGenLazyRow1.content, count_contentBefore, count_contentAfter, lazyHost_content) },
         flingBehavior = lazyHost_content.fling,
       )
-      ReportLazyViewport(state, lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+      ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
     }
   }
 }
@@ -1459,6 +1459,52 @@ public class ComposeUiKeliverComposeGateAWidgetFactory : KeliverComposeGateAWidg
   override fun GenAnimateContentSize2(value: @Composable (Modifier) -> Unit, modifier: GenAnimateContentSize2) {}
   override fun ExtraAnimated(value: @Composable (Modifier) -> Unit, modifier: ExtraAnimated) {}
   override fun ExtraPress(value: @Composable (Modifier) -> Unit, modifier: ExtraPress) {}
+}
+
+/**
+ * NF5 (docs/SHOW_BEFORE_COMPUTE.md 2.5, I5): [model] as sent; in a replayed frame
+ * ([dev.keliver.widget.compose.LocalFrameReplay]), a request that reads Coil's memory and disk
+ * caches only, so drawing a stored frame never reaches the network. Its own fetcher reads the disk
+ * cache: Coil's NetworkFetcher still asks its client with the network disabled (it leaves
+ * `only-if-cached` to the HTTP library, which Ktor without a cache does not honour).
+ */
+@Composable
+internal fun frameReplayImage(model: kotlin.String?): Any? {
+  if (model == null || !dev.keliver.widget.compose.LocalFrameReplay.current) return model
+  val context = coil3.compose.LocalPlatformContext.current
+  return androidx.compose.runtime.remember(model, context) {
+    coil3.request.ImageRequest.Builder(context)
+      .data(model)
+      .networkCachePolicy(coil3.request.CachePolicy.DISABLED)
+      .fetcherFactory(FrameReplayCacheFetcher.Factory)
+      .build()
+  }
+}
+
+/** An http(s) image from the loader's disk cache, or an error: never a request (a replayed frame's). */
+private class FrameReplayCacheFetcher(
+  private val key: kotlin.String,
+  private val options: coil3.request.Options,
+  private val imageLoader: coil3.ImageLoader,
+) : coil3.fetch.Fetcher {
+  override suspend fun fetch(): coil3.fetch.FetchResult {
+    check(options.diskCachePolicy.readEnabled) { "a replayed frame reads images from the disk cache only" }
+    val diskCache = checkNotNull(imageLoader.diskCache) { "no disk cache: a replayed frame draws no image" }
+    val snapshot = checkNotNull(diskCache.openSnapshot(key)) { "not cached: a replayed frame draws no image" }
+    return coil3.fetch.SourceFetchResult(
+      source = coil3.decode.ImageSource(file = snapshot.data, fileSystem = diskCache.fileSystem, diskCacheKey = key, closeable = snapshot),
+      mimeType = null,
+      dataSource = coil3.decode.DataSource.DISK,
+    )
+  }
+
+  object Factory : coil3.fetch.Fetcher.Factory<coil3.Uri> {
+    override fun create(data: coil3.Uri, options: coil3.request.Options, imageLoader: coil3.ImageLoader): coil3.fetch.Fetcher? {
+      // Anything else (a file, a resource) is local: the loader's own fetchers read it.
+      if (data.scheme != "http" && data.scheme != "https") return null
+      return FrameReplayCacheFetcher(options.diskCacheKey ?: data.toString(), options, imageLoader)
+    }
+  }
 }
 
 /** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */

@@ -18,6 +18,7 @@
 package dev.keliver.calls.composeui
 
 import androidx.compose.foundation.shape.RoundedCornerShape as HostRoundedCornerShape
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Offset as HostOffset
 import androidx.compose.ui.graphics.Brush as HostBrush
 import androidx.compose.ui.graphics.Color as HostColor
@@ -29,7 +30,6 @@ import androidx.compose.ui.text.style.TextAlign as HostTextAlign
 import androidx.compose.ui.unit.dp as hostDp
 import androidx.compose.ui.unit.sp as hostSp
 import dev.keliver.calls.compose.foundation.shape.RoundedCornerShape
-import dev.keliver.calls.compose.ui.geometry.Offset
 import dev.keliver.calls.compose.ui.graphics.Brush
 import dev.keliver.calls.compose.ui.graphics.Shape
 import dev.keliver.calls.compose.ui.graphics.TileMode
@@ -181,6 +181,57 @@ class CallRecordsTest {
     assertEquals(true, Stroke(width = 3f).call.toJson().toString().contains(""""width":3""") && !Stroke(width = 3f).call.toJson().toString().contains(""""width":"3"""))
   }
 
+  /** MS4-13 (C1-lite): the guest's Offset, Size and Rect are Compose's own; they cross as arrays of floats. */
+  @Test fun offsetSizeAndRectRoundTrip() {
+    val rect = androidx.compose.ui.geometry.Rect(1f, 2f, 30f, 40f)
+    val guest = dev.keliver.calls.compose.ui.geometry.RoundRect(rect, dev.keliver.calls.compose.ui.geometry.CornerRadius.Zero)
+    // A float prints as 1.0 on the JVM and 1 on JS; the wire is four numbers either way.
+    val wire = guest.call.toJson().toString().replace(".0,", ",").replace(".0]", "]")
+    assertEquals(true, wire.contains(""""rect":[1,2,30,40]"""), wire)
+    assertEquals(androidx.compose.ui.geometry.RoundRect(rect, androidx.compose.ui.geometry.CornerRadius.Zero), replay(guest))
+    // Arithmetic is Compose's, in the guest: the guest sends the result.
+    assertEquals(androidx.compose.ui.geometry.Rect(0f, 0f, 30f, 40f), rect.copy(left = 0f, top = 0f))
+    assertEquals(HostOffset(15.5f, 21f), rect.center)
+    // Non-finite and unspecified values survive the wire.
+    val wide = Brush.linearGradient(listOf(Color.Red, Color.Blue), start = Offset.Zero, end = Offset.Infinite)
+    assertEquals(HostBrush.linearGradient(listOf(HostColor.Red, HostColor.Blue), start = HostOffset.Zero, end = HostOffset.Infinite), replay(wide))
+    assertEquals(HostOffset.Unspecified, decodeOffset(Json.parseToJsonElement(dev.keliver.calls.compose.ui.geometry.offsetWire(Offset.Unspecified).toString())))
+    assertEquals(androidx.compose.ui.geometry.Size(3f, 4f), decodeSize(Json.parseToJsonElement(dev.keliver.calls.compose.ui.geometry.sizeWire(androidx.compose.ui.geometry.Size(3f, 4f)).toString())))
+    assertEquals(androidx.compose.ui.geometry.Size.Unspecified, decodeSize(Json.parseToJsonElement(dev.keliver.calls.compose.ui.geometry.sizeWire(androidx.compose.ui.geometry.Size.Unspecified).toString())))
+    val infRect = androidx.compose.ui.geometry.Rect(0f, 0f, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
+    assertEquals(infRect, decodeRect(Json.parseToJsonElement(dev.keliver.calls.compose.ui.geometry.rectWire(infRect).toString())))
+  }
+
+  /**
+   * Floats that are not binary-exact. A target may print a Float shortest-as-float ("0.1") or as the
+   * double it widens to ("0.10000000149011612"); the decoder must give the same value for every
+   * spelling, and a value encoded on THIS target must read back as the same number. The test runs on
+   * every target the module has (jvm, js, wasmJs): each decodes the spellings the others print and
+   * reads back its own. One test process cannot run two targets, so the JS-encode to JVM-decode
+   * crossing is covered by those two halves, not by one assertion.
+   */
+  @Test fun nonBinaryExactFloatsCrossTargets() {
+    // Kotlin/JS keeps a Float as an unrounded double, so values are compared within one Float ulp.
+    fun near(expected: Double, actual: Float, what: String) =
+      assertEquals(true, kotlin.math.abs(expected - actual.toDouble()) <= kotlin.math.abs(expected) * 1.2e-7, "$what: expected $expected, got $actual")
+    val third = 1.0 / 3.0
+    for (text in listOf("[0.1,0.3333333432674408]", "[0.1,0.33333334]", "[0.10000000149011612,0.33333334]")) {
+      val o = decodeOffset(Json.parseToJsonElement(text))
+      near(0.1, o.x, text)
+      near(third, o.y, text)
+    }
+    val r = decodeRect(Json.parseToJsonElement("[0.10000000149011612,0.3333333432674408,2.2,7.3]"))
+    listOf(0.1, third, 2.2, 7.3).zip(listOf(r.left, r.top, r.right, r.bottom)).forEach { (e, a) -> near(e, a, "rect") }
+    // This target's own encoding, read back.
+    val wire = dev.keliver.calls.compose.ui.geometry.offsetWire(Offset(0.1f, 1f / 3f)).toString()
+    val back = decodeOffset(Json.parseToJsonElement(wire))
+    near(0.1, back.x, wire)
+    near(third, back.y, wire)
+    val rectWire = dev.keliver.calls.compose.ui.geometry.rectWire(androidx.compose.ui.geometry.Rect(0.1f, 1f / 3f, 2.2f, 7.3f)).toString()
+    val rb = decodeRect(Json.parseToJsonElement(rectWire))
+    listOf(0.1, third, 2.2, 7.3).zip(listOf(rb.left, rb.top, rb.right, rb.bottom)).forEach { (e, a) -> near(e, a, rectWire) }
+  }
+
   @Test fun equalityIsTheCallsNotTheValues() {
     assertEquals(TextStyle(fontSize = 18.sp), TextStyle(fontSize = 18.sp))
     assertEquals(TextStyle(fontSize = 18.sp).hashCode(), TextStyle(fontSize = 18.sp).hashCode())
@@ -194,5 +245,5 @@ class CallRecordsTest {
 /** Lock tags the test pins (values.lock.json never changes a tag). */
 private object Tags {
   const val ROUNDED_CORNER_SHAPE_SIZE = 192
-  const val TEXT_STYLE_CTOR = 548
+  const val TEXT_STYLE_CTOR = 534
 }

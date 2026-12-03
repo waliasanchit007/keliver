@@ -78,6 +78,8 @@ kotlin {
         // NF5 A4b: the real recorder, store and CachedFrameContent, for the pixel gate (CachedFramePixelGateTest).
         implementation projects.keliverTreehouseHost
         implementation projects.keliverTreehouseHostComposeui
+        // NF5 A5 (FrameReplayImageTest): Coil's own NetworkFetcher, over a client that counts requests.
+        implementation libs.coil.network.okhttp
       }
     }
   }

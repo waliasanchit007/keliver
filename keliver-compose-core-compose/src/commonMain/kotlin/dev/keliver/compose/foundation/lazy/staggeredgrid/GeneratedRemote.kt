@@ -65,7 +65,7 @@ public class LazyStaggeredGridState(public val remote: RemoteObject) {
   /** The host's `isScrollInProgress`, as last reported (observed from the first read; at most once a frame). */
   public val isScrollInProgress: kotlin.Boolean get() = remote.read(7)?.jsonPrimitive?.booleanOrNull ?: false
 
-  @Deprecated("Keliver: `LazyStaggeredGridState.scroll` takes an argument type (`scrollPriority`: MutatePriority), which does not cross to the guest.", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: `LazyStaggeredGridState.scroll` takes a lambda argument (`block`), which does not cross to the guest.", level = DeprecationLevel.ERROR)
   public fun scroll(vararg args: Any?, block: Any? = null): Nothing = error("not remote")
 
   /** `scrollToItem(index:kotlin.Int,scrollOffset:kotlin.Int)` on the host's state; returns when the host's call returns. */

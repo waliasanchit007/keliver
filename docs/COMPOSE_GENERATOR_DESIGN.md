@@ -340,8 +340,27 @@ one naming its category. First entries:
     The root has **no legacy schema**: a tree cannot mix legacy and generated widgets, and a
     legacy screen stays on the legacy root.
   - **One core group** (dependency tag 10). `core.json` covers foundation-layout, foundation, ui,
-    material3, animation and the extras (Q1). For now it also holds the icons; MS4-19 moves them
-    out.
+    material3, animation and the extras (Q1). It holds no icons since MS4-19.
+  - **The icon groups** (MS4-19). An icon is not a widget: a guest sends the name of an
+    `ImageVector` (`"Filled.Close"`) and the host looks it up. So `icons-core` and `icons-extended`
+    have no schema, lock, tag or entry in the root: each is an allowlist (`icons-core.json`,
+    `icons-extended.json`) that the generator's `--icons` mode turns into a guest stub per name
+    (`GeneratedIconsCore.kt` in each theme's package of `keliver-compose-icons-core-compose`) and a
+    host `IconResolver` object (`IconsCore`, a `when` on the name, in
+    `keliver-compose-icons-core-composeui`). The resolver links exactly the listed icons, so R8
+    keeps only those. **`icons-core`** is material-icons-core's common names and is in every host:
+    `keliverComposeWidgetSystem()` installs it. **`icons-extended`** is opt-in, per app, and its
+    allowlist is the file: an app lists the material-icons-extended names it draws, the host passes
+    `iconsExtended = IconsExtended` and is the only build that depends on material-icons-extended.
+    Core resolves through `IconRegistry` (process-wide, installed by the widget system: **one
+    widget system per process**; a second installation with different groups is refused, reported
+    once, and the first is kept). The generator checks every name against the material-icons
+    desktop jars (`Filled.NoSuchIcon` fails at generation: `--icon-jars`). `ChevronRight`,
+    `History`, `Receipt` and `TrendingUp` were core-host names before MS4-19 and are extended-only
+    now: a host that draws them passes `iconsExtended`. An icon no installed group has draws `Icons.Filled.Info` and is reported once per name
+    (`GeneratedMismatches`, the same channel as an unknown `*Defaults` factory). A name belongs to
+    one group (the generator refuses an overlap). Changing an allowlist is not wire-breaking: a
+    removed name gives a newer host's older guest the placeholder, never a crash.
   - **The coil group** (dependency tag 17, MS4-03; Q1: optional). `coil.json` is Coil's
     `AsyncImage` alone. It names core as its `base`: its renderers use core's applier, converters
     and widget runtime, which core shares (`sharedRuntime`: public behind `@RedwoodCodegenApi`).

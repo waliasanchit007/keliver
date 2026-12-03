@@ -2,8 +2,8 @@
 
 Written by `:keliver-compose-generator:generateComposeApiValues` from `values.json`. Every key of the values lock has a replay case (a producer, a member, or a hidden overload's alias), and the lock only appends, so the producer and member counts below never shrink (ValuesTest).
 
-- 219 mirrored types, 672 producers (constructors, factories, constants), 124 receiver members, 0 hidden overloads kept through their successors
-- 323 readable constructor-backed properties; 215 property error stubs (computed by Compose on the host)
+- 218 mirrored types, 666 producers (constructors, factories, constants), 116 receiver members, 0 hidden overloads kept through their successors
+- 319 readable constructor-backed properties; 198 property error stubs (computed by Compose on the host)
 
 ## Does not cross
 
@@ -210,7 +210,7 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.graphics.drawscope.DrawScope#drawImage(image:ImageBitmap,srcOffset:IntOffset,srcSize:IntSize,dstOffset:IntOffset,dstSize:IntSize,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode,filterQuality:FilterQuality)`
 - `androidx.compose.ui.graphics.drawscope.DrawScope#drawImage(image:ImageBitmap,topLeft:Offset,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)`
 
-### the type is nested, hidden, excluded or a hand codec (280)
+### the type is nested, hidden, excluded or a hand codec (286)
 
 - `androidx.compose.animation.core.Animatable#<init>(initialValue:T,typeConverter:TwoWayConverter<T,T>,visibilityThreshold:T?,label:String)`
 - `androidx.compose.animation.core.AnimationResult#<init>(endState:AnimationState<T,T>,endReason:AnimationEndReason)`
@@ -355,11 +355,17 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.geometry.Offset.Companion#Infinite`
 - `androidx.compose.ui.geometry.Offset.Companion#Unspecified`
 - `androidx.compose.ui.geometry.Offset.Companion#Zero`
+- `androidx.compose.ui.geometry.Rect#<init>(left:Float,top:Float,right:Float,bottom:Float)`
+- `androidx.compose.ui.geometry.Rect(center:Offset,radius:Float)`
+- `androidx.compose.ui.geometry.Rect(offset:Offset,size:Size)`
+- `androidx.compose.ui.geometry.Rect(topLeft:Offset,bottomRight:Offset)`
+- `androidx.compose.ui.geometry.Rect.Companion#Zero`
 - `androidx.compose.ui.geometry.Size#<init>(packedValue:Long)`
 - `androidx.compose.ui.geometry.Size(width:Float,height:Float)`
 - `androidx.compose.ui.geometry.Size.Companion#Unspecified`
 - `androidx.compose.ui.geometry.Size.Companion#Zero`
 - `androidx.compose.ui.geometry.lerp(start:Offset,stop:Offset,fraction:Float)`
+- `androidx.compose.ui.geometry.lerp(start:Rect,stop:Rect,fraction:Float)`
 - `androidx.compose.ui.geometry.lerp(start:Size,stop:Size,fraction:Float)`
 - `androidx.compose.ui.graphics.Canvas(image:ImageBitmap)`
 - `androidx.compose.ui.graphics.Color#<init>(value:ULong)`

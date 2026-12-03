@@ -1,0 +1,30 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.keliver:keliver-compose-icons-extended-compose>
+final val dev.keliver.compose.material.icons.automirrored.filled/TrendingUp // dev.keliver.compose.material.icons.automirrored.filled/TrendingUp|@dev.keliver.compose.material.icons.Icons.AutoMirrored.Filled{}TrendingUp[0]
+    final fun (dev.keliver.compose.material.icons/Icons.AutoMirrored.Filled).<get-TrendingUp>(): dev.keliver.compose.ui.graphics.vector/ImageVector // dev.keliver.compose.material.icons.automirrored.filled/TrendingUp.<get-TrendingUp>|<get-TrendingUp>@dev.keliver.compose.material.icons.Icons.AutoMirrored.Filled(){}[0]
+final val dev.keliver.compose.material.icons.filled/AccountBalance // dev.keliver.compose.material.icons.filled/AccountBalance|@dev.keliver.compose.material.icons.Icons.Filled{}AccountBalance[0]
+    final fun (dev.keliver.compose.material.icons/Icons.Filled).<get-AccountBalance>(): dev.keliver.compose.ui.graphics.vector/ImageVector // dev.keliver.compose.material.icons.filled/AccountBalance.<get-AccountBalance>|<get-AccountBalance>@dev.keliver.compose.material.icons.Icons.Filled(){}[0]
+final val dev.keliver.compose.material.icons.filled/ChevronRight // dev.keliver.compose.material.icons.filled/ChevronRight|@dev.keliver.compose.material.icons.Icons.Filled{}ChevronRight[0]
+    final fun (dev.keliver.compose.material.icons/Icons.Filled).<get-ChevronRight>(): dev.keliver.compose.ui.graphics.vector/ImageVector // dev.keliver.compose.material.icons.filled/ChevronRight.<get-ChevronRight>|<get-ChevronRight>@dev.keliver.compose.material.icons.Icons.Filled(){}[0]
+final val dev.keliver.compose.material.icons.filled/ContentCopy // dev.keliver.compose.material.icons.filled/ContentCopy|@dev.keliver.compose.material.icons.Icons.Filled{}ContentCopy[0]
+    final fun (dev.keliver.compose.material.icons/Icons.Filled).<get-ContentCopy>(): dev.keliver.compose.ui.graphics.vector/ImageVector // dev.keliver.compose.material.icons.filled/ContentCopy.<get-ContentCopy>|<get-ContentCopy>@dev.keliver.compose.material.icons.Icons.Filled(){}[0]
+final val dev.keliver.compose.material.icons.filled/CreditCard // dev.keliver.compose.material.icons.filled/CreditCard|@dev.keliver.compose.material.icons.Icons.Filled{}CreditCard[0]
+    final fun (dev.keliver.compose.material.icons/Icons.Filled).<get-CreditCard>(): dev.keliver.compose.ui.graphics.vector/ImageVector // dev.keliver.compose.material.icons.filled/CreditCard.<get-CreditCard>|<get-CreditCard>@dev.keliver.compose.material.icons.Icons.Filled(){}[0]
+final val dev.keliver.compose.material.icons.filled/FilterList // dev.keliver.compose.material.icons.filled/FilterList|@dev.keliver.compose.material.icons.Icons.Filled{}FilterList[0]
+    final fun (dev.keliver.compose.material.icons/Icons.Filled).<get-FilterList>(): dev.keliver.compose.ui.graphics.vector/ImageVector // dev.keliver.compose.material.icons.filled/FilterList.<get-FilterList>|<get-FilterList>@dev.keliver.compose.material.icons.Icons.Filled(){}[0]
+final val dev.keliver.compose.material.icons.filled/History // dev.keliver.compose.material.icons.filled/History|@dev.keliver.compose.material.icons.Icons.Filled{}History[0]
+    final fun (dev.keliver.compose.material.icons/Icons.Filled).<get-History>(): dev.keliver.compose.ui.graphics.vector/ImageVector // dev.keliver.compose.material.icons.filled/History.<get-History>|<get-History>@dev.keliver.compose.material.icons.Icons.Filled(){}[0]
+final val dev.keliver.compose.material.icons.filled/Receipt // dev.keliver.compose.material.icons.filled/Receipt|@dev.keliver.compose.material.icons.Icons.Filled{}Receipt[0]
+    final fun (dev.keliver.compose.material.icons/Icons.Filled).<get-Receipt>(): dev.keliver.compose.ui.graphics.vector/ImageVector // dev.keliver.compose.material.icons.filled/Receipt.<get-Receipt>|<get-Receipt>@dev.keliver.compose.material.icons.Icons.Filled(){}[0]
+final val dev.keliver.compose.material.icons.filled/Schedule // dev.keliver.compose.material.icons.filled/Schedule|@dev.keliver.compose.material.icons.Icons.Filled{}Schedule[0]
+    final fun (dev.keliver.compose.material.icons/Icons.Filled).<get-Schedule>(): dev.keliver.compose.ui.graphics.vector/ImageVector // dev.keliver.compose.material.icons.filled/Schedule.<get-Schedule>|<get-Schedule>@dev.keliver.compose.material.icons.Icons.Filled(){}[0]
+final val dev.keliver.compose.material.icons.filled/Visibility // dev.keliver.compose.material.icons.filled/Visibility|@dev.keliver.compose.material.icons.Icons.Filled{}Visibility[0]
+    final fun (dev.keliver.compose.material.icons/Icons.Filled).<get-Visibility>(): dev.keliver.compose.ui.graphics.vector/ImageVector // dev.keliver.compose.material.icons.filled/Visibility.<get-Visibility>|<get-Visibility>@dev.keliver.compose.material.icons.Icons.Filled(){}[0]
+final val dev.keliver.compose.material.icons.filled/VisibilityOff // dev.keliver.compose.material.icons.filled/VisibilityOff|@dev.keliver.compose.material.icons.Icons.Filled{}VisibilityOff[0]
+    final fun (dev.keliver.compose.material.icons/Icons.Filled).<get-VisibilityOff>(): dev.keliver.compose.ui.graphics.vector/ImageVector // dev.keliver.compose.material.icons.filled/VisibilityOff.<get-VisibilityOff>|<get-VisibilityOff>@dev.keliver.compose.material.icons.Icons.Filled(){}[0]
