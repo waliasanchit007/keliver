@@ -22,30 +22,47 @@ import app.cash.zipline.loader.ManifestVerifier
 import app.cash.zipline.loader.ZiplineHttpClient
 import app.cash.zipline.loader.ZiplineLoader
 import dev.keliver.bridge.BridgeCall
-import java.util.concurrent.Executors
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okio.ByteString
 import okio.FileSystem
 import okio.Path
-import okio.Path.Companion.toPath
+import okio.SYSTEM
 
 /**
  * B5b (docs/BRIDGE_CODEGEN_DESIGN.md, section "B5", §2): the first calls from a guest to a host
  * through the generated bridges. keliver-bridge-fixture-guest (Kotlin/JS, built by the Zipline
- * plugin) is loaded through ZiplineLoader into a real Zipline (QuickJS on the JVM), with the host
- * side bound before its code runs, as the hosts do; the guest takes the bridges and answers the
- * test's steps through its RoundTripDriver.
+ * plugin) is loaded through ZiplineLoader into a real Zipline (QuickJS on the JVM, and on the iOS
+ * simulator: MS4-25, the same source in a set shared by jvmTest and iosTest), with the host side
+ * bound before its code runs, as the hosts do; the guest takes the bridges and answers the test's
+ * steps through its RoundTripDriver.
  */
+@OptIn(ExperimentalAtomicApi::class, DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)
 class RoundTripTest {
-  private val guestDir = checkNotNull(System.getProperty("keliver.fixtureGuestDir")) { "run through Gradle's jvmTest" }.toPath()
+  private val guestDir = fixtureGuestDir()
+
+  /** A list appended to from any thread. */
+  private class SharedList {
+    private val ref = AtomicReference(emptyList<String>())
+    fun add(value: String) {
+      while (true) {
+        val old = ref.load()
+        if (ref.compareAndSet(old, old + value)) return
+      }
+    }
+    fun snapshot(): List<String> = ref.load()
+  }
 
   /** Serves the guest's development build from disk, by file name. */
   private class Files(private val dir: Path) : ZiplineHttpClient() {
@@ -64,8 +81,8 @@ class RoundTripTest {
     vararg steps: String,
     beforeClose: suspend () -> Unit = {},
   ): List<String> {
-    val ziplineThread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
-    val main = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    val ziplineThread = ziplineDispatcher()
+    val main = newSingleThreadContext("main")
     try {
       return runBlocking(ziplineThread) {
         val loader = ZiplineLoader(ziplineThread, ManifestVerifier.NO_SIGNATURE_CHECKS, Files(guestDir))
@@ -91,13 +108,13 @@ class RoundTripTest {
   }
 
   @Test fun eachKindOfCallReachesTheAppsImplementationAndBack() {
-    val shared = mutableListOf<String>()
+    val shared = SharedList()
     val tracked = CompletableDeferred<String>()
     val pickCancelled = CompletableDeferred<Unit>()
     val impl = object : ShopActions {
       override suspend fun openRoute(route: String) = route == "/cart"
       override suspend fun share(text: String, url: String?) {
-        shared += "$text $url"
+        shared.add("$text $url")
       }
       override suspend fun pickAddress(request: AddressRequest): AddressResult =
         if (request.purpose == Purpose.DELIVERY) {
@@ -139,7 +156,7 @@ class RoundTripTest {
       ),
       answers,
     )
-    assertEquals(listOf("hello null"), shared)
+    assertEquals(listOf("hello null"), shared.snapshot())
   }
 
   @Test fun aFailureOnTheHostReachesTheGuestAsOneLine() {
@@ -150,10 +167,10 @@ class RoundTripTest {
       override suspend fun findCoupon(code: String): String? = error("unused")
       override fun track(event: String, properties: Map<String, String>) = Unit
     }
-    val logged = mutableListOf<String>()
+    val logged = SharedList()
     val answers = roundTrip(
       { zipline, main ->
-        ShopActionsBridge.bind(zipline, impl, main) { synchronized(logged) { logged += it } }
+        ShopActionsBridge.bind(zipline, impl, main) { logged.add(it) }
         WaitsBridge.bind(zipline, waitForever, main)
       },
       "openRoute",
@@ -172,7 +189,7 @@ class RoundTripTest {
     val raw = answers[2]
     assertTrue(raw.startsWith("raw ") && "KeliverBridge: ShopActions.openRoute: threw IllegalStateException" in raw, raw)
     assertTrue(answers.none { "secret" in it }, "the host's message stays on the host: $raw")
-    assertTrue(synchronized(logged) { logged.any { "token=secret" in it } }, "and in the host's log: $logged")
+    assertTrue(logged.snapshot().any { "token=secret" in it }, "and in the host's log: ${logged.snapshot()}")
   }
 
   /**
@@ -198,9 +215,13 @@ class RoundTripTest {
   }
 
   @Test fun swiftStyleCallbacksAnswerOnTheMainContext() {
-    val threads = java.util.Collections.synchronizedMap(mutableMapOf<String, Thread>())
+    val seen = AtomicReference(emptyMap<String, Any>())
     fun on(what: String) {
-      threads[what] = Thread.currentThread()
+      val thread = currentThreadId()
+      while (true) {
+        val old = seen.load()
+        if (seen.compareAndSet(old, old + (what to thread))) return
+      }
     }
     val pickerClosed = CompletableDeferred<Boolean>()
     val tracked = CompletableDeferred<Unit>()
@@ -234,10 +255,10 @@ class RoundTripTest {
         tracked.complete(Unit)
       }
     }
-    var mainThread: Thread? = null
+    var mainThread: Any? = null
     val answers = roundTrip(
       { zipline, main ->
-        runBlocking(main) { mainThread = Thread.currentThread() }
+        mainThread = runBlocking(main) { currentThreadId() }
         ShopActionsBridge.bind(zipline, callbacks, main)
         WaitsBridge.bind(zipline, waitForever, main)
       },
@@ -254,6 +275,7 @@ class RoundTripTest {
       },
     )
     assertEquals(listOf("ok true", "ok", "ok 2 High St []", "failed KeliverBridge: ShopActions.findCoupon: no coupon NONE", "ok", "ok null"), answers)
+    val threads = seen.load()
     assertEquals(
       setOf("openRoute", "share", "pickAddress", "findCoupon", "track", "pickAddress (left open)", "onCancel"),
       threads.keys,

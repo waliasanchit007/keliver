@@ -409,6 +409,7 @@ jobs:
           :keliver-bridge-fixture:jvmTest
           :keliver-bridge-fixture:compileKotlinJs
           :keliver-bridge-fixture:compileKotlinIosSimulatorArm64
+          :keliver-bridge-fixture:iosSimulatorArm64Test
           :keliver-http-fixtures:jvmTest
           :keliver-http-fixtures:jsTest
           :keliver-http-fixtures:wasmJsTest
