@@ -22,17 +22,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
+import dev.keliver.compose.animation.animateColorAsState
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.LinearEasing
 import dev.keliver.compose.animation.core.animateFloatAsState
@@ -42,6 +47,7 @@ import dev.keliver.compose.foundation.background as guestBackground
 import dev.keliver.compose.foundation.layout.Box as GuestBox
 import dev.keliver.compose.foundation.layout.Column as GuestColumn
 import dev.keliver.compose.foundation.layout.size as guestSize
+import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.draw.alpha as guestAlpha
 import dev.keliver.compose.ui.graphics.Color
@@ -54,11 +60,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * MS4-21's untracked animated-value audit in a real composition: the guest's `animate*AsState` and the
- * generated stubs that consume its value, through the real protocol into core's host renderers, which
- * point the guest's [AnimationMismatches] at the host's mismatch channel ([GeneratedMismatches], as
- * RecordedDraw.kt does for the replay's unknown commands). The guest declares the host feature
- * `keliver.animationAudit@1`, as a debug host would.
+ * The read log (Q3, MS4-20a) and MS4-21's untracked animated-value audit on it, in a real composition:
+ * the guest's `animate*AsState` and the generated stubs that consume its reads, through the real
+ * protocol into core's host renderers, which point the guest's [AnimationMismatches] at the host's
+ * mismatch channel ([GeneratedMismatches], as RecordedDraw.kt does for the replay's unknown commands).
+ * The guest declares the host feature `keliver.animationAudit@1`, as a debug host would.
  */
 class AnimationAuditTest {
   /** What reached the host's mismatch channel. */
@@ -159,6 +165,95 @@ class AnimationAuditTest {
     assertEquals(emptyList(), audits())
     assertEquals(emptyList(), beforeTheHost)
   }
+
+  /**
+   * The bug tagging had: `if (fade == 0f)` read `Float.MIN_VALUE` for a target of 0f, so the guest took
+   * the other branch. Read exactly, the branch is Compose's; the Box's own read still animates.
+   */
+  @Test fun aGuestBranchOnZeroIsTakenAsInCompose() = runComposeUiTest {
+    val expanded = mutableStateOf(false)
+    val host = start(features = emptySet()) { ZeroPanel(expanded.value) }
+    onNodeWithText("hidden").assertExists()
+    assertTrue(host.wire.none { "\"label\":\"zero\"" in it }, "no Box, no animated alpha yet")
+    flip(host, expanded, true)
+    onNodeWithText("hidden").assertDoesNotExist()
+    assertTrue(host.wire.any { "\"param\":\"alpha\"" in it && "\"label\":\"zero\"" in it }, host.wire.toString())
+  }
+
+  /** Two animated values with equal targets, each read by its own stub, travel with their own references. */
+  @Test fun twoAnimatedValuesWithEqualTargetsEachKeepTheirReference() = runComposeUiTest {
+    val expanded = mutableStateOf(false)
+    val host = start { EqualTargetsPanel(expanded.value) }
+    val before = host.wire.size
+    flip(host, expanded, true)
+    val after = host.wire.drop(before).joinToString("\n")
+    assertTrue("\"label\":\"first\"" in after && "\"label\":\"second\"" in after, after)
+    assertEquals(emptyList(), audits())
+  }
+
+  /** `Text(color = tint)` does not animate: the read reaches no animated parameter, and is reported once. */
+  @Test fun aReadPassedToAParameterThatDoesNotAnimateIsReported() = runComposeUiTest {
+    val expanded = mutableStateOf(false)
+    val host = start { TextColorPanel(expanded.value) }
+    flip(host, expanded, true, false)
+    val out = audits()
+    assertEquals(1, out.size, out.toString())
+    assertTrue("'tint'" in out[0] && "animateColorAsState" in out[0] && "never reached" in out[0], out[0])
+  }
+
+  /**
+   * Q3's trade-off: a value read outside the pass that uses it (here after composition, in a SideEffect)
+   * and kept has no read to match, so it does not animate, and the audit reports it once.
+   */
+  @Test fun aValueReadEarlyAndKeptDoesNotAnimateAndIsReportedOnce() = runComposeUiTest {
+    val expanded = mutableStateOf(false)
+    val host = start { KeptPanel(expanded.value) }
+    flip(host, expanded, true, false, true)
+    assertTrue(host.wire.none { "\"param\":\"alpha\"" in it }, "the kept value never animates: ${host.wire}")
+    val out = audits()
+    assertEquals(1, out.size, out.toString())
+    assertTrue("'kept'" in out[0] && "earlier frame" in out[0], out[0])
+  }
+}
+
+/** A branch on the exact target: hidden at 0f, an animated Box otherwise. */
+@Composable
+private fun ZeroPanel(expanded: Boolean) {
+  val fade by animateFloatAsState(if (expanded) 1f else 0f, tween(durationMillis = 400, easing = LinearEasing), label = "zero")
+  GuestColumn {
+    if (fade == 0f) {
+      GuestText("hidden")
+    } else {
+      GuestBox(GuestModifier.guestSize(48.guestDp).guestAlpha(fade).guestBackground(Color(0xFF6750A4)))
+    }
+  }
+}
+
+/** Two call sites animating to the same targets with different specs. */
+@Composable
+private fun EqualTargetsPanel(expanded: Boolean) {
+  val first by animateFloatAsState(if (expanded) 1f else 0.4f, tween(durationMillis = 400, easing = LinearEasing), label = "first")
+  val second by animateFloatAsState(if (expanded) 1f else 0.4f, tween(durationMillis = 200, easing = LinearEasing), label = "second")
+  GuestColumn {
+    GuestBox(GuestModifier.guestSize(48.guestDp).guestAlpha(first).guestBackground(Color(0xFF6750A4)))
+    GuestBox(GuestModifier.guestSize(48.guestDp).guestAlpha(second).guestBackground(Color(0xFF7D5260)))
+  }
+}
+
+/** An animated colour passed to a parameter the host does not animate. */
+@Composable
+private fun TextColorPanel(expanded: Boolean) {
+  val tint by animateColorAsState(if (expanded) Color(0xFF6750A4) else Color(0xFF7D5260), tween(durationMillis = 400, easing = LinearEasing), label = "tint")
+  GuestText("tinted", color = tint)
+}
+
+/** The value read after composition (a SideEffect), kept in state, and passed in the next pass. */
+@Composable
+private fun KeptPanel(expanded: Boolean) {
+  val fade by animateFloatAsState(if (expanded) 1f else 0.4f, tween(durationMillis = 400, easing = LinearEasing), label = "kept")
+  var kept by remember { mutableStateOf(0.4f) }
+  SideEffect { kept = fade }
+  GuestBox(GuestModifier.guestSize(48.guestDp).guestAlpha(kept).guestBackground(Color(0xFF6750A4)))
 }
 
 /**

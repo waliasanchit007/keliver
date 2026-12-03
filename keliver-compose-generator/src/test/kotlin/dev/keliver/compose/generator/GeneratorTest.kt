@@ -518,7 +518,8 @@ class GeneratorTest {
     val e = Emitter(config, plan(config, listOf(alphaDecl), LockBuilder(Lock("g"))))
     val guest = e.guest().values.joinToString("\n")
     assertTrue("  val animated_alpha = dev.keliver.compose.internal.animated(\"alpha\", alpha)\n" in guest, guest)
-    assertTrue("val alpha = dev.keliver.compose.internal.untag(alpha)" in guest)
+    // The read log (Q3): a guest read is the exact target, so the value is sent as it is.
+    assertFalse("untag" in guest, guest)
     assertTrue("return then(animated_alpha).then(GenAlpha1Impl(alpha = alpha))" in guest, "ExtraAnimated goes just before its element")
     val host = e.host().second
     assertTrue("e.alpha.animated(pending, \"alpha\")" in host)
@@ -527,6 +528,32 @@ class GeneratorTest {
     // extraModifiers: a schema member and a no-op Redwood factory hook.
     assertTrue("ExtraAnimated::class" in e.schema().second)
     assertTrue("override fun ExtraAnimated(value: @Composable (Modifier) -> Unit, modifier: ExtraAnimated) {}" in host)
+  }
+
+  /**
+   * The read log prefers its most recent read, and a stub's arguments were read first to last, so the
+   * stub matches its animated parameters last first: `size(w, h)` with equal targets finds each its own.
+   */
+  @Test fun twoAnimatedParametersAreMatchedLastFirst() {
+    val dp = TypeRef("androidx.compose.ui.unit.Dp")
+    val sizeDecl = DeclInfo(
+      "androidx.compose.foundation.layout.size(width,height)",
+      "androidx.compose.foundation.layout",
+      "size",
+      null,
+      TypeRef(MODIFIER),
+      listOf(ParamInfo("width", dp, false), ParamInfo("height", dp, false)),
+      TypeRef(MODIFIER),
+      false,
+    )
+    val config = animationConfig(listOf(sizeDecl.spec), listOf("Animated"))
+    val e = Emitter(config, plan(config, listOf(sizeDecl), LockBuilder(Lock("g"))))
+    val guest = e.guest().values.joinToString("\n")
+    val prologue = "  val animated_height = dev.keliver.compose.internal.animated(\"height\", height)\n" +
+      "  val animated_width = dev.keliver.compose.internal.animated(\"width\", width)\n"
+    assertTrue(prologue in guest, guest)
+    // The elements still travel in parameter order, just before the element they animate.
+    assertTrue("return then(animated_width).then(animated_height).then(" in guest, guest)
   }
 
   @Test fun theLockRecordsWhichEntriesAreAnimated() {

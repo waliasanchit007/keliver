@@ -586,20 +586,22 @@ class Emitter(
       p.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.animatable && !it.param.type.nullable }
     }
 
-  /**
-   * A stub's first lines for its animated parameters: the `ExtraAnimated` element a tagged value
-   * carries (or an empty modifier), then the parameter shadowed by its exact target.
-   */
   /** The `.wire` extension a generic wire type's stub calls (`FiniteAnimationSpec<…>.wire`). */
   private fun genericWireImports(p: Plan.Generated, imports: MutableSet<String>) {
     if (p.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.generic }) imports += "dev.keliver.compose.animation.core.wire"
   }
 
+  /**
+   * A stub's first lines for its animated parameters: each value matched against the guest's read
+   * log (Q3), giving the `ExtraAnimated` element of the read it consumes, or an empty modifier. The
+   * value itself is sent as it is (a guest read is the exact target). The LAST parameter is matched
+   * first: the arguments were read first to last, and the log prefers its most recent read, so two
+   * animated values with equal targets (`size(w, h)`) each find their own.
+   */
   private fun animatedPrologue(animated: List<Classified>): String = buildString {
-    for (c in animated) {
+    for (c in animated.asReversed()) {
       val n = c.param.name
       append("  val animated_$n = dev.keliver.compose.internal.animated(\"$n\", $n)\n")
-      append("  @Suppress(\"NAME_SHADOWING\") val $n = dev.keliver.compose.internal.untag($n)\n")
     }
   }
 
