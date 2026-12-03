@@ -24,13 +24,13 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.core.composeui.samples.native.generatedIconResolver
 import dev.keliver.compose.core.widget.GenSurface1
 import dev.keliver.compose.core.widget.GenText1
 import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactory
-import dev.keliver.compose.ui.graphics.Color
-import dev.keliver.compose.core.composeui.samples.native.generatedIconResolver
 import dev.keliver.compose.root.widget.KeliverComposeWidgetFactory
 import dev.keliver.compose.root.widget.KeliverComposeWidgetSystem
+import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.widget.Widget
 
 /**
