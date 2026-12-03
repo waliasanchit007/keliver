@@ -30,6 +30,7 @@ import dev.keliver.protocol.Id
 import dev.keliver.protocol.WidgetTag
 import dev.keliver.protocol.guest.DefaultGuestProtocolAdapter
 import dev.keliver.protocol.guest.ProtocolMismatchHandler
+import dev.keliver.protocol.guest.ProtocolWidget
 import dev.keliver.protocol.guest.guestRedwoodVersion
 import dev.keliver.widget.Widget
 import kotlin.test.Test
@@ -84,7 +85,7 @@ class FastGuestProtocolAdapterTest {
     adapter.root.remove(0, 1)
     adapter.emitChanges()
 
-    val staleId = button.id
+    val staleId = (button as ProtocolWidget).id
     val eventTag = EventTag(1)
     adapter.sendEvent(Event(staleId, eventTag))
     adapter.sendEvent(Event(Id(staleId.value + 1), eventTag))
