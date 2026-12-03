@@ -64,7 +64,10 @@ class PerFrameProbeSpikeTest {
     swipe.onHostReport(RemoteReport(fields = mapOf(1 to JsonPrimitive(x))))
   }
 
-  private fun probe(lambda: () -> Float, onInput: (Float) -> Unit = {}) = Probe({ x -> setProgress(x); onInput(x) }, lambda)
+  private fun probe(lambda: () -> Float, onInput: (Float) -> Unit = {}) = Probe({ x ->
+    setProgress(x)
+    onInput(x)
+  }, lambda)
 
   @Test fun thePlainReadIsAPassThrough() {
     val p = probe({ swipe.progress })
@@ -161,7 +164,7 @@ class PerFrameProbeSpikeTest {
     u = 0.5f
     val x = 0.4f
     val guest = p.at(x)
-    assertTrue(!withinTolerance(form, x, guest), "the debug check reports the guest's ${guest} against the host's ${form.eval(x)}")
+    assertTrue(!withinTolerance(form, x, guest), "the debug check reports the guest's $guest against the host's ${form.eval(x)}")
   }
 
   @Test fun theHostFormDrawsComposesPixelsFrameByFrame() = runComposeUiTest {
