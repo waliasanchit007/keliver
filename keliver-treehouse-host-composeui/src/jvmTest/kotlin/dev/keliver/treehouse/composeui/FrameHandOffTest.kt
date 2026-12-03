@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
@@ -313,6 +314,32 @@ class FrameHandOffTest {
     waitForIdle()
     assertThat(ran).isTrue()
     assertThat(state.reason).isEqualTo(HandOffReason.Ready)
+  }
+
+  @Test fun aDeferredUpdateFailureOnDisposeIsReportedAndDoesNotStopTheRest() = runComposeUiTest {
+    val failure = IllegalStateException("released session")
+    val failures = mutableListOf<Throwable>()
+    val updates = mutableListOf<String>()
+    val state = FrameHandOff(nowMillis = { now }, onDeferredUpdateFailure = { failures += it })
+    var composed by mutableStateOf(true)
+    setContent {
+      if (composed) Screen(state, mutableListOf(), mutableListOf()) {}
+    }
+    waitForIdle()
+
+    runOnUiThread {
+      state.deferUpdate { updates += "first" }
+      state.deferUpdate {
+        updates += "throws"
+        throw failure
+      }
+      state.deferUpdate { updates += "last" }
+      composed = false
+    }
+    waitForIdle()
+
+    assertThat(updates).isEqualTo(listOf("first", "throws", "last"))
+    assertThat(failures).isEqualTo(listOf(failure))
   }
 
   @Test fun theHiddenLiveTreeGetsNoTapsAndNoFocusWhereTheFrameDoesNotCoverIt() = runComposeUiTest {

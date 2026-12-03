@@ -112,6 +112,10 @@ public class FrameHandOff(
   public val frameLimitMillis: Long = FRAME_LIMIT_MILLIS,
   /** Called once, when the frame leaves; the host counts `cachedFrame.*` records from it. */
   private val onHandOff: (HandOffReason) -> Unit = {},
+  /** Reports a deferred update failure; hosts can route it to their usual error reporter. */
+  private val onDeferredUpdateFailure: (Throwable) -> Unit = {
+    println("FrameHandOff deferred update failed: $it")
+  },
 ) : FrameTap {
   /** True while the frame is on top. Starts true: a [FrameHandOff] exists for a frame that is about to be drawn. */
   public var isFrameUp: Boolean by mutableStateOf(true)
@@ -238,7 +242,17 @@ public class FrameHandOff(
     swapShown = true
     val queued = deferred
     deferred = null
-    queued?.forEach { it() }
+    queued?.forEach { update ->
+      try {
+        update()
+      } catch (failure: Throwable) {
+        try {
+          onDeferredUpdateFailure(failure)
+        } catch (reportingFailure: Throwable) {
+          println("FrameHandOff error reporter failed for $failure: $reportingFailure")
+        }
+      }
+    }
   }
 
   /**

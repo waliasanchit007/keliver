@@ -19,6 +19,7 @@ package dev.keliver.treehouse.composeui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,6 +29,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -116,10 +118,7 @@ class FrameHandOffInputTest {
     val state = FrameHandOff(nowMillis = { now })
     val requesters = List(3) { FocusRequester() }
     val focused = BooleanArray(3)
-    lateinit var moveFocus: (FocusDirection) -> Boolean
     setContent {
-      val focusManager = LocalFocusManager.current
-      moveFocus = { focusManager.moveFocus(it) }
       FrameHandOff(state = state, frame = { Box(Modifier.size(10.dp)) }, live = { NestedFields(requesters, focused) })
     }
     waitForIdle()
@@ -129,8 +128,6 @@ class FrameHandOffInputTest {
       runOnUiThread { runCatching { requester.requestFocus() } }
       waitForIdle()
     }
-    runOnUiThread { moveFocus(FocusDirection.Next) }
-    waitForIdle()
     assertThat(focused.toList()).isEqualTo(listOf(false, false, false))
 
     runOnUiThread { state.swap() }
@@ -139,6 +136,72 @@ class FrameHandOffInputTest {
       runOnUiThread { requester.requestFocus() }
       waitForIdle()
       assertThat(focused[i]).isTrue()
+    }
+  }
+
+  @Test fun dPadCannotMoveFromTheFrameIntoTheHiddenLiveTreeButCanAfterTheSwap() = runComposeUiTest {
+    val state = FrameHandOff(nowMillis = { now })
+    val frameRequester = FocusRequester()
+    val liveRequester = FocusRequester()
+    val requesters = List(4) { FocusRequester() }
+    val focused = BooleanArray(4)
+    lateinit var moveFocus: (FocusDirection) -> Boolean
+    setContent {
+      val focusManager = LocalFocusManager.current
+      moveFocus = { focusManager.moveFocus(it) }
+      FrameHandOff(
+        state = state,
+        frame = {
+          Box(Modifier.size(300.dp)) {
+            Box(Modifier.align(Alignment.Center).size(20.dp).focusRequester(frameRequester).focusable())
+          }
+        },
+        live = {
+          Box(Modifier.size(300.dp)) {
+            Box(Modifier.align(Alignment.Center).size(20.dp).focusRequester(liveRequester).focusable())
+            Box(Modifier.align(Alignment.TopCenter).size(50.dp)) { Field(requesters[0]) { focused[0] = it } }
+            Box(Modifier.align(Alignment.BottomCenter).size(50.dp)) { Field(requesters[1]) { focused[1] = it } }
+            Box(Modifier.align(Alignment.CenterStart).size(50.dp)) { Field(requesters[2]) { focused[2] = it } }
+            Box(Modifier.align(Alignment.CenterEnd).size(50.dp)) { Field(requesters[3]) { focused[3] = it } }
+          }
+        },
+      )
+    }
+    waitForIdle()
+
+    var frameFocused = false
+    runOnUiThread { frameFocused = frameRequester.requestFocus() }
+    waitForIdle()
+    assertThat(frameFocused).isTrue()
+
+    val directions = listOf(
+      FocusDirection.Up to 0,
+      FocusDirection.Down to 1,
+      FocusDirection.Left to 2,
+      FocusDirection.Right to 3,
+    )
+    for ((direction, _) in directions) {
+      var moved = true
+      runOnUiThread { moved = moveFocus(direction) }
+      waitForIdle()
+      assertThat(moved).isFalse()
+      assertThat(focused.toList()).isEqualTo(listOf(false, false, false, false))
+    }
+
+    runOnUiThread { state.swap() }
+    waitForIdle()
+
+    for ((direction, target) in directions) {
+      var originFocused = false
+      var moved = false
+      runOnUiThread {
+        originFocused = liveRequester.requestFocus()
+        moved = moveFocus(direction)
+      }
+      waitForIdle()
+      assertThat(originFocused).isTrue()
+      assertThat(moved).isTrue()
+      assertThat(focused.toList()).isEqualTo(List(4) { it == target })
     }
   }
 
