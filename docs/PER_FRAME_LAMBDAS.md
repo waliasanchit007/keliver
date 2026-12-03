@@ -38,8 +38,8 @@ Terms used here:
    MS4-23's group-level gate covers it.
 5. **Host cost per frame:** one snapshot read, at most 4 comparisons, one multiply-add, an optional
    round: the same work as Compose's own lambda. **Nothing crosses the bridge while the input moves.**
-   The guest pays for probing once per change: about 100–200 lambda calls, estimated well under 1 ms
-   on the A12 by the guest profile's Mac-to-A12 ratio (section 6; unmeasured).
+   The guest pays for probing once per change: 213–270 lambda calls in the spike (section 11), about a
+   millisecond on the A12 by the guest profile's Mac-to-A12 ratio (section 6; an estimate, unmeasured).
 6. **What the developer sees:** a K12 parameter the binding never serves, and every K7 slot, fails to
    compile with a message (today's stubs). A lambda the binding cannot express fails **at its first
    composition**, in a debug build and in the editor's canvas, with a message that names what it read,
@@ -196,7 +196,8 @@ lambda is the stub's argument, the stub probes it, and sends the form as the par
    inputs at which it changes), as rule (4) of the row says; a form whose steps cannot be located within
    the tolerance is an error.
 7. **Validation.** A fixed set of off-ladder probes (irrational fractions of each segment) re-checks
-   the fit, against a branch hiding between ladder points. What still hides there is caught by the
+   the fit, against a branch hiding between ladder points. The spike probes two fractions of every gap
+   between ladder points, 140 of its 213 calls for one line (section 11). What still hides there is caught by the
    debug-build check (section 7).
 8. **Re-probe** when a recorded guest state changes, as G3's `RecordedBlock` re-records under
    `derivedStateOf`. **Fast path:** first refit the previous form's corners from a handful of
@@ -257,7 +258,7 @@ that sample's easing is better written as an animation spec.
 | A branch between probe values | guarded (off-ladder probes, the debug check), not proven | cannot pass (bitwise at every probe; a branch to another value shows) | n/a: branches are compiled |
 | Wire | `PerFrameForm`, one hand codec | the same codec, fewer node kinds | an expression tree: bigger grammar, same versioning |
 | Host cost per frame | one read, at most 4 comparisons, one multiply-add, a round | one read, a round | the tree's ops |
-| Guest cost per change | 100–200 lambda calls (fast path: a handful) | 3–5 lambda calls | none |
+| Guest cost per change | 213–270 lambda calls in the spike (fast path: a handful) | 3–5 lambda calls | none |
 | New artifacts | none | none | a compiler plugin and a Gradle subplugin |
 | MS4-51b | 6.5 days (5.5–7.5) | about 4.5 | 12–18 |
 
@@ -269,7 +270,7 @@ that sample's easing is better written as an animation spec.
 | A branch on guest state | `if (isRefreshing) 1f else p` | The read observer re-probes when the state changes (rule (2)); each probe sees one arm | None |
 | Two host inputs | `drag.offset * anim.value`, two fields of a pager | Discovery names every hooked read; a second is an error | A second input read only on a branch no probe takes, as above |
 | A read the guest cannot observe | a plain captured `var`, `Clock`, `Random` | The repeat probe (step 4); the debug check after probing | A `var` that changes only after probing, in a release build |
-| Side effects | `progress = { counter++; p }`, `println` | Each probe runs in a read-only snapshot, so a snapshot write throws and becomes an error ("a per-frame lambda only reads"). Compose itself calls these lambdas once a frame, so a side effect there is already a bug | A non-snapshot side effect (a log line) runs 100–200 times per probe. Documented |
+| Side effects | `progress = { counter++; p }`, `println` | Each probe runs in a read-only snapshot, so a snapshot write throws and becomes an error ("a per-frame lambda only reads"). Compose itself calls these lambdas once a frame, so a side effect there is already a bug | A non-snapshot side effect (a log line) runs about 200–300 times per probe. Documented |
 | Captured guest state that changes | `drag` a `mutableStateOf` | Rule (2): re-probe, and the host takes the new form from the next frame | The frame the change arrives on: the host shows the old form for the round trip (MS4-51b's gate measures "from the next frame") |
 | A value read outside the lambda and captured | `val a = anim.value` in composition, then `progress = { a }` | The form is a constant equal to a just-read animated value: the stub matches it against the read log by exact equality, as the parameter stubs do, and binds it as that reference | The read log's own false positive: a plain value equal to a just-read target is taken as animated |
 | Kotlin/JS's unrounded doubles | any arithmetic | The probe results are closer to exact than Compose's `Float` results; the fit error budget assumes `Float` rounding at each step, so it holds a fortiori. Inputs are `fround`ed | The JVM spike measures the `Float` case; MS4-51b re-measures on js |
@@ -339,11 +340,14 @@ comparisons), one multiply and one add in `Float`, and an optional `roundToInt`;
 class, so nothing is allocated. That is the arithmetic Compose's own lambda does; the spike measures
 the JVM figure (section 11). No bridge traffic.
 
-**Cost per change, in the guest:** a full probe is about 100–200 lambda calls (the ladder's ±2^24 rungs
-about 50, the usual range about 10, bisection about 30 per corner, validation about 16).
+**Cost per change, in the guest:** the spike counts a full probe at **213 lambda calls** for one line
+and **263–270** for two corners (section 11): the ladder's 71 points and the two repeats 73, validation
+140 (two fractions of each of the 70 gaps, and 2 more per corner), bisection 23–27 per corner. This note's first
+estimate, 100–200, assumed far fewer validation probes; one fraction per gap would bring the count to
+about 140–200, at some cost to the branch guard (section 4), and MS4-51b chooses with the A12 timing.
 [`GUEST_PROFILE.md`](GUEST_PROFILE.md) estimates the A12's QuickJS at the Mac's times 12–13, so at a few
-microseconds a call on the A12 a probe is well under a millisecond (an estimate; MS4-51b's tests count
-the calls, and the A12 figure is unmeasured). It runs at composition and when guest state the lambda read changes;
+microseconds a call on the A12 a probe is about a millisecond (an estimate; the A12 figure is
+unmeasured). It runs at composition and when guest state the lambda read changes;
 the fast path refits a known form in a handful of calls. MS4-51b's frame-by-frame test counts probes.
 
 ## 7. What the guest developer sees
@@ -452,9 +456,9 @@ place of 6.5.
 
 | Risk | Evidence | Mitigation | Fallback |
 |---|---|---|---|
-| The fit exceeds 4 ULPs on a real form | The spike's measurement (section 11) covers affine and clamped-affine on the JVM; corners beyond 2, rounded forms and Kotlin/JS are MS4-51b's to measure | Slopes from the outermost probes of each segment, intercepts from the probe at 0 (rule (4)); corners kept exact | A form that exceeds it is refused, never the tolerance widened: reads only for that form, with (b)'s errors (the row's rule) |
+| The fit exceeds 4 ULPs on a real form | The spike (section 11): pass-through, affine, `lerp` and clamped affine on the JVM, largest error 2 ULPs (`lerp`), clamp bounds bitwise, 0 differing pixels; corners beyond 2, rounded forms and Kotlin/JS are MS4-51b's to measure | Slopes from the outermost probes of each segment, intercepts from the probe at 0 (rule (4)); corners kept exact | A form that exceeds it is refused, never the tolerance widened: reads only for that form, with (b)'s errors (the row's rule) |
 | A branch hides between probes | Section 4 | Off-ladder validation; the debug check | Debug builds catch what a test run crosses; release builds are not checked |
-| Probing costs too much where guest state changes each frame | Section 6 | The fast path; MS4-21's opt-in already marks guest-clocked state as costly | A per-site budget: after N re-probes a second, the stub falls back to sending values (the guest clock) and reports once |
+| Probing costs too much where guest state changes each frame, or at first composition | Section 6: 213–270 calls a probe in the spike, about a millisecond on the A12 by estimate | The fast path; MS4-21's opt-in already marks guest-clocked state as costly | A per-site budget: after N re-probes a second, the stub falls back to sending values (the guest clock) and reports once |
 | Developers meet errors late (first composition) | Bar 5 asks for compile time | Debug builds and the editor's canvas fail at once; the messages name the alternative | The static pre-check (section 7), about 1.5 days |
 | The remote-object registry breaks G2's "one proxy, one widget" rule | G2 binds a state to the widget it is passed to | The registry only reads; commands still go through the owning widget | — |
 | The two-field pager form, common in app code, is an error | Section 2.3 | Its message names `getOffsetDistanceInPages` | Two-input forms as a later grammar level (additive under MS4-23) |
@@ -481,11 +485,61 @@ place of 6.5.
 
 ## 11. The spike
 
-Not yet run. MS4-51a's spike, if time remains after this note: a JVM-only test in
-`keliver-compose-core-composeui`'s `jvmTest` that probes a real K12 lambda,
-`LinearProgressIndicator(progress = { … })`, over a remote-object field (the generated guest proxy of
-`SwipeToDismissBoxState`, whose `progress` the test drives through its real read path), recognises the
-affine and clamped-affine forms, and records the largest error it measures, in ULPs of the largest
-term, against the 4. No product code changes. The row's full gate list (the read observer, the extreme
-clamp, the ±2^24 intercepts, the rounded cases, the error cases) is MS4-51b's to carry if the spike
-does not reach it.
+`PerFrameProbeSpikeTest`, in `keliver-compose-core-composeui`'s `jvmTest`
+(`src/jvmTest/kotlin/dev/keliver/compose/core/composeui/perframe/`). It runs on the JVM only and changes
+no product code. It probes the lambdas a guest writes for `LinearProgressIndicator(progress = { … })`
+over a real remote-object field: the generated guest proxy of `SwipeToDismissBoxState`, whose
+`progress` reads `RemoteObject.read(1)`, set through the proxy's own report path (`onHostReport`). Its
+probe runner follows section 3.1's steps 3–7: the ladder, the repeat at the middle of the usual range,
+pass-through and constant forms, corners by bisection with the continuity check, the fit by rule (4)
+and validation at two irrational fractions of every gap. It then measures the host's evaluation
+against the lambda at 2,001 inputs across the usual range, 2,000 log-uniform inputs out to ±2^24, and
+the 33 floats around each corner. On the JVM the lambda's `Float` arithmetic is what native Compose
+computes on the host, so the lambda's value is Compose's value.
+
+**11 tests, 0 failures** (`:keliver-compose-core-composeui:jvmTest --tests '*PerFrameProbeSpikeTest'`,
+this branch on `49c16f2ec`):
+
+| Lambda (`state` is the guest proxy) | Form recognised | Calls to recognise | Largest error, ULPs of the largest term | Not bitwise |
+|---|---|---|---|---|
+| `{ state.progress }` | pass-through | 213 | 0 | 0 of 4,001 |
+| `{ (1f - state.progress).coerceIn(0f, 1f) }` | 1 below 2.98e-8; −x + 1; 0 from 1.0000001 | 270 | 0 | 0 of 4,067 |
+| `{ state.progress + 0.25f }`, an intercept the ±2^24 probes lose | x + 0.25 | 213 | 0 | 0 of 4,001 |
+| `lerp(0.2f, 0.9f, state.progress)` in Compose's order of operations | 0.7x + 0.2 | 213 | **2** | 1,281 of 4,001 |
+| `{ (state.progress * 1000f).coerceIn(-3000f, 3000f) }`, a clamp the usual range never reaches | −3000; 1000x from −2.9999998; 3000 from 3.0 | 263 | 0 | 0 of 4,067 |
+| `{ state.progress * scale.value }`, `scale` guest state set to 2, then 3 | 2x, then 3x after the change | 213 each | 0 | 0 of 4,001 |
+
+- **The tolerance holds with room.** The largest error anywhere is `lerp`'s 2 ULPs, half of rule
+  (4)'s 4: its two products round separately, so no single affine form can match it bitwise, and the
+  tolerance is what makes `lerp` bindable. Every other case is bitwise at every measured input.
+- **Clamp bounds are exact.** Wherever Compose returned a bound, the host returned the same float. The
+  located corners are where Compose's own `Float` arithmetic leaves the bound (1 − x rounds to 1 below
+  2.98e-8), not the mathematical corner at 0, which is why they are bitwise. The ±3000 clamp, outside
+  the usual range, was found by the ladder and placed by bisection.
+- **Rule (2):** the probe's snapshot read observer saw `scale`, and a probe after the change gave the
+  new slope.
+- **Refusals, each with its message:** `p * p` ("not piecewise-linear"), `if (p < 0.3f) 0f else p`
+  ("jumps … a branch (`if`)"), and a plain `var` that changes between the two repeats ("it reads
+  something the guest cannot observe"). A `var` that changes after probing is caught by the debug
+  check: the guest's value at the host's input differs from the host's value.
+- **Pixels.** The recognised clamped form, evaluated inside a real Material 3 `LinearProgressIndicator`'s
+  `progress` lambda next to the native lambda, under `runComposeUiTest` (Skia on the JVM), at 12 inputs
+  from −0.5 to 1.5: **0 differing pixels** in every frame.
+- **Host cost.** 4.75 ns per evaluation of the clamped form on the JVM, over 20 million evaluations after
+  warm-up, on the build Mac. This is a loop without JMH, so read it only as an order of magnitude.
+- **Probe cost.** 213 calls for one line and 263–270 for two corners, above this note's first estimate
+  (section 6 now carries the measured count).
+
+**What the spike does not cover**, all MS4-51b's:
+
+- the read hooks that discover and name the input (the test drives the one field itself), and so the
+  refusal of a second input;
+- the read-only snapshot that turns a write into an error (the spike uses only an observer);
+- rounded forms fitted from their steps;
+- three or four corners, and `abs`;
+- `graphicsLayer` setters;
+- Kotlin/JS's unrounded doubles;
+- the wire;
+- a probe's time in QuickJS on the A12.
+
+MS4-51b's size (section 9.2) stands: this runner is a test's, without any of those.
