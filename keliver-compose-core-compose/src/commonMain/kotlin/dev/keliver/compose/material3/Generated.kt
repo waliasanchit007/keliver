@@ -5,23 +5,51 @@
 
 package dev.keliver.compose.material3
 
+import dev.keliver.compose.core.compose.GenAssistChip1
+import dev.keliver.compose.core.compose.GenBadge1
+import dev.keliver.compose.core.compose.GenBadgedBox1
 import dev.keliver.compose.core.compose.GenButton1
 import dev.keliver.compose.core.compose.GenCard1
 import dev.keliver.compose.core.compose.GenCard2
+import dev.keliver.compose.core.compose.GenCircularProgressIndicator1
+import dev.keliver.compose.core.compose.GenElevatedAssistChip1
+import dev.keliver.compose.core.compose.GenElevatedButton1
+import dev.keliver.compose.core.compose.GenElevatedCard1
+import dev.keliver.compose.core.compose.GenElevatedCard2
+import dev.keliver.compose.core.compose.GenElevatedFilterChip1
+import dev.keliver.compose.core.compose.GenElevatedSuggestionChip1
+import dev.keliver.compose.core.compose.GenFilledIconButton1
+import dev.keliver.compose.core.compose.GenFilledIconToggleButton1
+import dev.keliver.compose.core.compose.GenFilledTonalButton1
+import dev.keliver.compose.core.compose.GenFilledTonalIconButton1
+import dev.keliver.compose.core.compose.GenFilledTonalIconToggleButton1
+import dev.keliver.compose.core.compose.GenFilterChip1
 import dev.keliver.compose.core.compose.GenFloatingActionButton1
 import dev.keliver.compose.core.compose.GenHorizontalDivider1
 import dev.keliver.compose.core.compose.GenIcon1
 import dev.keliver.compose.core.compose.GenIcon2
 import dev.keliver.compose.core.compose.GenIconButton1
+import dev.keliver.compose.core.compose.GenIconToggleButton1
+import dev.keliver.compose.core.compose.GenInputChip1
+import dev.keliver.compose.core.compose.GenLinearProgressIndicator1
 import dev.keliver.compose.core.compose.GenListItem1
 import dev.keliver.compose.core.compose.GenOutlinedButton1
+import dev.keliver.compose.core.compose.GenOutlinedCard1
+import dev.keliver.compose.core.compose.GenOutlinedCard2
+import dev.keliver.compose.core.compose.GenOutlinedIconButton1
+import dev.keliver.compose.core.compose.GenOutlinedIconToggleButton1
 import dev.keliver.compose.core.compose.GenScaffold1
+import dev.keliver.compose.core.compose.GenSuggestionChip1
 import dev.keliver.compose.core.compose.GenSurface1
 import dev.keliver.compose.core.compose.GenSurface2
+import dev.keliver.compose.core.compose.GenSurface3
+import dev.keliver.compose.core.compose.GenSurface4
 import dev.keliver.compose.core.compose.GenText1
 import dev.keliver.compose.core.compose.GenTextButton1
 import dev.keliver.compose.core.compose.GenTimeInput1
 import dev.keliver.compose.core.compose.GenTopAppBar1
+import dev.keliver.compose.core.compose.GenVerticalDivider1
+import dev.keliver.compose.foundation.layout.BoxScopeInstance
 import dev.keliver.compose.foundation.layout.ColumnScopeInstance
 import dev.keliver.compose.foundation.layout.RowScopeInstance
 import dev.keliver.compose.ui.graphics.Color
@@ -651,6 +679,1094 @@ public fun ListItem(
   )
 }
 
+/** Material surface is the central metaphor in material design. */
+@androidx.compose.runtime.Composable
+public fun Surface(
+  selected: kotlin.Boolean,
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = RectangleShape,
+  color: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surface,
+  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(color),
+  tonalElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
+  shadowElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_color = MaterialTheme.colorScheme.surface
+  val default_contentColor = contentColorFor(color)
+  GenSurface3(
+    selected = selected,
+    onClick = onClick,
+    enabled = enabled,
+    shape = shape,
+    color = if (color == default_color) null else color,
+    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    tonalElevation = tonalElevation,
+    shadowElevation = shadowElevation,
+    border = border,
+    content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun Surface(
+  selected: kotlin.Boolean,
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = RectangleShape,
+  color: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surface,
+  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(color),
+  tonalElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
+  shadowElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** Material surface is the central metaphor in material design. */
+@androidx.compose.runtime.Composable
+public fun Surface(
+  checked: kotlin.Boolean,
+  onCheckedChange: (kotlin.Boolean) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = RectangleShape,
+  color: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surface,
+  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(color),
+  tonalElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
+  shadowElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_color = MaterialTheme.colorScheme.surface
+  val default_contentColor = contentColorFor(color)
+  GenSurface4(
+    checked = checked,
+    onCheckedChange = onCheckedChange,
+    enabled = enabled,
+    shape = shape,
+    color = if (color == default_color) null else color,
+    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    tonalElevation = tonalElevation,
+    shadowElevation = shadowElevation,
+    border = border,
+    content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun Surface(
+  checked: kotlin.Boolean,
+  onCheckedChange: (kotlin.Boolean) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = RectangleShape,
+  color: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.surface,
+  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(color),
+  tonalElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
+  shadowElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design elevated card](https://m3.material.io/components/cards/overview) Elevated cards contain content and actions that relate information about a subject. */
+@androidx.compose.runtime.Composable
+public fun ElevatedCard(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  shape: dev.keliver.compose.ui.graphics.Shape = CardDefaults.elevatedShape,
+  colors: dev.keliver.compose.material3.CardColors = CardDefaults.elevatedCardColors(),
+  elevation: dev.keliver.compose.material3.CardElevation = CardDefaults.elevatedCardElevation(),
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = CardDefaults.elevatedShape
+  val default_colors = CardDefaults.elevatedCardColors()
+  val default_elevation = CardDefaults.elevatedCardElevation()
+  GenElevatedCard1(
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    elevation = if (elevation == default_elevation) null else elevation,
+    content = { ColumnScopeInstance.content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+/** [Material Design elevated card](https://m3.material.io/components/cards/overview) Elevated cards contain content and actions that relate information about a subject. */
+@androidx.compose.runtime.Composable
+public fun ElevatedCard(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = CardDefaults.elevatedShape,
+  colors: dev.keliver.compose.material3.CardColors = CardDefaults.elevatedCardColors(),
+  elevation: dev.keliver.compose.material3.CardElevation = CardDefaults.elevatedCardElevation(),
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = CardDefaults.elevatedShape
+  val default_colors = CardDefaults.elevatedCardColors()
+  val default_elevation = CardDefaults.elevatedCardElevation()
+  GenElevatedCard2(
+    onClick = onClick,
+    enabled = enabled,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    elevation = if (elevation == default_elevation) null else elevation,
+    content = { ColumnScopeInstance.content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun ElevatedCard(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = CardDefaults.elevatedShape,
+  colors: dev.keliver.compose.material3.CardColors = CardDefaults.elevatedCardColors(),
+  elevation: dev.keliver.compose.material3.CardElevation = CardDefaults.elevatedCardElevation(),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design outlined card](https://m3.material.io/components/cards/overview) Outlined cards contain content and actions that relate information about a subject. */
+@androidx.compose.runtime.Composable
+public fun OutlinedCard(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  shape: dev.keliver.compose.ui.graphics.Shape = CardDefaults.outlinedShape,
+  colors: dev.keliver.compose.material3.CardColors = CardDefaults.outlinedCardColors(),
+  elevation: dev.keliver.compose.material3.CardElevation = CardDefaults.outlinedCardElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke = CardDefaults.outlinedCardBorder(),
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = CardDefaults.outlinedShape
+  val default_colors = CardDefaults.outlinedCardColors()
+  val default_elevation = CardDefaults.outlinedCardElevation()
+  val default_border = CardDefaults.outlinedCardBorder()
+  GenOutlinedCard1(
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    elevation = if (elevation == default_elevation) null else elevation,
+    border = if (border == default_border) null else border,
+    content = { ColumnScopeInstance.content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+/** [Material Design outlined card](https://m3.material.io/components/cards/overview) Outlined cards contain content and actions that relate information about a subject. */
+@androidx.compose.runtime.Composable
+public fun OutlinedCard(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = CardDefaults.outlinedShape,
+  colors: dev.keliver.compose.material3.CardColors = CardDefaults.outlinedCardColors(),
+  elevation: dev.keliver.compose.material3.CardElevation = CardDefaults.outlinedCardElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke = CardDefaults.outlinedCardBorder(enabled),
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = CardDefaults.outlinedShape
+  val default_colors = CardDefaults.outlinedCardColors()
+  val default_elevation = CardDefaults.outlinedCardElevation()
+  val default_border = CardDefaults.outlinedCardBorder(enabled)
+  GenOutlinedCard2(
+    onClick = onClick,
+    enabled = enabled,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    elevation = if (elevation == default_elevation) null else elevation,
+    border = if (border == default_border) null else border,
+    content = { ColumnScopeInstance.content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun OutlinedCard(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = CardDefaults.outlinedShape,
+  colors: dev.keliver.compose.material3.CardColors = CardDefaults.outlinedCardColors(),
+  elevation: dev.keliver.compose.material3.CardElevation = CardDefaults.outlinedCardElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke = CardDefaults.outlinedCardBorder(enabled),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design elevated button](https://m3.material.io/components/buttons/overview) Buttons help people initiate actions, from sending an email, to sharing a document, to liking a post. */
+@androidx.compose.runtime.Composable
+public fun ElevatedButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = ButtonDefaults.elevatedShape,
+  colors: dev.keliver.compose.material3.ButtonColors = ButtonDefaults.elevatedButtonColors(),
+  elevation: dev.keliver.compose.material3.ButtonElevation? = ButtonDefaults.elevatedButtonElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = ButtonDefaults.ContentPadding,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = ButtonDefaults.elevatedShape
+  val default_colors = ButtonDefaults.elevatedButtonColors()
+  val default_elevation = ButtonDefaults.elevatedButtonElevation()
+  val default_contentPadding = ButtonDefaults.ContentPadding
+  GenElevatedButton1(
+    onClick = onClick,
+    enabled = enabled,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ButtonElevation.ExplicitNull),
+    border = border,
+    contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
+    content = { RowScopeInstance.content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun ElevatedButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = ButtonDefaults.elevatedShape,
+  colors: dev.keliver.compose.material3.ButtonColors = ButtonDefaults.elevatedButtonColors(),
+  elevation: dev.keliver.compose.material3.ButtonElevation? = ButtonDefaults.elevatedButtonElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = ButtonDefaults.ContentPadding,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design filled tonal button](https://m3.material.io/components/buttons/overview) Buttons help people initiate actions, from sending an email, to sharing a document, to liking a post. */
+@androidx.compose.runtime.Composable
+public fun FilledTonalButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = ButtonDefaults.filledTonalShape,
+  colors: dev.keliver.compose.material3.ButtonColors = ButtonDefaults.filledTonalButtonColors(),
+  elevation: dev.keliver.compose.material3.ButtonElevation? = ButtonDefaults.filledTonalButtonElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = ButtonDefaults.ContentPadding,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = ButtonDefaults.filledTonalShape
+  val default_colors = ButtonDefaults.filledTonalButtonColors()
+  val default_elevation = ButtonDefaults.filledTonalButtonElevation()
+  val default_contentPadding = ButtonDefaults.ContentPadding
+  GenFilledTonalButton1(
+    onClick = onClick,
+    enabled = enabled,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ButtonElevation.ExplicitNull),
+    border = border,
+    contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
+    content = { RowScopeInstance.content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun FilledTonalButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = ButtonDefaults.filledTonalShape,
+  colors: dev.keliver.compose.material3.ButtonColors = ButtonDefaults.filledTonalButtonColors(),
+  elevation: dev.keliver.compose.material3.ButtonElevation? = ButtonDefaults.filledTonalButtonElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = ButtonDefaults.ContentPadding,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design filled icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@androidx.compose.runtime.Composable
+public fun FilledIconButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.filledShape,
+  colors: dev.keliver.compose.material3.IconButtonColors = IconButtonDefaults.filledIconButtonColors(),
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = IconButtonDefaults.filledShape
+  val default_colors = IconButtonDefaults.filledIconButtonColors()
+  GenFilledIconButton1(
+    onClick = onClick,
+    enabled = enabled,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun FilledIconButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.filledShape,
+  colors: dev.keliver.compose.material3.IconButtonColors = IconButtonDefaults.filledIconButtonColors(),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design filled tonal icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@androidx.compose.runtime.Composable
+public fun FilledTonalIconButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.filledShape,
+  colors: dev.keliver.compose.material3.IconButtonColors = IconButtonDefaults.filledTonalIconButtonColors(),
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = IconButtonDefaults.filledShape
+  val default_colors = IconButtonDefaults.filledTonalIconButtonColors()
+  GenFilledTonalIconButton1(
+    onClick = onClick,
+    enabled = enabled,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun FilledTonalIconButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.filledShape,
+  colors: dev.keliver.compose.material3.IconButtonColors = IconButtonDefaults.filledTonalIconButtonColors(),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design outlined icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@androidx.compose.runtime.Composable
+public fun OutlinedIconButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.outlinedShape,
+  colors: dev.keliver.compose.material3.IconButtonColors = IconButtonDefaults.outlinedIconButtonColors(),
+  border: dev.keliver.compose.foundation.BorderStroke? = IconButtonDefaults.outlinedIconButtonBorder(enabled),
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = IconButtonDefaults.outlinedShape
+  val default_colors = IconButtonDefaults.outlinedIconButtonColors()
+  val default_border = IconButtonDefaults.outlinedIconButtonBorder(enabled)
+  GenOutlinedIconButton1(
+    onClick = onClick,
+    enabled = enabled,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
+    content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun OutlinedIconButton(
+  onClick: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.outlinedShape,
+  colors: dev.keliver.compose.material3.IconButtonColors = IconButtonDefaults.outlinedIconButtonColors(),
+  border: dev.keliver.compose.foundation.BorderStroke? = IconButtonDefaults.outlinedIconButtonBorder(enabled),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design standard icon toggle button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@androidx.compose.runtime.Composable
+public fun IconToggleButton(
+  checked: kotlin.Boolean,
+  onCheckedChange: (kotlin.Boolean) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  colors: dev.keliver.compose.material3.IconToggleButtonColors = IconButtonDefaults.iconToggleButtonColors(),
+  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.standardShape,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_colors = IconButtonDefaults.iconToggleButtonColors()
+  val default_shape = IconButtonDefaults.standardShape
+  GenIconToggleButton1(
+    checked = checked,
+    onCheckedChange = onCheckedChange,
+    enabled = enabled,
+    colors = if (colors == default_colors) null else colors,
+    shape = if (shape == default_shape) null else shape,
+    content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun IconToggleButton(
+  checked: kotlin.Boolean,
+  onCheckedChange: (kotlin.Boolean) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  colors: dev.keliver.compose.material3.IconToggleButtonColors = IconButtonDefaults.iconToggleButtonColors(),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.standardShape,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design filled icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@androidx.compose.runtime.Composable
+public fun FilledIconToggleButton(
+  checked: kotlin.Boolean,
+  onCheckedChange: (kotlin.Boolean) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.filledShape,
+  colors: dev.keliver.compose.material3.IconToggleButtonColors = IconButtonDefaults.filledIconToggleButtonColors(),
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = IconButtonDefaults.filledShape
+  val default_colors = IconButtonDefaults.filledIconToggleButtonColors()
+  GenFilledIconToggleButton1(
+    checked = checked,
+    onCheckedChange = onCheckedChange,
+    enabled = enabled,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun FilledIconToggleButton(
+  checked: kotlin.Boolean,
+  onCheckedChange: (kotlin.Boolean) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.filledShape,
+  colors: dev.keliver.compose.material3.IconToggleButtonColors = IconButtonDefaults.filledIconToggleButtonColors(),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design filled tonal icon toggle button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@androidx.compose.runtime.Composable
+public fun FilledTonalIconToggleButton(
+  checked: kotlin.Boolean,
+  onCheckedChange: (kotlin.Boolean) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.filledShape,
+  colors: dev.keliver.compose.material3.IconToggleButtonColors = IconButtonDefaults.filledTonalIconToggleButtonColors(),
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = IconButtonDefaults.filledShape
+  val default_colors = IconButtonDefaults.filledTonalIconToggleButtonColors()
+  GenFilledTonalIconToggleButton1(
+    checked = checked,
+    onCheckedChange = onCheckedChange,
+    enabled = enabled,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun FilledTonalIconToggleButton(
+  checked: kotlin.Boolean,
+  onCheckedChange: (kotlin.Boolean) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.filledShape,
+  colors: dev.keliver.compose.material3.IconToggleButtonColors = IconButtonDefaults.filledTonalIconToggleButtonColors(),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design outlined icon toggle button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@androidx.compose.runtime.Composable
+public fun OutlinedIconToggleButton(
+  checked: kotlin.Boolean,
+  onCheckedChange: (kotlin.Boolean) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.outlinedShape,
+  colors: dev.keliver.compose.material3.IconToggleButtonColors = IconButtonDefaults.outlinedIconToggleButtonColors(),
+  border: dev.keliver.compose.foundation.BorderStroke? = IconButtonDefaults.outlinedIconToggleButtonBorder(enabled, checked),
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = IconButtonDefaults.outlinedShape
+  val default_colors = IconButtonDefaults.outlinedIconToggleButtonColors()
+  val default_border = IconButtonDefaults.outlinedIconToggleButtonBorder(enabled, checked)
+  GenOutlinedIconToggleButton1(
+    checked = checked,
+    onCheckedChange = onCheckedChange,
+    enabled = enabled,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
+    content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun OutlinedIconToggleButton(
+  checked: kotlin.Boolean,
+  onCheckedChange: (kotlin.Boolean) -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  shape: dev.keliver.compose.ui.graphics.Shape = IconButtonDefaults.outlinedShape,
+  colors: dev.keliver.compose.material3.IconToggleButtonColors = IconButtonDefaults.outlinedIconToggleButtonColors(),
+  border: dev.keliver.compose.foundation.BorderStroke? = IconButtonDefaults.outlinedIconToggleButtonBorder(enabled, checked),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@androidx.compose.runtime.Composable
+public fun AssistChip(
+  onClick: () -> kotlin.Unit,
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = AssistChipDefaults.shape,
+  colors: dev.keliver.compose.material3.ChipColors = AssistChipDefaults.assistChipColors(),
+  elevation: dev.keliver.compose.material3.ChipElevation? = AssistChipDefaults.assistChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = AssistChipDefaults.assistChipBorder(enabled),
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = AssistChipDefaults.shape
+  val default_colors = AssistChipDefaults.assistChipColors()
+  val default_elevation = AssistChipDefaults.assistChipElevation()
+  val default_border = AssistChipDefaults.assistChipBorder(enabled)
+  GenAssistChip1(
+    onClick = onClick,
+    label = { label() },
+    enabled = enabled,
+    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIconPresent = leadingIcon != null,
+    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIconPresent = trailingIcon != null,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ChipElevation.ExplicitNull),
+    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun AssistChip(
+  onClick: () -> kotlin.Unit,
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = AssistChipDefaults.shape,
+  colors: dev.keliver.compose.material3.ChipColors = AssistChipDefaults.assistChipColors(),
+  elevation: dev.keliver.compose.material3.ChipElevation? = AssistChipDefaults.assistChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = AssistChipDefaults.assistChipBorder(enabled),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design elevated assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@androidx.compose.runtime.Composable
+public fun ElevatedAssistChip(
+  onClick: () -> kotlin.Unit,
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = AssistChipDefaults.shape,
+  colors: dev.keliver.compose.material3.ChipColors = AssistChipDefaults.elevatedAssistChipColors(),
+  elevation: dev.keliver.compose.material3.ChipElevation? = AssistChipDefaults.elevatedAssistChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = AssistChipDefaults.shape
+  val default_colors = AssistChipDefaults.elevatedAssistChipColors()
+  val default_elevation = AssistChipDefaults.elevatedAssistChipElevation()
+  GenElevatedAssistChip1(
+    onClick = onClick,
+    label = { label() },
+    enabled = enabled,
+    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIconPresent = leadingIcon != null,
+    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIconPresent = trailingIcon != null,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ChipElevation.ExplicitNull),
+    border = border,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun ElevatedAssistChip(
+  onClick: () -> kotlin.Unit,
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = AssistChipDefaults.shape,
+  colors: dev.keliver.compose.material3.ChipColors = AssistChipDefaults.elevatedAssistChipColors(),
+  elevation: dev.keliver.compose.material3.ChipElevation? = AssistChipDefaults.elevatedAssistChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design filter chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@androidx.compose.runtime.Composable
+public fun FilterChip(
+  selected: kotlin.Boolean,
+  onClick: () -> kotlin.Unit,
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = FilterChipDefaults.shape,
+  colors: dev.keliver.compose.material3.SelectableChipColors = FilterChipDefaults.filterChipColors(),
+  elevation: dev.keliver.compose.material3.SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = FilterChipDefaults.filterChipBorder(enabled, selected),
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = FilterChipDefaults.shape
+  val default_colors = FilterChipDefaults.filterChipColors()
+  val default_elevation = FilterChipDefaults.filterChipElevation()
+  val default_border = FilterChipDefaults.filterChipBorder(enabled, selected)
+  GenFilterChip1(
+    selected = selected,
+    onClick = onClick,
+    label = { label() },
+    enabled = enabled,
+    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIconPresent = leadingIcon != null,
+    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIconPresent = trailingIcon != null,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.SelectableChipElevation.ExplicitNull),
+    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun FilterChip(
+  selected: kotlin.Boolean,
+  onClick: () -> kotlin.Unit,
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = FilterChipDefaults.shape,
+  colors: dev.keliver.compose.material3.SelectableChipColors = FilterChipDefaults.filterChipColors(),
+  elevation: dev.keliver.compose.material3.SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = FilterChipDefaults.filterChipBorder(enabled, selected),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design elevated filter chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@androidx.compose.runtime.Composable
+public fun ElevatedFilterChip(
+  selected: kotlin.Boolean,
+  onClick: () -> kotlin.Unit,
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = FilterChipDefaults.shape,
+  colors: dev.keliver.compose.material3.SelectableChipColors = FilterChipDefaults.elevatedFilterChipColors(),
+  elevation: dev.keliver.compose.material3.SelectableChipElevation? = FilterChipDefaults.elevatedFilterChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = FilterChipDefaults.shape
+  val default_colors = FilterChipDefaults.elevatedFilterChipColors()
+  val default_elevation = FilterChipDefaults.elevatedFilterChipElevation()
+  GenElevatedFilterChip1(
+    selected = selected,
+    onClick = onClick,
+    label = { label() },
+    enabled = enabled,
+    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIconPresent = leadingIcon != null,
+    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIconPresent = trailingIcon != null,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.SelectableChipElevation.ExplicitNull),
+    border = border,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun ElevatedFilterChip(
+  selected: kotlin.Boolean,
+  onClick: () -> kotlin.Unit,
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = FilterChipDefaults.shape,
+  colors: dev.keliver.compose.material3.SelectableChipColors = FilterChipDefaults.elevatedFilterChipColors(),
+  elevation: dev.keliver.compose.material3.SelectableChipElevation? = FilterChipDefaults.elevatedFilterChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design input chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@androidx.compose.runtime.Composable
+public fun InputChip(
+  selected: kotlin.Boolean,
+  onClick: () -> kotlin.Unit,
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  avatar: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = InputChipDefaults.shape,
+  colors: dev.keliver.compose.material3.SelectableChipColors = InputChipDefaults.inputChipColors(),
+  elevation: dev.keliver.compose.material3.SelectableChipElevation? = InputChipDefaults.inputChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = InputChipDefaults.inputChipBorder(enabled, selected),
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = InputChipDefaults.shape
+  val default_colors = InputChipDefaults.inputChipColors()
+  val default_elevation = InputChipDefaults.inputChipElevation()
+  val default_border = InputChipDefaults.inputChipBorder(enabled, selected)
+  GenInputChip1(
+    selected = selected,
+    onClick = onClick,
+    label = { label() },
+    enabled = enabled,
+    leadingIcon = { leadingIcon?.let { f -> f() } },
+    leadingIconPresent = leadingIcon != null,
+    avatar = { avatar?.let { f -> f() } },
+    avatarPresent = avatar != null,
+    trailingIcon = { trailingIcon?.let { f -> f() } },
+    trailingIconPresent = trailingIcon != null,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.SelectableChipElevation.ExplicitNull),
+    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun InputChip(
+  selected: kotlin.Boolean,
+  onClick: () -> kotlin.Unit,
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  avatar: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = InputChipDefaults.shape,
+  colors: dev.keliver.compose.material3.SelectableChipColors = InputChipDefaults.inputChipColors(),
+  elevation: dev.keliver.compose.material3.SelectableChipElevation? = InputChipDefaults.inputChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = InputChipDefaults.inputChipBorder(enabled, selected),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@androidx.compose.runtime.Composable
+public fun SuggestionChip(
+  onClick: () -> kotlin.Unit,
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  icon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = SuggestionChipDefaults.shape,
+  colors: dev.keliver.compose.material3.ChipColors = SuggestionChipDefaults.suggestionChipColors(),
+  elevation: dev.keliver.compose.material3.ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = SuggestionChipDefaults.suggestionChipBorder(enabled),
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = SuggestionChipDefaults.shape
+  val default_colors = SuggestionChipDefaults.suggestionChipColors()
+  val default_elevation = SuggestionChipDefaults.suggestionChipElevation()
+  val default_border = SuggestionChipDefaults.suggestionChipBorder(enabled)
+  GenSuggestionChip1(
+    onClick = onClick,
+    label = { label() },
+    enabled = enabled,
+    icon = { icon?.let { f -> f() } },
+    iconPresent = icon != null,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ChipElevation.ExplicitNull),
+    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun SuggestionChip(
+  onClick: () -> kotlin.Unit,
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  icon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = SuggestionChipDefaults.shape,
+  colors: dev.keliver.compose.material3.ChipColors = SuggestionChipDefaults.suggestionChipColors(),
+  elevation: dev.keliver.compose.material3.ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = SuggestionChipDefaults.suggestionChipBorder(enabled),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design elevated suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@androidx.compose.runtime.Composable
+public fun ElevatedSuggestionChip(
+  onClick: () -> kotlin.Unit,
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  icon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = SuggestionChipDefaults.shape,
+  colors: dev.keliver.compose.material3.ChipColors = SuggestionChipDefaults.elevatedSuggestionChipColors(),
+  elevation: dev.keliver.compose.material3.ChipElevation? = SuggestionChipDefaults.elevatedSuggestionChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = SuggestionChipDefaults.shape
+  val default_colors = SuggestionChipDefaults.elevatedSuggestionChipColors()
+  val default_elevation = SuggestionChipDefaults.elevatedSuggestionChipElevation()
+  GenElevatedSuggestionChip1(
+    onClick = onClick,
+    label = { label() },
+    enabled = enabled,
+    icon = { icon?.let { f -> f() } },
+    iconPresent = icon != null,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ChipElevation.ExplicitNull),
+    border = border,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun ElevatedSuggestionChip(
+  onClick: () -> kotlin.Unit,
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  icon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = SuggestionChipDefaults.shape,
+  colors: dev.keliver.compose.material3.ChipColors = SuggestionChipDefaults.elevatedSuggestionChipColors(),
+  elevation: dev.keliver.compose.material3.ChipElevation? = SuggestionChipDefaults.elevatedSuggestionChipElevation(),
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** [Material Design divider](https://m3.material.io/components/divider/overview) A divider is a thin line that groups content in lists and layouts. */
+@androidx.compose.runtime.Composable
+public fun VerticalDivider(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  thickness: dev.keliver.compose.ui.unit.Dp = DividerDefaults.Thickness,
+  color: dev.keliver.compose.ui.graphics.Color = DividerDefaults.color,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_thickness = DividerDefaults.Thickness
+  val default_color = DividerDefaults.color
+  GenVerticalDivider1(
+    thickness = if (thickness == default_thickness) null else thickness,
+    color = if (color == default_color) null else color,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+/** A badge represents dynamic information such as a number of pending requests in a navigation bar. */
+@androidx.compose.runtime.Composable
+public fun Badge(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  containerColor: dev.keliver.compose.ui.graphics.Color = BadgeDefaults.containerColor,
+  contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+  content: (@androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit)? = null,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_containerColor = BadgeDefaults.containerColor
+  val default_contentColor = contentColorFor(containerColor)
+  GenBadge1(
+    containerColor = if (containerColor == default_containerColor) null else containerColor,
+    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    content = { content?.let { f -> f(RowScopeInstance) } },
+    contentPresent = content != null,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+/** Material Design badge box. */
+@androidx.compose.runtime.Composable
+public fun BadgedBox(
+  badge: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.BoxScope.() -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.BoxScope.() -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  GenBadgedBox1(
+    badge = { BoxScopeInstance.badge() },
+    content = { BoxScopeInstance.content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+/** [Material Design determinate circular progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
+@androidx.compose.runtime.Composable
+public fun CircularProgressIndicator(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  color: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.circularColor,
+  strokeWidth: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.CircularStrokeWidth,
+  trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.circularIndeterminateTrackColor,
+  gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_color = ProgressIndicatorDefaults.circularColor
+  val default_strokeWidth = ProgressIndicatorDefaults.CircularStrokeWidth
+  val default_trackColor = ProgressIndicatorDefaults.circularIndeterminateTrackColor
+  val default_gapSize = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize
+  GenCircularProgressIndicator1(
+    color = if (color == default_color) null else color,
+    strokeWidth = if (strokeWidth == default_strokeWidth) null else strokeWidth,
+    trackColor = if (trackColor == default_trackColor) null else trackColor,
+    gapSize = if (gapSize == default_gapSize) null else gapSize,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun CircularProgressIndicator(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  color: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.circularColor,
+  strokeWidth: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.CircularStrokeWidth,
+  trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.circularIndeterminateTrackColor,
+  strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
+  gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize,
+): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+
+/** [Material Design indeterminate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
+@androidx.compose.runtime.Composable
+public fun LinearProgressIndicator(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  color: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.linearColor,
+  trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.linearTrackColor,
+  gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_color = ProgressIndicatorDefaults.linearColor
+  val default_trackColor = ProgressIndicatorDefaults.linearTrackColor
+  val default_gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
+  GenLinearProgressIndicator1(
+    color = if (color == default_color) null else color,
+    trackColor = if (trackColor == default_trackColor) null else trackColor,
+    gapSize = if (gapSize == default_gapSize) null else gapSize,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun LinearProgressIndicator(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  color: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.linearColor,
+  trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.linearTrackColor,
+  strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
+  gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
+): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+
 /** Placeholder: Compose's `FabPosition` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class FabPosition private constructor()
 
@@ -672,18 +1788,6 @@ public fun AppBarColumn(overflowIndicator: Any?, modifier: Any? = null, maxItemC
 @Deprecated("Keliver: 'overflowIndicator': `@Composable (androidx.compose.material3.AppBarMenuState)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun AppBarRow(overflowIndicator: Any?, modifier: Any? = null, maxItemCount: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `AssistChip` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun AssistChip(onClick: Any?, label: Any?, modifier: Any? = null, enabled: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, shape: Any? = null, colors: Any? = null, elevation: Any? = null, border: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `Badge` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun Badge(modifier: Any? = null, containerColor: Any? = null, contentColor: Any? = null, content: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `BadgedBox` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun BadgedBox(badge: Any?, modifier: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `BasicAlertDialog` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -727,7 +1831,7 @@ public fun CircularProgressIndicator(progress: Any?, modifier: Any? = null, colo
 
 @Deprecated("Keliver: `CircularProgressIndicator` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun CircularProgressIndicator(modifier: Any? = null, color: Any? = null, strokeWidth: Any? = null, trackColor: Any? = null, strokeCap: Any? = null, gapSize: Any? = null): Unit = throw UnsupportedOperationException()
+public fun CircularProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, strokeWidth: Any? = null, trackColor: Any? = null, strokeCap: Any? = null): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `DatePicker` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -781,30 +1885,6 @@ public fun DropdownMenu(expanded: Any?, onDismissRequest: Any?, modifier: Any? =
 @dev.keliver.compose.KeliverErrorStub
 public fun DropdownMenuItem(text: Any?, onClick: Any?, modifier: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, enabled: Any? = null, colors: Any? = null, contentPadding: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `ElevatedAssistChip` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun ElevatedAssistChip(onClick: Any?, label: Any?, modifier: Any? = null, enabled: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, shape: Any? = null, colors: Any? = null, elevation: Any? = null, border: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `ElevatedButton` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun ElevatedButton(onClick: Any?, modifier: Any? = null, enabled: Any? = null, shape: Any? = null, colors: Any? = null, elevation: Any? = null, border: Any? = null, contentPadding: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `ElevatedCard` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun ElevatedCard(modifier: Any? = null, shape: Any? = null, colors: Any? = null, elevation: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `ElevatedCard` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun ElevatedCard(onClick: Any?, modifier: Any? = null, enabled: Any? = null, shape: Any? = null, colors: Any? = null, elevation: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `ElevatedFilterChip` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun ElevatedFilterChip(selected: Any?, onClick: Any?, label: Any?, modifier: Any? = null, enabled: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, shape: Any? = null, colors: Any? = null, elevation: Any? = null, border: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `ElevatedSuggestionChip` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun ElevatedSuggestionChip(onClick: Any?, label: Any?, modifier: Any? = null, enabled: Any? = null, icon: Any? = null, shape: Any? = null, colors: Any? = null, elevation: Any? = null, border: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `ExpandedDockedSearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ExpandedDockedSearchBar(state: Any?, inputField: Any?, modifier: Any? = null, shape: Any? = null, colors: Any? = null, tonalElevation: Any? = null, shadowElevation: Any? = null, properties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
@@ -825,41 +1905,9 @@ public fun ExtendedFloatingActionButton(onClick: Any?, modifier: Any? = null, sh
 @dev.keliver.compose.KeliverErrorStub
 public fun ExtendedFloatingActionButton(text: Any?, icon: Any?, onClick: Any?, modifier: Any? = null, expanded: Any? = null, shape: Any? = null, containerColor: Any? = null, contentColor: Any? = null, elevation: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `FilledIconButton` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun FilledIconButton(onClick: Any?, modifier: Any? = null, enabled: Any? = null, shape: Any? = null, colors: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `FilledIconToggleButton` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun FilledIconToggleButton(checked: Any?, onCheckedChange: Any?, modifier: Any? = null, enabled: Any? = null, shape: Any? = null, colors: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `FilledTonalButton` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun FilledTonalButton(onClick: Any?, modifier: Any? = null, enabled: Any? = null, shape: Any? = null, colors: Any? = null, elevation: Any? = null, border: Any? = null, contentPadding: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `FilledTonalIconButton` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun FilledTonalIconButton(onClick: Any?, modifier: Any? = null, enabled: Any? = null, shape: Any? = null, colors: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `FilledTonalIconToggleButton` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun FilledTonalIconToggleButton(checked: Any?, onCheckedChange: Any?, modifier: Any? = null, enabled: Any? = null, shape: Any? = null, colors: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `FilterChip` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun FilterChip(selected: Any?, onClick: Any?, label: Any?, modifier: Any? = null, enabled: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, shape: Any? = null, colors: Any? = null, elevation: Any? = null, border: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `Icon` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Icon(bitmap: Any?, contentDescription: Any?, modifier: Any? = null, tint: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `IconToggleButton` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun IconToggleButton(checked: Any?, onCheckedChange: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null, shape: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `InputChip` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun InputChip(selected: Any?, onClick: Any?, label: Any?, modifier: Any? = null, enabled: Any? = null, leadingIcon: Any? = null, avatar: Any? = null, trailingIcon: Any? = null, shape: Any? = null, colors: Any? = null, elevation: Any? = null, border: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `Label` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -883,7 +1931,7 @@ public fun LinearProgressIndicator(progress: Any?, modifier: Any? = null, color:
 
 @Deprecated("Keliver: `LinearProgressIndicator` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun LinearProgressIndicator(modifier: Any? = null, color: Any? = null, trackColor: Any? = null, strokeCap: Any? = null, gapSize: Any? = null): Unit = throw UnsupportedOperationException()
+public fun LinearProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, trackColor: Any? = null, strokeCap: Any? = null): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `MaterialTheme` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -936,22 +1984,6 @@ public fun NavigationRail(modifier: Any? = null, containerColor: Any? = null, co
 @Deprecated("Keliver: `NavigationRailItem` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun NavigationRailItem(selected: Any?, onClick: Any?, icon: Any?, modifier: Any? = null, enabled: Any? = null, label: Any? = null, alwaysShowLabel: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `OutlinedCard` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun OutlinedCard(modifier: Any? = null, shape: Any? = null, colors: Any? = null, elevation: Any? = null, border: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `OutlinedCard` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun OutlinedCard(onClick: Any?, modifier: Any? = null, enabled: Any? = null, shape: Any? = null, colors: Any? = null, elevation: Any? = null, border: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `OutlinedIconButton` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun OutlinedIconButton(onClick: Any?, modifier: Any? = null, enabled: Any? = null, shape: Any? = null, colors: Any? = null, border: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `OutlinedIconToggleButton` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun OutlinedIconToggleButton(checked: Any?, onCheckedChange: Any?, modifier: Any? = null, enabled: Any? = null, shape: Any? = null, colors: Any? = null, border: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `OutlinedSecureTextField` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -1069,14 +2101,6 @@ public fun Snackbar(snackbarData: Any?, modifier: Any? = null, actionOnNewLine: 
 @dev.keliver.compose.KeliverErrorStub
 public fun SnackbarHost(hostState: Any?, modifier: Any? = null, snackbar: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `SuggestionChip` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun SuggestionChip(onClick: Any?, label: Any?, modifier: Any? = null, enabled: Any? = null, icon: Any? = null, shape: Any? = null, colors: Any? = null, elevation: Any? = null, border: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `Surface` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun Surface(selected: Any?, onClick: Any?, modifier: Any? = null, enabled: Any? = null, shape: Any? = null, color: Any? = null, contentColor: Any? = null, tonalElevation: Any? = null, shadowElevation: Any? = null, border: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `SwipeToDismissBox` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun SwipeToDismissBox(state: Any?, backgroundContent: Any?, modifier: Any? = null, enableDismissFromStartToEnd: Any? = null, enableDismissFromEndToStart: Any? = null, gesturesEnabled: Any? = null, onDismiss: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
@@ -1140,10 +2164,6 @@ public fun TriStateCheckbox(state: Any?, onClick: Any?, modifier: Any? = null, e
 @Deprecated("Keliver: `TriStateCheckbox` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun TriStateCheckbox(state: Any?, onClick: Any?, checkmarkStroke: Any?, outlineStroke: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `VerticalDivider` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun VerticalDivider(modifier: Any? = null, thickness: Any? = null, color: Any? = null): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `VerticalDragHandle` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -1331,14 +2351,6 @@ public interface AppBarRowScope
 @dev.keliver.compose.KeliverErrorStub
 public interface AppBarScope
 
-@Deprecated("Keliver: `AssistChipDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object AssistChipDefaults
-
-@Deprecated("Keliver: `BadgeDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object BadgeDefaults
-
 @Deprecated("Keliver: `BottomAppBarDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object BottomAppBarDefaults
@@ -1366,18 +2378,6 @@ public class CheckboxColors private constructor()
 @Deprecated("Keliver: `CheckboxDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object CheckboxDefaults
-
-@Deprecated("Keliver: `ChipBorder` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class ChipBorder private constructor()
-
-@Deprecated("Keliver: `ChipColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class ChipColors private constructor()
-
-@Deprecated("Keliver: `ChipElevation` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class ChipElevation private constructor()
 
 @Deprecated("Keliver: `DatePickerColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -1430,18 +2430,6 @@ public class ExposedDropdownMenuBoxScope private constructor()
 @Deprecated("Keliver: `ExposedDropdownMenuDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object ExposedDropdownMenuDefaults
-
-@Deprecated("Keliver: `FilterChipDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object FilterChipDefaults
-
-@Deprecated("Keliver: `IconToggleButtonColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class IconToggleButtonColors private constructor()
-
-@Deprecated("Keliver: `InputChipDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object InputChipDefaults
 
 @Deprecated("Keliver: `MenuDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -1511,10 +2499,6 @@ public object NavigationRailItemDefaults
 @dev.keliver.compose.KeliverErrorStub
 public object OutlinedTextFieldDefaults
 
-@Deprecated("Keliver: `ProgressIndicatorDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object ProgressIndicatorDefaults
-
 @Deprecated("Keliver: `RadioButtonColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class RadioButtonColors private constructor()
@@ -1562,14 +2546,6 @@ public class SegmentedButtonColors private constructor()
 @Deprecated("Keliver: `SegmentedButtonDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object SegmentedButtonDefaults
-
-@Deprecated("Keliver: `SelectableChipColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class SelectableChipColors private constructor()
-
-@Deprecated("Keliver: `SelectableChipElevation` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class SelectableChipElevation private constructor()
 
 @Deprecated("Keliver: `SelectableDates` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -1622,10 +2598,6 @@ public class SnackbarDuration private constructor()
 @Deprecated("Keliver: `SnackbarVisuals` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface SnackbarVisuals
-
-@Deprecated("Keliver: `SuggestionChipDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object SuggestionChipDefaults
 
 @Deprecated("Keliver: `SwipeToDismissBoxDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

@@ -1,7 +1,7 @@
 {
   "group": "core",
-  "level": 9,
-  "nextWidgetTag": 41,
+  "level": 10,
+  "nextWidgetTag": 68,
   "nextModifierTag": 69,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -585,6 +585,71 @@
         "colorFilter": 1
       }
     },
+    "androidx.compose.material3/AssistChip(onClick:()->kotlin.Unit,label:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ChipColors,elevation:androidx.compose.material3.ChipElevation?,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 56,
+      "name": "GenAssistChip1",
+      "params": {
+        "onClick": 1,
+        "label": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "leadingIcon": 5,
+        "trailingIcon": 6,
+        "shape": 7,
+        "colors": 8,
+        "elevation": 9,
+        "border": 10,
+        "interactionSource": 11,
+        "leadingIcon.present": 12,
+        "trailingIcon.present": 13
+      },
+      "since": 10,
+      "wire": {
+        "onClick": 10,
+        "label": 10,
+        "enabled": 10,
+        "leadingIcon": 10,
+        "trailingIcon": 10,
+        "shape": 10,
+        "colors": 10,
+        "elevation": 10,
+        "border": 10,
+        "leadingIcon.present": 10,
+        "trailingIcon.present": 10
+      }
+    },
+    "androidx.compose.material3/Badge(modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,content:(@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit)?)": {
+      "tag": 64,
+      "name": "GenBadge1",
+      "params": {
+        "modifier": 1,
+        "containerColor": 2,
+        "contentColor": 3,
+        "content": 4,
+        "content.present": 5
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "contentColor": 10,
+        "content": 10,
+        "content.present": 10
+      }
+    },
+    "androidx.compose.material3/BadgedBox(badge:@Composable androidx.compose.foundation.layout.BoxScope.()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,content:@Composable androidx.compose.foundation.layout.BoxScope.()->kotlin.Unit)": {
+      "tag": 65,
+      "name": "GenBadgedBox1",
+      "params": {
+        "badge": 1,
+        "modifier": 2,
+        "content": 3
+      },
+      "since": 10,
+      "wire": {
+        "badge": 10,
+        "content": 10
+      }
+    },
     "androidx.compose.material3/Button(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ButtonColors,elevation:androidx.compose.material3.ButtonElevation?,border:androidx.compose.foundation.BorderStroke?,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit)": {
       "tag": 18,
       "name": "GenButton1",
@@ -655,6 +720,340 @@
         "elevation": 1,
         "border": 1,
         "content": 1
+      }
+    },
+    "androidx.compose.material3/CircularProgressIndicator(modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,strokeWidth:androidx.compose.ui.unit.Dp,trackColor:androidx.compose.ui.graphics.Color,strokeCap:androidx.compose.ui.graphics.StrokeCap,gapSize:androidx.compose.ui.unit.Dp)": {
+      "tag": 66,
+      "name": "GenCircularProgressIndicator1",
+      "params": {
+        "modifier": 1,
+        "color": 2,
+        "strokeWidth": 3,
+        "trackColor": 4,
+        "strokeCap": 5,
+        "gapSize": 6
+      },
+      "since": 10,
+      "wire": {
+        "color": 10,
+        "strokeWidth": 10,
+        "trackColor": 10,
+        "gapSize": 10
+      }
+    },
+    "androidx.compose.material3/ElevatedAssistChip(onClick:()->kotlin.Unit,label:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ChipColors,elevation:androidx.compose.material3.ChipElevation?,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 57,
+      "name": "GenElevatedAssistChip1",
+      "params": {
+        "onClick": 1,
+        "label": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "leadingIcon": 5,
+        "trailingIcon": 6,
+        "shape": 7,
+        "colors": 8,
+        "elevation": 9,
+        "border": 10,
+        "interactionSource": 11,
+        "leadingIcon.present": 12,
+        "trailingIcon.present": 13
+      },
+      "since": 10,
+      "wire": {
+        "onClick": 10,
+        "label": 10,
+        "enabled": 10,
+        "leadingIcon": 10,
+        "trailingIcon": 10,
+        "shape": 10,
+        "colors": 10,
+        "elevation": 10,
+        "border": 10,
+        "leadingIcon.present": 10,
+        "trailingIcon.present": 10
+      }
+    },
+    "androidx.compose.material3/ElevatedButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ButtonColors,elevation:androidx.compose.material3.ButtonElevation?,border:androidx.compose.foundation.BorderStroke?,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit)": {
+      "tag": 47,
+      "name": "GenElevatedButton1",
+      "params": {
+        "onClick": 1,
+        "modifier": 2,
+        "enabled": 3,
+        "shape": 4,
+        "colors": 5,
+        "elevation": 6,
+        "border": 7,
+        "contentPadding": 8,
+        "interactionSource": 9,
+        "content": 10
+      },
+      "since": 10,
+      "wire": {
+        "onClick": 10,
+        "enabled": 10,
+        "shape": 10,
+        "colors": 10,
+        "elevation": 10,
+        "border": 10,
+        "contentPadding": 10,
+        "content": 10
+      }
+    },
+    "androidx.compose.material3/ElevatedCard(modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.CardColors,elevation:androidx.compose.material3.CardElevation,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
+      "tag": 43,
+      "name": "GenElevatedCard1",
+      "params": {
+        "modifier": 1,
+        "shape": 2,
+        "colors": 3,
+        "elevation": 4,
+        "content": 5
+      },
+      "since": 10,
+      "wire": {
+        "shape": 10,
+        "colors": 10,
+        "elevation": 10,
+        "content": 10
+      }
+    },
+    "androidx.compose.material3/ElevatedCard(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.CardColors,elevation:androidx.compose.material3.CardElevation,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
+      "tag": 44,
+      "name": "GenElevatedCard2",
+      "params": {
+        "onClick": 1,
+        "modifier": 2,
+        "enabled": 3,
+        "shape": 4,
+        "colors": 5,
+        "elevation": 6,
+        "interactionSource": 7,
+        "content": 8
+      },
+      "since": 10,
+      "wire": {
+        "onClick": 10,
+        "enabled": 10,
+        "shape": 10,
+        "colors": 10,
+        "elevation": 10,
+        "content": 10
+      }
+    },
+    "androidx.compose.material3/ElevatedFilterChip(selected:kotlin.Boolean,onClick:()->kotlin.Unit,label:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.SelectableChipColors,elevation:androidx.compose.material3.SelectableChipElevation?,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 59,
+      "name": "GenElevatedFilterChip1",
+      "params": {
+        "selected": 1,
+        "onClick": 2,
+        "label": 3,
+        "modifier": 4,
+        "enabled": 5,
+        "leadingIcon": 6,
+        "trailingIcon": 7,
+        "shape": 8,
+        "colors": 9,
+        "elevation": 10,
+        "border": 11,
+        "interactionSource": 12,
+        "leadingIcon.present": 13,
+        "trailingIcon.present": 14
+      },
+      "since": 10,
+      "wire": {
+        "selected": 10,
+        "onClick": 10,
+        "label": 10,
+        "enabled": 10,
+        "leadingIcon": 10,
+        "trailingIcon": 10,
+        "shape": 10,
+        "colors": 10,
+        "elevation": 10,
+        "border": 10,
+        "leadingIcon.present": 10,
+        "trailingIcon.present": 10
+      }
+    },
+    "androidx.compose.material3/ElevatedSuggestionChip(onClick:()->kotlin.Unit,label:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,icon:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ChipColors,elevation:androidx.compose.material3.ChipElevation?,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 62,
+      "name": "GenElevatedSuggestionChip1",
+      "params": {
+        "onClick": 1,
+        "label": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "icon": 5,
+        "shape": 6,
+        "colors": 7,
+        "elevation": 8,
+        "border": 9,
+        "interactionSource": 10,
+        "icon.present": 11
+      },
+      "since": 10,
+      "wire": {
+        "onClick": 10,
+        "label": 10,
+        "enabled": 10,
+        "icon": 10,
+        "shape": 10,
+        "colors": 10,
+        "elevation": 10,
+        "border": 10,
+        "icon.present": 10
+      }
+    },
+    "androidx.compose.material3/FilledIconButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.IconButtonColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
+      "tag": 49,
+      "name": "GenFilledIconButton1",
+      "params": {
+        "onClick": 1,
+        "modifier": 2,
+        "enabled": 3,
+        "shape": 4,
+        "colors": 5,
+        "interactionSource": 6,
+        "content": 7
+      },
+      "since": 10,
+      "wire": {
+        "onClick": 10,
+        "enabled": 10,
+        "shape": 10,
+        "colors": 10,
+        "content": 10
+      }
+    },
+    "androidx.compose.material3/FilledIconToggleButton(checked:kotlin.Boolean,onCheckedChange:(kotlin.Boolean)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.IconToggleButtonColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
+      "tag": 53,
+      "name": "GenFilledIconToggleButton1",
+      "params": {
+        "checked": 1,
+        "onCheckedChange": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "shape": 5,
+        "colors": 6,
+        "interactionSource": 7,
+        "content": 8
+      },
+      "since": 10,
+      "wire": {
+        "checked": 10,
+        "onCheckedChange": 10,
+        "enabled": 10,
+        "shape": 10,
+        "colors": 10,
+        "content": 10
+      }
+    },
+    "androidx.compose.material3/FilledTonalButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ButtonColors,elevation:androidx.compose.material3.ButtonElevation?,border:androidx.compose.foundation.BorderStroke?,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit)": {
+      "tag": 48,
+      "name": "GenFilledTonalButton1",
+      "params": {
+        "onClick": 1,
+        "modifier": 2,
+        "enabled": 3,
+        "shape": 4,
+        "colors": 5,
+        "elevation": 6,
+        "border": 7,
+        "contentPadding": 8,
+        "interactionSource": 9,
+        "content": 10
+      },
+      "since": 10,
+      "wire": {
+        "onClick": 10,
+        "enabled": 10,
+        "shape": 10,
+        "colors": 10,
+        "elevation": 10,
+        "border": 10,
+        "contentPadding": 10,
+        "content": 10
+      }
+    },
+    "androidx.compose.material3/FilledTonalIconButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.IconButtonColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
+      "tag": 50,
+      "name": "GenFilledTonalIconButton1",
+      "params": {
+        "onClick": 1,
+        "modifier": 2,
+        "enabled": 3,
+        "shape": 4,
+        "colors": 5,
+        "interactionSource": 6,
+        "content": 7
+      },
+      "since": 10,
+      "wire": {
+        "onClick": 10,
+        "enabled": 10,
+        "shape": 10,
+        "colors": 10,
+        "content": 10
+      }
+    },
+    "androidx.compose.material3/FilledTonalIconToggleButton(checked:kotlin.Boolean,onCheckedChange:(kotlin.Boolean)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.IconToggleButtonColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
+      "tag": 54,
+      "name": "GenFilledTonalIconToggleButton1",
+      "params": {
+        "checked": 1,
+        "onCheckedChange": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "shape": 5,
+        "colors": 6,
+        "interactionSource": 7,
+        "content": 8
+      },
+      "since": 10,
+      "wire": {
+        "checked": 10,
+        "onCheckedChange": 10,
+        "enabled": 10,
+        "shape": 10,
+        "colors": 10,
+        "content": 10
+      }
+    },
+    "androidx.compose.material3/FilterChip(selected:kotlin.Boolean,onClick:()->kotlin.Unit,label:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.SelectableChipColors,elevation:androidx.compose.material3.SelectableChipElevation?,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 58,
+      "name": "GenFilterChip1",
+      "params": {
+        "selected": 1,
+        "onClick": 2,
+        "label": 3,
+        "modifier": 4,
+        "enabled": 5,
+        "leadingIcon": 6,
+        "trailingIcon": 7,
+        "shape": 8,
+        "colors": 9,
+        "elevation": 10,
+        "border": 11,
+        "interactionSource": 12,
+        "leadingIcon.present": 13,
+        "trailingIcon.present": 14
+      },
+      "since": 10,
+      "wire": {
+        "selected": 10,
+        "onClick": 10,
+        "label": 10,
+        "enabled": 10,
+        "leadingIcon": 10,
+        "trailingIcon": 10,
+        "shape": 10,
+        "colors": 10,
+        "elevation": 10,
+        "border": 10,
+        "leadingIcon.present": 10,
+        "trailingIcon.present": 10
       }
     },
     "androidx.compose.material3/FloatingActionButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,elevation:androidx.compose.material3.FloatingActionButtonElevation,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
@@ -747,6 +1146,85 @@
         "content": 1
       }
     },
+    "androidx.compose.material3/IconToggleButton(checked:kotlin.Boolean,onCheckedChange:(kotlin.Boolean)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,colors:androidx.compose.material3.IconToggleButtonColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,shape:androidx.compose.ui.graphics.Shape,content:@Composable ()->kotlin.Unit)": {
+      "tag": 52,
+      "name": "GenIconToggleButton1",
+      "params": {
+        "checked": 1,
+        "onCheckedChange": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "colors": 5,
+        "interactionSource": 6,
+        "shape": 7,
+        "content": 8
+      },
+      "since": 10,
+      "wire": {
+        "checked": 10,
+        "onCheckedChange": 10,
+        "enabled": 10,
+        "colors": 10,
+        "shape": 10,
+        "content": 10
+      }
+    },
+    "androidx.compose.material3/InputChip(selected:kotlin.Boolean,onClick:()->kotlin.Unit,label:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,leadingIcon:(@Composable ()->kotlin.Unit)?,avatar:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.SelectableChipColors,elevation:androidx.compose.material3.SelectableChipElevation?,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 60,
+      "name": "GenInputChip1",
+      "params": {
+        "selected": 1,
+        "onClick": 2,
+        "label": 3,
+        "modifier": 4,
+        "enabled": 5,
+        "leadingIcon": 6,
+        "avatar": 7,
+        "trailingIcon": 8,
+        "shape": 9,
+        "colors": 10,
+        "elevation": 11,
+        "border": 12,
+        "interactionSource": 13,
+        "leadingIcon.present": 14,
+        "avatar.present": 15,
+        "trailingIcon.present": 16
+      },
+      "since": 10,
+      "wire": {
+        "selected": 10,
+        "onClick": 10,
+        "label": 10,
+        "enabled": 10,
+        "leadingIcon": 10,
+        "avatar": 10,
+        "trailingIcon": 10,
+        "shape": 10,
+        "colors": 10,
+        "elevation": 10,
+        "border": 10,
+        "leadingIcon.present": 10,
+        "avatar.present": 10,
+        "trailingIcon.present": 10
+      }
+    },
+    "androidx.compose.material3/LinearProgressIndicator(modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,trackColor:androidx.compose.ui.graphics.Color,strokeCap:androidx.compose.ui.graphics.StrokeCap,gapSize:androidx.compose.ui.unit.Dp)": {
+      "tag": 67,
+      "name": "GenLinearProgressIndicator1",
+      "params": {
+        "modifier": 1,
+        "color": 2,
+        "trackColor": 3,
+        "strokeCap": 4,
+        "gapSize": 5
+      },
+      "since": 10,
+      "wire": {
+        "color": 10,
+        "trackColor": 10,
+        "gapSize": 10
+      }
+    },
     "androidx.compose.material3/ListItem(headlineContent:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,overlineContent:(@Composable ()->kotlin.Unit)?,supportingContent:(@Composable ()->kotlin.Unit)?,leadingContent:(@Composable ()->kotlin.Unit)?,trailingContent:(@Composable ()->kotlin.Unit)?,colors:androidx.compose.material3.ListItemColors,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp)": {
       "tag": 32,
       "name": "GenListItem1",
@@ -808,6 +1286,99 @@
         "content": 1
       }
     },
+    "androidx.compose.material3/OutlinedCard(modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.CardColors,elevation:androidx.compose.material3.CardElevation,border:androidx.compose.foundation.BorderStroke,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
+      "tag": 45,
+      "name": "GenOutlinedCard1",
+      "params": {
+        "modifier": 1,
+        "shape": 2,
+        "colors": 3,
+        "elevation": 4,
+        "border": 5,
+        "content": 6
+      },
+      "since": 10,
+      "wire": {
+        "shape": 10,
+        "colors": 10,
+        "elevation": 10,
+        "border": 10,
+        "content": 10
+      }
+    },
+    "androidx.compose.material3/OutlinedCard(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.CardColors,elevation:androidx.compose.material3.CardElevation,border:androidx.compose.foundation.BorderStroke,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
+      "tag": 46,
+      "name": "GenOutlinedCard2",
+      "params": {
+        "onClick": 1,
+        "modifier": 2,
+        "enabled": 3,
+        "shape": 4,
+        "colors": 5,
+        "elevation": 6,
+        "border": 7,
+        "interactionSource": 8,
+        "content": 9
+      },
+      "since": 10,
+      "wire": {
+        "onClick": 10,
+        "enabled": 10,
+        "shape": 10,
+        "colors": 10,
+        "elevation": 10,
+        "border": 10,
+        "content": 10
+      }
+    },
+    "androidx.compose.material3/OutlinedIconButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.IconButtonColors,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
+      "tag": 51,
+      "name": "GenOutlinedIconButton1",
+      "params": {
+        "onClick": 1,
+        "modifier": 2,
+        "enabled": 3,
+        "shape": 4,
+        "colors": 5,
+        "border": 6,
+        "interactionSource": 7,
+        "content": 8
+      },
+      "since": 10,
+      "wire": {
+        "onClick": 10,
+        "enabled": 10,
+        "shape": 10,
+        "colors": 10,
+        "border": 10,
+        "content": 10
+      }
+    },
+    "androidx.compose.material3/OutlinedIconToggleButton(checked:kotlin.Boolean,onCheckedChange:(kotlin.Boolean)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.IconToggleButtonColors,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
+      "tag": 55,
+      "name": "GenOutlinedIconToggleButton1",
+      "params": {
+        "checked": 1,
+        "onCheckedChange": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "shape": 5,
+        "colors": 6,
+        "border": 7,
+        "interactionSource": 8,
+        "content": 9
+      },
+      "since": 10,
+      "wire": {
+        "checked": 10,
+        "onCheckedChange": 10,
+        "enabled": 10,
+        "shape": 10,
+        "colors": 10,
+        "border": 10,
+        "content": 10
+      }
+    },
     "androidx.compose.material3/Scaffold(modifier:androidx.compose.ui.Modifier,topBar:@Composable ()->kotlin.Unit,bottomBar:@Composable ()->kotlin.Unit,snackbarHost:@Composable ()->kotlin.Unit,floatingActionButton:@Composable ()->kotlin.Unit,floatingActionButtonPosition:androidx.compose.material3.FabPosition,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,contentWindowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable (androidx.compose.foundation.layout.PaddingValues)->kotlin.Unit)": {
       "tag": 30,
       "name": "GenScaffold1",
@@ -836,6 +1407,66 @@
         "content": 5,
         "content.padding": 5,
         "content.paddingReport": 5
+      }
+    },
+    "androidx.compose.material3/SuggestionChip(onClick:()->kotlin.Unit,label:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,icon:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ChipColors,elevation:androidx.compose.material3.ChipElevation?,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 61,
+      "name": "GenSuggestionChip1",
+      "params": {
+        "onClick": 1,
+        "label": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "icon": 5,
+        "shape": 6,
+        "colors": 7,
+        "elevation": 8,
+        "border": 9,
+        "interactionSource": 10,
+        "icon.present": 11
+      },
+      "since": 10,
+      "wire": {
+        "onClick": 10,
+        "label": 10,
+        "enabled": 10,
+        "icon": 10,
+        "shape": 10,
+        "colors": 10,
+        "elevation": 10,
+        "border": 10,
+        "icon.present": 10
+      }
+    },
+    "androidx.compose.material3/Surface(checked:kotlin.Boolean,onCheckedChange:(kotlin.Boolean)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,color:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
+      "tag": 42,
+      "name": "GenSurface4",
+      "params": {
+        "checked": 1,
+        "onCheckedChange": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "shape": 5,
+        "color": 6,
+        "contentColor": 7,
+        "tonalElevation": 8,
+        "shadowElevation": 9,
+        "border": 10,
+        "interactionSource": 11,
+        "content": 12
+      },
+      "since": 10,
+      "wire": {
+        "checked": 10,
+        "onCheckedChange": 10,
+        "enabled": 10,
+        "shape": 10,
+        "color": 10,
+        "contentColor": 10,
+        "tonalElevation": 10,
+        "shadowElevation": 10,
+        "border": 10,
+        "content": 10
       }
     },
     "androidx.compose.material3/Surface(modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,color:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,border:androidx.compose.foundation.BorderStroke?,content:@Composable ()->kotlin.Unit)": {
@@ -889,6 +1520,37 @@
         "shadowElevation": 1,
         "border": 1,
         "content": 1
+      }
+    },
+    "androidx.compose.material3/Surface(selected:kotlin.Boolean,onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,color:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
+      "tag": 41,
+      "name": "GenSurface3",
+      "params": {
+        "selected": 1,
+        "onClick": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "shape": 5,
+        "color": 6,
+        "contentColor": 7,
+        "tonalElevation": 8,
+        "shadowElevation": 9,
+        "border": 10,
+        "interactionSource": 11,
+        "content": 12
+      },
+      "since": 10,
+      "wire": {
+        "selected": 10,
+        "onClick": 10,
+        "enabled": 10,
+        "shape": 10,
+        "color": 10,
+        "contentColor": 10,
+        "tonalElevation": 10,
+        "shadowElevation": 10,
+        "border": 10,
+        "content": 10
       }
     },
     "androidx.compose.material3/Text(text:kotlin.String,modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,autoSize:androidx.compose.foundation.text.TextAutoSize?,fontSize:androidx.compose.ui.unit.TextUnit,fontStyle:androidx.compose.ui.text.font.FontStyle?,fontWeight:androidx.compose.ui.text.font.FontWeight?,fontFamily:androidx.compose.ui.text.font.FontFamily?,letterSpacing:androidx.compose.ui.unit.TextUnit,textDecoration:androidx.compose.ui.text.style.TextDecoration?,textAlign:androidx.compose.ui.text.style.TextAlign?,lineHeight:androidx.compose.ui.unit.TextUnit,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,onTextLayout:((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)?,style:androidx.compose.ui.text.TextStyle)": {
@@ -996,6 +1658,20 @@
         "actions": 1,
         "expandedHeight": 1,
         "colors": 1
+      }
+    },
+    "androidx.compose.material3/VerticalDivider(modifier:androidx.compose.ui.Modifier,thickness:androidx.compose.ui.unit.Dp,color:androidx.compose.ui.graphics.Color)": {
+      "tag": 63,
+      "name": "GenVerticalDivider1",
+      "params": {
+        "modifier": 1,
+        "thickness": 2,
+        "color": 3
+      },
+      "since": 10,
+      "wire": {
+        "thickness": 10,
+        "color": 10
       }
     }
   },
@@ -1855,8 +2531,114 @@
       }
     }
   },
-  "nextFactoryTag": 21,
+  "nextFactoryTag": 70,
   "factories": {
+    "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
+      "tag": 49,
+      "name": "AssistChipDefaults.assistChipColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/AssistChipDefaults#assistChipColors(containerColor:androidx.compose.ui.graphics.Color,labelColor:androidx.compose.ui.graphics.Color,leadingIconContentColor:androidx.compose.ui.graphics.Color,trailingIconContentColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledLabelColor:androidx.compose.ui.graphics.Color,disabledLeadingIconContentColor:androidx.compose.ui.graphics.Color,disabledTrailingIconContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 50,
+      "name": "AssistChipDefaults.assistChipColors2",
+      "params": {
+        "containerColor": 1,
+        "labelColor": 2,
+        "leadingIconContentColor": 3,
+        "trailingIconContentColor": 4,
+        "disabledContainerColor": 5,
+        "disabledLabelColor": 6,
+        "disabledLeadingIconContentColor": 7,
+        "disabledTrailingIconContentColor": 8
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "labelColor": 10,
+        "leadingIconContentColor": 10,
+        "trailingIconContentColor": 10,
+        "disabledContainerColor": 10,
+        "disabledLabelColor": 10,
+        "disabledLeadingIconContentColor": 10,
+        "disabledTrailingIconContentColor": 10
+      }
+    },
+    "androidx.compose.material3/AssistChipDefaults#assistChipElevation(elevation:androidx.compose.ui.unit.Dp,pressedElevation:androidx.compose.ui.unit.Dp,focusedElevation:androidx.compose.ui.unit.Dp,hoveredElevation:androidx.compose.ui.unit.Dp,draggedElevation:androidx.compose.ui.unit.Dp,disabledElevation:androidx.compose.ui.unit.Dp)": {
+      "tag": 51,
+      "name": "AssistChipDefaults.assistChipElevation1",
+      "params": {
+        "elevation": 1,
+        "pressedElevation": 2,
+        "focusedElevation": 3,
+        "hoveredElevation": 4,
+        "draggedElevation": 5,
+        "disabledElevation": 6
+      },
+      "since": 10,
+      "wire": {
+        "elevation": 10,
+        "pressedElevation": 10,
+        "focusedElevation": 10,
+        "hoveredElevation": 10,
+        "draggedElevation": 10,
+        "disabledElevation": 10
+      }
+    },
+    "androidx.compose.material3/AssistChipDefaults#elevatedAssistChipColors()": {
+      "tag": 52,
+      "name": "AssistChipDefaults.elevatedAssistChipColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/AssistChipDefaults#elevatedAssistChipColors(containerColor:androidx.compose.ui.graphics.Color,labelColor:androidx.compose.ui.graphics.Color,leadingIconContentColor:androidx.compose.ui.graphics.Color,trailingIconContentColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledLabelColor:androidx.compose.ui.graphics.Color,disabledLeadingIconContentColor:androidx.compose.ui.graphics.Color,disabledTrailingIconContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 53,
+      "name": "AssistChipDefaults.elevatedAssistChipColors2",
+      "params": {
+        "containerColor": 1,
+        "labelColor": 2,
+        "leadingIconContentColor": 3,
+        "trailingIconContentColor": 4,
+        "disabledContainerColor": 5,
+        "disabledLabelColor": 6,
+        "disabledLeadingIconContentColor": 7,
+        "disabledTrailingIconContentColor": 8
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "labelColor": 10,
+        "leadingIconContentColor": 10,
+        "trailingIconContentColor": 10,
+        "disabledContainerColor": 10,
+        "disabledLabelColor": 10,
+        "disabledLeadingIconContentColor": 10,
+        "disabledTrailingIconContentColor": 10
+      }
+    },
+    "androidx.compose.material3/AssistChipDefaults#elevatedAssistChipElevation(elevation:androidx.compose.ui.unit.Dp,pressedElevation:androidx.compose.ui.unit.Dp,focusedElevation:androidx.compose.ui.unit.Dp,hoveredElevation:androidx.compose.ui.unit.Dp,draggedElevation:androidx.compose.ui.unit.Dp,disabledElevation:androidx.compose.ui.unit.Dp)": {
+      "tag": 54,
+      "name": "AssistChipDefaults.elevatedAssistChipElevation1",
+      "params": {
+        "elevation": 1,
+        "pressedElevation": 2,
+        "focusedElevation": 3,
+        "hoveredElevation": 4,
+        "draggedElevation": 5,
+        "disabledElevation": 6
+      },
+      "since": 10,
+      "wire": {
+        "elevation": 10,
+        "pressedElevation": 10,
+        "focusedElevation": 10,
+        "hoveredElevation": 10,
+        "draggedElevation": 10,
+        "disabledElevation": 10
+      }
+    },
     "androidx.compose.material3/ButtonDefaults#buttonColors()": {
       "tag": 4,
       "name": "ButtonDefaults.buttonColors1",
@@ -1898,6 +2680,92 @@
         "focusedElevation": 1,
         "hoveredElevation": 1,
         "disabledElevation": 1
+      }
+    },
+    "androidx.compose.material3/ButtonDefaults#elevatedButtonColors()": {
+      "tag": 28,
+      "name": "ButtonDefaults.elevatedButtonColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/ButtonDefaults#elevatedButtonColors(containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 29,
+      "name": "ButtonDefaults.elevatedButtonColors2",
+      "params": {
+        "containerColor": 1,
+        "contentColor": 2,
+        "disabledContainerColor": 3,
+        "disabledContentColor": 4
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "contentColor": 10,
+        "disabledContainerColor": 10,
+        "disabledContentColor": 10
+      }
+    },
+    "androidx.compose.material3/ButtonDefaults#elevatedButtonElevation(defaultElevation:androidx.compose.ui.unit.Dp,pressedElevation:androidx.compose.ui.unit.Dp,focusedElevation:androidx.compose.ui.unit.Dp,hoveredElevation:androidx.compose.ui.unit.Dp,disabledElevation:androidx.compose.ui.unit.Dp)": {
+      "tag": 30,
+      "name": "ButtonDefaults.elevatedButtonElevation1",
+      "params": {
+        "defaultElevation": 1,
+        "pressedElevation": 2,
+        "focusedElevation": 3,
+        "hoveredElevation": 4,
+        "disabledElevation": 5
+      },
+      "since": 10,
+      "wire": {
+        "defaultElevation": 10,
+        "pressedElevation": 10,
+        "focusedElevation": 10,
+        "hoveredElevation": 10,
+        "disabledElevation": 10
+      }
+    },
+    "androidx.compose.material3/ButtonDefaults#filledTonalButtonColors()": {
+      "tag": 31,
+      "name": "ButtonDefaults.filledTonalButtonColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/ButtonDefaults#filledTonalButtonColors(containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 32,
+      "name": "ButtonDefaults.filledTonalButtonColors2",
+      "params": {
+        "containerColor": 1,
+        "contentColor": 2,
+        "disabledContainerColor": 3,
+        "disabledContentColor": 4
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "contentColor": 10,
+        "disabledContainerColor": 10,
+        "disabledContentColor": 10
+      }
+    },
+    "androidx.compose.material3/ButtonDefaults#filledTonalButtonElevation(defaultElevation:androidx.compose.ui.unit.Dp,pressedElevation:androidx.compose.ui.unit.Dp,focusedElevation:androidx.compose.ui.unit.Dp,hoveredElevation:androidx.compose.ui.unit.Dp,disabledElevation:androidx.compose.ui.unit.Dp)": {
+      "tag": 33,
+      "name": "ButtonDefaults.filledTonalButtonElevation1",
+      "params": {
+        "defaultElevation": 1,
+        "pressedElevation": 2,
+        "focusedElevation": 3,
+        "hoveredElevation": 4,
+        "disabledElevation": 5
+      },
+      "since": 10,
+      "wire": {
+        "defaultElevation": 10,
+        "pressedElevation": 10,
+        "focusedElevation": 10,
+        "hoveredElevation": 10,
+        "disabledElevation": 10
       }
     },
     "androidx.compose.material3/ButtonDefaults#outlinedButtonBorder(enabled:kotlin.Boolean)": {
@@ -2004,6 +2872,229 @@
         "disabledElevation": 1
       }
     },
+    "androidx.compose.material3/CardDefaults#elevatedCardColors()": {
+      "tag": 21,
+      "name": "CardDefaults.elevatedCardColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/CardDefaults#elevatedCardColors(containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 22,
+      "name": "CardDefaults.elevatedCardColors2",
+      "params": {
+        "containerColor": 1,
+        "contentColor": 2,
+        "disabledContainerColor": 3,
+        "disabledContentColor": 4
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "contentColor": 10,
+        "disabledContainerColor": 10,
+        "disabledContentColor": 10
+      }
+    },
+    "androidx.compose.material3/CardDefaults#elevatedCardElevation(defaultElevation:androidx.compose.ui.unit.Dp,pressedElevation:androidx.compose.ui.unit.Dp,focusedElevation:androidx.compose.ui.unit.Dp,hoveredElevation:androidx.compose.ui.unit.Dp,draggedElevation:androidx.compose.ui.unit.Dp,disabledElevation:androidx.compose.ui.unit.Dp)": {
+      "tag": 23,
+      "name": "CardDefaults.elevatedCardElevation1",
+      "params": {
+        "defaultElevation": 1,
+        "pressedElevation": 2,
+        "focusedElevation": 3,
+        "hoveredElevation": 4,
+        "draggedElevation": 5,
+        "disabledElevation": 6
+      },
+      "since": 10,
+      "wire": {
+        "defaultElevation": 10,
+        "pressedElevation": 10,
+        "focusedElevation": 10,
+        "hoveredElevation": 10,
+        "draggedElevation": 10,
+        "disabledElevation": 10
+      }
+    },
+    "androidx.compose.material3/CardDefaults#outlinedCardBorder(enabled:kotlin.Boolean)": {
+      "tag": 27,
+      "name": "CardDefaults.outlinedCardBorder1",
+      "params": {
+        "enabled": 1
+      },
+      "since": 10,
+      "wire": {
+        "enabled": 10
+      }
+    },
+    "androidx.compose.material3/CardDefaults#outlinedCardColors()": {
+      "tag": 24,
+      "name": "CardDefaults.outlinedCardColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/CardDefaults#outlinedCardColors(containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 25,
+      "name": "CardDefaults.outlinedCardColors2",
+      "params": {
+        "containerColor": 1,
+        "contentColor": 2,
+        "disabledContainerColor": 3,
+        "disabledContentColor": 4
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "contentColor": 10,
+        "disabledContainerColor": 10,
+        "disabledContentColor": 10
+      }
+    },
+    "androidx.compose.material3/CardDefaults#outlinedCardElevation(defaultElevation:androidx.compose.ui.unit.Dp,pressedElevation:androidx.compose.ui.unit.Dp,focusedElevation:androidx.compose.ui.unit.Dp,hoveredElevation:androidx.compose.ui.unit.Dp,draggedElevation:androidx.compose.ui.unit.Dp,disabledElevation:androidx.compose.ui.unit.Dp)": {
+      "tag": 26,
+      "name": "CardDefaults.outlinedCardElevation1",
+      "params": {
+        "defaultElevation": 1,
+        "pressedElevation": 2,
+        "focusedElevation": 3,
+        "hoveredElevation": 4,
+        "draggedElevation": 5,
+        "disabledElevation": 6
+      },
+      "since": 10,
+      "wire": {
+        "defaultElevation": 10,
+        "pressedElevation": 10,
+        "focusedElevation": 10,
+        "hoveredElevation": 10,
+        "draggedElevation": 10,
+        "disabledElevation": 10
+      }
+    },
+    "androidx.compose.material3/FilterChipDefaults#elevatedFilterChipColors()": {
+      "tag": 58,
+      "name": "FilterChipDefaults.elevatedFilterChipColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/FilterChipDefaults#elevatedFilterChipColors(containerColor:androidx.compose.ui.graphics.Color,labelColor:androidx.compose.ui.graphics.Color,iconColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledLabelColor:androidx.compose.ui.graphics.Color,disabledLeadingIconColor:androidx.compose.ui.graphics.Color,disabledTrailingIconColor:androidx.compose.ui.graphics.Color,selectedContainerColor:androidx.compose.ui.graphics.Color,disabledSelectedContainerColor:androidx.compose.ui.graphics.Color,selectedLabelColor:androidx.compose.ui.graphics.Color,selectedLeadingIconColor:androidx.compose.ui.graphics.Color,selectedTrailingIconColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 59,
+      "name": "FilterChipDefaults.elevatedFilterChipColors2",
+      "params": {
+        "containerColor": 1,
+        "labelColor": 2,
+        "iconColor": 3,
+        "disabledContainerColor": 4,
+        "disabledLabelColor": 5,
+        "disabledLeadingIconColor": 6,
+        "disabledTrailingIconColor": 7,
+        "selectedContainerColor": 8,
+        "disabledSelectedContainerColor": 9,
+        "selectedLabelColor": 10,
+        "selectedLeadingIconColor": 11,
+        "selectedTrailingIconColor": 12
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "labelColor": 10,
+        "iconColor": 10,
+        "disabledContainerColor": 10,
+        "disabledLabelColor": 10,
+        "disabledLeadingIconColor": 10,
+        "disabledTrailingIconColor": 10,
+        "selectedContainerColor": 10,
+        "disabledSelectedContainerColor": 10,
+        "selectedLabelColor": 10,
+        "selectedLeadingIconColor": 10,
+        "selectedTrailingIconColor": 10
+      }
+    },
+    "androidx.compose.material3/FilterChipDefaults#elevatedFilterChipElevation(elevation:androidx.compose.ui.unit.Dp,pressedElevation:androidx.compose.ui.unit.Dp,focusedElevation:androidx.compose.ui.unit.Dp,hoveredElevation:androidx.compose.ui.unit.Dp,draggedElevation:androidx.compose.ui.unit.Dp,disabledElevation:androidx.compose.ui.unit.Dp)": {
+      "tag": 60,
+      "name": "FilterChipDefaults.elevatedFilterChipElevation1",
+      "params": {
+        "elevation": 1,
+        "pressedElevation": 2,
+        "focusedElevation": 3,
+        "hoveredElevation": 4,
+        "draggedElevation": 5,
+        "disabledElevation": 6
+      },
+      "since": 10,
+      "wire": {
+        "elevation": 10,
+        "pressedElevation": 10,
+        "focusedElevation": 10,
+        "hoveredElevation": 10,
+        "draggedElevation": 10,
+        "disabledElevation": 10
+      }
+    },
+    "androidx.compose.material3/FilterChipDefaults#filterChipColors()": {
+      "tag": 55,
+      "name": "FilterChipDefaults.filterChipColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/FilterChipDefaults#filterChipColors(containerColor:androidx.compose.ui.graphics.Color,labelColor:androidx.compose.ui.graphics.Color,iconColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledLabelColor:androidx.compose.ui.graphics.Color,disabledLeadingIconColor:androidx.compose.ui.graphics.Color,disabledTrailingIconColor:androidx.compose.ui.graphics.Color,selectedContainerColor:androidx.compose.ui.graphics.Color,disabledSelectedContainerColor:androidx.compose.ui.graphics.Color,selectedLabelColor:androidx.compose.ui.graphics.Color,selectedLeadingIconColor:androidx.compose.ui.graphics.Color,selectedTrailingIconColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 56,
+      "name": "FilterChipDefaults.filterChipColors2",
+      "params": {
+        "containerColor": 1,
+        "labelColor": 2,
+        "iconColor": 3,
+        "disabledContainerColor": 4,
+        "disabledLabelColor": 5,
+        "disabledLeadingIconColor": 6,
+        "disabledTrailingIconColor": 7,
+        "selectedContainerColor": 8,
+        "disabledSelectedContainerColor": 9,
+        "selectedLabelColor": 10,
+        "selectedLeadingIconColor": 11,
+        "selectedTrailingIconColor": 12
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "labelColor": 10,
+        "iconColor": 10,
+        "disabledContainerColor": 10,
+        "disabledLabelColor": 10,
+        "disabledLeadingIconColor": 10,
+        "disabledTrailingIconColor": 10,
+        "selectedContainerColor": 10,
+        "disabledSelectedContainerColor": 10,
+        "selectedLabelColor": 10,
+        "selectedLeadingIconColor": 10,
+        "selectedTrailingIconColor": 10
+      }
+    },
+    "androidx.compose.material3/FilterChipDefaults#filterChipElevation(elevation:androidx.compose.ui.unit.Dp,pressedElevation:androidx.compose.ui.unit.Dp,focusedElevation:androidx.compose.ui.unit.Dp,hoveredElevation:androidx.compose.ui.unit.Dp,draggedElevation:androidx.compose.ui.unit.Dp,disabledElevation:androidx.compose.ui.unit.Dp)": {
+      "tag": 57,
+      "name": "FilterChipDefaults.filterChipElevation1",
+      "params": {
+        "elevation": 1,
+        "pressedElevation": 2,
+        "focusedElevation": 3,
+        "hoveredElevation": 4,
+        "draggedElevation": 5,
+        "disabledElevation": 6
+      },
+      "since": 10,
+      "wire": {
+        "elevation": 10,
+        "pressedElevation": 10,
+        "focusedElevation": 10,
+        "hoveredElevation": 10,
+        "draggedElevation": 10,
+        "disabledElevation": 10
+      }
+    },
     "androidx.compose.material3/FloatingActionButtonDefaults#elevation(defaultElevation:androidx.compose.ui.unit.Dp,pressedElevation:androidx.compose.ui.unit.Dp,focusedElevation:androidx.compose.ui.unit.Dp,hoveredElevation:androidx.compose.ui.unit.Dp)": {
       "tag": 18,
       "name": "FloatingActionButtonDefaults.elevation1",
@@ -2019,6 +3110,110 @@
         "pressedElevation": 5,
         "focusedElevation": 5,
         "hoveredElevation": 5
+      }
+    },
+    "androidx.compose.material3/IconButtonDefaults#filledIconButtonColors()": {
+      "tag": 34,
+      "name": "IconButtonDefaults.filledIconButtonColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/IconButtonDefaults#filledIconButtonColors(containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 35,
+      "name": "IconButtonDefaults.filledIconButtonColors2",
+      "params": {
+        "containerColor": 1,
+        "contentColor": 2,
+        "disabledContainerColor": 3,
+        "disabledContentColor": 4
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "contentColor": 10,
+        "disabledContainerColor": 10,
+        "disabledContentColor": 10
+      }
+    },
+    "androidx.compose.material3/IconButtonDefaults#filledIconToggleButtonColors()": {
+      "tag": 43,
+      "name": "IconButtonDefaults.filledIconToggleButtonColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/IconButtonDefaults#filledIconToggleButtonColors(containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledContentColor:androidx.compose.ui.graphics.Color,checkedContainerColor:androidx.compose.ui.graphics.Color,checkedContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 44,
+      "name": "IconButtonDefaults.filledIconToggleButtonColors2",
+      "params": {
+        "containerColor": 1,
+        "contentColor": 2,
+        "disabledContainerColor": 3,
+        "disabledContentColor": 4,
+        "checkedContainerColor": 5,
+        "checkedContentColor": 6
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "contentColor": 10,
+        "disabledContainerColor": 10,
+        "disabledContentColor": 10,
+        "checkedContainerColor": 10,
+        "checkedContentColor": 10
+      }
+    },
+    "androidx.compose.material3/IconButtonDefaults#filledTonalIconButtonColors()": {
+      "tag": 36,
+      "name": "IconButtonDefaults.filledTonalIconButtonColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/IconButtonDefaults#filledTonalIconButtonColors(containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 37,
+      "name": "IconButtonDefaults.filledTonalIconButtonColors2",
+      "params": {
+        "containerColor": 1,
+        "contentColor": 2,
+        "disabledContainerColor": 3,
+        "disabledContentColor": 4
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "contentColor": 10,
+        "disabledContainerColor": 10,
+        "disabledContentColor": 10
+      }
+    },
+    "androidx.compose.material3/IconButtonDefaults#filledTonalIconToggleButtonColors()": {
+      "tag": 45,
+      "name": "IconButtonDefaults.filledTonalIconToggleButtonColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/IconButtonDefaults#filledTonalIconToggleButtonColors(containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledContentColor:androidx.compose.ui.graphics.Color,checkedContainerColor:androidx.compose.ui.graphics.Color,checkedContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 46,
+      "name": "IconButtonDefaults.filledTonalIconToggleButtonColors2",
+      "params": {
+        "containerColor": 1,
+        "contentColor": 2,
+        "disabledContainerColor": 3,
+        "disabledContentColor": 4,
+        "checkedContainerColor": 5,
+        "checkedContentColor": 6
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "contentColor": 10,
+        "disabledContainerColor": 10,
+        "disabledContentColor": 10,
+        "checkedContainerColor": 10,
+        "checkedContentColor": 10
       }
     },
     "androidx.compose.material3/IconButtonDefaults#iconButtonColors()": {
@@ -2043,6 +3238,160 @@
         "contentColor": 1,
         "disabledContainerColor": 1,
         "disabledContentColor": 1
+      }
+    },
+    "androidx.compose.material3/IconButtonDefaults#iconToggleButtonColors()": {
+      "tag": 41,
+      "name": "IconButtonDefaults.iconToggleButtonColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/IconButtonDefaults#iconToggleButtonColors(containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledContentColor:androidx.compose.ui.graphics.Color,checkedContainerColor:androidx.compose.ui.graphics.Color,checkedContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 42,
+      "name": "IconButtonDefaults.iconToggleButtonColors2",
+      "params": {
+        "containerColor": 1,
+        "contentColor": 2,
+        "disabledContainerColor": 3,
+        "disabledContentColor": 4,
+        "checkedContainerColor": 5,
+        "checkedContentColor": 6
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "contentColor": 10,
+        "disabledContainerColor": 10,
+        "disabledContentColor": 10,
+        "checkedContainerColor": 10,
+        "checkedContentColor": 10
+      }
+    },
+    "androidx.compose.material3/IconButtonDefaults#outlinedIconButtonBorder(enabled:kotlin.Boolean)": {
+      "tag": 40,
+      "name": "IconButtonDefaults.outlinedIconButtonBorder1",
+      "params": {
+        "enabled": 1
+      },
+      "since": 10,
+      "wire": {
+        "enabled": 10
+      }
+    },
+    "androidx.compose.material3/IconButtonDefaults#outlinedIconButtonColors()": {
+      "tag": 38,
+      "name": "IconButtonDefaults.outlinedIconButtonColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/IconButtonDefaults#outlinedIconButtonColors(containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 39,
+      "name": "IconButtonDefaults.outlinedIconButtonColors2",
+      "params": {
+        "containerColor": 1,
+        "contentColor": 2,
+        "disabledContainerColor": 3,
+        "disabledContentColor": 4
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "contentColor": 10,
+        "disabledContainerColor": 10,
+        "disabledContentColor": 10
+      }
+    },
+    "androidx.compose.material3/IconButtonDefaults#outlinedIconToggleButtonColors()": {
+      "tag": 47,
+      "name": "IconButtonDefaults.outlinedIconToggleButtonColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/IconButtonDefaults#outlinedIconToggleButtonColors(containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledContentColor:androidx.compose.ui.graphics.Color,checkedContainerColor:androidx.compose.ui.graphics.Color,checkedContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 48,
+      "name": "IconButtonDefaults.outlinedIconToggleButtonColors2",
+      "params": {
+        "containerColor": 1,
+        "contentColor": 2,
+        "disabledContainerColor": 3,
+        "disabledContentColor": 4,
+        "checkedContainerColor": 5,
+        "checkedContentColor": 6
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "contentColor": 10,
+        "disabledContainerColor": 10,
+        "disabledContentColor": 10,
+        "checkedContainerColor": 10,
+        "checkedContentColor": 10
+      }
+    },
+    "androidx.compose.material3/InputChipDefaults#inputChipColors()": {
+      "tag": 61,
+      "name": "InputChipDefaults.inputChipColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/InputChipDefaults#inputChipColors(containerColor:androidx.compose.ui.graphics.Color,labelColor:androidx.compose.ui.graphics.Color,leadingIconColor:androidx.compose.ui.graphics.Color,trailingIconColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledLabelColor:androidx.compose.ui.graphics.Color,disabledLeadingIconColor:androidx.compose.ui.graphics.Color,disabledTrailingIconColor:androidx.compose.ui.graphics.Color,selectedContainerColor:androidx.compose.ui.graphics.Color,disabledSelectedContainerColor:androidx.compose.ui.graphics.Color,selectedLabelColor:androidx.compose.ui.graphics.Color,selectedLeadingIconColor:androidx.compose.ui.graphics.Color,selectedTrailingIconColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 62,
+      "name": "InputChipDefaults.inputChipColors2",
+      "params": {
+        "containerColor": 1,
+        "labelColor": 2,
+        "leadingIconColor": 3,
+        "trailingIconColor": 4,
+        "disabledContainerColor": 5,
+        "disabledLabelColor": 6,
+        "disabledLeadingIconColor": 7,
+        "disabledTrailingIconColor": 8,
+        "selectedContainerColor": 9,
+        "disabledSelectedContainerColor": 10,
+        "selectedLabelColor": 11,
+        "selectedLeadingIconColor": 12,
+        "selectedTrailingIconColor": 13
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "labelColor": 10,
+        "leadingIconColor": 10,
+        "trailingIconColor": 10,
+        "disabledContainerColor": 10,
+        "disabledLabelColor": 10,
+        "disabledLeadingIconColor": 10,
+        "disabledTrailingIconColor": 10,
+        "selectedContainerColor": 10,
+        "disabledSelectedContainerColor": 10,
+        "selectedLabelColor": 10,
+        "selectedLeadingIconColor": 10,
+        "selectedTrailingIconColor": 10
+      }
+    },
+    "androidx.compose.material3/InputChipDefaults#inputChipElevation(elevation:androidx.compose.ui.unit.Dp,pressedElevation:androidx.compose.ui.unit.Dp,focusedElevation:androidx.compose.ui.unit.Dp,hoveredElevation:androidx.compose.ui.unit.Dp,draggedElevation:androidx.compose.ui.unit.Dp,disabledElevation:androidx.compose.ui.unit.Dp)": {
+      "tag": 63,
+      "name": "InputChipDefaults.inputChipElevation1",
+      "params": {
+        "elevation": 1,
+        "pressedElevation": 2,
+        "focusedElevation": 3,
+        "hoveredElevation": 4,
+        "draggedElevation": 5,
+        "disabledElevation": 6
+      },
+      "since": 10,
+      "wire": {
+        "elevation": 10,
+        "pressedElevation": 10,
+        "focusedElevation": 10,
+        "hoveredElevation": 10,
+        "draggedElevation": 10,
+        "disabledElevation": 10
       }
     },
     "androidx.compose.material3/ListItemDefaults#colors()": {
@@ -2077,6 +3426,104 @@
         "disabledHeadlineColor": 5,
         "disabledLeadingIconColor": 5,
         "disabledTrailingIconColor": 5
+      }
+    },
+    "androidx.compose.material3/SuggestionChipDefaults#elevatedSuggestionChipColors()": {
+      "tag": 67,
+      "name": "SuggestionChipDefaults.elevatedSuggestionChipColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/SuggestionChipDefaults#elevatedSuggestionChipColors(containerColor:androidx.compose.ui.graphics.Color,labelColor:androidx.compose.ui.graphics.Color,iconContentColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledLabelColor:androidx.compose.ui.graphics.Color,disabledIconContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 68,
+      "name": "SuggestionChipDefaults.elevatedSuggestionChipColors2",
+      "params": {
+        "containerColor": 1,
+        "labelColor": 2,
+        "iconContentColor": 3,
+        "disabledContainerColor": 4,
+        "disabledLabelColor": 5,
+        "disabledIconContentColor": 6
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "labelColor": 10,
+        "iconContentColor": 10,
+        "disabledContainerColor": 10,
+        "disabledLabelColor": 10,
+        "disabledIconContentColor": 10
+      }
+    },
+    "androidx.compose.material3/SuggestionChipDefaults#elevatedSuggestionChipElevation(elevation:androidx.compose.ui.unit.Dp,pressedElevation:androidx.compose.ui.unit.Dp,focusedElevation:androidx.compose.ui.unit.Dp,hoveredElevation:androidx.compose.ui.unit.Dp,draggedElevation:androidx.compose.ui.unit.Dp,disabledElevation:androidx.compose.ui.unit.Dp)": {
+      "tag": 69,
+      "name": "SuggestionChipDefaults.elevatedSuggestionChipElevation1",
+      "params": {
+        "elevation": 1,
+        "pressedElevation": 2,
+        "focusedElevation": 3,
+        "hoveredElevation": 4,
+        "draggedElevation": 5,
+        "disabledElevation": 6
+      },
+      "since": 10,
+      "wire": {
+        "elevation": 10,
+        "pressedElevation": 10,
+        "focusedElevation": 10,
+        "hoveredElevation": 10,
+        "draggedElevation": 10,
+        "disabledElevation": 10
+      }
+    },
+    "androidx.compose.material3/SuggestionChipDefaults#suggestionChipColors()": {
+      "tag": 64,
+      "name": "SuggestionChipDefaults.suggestionChipColors1",
+      "params": {},
+      "since": 10,
+      "wire": {}
+    },
+    "androidx.compose.material3/SuggestionChipDefaults#suggestionChipColors(containerColor:androidx.compose.ui.graphics.Color,labelColor:androidx.compose.ui.graphics.Color,iconContentColor:androidx.compose.ui.graphics.Color,disabledContainerColor:androidx.compose.ui.graphics.Color,disabledLabelColor:androidx.compose.ui.graphics.Color,disabledIconContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 65,
+      "name": "SuggestionChipDefaults.suggestionChipColors2",
+      "params": {
+        "containerColor": 1,
+        "labelColor": 2,
+        "iconContentColor": 3,
+        "disabledContainerColor": 4,
+        "disabledLabelColor": 5,
+        "disabledIconContentColor": 6
+      },
+      "since": 10,
+      "wire": {
+        "containerColor": 10,
+        "labelColor": 10,
+        "iconContentColor": 10,
+        "disabledContainerColor": 10,
+        "disabledLabelColor": 10,
+        "disabledIconContentColor": 10
+      }
+    },
+    "androidx.compose.material3/SuggestionChipDefaults#suggestionChipElevation(elevation:androidx.compose.ui.unit.Dp,pressedElevation:androidx.compose.ui.unit.Dp,focusedElevation:androidx.compose.ui.unit.Dp,hoveredElevation:androidx.compose.ui.unit.Dp,draggedElevation:androidx.compose.ui.unit.Dp,disabledElevation:androidx.compose.ui.unit.Dp)": {
+      "tag": 66,
+      "name": "SuggestionChipDefaults.suggestionChipElevation1",
+      "params": {
+        "elevation": 1,
+        "pressedElevation": 2,
+        "focusedElevation": 3,
+        "hoveredElevation": 4,
+        "draggedElevation": 5,
+        "disabledElevation": 6
+      },
+      "since": 10,
+      "wire": {
+        "elevation": 10,
+        "pressedElevation": 10,
+        "focusedElevation": 10,
+        "hoveredElevation": 10,
+        "draggedElevation": 10,
+        "disabledElevation": 10
       }
     },
     "androidx.compose.material3/TimePickerDefaults#colors()": {
