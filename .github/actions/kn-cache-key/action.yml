@@ -1,0 +1,80 @@
+name: Kotlin/Native cache key
+description: >
+  The ONE definition of the Kotlin/Native compiler-cache entry for the iOS simulator test links
+  (MS4-52): its primary key, restore-key prefix and the two directories it keeps. ci.yml's Build
+  job and kn-cache.yml (which keeps main's entry present) both call it, so the key and the paths
+  (the cache "version" hashes the PATH STRINGS) cannot drift apart. It only computes; the callers
+  restore and save. Needs a checkout (it reads gradle/libs.versions.toml).
+
+inputs:
+  host:
+    description: >
+      Kotlin/Native host tag (macos-aarch64 or macos-x86_64). Empty: from `uname -m` of the runner
+      it runs on. kn-cache.yml's Linux check passes macos-aarch64.
+    default: ''
+  os:
+    description: "Value of runner.os in the key. Empty: the running runner's (macOS)."
+    default: ''
+  arch:
+    description: "Value of runner.arch in the key. Empty: the running runner's (ARM64)."
+    default: ''
+  home:
+    description: >
+      Home directory the paths are built from, as <home>/.konan. Empty: ${KONAN_DATA_DIR:-$HOME/.konan}
+      of the running runner. kn-cache.yml's Linux check passes /Users/runner, a hosted macOS
+      runner's HOME, so the path strings (and with them the cache version) match.
+    default: ''
+
+outputs:
+  kotlin:
+    description: "Kotlin version from the [versions] table of gradle/libs.versions.toml (empty means no cache)."
+    value: ${{ steps.kn.outputs.kotlin }}
+  dir:
+    description: "The klib/cache directory of the Kotlin/Native distribution (empty means no cache)."
+    value: ${{ steps.kn.outputs.dir }}
+  paths:
+    description: "The two directories to restore and save, one per line (an actions/cache path)."
+    value: ${{ steps.kn.outputs.paths }}
+  key:
+    description: Primary key (exact entry) of the cache.
+    value: ${{ steps.kn.outputs.key }}
+  restore-key:
+    description: Prefix to restore from when the primary key misses.
+    value: ${{ steps.kn.outputs.restore-key }}
+
+runs:
+  using: composite
+  steps:
+    - name: Compute the Kotlin/Native cache key and paths
+      id: kn
+      shell: bash
+      env:
+        HOST: ${{ inputs.host }}
+        KN_OS: ${{ inputs.os || runner.os }}
+        KN_ARCH: ${{ inputs.arch || runner.arch }}
+        KN_HOME: ${{ inputs.home }}
+        CATALOG_HASH: ${{ hashFiles('gradle/libs.versions.toml') }}
+      run: |
+        set -euo pipefail
+        # The [versions] table's `kotlin = "…"` line, and only the first one.
+        kotlin="$(sed -nE '/^\[versions\]/,/^\[/{s/^kotlin = "([^"]+)"$/\1/p;}' gradle/libs.versions.toml | head -n1)"
+        if [ -z "$HOST" ]; then
+          case "$(uname -m)" in arm64) HOST=macos-aarch64 ;; x86_64) HOST=macos-x86_64 ;; *) HOST= ;; esac
+        fi
+        if [ -z "$kotlin" ] || [ -z "$HOST" ]; then
+          echo "::warning::no Kotlin/Native cache: Kotlin version '$kotlin', host '$HOST' ($(uname -m))"
+          exit 0
+        fi
+        if [ -n "$KN_HOME" ]; then konan="$KN_HOME/.konan"; else konan="${KONAN_DATA_DIR:-$HOME/.konan}"; fi
+        dir="$konan/kotlin-native-prebuilt-$HOST-$kotlin/klib/cache"
+        prefix="kn-caches-v2-ios-sim-$KN_OS-$KN_ARCH-kotlin-$kotlin-"
+        {
+          echo "kotlin=$kotlin"
+          echo "dir=$dir"
+          echo "restore-key=$prefix"
+          echo "key=$prefix$CATALOG_HASH"
+          echo "paths<<KN_PATHS_EOF"
+          echo "$dir/ios_simulator_arm64-gSTATIC-user-pl"
+          echo "$dir/ios_simulator_arm64-gSTATIC-system"
+          echo "KN_PATHS_EOF"
+        } >> "$GITHUB_OUTPUT"
