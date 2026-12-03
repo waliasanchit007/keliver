@@ -32,17 +32,39 @@ public fun interface IconResolver {
  * renders a neutral placeholder and is reported once (see `K_ImageVector.toCompose`). A host with no
  * group installed draws the placeholder for every icon.
  *
- * Installed once, at start-up, by `keliverComposeWidgetSystem(...)` (keliver-compose-root-composeui).
+ * Installed at start-up by `keliverComposeWidgetSystem(...)` (keliver-compose-root-composeui).
  * It is process-wide, like the host's mismatch sink: the icon groups are part of the host build, not
- * of one app's session.
+ * of one app's session. **One widget system per process**: installing the same groups again is a
+ * no-op, but a second installation with different groups is refused (reported once, the first
+ * installation stays), so a second system can never change what the first one's icons resolve to.
  */
 public object IconRegistry {
   private var resolvers: List<IconResolver> = emptyList()
+  private var installed = false
 
-  /** Replaces the installed groups with [groups]. */
+  /**
+   * Installs [groups], the first time. A later call with the same groups does nothing; one with
+   * different groups is refused loudly and the first installation is kept.
+   */
   public fun install(groups: List<IconResolver>) {
-    resolvers = groups.toList()
+    if (!installed) {
+      resolvers = groups.toList()
+      installed = true
+    } else if (!sameGroups(resolvers, groups)) {
+      reportMismatchOnce(
+        "icon groups: a second widget system installed different icon groups; the first installation is kept (one widget system per process)",
+      )
+    }
   }
+
+  /** Forgets the installation (tests, and a host that tears its whole widget system down). */
+  public fun reset() {
+    resolvers = emptyList()
+    installed = false
+  }
+
+  private fun sameGroups(a: List<IconResolver>, b: List<IconResolver>): Boolean =
+    a.size == b.size && a.indices.all { a[it] === b[it] }
 
   /** The first installed group's icon named [name], or null. */
   public fun resolve(name: String): ImageVector? {

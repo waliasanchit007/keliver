@@ -62,6 +62,34 @@ class IconsTest {
     assertEquals(emptyList(), iconsProblems(config("icons-core", "Filled.Close", "AutoMirrored.Filled.ArrowBack")))
   }
 
+  @Test fun aNameThatIsNotInTheMaterialIconsJarsIsRefused() {
+    val entries = setOf("androidx/compose/material/icons/filled/CloseKt.class")
+    assertEquals(emptyList(), iconsMissing(config("icons-core", "Filled.Close"), entries))
+    val missing = iconsMissing(config("icons-core", "Filled.Close", "Filled.NoSuchIcon"), entries).single()
+    assertTrue("Filled.NoSuchIcon: no such icon" in missing, missing)
+  }
+
+  @Test fun theCheckedInAllowlistsNameRealIconsInTheMaterialIconsJars() {
+    val jars = System.getProperty("keliver.iconJars").split(File.pathSeparator).map { File(it) }
+    val entries = iconJarEntries(jars)
+    for (file in listOf("icons-core.json", "icons-extended.json")) {
+      assertEquals(emptyList(), iconsMissing(loadIconsConfig(File(file)), entries), file)
+    }
+  }
+
+  @Test fun theGeneratorTaskRefusesATypoWithAClearMessage() {
+    val dir = kotlin.io.path.createTempDirectory("icons-typo").toFile()
+    try {
+      val cfg = File(dir, "icons-core.json")
+      cfg.writeText("""{"group":"icons-core","resolver":"IconsCore","hostPackage":"dev.example.icons","artifact":"material-icons-core","icons":["Filled.NoSuchIcon"]}""")
+      val jars = System.getProperty("keliver.iconJars")
+      val problems = runIcons(listOf("--config", cfg.path, "--icon-jars", jars, "--out-guest", File(dir, "g").path, "--out-host", File(dir, "h").path, "--check"))
+      assertTrue(problems.single().contains("Filled.NoSuchIcon: no such icon"), problems.toString())
+    } finally {
+      dir.deleteRecursively()
+    }
+  }
+
   @Test fun aNameBelongsToOneGroup() {
     val core = config("icons-core", "Filled.Close")
     val extended = config("icons-extended", "Filled.Close", "Filled.History")

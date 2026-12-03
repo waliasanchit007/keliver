@@ -71,6 +71,23 @@ fun iconsProblems(config: IconsConfig, others: List<IconsConfig> = emptyList()):
   }
 }
 
+/** The class file Compose compiles an icon's extension property into: `Filled.Close` → `androidx/compose/material/icons/filled/CloseKt.class`. */
+fun iconClassEntry(icon: String): String {
+  val theme = icon.substringBeforeLast('.')
+  val name = icon.substringAfterLast('.')
+  return "androidx/compose/material/icons/" + theme.split('.').joinToString("/") { it.lowercase() } + "/" + name + "Kt.class"
+}
+
+/** The names in [config] that none of Compose's material-icons jars ([entries], their class file paths) has: a typo, or an icon that does not exist in that theme. */
+fun iconsMissing(config: IconsConfig, entries: Set<String>): List<String> =
+  config.icons.filter { iconClassEntry(it) !in entries }
+    .map { "${config.group}: $it: no such icon in Compose's material-icons (expected ${iconClassEntry(it)})" }
+
+/** The class file paths of [jars] (the material-icons-core and -extended desktop jars). */
+fun iconJarEntries(jars: List<File>): Set<String> = buildSet {
+  for (jar in jars) java.util.zip.ZipFile(jar).use { z -> z.entries().asSequence().forEach { add(it.name) } }
+}
+
 /** The file one group writes in each theme's package of the guest root. */
 fun iconsGuestFile(config: IconsConfig) = "Generated" + config.resolver + ".kt"
 
@@ -124,13 +141,18 @@ fun generateIcons(config: IconsConfig): IconsOutput {
   return IconsOutput(guest, mapOf("${config.hostPackage.replace('.', '/')}/Generated.kt" to host))
 }
 
-/** `--icons --config <icons-x.json> [--others <icons-y.json,…>] --out-guest <root> --out-host <root> [--check]`. */
+/** `--icons --config <icons-x.json> [--others <icons-y.json,…>] [--icon-jars <material-icons jars>] --out-guest <root> --out-host <root> [--check]`. */
 fun runIcons(args: List<String>): List<String> {
   fun arg(name: String) = args[args.indexOf(name) + 1]
   val check = "--check" in args
   val config = loadIconsConfig(File(arg("--config")))
   val others = if ("--others" in args) arg("--others").split(',').filter { it.isNotEmpty() }.map { loadIconsConfig(File(it)) } else emptyList()
   val problems = iconsProblems(config, others).toMutableList()
+  // The names are checked against the material-icons jars when the task passes them (the Gradle tasks do).
+  if ("--icon-jars" in args) {
+    val jars = arg("--icon-jars").split(File.pathSeparator).filter { it.isNotEmpty() }.map { File(it) }
+    problems += iconsMissing(config, iconJarEntries(jars))
+  }
   if (problems.isNotEmpty()) return problems
   val out = generateIcons(config)
   val guestRoot = File(arg("--out-guest"))

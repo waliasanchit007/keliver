@@ -186,9 +186,18 @@ def iconGroups = [
   [name: 'core', guest: 'keliver-compose-icons-core-compose', host: 'keliver-compose-icons-core-composeui', other: 'extended'],
   [name: 'extended', guest: 'keliver-compose-icons-extended-compose', host: 'keliver-compose-icons-extended-composeui', other: 'core'],
 ]
+// The material-icons desktop jars the names are validated against (a typo fails at generation).
+configurations {
+  iconJars { canBeConsumed = false; transitive = false }
+}
+dependencies {
+  iconJars "${libs.jetbrains.compose.material.icons.core.get().module}-desktop:${libs.jetbrains.compose.material.icons.core.get().versionConstraint.requiredVersion}"
+  iconJars "${libs.jetbrains.compose.material.icons.extended.get().module}-desktop:${libs.jetbrains.compose.material.icons.extended.get().versionConstraint.requiredVersion}"
+}
 def iconArgs = { Map g, List extra ->
   [
     '--icons',
+    '--icon-jars', configurations.iconJars.asPath,
     '--config', file("icons-${g.name}.json").absolutePath,
     '--others', file("icons-${g.other}.json").absolutePath,
     '--out-guest', rootProject.file("${g.guest}/src/commonMain/kotlin").absolutePath,
@@ -233,6 +242,7 @@ tasks.named('test') {
     systemProperty 'keliver.composeApi', configurations.composeApi.asPath
     systemProperty 'keliver.composeSources', configurations.composeSources.asPath
     systemProperty 'keliver.composeInput', composeInputVersions
+    systemProperty 'keliver.iconJars', configurations.iconJars.asPath
   }
 }
 

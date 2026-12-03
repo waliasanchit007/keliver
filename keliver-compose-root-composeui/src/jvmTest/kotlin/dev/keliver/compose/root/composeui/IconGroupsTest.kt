@@ -24,6 +24,7 @@ import dev.keliver.compose.material.icons.automirrored.filled.TrendingUp
 import dev.keliver.compose.material.icons.filled.Close
 import dev.keliver.compose.material.icons.filled.History
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -32,7 +33,17 @@ import kotlin.test.assertTrue
 
 /** MS4-19: icons-core is in every host, icons-extended only where the app passes it. */
 class IconGroupsTest {
-  @AfterTest fun after() = IconRegistry.install(emptyList())
+  @BeforeTest fun before() = IconRegistry.reset()
+
+  @AfterTest fun after() = IconRegistry.reset()
+
+  @Test fun aSecondSystemWithDifferentGroupsIsRefusedAndTheFirstKeepsItsIcons() {
+    keliverComposeWidgetSystem()
+    keliverComposeWidgetSystem() // the same groups again: fine
+    keliverComposeWidgetSystem(iconsExtended = IconsExtended) // refused (reported once; see IconRegistryTest)
+    assertNotNull(IconRegistry.resolve(Icons.Filled.Close.name))
+    assertNull(IconRegistry.resolve(Icons.Filled.History.name), "the first installation (no extended) is kept")
+  }
 
   @Test fun theDefaultHostResolvesCoreAndNotExtended() {
     keliverComposeWidgetSystem()

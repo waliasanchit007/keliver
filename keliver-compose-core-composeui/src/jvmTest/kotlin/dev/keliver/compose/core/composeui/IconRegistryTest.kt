@@ -26,6 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /** MS4-19: the host looks a guest's icon up in the installed icon groups; an unknown one is a placeholder and one report. */
 class IconRegistryTest {
@@ -33,12 +34,13 @@ class IconRegistryTest {
   private val oldSink = GeneratedMismatches.sink
 
   @BeforeTest fun before() {
+    IconRegistry.reset()
     GeneratedMismatches.reset()
     GeneratedMismatches.sink = { reports += it }
   }
 
   @AfterTest fun after() {
-    IconRegistry.install(emptyList())
+    IconRegistry.reset()
     GeneratedMismatches.sink = oldSink
     GeneratedMismatches.reset()
   }
@@ -75,9 +77,23 @@ class IconRegistryTest {
     assertEquals(1, reports.size)
   }
 
-  @Test fun installingReplacesTheGroups() {
+  @Test fun aSecondInstallationWithDifferentGroupsIsRefusedOnceAndTheFirstIsKept() {
+    val first = IconResolver { if (it == "Filled.Close") Icons.Filled.Close else null }
+    IconRegistry.install(listOf(first))
+    IconRegistry.install(listOf(first)) // the same groups: silent
+    assertEquals(emptyList(), reports)
+    repeat(2) { IconRegistry.install(listOf(IconResolver { Icons.Filled.Search })) }
+    assertEquals(1, reports.size, "reported once")
+    assertTrue("one widget system per process" in reports.single())
+    assertSame(Icons.Filled.Close, IconRegistry.resolve("Filled.Close"))
+    assertNull(IconRegistry.resolve("Filled.Search"), "the second installation did not take")
+  }
+
+  @Test fun resetForgetsTheInstallation() {
     IconRegistry.install(listOf(IconResolver { Icons.Filled.Close }))
-    IconRegistry.install(emptyList())
+    IconRegistry.reset()
     assertNull(IconRegistry.resolve("Filled.Close"))
+    IconRegistry.install(listOf(IconResolver { Icons.Filled.Search }))
+    assertSame(Icons.Filled.Search, IconRegistry.resolve("anything"))
   }
 }
