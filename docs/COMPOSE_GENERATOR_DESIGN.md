@@ -352,8 +352,12 @@ one naming its category. First entries:
     `keliverComposeWidgetSystem()` installs it. **`icons-extended`** is opt-in, per app, and its
     allowlist is the file: an app lists the material-icons-extended names it draws, the host passes
     `iconsExtended = IconsExtended` and is the only build that depends on material-icons-extended.
-    Core resolves through `IconRegistry` (process-wide, installed once by the widget system), and
-    an icon no installed group has draws `Icons.Filled.Info` and is reported once per name
+    Core resolves through `IconRegistry` (process-wide, installed by the widget system: **one
+    widget system per process**; a second installation with different groups is refused, reported
+    once, and the first is kept). The generator checks every name against the material-icons
+    desktop jars (`Filled.NoSuchIcon` fails at generation: `--icon-jars`). `ChevronRight`,
+    `History`, `Receipt` and `TrendingUp` were core-host names before MS4-19 and are extended-only
+    now: a host that draws them passes `iconsExtended`. An icon no installed group has draws `Icons.Filled.Info` and is reported once per name
     (`GeneratedMismatches`, the same channel as an unknown `*Defaults` factory). A name belongs to
     one group (the generator refuses an overlap). Changing an allowlist is not wire-breaking: a
     removed name gives a newer host's older guest the placeholder, never a crash.

@@ -167,6 +167,7 @@ public final class dev/keliver/compose/core/composeui/IconRegistry {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/core/composeui/IconRegistry;
 	public final fun install (Ljava/util/List;)V
+	public final fun reset ()V
 	public final fun resolve (Ljava/lang/String;)Landroidx/compose/ui/graphics/vector/ImageVector;
 }
 

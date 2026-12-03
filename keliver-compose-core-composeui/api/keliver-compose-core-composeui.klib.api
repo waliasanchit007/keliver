@@ -150,6 +150,7 @@ final class dev.keliver.compose.core.composeui/ScopedChildren : dev.keliver.widg
 
 final object dev.keliver.compose.core.composeui/IconRegistry { // dev.keliver.compose.core.composeui/IconRegistry|null[0]
     final fun install(kotlin.collections/List<dev.keliver.compose.core.composeui/IconResolver>) // dev.keliver.compose.core.composeui/IconRegistry.install|install(kotlin.collections.List<dev.keliver.compose.core.composeui.IconResolver>){}[0]
+    final fun reset() // dev.keliver.compose.core.composeui/IconRegistry.reset|reset(){}[0]
     final fun resolve(kotlin/String): androidx.compose.ui.graphics.vector/ImageVector? // dev.keliver.compose.core.composeui/IconRegistry.resolve|resolve(kotlin.String){}[0]
 }
 
