@@ -3,6 +3,8 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    # ready_for_review: a draft skips the macOS build (below), so marking it ready must start one.
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
     tags-ignore: ['**']
@@ -79,7 +81,11 @@ jobs:
   build:
     name: Build (full graph, incl. iOS)
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # A draft pull request skips it (2026-12-03, owner): a pull request is opened as a draft, reviewed
+    # and fixed, then marked ready, and only then takes a macOS runner (the scarce one; every other
+    # job here is Linux and still runs on drafts). "Skipped" reads as green to GitHub, so the merge
+    # tooling must still require this job to have PASSED on any change that is not docs-only.
+    if: needs.changes.outputs.code == 'true' && !github.event.pull_request.draft
     # A pull request from a fork always builds on a hosted runner, so no outside
     # code reaches a self-hosted machine even if CI_RUNNER names one. The fallback
     # here is macos-latest, while ios-host.yml's is macos-15 on purpose: that

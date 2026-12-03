@@ -77,6 +77,8 @@
 name: ios-host
 on:
   pull_request:
+    # A draft skips both jobs (below); marking it ready runs them (see ci.yml's build job).
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "scripts/keliver-new-ios-host.sh"
       - "scripts/keliver-runtime-line.sh"
@@ -173,6 +175,7 @@ concurrency:
 jobs:
   selftest:
     name: ios-host self-test (xcodebuild)
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.IOS_RUNNER || 'macos-15' }}
     timeout-minutes: 60
     steps:
@@ -260,6 +263,7 @@ jobs:
     # Both legs on a pull request and on the nightly run; one on a push to main
     # (central) and by hand (input libraries).
     name: ${{ matrix.libraries == 'local-maven' && 'ios-host (local-maven)' || 'ios-host' }}
+    if: ${{ !github.event.pull_request.draft }}
     strategy:
       fail-fast: false
       matrix:
