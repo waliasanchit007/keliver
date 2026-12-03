@@ -193,6 +193,27 @@ class GridPagerTest {
     staggered.close()
   }
 
+  /**
+   * Accepted behaviour (MS4-38 review): a staggered grid has no fling prediction, so a fast fling
+   * shows placeholders until the guest's window catches up with the host's report; it does catch up.
+   */
+  @Test fun aFastFlingInAStaggeredGridCatchesUpAfterPlaceholders() = runComposeUiTest {
+    lateinit var state: GuestLazyStaggeredGridState
+    val host = guestOnHost {
+      state = guestRememberLazyStaggeredGridState()
+      LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(2), GuestModifier.fillMaxSize(), state = state) {
+        items(2_000, key = { it }) { index -> Text("S $index", GuestModifier.height(if (index % 3 == 0) 80.gdp else 40.gdp)) }
+      }
+    }
+    mount(host)
+    onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(startY = bottom - 5f, endY = top + 5f, durationMillis = 60) }
+    waitForIdle()
+    settleUntil(host, "the fling moved the guest's window far from the top") { state.firstVisibleItemIndex > 30 }
+    val rested = state.firstVisibleItemIndex
+    settleUntil(host, "the window caught up with where the fling rested") { exists("S $rested") }
+    host.close()
+  }
+
   // ---------------------------------------------------------------------------------------------
   // Pagers
 

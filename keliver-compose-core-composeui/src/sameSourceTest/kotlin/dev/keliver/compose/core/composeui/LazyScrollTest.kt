@@ -388,6 +388,49 @@ class LazyScrollTest {
     assertNull(ListGeometry(List(3) { LaidItem(it, it * 100, 100) }, 0, 800, totalItems = 3).restingWindow(1_000f))
   }
 
+  /**
+   * MS4-38 review: a Fixed(3) grid whose only line in view is the one-item last line (3,001 items)
+   * still has 3 lanes, from the layout's slots per line; the lanes were read off the widest VISIBLE
+   * line, so a fling prediction from the end counted 1,001 lines as 3,001.
+   */
+  @Test fun aGridsLanesComeFromTheLayoutNotTheVisibleLines() = runComposeUiTest {
+    lateinit var state: androidx.compose.foundation.lazy.grid.LazyGridState
+    setContent {
+      state = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+      Box(Modifier.size(300.dp, 400.dp)) {
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(3), Modifier.size(300.dp, 400.dp), state = state) {
+          items(3_001) { Box(Modifier.size(100.dp, 400.dp)) }
+        }
+      }
+    }
+    waitForIdle()
+    val source = GridSource(state, vertical = true)
+    assertEquals(3, source.lanes, "at the top")
+    // 400 dp lines fill the viewport: scrolled to the last item only the short last line is in view.
+    runOnIdle { kotlinx.coroutines.runBlocking { state.scrollToItem(3_000) } }
+    waitForIdle()
+    assertEquals(listOf(3_000), source.visible().map { it.index }, "only the one-item last line is in view")
+    assertEquals(3, source.lanes, "the short last line does not make one lane")
+    assertEquals(1_001, source.geometry()!!.totalItems, "1,001 lines, not 3,001")
+  }
+
+  /** The staggered grids' accepted behaviour (MS4-38): no line geometry, so no fling prediction. */
+  @Test fun aStaggeredGridHasNoGeometryToPredictWith() = runComposeUiTest {
+    lateinit var state: androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+    setContent {
+      state = androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState()
+      androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid(
+        androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed(2),
+        Modifier.size(300.dp, 400.dp),
+        state = state,
+      ) {
+        items(500) { Box(Modifier.size(100.dp, if (it % 3 == 0) 80.dp else 40.dp)) }
+      }
+    }
+    waitForIdle()
+    assertNull(StaggeredSource(state, vertical = true).geometry(), "no prediction: placeholders until the window catches up")
+  }
+
   @Test fun contentPaddingAndATallFirstRowPredictNothingForAShortFling() {
     // 30 px of leading padding: item 39 is drawn in it (its end is past the viewport's start, -30).
     val padded = ListGeometry(

@@ -323,7 +323,7 @@ private class ListSource(private val state: LazyListState) : LazySource {
   override fun geometry() = state.layoutInfo.geometry()
 }
 
-private class GridSource(private val state: LazyGridState, private val vertical: Boolean) : LazySource {
+internal class GridSource(private val state: LazyGridState, private val vertical: Boolean) : LazySource {
   override val cellular get() = true
   override fun visible() = state.layoutInfo.visibleItemsInfo.map {
     LazyLaid(
@@ -339,9 +339,18 @@ private class GridSource(private val state: LazyGridState, private val vertical:
   override fun firstOffset() = state.firstVisibleItemScrollOffset
   override val total: Int get() = state.layoutInfo.totalItemsCount
 
-  /** The items in the widest line seen laid out: a grid's lanes (the last line may be short). */
+  /**
+   * The grid's lane count, from the layout and not from how wide the lines in view are: the first
+   * item of line L (L > 0) is item `L * lanes` (no spans: spans are deferred), so one visible line
+   * past the first gives the count even when the last, short line is alone in view. In line 0 only,
+   * the widest line in view is the count.
+   */
   override val lanes: Int
-    get() = visible().groupingBy { it.line }.eachCount().values.maxOrNull() ?: 1
+    get() {
+      val lines = visible().groupBy { it.line }
+      val fromLayout = lines.entries.firstOrNull { it.key > 0 }?.let { (line, items) -> items.minOf { it.index } / line }
+      return (fromLayout ?: lines.values.maxOfOrNull { it.size } ?: 1).coerceAtLeast(1)
+    }
 
   override fun geometry(): ListGeometry? {
     val info = state.layoutInfo
@@ -362,7 +371,7 @@ private class GridSource(private val state: LazyGridState, private val vertical:
   }
 }
 
-private class StaggeredSource(private val state: LazyStaggeredGridState, private val vertical: Boolean) : LazySource {
+internal class StaggeredSource(private val state: LazyStaggeredGridState, private val vertical: Boolean) : LazySource {
   override val cellular get() = true
   override fun visible() = state.layoutInfo.visibleItemsInfo.map {
     LazyLaid(
