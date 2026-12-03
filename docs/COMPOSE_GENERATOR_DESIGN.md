@@ -901,3 +901,36 @@ Still prototype-only. Results and the timing comparison: [`GATE_B_RESULTS.md`](G
 - **Lock:** `core.lock.json` reaches level 10, appended (no tag changed).
 - **Samples:** `M3Panel` (a same-source pair, 0 differing pixels; a tap on a button and on a chip reach
   the guest). Google's material3 samples for these families join the ratchet with MS4-05's second half.
+
+## 25. MS4-17: Material 3, part 2 (inputs)
+
+- **Generated:** `Checkbox`, `TriStateCheckbox`, `Switch`, `RadioButton`, `Slider(value, onValueChange, …)`,
+  `TextField(state)` and `OutlinedTextField(state)` (on `TextFieldState`), the `String`-valued
+  `TextField`/`OutlinedTextField` overloads, and `BasicTextField(state)` (the MS4-15 carry: it was an error stub).
+  `onCheckedChange`, `onClick` and `onValueChange` are K11 events with one argument; a `Slider` sends one
+  `onValueChange` per change of the value the guest sees (no per-frame lambda, MS4-51).
+- **`TextFieldState` binds through the hand-written remote host.** The new config key
+  `handWrittenRemoteObjects` makes a widget parameter of that class bind as a generated remote object does (the
+  wire and a report event), and the renderer takes the real state from `handWrittenRemoteHost`
+  (core-composeui's `FoundationRemote.kt`, MS4-15) instead of `GeneratedRemoteObjects.host`. So
+  `TextFieldState` is not added to the shared `when` that links every generated state class (SIZE_OPTIONS);
+  no class is generated.
+- **`dropParams`** (new config key, `<declaration spec>#<parameter>`) leaves a defaulted parameter out of the
+  guest's function: the renderer does not pass it, so Compose's default applies on the host. `TextField(state)`
+  and `OutlinedTextField(state)` drop `labelPosition` (a type that is not mirrored) and `contentPadding`
+  (its default reads `label` and `labelPosition` and calls two `PaddingValues` factories the guest cannot mirror).
+  A guest that wants either gets "no such parameter" at compile time.
+- **Error stubs keep no defaults, and type a parameter that cannot cross as `Any?`.** A `*Defaults` factory stub
+  (`OutlinedTextFieldDefaults.contentPadding`, `TextFieldDefaults.colors(selectionColors)`) named an internal
+  constant and a type with no mirror, which did not compile in the guest module.
+- **Segmented buttons, `Slider(state)` and `RangeSlider` stay curated error stubs** (kind `notYet`, naming the
+  follow-up). `SegmentedButton` is an extension of its row's scope (`SingleChoiceSegmentedButtonRowScope`), and the
+  generator does not pass a scope receiver into an extension widget (the scoped-row widgets of §22 are called
+  without a receiver); `Slider(state)` and its `thumb`/`track` slots read a `SliderState` every drag frame. Both
+  need generator work beyond this row. `Slider(value, onValueChange)` is the supported form.
+- **Lock:** `core.lock.json` reaches level 11, appended (no tag changed).
+- **Samples:** `M3InputsPanel` (a same-source pair, 0 differing pixels). `M3InputsTest` types into the real field
+  on the JVM host: the edit reaches the guest's `TextFieldState` and comes back once, a second edit lands after the
+  first, and a tap on a checkbox and a switch reaches the guest once. The emulator check is
+  `scripts/keliver-typing-roundtrip-emulator.sh`; it cannot run until a host app draws the generated API (the
+  reference app does after MS4-32), so it is **unverified** here.
