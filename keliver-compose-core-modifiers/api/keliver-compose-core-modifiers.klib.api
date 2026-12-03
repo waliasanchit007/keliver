@@ -230,6 +230,8 @@ abstract interface dev.keliver.compose.core.modifier/GenHorizontalScroll1 : dev.
         abstract fun <get-state>(): dev.keliver.compose.foundation/ScrollStateWire // dev.keliver.compose.core.modifier/GenHorizontalScroll1.state.<get-state>|<get-state>(){}[0]
 }
 
+abstract interface dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1 : dev.keliver/Modifier.ScopedElement // dev.keliver.compose.core.modifier/GenLazyGridItemScopeAnimateItem1|null[0]
+
 abstract interface dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1 : dev.keliver/Modifier.ScopedElement // dev.keliver.compose.core.modifier/GenLazyItemScopeAnimateItem1|null[0]
 
 abstract interface dev.keliver.compose.core.modifier/GenLazyItemScopeFillParentMaxHeight1 : dev.keliver/Modifier.ScopedElement { // dev.keliver.compose.core.modifier/GenLazyItemScopeFillParentMaxHeight1|null[0]
@@ -246,6 +248,8 @@ abstract interface dev.keliver.compose.core.modifier/GenLazyItemScopeFillParentM
     abstract val fraction // dev.keliver.compose.core.modifier/GenLazyItemScopeFillParentMaxWidth1.fraction|{}fraction[0]
         abstract fun <get-fraction>(): kotlin/Float // dev.keliver.compose.core.modifier/GenLazyItemScopeFillParentMaxWidth1.fraction.<get-fraction>|<get-fraction>(){}[0]
 }
+
+abstract interface dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1 : dev.keliver/Modifier.ScopedElement // dev.keliver.compose.core.modifier/GenLazyStaggeredGridItemScopeAnimateItem1|null[0]
 
 abstract interface dev.keliver.compose.core.modifier/GenOffset1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenOffset1|null[0]
     abstract val x // dev.keliver.compose.core.modifier/GenOffset1.x|{}x[0]

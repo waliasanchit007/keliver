@@ -428,8 +428,11 @@ class Emitter(
       append("  val ${c.param.name}Wire = ${c.param.name}.remote.bind()\n")
     }
     for (c in p.params.filter { it.kind == ParamKind.LAZY }) {
-      val state = p.lazyState ?: error("${d.spec}: a lazy list needs a LazyListState parameter")
-      append("  val window_${c.param.name} = dev.keliver.compose.foundation.lazy.rememberLazyWindow(${state.param.name}, ${c.param.name})\n")
+      val scope = lazyScopeOf(c.param.type)!!
+      val state = p.lazyState ?: error("${d.spec}: a lazy layout's content needs a ${scope.state} parameter")
+      // The grids' and the pager's windows are the generated API's (KeliverGeneratedApi); the list's predates it.
+      if (scope.scope != TypeMap.LAZY_LIST_SCOPE) generatedApiPkgs += d.mirrorPkg
+      append("  val window_${c.param.name} = ${scope.window}(${state.param.name}, ${c.param.name})\n")
     }
     for (c in p.params.filter { it.kind == ParamKind.SLOT }) {
       when (c.slotArg) {
@@ -736,12 +739,20 @@ class Emitter(
       // A lazy list's host state (LazyRuntime.kt): its fling predicts where the list comes to rest,
       // so the guest is asked only for that window (NF1). Compose's own fling, unless the guest sets one.
       val lazyParams = w.called.filter { it.kind == ParamKind.LAZY }
+      // A pager keeps its own snapping fling (PagerDefaults.flingBehavior): its target page is the prediction.
       val lazyFling = lazyParams.isNotEmpty() &&
+        lazyParams.none { lazyScopeOf(it.param.type)!!.pager } &&
         d.params.any { it.name == "flingBehavior" } &&
         w.called.none { it.param.name == "flingBehavior" && it.kind != ParamKind.DROP }
       // The orientation is known here, so placeholders are sized right from the first frame: a
       // horizontal list (it takes a horizontalArrangement, not a verticalArrangement) says so.
-      val horizontal = d.params.any { it.name == "horizontalArrangement" } && d.params.none { it.name == "verticalArrangement" }
+      // A grid takes both arrangements (and a staggered grid an item spacing for its main axis), so its
+      // name says it: `LazyHorizontalGrid`, `HorizontalPager` (MS4-38).
+      val horizontal = when {
+        "Horizontal" in d.name -> true
+        "Vertical" in d.name -> false
+        else -> d.params.any { it.name == "horizontalArrangement" } && d.params.none { it.name == "verticalArrangement" }
+      }
       val orientation = if (horizontal) ", vertical = false" else ""
       // NF5 A4a (M1): a text hooks its layout only while a recorder listens to this content; a lazy
       // list registers its rows only then too.
@@ -767,7 +778,14 @@ class Emitter(
         when (c.kind) {
           ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
           ParamKind.SLOT -> body.append("        $n = ${hostSlot(cls, c)},\n")
-          ParamKind.LAZY -> body.append("        $n = { lazyWindow(this@$cls.$n, count_${n}Before, count_${n}After, lazyHost_$n) },\n")
+          ParamKind.LAZY -> body.append(
+            if (lazyScopeOf(c.param.type)!!.pager) {
+              // A pager asks for each page it lays out: the guest's page, or a placeholder outside the window.
+              "        $n = { page -> lazyPage(this@$cls.$n, count_${n}Before, page, lazyHost_$n) },\n"
+            } else {
+              "        $n = { lazyWindow(this@$cls.$n, count_${n}Before, count_${n}After, lazyHost_$n) },\n"
+            },
+          )
           ParamKind.VALUE, ParamKind.EVENT -> body.append("        $n = $n,\n")
           else -> {}
         }
@@ -777,7 +795,7 @@ class Emitter(
       body.append("      )\n")
       for (c in lazyParams) {
         val n = c.param.name
-        body.append("      ReportLazyViewport(${w.lazyState!!.param.name}, lazyHost_$n) { first, last, offset -> p_${n}Viewport?.invoke(first, last, offset) }\n")
+        body.append("      ReportLazyViewport(lazyHost_$n) { first, last, offset -> p_${n}Viewport?.invoke(first, last, offset) }\n")
       }
       body.append("    }\n  }\n}\n\n")
     }

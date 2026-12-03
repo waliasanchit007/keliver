@@ -39,9 +39,16 @@ sealed interface Plan {
     val dropped: List<Classified> get() = params.filter { it.kind == ParamKind.DROP }
     val wire: List<Classified> get() = params.filter { it.kind == ParamKind.VALUE || it.kind == ParamKind.EVENT || it.kind == ParamKind.SLOT || it.kind == ParamKind.LAZY }
 
-    /** The `LazyListState` parameter a lazy list's window follows. */
+    /** The windowed content's scope (a lazy list's, a grid's or a pager's, TypeMap.lazyScopes); null when none. */
+    val lazyScope: LazyScope?
+      get() = params.firstNotNullOfOrNull { c -> lazyScopeOf(c.param.type).takeIf { c.kind == ParamKind.LAZY } }
+
+    /** The state parameter a lazy layout's window follows (`LazyListState`, `LazyGridState`, `PagerState`…). */
     val lazyState: Classified?
-      get() = params.firstOrNull { it.param.type.fq == "androidx.compose.foundation.lazy.LazyListState" && it.kind == ParamKind.VALUE }
+      get() {
+        val state = lazyScope?.state ?: return null
+        return params.firstOrNull { it.param.type.fq == state && it.kind == ParamKind.VALUE }
+      }
   }
 
   /** Not generated: one ERROR stub with Compose's signature and [message]. */

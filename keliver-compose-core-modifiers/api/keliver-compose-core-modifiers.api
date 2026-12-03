@@ -164,6 +164,9 @@ public abstract interface class dev/keliver/compose/core/modifier/GenHorizontalS
 	public abstract fun getState ()Ldev/keliver/compose/foundation/ScrollStateWire;
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/GenLazyGridItemScopeAnimateItem1 : dev/keliver/Modifier$ScopedElement {
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenLazyItemScopeAnimateItem1 : dev/keliver/Modifier$ScopedElement {
 }
 
@@ -177,6 +180,9 @@ public abstract interface class dev/keliver/compose/core/modifier/GenLazyItemSco
 
 public abstract interface class dev/keliver/compose/core/modifier/GenLazyItemScopeFillParentMaxWidth1 : dev/keliver/Modifier$ScopedElement {
 	public abstract fun getFraction ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/GenLazyStaggeredGridItemScopeAnimateItem1 : dev/keliver/Modifier$ScopedElement {
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenOffset1 : dev/keliver/Modifier$UnscopedElement {
