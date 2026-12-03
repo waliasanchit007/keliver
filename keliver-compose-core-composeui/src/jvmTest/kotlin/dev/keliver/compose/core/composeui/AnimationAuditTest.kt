@@ -98,6 +98,14 @@ class AnimationAuditTest {
 
   private fun audits() = reported.filter { "animated value" in it }
 
+  /**
+   * The audit's reports on either channel. A read no stub consumes in the guest's FIRST composition is
+   * reported by the first frame's audit, before the host has rendered, and the host points the guest's
+   * channel at its own only where it renders an animated parameter (Animation.kt): the cases below that
+   * check the audit, not its routing, count both.
+   */
+  private fun allAudits() = audits() + beforeTheHost.filter { "animated value" in it }
+
   private fun ComposeUiTest.start(
     features: Set<String> = setOf(KeliverHostFeatures.ANIMATION_AUDIT_1),
     guest: @Composable () -> Unit,
@@ -196,7 +204,7 @@ class AnimationAuditTest {
     val expanded = mutableStateOf(false)
     val host = start { TextColorPanel(expanded.value) }
     flip(host, expanded, true, false)
-    val out = audits()
+    val out = allAudits()
     assertEquals(1, out.size, out.toString())
     assertTrue("'tint'" in out[0] && "animateColorAsState" in out[0] && "never reached" in out[0], out[0])
   }
@@ -210,7 +218,7 @@ class AnimationAuditTest {
     val host = start { KeptPanel(expanded.value) }
     flip(host, expanded, true, false, true)
     assertTrue(host.wire.none { "\"param\":\"alpha\"" in it }, "the kept value never animates: ${host.wire}")
-    val out = audits()
+    val out = allAudits()
     assertEquals(1, out.size, out.toString())
     assertTrue("'kept'" in out[0] && "earlier frame" in out[0], out[0])
   }
