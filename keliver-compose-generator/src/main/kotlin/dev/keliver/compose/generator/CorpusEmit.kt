@@ -98,8 +98,11 @@ class CorpusEmitter(
       return if (empty) {
         arg(
           "Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5))",
-          "androidx.compose.ui.Modifier", "androidx.compose.foundation.layout.size", "androidx.compose.foundation.background",
-          "androidx.compose.ui.graphics.Color", "androidx.compose.ui.unit.dp",
+          "androidx.compose.ui.Modifier",
+          "androidx.compose.foundation.layout.size",
+          "androidx.compose.foundation.background",
+          "androidx.compose.ui.graphics.Color",
+          "androidx.compose.ui.unit.dp",
         )
       } else {
         arg("Modifier.padding(4.dp)", "androidx.compose.ui.Modifier", "androidx.compose.foundation.layout.padding", "androidx.compose.ui.unit.dp")

@@ -24,3 +24,6 @@ import androidx.compose.runtime.Composable
  * theirs in the same order; [CorpusTest] renders each pair and counts the differing pixels.
  */
 internal class CorpusEntry(val id: String, val content: @Composable () -> Unit)
+
+/** Whether [CorpusTest] runs on this platform: always on the JVM; on the iOS simulator only in the nightly (Q6). */
+internal expect fun corpusEnabled(): Boolean

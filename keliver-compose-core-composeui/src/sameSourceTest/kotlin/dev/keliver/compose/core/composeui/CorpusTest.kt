@@ -58,6 +58,7 @@ class CorpusTest {
   private class Outcome(val pixels: Int, val drew: Boolean)
 
   @Test fun everySampleRendersTheSamePixelsAsNativeCompose() {
+    if (!corpusEnabled()) return println("corpus: skipped on this platform (the nightly runs it; KELIVER_IOS_CORPUS=1)")
     val native = nativeCorpus + nativeIconCorpus
     val guest = guestCorpus + guestIconCorpus
     assertEquals(native.map { it.id }, guest.map { it.id }, "the two generated copies list the same samples in the same order")
@@ -89,6 +90,7 @@ class CorpusTest {
 
   /** The oracle sees a difference: a native sample against a guest sample of another mode must not match. */
   @Test fun theOracleSeesADifference() {
+    if (!corpusEnabled()) return
     val native = nativeCorpus
     val guest = guestCorpus
     val a = native.indexOfFirst { it.id.startsWith("Box(") && it.id.endsWith("#defaults") && "contentAlignment" in it.id }
