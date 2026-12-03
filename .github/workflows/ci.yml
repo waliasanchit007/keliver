@@ -409,6 +409,7 @@ jobs:
           :keliver-nav:jvmTest
           :keliver-screen-states-fixture:jvmTest
           :keliver-bridge:jvmTest
+          :keliver-bridge-annotations:jvmTest
           :keliver-bridge:jsTest
           :keliver-bridge:iosSimulatorArm64Test
           :keliver-bridge-fixture:jvmTest
@@ -493,6 +494,7 @@ jobs:
           :keliver-material-modifiers:wasmJsTest :keliver-material-protocol-guest-web:wasmJsTest
           :keliver-material-protocol-host-web:wasmJsTest :keliver-material-testing:wasmJsTest
           :keliver-material-widget:wasmJsTest :keliver-nav:wasmJsTest
+          :keliver-bridge:wasmJsTest :keliver-bridge-annotations:wasmJsTest
           :keliver-screen-states-fixture:wasmJsTest :keliver-protocol:wasmJsTest
           :keliver-protocol-guest:wasmJsTest
           :keliver-protocol-host:wasmJsTest :keliver-runtime:wasmJsTest :keliver-snapshot-testing:wasmJsTest

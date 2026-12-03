@@ -3,10 +3,13 @@
 // BridgeCallFailed. Called by the code keliver-bridge-codegen generates (B3b), so it is tested
 // once here rather than in every app. Design: docs/BRIDGE_CODEGEN_DESIGN.md, section 5.
 
+import dev.keliver.buildsupport.WasmJs
 import static dev.keliver.buildsupport.TargetGroup.Common
 
 redwoodBuild {
-  targets(Common)
+  // wasmJs (MS4-24): a presenter's `catch (e: BridgeCallFailed)` must compile in the browser
+  // editor. The common code needs only coroutines and kotlin.concurrent.atomics.
+  targets(Common + WasmJs.Browser)
   publishing()
 }
 
