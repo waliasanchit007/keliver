@@ -859,7 +859,6 @@ public data class GenAssistChip1(
   @Property(7) val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(8) val colors: dev.keliver.compose.material3.ChipColors?,
   @Property(9) val elevation: dev.keliver.compose.material3.ChipElevation?,
-  @Property(10) val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -894,7 +893,6 @@ public data class GenFilterChip1(
   @Property(8) val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(9) val colors: dev.keliver.compose.material3.SelectableChipColors?,
   @Property(10) val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
-  @Property(11) val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -932,7 +930,6 @@ public data class GenInputChip1(
   @Property(9) val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(10) val colors: dev.keliver.compose.material3.SelectableChipColors?,
   @Property(11) val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
-  @Property(12) val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -947,7 +944,6 @@ public data class GenSuggestionChip1(
   @Property(6) val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(7) val colors: dev.keliver.compose.material3.ChipColors?,
   @Property(8) val elevation: dev.keliver.compose.material3.ChipElevation?,
-  @Property(9) val border: dev.keliver.compose.foundation.BorderStroke?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

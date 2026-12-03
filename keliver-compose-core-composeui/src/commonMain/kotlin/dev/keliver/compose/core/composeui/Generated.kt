@@ -2448,8 +2448,6 @@ internal class ComposeUiGenAssistChip1 : GenAssistChip1<@Composable (Modifier) -
   override fun colors(colors: dev.keliver.compose.material3.ChipColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   private var p_elevation: Any? = null
   override fun elevation(elevation: dev.keliver.compose.material3.ChipElevation?) { if (p_elevation != elevation) { p_elevation = elevation; version++ } }
-  private var p_border: Any? = null
-  override fun border(border: dev.keliver.compose.foundation.BorderStroke?) { if (p_border != border) { p_border = border; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -2459,7 +2457,6 @@ internal class ComposeUiGenAssistChip1 : GenAssistChip1<@Composable (Modifier) -
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: AssistChipDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.ChipColors?)?.toCompose() ?: AssistChipDefaults.assistChipColors()
       val elevation = (p_elevation as dev.keliver.compose.material3.ChipElevation?).let { v -> if (v == null) AssistChipDefaults.assistChipElevation() else if (v.isExplicitNull()) null else v.toCompose() ?: AssistChipDefaults.assistChipElevation() }
-      val border = (p_border as dev.keliver.compose.foundation.BorderStroke?).let { v -> if (v == null) AssistChipDefaults.assistChipBorder(enabled) else if (v.isExplicitNull()) null else v.toCompose() }
       androidx.compose.material3.AssistChip(
         onClick = onClick,
         label = { this@ComposeUiGenAssistChip1.label.Render(null) },
@@ -2470,7 +2467,6 @@ internal class ComposeUiGenAssistChip1 : GenAssistChip1<@Composable (Modifier) -
         shape = shape,
         colors = colors,
         elevation = elevation,
-        border = border,
       )
     }
   }
@@ -2554,8 +2550,6 @@ internal class ComposeUiGenFilterChip1 : GenFilterChip1<@Composable (Modifier) -
   override fun colors(colors: dev.keliver.compose.material3.SelectableChipColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   private var p_elevation: Any? = null
   override fun elevation(elevation: dev.keliver.compose.material3.SelectableChipElevation?) { if (p_elevation != elevation) { p_elevation = elevation; version++ } }
-  private var p_border: Any? = null
-  override fun border(border: dev.keliver.compose.foundation.BorderStroke?) { if (p_border != border) { p_border = border; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -2566,7 +2560,6 @@ internal class ComposeUiGenFilterChip1 : GenFilterChip1<@Composable (Modifier) -
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: FilterChipDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.SelectableChipColors?)?.toCompose() ?: FilterChipDefaults.filterChipColors()
       val elevation = (p_elevation as dev.keliver.compose.material3.SelectableChipElevation?).let { v -> if (v == null) FilterChipDefaults.filterChipElevation() else if (v.isExplicitNull()) null else v.toCompose() ?: FilterChipDefaults.filterChipElevation() }
-      val border = (p_border as dev.keliver.compose.foundation.BorderStroke?).let { v -> if (v == null) FilterChipDefaults.filterChipBorder(enabled, selected) else if (v.isExplicitNull()) null else v.toCompose() }
       androidx.compose.material3.FilterChip(
         selected = selected,
         onClick = onClick,
@@ -2578,7 +2571,6 @@ internal class ComposeUiGenFilterChip1 : GenFilterChip1<@Composable (Modifier) -
         shape = shape,
         colors = colors,
         elevation = elevation,
-        border = border,
       )
     }
   }
@@ -2669,8 +2661,6 @@ internal class ComposeUiGenInputChip1 : GenInputChip1<@Composable (Modifier) -> 
   override fun colors(colors: dev.keliver.compose.material3.SelectableChipColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   private var p_elevation: Any? = null
   override fun elevation(elevation: dev.keliver.compose.material3.SelectableChipElevation?) { if (p_elevation != elevation) { p_elevation = elevation; version++ } }
-  private var p_border: Any? = null
-  override fun border(border: dev.keliver.compose.foundation.BorderStroke?) { if (p_border != border) { p_border = border; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -2681,7 +2671,6 @@ internal class ComposeUiGenInputChip1 : GenInputChip1<@Composable (Modifier) -> 
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: InputChipDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.SelectableChipColors?)?.toCompose() ?: InputChipDefaults.inputChipColors()
       val elevation = (p_elevation as dev.keliver.compose.material3.SelectableChipElevation?).let { v -> if (v == null) InputChipDefaults.inputChipElevation() else if (v.isExplicitNull()) null else v.toCompose() ?: InputChipDefaults.inputChipElevation() }
-      val border = (p_border as dev.keliver.compose.foundation.BorderStroke?).let { v -> if (v == null) InputChipDefaults.inputChipBorder(enabled, selected) else if (v.isExplicitNull()) null else v.toCompose() }
       androidx.compose.material3.InputChip(
         selected = selected,
         onClick = onClick,
@@ -2694,7 +2683,6 @@ internal class ComposeUiGenInputChip1 : GenInputChip1<@Composable (Modifier) -> 
         shape = shape,
         colors = colors,
         elevation = elevation,
-        border = border,
       )
     }
   }
@@ -2721,8 +2709,6 @@ internal class ComposeUiGenSuggestionChip1 : GenSuggestionChip1<@Composable (Mod
   override fun colors(colors: dev.keliver.compose.material3.ChipColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   private var p_elevation: Any? = null
   override fun elevation(elevation: dev.keliver.compose.material3.ChipElevation?) { if (p_elevation != elevation) { p_elevation = elevation; version++ } }
-  private var p_border: Any? = null
-  override fun border(border: dev.keliver.compose.foundation.BorderStroke?) { if (p_border != border) { p_border = border; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -2732,7 +2718,6 @@ internal class ComposeUiGenSuggestionChip1 : GenSuggestionChip1<@Composable (Mod
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: SuggestionChipDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.ChipColors?)?.toCompose() ?: SuggestionChipDefaults.suggestionChipColors()
       val elevation = (p_elevation as dev.keliver.compose.material3.ChipElevation?).let { v -> if (v == null) SuggestionChipDefaults.suggestionChipElevation() else if (v.isExplicitNull()) null else v.toCompose() ?: SuggestionChipDefaults.suggestionChipElevation() }
-      val border = (p_border as dev.keliver.compose.foundation.BorderStroke?).let { v -> if (v == null) SuggestionChipDefaults.suggestionChipBorder(enabled) else if (v.isExplicitNull()) null else v.toCompose() }
       androidx.compose.material3.SuggestionChip(
         onClick = onClick,
         label = { this@ComposeUiGenSuggestionChip1.label.Render(null) },
@@ -2742,7 +2727,6 @@ internal class ComposeUiGenSuggestionChip1 : GenSuggestionChip1<@Composable (Mod
         shape = shape,
         colors = colors,
         elevation = elevation,
-        border = border,
       )
     }
   }

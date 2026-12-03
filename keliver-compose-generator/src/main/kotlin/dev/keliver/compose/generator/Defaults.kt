@@ -110,7 +110,12 @@ class DefaultsMirror(
   /** Whether a call with [positional] leading arguments and the [named] ones binds to [o] with every other parameter defaulted. */
   private fun callable(o: DeclInfo, positional: Int, named: Set<String>): Boolean {
     if (o.returns.nullable || positional + named.size > o.params.size) return false
-    return o.params.withIndex().all { (index, p) -> index < positional || p.name in named || p.hasDefault }
+    return o.params.withIndex().all { (index, p) ->
+      index < positional || p.name in named ||
+        // An omitted parameter keeps its default in the mirror only when the default can be written there
+        // (a value like `AssistChipTokens.FlatOutlineColor.value` cannot, and the overload is then an error stub).
+        (p.hasDefault && p.defaultText?.let { isLiteralDefault(it) || snapshotTokens(it, o.imports, o.pkg, mirror = true) != null } == true)
+    }
   }
 
   private fun member(ownerFq: String, name: String, isCall: Boolean): Member {

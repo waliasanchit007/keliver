@@ -1289,13 +1289,11 @@ public fun AssistChip(
   shape: dev.keliver.compose.ui.graphics.Shape = AssistChipDefaults.shape,
   colors: dev.keliver.compose.material3.ChipColors = AssistChipDefaults.assistChipColors(),
   elevation: dev.keliver.compose.material3.ChipElevation? = AssistChipDefaults.assistChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = AssistChipDefaults.assistChipBorder(enabled),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_shape = AssistChipDefaults.shape
   val default_colors = AssistChipDefaults.assistChipColors()
   val default_elevation = AssistChipDefaults.assistChipElevation()
-  val default_border = AssistChipDefaults.assistChipBorder(enabled)
   GenAssistChip1(
     onClick = onClick,
     label = { label() },
@@ -1307,13 +1305,12 @@ public fun AssistChip(
     shape = if (shape == default_shape) null else shape,
     colors = if (colors == default_colors) null else colors,
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ChipElevation.ExplicitNull),
-    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': its default: `AssistChipDefaults.assistChipBorder`: its default calls assistChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun AssistChip(
   onClick: () -> kotlin.Unit,
@@ -1325,9 +1322,9 @@ public fun AssistChip(
   shape: dev.keliver.compose.ui.graphics.Shape = AssistChipDefaults.shape,
   colors: dev.keliver.compose.material3.ChipColors = AssistChipDefaults.assistChipColors(),
   elevation: dev.keliver.compose.material3.ChipElevation? = AssistChipDefaults.assistChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = AssistChipDefaults.assistChipBorder(enabled),
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `AssistChipDefaults.assistChipBorder`: its default calls assistChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design elevated assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1393,13 +1390,11 @@ public fun FilterChip(
   shape: dev.keliver.compose.ui.graphics.Shape = FilterChipDefaults.shape,
   colors: dev.keliver.compose.material3.SelectableChipColors = FilterChipDefaults.filterChipColors(),
   elevation: dev.keliver.compose.material3.SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = FilterChipDefaults.filterChipBorder(enabled, selected),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_shape = FilterChipDefaults.shape
   val default_colors = FilterChipDefaults.filterChipColors()
   val default_elevation = FilterChipDefaults.filterChipElevation()
-  val default_border = FilterChipDefaults.filterChipBorder(enabled, selected)
   GenFilterChip1(
     selected = selected,
     onClick = onClick,
@@ -1412,13 +1407,12 @@ public fun FilterChip(
     shape = if (shape == default_shape) null else shape,
     colors = if (colors == default_colors) null else colors,
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.SelectableChipElevation.ExplicitNull),
-    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': its default: `FilterChipDefaults.filterChipBorder`: its default calls filterChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun FilterChip(
   selected: kotlin.Boolean,
@@ -1431,9 +1425,9 @@ public fun FilterChip(
   shape: dev.keliver.compose.ui.graphics.Shape = FilterChipDefaults.shape,
   colors: dev.keliver.compose.material3.SelectableChipColors = FilterChipDefaults.filterChipColors(),
   elevation: dev.keliver.compose.material3.SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = FilterChipDefaults.filterChipBorder(enabled, selected),
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `FilterChipDefaults.filterChipBorder`: its default calls filterChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design elevated filter chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1503,13 +1497,11 @@ public fun InputChip(
   shape: dev.keliver.compose.ui.graphics.Shape = InputChipDefaults.shape,
   colors: dev.keliver.compose.material3.SelectableChipColors = InputChipDefaults.inputChipColors(),
   elevation: dev.keliver.compose.material3.SelectableChipElevation? = InputChipDefaults.inputChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = InputChipDefaults.inputChipBorder(enabled, selected),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_shape = InputChipDefaults.shape
   val default_colors = InputChipDefaults.inputChipColors()
   val default_elevation = InputChipDefaults.inputChipElevation()
-  val default_border = InputChipDefaults.inputChipBorder(enabled, selected)
   GenInputChip1(
     selected = selected,
     onClick = onClick,
@@ -1524,13 +1516,12 @@ public fun InputChip(
     shape = if (shape == default_shape) null else shape,
     colors = if (colors == default_colors) null else colors,
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.SelectableChipElevation.ExplicitNull),
-    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': its default: `InputChipDefaults.inputChipBorder`: its default calls inputChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun InputChip(
   selected: kotlin.Boolean,
@@ -1544,9 +1535,9 @@ public fun InputChip(
   shape: dev.keliver.compose.ui.graphics.Shape = InputChipDefaults.shape,
   colors: dev.keliver.compose.material3.SelectableChipColors = InputChipDefaults.inputChipColors(),
   elevation: dev.keliver.compose.material3.SelectableChipElevation? = InputChipDefaults.inputChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = InputChipDefaults.inputChipBorder(enabled, selected),
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `InputChipDefaults.inputChipBorder`: its default calls inputChipBorder with (2 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1559,13 +1550,11 @@ public fun SuggestionChip(
   shape: dev.keliver.compose.ui.graphics.Shape = SuggestionChipDefaults.shape,
   colors: dev.keliver.compose.material3.ChipColors = SuggestionChipDefaults.suggestionChipColors(),
   elevation: dev.keliver.compose.material3.ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = SuggestionChipDefaults.suggestionChipBorder(enabled),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_shape = SuggestionChipDefaults.shape
   val default_colors = SuggestionChipDefaults.suggestionChipColors()
   val default_elevation = SuggestionChipDefaults.suggestionChipElevation()
-  val default_border = SuggestionChipDefaults.suggestionChipBorder(enabled)
   GenSuggestionChip1(
     onClick = onClick,
     label = { label() },
@@ -1575,13 +1564,12 @@ public fun SuggestionChip(
     shape = if (shape == default_shape) null else shape,
     colors = if (colors == default_colors) null else colors,
     elevation = if (elevation == default_elevation) null else (elevation ?: dev.keliver.compose.material3.ChipElevation.ExplicitNull),
-    border = if (border == default_border) null else (border ?: dev.keliver.compose.foundation.BorderStroke.ExplicitNull),
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': its default: `SuggestionChipDefaults.suggestionChipBorder`: its default calls suggestionChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun SuggestionChip(
   onClick: () -> kotlin.Unit,
@@ -1592,9 +1580,9 @@ public fun SuggestionChip(
   shape: dev.keliver.compose.ui.graphics.Shape = SuggestionChipDefaults.shape,
   colors: dev.keliver.compose.material3.ChipColors = SuggestionChipDefaults.suggestionChipColors(),
   elevation: dev.keliver.compose.material3.ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
-  border: dev.keliver.compose.foundation.BorderStroke? = SuggestionChipDefaults.suggestionChipBorder(enabled),
+  border: dev.keliver.compose.foundation.BorderStroke? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'border': its default: `SuggestionChipDefaults.suggestionChipBorder`: its default calls suggestionChipBorder with (1 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** [Material Design elevated suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
 @androidx.compose.runtime.Composable
@@ -1822,11 +1810,11 @@ public fun Checkbox(checked: Any?, onCheckedChange: Any?, modifier: Any? = null,
 @dev.keliver.compose.KeliverErrorStub
 public fun Checkbox(checked: Any?, onCheckedChange: Any?, checkmarkStroke: Any?, outlineStroke: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'progress': `()->kotlin.Float` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Where the widget has an overload that takes the value itself (`progress = 0.4f`), pass that; an animated value (`animateFloatAsState`) comes with MS4-20. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun CircularProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, strokeWidth: Any? = null, trackColor: Any? = null, strokeCap: Any? = null, gapSize: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `CircularProgressIndicator` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun CircularProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, strokeWidth: Any? = null, trackColor: Any? = null, strokeCap: Any? = null): Unit = throw UnsupportedOperationException()
 
@@ -1922,11 +1910,11 @@ public fun LargeTopAppBar(title: Any?, modifier: Any? = null, navigationIcon: An
 @dev.keliver.compose.KeliverErrorStub
 public fun LeadingIconTab(selected: Any?, onClick: Any?, text: Any?, icon: Any?, modifier: Any? = null, enabled: Any? = null, selectedContentColor: Any? = null, unselectedContentColor: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'progress': `()->kotlin.Float` is a value Compose re-reads every frame, and a guest cannot be asked for one per frame (K12). Where the widget has an overload that takes the value itself (`progress = 0.4f`), pass that; an animated value (`animateFloatAsState`) comes with MS4-20. A lambda that follows host values each frame binds in MS4-51b (docs/COMPOSE_GENERATOR_DESIGN.md §10).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun LinearProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, trackColor: Any? = null, strokeCap: Any? = null, gapSize: Any? = null, drawStopIndicator: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `LinearProgressIndicator` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun LinearProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, trackColor: Any? = null, strokeCap: Any? = null): Unit = throw UnsupportedOperationException()
 
