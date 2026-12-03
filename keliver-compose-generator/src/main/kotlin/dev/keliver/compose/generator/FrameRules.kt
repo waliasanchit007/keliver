@@ -177,11 +177,12 @@ class FrameRuleEmitter(private val config: Config, private val generated: List<P
           (p.decl.kind != DeclKind.WIDGET && (it.kind == ParamKind.EVENT || it.defaultCase == DefaultCase.EXPRESSION))
       }
       if (bookkeeping) bookkeepingAnnotation()
-      val reports = p.decl.kind == DeclKind.WIDGET && p.wire.any { c ->
-        c.kind == ParamKind.LAZY ||
-          (c.kind == ParamKind.SLOT && (c.slotArg == SlotArg.PADDING || c.slotArg == SlotArg.CONSTRAINTS)) ||
-          (c.kind == ParamKind.VALUE && c.param.type.fq in TypeMap.remoteState)
-      }
+      val reports = p.decl.kind == DeclKind.WIDGET &&
+        p.wire.any { c ->
+          c.kind == ParamKind.LAZY ||
+            (c.kind == ParamKind.SLOT && (c.slotArg == SlotArg.PADDING || c.slotArg == SlotArg.CONSTRAINTS)) ||
+            (c.kind == ParamKind.VALUE && c.param.type.fq in TypeMap.remoteState)
+        }
       if (reports) reportAnnotation()
     }
     return used.joinToString("") { "import dev.keliver.schema.$it\n" }
