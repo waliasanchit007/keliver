@@ -23,34 +23,29 @@ import dev.keliver.portal.ingest.ComposeFixtures.recognize
 import dev.keliver.portal.ingest.ComposeFixtures.widgets
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * ED0 spike (docs/ED0_SPIKE.md): Compose-shaped code ingests against the generated catalog when
- * the flag is on — Gate A's sample screen with 0 RawCode — and exactly as before when it is off.
+ * ED0 (MS4-29): product generated groups are available by default and selected by import.
  */
 class ComposeIngestTest {
   private val m3 = "dev.keliver.compose.material3"
   private val layout = "dev.keliver.compose.foundation.layout"
 
-  @Test fun theFlagIsOffByDefault() {
-    assertNull(ComposeIngest.catalog(), "ED0 is on only when a catalog is set")
-    // Off, the sample is today's grammar: its Compose calls are not grammar (RawCode), never Compose nodes.
-    val off = Recognizer.recognize("SampleCard.kt", ComposeFixtures.sampleCard, asComponent = true)!!
-    assertTrue(widgets(off.root).none { '#' in it.type }, "no Compose node with the flag off")
-    assertTrue(off.rawReasons.isNotEmpty(), "with the flag off the sample is not today's grammar")
+  @Test fun theGeneratedProductCatalogIsOnByDefault() {
+    val catalog = ComposeIngest.catalog()
+    assertEquals(setOf("core", "coil"), (catalog.widgets + catalog.modifiers).map { it.group }.toSet())
   }
 
-  @Test fun theGateASampleIngestsWithNoRawCode() {
+  @Test fun theGateASampleLeavesItsImperativeLoopAsRawCode() {
     val rec = recognize(ComposeFixtures.sampleCard, "SampleCard.kt", asComponent = true)
-    assertEquals(emptyList(), rec.rawReasons)
-    assertEquals(emptyList(), raws(rec.root))
+    assertEquals(1, raws(rec.root).size)
+    assertEquals(1, rec.rawReasons.size)
     val types = widgets(rec.root).map { it.type.substringAfterLast('.') }
     assertEquals(
       listOf(
         "Column#4", "Row#3", "Box#1", "Icon#7", "Spacer#5", "Column#4", "Text#10", "Text#10", "Icon#7",
-        "FlowRow#9", "Repeat", "Box#1", "Text#10", "Spacer#5",
+        "FlowRow#9", "Spacer#5",
       ),
       types,
     )
@@ -66,7 +61,7 @@ class ComposeIngestTest {
     assertEquals(PropValue.Action("onOpen"), row.modifiers["5:clickable#26.onClick"])
     assertEquals(PropValue.Lit("c", s = "16"), row.modifiers["6:padding#2.horizontal"])
     assertEquals(PropValue.Lit("c", s = "0.0"), row.props["verticalAlignment"])
-    val texts = widgets(rec.root).filter { it.type == "$m3.Text#10" }
+    val texts = widgets(rec.root).filter { it.type.startsWith("$m3.Text#") }
     assertEquals(PropValue.Bind("title"), texts[0].props["text"])
     assertEquals(PropValue.Lit("c", s = "\"16sp\""), texts[0].props["fontSize"])
     assertEquals(PropValue.Lit("c", s = """{"call":576}"""), texts[0].props["fontWeight"])
@@ -74,10 +69,6 @@ class ComposeIngestTest {
     assertEquals(PropValue.Lit("i", i = 1), texts[0].props["maxLines"])
     assertEquals(PropValue.Lit("c", s = """{"ref":"LocalTextStyle","set":{"letterSpacing":"1sp"}}"""), texts[1].props["style"])
     assertEquals(PropValue.Lit("c", s = """{"ref":"colorScheme.primary"}"""), texts[1].props["color"])
-    // The Repeat over the `tags` parameter, from a `for` loop; its item is a binding.
-    val repeat = widgets(rec.root).single { it.type == "Repeat" }
-    assertEquals(PropValue.Lit("s", s = "tags"), repeat.props["items"])
-    assertEquals(PropValue.Bind("tag"), texts[2].props["text"])
     // `Modifier.weight(1f)` under the Row is RowScope's weight.
     assertEquals(listOf("0:weight#12", "0:weight#12.weight"), widgets(rec.root)[5].modifiers.keys.toList())
     val icon = widgets(rec.root)[3]
@@ -86,13 +77,56 @@ class ComposeIngestTest {
   }
 
   @Test fun aStyleBScreenIngestsWithNoRawCode() {
-    val rec = recognize(INBOX_SCREEN)
+    val rec = Recognizer.recognize("app/screens/InboxScreen.kt", INBOX_SCREEN) ?: error("no screen")
     assertEquals(emptyList(), rec.rawReasons)
-    val texts = widgets(rec.root).filter { it.type == "$m3.Text#10" }
+    val texts = widgets(rec.root).filter { it.type.startsWith("$m3.Text#") }
     assertEquals(PropValue.Bind("title"), texts[0].props["text"])
     assertEquals(PropValue.Lit("c", s = """{"ref":"typography.titleMedium"}"""), texts[0].props["style"])
     assertEquals(PropValue.Lit("c", s = """{"call":570}"""), texts[1].props["fontWeight"])
-    assertEquals(PropValue.Lit("c", s = """{"ref":"colorScheme.surfaceVariant"}"""), widgets(rec.root)[1].modifiers["1:background#18.color"])
+    val rowBackground = widgets(rec.root)[1].modifiers.entries.first { it.key.startsWith("1:background#") && it.key.endsWith(".color") }
+    assertEquals(PropValue.Lit("c", s = """{"ref":"colorScheme.surfaceVariant"}"""), rowBackground.value)
+  }
+
+  @Test fun forEachIsStillARepeat() {
+    val src = """
+      package app.screens
+      import androidx.compose.runtime.Composable
+      import $layout.Column
+      import $m3.Text
+      @Composable
+      fun Tags(b: TagsBindings) {
+        Column {
+          b.tags.forEach { tag -> Text(tag) }
+        }
+      }
+      interface TagsBindings { val tags: List<String> }
+    """.trimIndent()
+    val rec = recognize(src)
+    assertEquals(emptyList(), raws(rec.root))
+    val repeat = widgets(rec.root).single { it.type == "Repeat" }
+    assertEquals(PropValue.Lit("s", s = "tags"), repeat.props["items"])
+    assertEquals(PropValue.Bind("tag"), widgets(repeat).last().props["text"])
+  }
+
+  @Test fun aForLoopIsRawCodeAndNeverARepeat() {
+    val src = """
+      package app.screens
+      import androidx.compose.runtime.Composable
+      import $layout.Column
+      import $m3.Text
+      @Composable
+      fun Tags(b: TagsBindings) {
+        Column {
+          for (tag in b.tags) {
+            Text(tag)
+          }
+        }
+      }
+      interface TagsBindings { val tags: List<String> }
+    """.trimIndent()
+    val rec = recognize(src)
+    assertEquals(1, raws(rec.root).size)
+    assertTrue(widgets(rec.root).none { it.type == "Repeat" })
   }
 
   @Test fun resolutionIsByImportNotBySimpleName() {

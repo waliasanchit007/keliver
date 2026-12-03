@@ -16,6 +16,10 @@
 package dev.keliver.portal.ingest
 
 import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -29,11 +33,18 @@ import kotlin.test.assertTrue
 class ComposeCatalogGroupsTest {
   private val root = File(System.getProperty("dev.keliver.portal.ms410.schemaRoot"))
   private val catalog by lazy { ComposeCatalog.loadGroups(root) }
+  private val rootGroups by lazy {
+    Json.parseToJsonElement(File(root, "keliver-compose-generator/root.json").readText())
+      .jsonObject["dependencies"]!!.jsonArray
+      .map { it.jsonObject["type"]!!.jsonPrimitive.content.substringAfter("dev.keliver.compose.").substringBefore('.') }
+      .toSet()
+  }
 
   @Test fun everyProductGroupIsRead() {
-    assertEquals(listOf("coil.editor.json", "core.editor.json", "gatea.editor.json"), ComposeCatalog.groupFiles(root).map { it.name })
-    // The prototype group mirrors core and coil under other tags, so it is left out by default.
-    assertEquals(setOf("coil", "core"), (catalog.widgets + catalog.modifiers).map { it.group }.toSet())
+    assertEquals(rootGroups, (catalog.widgets + catalog.modifiers).map { it.group }.toSet())
+    assertTrue(rootGroups.isNotEmpty())
+    val available = ComposeCatalog.groupFiles(root).map { it.name }.toSet()
+    assertTrue(rootGroups.all { "$it.editor.json" in available }, "missing groups from generated metadata")
   }
 
   @Test fun combiningThePrototypeGroupWithCoreIsRefused() {

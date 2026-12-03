@@ -1153,8 +1153,6 @@ object WriteBack {
     is KtDotQualifiedExpression ->
       (expr.selectorExpression as? KtCallExpression)?.lambdaArguments?.firstOrNull()
         ?.getLambdaExpression()?.bodyExpression as? KtBlockExpression
-    // ED0: a Repeat read from `for (x in items) { … }` (only while its flag is on).
-    is org.jetbrains.kotlin.psi.KtForExpression -> expr.body as? KtBlockExpression
     else -> null
   }
 

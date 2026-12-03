@@ -1309,6 +1309,7 @@ class Emitter(
     append("    {\"name\": \"${d.name}\", \"compose\": \"${d.pkg}.${d.owner?.let { "$it." } ?: ""}${d.name}\", ")
     append("\"guest\": \"${d.mirrorPkg}.${d.owner?.let { "$it." } ?: ""}${d.name}\", ")
     d.owner?.let { append("\"scope\": \"${mirrorPackage(d.pkg)}.$it\", ") }
+    d.widgetReceiver?.let { append("\"receiverScope\": \"${mirrorFq(it.fq)}\", ") }
     append("\"palette\": \"${d.pkg}\", \"tag\": ${p.entry.tag}, \"schemaClass\": \"${p.entry.name}\", ")
     d.kdoc?.let { append("\"doc\": ${jsonString(it)}, ") }
     if (d.optIns.isNotEmpty()) append("\"optIn\": [${d.optIns.joinToString(", ") { jsonString(it) }}], ")

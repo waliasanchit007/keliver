@@ -180,11 +180,11 @@ class ComposeWriteBackTest {
     }
     assertEquals(splice(sample, ".padding(horizontal = 16.dp, vertical = 12.dp),", ".padding(horizontal = 16.dp, vertical = 14.dp),"), mid2)
     assertEquals(sample, end2)
-    // A theme reference inside a Repeat's row: the tag chips' background.
+    // A Compose value: the icon container's background. The for loop below remains RawCode.
     val (mid3, end3) = roundTrip(sample, asComponent = true, fileName = name) { d ->
-      listOf(DocOp.SetModifier(node(d, ".Box#1", 1).handle, "1:background#18.color", PropValue.Lit("c", s = """{"ref":"colorScheme.tertiaryContainer"}""")))
+      listOf(DocOp.SetModifier(node(d, ".Box#1", 0).handle, "2:background#18.color", PropValue.Lit("c", s = "4284639761")))
     }
-    assertEquals(splice(sample, ".background(MaterialTheme.colorScheme.secondaryContainer)", ".background(MaterialTheme.colorScheme.tertiaryContainer)"), mid3)
+    assertEquals(splice(sample, ".background(Color(0xFF625B71))", ".background(Color(0xFF626A11))"), mid3)
     assertEquals(sample, end3)
   }
 
