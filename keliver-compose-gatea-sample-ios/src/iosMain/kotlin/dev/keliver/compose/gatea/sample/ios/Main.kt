@@ -50,11 +50,12 @@ import platform.posix.getenv
 internal var startedAt = 0.0
 
 /**
- * The launch arguments (`simctl launch <udid> dev.keliver.gateb <mode> <sample> [manifest URL]`):
- * mode `native` or `guest`, sample `orders`, `card` or `item`. Mode `clear-cache` only empties the
- * guest's Zipline cache and shows an empty window.
+ * The launch arguments (`simctl launch <udid> dev.keliver.gateb <mode> <sample> [manifest URL]
+ * [session]`): mode `native`, `guest` or `cachedframe` (NF5 A6's arm, A6CachedFrameIos.kt: the
+ * guest with the cached first frame; [session] is its frame store's session), sample `orders`,
+ * `card` or `item`. Mode `clear-cache` only empties the guest's Zipline cache and shows an empty window.
  */
-internal class LaunchArguments(val mode: String, val sample: String, val manifestUrl: String?)
+internal class LaunchArguments(val mode: String, val sample: String, val manifestUrl: String?, val session: String? = null)
 
 internal fun launchArguments(): LaunchArguments {
   val args = NSProcessInfo.processInfo.arguments.map { it.toString() }.drop(1)
@@ -62,6 +63,7 @@ internal fun launchArguments(): LaunchArguments {
     mode = args.getOrNull(0) ?: "native",
     sample = args.getOrNull(1) ?: "orders",
     manifestUrl = args.getOrNull(2),
+    session = args.getOrNull(3),
   )
 }
 

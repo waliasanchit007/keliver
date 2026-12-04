@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Keliver contributors.
  * Licensed under the Apache License, Version 2.0.
  */
-@file:OptIn(ExperimentalKeliverNavRetentionApi::class)
+@file:OptIn(ExperimentalKeliverNavRetentionApi::class, ExperimentalKeliverHostFeaturesApi::class)
 
 package dev.keliver.sample.threeway
 
@@ -11,7 +11,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import app.cash.zipline.Zipline
 import dev.keliver.capabilities.HostHttp
 import dev.keliver.capabilities.HostHttpRequest
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.FrameCachePolicy
+import dev.keliver.compose.FrameContent
+import dev.keliver.compose.cachedFrame
 import dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidgetSystemFactory
+import dev.keliver.compose.ui.Modifier
 import dev.keliver.http.HostHttpProvider
 import dev.keliver.http.asHostHttp
 import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
@@ -26,6 +31,7 @@ import dev.keliver.treehouse.TreehouseUi
 import dev.keliver.treehouse.ZiplineTreehouseUi
 import dev.keliver.treehouse.asZiplineTreehouseUi
 import kotlin.js.Date
+import kotlin.time.Duration.Companion.hours
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromDynamic
@@ -72,6 +78,14 @@ private class ThreewayAppServiceImpl : ThreewayAppService {
         if ("press" in experiments) {
           CompositionLocalProvider(LocalKeliverNavPress provides GateAPress) {
             ThreewayApp(GuestApi, GuestMarks, stack)
+          }
+        } else if ("cachedframe" in experiments) {
+          // NF5 A6 (docs/nf5-a6/): the list's root opts in to the cached first frame, ready once the
+          // list's first data is in. `shell` stores placeholders for every text, otherwise the whole
+          // screen. The marker is emitted only because the host declares keliver.cachedFrame@1.
+          val content = if ("shell" in experiments) FrameContent.Shell else FrameContent.Whole
+          ThreewayApp(GuestApi, GuestMarks, stack) { ready ->
+            Modifier.cachedFrame(FrameCachePolicy(content, 12.hours), ready, paneTitle = "Orders")
           }
         } else {
           ThreewayApp(GuestApi, GuestMarks, stack)
