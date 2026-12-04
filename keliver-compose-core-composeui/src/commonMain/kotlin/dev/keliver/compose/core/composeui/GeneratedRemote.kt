@@ -425,7 +425,10 @@ internal object PullToRefreshStateRemote : RemoteDispatcher<androidx.compose.mat
 
 /** The group's remote objects by class tag (`RemoteObjectWire.type`): creates the real state and runs the guest's commands on it. */
 internal object GeneratedRemoteObjects {
-  /** The real state for [wire], or null for a class this host does not know (a newer guest). */
+  /**
+   * The real state for [wire], or null for a class this host does not know (a newer guest). No main source calls it since
+   * type-directed creators (below); it is the by-tag registry the test host (RemoteFakeHost) and any generic wire consumer use.
+   */
   @Composable
   fun host(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): Any? = when (wire.type) {
     1 -> hostPagerState(wire, report)

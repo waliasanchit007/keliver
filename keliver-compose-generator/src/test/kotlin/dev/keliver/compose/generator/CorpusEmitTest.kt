@@ -179,6 +179,33 @@ class CorpusEmitTest {
     assertTrue(!CorpusEmitter.sameConstant("16.sp", null))
   }
 
+  private fun generatedText(group: Generated, side: String, file: String): String =
+    File(group.dir, "core/$side").walkTopDown().filter { it.isFile && it.name == file }.joinToString("\n") { it.readText() }
+
+  /** Item 6: an enum field reads Compose's default before the host's first report, not the enum's first entry. */
+  @Test fun anEnumFieldStartsAtComposesDefaultNotTheFirstEntry() {
+    val remote = generatedText(core, "guest", "GeneratedRemote.kt")
+    val swipe = remote.substringAfter("class SwipeToDismissBoxState(").substringBefore("\n}\n")
+    assertTrue("SwipeToDismissBoxValue.Settled" in swipe && "entries.first()" !in swipe.substringAfter("currentValue").substringBefore("\n\n"), swipe)
+  }
+
+  /** Item 7: `SnackbarHostState()` in a guest is a compile error that names `rememberSnackbarHostState()`. */
+  @Test fun constructingAProxyInAGuestIsAnErrorThatNamesItsFactory() {
+    val remote = generatedText(core, "guest", "GeneratedRemote.kt")
+    val snackbar = remote.substringAfter("class SnackbarHostState(").substringBefore("\n}\n")
+    assertTrue("level = DeprecationLevel.ERROR" in snackbar.substringBefore("public constructor()"), snackbar)
+    assertTrue("Use `rememberSnackbarHostState()`" in snackbar, snackbar)
+    assertTrue("public constructor() : this(" in snackbar, snackbar)
+  }
+
+  /** Item 11: a factory argument that was not sent and has no default (a Boolean `enabled`) still runs Compose's factory. */
+  @Test fun aMissingBooleanFactoryArgumentStillRunsComposesFactory() {
+    val host = generatedText(core, "host", "Generated.kt")
+    val line = host.lines().first { "outlinedIconButtonBorder(" in it && " -> run {" in it }
+    assertTrue("val enabled = call.arg<kotlin.Boolean>(1) ?: true;" in line, line)
+    assertTrue("reportMismatchOnce(\"IconButtonDefaults.outlinedIconButtonBorder" !in line, line)
+  }
+
   @Test fun coilHasARowForEveryLockEntryAndNoneIsUncovered() {
     val report = coil.report("coil")
     assertEquals(entries(lock("coil")), rows(report).size, "one row per lock entry")
