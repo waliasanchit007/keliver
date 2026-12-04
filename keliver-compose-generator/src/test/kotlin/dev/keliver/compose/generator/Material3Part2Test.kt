@@ -48,7 +48,7 @@ class Material3Part2Test {
 
   /** MS4-17 (H1): the three `String` fields call the `TextFieldValue` overload with the host's reconciled text. */
   @Test fun stringFieldsReconcileTheirTextOnTheHost() {
-    assertEquals(3, Regex("""val reconciled = rememberReconciledText\(value, onValueChange\)""").findAll(host).count())
+    assertEquals(3, Regex("""val reconciled = rememberReconciledText\(value, p_valueAnswered, onValueChange\)""").findAll(host).count())
     assertEquals(3, Regex("""value = reconciled\.value,\s+onValueChange = reconciled\.onValueChange,""").findAll(host).count())
   }
 
