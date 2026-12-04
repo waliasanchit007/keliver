@@ -1002,9 +1002,11 @@ public final class dev/keliver/compose/internal/HostWords {
 
 public final class dev/keliver/compose/internal/ModifierEventElement : dev/keliver/Modifier$UnscopedElement {
 	public static final field $stable I
-	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public fun <init> (Lkotlin/jvm/functions/Function0;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFactory ()Lkotlin/jvm/functions/Function1;
+	public final fun getIdentity ()Ljava/lang/Object;
 	public final fun getLambda ()Lkotlin/jvm/functions/Function0;
 	public fun hashCode ()I
 }
@@ -1065,10 +1067,12 @@ public final class dev/keliver/compose/internal/ModifierRemoteElement : dev/keli
 
 public final class dev/keliver/compose/internal/ModifierWordsEventElement : dev/keliver/Modifier$UnscopedElement, dev/keliver/compose/internal/ModifierNeedsFeature {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFactory ()Lkotlin/jvm/functions/Function1;
 	public fun getFeature ()Ljava/lang/String;
+	public final fun getIdentity ()Ljava/lang/Object;
 	public final fun getLambda ()Lkotlin/jvm/functions/Function1;
 	public fun getWhat ()Ljava/lang/String;
 	public fun hashCode ()I

@@ -221,6 +221,7 @@ public fun Modifier.onFocusChanged(onFocusChanged: (FocusState) -> Unit): Modifi
       KeliverHostFeatures.FOCUS_1,
       "Modifier.onFocusChanged",
       { words -> onFocusChanged(FocusStateImpl(words.firstOrNull() ?: 0)) },
+      identity = onFocusChanged,
     ) { handle -> ExtraOnFocusChangedImpl(onFocusChanged = handle) },
   )
 
@@ -232,6 +233,7 @@ public fun Modifier.onFocusEvent(onFocusEvent: (FocusState) -> Unit): Modifier =
       KeliverHostFeatures.FOCUS_1,
       "Modifier.onFocusEvent",
       { words -> onFocusEvent(FocusStateImpl(words.firstOrNull() ?: 0)) },
+      identity = onFocusEvent,
     ) { handle -> ExtraOnFocusEventImpl(onFocusEvent = handle) },
   )
 
