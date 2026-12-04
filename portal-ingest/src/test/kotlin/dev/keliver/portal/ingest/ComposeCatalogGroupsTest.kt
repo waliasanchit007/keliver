@@ -40,8 +40,9 @@ class ComposeCatalogGroupsTest {
    * hyphens removed, equals it. An unmatched or ambiguous dependency fails.
    */
   private val rootGroups by lazy {
-    val declared = ComposeCatalog.groupFiles(root).associate { file ->
-      Json.parseToJsonElement(file.readText()).jsonObject["group"]!!.jsonPrimitive.content.let { it.replace("-", "") to it }
+    val groups = ComposeCatalog.groupFiles(root).map { Json.parseToJsonElement(it.readText()).jsonObject["group"]!!.jsonPrimitive.content }
+    val declared = groups.groupBy { it.replace("-", "") }.mapValues { (segment, same) ->
+      same.singleOrNull() ?: error("package segment '$segment' is ambiguous between groups $same")
     }
     Json.parseToJsonElement(File(root, "keliver-compose-generator/root.json").readText())
       .jsonObject["dependencies"]!!.jsonArray

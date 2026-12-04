@@ -33,6 +33,57 @@ class ComposeIngestTest {
   private val m3 = "dev.keliver.compose.material3"
   private val layout = "dev.keliver.compose.foundation.layout"
 
+  /**
+   * MS4-17 (#383): the new input widgets ingest as widgets, no RawCode, when their value is a literal or a
+   * binding and their handler an action (`{ b.x(it) }` or `b::x`). The corpus rows for them stay RawCode
+   * because the corpus writes degenerate no-op lambdas (`{ _ -> }`), value objects the table does not read
+   * (`TextFieldState`, `ToggleableState`, `*Colors`) and `var by remember` state: see `GeneratedCorpusIngestTest`.
+   */
+  @Test fun theMaterial3InputWidgetsIngestWithBindingsAndActions() {
+    fun types(body: String): List<String> {
+      // The product catalog (the default), not the Gate A fixture catalog `recognize` uses.
+      val rec = Recognizer.recognize("app/screens/S.kt", inputsScreen(body)) ?: error("no screen")
+      assertEquals(emptyList(), rec.rawReasons, body)
+      return widgets(rec.root).map { it.type.substringAfterLast('.') }.drop(1)
+    }
+    assertEquals(listOf("Checkbox#72"), types("Checkbox(checked = b.on, onCheckedChange = b::check)"))
+    assertEquals(listOf("Checkbox#72"), types("Checkbox(checked = true, onCheckedChange = { b.check(it) })"))
+    assertEquals(listOf("Switch#74"), types("Switch(checked = b.on, onCheckedChange = { b.toggle() })"))
+    assertEquals(listOf("RadioButton#75"), types("RadioButton(selected = b.on, onClick = { b.pick() })"))
+    assertEquals(listOf("Slider#76"), types("Slider(value = b.level, onValueChange = { b.slide(it) })"))
+    assertEquals(listOf("TextField#79"), types("TextField(value = b.name, onValueChange = { b.type(it) })"))
+  }
+
+  private fun inputsScreen(body: String): String = """
+    package app.screens
+
+    import androidx.compose.runtime.Composable
+    import dev.keliver.compose.foundation.layout.Column
+    import dev.keliver.compose.material3.Checkbox
+    import dev.keliver.compose.material3.RadioButton
+    import dev.keliver.compose.material3.Slider
+    import dev.keliver.compose.material3.Switch
+    import dev.keliver.compose.material3.TextField
+
+    @Composable
+    fun S(b: SBindings) {
+      Column {
+        $body
+      }
+    }
+
+    interface SBindings {
+      val on: Boolean
+      val level: Float
+      val name: String
+      fun toggle()
+      fun pick()
+      fun type(s: String)
+      fun check(c: Boolean)
+      fun slide(v: Float)
+    }
+  """.trimIndent() + "\n"
+
   @Test fun theGeneratedProductCatalogIsOnByDefault() {
     val catalog = ComposeIngest.catalog()
     // The groups with entries: the overlays group is declared by the root but has no widget yet.

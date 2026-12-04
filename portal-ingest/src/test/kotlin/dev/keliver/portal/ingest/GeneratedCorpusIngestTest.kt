@@ -30,6 +30,11 @@ class GeneratedCorpusIngestTest {
   private val corpus = java.io.File(System.getProperty("dev.keliver.portal.ms429.corpus"))
   private val functions = linkedMapOf(
     "M3Panel.kt" to listOf("M3Panel", "M3PanelMore", "M3Progress"),
+    // MS4-17 (#383): stateful hand-written screens (`var by remember`, a TextFieldState, event lambdas that
+    // mutate local state), every row a known limit of the grammar: see the PR body.
+    "M3HiddenField.kt" to listOf("M3HiddenField"),
+    "M3InputsMore.kt" to listOf("M3StringFields", "M3NoopField"),
+    "M3InputsPanel.kt" to listOf("M3InputsPanel"),
     "SampleCard.kt" to listOf("SampleCard"),
     "SampleOrders.kt" to listOf("SampleOrders"),
     "ItemDetail.kt" to listOf("ItemDetail", "StatCard"),
@@ -48,16 +53,16 @@ class GeneratedCorpusIngestTest {
 
   private val generatedTotals = mapOf(
     "GeneratedCorpus.kt" to Totals(
-      functions = 316,
-      widgets = 535,
+      functions = 347,
+      widgets = 566,
       raws = mapOf(
         "has no value type" to 2,
         "is not a String literal, template or binding" to 6,
         "is not a derived local" to 6,
-        "is not an action" to 48,
-        "is not in the ED0 value table" to 76,
+        "is not an action" to 54,
+        "is not in the ED0 value table" to 85,
         "is outside the Compose ingest subset" to 2,
-        "matches no generated overload" to 68,
+        "matches no generated overload" to 84,
         "takes no trailing lambda" to 7,
       ),
     ),
@@ -154,6 +159,9 @@ class GeneratedCorpusIngestTest {
     val expected = javaClass.getResourceAsStream("/dev/keliver/portal/ingest/generated-compose-raw-expectations.json")!!
       .bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonArray }
       .map { row -> row.jsonArray.map { it.jsonPrimitive.content }.let { RawExpectation(it[0], it[1], it[2], it[3]) } }
+    // Row by row first, so a failure names the first changed row instead of dumping both lists.
+    for (i in 0 until minOf(expected.size, actual.size)) assertEquals(expected[i], actual[i], "RawCode row $i changed")
+    assertEquals(expected.size, actual.size, "number of RawCode rows")
     assertEquals(expected, actual, "exact RawCode (file, function, text, reason) inventory changed")
   }
 

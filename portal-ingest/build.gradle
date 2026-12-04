@@ -20,7 +20,10 @@ def groupPrefix = 'dev.keliver.compose.'
 // `dev.keliver.compose.<segment>.<Class>` names the ONE group whose name, hyphens removed, is
 // <segment>; anything else fails the build (ComposeCatalog.declaredProductGroups applies the same rule).
 def schemaGroups = rootProject.projectDir.listFiles({ f ->
-  f.isDirectory() && f.name.startsWith('keliver-compose-') && f.name.endsWith('-schema')
+  // Only directories with an editor file are groups (`keliver-compose-root-schema` has none), as at run time.
+  def group = f.name.startsWith('keliver-compose-') && f.name.endsWith('-schema') ?
+    f.name.substring('keliver-compose-'.length(), f.name.length() - '-schema'.length()) : null
+  f.isDirectory() && group != null && new File(f, "${group}.editor.json").isFile()
 } as FileFilter).collect { it.name.substring('keliver-compose-'.length(), it.name.length() - '-schema'.length()) }
 def productGroups = productRoot.dependencies.collect { dependency ->
   def type = dependency.type
