@@ -54,19 +54,26 @@ import kotlinx.serialization.json.put
  * entry: on a match it sends the value plus, before its modifier element (or at the end of a
  * widget's chain), an `ExtraAnimated` element naming the parameter and carrying the call site's
  * reference (an id, the spec and the label). The host's renderer wraps that argument in the real
- * `animate*AsState`, keyed by the id, so the animation runs on the host's frame clock and nothing
- * crosses the bridge while it runs: one change per new target. The wire is the one tagging used.
+ * `animate*AsState`, once per parameter of its element (not keyed by the id: a changed reference on
+ * the same parameter keeps the animation and takes the new spec), so the animation runs on the
+ * host's frame clock and nothing crosses the bridge while it runs: one change per new target. The
+ * wire is the one tagging used.
  *
  * What the log cannot see (Q3's trade-off, docs/GATE_B_RESULTS.md): a value read in one composition
- * pass and used in another (read in an effect, a callback or an earlier frame, and kept) has no
- * entry to match, so its use shows the target at once: a missing animation, which is visible, and
- * which the audit below reports. Arithmetic on a read value (`1f - alpha`, `size * 2`) gives a
- * plain value, as before; so does passing it to a parameter that does not animate. A host that
- * declares `keliver.animationAudit@1` (in its debug builds) has the guest report each read that no
- * stub consumed (MS4-21's audit, on the log: [ReadHandle.report]). A plain value equal to a value
- * read in the same pass is taken as animated (the log's false positive): when that plain value
- * later changes while the read's target does not, it animates too (`Divider(Modifier.width(if (e)
- * 200.dp else 100.dp))` beside an animated width with the same targets). A host built before Gate B-e does not know
+ * pass and used in another (read in an effect, a callback or an earlier frame, and kept; or a slot
+ * composed in a later pass with a new value) has no entry to match, so its use shows the target at
+ * once: a missing animation. The audit below reports it when the read was made in a composition
+ * pass (a slot's), not when it was made in the global snapshot (an effect or a callback, which the
+ * audit does not look at). A value that a child recomposing alone receives again is kept by the
+ * host (it remembers the parameter's last reference and target). Arithmetic on a read value
+ * (`1f - alpha`, `size * 2`) gives a plain value, as before; so does passing it to a parameter that
+ * does not animate. A host that declares `keliver.animationAudit@1` (in its debug builds) has the
+ * guest report each read that no stub consumed (MS4-21's audit, on the log: [ReadHandle.report]).
+ * A plain value equal to a value read in the same pass is taken as animated (the log's false
+ * positive), so a plain value that follows animated targets (it equals the read at each pass) animates
+ * with them, and one that switches between two call sites' targets read in the same pass, or a
+ * parameter that switches between two animated sources, now animates where Compose would jump. A plain
+ * value that changes to something no read matches snaps. A host built before Gate B-e does not know
  * `ExtraAnimated` and ignores it: it renders the target with no animation.
  */
 
@@ -220,7 +227,10 @@ public object AnimatedReadLog {
     if (unloggedDepth > 0) return
     enterPass()
     if (total >= CAPACITY) flush(report = false)
-    buckets[handle.type].add(handle, number, color, handle.audit && handle.watching && !handle.reported)
+    // Audited only when read in a composition pass: reads in an effect body or a callback are not
+    // composition, and no stub is meant to consume them.
+    val audit = handle.audit && handle.watching && !handle.reported && inCompositionPass()
+    buckets[handle.type].add(handle, number, color, audit)
     total++
   }
 
@@ -266,6 +276,15 @@ public object AnimatedReadLog {
     b.uses[consumed]++
     return b.handles[consumed]!!.ref
   }
+
+  /**
+   * Whether the current snapshot is a composition pass's: the Recomposer composes in a plain
+   * `MutableSnapshot` (`Snapshot.takeMutableSnapshot`), whereas an effect body runs in the global
+   * snapshot or in a `TransparentObserverMutableSnapshot` (the apply phase), and a callback in the
+   * global one. The Compose classes are internal, so this goes by class name: if a build renames
+   * `MutableSnapshot` no read is audited (a silent audit, never a false report).
+   */
+  private fun inCompositionPass(): Boolean = Snapshot.current::class.simpleName == "MutableSnapshot"
 
   private fun enterPass() {
     val current = Snapshot.current.snapshotId

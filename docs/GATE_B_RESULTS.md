@@ -228,12 +228,17 @@ against it, and the generator no longer emits `untag`. What it does, as `Animate
 - **Not logged**, so never animated (as under tagging): NaN, ±Infinity, `Dp.Unspecified`,
   `Dp.Infinity`, `Color.Unspecified`. `±MAX_VALUE` is now logged.
 - **The trade-off (Q3):** a value read in one pass and used in another (read in an effect, a
-  callback or an earlier frame, and kept) finds no read: a missing animation, visible, and reported
-  by the audit once per call site. A plain value equal to a read in the same pass is taken as
-  animated: the host wraps it in a newly keyed `animate*AsState`, which starts at its target, so it
-  shows no animation unless the plain value keeps following the animated one's targets: a plain
-  value that changes while the read's target does not (`Divider(Modifier.width(if (e) 200.dp else
-  100.dp))` beside an animated width with the same targets) animates too.
+  callback or an earlier frame, and kept; or a slot composed in a later pass with a new value) finds
+  no read: a missing animation. The audit reports it once per call site when the read was made in a
+  composition pass (a slot's), but NOT when it was made in the global snapshot (an effect body or a
+  callback), which the audit no longer looks at (#380's second review, N4): a value read in an
+  effect and kept is a silent miss. A plain value equal to a read in the same pass is taken as
+  animated (the log's false positive). So a plain value that follows the animated targets (it equals
+  the read in each pass, e.g. `Divider(Modifier.width(if (e) 200.dp else 100.dp))` beside an
+  animated width with the same targets) animates with them; one that switches between two call sites'
+  targets read in the same pass, or a parameter that switches between two animated sources, now
+  animates where Compose would jump (the host keeps the parameter's animation); and a plain value
+  that changes to something no read matches snaps, as before.
 - **Equal targets are ambiguous (#380's review, H2).** Values read as `a`, `b` and used in the SAME
   order swap references (the newest unconsumed read wins); the reverse order does not. Example:
   `PressableCard(alpha = fade, scale = press)` with `fade` at 1f and `press` at 1f at rest: `alpha`
@@ -249,12 +254,26 @@ against it, and the generator no longer emits `untag`. What it does, as `Animate
   (in progress it goes on; the next target animates). A different value with no reference ends it.
   Pinned by `aChildThatRecomposesAloneKeepsItsAnimationAndTheNextTargetAnimates`. Unsound case:
   a plain literal equal to the last target keeps a finished animation alive, which shows the same value.
+  A **slot composed in a later pass** (`BoxWithConstraints` content, lazy items, the `.value` style)
+  receives a NEW value, not the last target: it still jumps, and the audit reports it (the read was
+  made in a composition pass inside the window and nothing consumed it).
+- **Same-kind elements match by position (#380's second review, N2).** The host's group per modifier
+  element is `key(e::class)`, so elements of one kind match in order. `Modifier.then(if (sel)
+  Modifier.padding(2.dp) else Modifier).padding(inset)` with `inset` animated: when `sel` flips, the
+  new `padding(2.dp)` takes the animated padding's group, has no reference and drops its animation,
+  and `inset` starts a fresh one at its target: a jump (pinned by
+  `aSameKindElementInsertedAheadTakesTheAnimatedOnesGroup`, which asserts today's behaviour, not a
+  wish). Removing an earlier same-kind element mirrors it, and reordering two animated same-kind
+  elements swaps their animations. The way out, if it ever matters: per chain, remember the
+  previous pass's list of (kind, reference id); match each element first on (kind, id) when it has
+  a reference, then in order within its kind, and key by that match. That keeps the H1 and H2 fixes
+  and restores these cases whenever references are present.
 - **MS4-21's audit, on the log:** with `keliver.animationAudit@1` declared, reads that no stub
   consumed are reported when their pass ends (and a frame after each new target, so a last pass is
   not left unchecked), once per call site, naming the reads and how many reached an animated
-  parameter. Only the reads made while a new target is watched (from the target to a frame later) are
-  checked, as under tagging: a parent recomposing past a skipped child, or a read in a callback or an
-  effect, is dropped unreported. Without the feature nothing is reported and no frame is added; the
+  parameter. Only the reads made in a composition pass while a new target is watched (from the
+  target to a frame later) are checked, as under tagging: a parent recomposing past a skipped child
+  is dropped unreported, and so is any read in the global snapshot (an effect body, a callback). Without the feature nothing is reported and no frame is added; the
   log runs either way.
 - **Limits of the pass model:** one thread per guest; a nested snapshot taken inside a composition
   ends the pass (a stub after it misses); reaching the capacity inside a composition drops the

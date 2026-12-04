@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
@@ -29,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ComposeUiTest
@@ -42,14 +44,17 @@ import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.animation.animateColorAsState
+import dev.keliver.compose.animation.core.AnimatedReadLog
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.LinearEasing
+import dev.keliver.compose.animation.core.animateDpAsState
 import dev.keliver.compose.animation.core.animateFloatAsState
 import dev.keliver.compose.animation.core.tween
 import dev.keliver.compose.core.composeui.samples.guest.AnimatedPanel as GuestAnimatedPanel
 import dev.keliver.compose.foundation.background as guestBackground
 import dev.keliver.compose.foundation.layout.Box as GuestBox
 import dev.keliver.compose.foundation.layout.Column as GuestColumn
+import dev.keliver.compose.foundation.layout.padding as guestPadding
 import dev.keliver.compose.foundation.layout.size as guestSize
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
@@ -82,6 +87,10 @@ class AnimationAuditTest {
   private val guestSink = AnimationMismatches.sink
 
   @BeforeTest fun capture() {
+    // The read log is one object per process: an earlier test's last pass is ended (and audited) by the
+    // first read or match of a new snapshot. End it here, into a discarded sink.
+    AnimationMismatches.sink = {}
+    AnimatedReadLog.consume(0f)
     GeneratedMismatches.reset()
     AnimationMismatches.reset()
     GeneratedMismatches.sink = { reported += it }
@@ -216,17 +225,61 @@ class AnimationAuditTest {
   }
 
   /**
-   * Q3's trade-off: a value read outside the pass that uses it (here after composition, in a SideEffect)
-   * and kept has no read to match, so it does not animate, and the audit reports it once.
+   * Q3's trade-off: a value read outside the pass that uses it (here after composition, in a SideEffect,
+   * the apply phase) and kept has no read to match, so it does not animate. The audit looks only at reads
+   * made in a composition pass (N4), so this miss is silent: pinned as it is.
    */
-  @Test fun aValueReadEarlyAndKeptDoesNotAnimateAndIsReportedOnce() = runComposeUiTest {
+  @Test fun aValueReadInASideEffectAndKeptDoesNotAnimateAndIsNotReported() = runComposeUiTest {
     val expanded = mutableStateOf(false)
     val host = start { KeptPanel(expanded.value) }
     flip(host, expanded, true, false, true)
     assertTrue(host.wire.none { "\"param\":\"alpha\"" in it }, "the kept value never animates: ${host.wire}")
-    val out = allAudits()
-    assertEquals(1, out.size, out.toString())
-    assertTrue("'kept'" in out[0] && "earlier frame" in out[0], out[0])
+    assertEquals(emptyList(), allAudits())
+  }
+
+  /** N4: an effect body that reads the value in the frame after a new target reports nothing. */
+  @Test fun aLaunchedEffectReadingTheValueAfterANewTargetIsNotReported() = runComposeUiTest {
+    val expanded = mutableStateOf(false)
+    val host = start { EffectPanel(expanded.value) }
+    flip(host, expanded, true, false, true)
+    assertEquals(emptyList(), allAudits())
+  }
+
+  /**
+   * N2: a modifier of the same kind inserted ahead of an animated one takes the animated one's group
+   * (the host matches same-kind elements in order), so `inset` starts a fresh animation at its target:
+   * a jump. Pins today's behaviour (docs/GATE_B_RESULTS.md names the limit and the way out).
+   */
+  @Test fun aSameKindElementInsertedAheadTakesTheAnimatedOnesGroup() = runComposeUiTest {
+    val selected = mutableStateOf(false)
+    val host = start(features = emptySet()) { SelectablePadding(selected.value) }
+    mainClock.autoAdvance = false
+    val rest = firstColoredX()
+    selected.value = true
+    frame(host, 3)
+    val early = firstColoredX()
+    mainClock.advanceTimeBy(1_000)
+    val settled = firstColoredX()
+    assertTrue(settled > rest, "padded: $rest -> $settled")
+    assertEquals(settled, early, "it jumped: no animation in the first frames")
+  }
+
+  /** N1: `press` uses the default spec and `fade` an explicit one; the press scale still animates. */
+  @Test fun aReferenceThatSwitchesBetweenTheDefaultAndAnExplicitSpecStillAnimates() = runComposeUiTest {
+    val pressed = mutableStateOf(false)
+    val host = start(features = emptySet()) { PressableDefaultSpecScreen(pressed.value) }
+    mainClock.autoAdvance = false
+    val rest = rowCoverage()
+    pressed.value = true
+    frame(host, 3)
+    val mid = rowCoverage()
+    mainClock.advanceTimeBy(2_000)
+    val pressedWidth = rowCoverage()
+    assertTrue(pressedWidth < mid && mid < rest, "the press scale animated: $rest $mid $pressedWidth")
+    pressed.value = false
+    frame(host, 3)
+    val back = rowCoverage()
+    assertTrue(pressedWidth < back && back < rest, "and so did the release: $pressedWidth $back $rest")
   }
 
   /** L5: with the audit on, the branch idiom is reported (its read reaches no parameter): on collapse the Box vanishes at once. */
@@ -239,16 +292,21 @@ class AnimationAuditTest {
     assertTrue("'zero'" in out[0], out[0])
   }
 
-  /** L5: without the feature the guest asks for no frame for the audit (the guest's clock has no awaiter). */
+  /**
+   * L5, N6: without the feature the guest asks for no frame for the audit (its clock has no awaiter);
+   * the control, the same panel with the feature on, does (the audit's `withFrameNanos` after a new target).
+   * Both start collapsed (nothing reported yet), so the call site is still audited when the target changes.
+   */
   @Test fun withoutTheFeatureTheGuestAsksForNoExtraFrame() = runComposeUiTest {
     val expanded = mutableStateOf(false)
     val off = start(features = emptySet()) { CrossfadePanel(expanded.value) }
+    val on = start { CrossfadePanel(expanded.value) }
     expanded.value = true
     Snapshot.sendApplyNotifications()
     off.pump()
+    on.pump()
+    assertTrue(on.clock.hasAwaiters, "control: with the feature the guest asks for the audit's frame")
     assertEquals(false, off.clock.hasAwaiters, "no audit frame without the feature")
-    off.pump()
-    assertEquals(false, off.clock.hasAwaiters, "and none a frame later")
   }
 
   // H1 and H2 of #380's review, frame by frame in a real composition (the host's clock stopped).
@@ -265,6 +323,13 @@ class AnimationAuditTest {
     val p = map[10, 10]
     val bg = map[190, 230]
     return abs(p.alpha - bg.alpha) + abs(p.red - bg.red) + abs(p.green - bg.green) + abs(p.blue - bg.blue)
+  }
+
+  /** The first pixel of the row at y = 50 that is not background: the box's left edge. */
+  private fun ComposeUiTest.firstColoredX(): Int {
+    val map = onRoot().captureToImage().toPixelMap()
+    val bg = map[190, 230]
+    return (0 until 150).first { map[it, 50] != bg }
   }
 
   /** How many pixels of the row at y = 50 are not background: the box's width. */
@@ -372,6 +437,41 @@ private fun PressableScreen(pressed: Boolean) {
   val fade by animateFloatAsState(1f, tween(durationMillis = 400, easing = LinearEasing), label = "fade")
   val press by animateFloatAsState(if (pressed) 0.5f else 1f, tween(durationMillis = 400, easing = LinearEasing), label = "press")
   PressableCard(alpha = fade, scale = press)
+}
+
+/** As [PressableScreen], with `press` on the default spec and `fade` on an explicit one (N1). */
+@Composable
+private fun PressableDefaultSpecScreen(pressed: Boolean) {
+  val fade by animateFloatAsState(1f, tween(durationMillis = 300, easing = LinearEasing), label = "fade")
+  val press by animateFloatAsState(if (pressed) 0.5f else 1f, label = "press")
+  PressableCard(alpha = fade, scale = press)
+}
+
+/** The audit-visible effect: a LaunchedEffect reads the value in the frame after each new target. */
+@Composable
+private fun EffectPanel(expanded: Boolean) {
+  val fade by animateFloatAsState(if (expanded) 1f else 0.4f, tween(durationMillis = 400, easing = LinearEasing), label = "fade")
+  // No frame wait: it runs at once after the apply, inside the watch window (the audit's own effect
+  // waits a frame and closes the window).
+  LaunchedEffect(expanded) {
+    @Suppress("UNUSED_VARIABLE") val seen = fade
+  }
+  GuestBox(GuestModifier.guestSize(48.guestDp).guestAlpha(fade).guestBackground(Color(0xFF6750A4)))
+}
+
+/** `inset` animates with `selected`; a padding of the same kind appears ahead of it when selected. */
+@Composable
+private fun SelectablePadding(selected: Boolean) {
+  val inset by animateDpAsState(if (selected) 40.guestDp else 8.guestDp, tween(durationMillis = 400, easing = LinearEasing), label = "inset")
+  GuestColumn {
+    GuestBox(
+      GuestModifier
+        .then(if (selected) GuestModifier.guestPadding(2.guestDp) else GuestModifier)
+        .guestPadding(inset)
+        .guestSize(50.guestDp)
+        .guestBackground(Color(0xFF6750A4)),
+    )
+  }
 }
 
 @Composable

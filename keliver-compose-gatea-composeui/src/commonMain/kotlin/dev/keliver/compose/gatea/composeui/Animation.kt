@@ -23,6 +23,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -123,14 +124,11 @@ internal fun Float.animated(refs: List<ExtraAnimated>, name: String): Float {
   val last = remember { LastReference() }
   val ref = last.resolve(refs.lastOrNull { it.param == name }?.ref, this) ?: return this
   val target = this
-  val spec = remember(ref.spec) { ref.spec?.toCompose<Float>() }
   val threshold = ref.visibilityThreshold ?: 0.01f
+  // One call whatever the spec (see the core host); the default is Compose's own (spring with the threshold).
+  val spec = remember(ref.spec, threshold) { ref.spec?.toCompose<Float>() ?: spring(visibilityThreshold = threshold) }
   val label = ref.label ?: "FloatAnimation"
-  return if (spec == null) {
-    animateFloatAsState(target, visibilityThreshold = threshold, label = label).value
-  } else {
-    animateFloatAsState(target, spec, threshold, label).value
-  }
+  return animateFloatAsState(target, spec, threshold, label).value
 }
 
 @Composable
@@ -138,9 +136,9 @@ internal fun Dp.animated(refs: List<ExtraAnimated>, name: String): Dp {
   val last = remember { LastReference() }
   val ref = last.resolve(refs.lastOrNull { it.param == name }?.ref, this) ?: return this
   val target = this
-  val spec = remember(ref.spec) { ref.spec?.toCompose<Dp>() }
+  val spec = remember(ref.spec) { ref.spec?.toCompose<Dp>() ?: spring(visibilityThreshold = Dp.VisibilityThreshold) }
   val label = ref.label ?: "DpAnimation"
-  return if (spec == null) animateDpAsState(target, label = label).value else animateDpAsState(target, spec, label).value
+  return animateDpAsState(target, spec, label).value
 }
 
 @Composable
@@ -148,9 +146,9 @@ internal fun Color.animated(refs: List<ExtraAnimated>, name: String): Color {
   val last = remember { LastReference() }
   val ref = last.resolve(refs.lastOrNull { it.param == name }?.ref, this) ?: return this
   val target = this
-  val spec = remember(ref.spec) { ref.spec?.toCompose<Color>() }
+  val spec = remember(ref.spec) { ref.spec?.toCompose<Color>() ?: spring() }
   val label = ref.label ?: "ColorAnimation"
-  return if (spec == null) animateColorAsState(target, label = label).value else animateColorAsState(target, spec, label).value
+  return animateColorAsState(target, spec, label).value
 }
 
 // -------------------------------------------------------------------------------------------------

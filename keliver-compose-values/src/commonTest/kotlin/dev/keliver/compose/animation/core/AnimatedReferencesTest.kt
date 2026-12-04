@@ -218,20 +218,28 @@ class AnimatedReferencesTest {
   }
 
   /** Q3's trade-off: a value read in one pass and kept misses its stub in the next. */
-  @Test fun aValueReadEarlyAndKeptMissesItsAnimationAndIsReportedOnce() {
+  @Test fun aValueReadInAPassAndKeptMissesItsAnimationAndIsReportedOnce() {
     val alpha = float(0.75f)
-    // Read in an effect (the global snapshot) and kept in a field…
-    val kept = alpha.value
+    // Read in a composition pass (a slot's, say) and kept…
+    val kept = pass { alpha.value }
     pass {
       // …and passed in the next composition pass: no read of it in this pass, so no animation.
       assertNull(AnimatedReadLog.consume(kept))
     }
     // Kept again on the next frames: still missing, and still reported only once.
-    val keptAgain = alpha.value
+    val keptAgain = pass { alpha.value }
     pass { assertNull(AnimatedReadLog.consume(keptAgain)) }
     val out = reports()
     assertEquals(1, out.size, out.toString())
     assertTrue("'alpha'" in out[0] && "earlier frame" in out[0] && "and kept" in out[0], out[0])
+  }
+
+  /** N4: reads in the global snapshot (an effect body, a callback) are not audited, even inside the watch window. */
+  @Test fun aReadInTheGlobalSnapshotIsNotAudited() {
+    val alpha = float(0.75f) // a new call site: watched
+    assertTrue(alpha.handle.watching)
+    alpha.value // an onClick or LaunchedEffect body: no pass, the global snapshot
+    assertEquals(emptyList(), reports())
   }
 
   /** Frame boundaries: a read in frame N is not consumed in N+1, and the log does not grow across frames. */
@@ -348,7 +356,7 @@ class AnimatedReferencesTest {
     }
     fade.handle.watching = false // a frame after the new target
     pass { fade.value } // the parent recomposes; Banner(fade) is skipped, so nothing consumes the read
-    pass { fade.value } // an onClick or LaunchedEffect body reads it
+    pass { fade.value }
     assertEquals(emptyList(), reports())
   }
 
