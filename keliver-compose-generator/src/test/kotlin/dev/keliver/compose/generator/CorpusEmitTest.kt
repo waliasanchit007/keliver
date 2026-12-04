@@ -100,7 +100,8 @@ class CorpusEmitTest {
     assertEquals(
       // Main had 212 full, 10 partial, 1 none (223): TimeInput, TimePickerState and the two TimePickerDefaults.colors (4 full) and the
       // four moved states (4 partial) are sampled by the groups now (their reports: 6 + 2 entries, the colours in both).
-      listOf(208, 6, 0, 3),
+      // Then MS4-17's inputs: 10 widgets and 11 colour factories, all full (21): 208 + 21 = 229 (#385's core 217 + 21 = 238 entries).
+      listOf(229, 6, 0, 3),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

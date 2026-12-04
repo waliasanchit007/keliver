@@ -110,6 +110,26 @@ class Config(
    */
   val remoteObjects: List<String> = emptyList(),
   /**
+   * MS4-17: remote objects whose proxy and host dispatcher are written by hand (`TextFieldState`: editing is a
+   * lambda). A widget parameter of one binds as a generated remote object's does (the wire, the report event),
+   * and the renderer takes the real state from `handWrittenRemoteHost` (core-composeui's FoundationRemote.kt)
+   * instead of the generated registry. No class is generated.
+   */
+  val handWrittenRemoteObjects: List<String> = emptyList(),
+  /**
+   * MS4-17: `<declaration spec>#<parameter>` entries left out of the guest's function: the renderer does not
+   * pass them, so Compose's own default applies on the host (`TextField(state)`'s `contentPadding`, whose default
+   * reads the label's position, and `labelPosition`, whose type is not mirrored). The parameter must have a default.
+   */
+  val dropParams: List<String> = emptyList(),
+  /**
+   * MS4-17 (H1): declarations (`TextField(value: String, onValueChange, …)`) whose renderer keeps the field's text
+   * on the host and reconciles it with the guest's `value` (core-composeui's `TextValueReconciler.kt`), because the
+   * guest answers a message later and Compose's `String` overload would redraw the old text under the next
+   * keystroke. The renderer calls the `TextFieldValue` overload of the same function.
+   */
+  val reconcileStringValue: List<String> = emptyList(),
+  /**
    * SIZE_OPTIONS step 3: declarations this group gave to another group before the freeze, each
    * `widget <spec>` or `remote <fq>` and the group that owns it now. The lock drops the entry and records
    * the move ([LockBuilder.move]); a frozen lock refuses it. The declaration is no longer in
@@ -148,6 +168,9 @@ const val DESIGN = "docs/COMPOSE_GENERATOR_DESIGN.md"
 fun dropMessage(config: Config, c: Classified): String {
   c.reason?.takeIf { it.startsWith("default: ") }?.let {
     return "Keliver: '${c.param.name}': its $it ($DESIGN §5). Leave it out."
+  }
+  if (c.reason == CONFIG_DROPPED) {
+    return "Keliver: '${c.param.name}': the generated API leaves it to the host's own default; it cannot be set from the guest yet ($DESIGN §26). Leave it out."
   }
   if (c.reason == "nullable with a non-null default") {
     return "Keliver: '${c.param.name}': an explicit null for a parameter whose default is not null needs a wire marker this type lacks ($DESIGN §5). Leave it out."
@@ -223,8 +246,11 @@ fun wireNames(params: List<Classified>): List<String> =
     .map { it.param.name }
 
 /** Extra tagged properties a parameter needs: a lazy list's window (`content.before` …). */
-fun syntheticNames(params: List<Classified>): List<String> = params.filter { it.kind == ParamKind.LAZY }
+fun syntheticNames(params: List<Classified>, decl: DeclInfo): List<String> = params.filter { it.kind == ParamKind.LAZY }
   .flatMap { c -> LAZY_SYNTHETIC.map { "${c.param.name}.$it" } } +
+  // MS4-17 (review N1): a `String` field whose text the host reconciles carries the count of the guest's handled
+  // value-change events, sent with `value` (so the host can tell "the guest answered and kept its text").
+  listOfNotNull("value.answered".takeIf { decl.spec in TypeMap.reconciled }) +
   // A remote object's state (MS4-43): the event its host report comes back by.
   params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { "${it.param.name}.report" } +
   // MS4-09: a nullable slot's "present" flag, and a slot's measured argument (a padding handle, the constraints event).
@@ -295,10 +321,21 @@ data class FactoryPlan(
   val error: String? = null,
 )
 
-fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): List<FactoryPlan> =
-  defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().flatMap { f ->
+/** The factory-form `dropParams` entries (`pkg.Owner.name#param`, no parameter list) that dropped nothing. */
+fun unmatchedFactoryDrops(entries: List<String>, matched: Set<String>): List<String> =
+  entries.filter { !it.substringBeforeLast('#').endsWith(")") && it !in matched }
+
+fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): List<FactoryPlan> {
+  val matchedFactoryDrops = mutableSetOf<String>()
+  return defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().flatMap { f ->
     f.overloads.map { o ->
-      val params = classify(o) { expr -> defaultsProblem(defaults, expr, o) }
+      // MS4-17 (M1): a `dropParams` entry `<pkg>.<Owner>.<factory>#<parameter>` leaves a defaulted parameter that
+      // cannot cross (`TextFieldDefaults.colors(selectionColors)`) out of the guest's factory: the host's call does
+      // not pass it, so Compose's own default applies (named arguments) and the colours can be styled.
+      val params = classify(o) { expr -> defaultsProblem(defaults, expr, o) }.filterNot { c ->
+        val key = "${o.pkg}.${o.owner}.${o.name}#${c.param.name}"
+        (c.param.hasDefault && c.kind != ParamKind.VALUE && key in TypeMap.droppedParams).also { if (it) matchedFactoryDrops += key }
+      }
       val guestDefaults = mutableMapOf<String, String>()
       val hostDefaults = mutableMapOf<String, String>()
       var problem = params.firstOrNull { it.kind != ParamKind.VALUE }?.let { c ->
@@ -323,12 +360,20 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
       }
       if (problem == null && o.returns.nullable) problem = "Keliver: a factory that may return null is not mirrored."
       if (problem != null) {
-        FactoryPlan(o, null, params, guestDefaults, hostDefaults, problem)
+        // MS4-17: an error stub keeps no defaults (the `OutlinedTextFieldDefaults.contentPadding` default names an
+        // internal constant the guest cannot import, and a call to the stub is an error anyway).
+        FactoryPlan(o, null, params, emptyMap(), emptyMap(), problem)
       } else {
         FactoryPlan(o, lock.factory(o, params.map { it.param.name }), params, guestDefaults, hostDefaults)
       }
     }
+  }.also { _ ->
+    // MS4-17 (review N6): a factory-form `dropParams` entry that dropped nothing is a typo that would silently bring
+    // the error stub back.
+    val unmatched = unmatchedFactoryDrops(config.dropParams, matchedFactoryDrops)
+    require(unmatched.isEmpty()) { "dropParams: no defaulted, non-crossing factory parameter matches $unmatched" }
   }
+}
 
 fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: DefaultsMirror? = null): List<Plan> {
   val seen = mutableSetOf<String>()
@@ -362,7 +407,7 @@ fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: Def
         } else {
           val animated = decl.spec in config.animated
           val entry = if (decl.kind == DeclKind.WIDGET) {
-            lock.widget(decl, wireNames(params), syntheticNames(params), animated)
+            lock.widget(decl, wireNames(params), syntheticNames(params, decl), animated)
           } else {
             lock.modifier(decl, wireNames(params), animated)
           }

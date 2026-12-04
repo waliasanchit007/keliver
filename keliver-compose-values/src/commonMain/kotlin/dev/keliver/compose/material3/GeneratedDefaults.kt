@@ -56,6 +56,18 @@ public class CardElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.ke
   }
 }
 
+/** Compose's `androidx.compose.material3.CheckboxColors`, made only by `CheckboxDefaults.colors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = CheckboxColors.Codec::class)
+public class CheckboxColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<CheckboxColors>("dev.keliver.compose.material3.CheckboxColors", ::CheckboxColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: CheckboxColors = CheckboxColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
 /** Compose's `androidx.compose.material3.ChipColors`, made only by `AssistChipDefaults.assistChipColors`, `AssistChipDefaults.elevatedAssistChipColors`, `SuggestionChipDefaults.suggestionChipColors`, `SuggestionChipDefaults.elevatedSuggestionChipColors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = ChipColors.Codec::class)
@@ -128,6 +140,18 @@ public class ListItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.k
   }
 }
 
+/** Compose's `androidx.compose.material3.RadioButtonColors`, made only by `RadioButtonDefaults.colors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = RadioButtonColors.Codec::class)
+public class RadioButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<RadioButtonColors>("dev.keliver.compose.material3.RadioButtonColors", ::RadioButtonColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: RadioButtonColors = RadioButtonColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
 /** Compose's `androidx.compose.material3.SelectableChipColors`, made only by `FilterChipDefaults.filterChipColors`, `FilterChipDefaults.elevatedFilterChipColors`, `InputChipDefaults.inputChipColors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = SelectableChipColors.Codec::class)
@@ -149,6 +173,42 @@ public class SelectableChipElevation(call: dev.keliver.compose.wire.DefaultsCall
   public companion object {
     /** An explicit `null` where the parameter's default is not null. */
     public val ExplicitNull: SelectableChipElevation = SelectableChipElevation(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
+/** Compose's `androidx.compose.material3.SliderColors`, made only by `SliderDefaults.colors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = SliderColors.Codec::class)
+public class SliderColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<SliderColors>("dev.keliver.compose.material3.SliderColors", ::SliderColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: SliderColors = SliderColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
+/** Compose's `androidx.compose.material3.SwitchColors`, made only by `SwitchDefaults.colors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = SwitchColors.Codec::class)
+public class SwitchColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<SwitchColors>("dev.keliver.compose.material3.SwitchColors", ::SwitchColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: SwitchColors = SwitchColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
+/** Compose's `androidx.compose.material3.TextFieldColors`, made only by `TextFieldDefaults.colors`, `OutlinedTextFieldDefaults.colors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = TextFieldColors.Codec::class)
+public class TextFieldColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<TextFieldColors>("dev.keliver.compose.material3.TextFieldColors", ::TextFieldColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: TextFieldColors = TextFieldColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
   }
 }
 
@@ -183,9 +243,9 @@ public object AssistChipDefaults {
   @androidx.compose.runtime.Composable
   public fun assistChipBorder(
     enabled: kotlin.Boolean,
-    borderColor: dev.keliver.compose.ui.graphics.Color,
-    disabledBorderColor: dev.keliver.compose.ui.graphics.Color,
-    borderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    borderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    borderWidth: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
   ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `AssistChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** Creates a [ChipColors] that represents the default container , label, and icon colors used in a flat [AssistChip]. */
@@ -654,6 +714,34 @@ public object CardDefaults {
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("CardDefaults.shape")
 }
 
+/** The guest's `androidx.compose.material3.CheckboxDefaults`: the members the generated API names (design §5–§7). */
+public object CheckboxDefaults {
+  /** Creates a [CheckboxColors] that will animate between the provided colors according to the Material specification. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+  ): dev.keliver.compose.material3.CheckboxColors = dev.keliver.compose.material3.CheckboxColors(dev.keliver.compose.wire.DefaultsCall(70))
+
+  /** Creates a [CheckboxColors] that will animate between the provided colors according to the Material specification. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    checkedColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    uncheckedColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    checkmarkColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledCheckedColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledUncheckedColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledIndeterminateColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.CheckboxColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (checkedColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(checkedColor)
+    if (uncheckedColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(uncheckedColor)
+    if (checkmarkColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(checkmarkColor)
+    if (disabledCheckedColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledCheckedColor)
+    if (disabledUncheckedColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledUncheckedColor)
+    if (disabledIndeterminateColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledIndeterminateColor)
+    return dev.keliver.compose.material3.CheckboxColors(dev.keliver.compose.wire.DefaultsCall(71, args))
+  }
+}
+
 /** The guest's `androidx.compose.material3.DividerDefaults`: the members the generated API names (design §5–§7). */
 public object DividerDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
@@ -730,12 +818,12 @@ public object FilterChipDefaults {
   public fun filterChipBorder(
     enabled: kotlin.Boolean,
     selected: kotlin.Boolean,
-    borderColor: dev.keliver.compose.ui.graphics.Color,
-    selectedBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Transparent,
-    disabledBorderColor: dev.keliver.compose.ui.graphics.Color,
-    disabledSelectedBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Transparent,
-    borderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
-    selectedBorderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+    borderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    selectedBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledSelectedBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    borderWidth: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+    selectedBorderWidth: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
   ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `FilterChipTokens.FlatUnselectedOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** Creates a [SelectableChipColors] that represents the default container and content colors used in a flat [FilterChip]. */
@@ -1073,12 +1161,12 @@ public object InputChipDefaults {
   public fun inputChipBorder(
     enabled: kotlin.Boolean,
     selected: kotlin.Boolean,
-    borderColor: dev.keliver.compose.ui.graphics.Color,
-    selectedBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Transparent,
-    disabledBorderColor: dev.keliver.compose.ui.graphics.Color,
-    disabledSelectedBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Transparent,
-    borderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
-    selectedBorderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+    borderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    selectedBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledSelectedBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    borderWidth: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+    selectedBorderWidth: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
   ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `InputChipTokens.UnselectedOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** Creates a [SelectableChipColors] that represents the default container, label, and icon colors used in an [InputChip]. */
@@ -1183,6 +1271,120 @@ public object ListItemDefaults {
   }
 }
 
+/** The guest's `androidx.compose.material3.OutlinedTextFieldDefaults`: the members the generated API names (design §5–§7). */
+public object OutlinedTextFieldDefaults {
+  /** Creates a [TextFieldColors] that represents the default input text, container, and content colors (including label, placeholder, icons, etc.) used in an [OutlinedTextField]. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+  ): dev.keliver.compose.material3.TextFieldColors = dev.keliver.compose.material3.TextFieldColors(dev.keliver.compose.wire.DefaultsCall(78))
+
+  /** Creates a [TextFieldColors] that represents the default input text, container, and content colors (including label, placeholder, icons, etc.) used in an [OutlinedTextField]. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    focusedTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    cursorColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorCursorColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedPlaceholderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedPlaceholderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledPlaceholderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorPlaceholderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedSupportingTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedSupportingTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledSupportingTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorSupportingTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedPrefixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedPrefixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledPrefixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorPrefixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedSuffixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedSuffixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledSuffixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorSuffixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.TextFieldColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (focusedTextColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(focusedTextColor)
+    if (unfocusedTextColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(unfocusedTextColor)
+    if (disabledTextColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledTextColor)
+    if (errorTextColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(errorTextColor)
+    if (focusedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(focusedContainerColor)
+    if (unfocusedContainerColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(unfocusedContainerColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (errorContainerColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(errorContainerColor)
+    if (cursorColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(cursorColor)
+    if (errorCursorColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(errorCursorColor)
+    if (focusedBorderColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(focusedBorderColor)
+    if (unfocusedBorderColor != (Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(unfocusedBorderColor)
+    if (disabledBorderColor != (Color.Unspecified)) args[14] = dev.keliver.compose.wire.defaultsArg(disabledBorderColor)
+    if (errorBorderColor != (Color.Unspecified)) args[15] = dev.keliver.compose.wire.defaultsArg(errorBorderColor)
+    if (focusedLeadingIconColor != (Color.Unspecified)) args[16] = dev.keliver.compose.wire.defaultsArg(focusedLeadingIconColor)
+    if (unfocusedLeadingIconColor != (Color.Unspecified)) args[17] = dev.keliver.compose.wire.defaultsArg(unfocusedLeadingIconColor)
+    if (disabledLeadingIconColor != (Color.Unspecified)) args[18] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor)
+    if (errorLeadingIconColor != (Color.Unspecified)) args[19] = dev.keliver.compose.wire.defaultsArg(errorLeadingIconColor)
+    if (focusedTrailingIconColor != (Color.Unspecified)) args[20] = dev.keliver.compose.wire.defaultsArg(focusedTrailingIconColor)
+    if (unfocusedTrailingIconColor != (Color.Unspecified)) args[21] = dev.keliver.compose.wire.defaultsArg(unfocusedTrailingIconColor)
+    if (disabledTrailingIconColor != (Color.Unspecified)) args[22] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor)
+    if (errorTrailingIconColor != (Color.Unspecified)) args[23] = dev.keliver.compose.wire.defaultsArg(errorTrailingIconColor)
+    if (focusedLabelColor != (Color.Unspecified)) args[24] = dev.keliver.compose.wire.defaultsArg(focusedLabelColor)
+    if (unfocusedLabelColor != (Color.Unspecified)) args[25] = dev.keliver.compose.wire.defaultsArg(unfocusedLabelColor)
+    if (disabledLabelColor != (Color.Unspecified)) args[26] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor)
+    if (errorLabelColor != (Color.Unspecified)) args[27] = dev.keliver.compose.wire.defaultsArg(errorLabelColor)
+    if (focusedPlaceholderColor != (Color.Unspecified)) args[28] = dev.keliver.compose.wire.defaultsArg(focusedPlaceholderColor)
+    if (unfocusedPlaceholderColor != (Color.Unspecified)) args[29] = dev.keliver.compose.wire.defaultsArg(unfocusedPlaceholderColor)
+    if (disabledPlaceholderColor != (Color.Unspecified)) args[30] = dev.keliver.compose.wire.defaultsArg(disabledPlaceholderColor)
+    if (errorPlaceholderColor != (Color.Unspecified)) args[31] = dev.keliver.compose.wire.defaultsArg(errorPlaceholderColor)
+    if (focusedSupportingTextColor != (Color.Unspecified)) args[32] = dev.keliver.compose.wire.defaultsArg(focusedSupportingTextColor)
+    if (unfocusedSupportingTextColor != (Color.Unspecified)) args[33] = dev.keliver.compose.wire.defaultsArg(unfocusedSupportingTextColor)
+    if (disabledSupportingTextColor != (Color.Unspecified)) args[34] = dev.keliver.compose.wire.defaultsArg(disabledSupportingTextColor)
+    if (errorSupportingTextColor != (Color.Unspecified)) args[35] = dev.keliver.compose.wire.defaultsArg(errorSupportingTextColor)
+    if (focusedPrefixColor != (Color.Unspecified)) args[36] = dev.keliver.compose.wire.defaultsArg(focusedPrefixColor)
+    if (unfocusedPrefixColor != (Color.Unspecified)) args[37] = dev.keliver.compose.wire.defaultsArg(unfocusedPrefixColor)
+    if (disabledPrefixColor != (Color.Unspecified)) args[38] = dev.keliver.compose.wire.defaultsArg(disabledPrefixColor)
+    if (errorPrefixColor != (Color.Unspecified)) args[39] = dev.keliver.compose.wire.defaultsArg(errorPrefixColor)
+    if (focusedSuffixColor != (Color.Unspecified)) args[40] = dev.keliver.compose.wire.defaultsArg(focusedSuffixColor)
+    if (unfocusedSuffixColor != (Color.Unspecified)) args[41] = dev.keliver.compose.wire.defaultsArg(unfocusedSuffixColor)
+    if (disabledSuffixColor != (Color.Unspecified)) args[42] = dev.keliver.compose.wire.defaultsArg(disabledSuffixColor)
+    if (errorSuffixColor != (Color.Unspecified)) args[43] = dev.keliver.compose.wire.defaultsArg(errorSuffixColor)
+    return dev.keliver.compose.material3.TextFieldColors(dev.keliver.compose.wire.DefaultsCall(80, args))
+  }
+
+  /** Default content padding of the input field within the [OutlinedTextField]. */
+  @Deprecated("Keliver: a factory of androidx.compose.foundation.layout.PaddingValues is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).", level = DeprecationLevel.ERROR)
+  public fun contentPadding(
+    start: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+    top: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+    end: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+    bottom: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+  ): dev.keliver.compose.foundation.layout.PaddingValues = throw UnsupportedOperationException("Keliver: a factory of androidx.compose.foundation.layout.PaddingValues is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).")
+
+  /** A reference: the host reads `OutlinedTextFieldDefaults.shape` where the widget renders. */
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("OutlinedTextFieldDefaults.shape")
+}
+
 /** The guest's `androidx.compose.material3.ProgressIndicatorDefaults`: the members the generated API names (design §5–§7). */
 public object ProgressIndicatorDefaults {
   @Deprecated("Keliver: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
@@ -1223,11 +1425,71 @@ public object ProgressIndicatorDefaults {
     get() = dev.keliver.compose.ui.graphics.Color.reference("ProgressIndicatorDefaults.linearTrackColor")
 }
 
+/** The guest's `androidx.compose.material3.RadioButtonDefaults`: the members the generated API names (design §5–§7). */
+public object RadioButtonDefaults {
+  /** Creates a [RadioButtonColors] that will animate between the provided colors according to the Material specification. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+  ): dev.keliver.compose.material3.RadioButtonColors = dev.keliver.compose.material3.RadioButtonColors(dev.keliver.compose.wire.DefaultsCall(73))
+
+  /** Creates a [RadioButtonColors] that will animate between the provided colors according to the Material specification. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    selectedColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unselectedColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledSelectedColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledUnselectedColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.RadioButtonColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (selectedColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(selectedColor)
+    if (unselectedColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(unselectedColor)
+    if (disabledSelectedColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledSelectedColor)
+    if (disabledUnselectedColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledUnselectedColor)
+    return dev.keliver.compose.material3.RadioButtonColors(dev.keliver.compose.wire.DefaultsCall(74, args))
+  }
+}
+
 /** The guest's `androidx.compose.material3.ScaffoldDefaults`: the members the generated API names (design §5–§7). */
 public object ScaffoldDefaults {
   @Deprecated("Keliver: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val contentWindowInsets: Nothing
     get() = throw UnsupportedOperationException("Keliver: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+}
+
+/** The guest's `androidx.compose.material3.SliderDefaults`: the members the generated API names (design §5–§7). */
+public object SliderDefaults {
+  /** Creates a [SliderColors] that represents the different colors used in parts of the [Slider] in different states. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+  ): dev.keliver.compose.material3.SliderColors = dev.keliver.compose.material3.SliderColors(dev.keliver.compose.wire.DefaultsCall(75))
+
+  /** Creates a [SliderColors] that represents the different colors used in parts of the [Slider] in different states. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    thumbColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    activeTrackColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    activeTickColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    inactiveTrackColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    inactiveTickColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledThumbColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledActiveTrackColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledActiveTickColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledInactiveTrackColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledInactiveTickColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.SliderColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (thumbColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(thumbColor)
+    if (activeTrackColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(activeTrackColor)
+    if (activeTickColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(activeTickColor)
+    if (inactiveTrackColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(inactiveTrackColor)
+    if (inactiveTickColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(inactiveTickColor)
+    if (disabledThumbColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledThumbColor)
+    if (disabledActiveTrackColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledActiveTrackColor)
+    if (disabledActiveTickColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledActiveTickColor)
+    if (disabledInactiveTrackColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledInactiveTrackColor)
+    if (disabledInactiveTickColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(disabledInactiveTickColor)
+    return dev.keliver.compose.material3.SliderColors(dev.keliver.compose.wire.DefaultsCall(76, args))
+  }
 }
 
 /** The guest's `androidx.compose.material3.SuggestionChipDefaults`: the members the generated API names (design §5–§7). */
@@ -1287,9 +1549,9 @@ public object SuggestionChipDefaults {
   @androidx.compose.runtime.Composable
   public fun suggestionChipBorder(
     enabled: kotlin.Boolean,
-    borderColor: dev.keliver.compose.ui.graphics.Color,
-    disabledBorderColor: dev.keliver.compose.ui.graphics.Color,
-    borderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    borderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    borderWidth: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
   ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `SuggestionChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** Creates a [ChipColors] that represents the default container, label, and icon colors used in a flat [SuggestionChip]. */
@@ -1336,6 +1598,159 @@ public object SuggestionChipDefaults {
     if (disabledElevation != (elevation)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledElevation)
     return dev.keliver.compose.material3.ChipElevation(dev.keliver.compose.wire.DefaultsCall(66, args))
   }
+}
+
+/** The guest's `androidx.compose.material3.SwitchDefaults`: the members the generated API names (design §5–§7). */
+public object SwitchDefaults {
+  /** Creates a [SwitchColors] that represents the different colors used in a [Switch] in different states. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+  ): dev.keliver.compose.material3.SwitchColors = dev.keliver.compose.material3.SwitchColors(dev.keliver.compose.wire.DefaultsCall(72))
+
+  /** Creates a [SwitchColors] that represents the different colors used in a [Switch] in different states. */
+  @Deprecated("Keliver: 'checkedThumbColor': its default `SwitchTokens.SelectedHandleColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    checkedThumbColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    checkedTrackColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    checkedBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    checkedIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    uncheckedThumbColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    uncheckedTrackColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    uncheckedBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    uncheckedIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledCheckedThumbColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledCheckedTrackColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledCheckedBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledCheckedIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledUncheckedThumbColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledUncheckedTrackColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledUncheckedBorderColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledUncheckedIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+  ): dev.keliver.compose.material3.SwitchColors = throw UnsupportedOperationException("Keliver: 'checkedThumbColor': its default `SwitchTokens.SelectedHandleColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+}
+
+/** The guest's `androidx.compose.material3.TextFieldDefaults`: the members the generated API names (design §5–§7). */
+public object TextFieldDefaults {
+  /** Creates a [TextFieldColors] that represents the default input text, container, and content colors (including label, placeholder, icons, etc.) used in a [TextField]. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+  ): dev.keliver.compose.material3.TextFieldColors = dev.keliver.compose.material3.TextFieldColors(dev.keliver.compose.wire.DefaultsCall(77))
+
+  /** Creates a [TextFieldColors] that represents the default input text, container, and content colors (including label, placeholder, icons, etc.) used in a [TextField]. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    focusedTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    cursorColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorCursorColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedIndicatorColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedIndicatorColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledIndicatorColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorIndicatorColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedPlaceholderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedPlaceholderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledPlaceholderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorPlaceholderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedSupportingTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedSupportingTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledSupportingTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorSupportingTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedPrefixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedPrefixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledPrefixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorPrefixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    focusedSuffixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unfocusedSuffixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledSuffixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    errorSuffixColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.TextFieldColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (focusedTextColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(focusedTextColor)
+    if (unfocusedTextColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(unfocusedTextColor)
+    if (disabledTextColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledTextColor)
+    if (errorTextColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(errorTextColor)
+    if (focusedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(focusedContainerColor)
+    if (unfocusedContainerColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(unfocusedContainerColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (errorContainerColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(errorContainerColor)
+    if (cursorColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(cursorColor)
+    if (errorCursorColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(errorCursorColor)
+    if (focusedIndicatorColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(focusedIndicatorColor)
+    if (unfocusedIndicatorColor != (Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(unfocusedIndicatorColor)
+    if (disabledIndicatorColor != (Color.Unspecified)) args[14] = dev.keliver.compose.wire.defaultsArg(disabledIndicatorColor)
+    if (errorIndicatorColor != (Color.Unspecified)) args[15] = dev.keliver.compose.wire.defaultsArg(errorIndicatorColor)
+    if (focusedLeadingIconColor != (Color.Unspecified)) args[16] = dev.keliver.compose.wire.defaultsArg(focusedLeadingIconColor)
+    if (unfocusedLeadingIconColor != (Color.Unspecified)) args[17] = dev.keliver.compose.wire.defaultsArg(unfocusedLeadingIconColor)
+    if (disabledLeadingIconColor != (Color.Unspecified)) args[18] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor)
+    if (errorLeadingIconColor != (Color.Unspecified)) args[19] = dev.keliver.compose.wire.defaultsArg(errorLeadingIconColor)
+    if (focusedTrailingIconColor != (Color.Unspecified)) args[20] = dev.keliver.compose.wire.defaultsArg(focusedTrailingIconColor)
+    if (unfocusedTrailingIconColor != (Color.Unspecified)) args[21] = dev.keliver.compose.wire.defaultsArg(unfocusedTrailingIconColor)
+    if (disabledTrailingIconColor != (Color.Unspecified)) args[22] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor)
+    if (errorTrailingIconColor != (Color.Unspecified)) args[23] = dev.keliver.compose.wire.defaultsArg(errorTrailingIconColor)
+    if (focusedLabelColor != (Color.Unspecified)) args[24] = dev.keliver.compose.wire.defaultsArg(focusedLabelColor)
+    if (unfocusedLabelColor != (Color.Unspecified)) args[25] = dev.keliver.compose.wire.defaultsArg(unfocusedLabelColor)
+    if (disabledLabelColor != (Color.Unspecified)) args[26] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor)
+    if (errorLabelColor != (Color.Unspecified)) args[27] = dev.keliver.compose.wire.defaultsArg(errorLabelColor)
+    if (focusedPlaceholderColor != (Color.Unspecified)) args[28] = dev.keliver.compose.wire.defaultsArg(focusedPlaceholderColor)
+    if (unfocusedPlaceholderColor != (Color.Unspecified)) args[29] = dev.keliver.compose.wire.defaultsArg(unfocusedPlaceholderColor)
+    if (disabledPlaceholderColor != (Color.Unspecified)) args[30] = dev.keliver.compose.wire.defaultsArg(disabledPlaceholderColor)
+    if (errorPlaceholderColor != (Color.Unspecified)) args[31] = dev.keliver.compose.wire.defaultsArg(errorPlaceholderColor)
+    if (focusedSupportingTextColor != (Color.Unspecified)) args[32] = dev.keliver.compose.wire.defaultsArg(focusedSupportingTextColor)
+    if (unfocusedSupportingTextColor != (Color.Unspecified)) args[33] = dev.keliver.compose.wire.defaultsArg(unfocusedSupportingTextColor)
+    if (disabledSupportingTextColor != (Color.Unspecified)) args[34] = dev.keliver.compose.wire.defaultsArg(disabledSupportingTextColor)
+    if (errorSupportingTextColor != (Color.Unspecified)) args[35] = dev.keliver.compose.wire.defaultsArg(errorSupportingTextColor)
+    if (focusedPrefixColor != (Color.Unspecified)) args[36] = dev.keliver.compose.wire.defaultsArg(focusedPrefixColor)
+    if (unfocusedPrefixColor != (Color.Unspecified)) args[37] = dev.keliver.compose.wire.defaultsArg(unfocusedPrefixColor)
+    if (disabledPrefixColor != (Color.Unspecified)) args[38] = dev.keliver.compose.wire.defaultsArg(disabledPrefixColor)
+    if (errorPrefixColor != (Color.Unspecified)) args[39] = dev.keliver.compose.wire.defaultsArg(errorPrefixColor)
+    if (focusedSuffixColor != (Color.Unspecified)) args[40] = dev.keliver.compose.wire.defaultsArg(focusedSuffixColor)
+    if (unfocusedSuffixColor != (Color.Unspecified)) args[41] = dev.keliver.compose.wire.defaultsArg(unfocusedSuffixColor)
+    if (disabledSuffixColor != (Color.Unspecified)) args[42] = dev.keliver.compose.wire.defaultsArg(disabledSuffixColor)
+    if (errorSuffixColor != (Color.Unspecified)) args[43] = dev.keliver.compose.wire.defaultsArg(errorSuffixColor)
+    return dev.keliver.compose.material3.TextFieldColors(dev.keliver.compose.wire.DefaultsCall(79, args))
+  }
+
+  /** Default content padding of the input field within the [TextField] when there is an inside label. */
+  @Deprecated("Keliver: a factory of androidx.compose.foundation.layout.PaddingValues is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).", level = DeprecationLevel.ERROR)
+  public fun contentPaddingWithLabel(
+    start: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+    end: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+    top: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+    bottom: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+  ): dev.keliver.compose.foundation.layout.PaddingValues = throw UnsupportedOperationException("Keliver: a factory of androidx.compose.foundation.layout.PaddingValues is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).")
+
+  /** Default content padding of the input field within the [TextField] when the label is null or positioned [TextFieldLabelPosition.Above]. */
+  @Deprecated("Keliver: a factory of androidx.compose.foundation.layout.PaddingValues is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).", level = DeprecationLevel.ERROR)
+  public fun contentPaddingWithoutLabel(
+    start: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+    top: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+    end: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+    bottom: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+  ): dev.keliver.compose.foundation.layout.PaddingValues = throw UnsupportedOperationException("Keliver: a factory of androidx.compose.foundation.layout.PaddingValues is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).")
+
+  /** A reference: the host reads `TextFieldDefaults.shape` where the widget renders. */
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TextFieldDefaults.shape")
 }
 
 /** The guest's `androidx.compose.material3.TimePickerDefaults`: the members the generated API names (design §5–§7). */

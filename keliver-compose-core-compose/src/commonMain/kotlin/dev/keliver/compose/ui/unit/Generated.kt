@@ -5,6 +5,9 @@
 package dev.keliver.compose.ui.unit
 
 
+/** Placeholder: Compose's `Density` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
+public class Density private constructor()
+
 @Deprecated("Keliver: `Constraints` (function in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Constraints(minWidth: Any? = null, maxWidth: Any? = null, minHeight: Any? = null, maxHeight: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -82,10 +85,6 @@ public object ComposeUiUnitFlags
 @Deprecated("Keliver: `Constraints` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class Constraints private constructor()
-
-@Deprecated("Keliver: this reads host measurements synchronously, which a guest cannot do. Take them from the size and position callbacks (Modifier.onSizeChanged, onGloballyPositioned, onPlaced), which send the host's values as events, or use an app component.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface Density
 
 @Deprecated("Keliver: `DpInsets` (class in `androidx.compose.ui.unit`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

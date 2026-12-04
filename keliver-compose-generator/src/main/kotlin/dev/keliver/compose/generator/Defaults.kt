@@ -181,16 +181,29 @@ class DefaultsMirror(
 
   private fun getter(cls: Class<*>, name: String): Method? {
     val base = "get" + name.replaceFirstChar { it.uppercase() }
+
     // Public members, then a non-public object's (`getFoo-D9Ej5fM` for a value class, `getFoo$module` if internal).
     // Not the synthetic `getFoo-D9Ej5fM$annotations()` (void) Kotlin writes for an annotated property: the JVM lists
-    // methods in no fixed order, and when it came first the value read as null, so a generation was not repeatable.
+    // methods in no fixed order, and when it came first the value read as null, so a generation was not repeatable
+    // (#377). Of what is left, the order is the accessor's own name first, then the value-class form
+    // (`getFoo-D9Ej5fM`), then a module-internal one (`getFoo$module`), then by name, so the choice does not depend
+    // on the order the JVM lists them in either (MS4-17).
+    fun rank(m: Method) = if (m.name == base) {
+      0
+    } else if (m.name.startsWith("$base-")) {
+      1
+    } else {
+      2
+    }
     return (cls.methods.asSequence() + cls.declaredMethods.asSequence())
-      .firstOrNull {
+      .filter {
         it.parameterCount == 0 &&
           it.returnType != Void.TYPE &&
           !it.name.endsWith("\$annotations") &&
           (it.name == base || it.name.startsWith("$base-") || it.name.startsWith("$base$"))
       }
+      .sortedWith(compareBy<Method>({ rank(it) }, { it.name }))
+      .firstOrNull()
       ?.also { it.isAccessible = true }
   }
 
