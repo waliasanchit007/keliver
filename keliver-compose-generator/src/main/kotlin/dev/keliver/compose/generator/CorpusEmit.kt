@@ -1,0 +1,601 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.generator
+
+/**
+ * MS4-05a: the same-source corpus, generated per lock entry. For every widget, modifier and
+ * `*Defaults` factory a group generates, one all-defaults sample (the required parameters only) and
+ * one all-explicit sample (a representative argument for every parameter that crosses). Each sample is
+ * ONE piece of Kotlin written against Compose's names; the guest copy's imports name the generated
+ * guest API (`dev.keliver.compose.*`) and the native copy's name Compose (`androidx.compose.*`), the
+ * rewrite the hand-written same-source samples use (SameSourceFilesTest). The oracle (SameSourceTest's
+ * corpus test) renders both and counts differing pixels.
+ *
+ * An entry that cannot have a sample is never skipped silently: its row in the coverage report (in
+ * SkipUI's per-API table format) says why. The report's check lists the entries with neither a
+ * sample nor a reason (there must be none).
+ */
+class CorpusEmitter(
+  private val config: Config,
+  private val plans: List<Plan>,
+  private val factories: List<FactoryPlan>,
+  private val lock: Lock,
+) {
+  enum class Support(val label: String) { FULL("full"), PARTIAL("partial"), DEFAULTS_ONLY("defaults only"), NONE("none") }
+
+  /** [exempt]: [notes] is a reason written in the group's config (`corpus.exempt`), the only reason that counts as covered. */
+  class Row(val api: String, val kind: String, val support: Support, val samples: List<String>, val notes: String, val exempt: Boolean = false)
+
+  class Result(val guest: String, val native: String, val rows: List<Row>, val report: String, val sampleCount: Int)
+
+  private class Arg(val expr: String, val imports: Set<String> = emptySet())
+
+  private fun arg(expr: String, vararg imports: String) = Arg(expr, imports.toSet())
+
+  /** One generated function: its body lines (indented by the caller) and the names it imports. */
+  private class Sample(val id: String, val optIns: Set<String>, val body: String, val imports: Set<String>)
+
+  private val exempt: Map<String, String> = config.corpusExempt.toMap()
+  private val factoryByReturn: Map<String, List<FactoryPlan>> =
+    factories.filter { it.entry != null && it.error == null }.groupBy { it.decl.returns.fq }
+  private val remotes: Map<String, String> = config.remoteObjects.associate { spec ->
+    val fq = spec.substringBefore('|').substringBefore('#')
+    val named = spec.substringBefore('|').substringAfter('#', "")
+    fq to named
+  }
+
+  private fun rememberRemote(fq: String): Arg? {
+    val name = fq.substringAfterLast('.')
+    val pkg = packageOf(fq)
+    return when (name) {
+      "PagerState" -> arg("rememberPagerState { 3 }", "$pkg.rememberPagerState")
+      "DrawerState" -> arg("rememberDrawerState(DrawerValue.Closed)", "$pkg.rememberDrawerState", "androidx.compose.material3.DrawerValue")
+      // Compose has no remember function for it (`remember { SnackbarHostState() }`); the guest's proxy has one of its own.
+      "SnackbarHostState" -> null
+      "SheetState" -> arg("rememberModalBottomSheetState()", "$pkg.rememberModalBottomSheetState")
+      else -> arg("remember$name()", "$pkg.remember$name")
+    }
+  }
+
+  // The `Text` slot content, and the two coloured boxes (different sizes: arrangement, alignment and
+  // weights are visible) every container's content slot gets.
+  private val boxes = "Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66)))"
+  private val boxesImports = setOf(
+    "androidx.compose.foundation.layout.Box",
+    "androidx.compose.foundation.layout.size",
+    "androidx.compose.foundation.background",
+    "androidx.compose.ui.Modifier",
+    "androidx.compose.ui.graphics.Color",
+    "androidx.compose.ui.unit.dp",
+  )
+  private val textImports = setOf("androidx.compose.material3.Text")
+
+  private fun lambdaHead(n: Int) = when (n) {
+    0 -> "{ "
+    else -> "{ " + List(n) { "_" }.joinToString(", ") + " -> "
+  }
+
+  /**
+   * Each Color parameter gets a colour of its own, so a renderer that mixes two up shows: containers are
+   * pale and the colours drawn on them dark, and no two parameters of one declaration share a value
+   * (the disabled ones differ from the enabled ones).
+   */
+  private fun colorFor(name: String): String = when {
+    name == "containerColor" -> "0xFFFFE0B2"
+    name == "contentColor" -> "0xFF7A1F1F"
+    name == "disabledContainerColor" -> "0xFFD7ECD9"
+    name == "disabledContentColor" -> "0xFF1F4D2B"
+    name == "color" -> "0xFFB3261E"
+    name == "scrolledContainerColor" -> "0xFFC5CAE9"
+    name.endsWith("ContentColor") || name.endsWith("IconColor") || name.endsWith("TitleColor") -> PALETTE_DARK[(name.hashCode() and 0x7fffffff) % PALETTE_DARK.size]
+    name.endsWith("ContainerColor") || name.endsWith("Color") && name.startsWith("clockDial") -> PALETTE_PALE[(name.hashCode() and 0x7fffffff) % PALETTE_PALE.size]
+    else -> PALETTE_DARK[(name.hashCode() and 0x7fffffff) % PALETTE_DARK.size]
+  }
+
+  /** A representative argument for [c] (an explicit call), or null when this generator has none. */
+  private fun represent(c: Classified, decl: DeclInfo, explicit: Boolean = true): Arg? {
+    val p = c.param
+    val t = p.type
+    val name = p.name
+    if (c.kind == ParamKind.MODIFIER) {
+      // Only a widget that draws nothing of its own (Box(modifier), Spacer) is invisible unless the modifier
+      // gives it a size and a colour; every other widget keeps its own size (a size would hide its arguments).
+      val empty = decl.name == "Spacer" || (decl.name == "Box" && decl.params.none { it.type.isFunction && it.type.composable })
+      return if (empty) {
+        arg(
+          "Modifier.size(40.dp, 24.dp).background(Color(0xFFDDE6F5))",
+          "androidx.compose.ui.Modifier",
+          "androidx.compose.foundation.layout.size",
+          "androidx.compose.foundation.background",
+          "androidx.compose.ui.graphics.Color",
+          "androidx.compose.ui.unit.dp",
+        )
+      } else {
+        arg("Modifier.padding(4.dp)", "androidx.compose.ui.Modifier", "androidx.compose.foundation.layout.padding", "androidx.compose.ui.unit.dp")
+      }
+    }
+    if (t.isFunction) {
+      if (t.suspend) return null
+      if (c.kind == ParamKind.LAZY) {
+        val scope = lazyScopeOf(t)
+        return if (scope?.pager == true) {
+          arg("{ page -> Text(\"Page \$page\") }", *textImports.toTypedArray())
+        } else {
+          arg("{ item { $boxes }; item { $boxes } }", *boxesImports.toTypedArray())
+        }
+      }
+      if (t.composable) {
+        // A content slot gets boxes (arrangement, alignment) and a Text (the content colour shows in it);
+        // Scaffold's content takes its padding, so the bars' sizes show.
+        val padded = t.functionParams.singleOrNull()?.fq == "androidx.compose.foundation.layout.PaddingValues"
+        return when {
+          padded -> arg(
+            "{ padding -> Column(Modifier.padding(padding)) { $boxes; Text(\"content\") } }",
+            *(boxesImports + textImports + "androidx.compose.foundation.layout.Column" + "androidx.compose.foundation.layout.padding").toTypedArray(),
+          )
+          name == "content" -> arg("${lambdaHead(t.functionParams.size)}$boxes; Text(\"content\") }", *(boxesImports + textImports).toTypedArray())
+          else -> arg("${lambdaHead(t.functionParams.size)}Text(\"$name\") }", *textImports.toTypedArray())
+        }
+      }
+      if (t.functionReturn?.fq != "kotlin.Unit") return null
+      return arg("${lambdaHead(t.functionParams.size)}}")
+    }
+    remotes[t.fq]?.let { return rememberRemote(t.fq) }
+    // The factory with the most parameters: its call has arguments, so it is not the parameter's own default.
+    factoryByReturn[t.fq]?.maxByOrNull { f -> f.params.count { it.kind == ParamKind.VALUE } }?.let { f -> return factoryCall(f) }
+    return when (t.fq) {
+      // The opposite of the default (a parameter with none: true in the defaults sample, false in the explicit one).
+      "kotlin.Boolean" -> arg(
+        when (p.defaultText) {
+          "true" -> "false"
+          "false" -> "true"
+          else -> if (explicit) "false" else "true"
+        },
+      )
+      "kotlin.Int" -> arg(
+        when {
+          // A wrapped, truncated, padded-out text: a three-line text cut at two lines (the long `text` below).
+          name == "maxLines" -> "2"
+          name == "minLines" -> "2"
+          else -> "3"
+        },
+      )
+      "kotlin.Long" -> arg("500L")
+      "kotlin.Double" -> arg("0.5")
+      "kotlin.Float" -> arg(
+        when (name) {
+          "weight" -> "1f"
+          "ratio" -> "1.5f"
+          "degrees" -> "15f"
+          "scale" -> "0.8f"
+          else -> "0.5f"
+        },
+      )
+      "kotlin.String" -> arg(
+        when {
+          name.contains("escription") -> "\"Description\""
+          // Long enough to wrap onto three lines in the 360 dp slot, so maxLines and minLines show.
+          name == "text" -> "\"Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show\""
+          else -> "\"Sample\""
+        },
+      )
+      "androidx.compose.ui.unit.Dp" -> arg(
+        when {
+          name.startsWith("max") -> "96.dp"
+          // Larger than the 24 dp child the hosted box wraps, so a minimum shows.
+          name.startsWith("min") -> "40.dp"
+          name == "thickness" || name == "width" && decl.name == "border" -> "2.dp"
+          else -> "16.dp"
+        },
+        "androidx.compose.ui.unit.dp",
+      )
+      "androidx.compose.ui.unit.TextUnit" -> arg(
+        when (name) {
+          "fontSize" -> "20.sp"
+          "letterSpacing" -> "2.sp"
+          "lineHeight" -> "30.sp"
+          else -> "14.sp"
+        },
+        "androidx.compose.ui.unit.sp",
+      )
+      "androidx.compose.ui.graphics.Color" -> arg("Color(${colorFor(name)})", "androidx.compose.ui.graphics.Color")
+      "androidx.compose.ui.graphics.Shape" -> arg("RoundedCornerShape(8.dp)", "androidx.compose.foundation.shape.RoundedCornerShape", "androidx.compose.ui.unit.dp")
+      "androidx.compose.ui.graphics.FilterQuality" -> arg("FilterQuality.Low", "androidx.compose.ui.graphics.FilterQuality")
+      "androidx.compose.ui.text.TextStyle" -> arg("MaterialTheme.typography.titleMedium", "androidx.compose.material3.MaterialTheme")
+      "androidx.compose.ui.text.font.FontWeight" -> arg("FontWeight.Bold", "androidx.compose.ui.text.font.FontWeight")
+      "androidx.compose.ui.text.font.FontStyle" -> arg("FontStyle.Italic", "androidx.compose.ui.text.font.FontStyle")
+      "androidx.compose.ui.text.font.FontFamily" -> arg("FontFamily.Serif", "androidx.compose.ui.text.font.FontFamily")
+      "androidx.compose.ui.text.style.TextAlign" -> arg("TextAlign.Center", "androidx.compose.ui.text.style.TextAlign")
+      "androidx.compose.ui.text.style.TextOverflow" -> arg("TextOverflow.Ellipsis", "androidx.compose.ui.text.style.TextOverflow")
+      "androidx.compose.ui.text.style.TextDecoration" -> arg("TextDecoration.Underline", "androidx.compose.ui.text.style.TextDecoration")
+      "androidx.compose.ui.Alignment" -> arg("Alignment.BottomEnd", "androidx.compose.ui.Alignment")
+      "androidx.compose.ui.Alignment.Horizontal" -> arg("Alignment.End", "androidx.compose.ui.Alignment")
+      "androidx.compose.ui.Alignment.Vertical" -> arg("Alignment.Bottom", "androidx.compose.ui.Alignment")
+      "androidx.compose.foundation.layout.Arrangement.Horizontal", "androidx.compose.foundation.layout.Arrangement.Vertical" ->
+        arg("Arrangement.spacedBy(6.dp)", "androidx.compose.foundation.layout.Arrangement", "androidx.compose.ui.unit.dp")
+      "androidx.compose.foundation.layout.PaddingValues" -> arg(
+        "PaddingValues(horizontal = 12.dp, vertical = 8.dp)",
+        "androidx.compose.foundation.layout.PaddingValues",
+        "androidx.compose.ui.unit.dp",
+      )
+      "androidx.compose.foundation.ScrollState" -> arg("rememberScrollState()", "androidx.compose.foundation.rememberScrollState")
+      "androidx.compose.ui.layout.ContentScale" -> arg("ContentScale.Crop", "androidx.compose.ui.layout.ContentScale")
+      "androidx.compose.ui.graphics.vector.ImageVector" -> arg("Icons.Filled.Info", "androidx.compose.material.icons.Icons", "androidx.compose.material.icons.filled.Info")
+      "androidx.compose.ui.graphics.painter.Painter" -> arg(
+        "rememberVectorPainter(Icons.Filled.Info)",
+        "androidx.compose.ui.graphics.vector.rememberVectorPainter",
+        "androidx.compose.material.icons.Icons",
+        "androidx.compose.material.icons.filled.Info",
+      )
+      "androidx.compose.ui.graphics.ColorFilter" -> arg("ColorFilter.tint(Color(0xFF3366CC))", "androidx.compose.ui.graphics.ColorFilter", "androidx.compose.ui.graphics.Color")
+      "androidx.compose.ui.semantics.Role" -> arg("Role.Button", "androidx.compose.ui.semantics.Role")
+      "androidx.compose.foundation.layout.IntrinsicSize" -> arg("IntrinsicSize.Min", "androidx.compose.foundation.layout.IntrinsicSize")
+      "androidx.compose.ui.state.ToggleableState" -> arg("ToggleableState.On", "androidx.compose.ui.state.ToggleableState")
+      "androidx.compose.foundation.BorderStroke" -> arg("BorderStroke(1.dp, Color(0xFF3366CC))", "androidx.compose.foundation.BorderStroke", "androidx.compose.ui.unit.dp", "androidx.compose.ui.graphics.Color")
+      "androidx.compose.animation.EnterTransition" -> arg("fadeIn()", "androidx.compose.animation.fadeIn")
+      "androidx.compose.animation.ExitTransition" -> arg("fadeOut()", "androidx.compose.animation.fadeOut")
+      "androidx.compose.foundation.lazy.grid.GridCells" -> arg("GridCells.Fixed(2)", "androidx.compose.foundation.lazy.grid.GridCells")
+      "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells" -> arg("StaggeredGridCells.Fixed(2)", "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells")
+      "androidx.compose.foundation.pager.PageSize" -> arg("PageSize.Fixed(120.dp)", "androidx.compose.foundation.pager.PageSize", "androidx.compose.ui.unit.dp")
+      "androidx.compose.foundation.lazy.LazyListState" -> arg("rememberLazyListState()", "androidx.compose.foundation.lazy.rememberLazyListState")
+      "androidx.compose.animation.core.FiniteAnimationSpec", "androidx.compose.animation.core.AnimationSpec" ->
+        arg("tween(300)", "androidx.compose.animation.core.tween")
+      else -> null
+    }
+  }
+
+  /** A `*Defaults` factory call with an explicit argument for every parameter this generator can make. */
+  private fun factoryCall(f: FactoryPlan): Arg {
+    val imports = mutableSetOf<String>()
+    val args = f.params.filter { it.kind == ParamKind.VALUE }.mapNotNull { c ->
+      val a = represent(c, f.decl) ?: return@mapNotNull null
+      imports += a.imports
+      "${c.param.name} = ${a.expr}"
+    }
+    val owner = f.decl.owner ?: error("a factory without an owner: ${f.decl.spec}")
+    imports += "${f.decl.pkg}.$owner"
+    return arg("$owner.${f.decl.name}(${args.joinToString(", ")})", *imports.toTypedArray())
+  }
+
+  private fun optInImports(decl: DeclInfo) = decl.optIns.toSet()
+
+  private fun callOf(decl: DeclInfo, args: List<Pair<String, Arg>>): Pair<String, Set<String>> {
+    val imports = args.flatMap { it.second.imports }.toMutableSet()
+    val list = args.joinToString(", ") { (n, a) -> "$n = ${a.expr}" }
+    return when (decl.kind) {
+      DeclKind.WIDGET -> {
+        if (decl.owner == null) imports += "${decl.pkg}.${decl.name}"
+        "${decl.name}($list)" to imports
+      }
+      DeclKind.MODIFIER -> {
+        imports += "${decl.pkg}.${decl.name}"
+        "Modifier.${decl.name}($list)" to imports + "androidx.compose.ui.Modifier"
+      }
+      DeclKind.SCOPED_MODIFIER -> "Modifier.${decl.name}($list)" to imports + "androidx.compose.ui.Modifier"
+    }
+  }
+
+  /** The call placed on screen: a widget in its receiver scope, a modifier on a coloured box in its own. */
+  private fun hosted(decl: DeclInfo, call: String): Pair<String, Set<String>> {
+    val box = "Box(Modifier.size(160.dp, 120.dp))"
+    val frame = setOf(
+      "androidx.compose.foundation.layout.padding",
+      "androidx.compose.foundation.layout.Box",
+      "androidx.compose.foundation.layout.size",
+      "androidx.compose.foundation.background",
+      "androidx.compose.ui.Modifier",
+      "androidx.compose.ui.graphics.Color",
+      "androidx.compose.ui.unit.dp",
+    )
+    // A box painted blue under the modifier, so a size, an alpha or a clip shows; `background` paints itself
+    // (a second, square one over it would hide its shape).
+    val paint = if (decl.name == "background") "" else ".background(Color(0xFF3366CC))"
+    // The padding inside leaves a rim of the painted box around its child, so the paint (a shape, an alpha) is not hidden by it.
+    val inner = "Box($call$paint.padding(4.dp)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))) }"
+    return when (decl.kind) {
+      DeclKind.WIDGET -> when (decl.widgetReceiver?.simpleName) {
+        "ColumnScope" -> "Column { $call }" to setOf("androidx.compose.foundation.layout.Column")
+        "RowScope" -> "Row { $call }" to setOf("androidx.compose.foundation.layout.Row")
+        null -> call to emptySet()
+        else -> error("${decl.spec}: no wrapper for the receiver ${decl.widgetReceiver}")
+      }
+      DeclKind.MODIFIER -> "$box { $inner }" to frame
+      DeclKind.SCOPED_MODIFIER -> when (decl.owner) {
+        "BoxScope" -> "$box { $inner }" to frame
+        "ColumnScope" -> "Column(Modifier.size(160.dp, 120.dp)) { $inner }" to frame + "androidx.compose.foundation.layout.Column"
+        "RowScope" -> "Row(Modifier.size(160.dp, 120.dp)) { $inner }" to frame + "androidx.compose.foundation.layout.Row"
+        "LazyItemScope" -> "LazyColumn(Modifier.size(160.dp, 120.dp)) { item { $inner } }" to frame + "androidx.compose.foundation.lazy.LazyColumn"
+        "LazyGridItemScope" ->
+          "LazyVerticalGrid(GridCells.Fixed(1), Modifier.size(160.dp, 120.dp)) { item { $inner } }" to
+            frame + setOf("androidx.compose.foundation.lazy.grid.LazyVerticalGrid", "androidx.compose.foundation.lazy.grid.GridCells")
+        "LazyStaggeredGridItemScope" ->
+          "LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(1), Modifier.size(160.dp, 120.dp)) { item { $inner } }" to
+            frame + setOf("androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid", "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells")
+        else -> error("${decl.spec}: no wrapper for the scope ${decl.owner}")
+      }
+    }
+  }
+
+  private val sameAsDefault = sortedSetOf<String>()
+  private val sampleList = mutableListOf<Sample>()
+  private val rows = mutableListOf<Row>()
+  private var counter = 0
+
+  private fun label(decl: DeclInfo): String = decl.spec.substringAfterLast('.').let { s -> ((decl.owner ?: decl.widgetReceiver?.simpleName)?.let { "$it." } ?: "") + decl.name + s.substringAfter('(', "").let { "($it" } }
+    .replace("androidx.compose.", "")
+
+  /** The sample of [decl] with [params] as arguments; null with the reason when it cannot be written. */
+  private fun write(decl: DeclInfo, mode: String, wanted: List<Classified>, extraImports: Set<String> = emptySet(), override: Map<String, Arg> = emptyMap()): Pair<Sample?, String> {
+    val args = mutableListOf<Pair<String, Arg>>()
+    val omitted = mutableListOf<String>()
+    for (c in wanted) {
+      val a = override[c.param.name] ?: represent(c, decl, explicit = mode != "defaults")
+      if (a == null) {
+        if (!c.param.hasDefault) return null to "its required parameter `${c.param.name}: ${c.param.type.canonical()}` has no representative argument"
+        omitted += "${c.param.name}: ${c.param.type.canonical()}"
+      } else {
+        // An explicit argument equal to the parameter's default shows nothing: the sample could not fail on it.
+        // (A factory sample's own argument is the factory under test, whatever its arguments.)
+        if (mode != "defaults" && c.param.name !in override && c.param.hasDefault && a.expr == c.param.defaultText && c.param.type.fq !in SAME_AS_DEFAULT_OK && c.param.type.fq !in remotes) {
+          sameAsDefault += "${decl.spec}: `${c.param.name}` = ${a.expr}"
+        }
+        args += c.param.name to a
+      }
+    }
+    val (call, imports) = callOf(decl, args)
+    val (body, extra) = hosted(decl, call)
+    val id = "${label(decl)}#$mode"
+    val all = imports + extra + extraImports
+    return Sample(id, optInImports(decl), body, all) to omitted.joinToString("; ")
+  }
+
+  fun emit(): Result {
+    val generated = plans.filterIsInstance<Plan.Generated>().filter { !it.hidden }
+    val locked = (lock.widgets.keys + lock.modifiers.keys).toSet()
+    val accounted = mutableSetOf<String>()
+    for (p in generated.sortedBy { it.decl.key }) {
+      val decl = p.decl
+      val key = decl.key
+      val kind = if (decl.kind == DeclKind.WIDGET) "widget" else "modifier"
+      val api = label(decl)
+      if (key !in locked) continue
+      accounted += key
+      val reason = exempt[decl.spec]
+      if (reason != null) {
+        rows += Row(api, kind, Support.NONE, emptyList(), reason, exempt = true)
+        continue
+      }
+      val crossing = p.params.filter { it.kind != ParamKind.DROP }
+      val required = crossing.filter { !it.param.hasDefault }
+      val (defaults, why) = write(decl, "defaults", required)
+      if (defaults == null) {
+        rows += Row(api, kind, Support.NONE, emptyList(), why)
+        continue
+      }
+      if (crossing.none { it.param.hasDefault }) {
+        // Nothing optional: an all-explicit call would be the defaults call again (a duplicate sample counts once).
+        sampleList += defaults
+        val dropped = p.dropped.map { "${it.param.name}: ${it.param.type.canonical()}" }
+        rows += Row(api, kind, Support.FULL, listOf(defaults.id), listOfNotNull("no optional parameter: one sample", dropped.takeIf { it.isNotEmpty() }?.let { "not crossing (an error stub): ${it.joinToString("; ")}" }).joinToString("; "))
+        continue
+      }
+      val (explicit, omitted) = write(decl, "explicit", crossing)
+      sampleList += defaults
+      if (explicit == null) {
+        rows += Row(api, kind, Support.DEFAULTS_ONLY, listOf(defaults.id), omitted)
+      } else {
+        sampleList += explicit
+        val dropped = p.dropped.map { "${it.param.name}: ${it.param.type.canonical()}" }
+        val notes = listOfNotNull(
+          omitted.takeIf { it.isNotEmpty() }?.let { "no argument for: $it" },
+          dropped.takeIf { it.isNotEmpty() }?.let { "not crossing (an error stub): ${it.joinToString("; ")}" },
+        ).joinToString("; ")
+        rows += Row(api, kind, if (omitted.isEmpty()) Support.FULL else Support.PARTIAL, listOf(defaults.id, explicit.id), notes)
+      }
+    }
+    // A lock entry no generated plan carries (an error stub now, or an overload Compose hides).
+    for (key in (lock.widgets.keys + lock.modifiers.keys).sorted()) {
+      if (key in accounted) continue
+      val hidden = generated.any { it.hidden && it.decl.key == key }
+      val kind = if (key in lock.widgets) "widget" else "modifier"
+      rows += Row(key.substringAfter('/').substringBefore('('), kind, Support.NONE, emptyList(), if (hidden) "an overload Compose now hides; its renderer calls the visible one (design §3)" else "kept in the lock only: no generated stub (an error stub now)")
+    }
+    // Factories: each is the argument of the first widget parameter of its return type.
+    for (f in factories.filter { it.entry != null && it.error == null }.sortedBy { it.decl.key }) {
+      val api = label(f.decl)
+      val consumer = generated.filter { it.decl.kind == DeclKind.WIDGET }.firstNotNullOfOrNull { p ->
+        p.params.firstOrNull { it.param.type.fq == f.decl.returns.fq && it.kind != ParamKind.DROP }?.let { p to it }
+      }
+      if (consumer == null) {
+        rows += Row(api, "factory", Support.NONE, emptyList(), "no generated widget takes a ${f.decl.returns.simpleName}")
+        continue
+      }
+      val (p, param) = consumer
+      val required = p.params.filter { it.kind != ParamKind.DROP && !it.param.hasDefault && it !== param }
+      val (s, why) = write(p.decl, "factory ${label(f.decl)}", listOf(param) + required, override = mapOf(param.param.name to factoryCall(f)))
+      if (s == null) {
+        rows += Row(api, "factory", Support.NONE, emptyList(), why)
+      } else {
+        sampleList += s
+        rows += Row(api, "factory", Support.FULL, listOf(s.id), "as `${param.param.name}` of ${label(p.decl)}")
+      }
+    }
+    // Remote objects (host-owned state classes): each is exercised by the sample of a widget that takes it.
+    for (fq in lock.remotes.keys.sorted()) {
+      val users = rows.filter { r -> r.support != Support.NONE && r.kind == "widget" && sampleList.any { s -> s.id in r.samples && fq.substringAfterLast('.').let { n -> "remember$n" in s.body || "$n()" in s.body } } }
+      val name = fq.substringAfterLast('.')
+      exempt[fq]?.let { reason ->
+        rows += Row(name, "remote object", Support.NONE, emptyList(), reason, exempt = true)
+        continue
+      }
+      if (users.isNotEmpty()) {
+        rows += Row(name, "remote object", Support.FULL, users.first().samples, "as the state of ${users.first().api}")
+      } else {
+        // No generated widget takes it: the sample only creates it (the guest's proxy and the host's real state), and draws a marker.
+        val made = rememberRemote(fq)
+        if (made == null) {
+          rows += Row(name, "remote object", Support.NONE, emptyList(), "no same-source form: Compose builds it with `remember { $name() }`, and the guest's proxy with its own `remember$name()`")
+          continue
+        }
+        // It draws a member read from the state (the guest's proxy reads the host's report; before the
+        // first one, the member's initial value), so a sample whose state did not arrive shows as a difference.
+        val member = STATE_MEMBER[name] ?: error("corpus: no member to read from the created state $name: add one to STATE_MEMBER")
+        val s = Sample(
+          "$name#created",
+          emptySet(),
+          "val state = ${made.expr}; Text(\"$name \${state.$member}\")",
+          made.imports + textImports,
+        )
+        sampleList += s
+        rows += Row(name, "remote object", Support.PARTIAL, listOf(s.id), "created and read, not driven: it draws `state.$member`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members")
+      }
+    }
+    return render()
+  }
+
+  private fun render(): Result {
+    check(sameAsDefault.isEmpty()) { "explicit corpus arguments equal to the parameter's default (a sample cannot fail on them); give the generator another value:\n" + sameAsDefault.joinToString("\n") }
+    val functions = sampleList.mapIndexed { i, s -> "S%03d".format(i + 1) to s }
+    val duplicates = sampleList.groupBy { it.id }.filter { it.value.size > 1 }.keys
+    check(duplicates.isEmpty()) { "corpus sample ids that are not unique: $duplicates" }
+    // Two imports of one simple name from different places could not both compile.
+    val byName = sampleList.flatMap { it.imports }.toSortedSet().groupBy { it.substringAfterLast('.') }
+    val clashes = byName.filter { (n, fqs) -> fqs.size > 1 && fqs.map { it.substringBeforeLast('.') }.distinct().size > 1 && n[0].isLowerCase().not() }
+    check(clashes.isEmpty()) { "corpus imports that clash: $clashes" }
+    fun source(guest: Boolean): String {
+      fun map(fq: String) = if (guest && !fq.startsWith("androidx.compose.runtime.")) "dev.keliver." + fq.removePrefix("androidx.") else fq
+      // Opt-in markers are file-level: Compose's own opt-ins, which the guest's API has no class for
+      // (a marker the generator does not mirror), are left out of the guest copy.
+      val markers = (sampleList.flatMap { it.optIns }.toSet() + "androidx.compose.material3.ExperimentalMaterial3Api")
+        .filter { !guest || it !in GUEST_WITHOUT_MARKER }.toSortedSet()
+      val imports = (
+        sampleList.flatMap { it.imports }.toSet() + markers +
+          setOf("androidx.compose.runtime.Composable")
+        ).map(::map).toSortedSet()
+      val pkg = if (guest) "dev.keliver.compose.core.composeui.samples.guest" else "dev.keliver.compose.core.composeui.samples.native"
+      return buildString {
+        append("// Generated by keliver-compose-generator (CorpusEmit.kt, MS4-05a): do not edit.\n")
+        append("// One sample per lock entry and mode; the guest copy differs from the native one only in imports.\n")
+        append("@file:Suppress(\"DEPRECATION\", \"UNUSED_VARIABLE\", \"UNUSED_PARAMETER\", \"RedundantVisibilityModifier\", \"unused\")\n")
+        if (markers.isNotEmpty()) append("@file:OptIn(${markers.joinToString { "${it.substringAfterLast('.')}::class" }})\n")
+        append("\npackage $pkg\n\n")
+        for (i in imports) append("import $i\n")
+        append("import dev.keliver.compose.core.composeui.CorpusEntry\n\n")
+        for ((fn, s) in functions) {
+          append("@Composable\nprivate fun $fn() {\n  ${s.body}\n}\n\n")
+        }
+        append("internal val generatedCorpus: List<CorpusEntry> = listOf(\n")
+        for ((fn, s) in functions) append("  CorpusEntry(\"${s.id}\") { $fn() },\n")
+        append(")\n")
+      }
+    }
+    return Result(source(true), source(false), rows, table(config.group, rows), sampleList.size)
+  }
+
+  companion object {
+    /** The coverage report of group [group]: a SkipUI-style per-API table, one row per lock entry. */
+    fun table(group: String, rows: List<Row>): String = buildString {
+      append("# Coverage of group $group: the same-source corpus (MS4-05a)\n\n")
+      append("Generated by keliver-compose-generator (CorpusEmit.kt); do not edit. One row per entry of the group's lock (an icon group: of its allowlist), in SkipUI's per-API table format.\n")
+      append("Support: **full** = an all-defaults sample and an all-explicit sample with an argument for every parameter that crosses; ")
+      append("**partial** = the same, with the listed parameters left out (no representative argument for their type yet), or only created; ")
+      append("**defaults only** = the all-explicit sample could not be written; **none** = no sample, with the reason.\n\n")
+      append("| API | Kind | Support | Samples | Notes |\n| --- | --- | --- | --- | --- |\n")
+      for (r in rows.sortedWith(compareBy({ it.kind }, { it.api }))) {
+        append("| `${r.api.replace("|", "\\|")}` | ${r.kind} | ${r.support.label} | ${r.samples.size} | ${r.notes.replace("|", "\\|")} |\n")
+      }
+      val none = rows.filter { it.support == Support.NONE }
+      append("\n${rows.size} entries: ${rows.count { it.support == Support.FULL }} full, ${rows.count { it.support == Support.PARTIAL }} partial, ")
+      append("${rows.count { it.support == Support.DEFAULTS_ONLY }} defaults only, ${none.size} none (each with its reason); ")
+      append("${uncovered(rows).size} uncovered (no sample and no reason).\n")
+    }
+
+    /** Parameter types whose only representative argument IS the default (a state made by its remember function). */
+    private val SAME_AS_DEFAULT_OK = setOf("androidx.compose.foundation.lazy.LazyListState", "androidx.compose.foundation.ScrollState")
+
+    private val PALETTE_DARK = listOf("0xFF1B5E20", "0xFF0D47A1", "0xFF4A148C", "0xFF880E4F", "0xFF3E2723", "0xFF006064", "0xFFBF360C")
+    private val PALETTE_PALE = listOf("0xFFFFF9C4", "0xFFE1F5FE", "0xFFF3E5F5", "0xFFFCE4EC", "0xFFE0F2F1", "0xFFFBE9E7", "0xFFF1F8E9")
+
+    /** The member each created-only state sample draws (a read the guest's proxy and Compose's own class both have). */
+    private val STATE_MEMBER = mapOf(
+      "DatePickerState" to "selectedDateMillis",
+      "DateRangePickerState" to "selectedStartDateMillis",
+      "DrawerState" to "currentValue",
+      "PullToRefreshState" to "distanceFraction",
+      "RangeSliderState" to "activeRangeStart",
+      "SheetState" to "currentValue",
+      "SliderState" to "value",
+      "SwipeToDismissBoxState" to "currentValue",
+      "TooltipState" to "isVisible",
+      "TopAppBarState" to "heightOffset",
+    )
+
+    /** Compose opt-in markers the generated guest API does not declare (using one there is an error). */
+    private val GUEST_WITHOUT_MARKER = setOf("androidx.compose.foundation.layout.ExperimentalLayoutApi")
+
+    /**
+     * The entries with neither a sample nor a reason the group's config wrote (the report's check wants
+     * none): a reason the generator wrote itself ("no representative argument", "kept in the lock only")
+     * does not count, so an entry that drops from a sample to none turns the check red.
+     */
+    fun uncovered(rows: List<Row>): List<Row> = rows.filter { it.support == Support.NONE && !(it.exempt && it.notes.isNotBlank()) }
+  }
+}
+
+/**
+ * MS4-05a: an icon group's corpus: one sample per allowlisted icon (`Icon(Icons.Filled.Close)`), in the
+ * guest and native copies, and the native copy's own resolver over the same names (the test host resolves
+ * the guest's icon names with it; the real `IconsCore` resolver is the icon module's, covered by its own
+ * tests). One row per icon.
+ */
+fun iconsCorpus(config: IconsConfig): CorpusEmitter.Result {
+  val icons = config.icons.sorted()
+  fun source(guest: Boolean): String {
+    fun map(fq: String) = if (guest && !fq.startsWith("androidx.compose.runtime.")) "dev.keliver." + fq.removePrefix("androidx.") else fq
+    val shared = buildSet {
+      add("androidx.compose.material3.Icon")
+      add("androidx.compose.material.icons.Icons")
+      add("androidx.compose.runtime.Composable")
+      for (icon in icons) add("androidx.compose.material.icons.${icon.substringBeforeLast('.').split('.').joinToString(".") { it.lowercase() }}.${icon.substringAfterLast('.')}")
+    }
+    val imports = shared.map(::map).toSortedSet()
+    val pkg = if (guest) "dev.keliver.compose.core.composeui.samples.guest" else "dev.keliver.compose.core.composeui.samples.native"
+    return buildString {
+      append("// Generated by keliver-compose-generator (CorpusEmit.kt, MS4-05a): do not edit.\n")
+      append("// One sample per icon of ${config.group}; the guest copy differs from the native one only in imports.\n")
+      append("@file:Suppress(\"UNUSED_VARIABLE\", \"RedundantVisibilityModifier\", \"unused\")\n\n")
+      append("package $pkg\n\n")
+      for (i in imports) append("import $i\n")
+      append("import dev.keliver.compose.core.composeui.CorpusEntry\n")
+      if (!guest) append("import dev.keliver.compose.core.composeui.IconResolver\n")
+      append("\n")
+      for ((i, icon) in icons.withIndex()) append("@Composable\nprivate fun I%03d() {\n  Icon(Icons.$icon, contentDescription = null)\n}\n\n".format(i + 1))
+      append("internal val generatedIconCorpus: List<CorpusEntry> = listOf(\n")
+      for ((i, icon) in icons.withIndex()) append("  CorpusEntry(\"Icons.$icon#drawn\") { I%03d() },\n".format(i + 1))
+      append(")\n")
+      if (!guest) {
+        append("\n/** The names the guest's icons send, resolved to Compose's own (the test host's resolver for this corpus). */\n")
+        append("internal val generatedIconResolver: IconResolver = IconResolver { name ->\n  when (name) {\n")
+        for (icon in icons) append("    \"$icon\" -> Icons.$icon\n")
+        append("    else -> null\n  }\n}\n")
+      }
+    }
+  }
+  val rows = icons.map { icon ->
+    CorpusEmitter.Row("Icons.$icon", "icon", CorpusEmitter.Support.FULL, listOf("Icons.$icon#drawn"), "drawn through the test host's resolver over the same allowlist")
+  }
+  return CorpusEmitter.Result(source(true), source(false), rows, CorpusEmitter.table(config.group, rows), icons.size)
+}

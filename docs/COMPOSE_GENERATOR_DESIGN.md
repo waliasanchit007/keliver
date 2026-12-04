@@ -878,3 +878,35 @@ Still prototype-only. Results and the timing comparison: [`GATE_B_RESULTS.md`](G
   recomposes, both send `!old` and the second tap is lost. A caller written `{ x = !x }` is immune.
   Sending the host's Boolean instead would be worse, because the host lags the guest. The
   same-source test pins this case.
+
+## 24. MS4-05a: the generated same-source corpus
+
+`CorpusEmit.kt` writes, for every entry of a product group's lock, same-source samples and a coverage
+report. It runs inside the group's own generation (`--out-samples`, `--out-corpus-report`), so the
+staleness guard (`checkComposeApi`) covers the samples and the report like any generated file.
+
+- **The samples.** Per widget, modifier and `*Defaults` factory (a factory is the argument of the first
+  widget that takes its type), an all-defaults call (the required parameters only) and an all-explicit
+  call (a representative argument for every parameter that crosses, by the parameter's type and name from
+  a hand-written table in `CorpusEmit.kt`, not from `TypeMap` or #312's index: each Color parameter its own
+  colour, a content slot two coloured boxes and a `Text`, Scaffold's padding passed on, events with an empty
+  lambda, a state class by its `remember` function). An explicit argument is never the parameter's default
+  (the generator fails when it would be), and a required Boolean is the opposite of the defaults sample's.
+  The oracle also checks that each explicit sample looks different from its defaults sample, and a
+  host-fault canary (a renderer that drops `Text.color` or `Surface.contentColor`) must make it fail. Each host-owned state class without a widget in the lock is created
+  by a sample of its own. Modifiers are drawn on a coloured box in their scope (`BoxScope`, `ColumnScope`,
+  `RowScope`, the lazy item scopes). Every call is by name, so overloads cannot be mixed up.
+- **Two copies of one text.** The guest copy's imports name `dev.keliver.compose.*`, the native copy's
+  `androidx.compose.*`; the generator writes both from one text and its test checks that they differ in
+  nothing else (the file's opt-in markers aside: the guest's API has no class for some of Compose's).
+- **The oracle** (`CorpusTest`, in the same-source test set): each pair is rendered, native first and then
+  the guest through the real protocol, after 40 frames of the test's clock each, so a finite animation has
+  ended; 0 differing pixels. A difference goes into the test's known-differences list with its reason; the
+  list may only shrink. A canary pits a native sample against another guest sample and expects a difference.
+  It runs on the JVM on every pull request and on the iOS simulator in the nightly (`KELIVER_IOS_CORPUS`).
+- **The coverage report** (`corpus.<group>.report.md`, SkipUI's per-API table format): one row per lock
+  entry with its support level (full, partial, defaults only, none). A `none` row always says why; the
+  generator's test fails on an entry that has neither a sample nor a reason. A declaration is exempted in
+  the group's `corpus.exempt` (its spec and the reason).
+- **Icons** (`icons-core`): one sample per allowlisted icon, drawn through a resolver the corpus writes
+  from the same allowlist; the real `IconsCore` is the icon module's own tests.
