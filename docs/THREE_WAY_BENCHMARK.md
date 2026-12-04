@@ -4603,13 +4603,18 @@ e9df4bd4d49e992df66e6b83eb8674867a65c563ea9f04ce3654e07e3e03f552  r1/nf5r1-simpl
 ## NF5 A6: the cached first frame's bench arms (A12, 2026-12-05)
 
 A6 (`SHOW_BEFORE_COMPUTE.md` section 9; its gates are section 7's "(A) Cold start" table) on the
-Galaxy A12, following the run sheet in PR #384's `docs/nf5-a6/README.md` ("Steps (the run sheet)"),
-steps 0–10 in order. Step 9 ran on the phone while step 8 ran on the Mac. ms from the process start,
-medians over each arm's 10 measured launches. The analyses are in
+Galaxy A12, following the run sheet in [`docs/nf5-a6/README.md`](nf5-a6/README.md) (PR #384; "Steps
+(the run sheet)"), steps 0–10 in order (step 9 ran on the phone while step 8 ran on the Mac). ms from
+the process start, medians over each arm's 10 measured launches. The analyses are in
 [`docs/nf5-a6/results-a12/`](nf5-a6/results-a12/):
 - `analysis.txt` is the phone's own, written by `run.sh` at the end of the run with the run's
   `analyse.sh`;
-- `analysis-all.txt` covers A-1 to A-8, with the simulator's `ios.txt` added.
+- `analysis-all.txt` covers A-1 to A-8, with the simulator's `ios.txt` added. **Its first line was
+  edited by hand** (the session's scratch path became `N/a6/out`); nothing else was changed.
+- **Two known misprints in both files**, reported only and fixed in `analyse.sh` by a separate
+  PR: the "A-5 draws" line prints cf-cachefirst's first three rows' draw traces, not cf-a5's; and
+  the README's "25" launches for A-7 (README, run sheet steps 4 and 6) is a count typo: `run.sh`'s
+  sequence is 23 launches (2 + 12 + 3 + 2 + 3 + 1), all of which ran. No launch was lost.
 
 Images, recordings and raw cold lines stay in the session's scratch directory. Nothing below says
 "MET" outside the pre-registered bar.
@@ -4620,7 +4625,7 @@ Images, recordings and raw cold lines stay in the session's scratch directory. N
 |---|---|---|
 | A-1 | **MET** | frame's first draw 633 against native's list-data frame 650.5 + 400 |
 | A-2 | **MET** | first content 622.5 (the frame drew in 10 of 10, local lookup done at 500) against 650.5 + 400 |
-| A-2b | **NOT MET** → decision 8 | median lead 264.5 ms (228–290) against ≥ 300; the lookup was done at 1,524.5, the frame drew about 65 ms later, and the guest took over at 1,856.5 |
+| A-2b | **NOT MET** → option (c) of decision 8 (decided 2026-11-24; A5 builds it) | median lead 264.5 ms (228–290) against ≥ 300; the lookup was done at 1,524.5, the frame drew about 65 ms later, and the guest took over at 1,856.5 |
 | A-3 | **NOT MET** | took over 1,898.5 against the guest's data frame 1,765: **+133.5 ms**. The guest's own spread is 392 ms (1,748–2,140, two outliers); 8 of its 10 launches are within 1,748–1,791 |
 | A-4 | **NOT MET** | no frame 1,797.5 against guest-nf's 1,765 + 10: **+32.5 ms**, against guest-nf's own spread of 57 ms (1,754–1,811) |
 | A-5 | **MET** | 0 of 5 launches: `differing=0`, `bad=0` in every launch, with 37–41 frames each, 16–19 of them after the swap |
@@ -4657,7 +4662,12 @@ The phone's own configuration, as the key reads it: 384×816 dp, density 1.88, f
 **The build** (`01ec823b8`). The libraries were published into a scratch Maven repository with
 `-PkeliverVersion=0.0.0-gateb -PkeliverComposePrototype`. Then `:host-android:assembleBenchmark
 :benchmarks:assembleBenchmark` ran in `sample/`. Both went through the session's Gradle wrapper
-(JDK 17).
+(JDK 17). **Two checkouts of `01ec823b8`:** the first sample build ran in the session's own
+checkout of that commit, but that tree was outside the folders the session could read from, so its
+APKs were **never installed or hashed**. The sample was built again, from a second checkout of the
+same commit inside the session's worktree, against the same scratch Maven repository; **those APKs
+are the ones installed and hashed below**. Both checkouts were detached at `01ec823b8` with no local
+changes (the only files written were their `build/` outputs).
 
 | APK | Size (bytes) | sha256 |
 |---|---|---|
@@ -4665,7 +4675,8 @@ The phone's own configuration, as the key reads it: 384×816 dp, density 1.88, f
 | `benchmarks-benchmark.apk` | 42,694,818 | `97003f6fe49f2ff50b5127a36ccc83d49b1afb3f18f212d79385327951ee7567` |
 
 The sha256s were taken on the phone, from the installed `base.apk`: the session's shell had no hash
-tool. The sizes equal the build outputs. The install followed the run sheet:
+tool. The sizes equal the build outputs; this does not tie the hash to the file on the Mac, so
+whoever next has a hash tool should hash the build output. The install followed the run sheet:
 - `install -r -d`;
 - profileinstaller's broadcast (result 1);
 - `cmd package compile -f -m speed-profile`.
@@ -4701,35 +4712,60 @@ Each arm's unmeasured first launch:
   network): frame at about 1,585, take-over 2,922.5, so a lead of 1,336 ms.
 - **The cost of `parallel` on 3G:** cf-throttle's frame drew at about 1,590, cache-first's at 633,
   about 0.95 s later. Option (c) (draw at once, drop the frame on `LOAD_NAMED`) would win that back.
-- Per the bar, **decision 8 chooses between options (b) and (c)** (`SHOW_BEFORE_COMPUTE.md` 2.8; its
-  recommendation is (c)). A-2b's miss is not evidence that the frame does harm.
+- **A-2b NOT MET → option (c)**, by decision 8 as the owner decided it on 2026-11-24 ("as
+  recommended"; `SHOW_BEFORE_COMPUTE.md` section 11, whose recommendation is (c) if A-2b misses).
+  Under `parallel` the frame draws at once and is dropped on `LOAD_NAMED`. **A5 builds it.** **A6
+  did not exercise `LOAD_NAMED`** (the README's "What A6 does not say": any 200 from the lookup is
+  `SHOW_CACHED` for timing), so (c)'s host test (2.8) and a `LOAD_NAMED` check go with A5. No choice
+  is pending; the owner may revisit it (the lead missed by about 35 ms, on a pessimistic model).
+  A-2b's miss is not evidence that the frame does harm.
 
 **A-3 and A-4: where the time goes (read from the cold lines' marks; inferred, not traced).** The
-host's frame work runs on the main thread in `onCreate`, before the guest's code load starts. Each
-A6 arm starts the code load later than the plain guest does:
+host's frame work runs on the main thread in `onCreate`, before `setContent`, and the guest's code
+load starts from the first composition. Each A6 arm starts the code load later than the plain guest
+does:
 
 | Arm | `contentSet` | `codeLoadStart` | `composed` | Data or take-over |
 |---|---|---|---|---|
 | guest | 245 | 433 | 1,670.5 | 1,765 |
+| guest-nf (A-4's partner) | not read | 431.5 | not read | 1,765 |
 | cf-noframe | 277.5 | 454 | 1,700.5 | 1,797.5 |
 | cf-parallel | 306 | 472.5 | 1,699.5 | 1,796.5 |
 | cf-cachefirst | 302.5 | 537 | 1,801.5 | 1,898.5 |
 
 (Medians of the measured launches.)
 
-- **cache-first.** It pays for the store (construction 7, open 8, read 35), and then composes the
-  frame (78) in the activity's first frame. Its code load starts about 104 ms after the guest's, and
-  it takes over 133.5 ms after.
+- **cache-first.** Its code load starts **104 ms** after the guest's: 57.5 ms of that is before
+  `contentSet` (the store's construction, open and read, 7 + 8 + 35, plus the prefs, the
+  configuration, the recorder and the bench's key work, which the A-6 marks do not cover: the marks
+  sum to about 50 ms against 57.5 measured) and 46.5 ms after it. The store's 50 ms plus the
+  composition's 78 would be 128 ms, not 104, so this split is approximate. It takes over
+  **133.5 ms** after the guest's data frame, so **about 30 ms of A-3 comes after the load has
+  started** and is not explained by ordering.
 - **parallel.** It defers the frame's composition until the lookup, which comes after the code load
-  has started. Its code load starts 40 ms after the guest's, and it takes over 31.5 ms after.
+  has started. Its code load starts 40 ms after the guest's, and it **still misses A-3 by 31.5
+  ms**. So passing A-3 needs both changes: compose the frame after the load starts, and take the
+  read off the critical path.
 - **no frame.** It pays only for the store (construction 7, open with the deletion 16, read 3). Its
-  code load starts 21 ms after the guest's, and its data is 32.5 ms after (A-4).
-- So most of A-3's and A-4's miss looks like **ordering in the bench's host, not the frame's cost
-  as such**. Starting the code load before the frame's read and composition (or reading the store
-  off the main thread) is the obvious change to try. This is an inference from the marks; no trace
-  was taken.
+  code load starts 21 ms after the guest's (22.5 ms after A-4's partner, guest-nf), and its data is
+  32.5 ms after (A-4), so **about 10 ms of A-4 comes after the load has started**.
+- **The ordering is part of the design, not a quirk of the bench's host.** The designed host has the
+  same order: `SHOW_BEFORE_COMPUTE.md` section 2.1 reads the store in `KeliverScreen`'s composition,
+  and the production-host template starts the code load in `LaunchedEffect(host) { host.start() }`
+  (`scripts/templates/production-host/src/main/kotlin/KeliverScreen.kt:87`), which runs after the
+  first composition commits, so the frame's read and composition would come before it.
+- **PROPOSED (maintainer, 2026-12-05; owner to confirm), a timing requirement for A4b/A5:** the
+  guest's code load starts before the frame's store read and composition, and the read does not sit
+  on the main thread's critical path. The bench re-run that tests it (arms `prestart`, `loadfirst`
+  and `ioread`) is being built in a separate PR and runs at the next A12 checkpoint, with A-3, A-4,
+  A-7 and A-8.
+- **iOS.** The store costs about 1.65 ms (read 1, open 0.65), yet the simulator's no-frame arm is
+  21.5 ms slower than its partner. A-8's miss is therefore **not the store**: it is within
+  guestnf's own 113 ms spread (the Mac's noise) or something else, and the A12 re-run is where it
+  is read again.
 - A-4's arm opens the store after a session change, which includes deleting every frame. A first
-  launch with an empty store skips that deletion, so it pays less.
+  launch with an empty store skips that deletion, so it pays less. On every miss the bench also
+  computes A-7's key difference, which counts against A-4's 10 ms.
 
 **A-6 (cf-cachefirst's hits; median / p90 / range, ms):**
 
@@ -4741,7 +4777,11 @@ A6 arm starts the code load later than the plain guest does:
 | prepare and first composition (`n_frameComposeMs`) | 78.45 | 86.6 | 75.9–87.8 |
 | store open after a session change, with the deletion (cf-noframe) | 16.1 | 16.4 | 15.7–17.4 |
 
-The cached frame is 6,265 bytes as written. cf-parallel's prepare and composition is 102.8–111.5,
+These marks miss about 7 ms of main-thread work per launch: `contentSet` comes 57.5 ms later in
+cf-cachefirst than in guest against about 50 ms of marked store work, and 32.5 against about 26 in
+cf-noframe. The gap includes the prefs load, the configuration read, building the recorder and the
+bench's A-7 key-difference work on every miss. The cached frame is 6,265 bytes as written.
+cf-parallel's prepare and composition is 102.8–111.5,
 because it runs while the guest is loading.
 
 **A-7.**
@@ -4761,12 +4801,19 @@ because it runs while the guest is loading.
 - The case's override is `night=yes`, so it changed nothing. The key was the default key, and the
   frame was correctly a hit.
 - A **supplementary case, run by hand after step 7 and outside the pre-registered bar**, used the
-  same set → case → clear → back sequence with `night=no`. The case's launch drew no frame,
-  `a6_frame=miss:Absent`, `a6_keyDiff=configuration.night`: **it passes**. The back launch was a
-  hit again in the default configuration.
-- By the bar as written, A-7 is NOT MET. With the case pointed at the configuration the phone is
-  not in, every case passes. The owner rules (decisions needed).
-- The kit could take the case's value from the phone's current mode.
+  same set → case → clear → back sequence with `night=no`. The case's launch missed
+  (`a6_frame=miss:Absent`) and named `configuration.night` (`a6_keyDiff`), which is what the bar asks
+  of the dark case. The back launch was a hit again in the default configuration. It was run once,
+  by hand, outside the run sheet, with a **log line only and no recording** (the bar asks for "log
+  line and screenshot"), so it is **informative only** and does not change A-7's verdict.
+- **A-7 stays NOT MET, as pre-registered.** Until the kit is fixed, A-7 says nothing about dark mode
+  either way. The kit fix is in a separate PR (`feat/nf5-a6b-order`): a relative override
+  `night=flip` (`A6Config` inverts the base configuration's night bits, so the case always differs
+  from the phone's mode), and `analyse.sh` counts any configuration case whose `a6_cfg` equals the
+  default launch's as INVALID, a setup failure and not a FAIL (this also catches `hi-IN` on a phone
+  already in Hindi). Only the A-7 stage reruns.
+- A-7's six other cases are verified by log line only; the screenshot half of the bar is still owed
+  (the recordings were not opened).
 
 **The A-7 recordings** (`a7-<case>.mp4`, 7 files of 1.3–1.8 MB, in scratch) were **not opened**:
 the session had no video decoder. What each case drew is read from its cold line's draw trace
