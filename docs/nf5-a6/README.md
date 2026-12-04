@@ -147,7 +147,10 @@ computes every verdict from the arms' files; its last block, `== verdicts`, is o
 
 **When an arm counts.** At least 8 of its 10 measured launches (4 of 5 for cf-a5) are valid. **The
 number of cold lines is REPORTED, not judged** (`LOST k cold line(s)`, and run.log's `TIMEOUT` lines
-are listed at the top and per arm): one lost launch must not void an arm, the 80% rule decides.
+are listed at the top and per arm, counted from the LATEST run of each stage, i.e. after its last
+`START` line, since run.log is only appended to): one lost launch must not void an arm, the 80% rule
+decides. A lost round-0 launch (its TIMEOUT line carries `--es a6cfg -`) shifts nothing: no measured
+row is taken for the unmeasured one.
 **A launch is dropped only for a setup failure**, and each dropped launch
 is printed with its row and reason (`EXCLUDED:`); a launch whose hand-off was a timeout is a result
 and stays in the medians (the outcomes are counted in the validity line, `handOff: Ready=9
@@ -165,7 +168,8 @@ HandoffTimeout=1`). Setup failures, by kind:
 - cf-noframe: not `miss:Absent` (`miss:Closed` means the store never opened), a frame drew, or no
   `dataDrawn`;
 - cf-a5: not a hit, or no pixel result (fewer than 5 frames or 3 after the swap);
-- iOS: 8 of 10 per arm (`cf`: a hit with both marks; `noframe`: `miss:Absent`, no `frameDrawn`;
+- iOS: 8 of 10 per arm (`cf`: a hit; one whose frame never drew, or that never took over, is JUDGED:
+  it fails the ordering, and A-1/A-3 count it as the Android arms do; `noframe`: `miss:Absent`, no `frameDrawn`;
   `cfpx`: a hit with a pixel result of at least 5 frames, 3 after the swap, as Android's: 4 of 5).
 A gate whose arms do not count prints **INVALID**; one whose files are missing prints **NO DATA**.
 Each arm's first, unmeasured launch is printed too (`frame=…, rec=…`: it records the frame the arm's
@@ -293,7 +297,7 @@ A-3's difference; A-6's read and open times; the A-7 recordings; the A-5 image p
 
 ## The dry run, 2026-12-04 (no phone; the Mac, its emulator and its simulator)
 
-- **The analysis's self-test**, `scripts/keliver-nf5-a6-analysis-check.sh` (93 expectations over 34
+- **The analysis's self-test**, `scripts/keliver-nf5-a6-analysis-check.sh` (116 expectations over 41
   generated runs, adding a lost cold line, a frame that never drew, no take-over, spread values whose
   median differs from the mean, min and max, and iOS pixel launches with too few frames): the whole run met / mixed / empty; every numeric bar exactly AT its bar (MET) and
   1 ms over (NOT MET), with the printed medians; a swapped frameDrawn/tookOver column; and the validity

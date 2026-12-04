@@ -44,7 +44,10 @@ defaults() {
   A5BADN=0; A5DIFFN=0                    # cf-a5: measured launches with a bad frame / a differing pixel
   A7BAD=""                               # an A-7 case to break
   INM=300; IGU=640; IGN=640; ICF=255; ICT=645; INF=645; IPXBADN=0; IPXFEWN=0   # iOS
-  CFNODRAWN=0; CFNOTOOKN=0               # cf-cachefirst: measured launches whose frame never drew / that never took over
+  CFMISSN=0                              # cf-cachefirst: measured launches that are a miss (dropped)
+  ROUND0LOST=0; RERUN=0                  # cf-throttle: its round-0 launch lost; a stage rerun (an earlier run's TIMEOUT in run.log)
+  ICFNODRAWN=0; ICNOTOOKN=0              # iOS cf: launches whose frame never drew / that never took over
+  CFNODRAWN=0; CFNOTOOKN=0              # cf-cachefirst: measured launches whose frame never drew / that never took over
   TROWS=5                                # cf-throttle: measured rows present (fewer = lost cold lines, with a TIMEOUT in run.log)
   GUELIST=""; NATLIST=""                 # spread values for guest / native (their median differs from mean, min, max)
 }
@@ -67,17 +70,24 @@ cf_row() {
 gen() { # dir
   local d=$1 k look
   mkdir -p "$d"
+  # run.log as run.sh writes it: a START line per stage; a rerun appends another START (the earlier run's TIMEOUTs stay).
+  echo "START stageA 06:00:00" > "$d/run.log"
+  if [ "$RERUN" = 1 ]; then
+    echo "TIMEOUT 06:01:00 cf-throttle -e form guest -e x cachedframe,throttle" >> "$d/run.log"
+    echo "START stageA 06:20:00" >> "$d/run.log"
+  fi
   plain "$d/native.txt" native "$NAT" "-" "$NATLIST"
   plain "$d/guest.txt" guest "$GUE" "$GOVER" "$GUELIST"
   plain "$d/guest-nf.txt" guest "$GNF" "-"
   # cf-cachefirst and cf-shell: one unmeasured row (a miss, as the first launch of an arm may be), then five hits.
   cf_row "$d/cf-cachefirst.txt" "" 9999 Ready "miss:Absent" "" ""
   cf_row "$d/cf-shell.txt" "" 9999 Ready "miss:Absent" "" ""
-  local ff tt
+  local ff tt fr
   for k in 1 2 3 4 5; do
     ff=$CFF; [ "$k" -le "$CFNODRAWN" ] && ff=""
     tt=$CFT; [ "$k" -gt $((5 - CFNOTOOKN)) ] && tt=""
-    cf_row "$d/cf-cachefirst.txt" "$ff" "$tt" Ready hit "" ""
+    fr=hit; [ "$k" -le "$CFMISSN" ] && fr="miss:Absent"
+    cf_row "$d/cf-cachefirst.txt" "$ff" "$tt" Ready "$fr" "" ""
     cf_row "$d/cf-shell.txt" 300 1500 Ready hit "" ""
   done
   # cf-parallel: the local lookup (330 ms), the first PFAIL launches' lookup failed.
@@ -88,7 +98,12 @@ gen() { # dir
   done
   # cf-throttle and cf-throttle-items: the model's lookup (1,211 ms).
   local tl=",\"lookupStart\":210,\"lookupDone\":$TDONE,\"a6_lookup\":\"showCached\",\"a6_lookupDelayMs\":1211"
-  cf_row "$d/cf-throttle.txt" "" 9999 Ready hit "$tl" ""
+  if [ "$ROUND0LOST" = 1 ]; then
+    # round 0 (the unmeasured launch) timed out: no line, and run.log's TIMEOUT carries `--es a6cfg -`
+    echo "TIMEOUT 06:00:30 cf-throttle -e form guest -e x cachedframe,throttle --es a6cfg -" >> "$d/run.log"
+  else
+    cf_row "$d/cf-throttle.txt" "" 9999 Ready hit "$tl" ""
+  fi
   cf_row "$d/cf-throttle-items.txt" "" 9999 Ready hit "$tl" ""
   for k in 1 2 3 4 5; do
     # A lost cold line (a TIMEOUT) writes nothing: the row is missing and run.log says so.
@@ -123,7 +138,10 @@ gen() { # dir
   for k in 1 2 3 4 5; do
     echo "native $k firstFrame=$INM" >> "$d/ios.txt"
     echo "guest $k firstFrame=$IGU" >> "$d/ios.txt"
-    echo "cf $k firstFrame=$((ICT + 5)) frame=hit frameDrawn=$ICF tookOver=$ICT handOff=Ready draws=F@1x2 px=-" >> "$d/ios.txt"
+    local fd=$ICF tk=$ICT
+    [ "$k" -le "$ICFNODRAWN" ] && fd=-
+    [ "$k" -gt $((5 - ICNOTOOKN)) ] && tk=-
+    echo "cf $k firstFrame=$((ICT + 5)) frame=hit frameDrawn=$fd tookOver=$tk handOff=Ready draws=F@1x2 px=-" >> "$d/ios.txt"
     echo "guestnf $k firstFrame=$IGN" >> "$d/ios.txt"
     echo "noframe $k firstFrame=$INF frame=miss:Absent frameDrawn=- tookOver=- handOff=- draws=L@1x2 px=-" >> "$d/ios.txt"
   done
@@ -160,6 +178,7 @@ case_() {
     case "$e" in
       V:*) grep -qxF -- "${e#V:}" "$WORK/$name.verdicts" || { echo "$NAME: $name: no verdict line '${e#V:}' (see $WORK/$name.verdicts)" >&2; failed=1; } ;;
       T:*) grep -qF -- "${e#T:}" "$out" || { echo "$NAME: $name: the output lacks '${e#T:}' (see $out)" >&2; failed=1; } ;;
+      N:*) ! grep -qF -- "${e#N:}" "$out" || { echo "$NAME: $name: the output has '${e#N:}' (see $out)" >&2; failed=1; } ;;
     esac
   done
 }
@@ -180,8 +199,8 @@ case_ empty -- "V:A-1 NO DATA" "V:A-2 NO DATA" "V:A-2b NO DATA" "V:A-3 NO DATA" 
   "V:A-6 NO DATA" "V:A-7 NO DATA" "V:A-8 NO DATA"
 
 # A-1: frameDrawn <= native + 400, and the column is frameDrawn, not tookOver.
-case_ a1-at NAT=1000 CFF=1400 -- "V:A-1 MET" "T:(median frameDrawn) 1400 <= native's list-data frame (median dataDrawn) 1000 + 400: yes"
-case_ a1-over NAT=1000 CFF=1401 -- "V:A-1 NOT MET" "T:(median frameDrawn) 1401 <= native's list-data frame (median dataDrawn) 1000 + 400: no"
+case_ a1-at NAT=1000 CFF=1400 -- "V:A-1 MET" "T:(median of frameDrawn, else tookOver, else a miss) 1400 <= native's list-data frame (median dataDrawn) 1000 + 400: yes"
+case_ a1-over NAT=1000 CFF=1401 -- "V:A-1 NOT MET" "T:(median of frameDrawn, else tookOver, else a miss) 1401 <= native's list-data frame (median dataDrawn) 1000 + 400: no"
 case_ a1-swapped NAT=1000 CFF=1401 CFT=100 -- "V:A-1 NOT MET" "V:A-3 MET"
 # A-2: first content (frameDrawn, else tookOver) <= native + 400.
 case_ a2-at NAT=1000 PF=1400 -- "V:A-2 MET" "T:first content (median) 1400 <= native's 1000 + 400: yes"
@@ -209,12 +228,23 @@ case_ a8-order ICF=650 ICT=645 -- "V:A-8 NOT MET (ordering: 0 of 5)"
 case_ a8-px IPXBADN=1 -- "V:A-8 NOT MET (A-5 pixels)"
 case_ a8-few-frames IPXFEWN=1 -- "T:A-8: INVALID" "T:cfpx 2 need 3"
 # N1: a lost cold line is reported, not judged; the 80% rule decides (4 of 5 stays, 3 of 5 does not).
-case_ n1-one-lost TROWS=4 -- "V:A-2b MET" "T:LOST 1 cold line(s)" "T:TIMEOUTs in run.log: 1" "T:== run.log TIMEOUTs (launches that wrote no cold line): 1"
+case_ n1-one-lost TROWS=4 -- "V:A-2b MET" "T:LOST 1 cold line(s)" "T:TIMEOUTs in run.log (latest run): 1" "T:LATEST run of each stage: 1 (run.log holds 1 in all"
 case_ n1-two-lost TROWS=3 -- "V:A-2b INVALID" "T:valid launches 3 of 5 (need 4);" "T:LOST 2 cold line(s)"
 # L1: a frame that never drew, or no take-over, is a RESULT: kept, counted as a miss of the bar.
-case_ l1-nodraw-3 NAT=1000 CFF=410 CFT=1500 CFNODRAWN=3 -- "V:A-1 NOT MET" "T:the frame never drew in 3, no tookOver in 0" "T:(median frameDrawn) 1500 <="
+case_ l1-nodraw-3 NAT=1000 CFF=410 CFT=1500 CFNODRAWN=3 -- "V:A-1 NOT MET" "T:the frame never drew in 3, no tookOver in 0" "T:(median of frameDrawn, else tookOver, else a miss) 1500 <="
 case_ l1-nodraw-2 NAT=1000 CFF=410 CFT=1500 CFNODRAWN=2 -- "V:A-1 MET" "T:the frame never drew in 2"
 case_ l1-notook-3 CFNOTOOKN=3 -- "V:A-3 NOT MET" "V:A-1 MET" "T:no tookOver in 3" "T:valid (hit) 5 of 5"
+# L-A: an iOS cf launch whose frame never drew, or that never took over, is judged: it fails the ordering.
+case_ la-ios-nodraw ICFNODRAWN=2 -- "V:A-8 NOT MET (ordering: 3 of 5)" "T:A-8 ordering: the frame drawn before the guest took over in 3 of 5 hit launches" "T:cf frame never drew in 2, no tookOver in 0"
+case_ la-ios-notook ICNOTOOKN=1 -- "V:A-8 NOT MET (ordering: 4 of 5)" "T:no tookOver in 1"
+# L-B: a lost round-0 launch must not shift the arm: no measured row is taken for the unmeasured one.
+case_ lb-round0-lost ROUND0LOST=1 -- "V:A-2b MET" "T:valid (throttle) 5 of 5" "T:round 0, the unmeasured launch, was lost" "T:LOST 1 cold line(s)"
+# L-E: only the latest run of a stage counts its TIMEOUTs (run.log is appended to).
+case_ le-rerun RERUN=1 -- "V:A-2b MET" "T:LATEST run of each stage: 0 (run.log holds 1 in all" "N:TIMEOUTs in run.log (latest run)"
+case_ le-rerun-lost RERUN=1 TROWS=4 -- "V:A-2b MET" "T:LATEST run of each stage: 1 (run.log holds 2 in all" "T:TIMEOUTs in run.log (latest run): 1"
+# L-D: an even count of valid rows (the averaged pair), also with sentinels in it: a fixed number format.
+case_ ld-even NATLIST="100 200 300 400" -- "V:A-1 MET" "T:(median dataDrawn) 250 + 400" "T:native dataDrawn: 250 / p90 400 / 100-400 (n=4)"
+case_ ld-even-sentinel CFMISSN=1 CFNOTOOKN=2 -- "V:A-3 NOT MET" "T:(median tookOver, cf-cachefirst) 500000749.5 <=" "T:difference 499999229.5 ms" "N:e+0" "T:valid (hit) 4 of 5"
 # L3: spread values whose median (1500, 120) differs from the mean (1650, 346), min and max.
 case_ l3-spread GUELIST="1400 1450 1500 1900 2000" NATLIST="100 110 120 500 900" CFT=1500 -- \
   "V:A-3 MET" "T:(median guest dataDrawn) 1500:" "T:(median dataDrawn) 120 + 400" "T:guest dataDrawn (today, alternating with cf-cachefirst): 1500 / p90 2000 / 1400-2000"
