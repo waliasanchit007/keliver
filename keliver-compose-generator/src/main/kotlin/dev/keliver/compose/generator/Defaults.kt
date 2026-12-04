@@ -181,11 +181,18 @@ class DefaultsMirror(
 
   private fun getter(cls: Class<*>, name: String): Method? {
     val base = "get" + name.replaceFirstChar { it.uppercase() }
+
     // Public members, then a non-public object's (`getFoo-D9Ej5fM` for a value class, `getFoo$module` if internal).
     // Reflection's method order is not stable between JVM runs, so the first match was one of several accessors
     // (`getFoo-D9Ej5fM`, `getFoo$material3`) by chance, and a value read as null one run in a while (the progress
     // indicators' gap sizes, MS4-17): the exact name first, then the value-class form, then the module-internal one.
-    fun rank(m: Method) = if (m.name == base) 0 else if (m.name.startsWith("$base-")) 1 else 2
+    fun rank(m: Method) = if (m.name == base) {
+      0
+    } else if (m.name.startsWith("$base-")) {
+      1
+    } else {
+      2
+    }
     return (cls.methods.asSequence() + cls.declaredMethods.asSequence())
       .filter { it.parameterCount == 0 && (it.name == base || it.name.startsWith("$base-") || it.name.startsWith("$base$")) }
       .sortedWith(compareBy<Method>({ rank(it) }, { it.name }))
