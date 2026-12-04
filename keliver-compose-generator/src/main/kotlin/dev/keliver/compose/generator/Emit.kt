@@ -1284,7 +1284,10 @@ class Emitter(
       val n = c.param.name
       val read = "call.arg<${TypeMap.wireType(t, false)}>(${f.entry!!.params.getValue(n)})" +
         if (TypeMap.isPrimitive(t)) "" else "?.toCompose()"
+      // A Boolean with no default (`outlinedIconButtonBorder(enabled)`) that was not sent falls back to `true`, so the
+      // factory still runs and returns Compose's own value (a border), not a null that renders as no border.
       val default = f.hostDefaults[n]?.also { imports += expressionImports(it, f.decl, mirror = false) }
+        ?: "true".takeIf { t.fq == "kotlin.Boolean" }
       "val $n = $read ?: ${default ?: "return@run reportMismatchOnce(\"${f.decl.owner}.${f.decl.name}: '$n' not sent; Compose's default instead\").let { null }"}"
     }
     val args = f.params.joinToString(", ") { "${it.param.name} = ${it.param.name}" }

@@ -25,6 +25,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.composeui.samples.native.generatedIconResolver
+import dev.keliver.compose.foundation.layout.Arrangement
+import dev.keliver.compose.core.widget.GenColumn1
+import dev.keliver.compose.core.widget.GenHorizontalDivider1
+import dev.keliver.compose.core.widget.GenIcon1
+import dev.keliver.compose.core.widget.GenRow1
 import dev.keliver.compose.core.widget.GenSurface1
 import dev.keliver.compose.core.widget.GenText1
 import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactory
@@ -50,7 +55,7 @@ internal fun coreWidgetSystem(fault: HostFault? = null): KeliverComposeWidgetSys
  * the samples that set that property as different from native Compose; if it did not, its samples
  * could not see a host bug.
  */
-internal enum class HostFault { TextIgnoresColor, SurfaceIgnoresContentColor }
+internal enum class HostFault { TextIgnoresColor, SurfaceIgnoresContentColor, IconIgnoresTint, DividerIgnoresColor, RowIgnoresArrangement, ColumnIgnoresArrangement }
 
 private class FaultyCoreFactory(
   private val inner: KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit>,
@@ -72,6 +77,50 @@ private class FaultyCoreFactory(
     return if (fault == HostFault.SurfaceIgnoresContentColor) {
       object : GenSurface1<@Composable (Modifier) -> Unit> by real {
         override fun contentColor(contentColor: Color?) = Unit
+      }
+    } else {
+      real
+    }
+  }
+
+  override fun GenIcon1(): GenIcon1<@Composable (Modifier) -> Unit> {
+    val real = inner.GenIcon1()
+    return if (fault == HostFault.IconIgnoresTint) {
+      object : GenIcon1<@Composable (Modifier) -> Unit> by real {
+        override fun tint(tint: Color?) = Unit
+      }
+    } else {
+      real
+    }
+  }
+
+  override fun GenHorizontalDivider1(): GenHorizontalDivider1<@Composable (Modifier) -> Unit> {
+    val real = inner.GenHorizontalDivider1()
+    return if (fault == HostFault.DividerIgnoresColor) {
+      object : GenHorizontalDivider1<@Composable (Modifier) -> Unit> by real {
+        override fun color(color: Color?) = Unit
+      }
+    } else {
+      real
+    }
+  }
+
+  override fun GenRow1(): GenRow1<@Composable (Modifier) -> Unit> {
+    val real = inner.GenRow1()
+    return if (fault == HostFault.RowIgnoresArrangement) {
+      object : GenRow1<@Composable (Modifier) -> Unit> by real {
+        override fun horizontalArrangement(horizontalArrangement: Arrangement.Horizontal) = Unit
+      }
+    } else {
+      real
+    }
+  }
+
+  override fun GenColumn1(): GenColumn1<@Composable (Modifier) -> Unit> {
+    val real = inner.GenColumn1()
+    return if (fault == HostFault.ColumnIgnoresArrangement) {
+      object : GenColumn1<@Composable (Modifier) -> Unit> by real {
+        override fun verticalArrangement(verticalArrangement: Arrangement.Vertical) = Unit
       }
     } else {
       real

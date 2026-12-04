@@ -114,8 +114,9 @@ class CorpusTest {
   /**
    * MS4-05a's host-fault canary: a host whose renderer drops one property must make the corpus FAIL on
    * exactly the samples that set it. Each fault runs the samples of its widget (plus a Box and a Spacer
-   * as controls, which the fault does not touch): the samples that set the property differ, the rest
-   * stay equal. If a fault went unseen, the samples could not see a host bug.
+   * as controls, which the fault does not touch): EVERY sample that sets the property differs, the rest
+   * stay equal. One fault per widget family: text, surface, icon, divider, and the row and column layouts.
+   * If a fault went unseen, the samples could not see a host bug.
    */
   @Test fun aHostThatDropsAPropertyMakesTheCorpusFail() {
     if (!corpusEnabled()) return
@@ -125,7 +126,10 @@ class CorpusTest {
       val indices = native.indices.filter { i -> native[i].id.startsWith("$widget(") || native[i].id.startsWith("Box(") || native[i].id.startsWith("Spacer(") }
       val differing = indices.filter { i -> differences(i, native[i], guest[i], fault).pixels != 0 }.map { native[it].id }
       val seen = differing.filter { it.startsWith("$widget(") }
-      assertTrue(setsIt.all { s -> seen.any { s in it } }, "$fault: the corpus must see the fault in $setsIt, saw $seen")
+      // EVERY sample of the widget the fault targets must show it (not any one of them).
+      val targeted = indices.map { native[it].id }.filter { id -> id.startsWith("$widget(") && setsIt.any { it in id } }
+      assertTrue(targeted.isNotEmpty(), "$fault: $widget has samples for $setsIt")
+      assertEquals(emptyList(), targeted - seen.toSet(), "$fault: the corpus must see the fault in every sample of $widget that sets the property ($setsIt), saw $seen")
       assertEquals(emptyList(), differing.filter { !it.startsWith("$widget(") }, "$fault: the controls (a Box and a Spacer) are not affected by it")
     }
   }
@@ -207,13 +211,10 @@ class CorpusTest {
 
     /**
      * The corpus's known differences (see [CorpusTest]): a sample id (`<declaration>#<mode>`) → what was
-     * seen and the widget it belongs to. Each is a follow-up. None have been recorded yet.
+     * seen and the widget it belongs to. Each is a follow-up. Only the indeterminate progress indicators are
+     * listed (an infinite animation; pinned equal by SameSourceTest's M3Progress).
      */
-    val KNOWN_DIFFERENCES: Map<String, String> = indeterminateProgress() + mapOf(
-      "SwipeToDismissBoxState#created" to "the guest proxy's `currentValue` reads the enum's FIRST entry (StartToEnd) before the host's first report, " +
-        "while Compose's state starts Settled (the enum lists Settled last): an enum member's initial value should be the host's, not entries.first(). " +
-        "Follow-up in RemoteObjectEmit (DrawerState and SheetState agree only because their first entry is the real initial value).",
-    )
+    val KNOWN_DIFFERENCES: Map<String, String> = indeterminateProgress()
 
     /** The samples whose native image is one colour (nothing drawn), each with why. Asserted exactly. */
     val EXPECTED_BLANK: Map<String, String> = listOf(
@@ -254,6 +255,10 @@ class CorpusTest {
     val FAULTS: List<Triple<HostFault, String, List<String>>> = listOf(
       Triple(HostFault.TextIgnoresColor, "Text", listOf("#explicit")),
       Triple(HostFault.SurfaceIgnoresContentColor, "Surface", listOf("#explicit")),
+      Triple(HostFault.IconIgnoresTint, "Icon", listOf("#explicit")),
+      Triple(HostFault.DividerIgnoresColor, "HorizontalDivider", listOf("#explicit")),
+      Triple(HostFault.RowIgnoresArrangement, "Row", listOf("#explicit")),
+      Triple(HostFault.ColumnIgnoresArrangement, "Column", listOf("#explicit")),
     )
   }
 }

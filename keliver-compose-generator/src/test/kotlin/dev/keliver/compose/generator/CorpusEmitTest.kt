@@ -130,6 +130,55 @@ class CorpusEmitTest {
     assertEquals(emptyList(), explicit)
   }
 
+  /** The text of each `Owner.factory(...)` call in [line], by balanced parentheses. */
+  private fun factoryCalls(line: String): List<String> {
+    val calls = mutableListOf<String>()
+    for (m in Regex("""\b[A-Z]\w*Defaults\.\w+\(""").findAll(line)) {
+      var depth = 0
+      var i = m.range.last
+      while (i < line.length) {
+        if (line[i] == '(') depth++ else if (line[i] == ')' && --depth == 0) break
+        i++
+      }
+      calls += line.substring(m.range.first, minOf(i + 1, line.length))
+    }
+    return calls
+  }
+
+  @Test fun noTwoColorParametersOfOneDeclarationShareAValue() {
+    val all = CorpusEmitter.PALETTE_DARK + CorpusEmitter.PALETTE_PALE + CorpusEmitter.FIXED_COLORS.values
+    assertEquals(all.size, all.toSet().size, "the palettes and the fixed colours are disjoint")
+    var checked = 0
+    for (line in core.native(CORPUS_FILE).lines()) {
+      for (call in factoryCalls(line)) {
+        val colors = Regex("""(\w+) = Color\((0x[0-9A-Fa-f]+)\)""").findAll(call).map { it.groupValues[1] to it.groupValues[2] }.toList()
+        if (colors.size < 2) continue
+        checked++
+        val dup = colors.groupBy { it.second }.filter { it.value.size > 1 }
+        assertEquals(emptyMap(), dup, "two Color parameters share a value in: $call")
+      }
+    }
+    assertTrue(checked > 5, "the check looked at $checked factory calls with several colours")
+    // The cases the review named: TopAppBar, ListItem, TimeInput.
+    assertTrue(core.native(CORPUS_FILE).lines().any { "TimeInputDefaults.colors(" in it }, "a TimeInput colours factory call is in the corpus")
+  }
+
+  @Test fun aSampleWithALineLimitKeepsSoftWrapOn() {
+    val limited = core.native(CORPUS_FILE).lines().filter { "maxLines = 2" in it }
+    assertTrue(limited.isNotEmpty())
+    for (l in limited) assertTrue("softWrap = false" !in l, l)
+  }
+
+  @Test fun theSameAsDefaultCheckComparesNumbersByValue() {
+    assertTrue(CorpusEmitter.sameConstant("16.sp", "16.sp"))
+    assertTrue(CorpusEmitter.sameConstant("16.sp", "16.0.sp"))
+    assertTrue(CorpusEmitter.sameConstant("0.5f", "0.50f"))
+    assertTrue(CorpusEmitter.sameConstant("3", "03"))
+    assertTrue(!CorpusEmitter.sameConstant("16.sp", "16.dp"), "another unit is another value")
+    assertTrue(!CorpusEmitter.sameConstant("16.sp", "14.sp"))
+    assertTrue(!CorpusEmitter.sameConstant("16.sp", null))
+  }
+
   @Test fun coilHasARowForEveryLockEntryAndNoneIsUncovered() {
     val report = coil.report("coil")
     assertEquals(entries(lock("coil")), rows(report).size, "one row per lock entry")
