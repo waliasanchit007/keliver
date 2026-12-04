@@ -13,7 +13,16 @@ apply plugin: 'org.jetbrains.kotlin.android'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'app.cash.zipline' // rewrites the host's zipline.take
 
-def samples = rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/native')
+// The native samples, copied without MS4-05a's generated corpus files (they name a test class and an icon resolver
+// of core's, outside this folder: not size samples). AGP's source set cannot filter a folder, so a task copies it.
+def samplesDir = layout.buildDirectory.dir('generated/sizeSamples/kotlin')
+def samplesCopy = tasks.register('sizeSamplesCopy', Sync) {
+  from(rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/native')) {
+    exclude '**/Generated*Corpus.kt'
+  }
+  into(samplesDir)
+}
+def samples = samplesDir.get().asFile
 def guest = project(':keliver-compose-size-guest')
 
 // The guest's production bundle as assets/size/*, and its scratch public key as a Kotlin constant.
@@ -119,6 +128,7 @@ android {
 }
 
 tasks.configureEach { t ->
+  if (t.name.startsWith('compile') && t.name.endsWith('Kotlin')) t.dependsOn(samplesCopy)
   if (t.name.startsWith('compileProduct') && t.name.endsWith('Kotlin')) t.dependsOn(sizeKey)
   if (t.name.startsWith('mergeProduct') && t.name.endsWith('Assets')) t.dependsOn(bundleAssets)
   if (t.name.toLowerCase().contains('lint')) t.dependsOn(bundleAssets, sizeKey)

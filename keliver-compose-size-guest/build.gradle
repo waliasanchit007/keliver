@@ -31,9 +31,16 @@ kotlin {
     }
     jsMain {
       kotlin.srcDir(samples)
+      // MS4-05a's generated corpus (GeneratedCorpus.kt) names CorpusEntry, a test class outside this folder: not a size sample.
+      kotlin.exclude('**/Generated*Corpus.kt')
       dependencies {
         api projects.keliverTreehouseGuest
         implementation projects.keliverComposeCoreCompose
+        // SIZE_OPTIONS step 3: a guest has every group (the optional material3 groups' guest halves). No sample uses
+        // them; they are here so this JS link puts core-compose and both groups together (a duplicate declaration in
+        // dev.keliver.compose.material3 would fail it), and dead-code elimination keeps them out of the bundle.
+        implementation projects.keliverComposeMaterial3PickersCompose
+        implementation projects.keliverComposeMaterial3OverlaysCompose
         // The samples name icons (MS4-19): the guest stubs of both icon groups.
         implementation projects.keliverComposeIconsCoreCompose
         implementation projects.keliverComposeIconsExtendedCompose
