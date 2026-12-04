@@ -209,7 +209,8 @@ internal abstract class KeliverAppComponentsTask @Inject constructor(
 
   @get:Classpath abstract val classpath: ConfigurableFileCollection
 
-  @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE)
+  @get:InputFiles
+  @get:PathSensitive(PathSensitivity.RELATIVE)
   abstract val sourceFiles: ConfigurableFileCollection
 
   @get:Input abstract val sourceSets: MapProperty<String, List<String>>
@@ -236,9 +237,11 @@ internal abstract class KeliverAppComponentsTask @Inject constructor(
 
   @get:Internal abstract val editorFile: RegularFileProperty
 
-  @get:Input @get:Optional abstract val rootPackage: Property<String>
+  @get:Input @get:Optional
+  abstract val rootPackage: Property<String>
 
-  @get:Input @get:Optional abstract val rootName: Property<String>
+  @get:Input @get:Optional
+  abstract val rootName: Property<String>
 
   @get:Internal abstract val rootLockFile: RegularFileProperty
 
@@ -247,7 +250,8 @@ internal abstract class KeliverAppComponentsTask @Inject constructor(
   @get:Input abstract val keliverGroups: ListProperty<String>
 
   /** The check's files: what it compares (the generation's outputs and the locks), so it is up to date until one changes. */
-  @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE)
+  @get:InputFiles
+  @get:PathSensitive(PathSensitivity.RELATIVE)
   val checkedFiles: List<File>
     get() = listOfNotNull(
       lockFile.orNull?.asFile,
@@ -259,7 +263,8 @@ internal abstract class KeliverAppComponentsTask @Inject constructor(
       rootSchemaDir.orNull?.asFile,
     ).filter { it.exists() }
 
-  @get:OutputFile @get:Optional abstract val stamp: RegularFileProperty
+  @get:OutputFile @get:Optional
+  abstract val stamp: RegularFileProperty
 
   init {
     missingJvm.convention(false)
@@ -333,24 +338,41 @@ internal fun appComponentsArgs(
   check: Boolean,
 ): List<String> = buildList {
   add("--app-components")
-  add("--group"); add(group)
-  add("--schema-package"); add(schemaPackage)
-  add("--schema-name"); add(schemaName)
-  add("--lock"); add(lock.absolutePath)
-  for ((name, dirs) in sourceSets.toSortedMap()) for (dir in dirs) {
-    add("--source-set"); add("$name=$dir")
+  add("--group")
+  add(group)
+  add("--schema-package")
+  add(schemaPackage)
+  add("--schema-name")
+  add(schemaName)
+  add("--lock")
+  add(lock.absolutePath)
+  for ((name, dirs) in sourceSets.toSortedMap()) {
+    for (dir in dirs) {
+      add("--source-set")
+      add("$name=$dir")
+    }
   }
-  add("--classpath"); add(classpath.joinToString(File.pathSeparator) { it.absolutePath })
-  add("--out-schema"); add(schemaDir.absolutePath)
-  add("--out-guest"); add(guestDir.absolutePath)
-  add("--out-host"); add(hostDir.absolutePath)
-  add("--out-editor"); add(editorFile.absolutePath)
+  add("--classpath")
+  add(classpath.joinToString(File.pathSeparator) { it.absolutePath })
+  add("--out-schema")
+  add(schemaDir.absolutePath)
+  add("--out-guest")
+  add(guestDir.absolutePath)
+  add("--out-host")
+  add(hostDir.absolutePath)
+  add("--out-editor")
+  add(editorFile.absolutePath)
   if (rootPackage != null) {
-    add("--root-package"); add(rootPackage)
-    add("--root-name"); add(requireNotNull(rootName) { "keliverAppComponents.root: set name with packageName" })
-    add("--root-lock"); add(requireNotNull(rootLock).absolutePath)
-    add("--out-root-schema"); add(requireNotNull(rootSchemaDir) { "keliverAppComponents.root: set schemaDir with packageName" }.absolutePath)
-    add("--keliver-groups"); add(keliverGroups.joinToString(","))
+    add("--root-package")
+    add(rootPackage)
+    add("--root-name")
+    add(requireNotNull(rootName) { "keliverAppComponents.root: set name with packageName" })
+    add("--root-lock")
+    add(requireNotNull(rootLock).absolutePath)
+    add("--out-root-schema")
+    add(requireNotNull(rootSchemaDir) { "keliverAppComponents.root: set schemaDir with packageName" }.absolutePath)
+    add("--keliver-groups")
+    add(keliverGroups.joinToString(","))
   }
   if (check) add("--check")
 }

@@ -31,8 +31,8 @@ import example.app.SectionCard
 // MS4-11: a screen that uses the fixture app's two components (SectionCard's slot holds core widgets and
 // PriceTags). The native copy differs only in imports (AppComponentsSameSourceTest.onlyImportsDiffer).
 @Composable
-fun Basket(items: List<Pair<String, String>>, onTotal: () -> Unit) {
-  Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+fun Basket(items: List<Pair<String, String>>, onTotal: () -> Unit, modifier: Modifier = Modifier) {
+  Column(modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     SectionCard("Basket", Modifier.fillMaxWidth()) {
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((name, price) in items) {
