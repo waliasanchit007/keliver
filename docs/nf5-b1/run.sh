@@ -2,7 +2,7 @@
 # NF5 B1: the loading shells' composition on the phone (docs/nf5-b1/README.md, "A12 shells run").
 # Runs ON THE PHONE (or the emulator), from /data/local/tmp/nf5b1 (this directory, pushed):
 #   adb shell '(nohup sh /data/local/tmp/nf5b1/run.sh < /dev/null > /data/local/tmp/nf5b1/log.txt 2>&1 &)'
-# then poll for /data/local/tmp/nf5b1/done.txt (about 15 minutes on the A12): `done`, or `stopped:
+# then poll for /data/local/tmp/nf5b1/done.txt (about 30 minutes on the A12): `done`, or `stopped:
 # battery ...` when the battery stop ended the run before a launch (exit 3). `run.sh <arm> ...` runs
 # those arms only.
 # Arms, each into out/<arm>.txt, then out/analysis.txt (analyse.sh):
@@ -36,8 +36,8 @@ stop() {
   exit 3
 }
 
-# launch <arm> <round> <x>: one launch; its b1 lines go to out/<arm>.txt. Waits 15 minutes at most for
-# the kit's end line (or its failure line).
+# launch <arm> <round> <x>: one launch; its b1 lines go to out/<arm>.txt. Waits 30 minutes at most for
+# the kit's end line (or its failure line); the emulator's shells launch took 60 s, the A12's about 8 min.
 launch() {
   batteryok || stop "$1 $2"
   state "$1 $2"
@@ -47,12 +47,12 @@ launch() {
   before=$(cat $F 2>/dev/null | wc -l)
   am start -n $ACT --ez overLockScreen true --ez localApi true --es form guest --es x "$3" --es bench b1 >/dev/null 2>&1
   i=0
-  while [ $i -lt 900 ]; do
+  while [ $i -lt 1800 ]; do
     sleep 2; i=$((i + 2))
     tail -n +$((before + 1)) $F 2>/dev/null | grep -q -e '"b1":"end"' -e '"b1":"failed"' -e '"error":"bench b1' && break
   done
   tail -n +$((before + 1)) $F 2>/dev/null | grep -e '"b1"' -e '"error"' >> $OUT/$1.txt
-  if [ $i -ge 900 ]; then echo "TIMEOUT $(date +%H:%M:%S) $1 $2" >> $LOG; else echo "DONE $1 $2 $(date +%H:%M:%S) after ${i}s" >> $LOG; fi
+  if [ $i -ge 1800 ]; then echo "TIMEOUT $(date +%H:%M:%S) $1 $2" >> $LOG; else echo "DONE $1 $2 $(date +%H:%M:%S) after ${i}s" >> $LOG; fi
   am force-stop $PKG
   sleep 3
 }

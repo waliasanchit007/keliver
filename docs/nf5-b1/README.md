@@ -214,7 +214,8 @@ output and `<out>/b1shells.jsonl`.
 
 ## A12 shells run (the run sheet)
 
-**Nothing here has been run on a phone.** The kit is the sample's benchmark build with the `b1`
+**Nothing here has been run on a phone** (the emulator dry run is at the end of this section). The
+kit is the sample's benchmark build with the `b1`
 experiment (`x=b1`, `bench=b1`):
 - The guest: `B1Kit.kt`, the service `ThreewayB1`.
 - The host: `B1ShellsKit.kt`, driven from `ThreewayActivity.runBench`.
@@ -251,19 +252,41 @@ per case against 8 ms (`BUDGET=<ms>` to change it):
 - `slices@<n>`: the largest slice's p90 is within 8 ms at `<n>` checks per slice, in every launch;
 - `neither`.
 
+### The stage B1 (self-contained: run it after A6b's stages)
+
+The stage stands alone. It can follow NF5 A6b's rerun in the same phone session, and it shares
+nothing with A6b's stages:
+- **Its own build.** It needs **this PR's** `dev.keliver.sample` benchmark build, NOT A6b's. A6b's
+  APK (branch `feat/nf5-a6b-order`) has no `bench=b1` (no `B1ShellsKit`, no `ThreewayB1`, no
+  `B1Kit.kt` in its guest). So the session **reinstalls** in step 2, and a later stage reinstalls its
+  own build.
+- **Its own folder:** `/data/local/tmp/nf5b1`, removed in step 7.
+- **No phone setting is changed.** It uses only `dev.keliver.sample`; the benchmarks APK is not used.
+- **Its end state:**
+  - `/data/local/tmp/nf5b1/done.txt` printed `done` (or `stopped: battery …`), and the outputs are
+    pulled to `N/b1`;
+  - the folder is removed;
+  - `dev.keliver.sample` is force-stopped and stays installed with this PR's build;
+  - the app's results file (`/sdcard/Android/data/dev.keliver.sample/files/threeway-results.txt`)
+    has gained this stage's lines. `run.sh` reads only lines added after each launch, so earlier
+    stages' lines do not matter.
+
 ### Steps
 
-Conventions as A6's (`docs/nf5-a6/README.md`, on its own branch until it merges): `R` is a checkout of this PR's
-head; `N` a scratch directory; `SERIAL` the A12's serial from `adb devices`. Every `am` call names
-`dev.keliver.sample` only; no step changes a setting. Never `adb kill-server`, `start-server`,
-`connect` or `disconnect`. The run follows A6's phone session and uses the same APK build if it is of
-this head; otherwise build it as in step 1.
+Conventions as A6's (`docs/nf5-a6/README.md`, on its own branch until it merges):
+- `R` is a checkout of this PR's head; `N` a scratch directory; `SERIAL` the A12's serial from
+  `adb devices`.
+- Every `am` call names `dev.keliver.sample` only; no step changes a setting.
+- Never `adb kill-server`, `start-server`, `connect` or `disconnect`.
+- Battery ≥ 30% or charging.
 
 **0. The phone.** `adb devices`, the Android version, `adb -s SERIAL shell dumpsys battery`. Record
 the power state. `run.sh` stops before a launch when the battery is below 30% and not charging (exit
 3, `done.txt` says why; charge, then `run.sh <arm> ...` for the rest).
 
-**1. The build** (about 15 minutes warm), from `R` with no local changes, JDK 17:
+**1. The build** (about 15 minutes warm), from `R` with no local changes, JDK 17. The sample's own
+wrapper (`sample/gradlew`) is required: the root's Gradle 9.7.1 cannot apply the sample's AGP 8.13.2.
+Use a different `M2` from A6b's build, or rebuild after it; the two branches' libraries differ.
 
 ```
 git -C R rev-parse HEAD
@@ -275,11 +298,21 @@ M2=$(cd N && pwd)/m2
 shasum -a 256 sample/host-android/build/outputs/apk/benchmark/host-android-benchmark.apk
 ```
 
-Record the commit and the APK's size and sha256.
+Record the commit and the APK's size and sha256. The dry run's APK was built from `54f52bc8c` (later
+commits on this branch change only docs and `run.sh`): 20,834,623 bytes, sha256
+`0306ab2a29459728d7e288c907de74c287c270549e61b71852d66ffcd1643e0c`. A build of a later head differs
+in bytes; record its own.
 
-**2. Install:** `adb -s SERIAL install -r -d sample/host-android/build/outputs/apk/benchmark/host-android-benchmark.apk`,
-then profileinstaller's broadcast and `adb -s SERIAL shell cmd package compile -f -m speed-profile
-dev.keliver.sample`, as A6's step 2. The benchmarks APK is not needed.
+**2. Install** (REPLACES whatever build the previous stage installed; `-r` keeps the app's data,
+which the stage does not rely on):
+
+```
+adb -s SERIAL shell am force-stop dev.keliver.sample
+adb -s SERIAL install -r -d sample/host-android/build/outputs/apk/benchmark/host-android-benchmark.apk
+adb -s SERIAL shell am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE \
+  -n dev.keliver.sample/androidx.profileinstaller.ProfileInstallReceiver
+adb -s SERIAL shell cmd package compile -f -m speed-profile dev.keliver.sample
+```
 
 **3. The files.**
 
@@ -288,8 +321,9 @@ adb -s SERIAL shell mkdir -p /data/local/tmp/nf5b1
 adb -s SERIAL push R/docs/nf5-b1/run.sh R/docs/nf5-b1/analyse.sh /data/local/tmp/nf5b1/
 ```
 
-**4. Run** (about 15 minutes on the estimate: 6 launches of 1–3 minutes; detached; `R=1` before
-`nohup` is the emulator's short form):
+**4. Run** (about 30 minutes on the estimate: 6 launches; on the emulator a `shells` launch took
+60 s and a `heavy` one 18 s, so on the A12 about 8 and 2.5 minutes. Detached; `R=1` before `nohup`
+is the dry run's short form; `run.sh` waits 30 minutes at most per launch):
 
 ```
 adb -s SERIAL shell '(nohup sh /data/local/tmp/nf5b1/run.sh < /dev/null > /data/local/tmp/nf5b1/log.txt 2>&1 &)'
@@ -311,10 +345,67 @@ mkdir -p N/b1 && adb -s SERIAL pull /data/local/tmp/nf5b1/out N/b1/
 adb -s SERIAL shell rm -rf /data/local/tmp/nf5b1
 ```
 
-The app stays installed.
+The app stays installed (this PR's build, force-stopped). The stage is over; the next stage
+installs its own build.
 
 **8. Record** the phone, its power state, the commit, the APK, the table and the verdicts in this
 README (a dated section), in its own PR. The owner then chooses (a) or (b) per kind (decision 1).
+
+**What the phone session runs, in one block** (after A6b's step 7; `R`, `N` and `SERIAL` as above; the
+APK already built as in step 1):
+
+```
+adb -s SERIAL shell dumpsys battery
+adb -s SERIAL shell am force-stop dev.keliver.sample
+adb -s SERIAL install -r -d R/sample/host-android/build/outputs/apk/benchmark/host-android-benchmark.apk
+adb -s SERIAL shell am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE \
+  -n dev.keliver.sample/androidx.profileinstaller.ProfileInstallReceiver
+adb -s SERIAL shell cmd package compile -f -m speed-profile dev.keliver.sample
+adb -s SERIAL shell mkdir -p /data/local/tmp/nf5b1
+adb -s SERIAL push R/docs/nf5-b1/run.sh R/docs/nf5-b1/analyse.sh /data/local/tmp/nf5b1/
+adb -s SERIAL shell '(nohup sh /data/local/tmp/nf5b1/run.sh < /dev/null > /data/local/tmp/nf5b1/log.txt 2>&1 &)'
+# poll until it prints done (about 30 minutes)
+adb -s SERIAL shell cat /data/local/tmp/nf5b1/done.txt
+adb -s SERIAL shell cat /data/local/tmp/nf5b1/log.txt /data/local/tmp/nf5b1/out/run.log /data/local/tmp/nf5b1/out/analysis.txt
+mkdir -p N/b1 && adb -s SERIAL pull /data/local/tmp/nf5b1/out N/b1/
+adb -s SERIAL shell rm -rf /data/local/tmp/nf5b1
+```
+
+### The dry run, 2026-12-05 (the emulator, not a phone)
+
+The whole stage ran end to end on the Mac's emulator (`emulator-5554`, AVD `keliver_a12_api35`,
+Android 15, arm64, headless).
+- The steps: the APK above was installed with `install -r -d`, the files pushed to
+  `/data/local/tmp/nf5b1`, then `R=1 nohup sh run.sh`. Both arms launched, measured every case and
+  logged `"b1":"end"`, with no `TIMEOUT`, `ERROR` or `FAILED` line.
+- The timing: `shells` took 60 s and `heavy` 18 s.
+- The analysis: `analyse.sh` ran on the emulator's own `sh` and `awk` and printed the table and
+  verdicts below.
+- Not exercised: step 7. The outputs were read in place with `cat`, not pulled. The emulator was
+  shut down before the folder was removed.
+
+The machine was building other agents' work at the same time (load 8 at the start), so the times
+are a check of the kit, not a measurement. They are the emulator's: arm64 on the Mac's own cores,
+about the Mac's speed.
+
+| Case | Unpaused `now` (p90) | 4 checks: slices, largest (p90), sum | 16 checks | 64 checks | One slice |
+|---|---|---|---|---|---|
+| `simple` shell | 15.73 (32.77) | 15, 9.27 (24.88), 42.97 | 6, 4.97 (22.31), 17.35 | 2, 6.99 (10.98), 11.16 | 9.04 |
+| `heavy` shell | 35.21 (46.28) | 19, 27.18 (47.85), 164.77 | 12, 22.18 (34.28), 128.43 | 5, 21.24 (30.66), 63.40 | 39.74 |
+| `list` shell | 61.37 (106.22) | 30, 25.24 (49.62), 252.70 | 20, 13.93 (24.26), 138.24 | 9, 14.26 (16.06), 60.87 | 31.48 |
+| `full` simple detail | 7.42 (10.92) | 15, 3.02 (5.61), 24.64 | 6, 3.77 (7.48), 14.12 | 2, 5.49 (7.34), 9.36 | 7.52 |
+| `full` heavy detail | 34.21 (43.75) | 19, 25.11 (26.67), 135.99 | 12, 15.05 (18.04), 96.82 | 5, 14.26 (16.80), 53.38 | 33.16 |
+
+All times are in ms. The bridge's empty call costs 0.09–0.15 ms; starting a pausable composition
+costs 0.12–0.27 ms. The guest's own clock agrees with the host's to 1 ms (`unpausedGuestMs` 15, 35,
+61, 7 and 34).
+- **What the dry run shows:** the kit works end to end.
+  - The slice counts are the Mac's exactly (15/6/2/1, 19/12/5/1, 30/20/9/1): the same composition
+    pauses at the same points.
+  - The shells cost what the Mac said, relative to the details.
+  - The verdicts print. On this load-noisy run `full-simple` was `slices@64` and every other case
+    `neither`.
+- **What it does not show:** anything about the A12. Its emulator verdicts are not evidence.
 
 ## Decisions
 
