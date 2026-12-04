@@ -223,6 +223,12 @@ class CorpusTest {
     ).associateWith {
       "visible = false is the opposite of the defaults sample's true, so the content is hidden: a host that ignores `visible` draws it and the sample differs. " +
         "The enter and exit transitions are not run (a follow-up: a sample that toggles visibility)"
+    } + listOf(
+      "BasicTextField(state,modifier,enabled,readOnly,inputTransformation,textStyle,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,interactionSource,cursorBrush,outputTransformation,decorator,scrollState)#defaults",
+      "BasicTextField(state,modifier,enabled,readOnly,inputTransformation,textStyle,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,interactionSource,cursorBrush,outputTransformation,decorator,scrollState)#explicit",
+    ).associateWith {
+      "MS4-17: a `BasicTextField` on an empty `TextFieldState` with no decorator draws nothing (no box, no border, an unfocused field has no cursor); " +
+        "the typing round trip and the pixels of a styled field are in M3InputsTest and M3InputsPanel"
     }
 
     /** The explicit samples whose native image equals their defaults sample's, each with why. Asserted exactly. */
@@ -232,6 +238,8 @@ class CorpusTest {
       val scroll = "the content fits, so it does not scroll; a scrolling sample is a follow-up (MS4-05b)"
       val animation = "no size change happens, so the animation spec and the alignment have nothing to animate; a follow-up that changes the size"
       mapOf(
+        "BasicTextField(state,modifier,enabled,readOnly,inputTransformation,textStyle,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,interactionSource,cursorBrush,outputTransformation,decorator,scrollState)#explicit" to
+          "MS4-17: it draws nothing in either mode (an empty, unfocused `BasicTextField` without a decorator); see EXPECTED_BLANK",
         "animateContentSize(animationSpec,alignment,finishedListener)#explicit" to animation,
         "animateContentSize(animationSpec,finishedListener)#explicit" to animation,
         "aspectRatio(ratio,matchHeightConstraintsFirst)#explicit" to layout,

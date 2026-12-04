@@ -961,7 +961,7 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   buttons, and taps that reach the guest as `onCheckedChange(true)` for an icon toggle button and for
   `Surface(checked)`. `M3Progress` draws the indeterminate indicators with the clock paused. Google's
   material3 samples for these families join the ratchet with MS4-05b, and the corpus (§24)
-  covers every entry of these families (core: 212 full, 10 partial, 1 none; 372 samples, 367 equal). The
+  covers every entry of these families (core: 233 full, 10 partial, 1 none, after MS4-17's inputs; 403 samples with the icons, 398 equal). The
   five known differences: the four indeterminate progress indicator samples (an infinite animation, drawn
   in different clock phases by the native and the guest copy, which `M3Progress` pins equal with the clock
   paused) and #373's own `SwipeToDismissBoxState`. This row's Google-samples gate completes with MS4-05b.
