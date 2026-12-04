@@ -2892,6 +2892,8 @@ internal class ComposeUiGenCircularProgressIndicator1 : GenCircularProgressIndic
   override fun strokeWidth(strokeWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_strokeWidth != strokeWidth) { p_strokeWidth = strokeWidth; version++ } }
   private var p_trackColor: Any? = null
   override fun trackColor(trackColor: dev.keliver.compose.ui.graphics.Color?) { if (p_trackColor != trackColor) { p_trackColor = trackColor; version++ } }
+  private var p_gapSize: Any? = null
+  override fun gapSize(gapSize: dev.keliver.compose.ui.unit.Dp?) { if (p_gapSize != gapSize) { p_gapSize = gapSize; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -2899,11 +2901,13 @@ internal class ComposeUiGenCircularProgressIndicator1 : GenCircularProgressIndic
       val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.circularColor
       val strokeWidth = (p_strokeWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ProgressIndicatorDefaults.CircularStrokeWidth
       val trackColor = (p_trackColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.circularIndeterminateTrackColor
+      val gapSize = (p_gapSize as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ProgressIndicatorDefaults.CircularIndicatorTrackGapSize
       androidx.compose.material3.CircularProgressIndicator(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenCircularProgressIndicator1),
         color = color,
         strokeWidth = strokeWidth,
         trackColor = trackColor,
+        gapSize = gapSize,
       )
     }
   }
@@ -2920,16 +2924,20 @@ internal class ComposeUiGenLinearProgressIndicator1 : GenLinearProgressIndicator
   override fun color(color: dev.keliver.compose.ui.graphics.Color?) { if (p_color != color) { p_color = color; version++ } }
   private var p_trackColor: Any? = null
   override fun trackColor(trackColor: dev.keliver.compose.ui.graphics.Color?) { if (p_trackColor != trackColor) { p_trackColor = trackColor; version++ } }
+  private var p_gapSize: Any? = null
+  override fun gapSize(gapSize: dev.keliver.compose.ui.unit.Dp?) { if (p_gapSize != gapSize) { p_gapSize = gapSize; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
       val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.linearColor
       val trackColor = (p_trackColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.linearTrackColor
+      val gapSize = (p_gapSize as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
       androidx.compose.material3.LinearProgressIndicator(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLinearProgressIndicator1),
         color = color,
         trackColor = trackColor,
+        gapSize = gapSize,
       )
     }
   }
