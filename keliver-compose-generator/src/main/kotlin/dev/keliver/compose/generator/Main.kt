@@ -67,7 +67,7 @@ fun loadConfig(file: File): Config {
       )
     }.orEmpty(),
     remoteObjects = strings("remoteObjects"),
-    moved =o["moved"]?.jsonArray?.map {
+    moved = o["moved"]?.jsonArray?.map {
       val m = it.jsonObject
       val to = m.getValue("to").jsonPrimitive.content
       when {

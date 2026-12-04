@@ -144,7 +144,10 @@ class OptionalGroupMoveTest {
   }
 
   @Test fun aMovedEntryCannotAlsoBeDeclaredOrListedAsARemoteObject() {
-    fun config(text: String) = File.createTempFile("moved", ".json").apply { deleteOnExit(); writeText(text) }
+    fun config(text: String) = File.createTempFile("moved", ".json").apply {
+      deleteOnExit()
+      writeText(text)
+    }
     val head = """"group": "g", "schemaPackage": "p", "schemaName": "G""""
     val widget = "a.B(x)"
     val declared = runCatching {
@@ -185,9 +188,11 @@ class OptionalGroupMoveTest {
     val byModule = roots.mapValues { (_, dir) -> scanDeclaredNames(listOf(File(dir)), emptySet())[pkg].orEmpty() }
     assertTrue(byModule.values.all { it.isNotEmpty() }, "every module declares something in $pkg: $byModule")
     val modules = byModule.keys.toList()
-    for (i in modules.indices) for (j in i + 1 until modules.size) {
-      val both = byModule.getValue(modules[i]) intersect byModule.getValue(modules[j])
-      assertEquals(emptySet(), both, "${modules[i]} and ${modules[j]} both declare these names in $pkg")
+    for (i in modules.indices) {
+      for (j in i + 1 until modules.size) {
+        val both = byModule.getValue(modules[i]) intersect byModule.getValue(modules[j])
+        assertEquals(emptySet(), both, "${modules[i]} and ${modules[j]} both declare these names in $pkg")
+      }
     }
   }
 
