@@ -88,6 +88,9 @@ fun iconJarEntries(jars: List<File>): Set<String> = buildSet {
   for (jar in jars) java.util.zip.ZipFile(jar).use { z -> z.entries().asSequence().forEach { add(it.name) } }
 }
 
+/** The icon corpus's file, in the guest and native sample folders (MS4-05a). */
+const val ICON_CORPUS_FILE = "GeneratedIconCorpus.kt"
+
 /** The file one group writes in each theme's package of the guest root. */
 fun iconsGuestFile(config: IconsConfig) = "Generated" + config.resolver + ".kt"
 
@@ -164,6 +167,13 @@ fun runIcons(args: List<String>): List<String> {
   val expected = buildMap {
     for ((path, text) in out.guest) put(File(guestRoot, path), text)
     for ((path, text) in out.host) put(File(hostRoot, path), text)
+    // MS4-05a: the group's same-source corpus (one sample per icon) and its coverage report.
+    if ("--out-samples" in args) {
+      val corpus = iconsCorpus(config)
+      put(File(arg("--out-samples"), "guest/$ICON_CORPUS_FILE"), corpus.guest)
+      put(File(arg("--out-samples"), "native/$ICON_CORPUS_FILE"), corpus.native)
+      if ("--out-corpus-report" in args) put(File(arg("--out-corpus-report")), corpus.report)
+    }
   }
   // Only this group's own files are looked at: its guest file name, and the host's Generated.kt.
   val stale = (guestRoot.walk().filter { it.name == iconsGuestFile(config) } + hostRoot.walk().filter { it.name == "Generated.kt" })

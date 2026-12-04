@@ -36,6 +36,11 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.paths.outputs.code }}
+      # MS4-05a, Q6 (decided): the generated corpus runs on the iOS simulator on a pull request that
+      # touches what it checks (the generator, core's renderers and guest API, the values and the
+      # root, the Compose versions) and in full every night (nightly-full-build.yml). The corpus is
+      # compiled into the iOS test binary on every pull request either way; this adds only its run.
+      ios_corpus: ${{ steps.paths.outputs.ios_corpus }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,8 +51,17 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          if [ "$EVENT" != "pull_request" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "ios_corpus=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           changed="$(git diff --name-only "$BASE" HEAD)"
+          if grep -Eq '^(keliver-compose-generator/|keliver-compose-core-compose[^/]*/|keliver-compose-values/|keliver-compose-root-[^/]*/|gradle/libs\.versions\.toml$)' <<<"$changed"; then
+            echo "ios_corpus=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "ios_corpus=0" >> "$GITHUB_OUTPUT"
+          fi
           if grep -Evq '\.md$' <<<"$changed" || grep -Eq '^docs/PORTAL_ADOPTER_GUIDE\.md$' <<<"$changed"; then
             echo "code=true" >> "$GITHUB_OUTPUT"
           else
@@ -388,6 +402,9 @@ jobs:
       # against an older Ktor than iOS resolves (Kotlin/Native reports a missing symbol only when
       # it is reached), and sends a request through the real Darwin engine.
       - name: Test (portal multiplatform modules)
+        env:
+          # The generated corpus runs on the simulator when the change touches what it checks (the changes job).
+          KELIVER_IOS_CORPUS: ${{ needs.changes.outputs.ios_corpus }}
         run: >
           ./gradlew
           :portal-render:wasmJsTest

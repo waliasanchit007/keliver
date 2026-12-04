@@ -128,6 +128,13 @@ class Config(
    * `@RedwoodCodegenApi` instead of internal, because a renderer of a group based on this one takes the type.
    */
   val publicConverters: List<String> = emptyList(),
+  /**
+   * MS4-05a: the group writes a same-source corpus (CorpusEmit.kt) and its coverage report. Off when
+   * the config has no `corpus` object.
+   */
+  val corpus: Boolean = false,
+  /** MS4-05a: declarations (by spec) that get no sample, each with its reason (a row of the report). */
+  val corpusExempt: List<Pair<String, String>> = emptyList(),
 ) {
   /** The Compose versions read (for the schema's header), or null. */
   var input: String? = null
