@@ -107,6 +107,17 @@ public final class dev/keliver/compose/animation/core/AnimatableKt {
 	public static final fun getVectorConverter (Lkotlin/jvm/internal/FloatCompanionObject;)Ldev/keliver/compose/animation/core/TwoWayConverter;
 }
 
+public final class dev/keliver/compose/animation/core/AnimatedReadLog {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/animation/core/AnimatedReadLog;
+	public final fun consume (F)Ldev/keliver/compose/animation/core/AnimatedRef;
+	public final fun consume-Gh-9aM4 (F)Ldev/keliver/compose/animation/core/AnimatedRef;
+	public final fun consume-s8iZJM4 (J)Ldev/keliver/compose/animation/core/AnimatedRef;
+	public final fun getUnloggedDepth ()I
+	public final fun setUnloggedDepth (I)V
+	public final fun unlogged (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+}
+
 public final class dev/keliver/compose/animation/core/AnimatedRef {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/animation/core/AnimatedRef$Companion;
@@ -132,18 +143,6 @@ public final class dev/keliver/compose/animation/core/AnimatedRefCodec : dev/kel
 	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
 	public fun toJson (Ldev/keliver/compose/animation/core/AnimatedRef;)Lkotlinx/serialization/json/JsonElement;
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
-}
-
-public final class dev/keliver/compose/animation/core/AnimatedReferences {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/animation/core/AnimatedReferences;
-	public final fun getSize ()I
-	public final fun refOf (F)Ldev/keliver/compose/animation/core/AnimatedRef;
-	public final fun refOf-Gh-9aM4 (F)Ldev/keliver/compose/animation/core/AnimatedRef;
-	public final fun refOf-s8iZJM4 (J)Ldev/keliver/compose/animation/core/AnimatedRef;
-	public final fun targetOf (F)F
-	public final fun targetOf-QbGZHSQ (F)F
-	public final fun targetOf-c3Fy0ws (J)J
 }
 
 public final class dev/keliver/compose/animation/core/AnimatedReferencesKt {

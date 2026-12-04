@@ -3447,7 +3447,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
     }
   }
   for ((e, pending) in paired) {
-    m = androidx.compose.runtime.key(pending.map { it.ref.id }) {
+    m = androidx.compose.runtime.key(e::class) {
       when (e) {
         is GenWrapContentSize1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; m.wrapContentSize(align = align, unbounded = unbounded) }
         is GenWrapContentWidth1 -> run { val align = e.align.toCompose(); val unbounded = e.unbounded; m.wrapContentWidth(align = align, unbounded = unbounded) }
