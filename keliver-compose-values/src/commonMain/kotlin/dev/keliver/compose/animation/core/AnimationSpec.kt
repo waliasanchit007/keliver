@@ -43,8 +43,9 @@ import kotlinx.serialization.json.put
  * Gate B-e (docs/COMPOSE_GENERATOR_DESIGN.md §10): the guest mirrors of Compose's finite animation
  * specs and easings, written by hand like the other value codecs (§6). A spec travels as a short
  * JSON value the host turns into the real spec; the guest also runs them itself, for `Animatable`
- * on its own frame clock. Not mirrored: `keyframes`, `repeatable`, `infiniteRepeatable` and custom
- * `Easing` lambdas (a custom easing fails when it is sent, not at compile time).
+ * on its own frame clock. `keyframes`, `repeatable` and `infiniteRepeatable` came with MS4-20b (they
+ * travel as data; `Animatable` on the guest's clock runs only tween, spring and snap). Not mirrored:
+ * custom `Easing` lambdas (a custom easing is reported when it is sent, not at compile time).
  */
 
 /** The guest mirror of `androidx.compose.animation.core.Easing`. */
@@ -183,6 +184,116 @@ public fun <T> spring(
 @Stable
 public fun <T> snap(delayMillis: Int = 0): SnapSpec<T> = SnapSpec(delayMillis)
 
+// -------------------------------------------------------------------------------------------------
+// MS4-20b: keyframes, repeatable and infiniteRepeatable. Plain data like tween and spring: the host
+// rebuilds the real spec, so each runs on the host's frame clock.
+
+/** As `androidx.compose.animation.core.RepeatMode`. */
+public enum class RepeatMode { Restart, Reverse }
+
+/** As `androidx.compose.animation.core.StartOffsetType`. */
+@Immutable
+public class StartOffsetType private constructor(internal val code: Int) {
+  override fun equals(other: Any?): Boolean = other is StartOffsetType && other.code == code
+  override fun hashCode(): Int = code
+  override fun toString(): String = if (code == 0) "Delay" else "FastForward"
+
+  public companion object {
+    public val Delay: StartOffsetType = StartOffsetType(0)
+    public val FastForward: StartOffsetType = StartOffsetType(1)
+  }
+}
+
+/** As `androidx.compose.animation.core.StartOffset`. */
+@Immutable
+public class StartOffset(public val offsetMillis: Int, public val offsetType: StartOffsetType = StartOffsetType.Delay) {
+  override fun equals(other: Any?): Boolean = other is StartOffset && other.offsetMillis == offsetMillis && other.offsetType == offsetType
+  override fun hashCode(): Int = offsetMillis * 31 + offsetType.hashCode()
+  override fun toString(): String = "StartOffset($offsetMillis, $offsetType)"
+}
+
+/** As `androidx.compose.animation.core.KeyframesSpec.KeyframeEntity`. */
+public class KeyframeEntity<T> internal constructor(
+  internal val value: T,
+  internal val timestamp: Int?,
+  internal val fraction: Float?,
+) {
+  internal var easing: Easing = FastOutSlowInEasing
+  internal var easingSet: Boolean = false
+}
+
+/** As `androidx.compose.animation.core.KeyframesSpec`: built by [keyframes], sent as the entries it holds. */
+@Immutable
+public class KeyframesSpec<T>(internal val config: KeyframesSpecConfig<T>) : DurationBasedAnimationSpec<T> {
+  /** As `KeyframesSpec.KeyframesSpecConfig`. */
+  public class KeyframesSpecConfig<T> {
+    public var durationMillis: Int = AnimationConstants.DefaultDurationMillis
+    public var delayMillis: Int = 0
+    internal val entries: MutableList<KeyframeEntity<T>> = ArrayList()
+
+    public infix fun T.at(timeStamp: Int): KeyframeEntity<T> = KeyframeEntity(this, timeStamp, null).also { entries += it }
+
+    public infix fun T.atFraction(fraction: Float): KeyframeEntity<T> = KeyframeEntity(this, null, fraction).also { entries += it }
+
+    public infix fun KeyframeEntity<T>.using(easing: Easing): KeyframeEntity<T> = also {
+      it.easing = easing
+      it.easingSet = true
+    }
+  }
+
+  override fun equals(other: Any?): Boolean = other is KeyframesSpec<*> && other.wireJson() == wireJson()
+  override fun hashCode(): Int = wireJson().hashCode()
+}
+
+@Stable
+public fun <T> keyframes(init: KeyframesSpec.KeyframesSpecConfig<T>.() -> Unit): KeyframesSpec<T> =
+  KeyframesSpec(KeyframesSpec.KeyframesSpecConfig<T>().apply(init))
+
+/** As `androidx.compose.animation.core.RepeatableSpec`. */
+@Immutable
+public class RepeatableSpec<T>(
+  public val iterations: Int,
+  public val animation: DurationBasedAnimationSpec<T>,
+  public val repeatMode: RepeatMode = RepeatMode.Restart,
+  public val initialStartOffset: StartOffset = StartOffset(0),
+) : FiniteAnimationSpec<T> {
+  init {
+    require(iterations >= 1) { "Iterations count can't be less than 1, got $iterations." }
+  }
+
+  override fun equals(other: Any?): Boolean = other is RepeatableSpec<*> &&
+    other.iterations == iterations && other.animation == animation &&
+    other.repeatMode == repeatMode && other.initialStartOffset == initialStartOffset
+  override fun hashCode(): Int = ((iterations * 31 + animation.hashCode()) * 31 + repeatMode.hashCode()) * 31 + initialStartOffset.hashCode()
+}
+
+/** As `androidx.compose.animation.core.InfiniteRepeatableSpec`: an [AnimationSpec], not a finite one. */
+@Immutable
+public class InfiniteRepeatableSpec<T>(
+  public val animation: DurationBasedAnimationSpec<T>,
+  public val repeatMode: RepeatMode = RepeatMode.Restart,
+  public val initialStartOffset: StartOffset = StartOffset(0),
+) : AnimationSpec<T> {
+  override fun equals(other: Any?): Boolean = other is InfiniteRepeatableSpec<*> &&
+    other.animation == animation && other.repeatMode == repeatMode && other.initialStartOffset == initialStartOffset
+  override fun hashCode(): Int = (animation.hashCode() * 31 + repeatMode.hashCode()) * 31 + initialStartOffset.hashCode()
+}
+
+@Stable
+public fun <T> repeatable(
+  iterations: Int,
+  animation: DurationBasedAnimationSpec<T>,
+  repeatMode: RepeatMode = RepeatMode.Restart,
+  initialStartOffset: StartOffset = StartOffset(0),
+): RepeatableSpec<T> = RepeatableSpec(iterations, animation, repeatMode, initialStartOffset)
+
+@Stable
+public fun <T> infiniteRepeatable(
+  animation: DurationBasedAnimationSpec<T>,
+  repeatMode: RepeatMode = RepeatMode.Restart,
+  initialStartOffset: StartOffset = StartOffset(0),
+): InfiniteRepeatableSpec<T> = InfiniteRepeatableSpec(animation, repeatMode, initialStartOffset)
+
 /** As `androidx.compose.animation.core.VisibilityThreshold` for [IntSize]. */
 public val IntSize.Companion.VisibilityThreshold: IntSize get() = IntSize(1, 1)
 
@@ -261,6 +372,32 @@ private fun specJson(spec: AnimationSpec<*>): JsonElement = when (spec) {
     thresholdJson(spec.visibilityThreshold)?.let { put("vt", it) }
   }
   is SnapSpec<*> -> buildJsonObject { put("snap", spec.delay) }
+  is KeyframesSpec<*> -> buildJsonObject {
+    val c = spec.config
+    val entries = c.entries.map { e ->
+      val position = if (e.timestamp != null) JsonPrimitive(e.timestamp) else JsonPrimitive(e.fraction!!.toCompact())
+      JsonArray(
+        listOf(JsonPrimitive(if (e.timestamp != null) 0 else 1), position, keyframeValueJson(e.value)) +
+          (if (e.easingSet) listOf(easingJson(e.easing)) else emptyList()),
+      )
+    }
+    put("keyframes", JsonArray(listOf(JsonPrimitive(c.durationMillis), JsonPrimitive(c.delayMillis), JsonArray(entries))))
+  }
+  is RepeatableSpec<*> -> buildJsonObject {
+    put(
+      "repeat",
+      JsonArray(
+        listOf(JsonPrimitive(spec.iterations), specJson(spec.animation), JsonPrimitive(spec.repeatMode.ordinal)) +
+          startOffsetJson(spec.initialStartOffset),
+      ),
+    )
+  }
+  is InfiniteRepeatableSpec<*> -> buildJsonObject {
+    put(
+      "infinite",
+      JsonArray(listOf(specJson(spec.animation), JsonPrimitive(spec.repeatMode.ordinal)) + startOffsetJson(spec.initialStartOffset)),
+    )
+  }
   else -> throw IllegalArgumentException("Keliver: ${spec::class.simpleName} is not in the generated API (Gate B-e mirrors tween, spring and snap).")
 }
 
@@ -271,15 +408,91 @@ public sealed interface DecodedSpec {
   public class Spring(public val dampingRatio: Float, public val stiffness: Float, public val threshold: JsonElement?) : DecodedSpec
 
   public class Snap(public val delay: Int) : DecodedSpec
+
+  /** One keyframe: at [timestamp] ms, or at [fraction] of the duration; [easing] only when [easingSet] (null is linear). */
+  public class Keyframe(
+    public val timestamp: Int?,
+    public val fraction: Float?,
+    public val value: JsonElement,
+    public val easingSet: Boolean,
+    public val easing: List<Float>?,
+  )
+
+  public class Keyframes(public val durationMillis: Int, public val delay: Int, public val entries: List<Keyframe>) : DecodedSpec
+
+  public class Repeatable(
+    public val iterations: Int,
+    public val animation: DecodedSpec,
+    public val reverse: Boolean,
+    public val offsetMillis: Int,
+    public val fastForward: Boolean,
+  ) : DecodedSpec
+
+  public class Infinite(
+    public val animation: DecodedSpec,
+    public val reverse: Boolean,
+    public val offsetMillis: Int,
+    public val fastForward: Boolean,
+  ) : DecodedSpec
 }
 
-public fun AnimationSpecWire.decode(): DecodedSpec {
+private fun startOffsetJson(o: StartOffset): List<JsonElement> = listOf(JsonPrimitive(o.offsetMillis), JsonPrimitive(o.offsetType.code))
+
+/**
+ * A keyframe's value on the wire, by what it is: a `Float` or `Dp` as a number, an `IntSize` or `IntOffset` as
+ * `[x, y]`, a `Color` as its bits (a string: they do not fit a JSON number). The host reads it back as the
+ * animated parameter's own type. A theme colour is the host's to resolve and cannot be a keyframe.
+ */
+private fun keyframeValueJson(value: Any?): JsonElement = when (value) {
+  is Float -> JsonPrimitive(value.toCompact())
+  is Dp -> JsonPrimitive(value.value.toCompact())
+  is Int -> JsonPrimitive(value)
+  is IntSize -> JsonArray(listOf(JsonPrimitive(value.width), JsonPrimitive(value.height)))
+  is IntOffset -> JsonArray(listOf(JsonPrimitive(value.x), JsonPrimitive(value.y)))
+  is dev.keliver.compose.ui.graphics.Color -> {
+    require(!value.isReference) { "Keliver: a theme colour is resolved on the host and cannot be a keyframe value; use a literal Color." }
+    JsonPrimitive(value.value.toString())
+  }
+  else -> throw IllegalArgumentException("Keliver: a keyframe value of ${value?.let { it::class.simpleName }} cannot be sent to the host (Float, Dp, Int, IntSize, IntOffset and Color can).")
+}
+
+internal fun KeyframesSpec<*>.wireJson(): JsonElement = specJson(this)
+
+private fun decodeEasing(e: JsonElement): List<Float>? = if (e is JsonArray) e.map { it.jsonPrimitive.float } else null
+
+private fun decodeSpec(json: JsonElement): DecodedSpec {
   val o = json as JsonObject
+  o["keyframes"]?.jsonArray?.let { a ->
+    val entries = a[2].jsonArray.map { eJson ->
+      val e = eJson.jsonArray
+      val byTime = e[0].jsonPrimitive.int == 0
+      DecodedSpec.Keyframe(
+        timestamp = if (byTime) e[1].jsonPrimitive.int else null,
+        fraction = if (byTime) null else e[1].jsonPrimitive.float,
+        value = e[2],
+        easingSet = e.size > 3,
+        easing = if (e.size > 3) decodeEasing(e[3]) else null,
+      )
+    }
+    return DecodedSpec.Keyframes(a[0].jsonPrimitive.int, a[1].jsonPrimitive.int, entries)
+  }
+  o["repeat"]?.jsonArray?.let { a ->
+    return DecodedSpec.Repeatable(a[0].jsonPrimitive.int, decodeSpec(a[1]), a[2].jsonPrimitive.int == 1, a[3].jsonPrimitive.int, a[4].jsonPrimitive.int == 1)
+  }
+  o["infinite"]?.jsonArray?.let { a ->
+    return DecodedSpec.Infinite(decodeSpec(a[0]), a[1].jsonPrimitive.int == 1, a[2].jsonPrimitive.int, a[3].jsonPrimitive.int == 1)
+  }
+  return decodeBasic(o)
+}
+
+public fun AnimationSpecWire.decode(): DecodedSpec = decodeSpec(json)
+
+private fun decodeBasic(o: JsonObject): DecodedSpec {
   o["tween"]?.jsonArray?.let { a ->
     val e = a[2]
     return DecodedSpec.Tween(a[0].jsonPrimitive.int, a[1].jsonPrimitive.int, if (e is JsonArray) e.map { it.jsonPrimitive.float } else null)
   }
   o["spring"]?.jsonArray?.let { a -> return DecodedSpec.Spring(a[0].jsonPrimitive.float, a[1].jsonPrimitive.float, o["vt"]) }
   o["snap"]?.let { return DecodedSpec.Snap(it.jsonPrimitive.int) }
-  error("unknown animation spec $json")
+  error("unknown animation spec $o")
 }
