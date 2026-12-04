@@ -2,7 +2,10 @@
 // metadata of the CMP desktop jars) and sources (their -sources.jar) and writes the checked-in sources
 // of each generated group (one config and one lock per group): a Redwood schema, the guest stubs in
 // dev.keliver.compose.*, the host renderers, the lock file and editor metadata; and the product's
-// root schema, which lists the groups (root.json). Not published (MS4-11 decides, Q8 and Q15).
+// root schema, which lists the groups (root.json). It also generates an app's own components in the
+// app's build (MS4-11, --app-components, run by keliver-gradle-plugin's dev.keliver.app-components).
+// Not published yet: Q15 keeps the name dev.keliver:keliver-compose-generator; publishing needs its
+// declarations made internal first (explicit API), design §27.
 apply plugin: 'org.jetbrains.kotlin.jvm'
 apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 

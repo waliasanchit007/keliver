@@ -1069,6 +1069,14 @@ fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composab
   - MS4-31 compiles its recipes (`RefreshableLazyColumn`, `StyledText`, …) as app components: a
     recipe is a commonMain composable with this annotation, in the app or in a module the tool writes.
   - MS4-34's `llms.txt` reads the editor metadata, which an app group writes in the same format.
-- **Not in this row:** an app module with no `jvm()` target (reading Android's compiled classes
-  instead is a follow-up), more than one app group, and a device render of the fixture on Android and
-  iOS. The fixture's same-source test runs on the JVM, as `SameSourceTest` does.
+- **Not in this row:**
+  - **Publishing the generator.** Q15 keeps its name, but the build's `publishing()` turns on
+    explicit-API mode and an API dump, and the generator declares almost nothing `internal`. A
+    mechanical pass makes everything but `main` internal; it is best done once the generator stack of
+    2026-12-05 has merged. Until then the plugin resolves the generator as a project inside this
+    repository (`dev.keliver.internal`), and an adopter's build cannot resolve it.
+  - An app module with no `jvm()` target. Reading Android's compiled classes instead is a follow-up.
+  - More than one app group.
+  - A device render of the fixture on Android and iOS. The fixture's same-source test runs on the
+    JVM, as `SameSourceTest` does, and its modules build for the JVM (and JS for the guest's), not
+    for Android or iOS.

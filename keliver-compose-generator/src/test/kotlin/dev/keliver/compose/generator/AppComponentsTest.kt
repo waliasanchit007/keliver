@@ -239,6 +239,42 @@ class AppComponentsTest {
     assertTrue(changed.run().problems.any { "PriceTag(" in it && "was removed" in it && "HIDDEN" in it })
   }
 
+  /** The route the "removed" message names: the old signature stays, hidden and annotated, beside the new one (Compose's pattern, §3). */
+  @Test fun aChangedSignatureKeepsItsOldTagThroughAHiddenOverload() {
+    val app = twoComponents()
+    assertEquals(emptyList(), app.run().problems)
+    val hidden = """
+      @Deprecated("Use the overload with compact", level = DeprecationLevel.HIDDEN)
+      @KeliverAppComponent
+      @Composable
+      fun PriceTag(amount: String, modifier: Modifier = Modifier, highlighted: Boolean = false) {
+        PriceTag(amount, modifier, highlighted, compact = false)
+      }
+
+      /** A price, highlighted or not, compact or not. */
+      @KeliverAppComponent
+      @Composable
+      fun PriceTag(amount: String, modifier: Modifier = Modifier, highlighted: Boolean = false, compact: Boolean = false) {
+        Text(if (highlighted) "* ${'$'}amount" else amount, modifier)
+      }
+    """.trimIndent()
+    val changed = App(mapOf("commonMain" to mapOf("Components.kt" to "$header\n\n$hidden\n\n$sectionCard\n")))
+    app.lock.copyTo(changed.lock)
+    app.rootLock.copyTo(changed.rootLock)
+    app.schema.copyRecursively(changed.schema)
+    assertEquals(emptyList(), changed.run().problems)
+    val lock = lockJson.decodeFromString(Lock.serializer(), changed.lock.readText())
+    assertEquals(2, lock.level)
+    assertEquals(1, lock.widgets.getValue("example.app/PriceTag(amount:kotlin.String,modifier:androidx.compose.ui.Modifier,highlighted:kotlin.Boolean)").tag)
+    assertEquals(3, lock.widgets.getValue("example.app/PriceTag(amount:kotlin.String,modifier:androidx.compose.ui.Modifier,highlighted:kotlin.Boolean,compact:kotlin.Boolean)").tag)
+    // The old tag still renders, by calling the new function; the guest has one PriceTag stub, the new one.
+    val renderer = changed.generated(changed.host, "example.app.schema.composeui")
+    assertTrue("class ComposeUiGenPriceTag1" in renderer && "class ComposeUiGenPriceTag2" in renderer, renderer)
+    val stub = changed.generated(changed.guest, "dev.keliver.example.app")
+    assertEquals(1, Regex("""public fun PriceTag\(""").findAll(stub).count(), stub)
+    assertTrue("compact: kotlin.Boolean = false" in stub, stub)
+  }
+
   @Test fun aRenumberedOrDeletedLockIsRefused() {
     val app = twoComponents()
     assertEquals(emptyList(), app.run().problems)
