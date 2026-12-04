@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.keliver.Modifier as KeliverModifier
+import dev.keliver.compose.material3overlays.composeui.ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory
+import dev.keliver.compose.material3pickers.composeui.ComposeUiKeliverComposeMaterial3PickersWidgetFactory
 import dev.keliver.compose.root.widget.KeliverComposeWidgetFactory
 import dev.keliver.compose.root.widget.KeliverComposeWidgetSystem
 import dev.keliver.widget.Widget
@@ -58,6 +60,9 @@ private fun coreSystem(): KeliverComposeWidgetSystem<@Composable (Modifier) -> U
   KeliverCompose = TestRootWidgetFactory,
   KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory(),
   KeliverComposeCoil = null,
+  // The tests of the remote objects that moved out of core (TimeInput, the picker, sheet and tooltip states) run them.
+  KeliverComposeMaterial3Pickers = ComposeUiKeliverComposeMaterial3PickersWidgetFactory(),
+  KeliverComposeMaterial3Overlays = ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory(),
   absentWidget = {
     object : Widget<@Composable (Modifier) -> Unit> {
       override val value: @Composable (Modifier) -> Unit = {}

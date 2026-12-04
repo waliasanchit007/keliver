@@ -123,6 +123,11 @@ class Config(
    * package would be one JVM facade class each, and clash in an app that links both.
    */
   val guestFileSuffix: String = "",
+  /**
+   * Factory-made types (`androidx.compose.material3.TimePickerColors`) whose host converter (`toCompose`) is public behind
+   * `@RedwoodCodegenApi` instead of internal, because a renderer of a group based on this one takes the type.
+   */
+  val publicConverters: List<String> = emptyList(),
 ) {
   /** The Compose versions read (for the schema's header), or null. */
   var input: String? = null

@@ -1252,7 +1252,10 @@ class Emitter(
       // Null for a factory appended after this host was built (a newer guest): reported once, and the
       // parameter then takes Compose's own default where it renders (a TextButton's colours are
       // `textButtonColors()`), as an unknown icon renders a placeholder. Never a crash in composition.
-      append("@Composable\ninternal fun ${mirrorFq(fq)}.toCompose(): $fq? = when (call.factory) {\n")
+      // A type a based group's renderer takes (config `publicConverters`: SIZE_OPTIONS step 3, TimeInput's colours) is
+      // public behind @RedwoodCodegenApi, so that group's host module can call it; the others stay internal.
+      val visibility = if (fq in config.publicConverters) "@dev.keliver.RedwoodCodegenApi\npublic" else "internal"
+      append("@Composable\n$visibility fun ${mirrorFq(fq)}.toCompose(): $fq? = when (call.factory) {\n")
       for (f in made.filter { it.decl.returns.fq == fq }) append("  ${f.entry!!.tag} -> ${factoryCall(f, imports)}\n")
       append("  else -> { reportMismatchOnce(\"${fq.substringAfterLast('.')}: unknown factory \${call.factory}; Compose's default instead\"); null }\n}\n\n")
     }

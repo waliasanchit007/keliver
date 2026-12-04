@@ -49,8 +49,8 @@ import kotlinx.serialization.json.JsonObject
  */
 @RedwoodCodegenApi
 public interface RemoteDispatcher<S> {
-  fun read(state: S, member: Int): JsonElement?
-  suspend fun invoke(state: S, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement?
+  public fun read(state: S, member: Int): JsonElement?
+  public suspend fun invoke(state: S, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement?
 }
 
 /** Tests only: told the real state of each bound remote object, by the guest's id. */

@@ -77,6 +77,7 @@ fun loadConfig(file: File): Config {
       }
     }.orEmpty(),
     guestFileSuffix = o["guestFileSuffix"]?.jsonPrimitive?.content.orEmpty(),
+    publicConverters = strings("publicConverters"),
   ).also { c ->
     // A based group's remote objects (SIZE_OPTIONS step 3) get their own registry in the group's own host
     // package, on the base's RemoteHost; only the group's own widgets may take them.

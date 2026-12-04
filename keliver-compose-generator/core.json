@@ -251,6 +251,7 @@
     "androidx.compose.material3.SnackbarHostState#<init>",
     "androidx.compose.material3.pulltorefresh.PullToRefreshState"
   ],
+  "publicConverters": ["androidx.compose.material3.TimePickerColors"],
   "moved": [
     {"widget": "androidx.compose.material3.TimeInput(state,modifier,colors)", "to": "material3-pickers"},
     {"remote": "androidx.compose.material3.DatePickerState", "to": "material3-pickers"},

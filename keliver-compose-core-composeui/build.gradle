@@ -61,6 +61,12 @@ kotlin {
         // The tests' own root system (TestRoot.kt): the root's widget system with core's renderers.
         // On the test classpath only, so core's main code never depends on the root.
         implementation projects.keliverComposeRootWidget
+        // The optional Material 3 groups' guest halves and renderers (SIZE_OPTIONS step 3): TimeInput and the picker,
+        // sheet and tooltip states moved out of core, and core's tests of the remote objects still run them here.
+        implementation projects.keliverComposeMaterial3PickersCompose
+        implementation projects.keliverComposeMaterial3PickersComposeui
+        implementation projects.keliverComposeMaterial3OverlaysCompose
+        implementation projects.keliverComposeMaterial3OverlaysComposeui
         implementation projects.keliverComposeRootProtocolGuest
         implementation projects.keliverComposeRootProtocolHost
         implementation projects.keliverProtocolGuest
