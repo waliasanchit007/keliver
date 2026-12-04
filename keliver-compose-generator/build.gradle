@@ -173,6 +173,7 @@ def valuesArgs = { List extra ->
     '--out-guest', rootProject.file('keliver-compose-calls/src/commonMain/kotlin').absolutePath,
     '--out-host', rootProject.file('keliver-compose-calls-composeui/src/commonMain/kotlin').absolutePath,
     '--out-editor', file('values.editor.json').absolutePath,
+    '--out-editor-values', rootProject.file('portal-ingest/src/main/kotlin/dev/keliver/portal/ingest/GeneratedComposeValueTable.kt').absolutePath,
     '--out-report', file('values.report.md').absolutePath,
   ] + extra
 }
