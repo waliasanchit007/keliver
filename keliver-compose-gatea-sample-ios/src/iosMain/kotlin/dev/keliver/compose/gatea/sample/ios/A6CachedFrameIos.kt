@@ -211,6 +211,9 @@ internal class A6CachedFrameIos(private val launch: LaunchArguments) {
     }
   }
 
+  // The app's whole screen, not a reusable component: it fills the window as the screen it replaces.
+  // `live` is composed in either branch: only one is ever composed in a process, no slot state is lost.
+  @Suppress("ktlint:compose:modifier-missing-check", "ktlint:compose:content-slot-reused")
   @Composable
   fun Host(
     frameWidgets: WidgetSystem<@Composable (Modifier) -> Unit>,

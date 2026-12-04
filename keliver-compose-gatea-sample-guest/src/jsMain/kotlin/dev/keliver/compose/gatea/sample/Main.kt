@@ -29,10 +29,10 @@ import dev.keliver.compose.gatea.composeui.samples.guest.ItemDetail
 import dev.keliver.compose.gatea.composeui.samples.guest.SampleCard
 import dev.keliver.compose.gatea.composeui.samples.guest.SampleOrders
 import dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidgetSystemFactory
+import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.treehouse.StandardAppLifecycle
 import dev.keliver.treehouse.TreehouseUi
 import dev.keliver.treehouse.ZiplineTreehouseUi
-import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.treehouse.asZiplineTreehouseUi
 import kotlin.time.Duration.Companion.hours
 import kotlinx.serialization.json.Json
