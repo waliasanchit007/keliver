@@ -93,6 +93,9 @@ previous run left output in `build/spotless-clean` (any failed run does), so the
 fail/pass and PASSES on code CI rejects (the three 2026-11-29 breaks: #339, #345, #354). The build
 plugin now refuses `spotless*` under `--rerun-tasks`, and so `check` and `build`, which run
 them; run plain `spotlessCheck` (a plain run fails every time, verified).
+A second hole, closed 2026-12-05: with ktlint's code style left implicit, a fresh JVM (`--no-daemon`, every
+CI run) passed a `&&` chain that a warm daemon rejected (#377 passed, then main failed). The plugin now names
+`ktlint_code_style`; a local check that must match CI runs `spotlessCheck --no-daemon` too.
 
 **Gates before "done":** `apiCheck` + affected module tests + (portal changes)
 ingest round-trip on a real screen + (widget changes) device render. The
