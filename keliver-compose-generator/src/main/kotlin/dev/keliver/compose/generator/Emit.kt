@@ -1022,7 +1022,8 @@ class Emitter(
     // A remote object's state (MS4-43): the real state is made here, by the generated factory (GeneratedRemote.kt) the
     // guest's commands run on, from the first frame, and reports back through this widget's event.
     if (c.kind == ParamKind.VALUE && t.fq in TypeMap.remoteState) {
-      return "val $n = GeneratedRemoteObjects.host(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq}"
+      // The creator of the parameter's own class (static type): only that state class is linked by this renderer.
+      return "val $n = GeneratedRemoteObjects.host${t.fq.substringAfterLast('.')}(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq}"
     }
     return when (c.kind) {
       ParamKind.VALUE -> {
