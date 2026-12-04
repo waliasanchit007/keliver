@@ -1189,16 +1189,14 @@ public object ProgressIndicatorDefaults {
   public val CircularIndeterminateStrokeCap: Nothing
     get() = throw UnsupportedOperationException("Keliver: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
-  @Deprecated("Keliver: `ProgressIndicatorDefaults.CircularIndicatorTrackGapSize`: its value could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val CircularIndicatorTrackGapSize: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `ProgressIndicatorDefaults.CircularIndicatorTrackGapSize`: its value could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val CircularIndicatorTrackGapSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f)
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val CircularStrokeWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f)
 
-  @Deprecated("Keliver: `ProgressIndicatorDefaults.LinearIndicatorTrackGapSize`: its value could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val LinearIndicatorTrackGapSize: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `ProgressIndicatorDefaults.LinearIndicatorTrackGapSize`: its value could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LinearIndicatorTrackGapSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f)
 
   @Deprecated("Keliver: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val LinearStrokeCap: Nothing

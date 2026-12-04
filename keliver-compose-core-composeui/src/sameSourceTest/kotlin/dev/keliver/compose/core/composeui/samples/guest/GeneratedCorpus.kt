@@ -911,7 +911,7 @@ private fun S148() {
 
 @Composable
 private fun S149() {
-  CircularProgressIndicator(modifier = Modifier.padding(4.dp), color = Color(0xFFB3261E), strokeWidth = 16.dp, trackColor = Color(0xFF880E4F))
+  CircularProgressIndicator(modifier = Modifier.padding(4.dp), color = Color(0xFFB3261E), strokeWidth = 16.dp, trackColor = Color(0xFF880E4F), gapSize = 16.dp)
 }
 
 @Composable
@@ -1141,7 +1141,7 @@ private fun S194() {
 
 @Composable
 private fun S195() {
-  LinearProgressIndicator(modifier = Modifier.padding(4.dp), color = Color(0xFFB3261E), trackColor = Color(0xFF880E4F))
+  LinearProgressIndicator(modifier = Modifier.padding(4.dp), color = Color(0xFFB3261E), trackColor = Color(0xFF880E4F), gapSize = 16.dp)
 }
 
 @Composable
