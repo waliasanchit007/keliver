@@ -21,6 +21,8 @@ def threeway = rootProject.file('sample/threeway-guest/src')
 def threewayCopy = tasks.register('copyThreewayScreens', Sync) {
   from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/ThreewayScreens.kt'))
   from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/RetainedStack.kt'))
+  // NF5 B1's loading shells (docs/nf5-b1/README.md, "Real shells").
+  from(new File(threeway, 'jsMain/kotlin/dev/keliver/sample/threeway/B1Shells.kt'))
   from(new File(threeway, 'commonMain/kotlin/dev/keliver/sample/threeway/data/ThreewayData.kt'))
   into(layout.buildDirectory.dir('threeway/kotlin'))
 }

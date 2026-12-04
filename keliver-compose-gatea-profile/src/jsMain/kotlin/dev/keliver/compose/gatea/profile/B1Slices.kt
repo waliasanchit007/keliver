@@ -15,13 +15,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.keliver.compose.BackHandler
+import dev.keliver.compose.foundation.background
+import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.gatea.compose.ExtraRetained
 import dev.keliver.compose.gatea.compose.ExtraRetainedEntry
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.nf5.b1.EntryComposition
 import dev.keliver.nf5.b1.SubcomposedEntry
+import dev.keliver.sample.threeway.B1Shell
 import dev.keliver.sample.threeway.ThreewayStack
+import dev.keliver.sample.threeway.b1ShellContent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 
@@ -42,6 +47,9 @@ internal class B1SliceStack(
 
   /** Whether the hidden detail is composed in slices ([slice]) or at once. */
   var sliced = true
+
+  /** What is composed hidden: the detail for [target] ([B1Shell.Full]) or a loading shell (B1Shells.kt). */
+  var shell: B1Shell = B1Shell.Full
 
   var entry: EntryComposition? = null
     private set
@@ -70,7 +78,14 @@ internal class B1SliceStack(
       if (entry == null) {
         val e = EntryComposition(applier, node[0]!!, scope, effects)
         entry = e
-        if (sliced) e.startPaused({ locals }) { content(item) } else e.setContentNow({ locals }) { content(item) }
+        // A shell is composed in the screen's own wrapper (ThreewayApp's white full-size column).
+        val shellBody = b1ShellContent(shell)
+        val body: @Composable () -> Unit = if (shellBody == null) {
+          { content(item) }
+        } else {
+          { Column(Fill.background(Color.White)) { shellBody() } }
+        }
+        if (sliced) e.startPaused({ locals }, body) else e.setContentNow({ locals }, body)
       }
     }
     DisposableEffect(Unit) {

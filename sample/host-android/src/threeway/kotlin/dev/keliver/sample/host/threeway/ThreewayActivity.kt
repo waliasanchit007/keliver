@@ -516,7 +516,7 @@ class ThreewayActivity : ComponentActivity() {
       // The series' summary per step (the first `warmup` iterations dropped).
       val labels = when (bench) {
         "nav", "sysback" -> listOf("open", "back")
-        "scroll" -> emptyList()
+        "scroll", "b1" -> emptyList()
         else -> listOf(bench)
       }
       steps.addLast {
@@ -569,6 +569,28 @@ class ThreewayActivity : ComponentActivity() {
           // Load the 1,000 items, then wait for flings from outside (adb shell input swipe).
           iteration("load-large", 1, widthDp() * 3 / 4, 80f, { s, seq -> s == "data" && seq > lastData }, 1_500)
           steps.addLast { startScroll() }
+        }
+        // NF5 B1's A12 kit (guest `x=b1`, B1ShellsKit.kt): the loading shells and the detail composed
+        // hidden, unpaused and in slices. `--es b1cases simple,heavy,list,full` (`full` only with
+        // `x=b1,heavy`), `--es b1budgets 4,16,64,1000000`, `--ei b1n 20`, `--ei b1warmup 3`.
+        "b1" -> steps.addLast {
+          val app = guestApp
+          val zipline = ThreewayListener.zipline
+          if (app == null || zipline == null || "b1" !in experimentSet) {
+            log("""{"form":"$form","error":"bench b1 needs form guest and x=b1"}""")
+            next()
+          } else {
+            val cases = intent.getStringExtra("b1cases")?.split(',')?.filter { it.isNotBlank() }
+              ?: if ("heavy" in experimentSet) listOf("full") else listOf("simple", "heavy", "list", "full")
+            val budgets = (intent.getStringExtra("b1budgets") ?: "4,16,64,1000000").split(',').map { it.trim().toInt() }
+            val kit = B1ShellsKit(app, zipline, cases, budgets, intent.getIntExtra("b1warmup", 3), intent.getIntExtra("b1n", 20)) { line ->
+              log(JSONObject(line).put("form", form).put("x", experiments).put("state", phoneState()).toString())
+            }
+            lifecycleScope.launch {
+              runCatching { kit.run() }.onFailure { log("""{"form":"$form","b1":"failed","error":${JSONObject.quote(it.toString())}}""") }
+              next()
+            }
+          }
         }
         else -> log("""{"form":"$form","error":"unknown bench $bench"}""")
       }

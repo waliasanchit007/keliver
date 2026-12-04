@@ -26,6 +26,7 @@ import dev.keliver.compose.foundation.lazy.LazyWindowSizing
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.LocalKeliverNavPress
+import dev.keliver.sample.threeway.B1Shell
 import dev.keliver.sample.threeway.GateAPress
 import dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidgetSystemFactory
 import dev.keliver.protocol.Event
@@ -414,13 +415,15 @@ internal class ProfileRun(
   /**
    * NF5 B1 (`b1=1`): composes row [row]'s detail hidden in its own sub-composition: at once when not
    * [sliced] (this step is then the whole composition, applied and sent), else only started, for
-   * [b1Slice] to compose one slice per step.
+   * [b1Slice] to compose one slice per step. [shell] other than [B1Shell.Full] composes that loading
+   * shell (B1Shells.kt) instead of the detail.
    */
-  fun b1Prepare(row: Int, sliced: Boolean): StepResult {
+  fun b1Prepare(row: Int, sliced: Boolean, shell: B1Shell = B1Shell.Full): StepResult {
     val stack = checkNotNull(b1Stack) { "b1prep needs b1=1" }
     reset()
     val start = now()
     stack.sliced = sliced
+    stack.shell = shell
     stack.target = page.items[row]
     settle()
     return result("b1prep", start)
@@ -646,8 +649,13 @@ private fun command(c: String): String {
       )
       "{}"
     }
-    // NF5 B1's slices (B1Slices.kt): b1prep:<row>:<0|1 sliced>, b1slice:<checks>, b1emit, b1cancel, b1reset.
-    "b1prep" -> current!!.b1Prepare(arg.substringBefore(':').toInt(), arg.substringAfter(':') == "1").toJson()
+    // NF5 B1's slices (B1Slices.kt): b1prep:<row>:<0|1 sliced>[:<shell>], b1slice:<checks>, b1emit,
+    // b1cancel, b1reset. <shell>: full (the default, the detail with its data), simple, heavy or list
+    // (B1Shells.kt's loading shells).
+    "b1prep" -> {
+      val parts = arg.split(':')
+      current!!.b1Prepare(parts[0].toInt(), parts[1] == "1", B1Shell.of(parts.getOrElse(2) { "full" })).toJson()
+    }
     "b1slice" -> current!!.b1Slice(arg.toInt())
     "b1emit" -> current!!.b1Emit().toJson()
     "b1cancel" -> {
