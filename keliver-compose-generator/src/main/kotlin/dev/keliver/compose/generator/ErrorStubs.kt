@@ -75,6 +75,12 @@ class ErrorStubs(
   private val existing: Map<String, Set<String>>,
   /** The generated scopes (`androidx.compose.foundation.layout.RowScope`). */
   private val scopes: List<String>,
+  /**
+   * Mirror package → names another group's guest module declares in a package this module shares (SIZE_OPTIONS step 3:
+   * core and the optional material3 groups). No stub of any kind, functions included, takes such a name: a second
+   * declaration would be a duplicate on JS, wasm and iOS and an overload that resolves by luck elsewhere.
+   */
+  private val siblings: Map<String, Set<String>> = emptyMap(),
 ) {
   /** One stub's text and the class of its message, for the counts. */
   class Stub(
@@ -266,6 +272,12 @@ class ErrorStubs(
 
   private val handledNames: Set<String> = plans.map { "${it.decl.pkg}|${it.decl.name}" }.toSet()
 
+  /** An extension on a class a sibling group's guest module declares (`TimePickerState.isPm`): this module cannot name that receiver. */
+  private fun onSibling(receiver: KmType?, pkg: String, sibling: Set<String>): Boolean {
+    val fq = classNameOf(receiver) ?: return false
+    return fq.startsWith("$pkg.") && fq.removePrefix("$pkg.").substringBefore('.') in sibling
+  }
+
   private fun propertyStub(p: KmProperty, pkg: String, member: Boolean): Stub? {
     val (msg, kind) = messageFor(
       pkg,
@@ -321,12 +333,14 @@ class ErrorStubs(
     for (pkg in config.includePackages.sorted()) {
       val mirror = mirrorPackage(pkg)
       val taken = existing[mirror].orEmpty()
+      val sibling = siblings[mirror].orEmpty()
       for (pf in index.packageFunctions[pkg].orEmpty().sortedBy { it.fn.name }) {
         if (index.isHidden(pf.facade, pf.fn) || pf.fn.name.contains('$') || pf.fn.name.contains('-')) continue
+        if (pf.fn.name in sibling || onSibling(pf.fn.receiverParameterType, pkg, sibling)) continue
         add(functionStub(pf.fn, pkg, null, member = false))
       }
       for (p in index.packageProperties[pkg].orEmpty().sortedBy { it.name }) {
-        if (p.name in taken || p.name.contains('$') || p.name.contains('-')) continue
+        if (onSibling(p.receiverParameterType, pkg, sibling) || p.name in taken || p.name in sibling || p.name.contains('$') || p.name.contains('-')) continue
         add(propertyStub(p, pkg, member = false))
       }
       val classes = index.classes.filter { (fq, c) ->
@@ -341,7 +355,7 @@ class ErrorStubs(
       }
       for ((fq, c) in classes.toSortedMap()) {
         val simple = fq.removePrefix("$pkg.")
-        if (simple in taken) continue
+        if (simple in taken || simple in sibling) continue
         add(classStub(fq, c))
       }
     }

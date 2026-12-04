@@ -23,6 +23,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import dev.keliver.RedwoodCodegenApi
 import dev.keliver.compose.remote.RemoteObjectWire
 import dev.keliver.compose.remote.RemoteReport
 import kotlinx.coroutines.CancellationException
@@ -42,10 +43,14 @@ import kotlinx.serialization.json.JsonObject
  * What the generator writes per state class: field reads and command calls by lock tag. A tag this
  * host does not know (a newer guest's) is `null`: the field is ignored, the command fails. A command
  * with an unsupported value can report its specific failure through `reportFailure`.
+ *
+ * Public behind [RedwoodCodegenApi] since SIZE_OPTIONS step 3: an optional group's generated host (`material3-pickers`,
+ * `material3-overlays`) runs its own state classes on this runtime, as coil runs on core's applier.
  */
-internal interface RemoteDispatcher<S> {
-  fun read(state: S, member: Int): JsonElement?
-  suspend fun invoke(state: S, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement?
+@RedwoodCodegenApi
+public interface RemoteDispatcher<S> {
+  public fun read(state: S, member: Int): JsonElement?
+  public suspend fun invoke(state: S, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement?
 }
 
 /** Tests only: told the real state of each bound remote object, by the guest's id. */
@@ -64,7 +69,8 @@ internal const val SETTLE_MILLIS = 300L
  * `snapshotFlow`, so on change, and at most once a frame; the restorable ones only once still.
  */
 @Composable
-internal fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDispatcher<S>, report: (RemoteReport) -> Unit) {
+@RedwoodCodegenApi
+public fun <S> RemoteHost(wire: RemoteObjectWire, state: S, dispatcher: RemoteDispatcher<S>, report: (RemoteReport) -> Unit) {
   val currentReport by rememberUpdatedState(report)
   SideEffect { remoteStateProbe?.invoke(wire.id, state) }
   val started = remember { mutableSetOf<Int>() }

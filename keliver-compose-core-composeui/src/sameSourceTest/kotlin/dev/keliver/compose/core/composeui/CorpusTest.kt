@@ -34,8 +34,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpus as guestCorpus
+import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusOverlays as guestCorpusOverlays
+import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusPickers as guestCorpusPickers
 import dev.keliver.compose.core.composeui.samples.guest.generatedIconCorpus as guestIconCorpus
 import dev.keliver.compose.core.composeui.samples.native.generatedCorpus as nativeCorpus
+import dev.keliver.compose.core.composeui.samples.native.generatedCorpusOverlays as nativeCorpusOverlays
+import dev.keliver.compose.core.composeui.samples.native.generatedCorpusPickers as nativeCorpusPickers
 import dev.keliver.compose.core.composeui.samples.native.generatedIconCorpus as nativeIconCorpus
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,8 +63,9 @@ class CorpusTest {
 
   @Test fun everySampleRendersTheSamePixelsAsNativeCompose() {
     if (!corpusEnabled()) return println("corpus: skipped on this platform (the nightly runs it; KELIVER_IOS_CORPUS=1)")
-    val native = nativeCorpus + nativeIconCorpus
-    val guest = guestCorpus + guestIconCorpus
+    // Core's samples, then the optional groups' (SIZE_OPTIONS step 3: what moved out of core is sampled in the group's own file), then the icons'.
+    val native = nativeCorpus + nativeCorpusPickers + nativeCorpusOverlays + nativeIconCorpus
+    val guest = guestCorpus + guestCorpusPickers + guestCorpusOverlays + guestIconCorpus
     assertEquals(native.map { it.id }, guest.map { it.id }, "the two generated copies list the same samples in the same order")
     val results = mutableListOf<Pair<String, String>>()
     val blank = mutableListOf<String>()

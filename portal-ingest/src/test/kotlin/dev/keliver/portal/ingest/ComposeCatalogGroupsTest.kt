@@ -31,9 +31,13 @@ class ComposeCatalogGroupsTest {
   private val catalog by lazy { ComposeCatalog.loadGroups(root) }
 
   @Test fun everyProductGroupIsRead() {
-    assertEquals(listOf("coil.editor.json", "core.editor.json", "gatea.editor.json"), ComposeCatalog.groupFiles(root).map { it.name })
-    // The prototype group mirrors core and coil under other tags, so it is left out by default.
-    assertEquals(setOf("coil", "core"), (catalog.widgets + catalog.modifiers).map { it.group }.toSet())
+    assertEquals(
+      listOf("coil.editor.json", "core.editor.json", "gatea.editor.json", "material3-overlays.editor.json", "material3-pickers.editor.json"),
+      ComposeCatalog.groupFiles(root).map { it.name },
+    )
+    // The prototype group mirrors core and coil under other tags, so it is left out by default. The overlays group has
+    // no widget yet (SIZE_OPTIONS step 3), and TimeInput is the pickers group's.
+    assertEquals(setOf("coil", "core", "material3-pickers"), (catalog.widgets + catalog.modifiers).map { it.group }.toSet())
   }
 
   @Test fun combiningThePrototypeGroupWithCoreIsRefused() {

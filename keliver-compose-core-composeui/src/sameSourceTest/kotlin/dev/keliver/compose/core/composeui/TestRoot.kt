@@ -28,6 +28,8 @@ import dev.keliver.compose.core.composeui.samples.native.generatedIconResolver
 import dev.keliver.compose.core.widget.GenSurface1
 import dev.keliver.compose.core.widget.GenText1
 import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactory
+import dev.keliver.compose.material3overlays.composeui.ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory
+import dev.keliver.compose.material3pickers.composeui.ComposeUiKeliverComposeMaterial3PickersWidgetFactory
 import dev.keliver.compose.root.widget.KeliverComposeWidgetFactory
 import dev.keliver.compose.root.widget.KeliverComposeWidgetSystem
 import dev.keliver.compose.ui.graphics.Color
@@ -99,6 +101,9 @@ private fun coreSystem(fault: HostFault?): KeliverComposeWidgetSystem<@Composabl
   KeliverCompose = TestRootWidgetFactory,
   KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory().let { if (fault == null) it else FaultyCoreFactory(it, fault) },
   KeliverComposeCoil = null,
+  // The tests of the remote objects that moved out of core (TimeInput, the picker, sheet and tooltip states) run them.
+  KeliverComposeMaterial3Pickers = ComposeUiKeliverComposeMaterial3PickersWidgetFactory(),
+  KeliverComposeMaterial3Overlays = ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory(),
   absentWidget = {
     object : Widget<@Composable (Modifier) -> Unit> {
       override val value: @Composable (Modifier) -> Unit = {}

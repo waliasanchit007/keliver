@@ -50,7 +50,7 @@ private object ProductRoute : GuestRoute {
   override fun Content(activity: ComponentActivity, sample: String) {
     val app = remember { treehouseApp(activity) }
     // No legacy keliver-material system; Coil only in the productCoil flavor (Coil.kt).
-    val widgetSystem = remember { keliverComposeWidgetSystem(coil = coilFactory()) }
+    val widgetSystem = remember { keliverComposeWidgetSystem(coil = coilFactory(), material3Pickers = pickersFactory(), material3Overlays = overlaysFactory()) }
     val source = remember {
       object : TreehouseContentSource<SizeSamples> {
         override fun get(app: SizeSamples) = app.launch(sample)

@@ -1,0 +1,113 @@
+{
+  "group": "material3-pickers",
+  "level": 1,
+  "nextWidgetTag": 2,
+  "nextModifierTag": 1,
+  "widgets": {
+    "androidx.compose.material3/TimeInput(state:androidx.compose.material3.TimePickerState,modifier:androidx.compose.ui.Modifier,colors:androidx.compose.material3.TimePickerColors)": {
+      "tag": 1,
+      "name": "GenTimeInput1",
+      "params": {
+        "state": 1,
+        "modifier": 2,
+        "colors": 3,
+        "state.report": 4
+      },
+      "since": 1,
+      "wire": {
+        "state": 1,
+        "colors": 1,
+        "state.report": 1
+      }
+    }
+  },
+  "modifiers": {},
+  "nextFactoryTag": 1,
+  "factories": {},
+  "nextRemoteTag": 4,
+  "remotes": {
+    "androidx.compose.material3.DatePickerState": {
+      "tag": 1,
+      "name": "DatePickerState",
+      "params": {
+        "selectedDateMillis": 1,
+        "selectedDateMillis=": 2,
+        "displayedMonthMillis": 3,
+        "displayedMonthMillis=": 4
+      },
+      "since": 1,
+      "wire": {
+        "selectedDateMillis": 1,
+        "selectedDateMillis=": 1,
+        "displayedMonthMillis": 1,
+        "displayedMonthMillis=": 1
+      },
+      "types": {
+        "selectedDateMillis": "kotlin.Long?",
+        "selectedDateMillis=": "kotlin.Long?",
+        "displayedMonthMillis": "kotlin.Long",
+        "displayedMonthMillis=": "kotlin.Long",
+        "@init.initialSelectedDateMillis": "kotlin.Long?"
+      }
+    },
+    "androidx.compose.material3.DateRangePickerState": {
+      "tag": 2,
+      "name": "DateRangePickerState",
+      "params": {
+        "selectedStartDateMillis": 1,
+        "selectedEndDateMillis": 2,
+        "displayedMonthMillis": 3,
+        "displayedMonthMillis=": 4,
+        "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": 5
+      },
+      "since": 1,
+      "wire": {
+        "selectedStartDateMillis": 1,
+        "selectedEndDateMillis": 1,
+        "displayedMonthMillis": 1,
+        "displayedMonthMillis=": 1,
+        "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": 1
+      },
+      "types": {
+        "selectedStartDateMillis": "kotlin.Long?",
+        "selectedEndDateMillis": "kotlin.Long?",
+        "displayedMonthMillis": "kotlin.Long",
+        "displayedMonthMillis=": "kotlin.Long",
+        "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": "kotlin.Unit",
+        "@init.initialSelectedStartDateMillis": "kotlin.Long?",
+        "@init.initialSelectedEndDateMillis": "kotlin.Long?"
+      }
+    },
+    "androidx.compose.material3.TimePickerState": {
+      "tag": 3,
+      "name": "TimePickerState",
+      "params": {
+        "minute": 1,
+        "minute=": 2,
+        "hour": 3,
+        "hour=": 4,
+        "is24hour": 5,
+        "is24hour=": 6
+      },
+      "since": 1,
+      "wire": {
+        "minute": 1,
+        "minute=": 1,
+        "hour": 1,
+        "hour=": 1,
+        "is24hour": 1,
+        "is24hour=": 1
+      },
+      "types": {
+        "minute": "kotlin.Int",
+        "minute=": "kotlin.Int",
+        "hour": "kotlin.Int",
+        "hour=": "kotlin.Int",
+        "is24hour": "kotlin.Boolean",
+        "is24hour=": "kotlin.Boolean",
+        "@init.initialHour": "kotlin.Int",
+        "@init.initialMinute": "kotlin.Int"
+      }
+    }
+  }
+}

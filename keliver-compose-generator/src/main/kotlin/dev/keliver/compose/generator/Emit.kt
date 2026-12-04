@@ -119,6 +119,9 @@ class Emitter(
   /** MS4-07: mirror package → names the guest declares outside this generation (hand-written files, the values module). */
   var declaredElsewhere: Map<String, Set<String>> = emptyMap()
 
+  /** What the sibling groups' guest modules declare (`--sibling-guest`); [ErrorStubs] takes none of these names. */
+  var siblingNames: Map<String, Set<String>> = emptyMap()
+
   /** MS4-07: the generic and curated error stubs of the last [guest] call, for the counts. */
   var errorStubs: List<ErrorStubs.Stub> = emptyList()
 
@@ -270,7 +273,7 @@ class Emitter(
       val taken = declaredElsewhere.mapValues { it.value.toMutableSet() }.toMutableMap()
       for (s in scopes) taken.getOrPut(mirrorPackage(packageOf(s))) { mutableSetOf() }.add(s.substringAfterLast('.'))
       for (n in placeholders) taken.getOrPut(mirrorPackage(packageOf(n))) { mutableSetOf() }.add(n.removePrefix(packageOf(n) + ".").substringBefore('.'))
-      ErrorStubs(config, index, plans, taken, scopes)
+      ErrorStubs(config, index, plans, taken, scopes, siblingNames)
     } else {
       null
     }
@@ -349,7 +352,7 @@ class Emitter(
       out(pkg).append("public val dev.keliver.compose.material.icons.Icons.$theme.$name: dev.keliver.compose.ui.graphics.vector.ImageVector\n")
         .append("  get() = dev.keliver.compose.ui.graphics.vector.ImageVector(\"$icon\")\n\n")
     }
-    return files.mapKeys { (pkg, _) -> "${pkg.replace('.', '/')}/Generated.kt" }.mapValues { (path, sb) ->
+    return files.mapKeys { (pkg, _) -> "${pkg.replace('.', '/')}/Generated${config.guestFileSuffix}.kt" }.mapValues { (path, sb) ->
       val pkg = path.substringBeforeLast('/').replace('/', '.')
       buildString {
         append(header(config.group))
@@ -981,7 +984,7 @@ class Emitter(
       add("dev.keliver.widget.KeliverFrameWidgetApi::class")
       // Generated renderers call experimental Compose API (TopAppBar) on the guest's behalf; a based
       // group's renderers call only its own library (coil), which need not depend on material3.
-      if (config.base == null) add("androidx.compose.material3.ExperimentalMaterial3Api::class")
+      if (config.base == null || config.declarations.any { it.startsWith("androidx.compose.material3.") }) add("androidx.compose.material3.ExperimentalMaterial3Api::class")
       // The shared runtime's applier and converters (MS4-03), in the group that owns them and its users,
       // and the frame hooks every renderer reaches the recorder through (`FrameReporting`, `hooks()`).
       add("dev.keliver.RedwoodCodegenApi::class")
@@ -1261,7 +1264,10 @@ class Emitter(
       // Null for a factory appended after this host was built (a newer guest): reported once, and the
       // parameter then takes Compose's own default where it renders (a TextButton's colours are
       // `textButtonColors()`), as an unknown icon renders a placeholder. Never a crash in composition.
-      append("@Composable\ninternal fun ${mirrorFq(fq)}.toCompose(): $fq? = when (call.factory) {\n")
+      // A type a based group's renderer takes (config `publicConverters`: SIZE_OPTIONS step 3, TimeInput's colours) is
+      // public behind @RedwoodCodegenApi, so that group's host module can call it; the others stay internal.
+      val visibility = if (fq in config.publicConverters) "@dev.keliver.RedwoodCodegenApi\npublic" else "internal"
+      append("@Composable\n$visibility fun ${mirrorFq(fq)}.toCompose(): $fq? = when (call.factory) {\n")
       for (f in made.filter { it.decl.returns.fq == fq }) append("  ${f.entry!!.tag} -> ${factoryCall(f, imports)}\n")
       append("  else -> { reportMismatchOnce(\"${fq.substringAfterLast('.')}: unknown factory \${call.factory}; Compose's default instead\"); null }\n}\n\n")
     }

@@ -50,7 +50,6 @@ import dev.keliver.compose.core.compose.GenSurface3
 import dev.keliver.compose.core.compose.GenSurface4
 import dev.keliver.compose.core.compose.GenText1
 import dev.keliver.compose.core.compose.GenTextButton1
-import dev.keliver.compose.core.compose.GenTimeInput1
 import dev.keliver.compose.core.compose.GenTopAppBar1
 import dev.keliver.compose.core.compose.GenVerticalDivider1
 import dev.keliver.compose.foundation.layout.BoxScopeInstance
@@ -499,25 +498,6 @@ public fun HorizontalDivider(
   GenHorizontalDivider1(
     thickness = if (thickness == default_thickness) null else thickness,
     color = if (color == default_color) null else color,
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-/** Time pickers help users select and set a specific time. */
-@androidx.compose.runtime.Composable
-public fun TimeInput(
-  state: dev.keliver.compose.material3.TimePickerState,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  colors: dev.keliver.compose.material3.TimePickerColors = TimePickerDefaults.colors(),
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_colors = TimePickerDefaults.colors()
-  val stateWire = state.remote.bind()
-  GenTimeInput1(
-    state = stateWire,
-    stateReport = state::onHostReport,
-    colors = if (colors == default_colors) null else colors,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -2000,17 +1980,9 @@ public fun DatePicker(state: Any?, modifier: Any? = null, dateFormatter: Any? = 
 @dev.keliver.compose.KeliverErrorStub
 public fun DatePickerDialog(onDismissRequest: Any?, confirmButton: Any?, modifier: Any? = null, dismissButton: Any? = null, shape: Any? = null, tonalElevation: Any? = null, colors: Any? = null, properties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `DatePickerState` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun DatePickerState(locale: Any?, initialSelectedDateMillis: Any? = null, initialDisplayedMonthMillis: Any? = null, yearRange: Any? = null, initialDisplayMode: Any? = null, selectableDates: Any? = null): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `DateRangePicker` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun DateRangePicker(state: Any?, modifier: Any? = null, dateFormatter: Any? = null, colors: Any? = null, title: Any? = null, headline: Any? = null, showModeToggle: Any? = null, focusRequester: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DateRangePickerState` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun DateRangePickerState(locale: Any?, initialSelectedStartDate: Any?, initialSelectedEndDate: Any?, initialDisplayedMonth: Any? = null, yearRange: Any? = null, initialDisplayMode: Any? = null, selectableDates: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `DismissibleDrawerSheet` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -2284,17 +2256,9 @@ public fun TimePicker(state: Any?, modifier: Any? = null, colors: Any? = null, l
 @dev.keliver.compose.KeliverErrorStub
 public fun TimePickerDialog(onDismissRequest: Any?, confirmButton: Any?, title: Any?, modifier: Any? = null, properties: Any? = null, modeToggleButton: Any? = null, dismissButton: Any? = null, shape: Any? = null, containerColor: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `TimePickerState` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun TimePickerState(initialHour: Any?, initialMinute: Any?, is24Hour: Any?): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `TooltipBox` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun TooltipBox(positionProvider: Any?, tooltip: Any?, state: Any?, modifier: Any? = null, onDismissRequest: Any? = null, focusable: Any? = null, enableUserInput: Any? = null, hasAction: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `TooltipState` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun TooltipState(initialIsVisible: Any?, isPersistent: Any? = null, mutatorMutex: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `TopSearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -2328,26 +2292,6 @@ public fun contentColorFor(backgroundColor: Any?): Nothing = throw UnsupportedOp
 @dev.keliver.compose.KeliverErrorStub
 public fun darkColorScheme(primary: Any? = null, onPrimary: Any? = null, primaryContainer: Any? = null, onPrimaryContainer: Any? = null, inversePrimary: Any? = null, secondary: Any? = null, onSecondary: Any? = null, secondaryContainer: Any? = null, onSecondaryContainer: Any? = null, tertiary: Any? = null, onTertiary: Any? = null, tertiaryContainer: Any? = null, onTertiaryContainer: Any? = null, background: Any? = null, onBackground: Any? = null, surface: Any? = null, onSurface: Any? = null, surfaceVariant: Any? = null, onSurfaceVariant: Any? = null, surfaceTint: Any? = null, inverseSurface: Any? = null, inverseOnSurface: Any? = null, error: Any? = null, onError: Any? = null, errorContainer: Any? = null, onErrorContainer: Any? = null, outline: Any? = null, outlineVariant: Any? = null, scrim: Any? = null, surfaceBright: Any? = null, surfaceContainer: Any? = null, surfaceContainerHigh: Any? = null, surfaceContainerHighest: Any? = null, surfaceContainerLow: Any? = null, surfaceContainerLowest: Any? = null, surfaceDim: Any? = null, primaryFixed: Any? = null, primaryFixedDim: Any? = null, onPrimaryFixed: Any? = null, onPrimaryFixedVariant: Any? = null, secondaryFixed: Any? = null, secondaryFixedDim: Any? = null, onSecondaryFixed: Any? = null, onSecondaryFixedVariant: Any? = null, tertiaryFixed: Any? = null, tertiaryFixedDim: Any? = null, onTertiaryFixed: Any? = null, onTertiaryFixedVariant: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `getDisplayedMonth` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DatePickerState.getDisplayedMonth(): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `getDisplayedMonth` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DateRangePickerState.getDisplayedMonth(): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `getSelectedDate` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DatePickerState.getSelectedDate(): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `getSelectedEndDate` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DateRangePickerState.getSelectedEndDate(): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `getSelectedStartDate` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DateRangePickerState.getSelectedStartDate(): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `lightColorScheme` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun lightColorScheme(primary: Any? = null, onPrimary: Any? = null, primaryContainer: Any? = null, onPrimaryContainer: Any? = null, inversePrimary: Any? = null, secondary: Any? = null, onSecondary: Any? = null, secondaryContainer: Any? = null, onSecondaryContainer: Any? = null, tertiary: Any? = null, onTertiary: Any? = null, tertiaryContainer: Any? = null, onTertiaryContainer: Any? = null, background: Any? = null, onBackground: Any? = null, surface: Any? = null, onSurface: Any? = null, surfaceVariant: Any? = null, onSurfaceVariant: Any? = null, surfaceTint: Any? = null, inverseSurface: Any? = null, inverseOnSurface: Any? = null, error: Any? = null, onError: Any? = null, errorContainer: Any? = null, onErrorContainer: Any? = null, outline: Any? = null, outlineVariant: Any? = null, scrim: Any? = null, surfaceBright: Any? = null, surfaceContainer: Any? = null, surfaceContainerHigh: Any? = null, surfaceContainerHighest: Any? = null, surfaceContainerLow: Any? = null, surfaceContainerLowest: Any? = null, surfaceDim: Any? = null, primaryFixed: Any? = null, primaryFixedDim: Any? = null, onPrimaryFixed: Any? = null, onPrimaryFixedVariant: Any? = null, secondaryFixed: Any? = null, secondaryFixedDim: Any? = null, onSecondaryFixed: Any? = null, onSecondaryFixedVariant: Any? = null, tertiaryFixed: Any? = null, tertiaryFixedDim: Any? = null, onTertiaryFixed: Any? = null, onTertiaryFixedVariant: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -2364,21 +2308,9 @@ public fun rememberBottomAppBarState(initialHeightOffsetLimit: Any? = null, init
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberBottomSheetScaffoldState(bottomSheetState: Any? = null, snackbarHostState: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `rememberDatePickerState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberDatePickerState(initialSelectedDateMillis: Any?, initialDisplayedMonthMillis: Any? = null, yearRange: Any? = null, initialDisplayMode: Any? = null, selectableDates: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `rememberDateRangePickerState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberDateRangePickerState(initialSelectedStartDate: Any?, initialSelectedEndDate: Any?, initialDisplayedMonth: Any? = null, yearRange: Any? = null, initialDisplayMode: Any? = null, selectableDates: Any? = null): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `rememberDrawerState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'confirmStateChange': `(androidx.compose.material3.DrawerValue)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberDrawerState(initialValue: Any?, confirmStateChange: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `rememberModalBottomSheetState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'confirmValueChange': `(androidx.compose.material3.SheetValue)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberModalBottomSheetState(skipPartiallyExpanded: Any?, confirmValueChange: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `rememberRangeSliderState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -2404,14 +2336,6 @@ public fun rememberSwipeToDismissBoxState(initialValue: Any?, positionalThreshol
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberSwipeToDismissBoxState(initialValue: Any?, confirmValueChange: Any? = null, positionalThreshold: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `rememberTimePickerState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberTimePickerState(initialHour: Any?, initialMinute: Any? = null, is24Hour: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `rememberTooltipState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberTooltipState(initialIsVisible: Any?, isPersistent: Any? = null, mutatorMutex: Any? = null): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `rememberTopAppBarState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberTopAppBarState(initialHeightOffsetLimit: Any?, initialHeightOffset: Any? = null, initialContentOffset: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -2423,22 +2347,6 @@ public fun rememberWideNavigationRailState(initialValue: Any? = null): Nothing =
 @Deprecated("Keliver: `ripple` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ripple(bounded: Any? = null, radius: Any? = null, color: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `setDisplayedMonth` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DatePickerState.setDisplayedMonth(yearMonth: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `setDisplayedMonth` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DateRangePickerState.setDisplayedMonth(yearMonth: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `setSelectedDate` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DatePickerState.setSelectedDate(date: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `setSelection` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DateRangePickerState.setSelection(startDate: Any?, endDate: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `surfaceColorAtElevation` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -2467,11 +2375,6 @@ public val LocalRippleConfiguration: Any?
 @Deprecated("Keliver: `LocalTonalElevationEnabled` (property in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalTonalElevationEnabled: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `isPm` (property in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val dev.keliver.compose.material3.TimePickerState.isPm: Any?
   get() = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `AlertDialogDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)

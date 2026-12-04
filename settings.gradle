@@ -93,6 +93,16 @@ include ':keliver-compose-coil-schema'
 include ':keliver-compose-coil-widget'
 include ':keliver-compose-coil-compose'
 include ':keliver-compose-coil-composeui'
+// The optional Material 3 groups (SIZE_OPTIONS step 3; optional, on core's runtime): the pickers (TimeInput and
+// the picker states) and the overlays (the sheet and tooltip states; their widgets come with MS4-18).
+include ':keliver-compose-material3-pickers-schema'
+include ':keliver-compose-material3-pickers-widget'
+include ':keliver-compose-material3-pickers-compose'
+include ':keliver-compose-material3-pickers-composeui'
+include ':keliver-compose-material3-overlays-schema'
+include ':keliver-compose-material3-overlays-widget'
+include ':keliver-compose-material3-overlays-compose'
+include ':keliver-compose-material3-overlays-composeui'
 // The icon groups (MS4-19): names a guest sends and a host resolves; no schema. icons-core is
 // material-icons-core, icons-extended (opt-in, an app's allowlist) material-icons-extended.
 include ':keliver-compose-icons-core-compose'

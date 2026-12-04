@@ -836,10 +836,6 @@ core dev.keliver.compose.material3.TextButton#19
   contentPadding: paddingValues = ButtonDefaults.TextButtonContentPadding (doc)
   interactionSource: unsupported = null (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.RowScope] (doc)
-core dev.keliver.compose.material3.TimeInput#27 optIn=androidx.compose.material3.ExperimentalMaterial3Api
-  state: timePickerState (doc)
-  modifier: modifier (doc)
-  colors: timePickerColors = TimePickerDefaults.colors() (doc)
 core dev.keliver.compose.material3.TopAppBar#23
   title: slot (doc)
   modifier: modifier (doc)
@@ -884,3 +880,7 @@ core dev.keliver.compose.ui.layout.onVisibilityChanged#67
   minFractionVisible: float = 1f (doc)
   viewportBounds: unsupported = null (doc)
   callback: event (doc)
+material3-pickers dev.keliver.compose.material3.TimeInput#1 optIn=androidx.compose.material3.ExperimentalMaterial3Api
+  state: timePickerState (doc)
+  modifier: modifier (doc)
+  colors: timePickerColors = TimePickerDefaults.colors() (doc)
