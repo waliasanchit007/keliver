@@ -197,7 +197,9 @@ class DefaultsMirror(
     }
     return (cls.methods.asSequence() + cls.declaredMethods.asSequence())
       .filter {
-        it.parameterCount == 0 && it.returnType != Void.TYPE && !it.name.endsWith("\$annotations") &&
+        it.parameterCount == 0 &&
+          it.returnType != Void.TYPE &&
+          !it.name.endsWith("\$annotations") &&
           (it.name == base || it.name.startsWith("$base-") || it.name.startsWith("$base$"))
       }
       .sortedWith(compareBy<Method>({ rank(it) }, { it.name }))
