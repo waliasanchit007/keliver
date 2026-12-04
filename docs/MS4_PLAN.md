@@ -263,8 +263,8 @@ C1–C16, are run and written up in one report; then the owner's go (MS5 publish
 MS4 PR **and NF5's A6 and B5**. 2.5 days (one grammar in C6 and one size measurement in C9, Q17), plus
 device sessions.
 
-**Totals:** about **183 MS4 agent-days** (183.25): MS4a 23.25, MS4b 30, MS4c 71, MS4d 18, MS4e
-38.5, MS4f 2.5. **32 of them are provisional** (MS4-44…MS4-51b; 25–39 on their ranges). From revision
+**Totals:** about **184 MS4 agent-days** (184.25): MS4a 23.25, MS4b 30, MS4c 72, MS4d 18, MS4e
+38.5, MS4f 2.5. (+1 on 2026-12-05: MS4-17d, the text-field input options, at the maintainer-accepted 2.5 days, before the freeze; the follow-up rows MS4-17b and MS4-17c, 1 and 0.75, are not in this total yet.) **32 of them are provisional** (MS4-44…MS4-51b; 25–39 on their ranges). From revision
 3's 150:
 - #312's mechanisms: −8 (MS4b and MS4c, 80 to 72; #312 §4);
 - the codegen adoptions C6 and C7, and the cost the review found (MS4-29's value table, +2): **0**.

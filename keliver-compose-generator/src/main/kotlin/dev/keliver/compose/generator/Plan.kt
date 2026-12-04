@@ -129,6 +129,13 @@ class Config(
    * keystroke. The renderer calls the `TextFieldValue` overload of the same function.
    */
   val reconcileStringValue: List<String> = emptyList(),
+  /**
+   * MS4-05a: the group writes a same-source corpus (CorpusEmit.kt) and its coverage report. Off when
+   * the config has no `corpus` object.
+   */
+  val corpus: Boolean = false,
+  /** MS4-05a: declarations (by spec) that get no sample, each with its reason (a row of the report). */
+  val corpusExempt: List<Pair<String, String>> = emptyList(),
 ) {
   /** The Compose versions read (for the schema's header), or null. */
   var input: String? = null
@@ -141,7 +148,7 @@ fun dropMessage(config: Config, c: Classified): String {
     return "Keliver: '${c.param.name}': its $it ($DESIGN §5). Leave it out."
   }
   if (c.reason == CONFIG_DROPPED) {
-    return "Keliver: '${c.param.name}': the generated API leaves it to the host's own default; it cannot be set from the guest yet ($DESIGN §25). Leave it out."
+    return "Keliver: '${c.param.name}': the generated API leaves it to the host's own default; it cannot be set from the guest yet ($DESIGN §26). Leave it out."
   }
   if (c.reason == "nullable with a non-null default") {
     return "Keliver: '${c.param.name}': an explicit null for a parameter whose default is not null needs a wire marker this type lacks ($DESIGN §5). Leave it out."

@@ -239,6 +239,7 @@ public class HostProtocolAdapter<W : Any>(
 
   private fun poolOrDetach(removedNode: ProtocolNode<W>) {
     if (removedNode.reuse) {
+      setEventGateEnabledRecursively(removedNode, enabled = false)
       removedNode.shapeHash = shapeHash(protocol, removedNode)
       pool.addFirst(removedNode)
       if (pool.size > POOL_SIZE) {
@@ -327,11 +328,22 @@ public class HostProtocolAdapter<W : Any>(
       // Success! Take the pooled node.
       pool.removeAt(pooledNodeIndex)
       reuseNode.assignPooledNodeRecursive(nodes, changesAndNulls, pooledNode)
+      setEventGateEnabledRecursively(pooledNode, enabled = true)
       pooledNode.shapeHash = 0L // An updated hash will be computed if it's pooled again.
     }
 
     // Build a new changes list that omits the events we no longer need.
     return changesAndNulls.filterNotNull()
+  }
+
+  private fun setEventGateEnabledRecursively(node: ProtocolNode<W>, enabled: Boolean) {
+    node.setEventGateEnabled(enabled)
+    val childrenTags = protocol.widget(node.widgetTag)?.childrenTags ?: return
+    for (tag in childrenTags) {
+      node.children(ChildrenTag(tag))?.nodes?.forEach { child ->
+        setEventGateEnabledRecursively(child, enabled)
+      }
+    }
   }
 
   /**

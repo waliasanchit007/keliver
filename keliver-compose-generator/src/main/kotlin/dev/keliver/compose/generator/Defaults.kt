@@ -183,9 +183,11 @@ class DefaultsMirror(
     val base = "get" + name.replaceFirstChar { it.uppercase() }
 
     // Public members, then a non-public object's (`getFoo-D9Ej5fM` for a value class, `getFoo$module` if internal).
-    // Reflection's method order is not stable between JVM runs, so the first match was one of several accessors
-    // (`getFoo-D9Ej5fM`, `getFoo$material3`) by chance, and a value read as null one run in a while (the progress
-    // indicators' gap sizes, MS4-17): the exact name first, then the value-class form, then the module-internal one.
+    // Not the synthetic `getFoo-D9Ej5fM$annotations()` (void) Kotlin writes for an annotated property: the JVM lists
+    // methods in no fixed order, and when it came first the value read as null, so a generation was not repeatable
+    // (#377). Of what is left, the order is the accessor's own name first, then the value-class form
+    // (`getFoo-D9Ej5fM`), then a module-internal one (`getFoo$module`), then by name, so the choice does not depend
+    // on the order the JVM lists them in either (MS4-17).
     fun rank(m: Method) = if (m.name == base) {
       0
     } else if (m.name.startsWith("$base-")) {
@@ -194,7 +196,10 @@ class DefaultsMirror(
       2
     }
     return (cls.methods.asSequence() + cls.declaredMethods.asSequence())
-      .filter { it.parameterCount == 0 && (it.name == base || it.name.startsWith("$base-") || it.name.startsWith("$base$")) }
+      .filter {
+        it.parameterCount == 0 && it.returnType != Void.TYPE && !it.name.endsWith("\$annotations") &&
+          (it.name == base || it.name.startsWith("$base-") || it.name.startsWith("$base$"))
+      }
       .sortedWith(compareBy<Method>({ rank(it) }, { it.name }))
       .firstOrNull()
       ?.also { it.isAccessible = true }

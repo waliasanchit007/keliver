@@ -70,6 +70,10 @@ fun loadConfig(file: File): Config {
     handWrittenRemoteObjects = strings("handWrittenRemoteObjects"),
     dropParams = strings("dropParams"),
     reconcileStringValue = strings("reconcileStringValue"),
+    corpus = o["corpus"] != null,
+    corpusExempt = o["corpus"]?.jsonObject?.get("exempt")?.jsonArray?.map {
+      it.jsonObject.getValue("spec").jsonPrimitive.content to it.jsonObject.getValue("reason").jsonPrimitive.content
+    }.orEmpty(),
   ).also { c ->
     // MS4-17 (L3): keys that name something must name something that exists, or the entry is silently ignored.
     for (e in c.dropParams) {
@@ -134,7 +138,12 @@ class Output(
   val remoteGuest: Map<String, String> = emptyMap(),
   val remoteHost: Map<String, String> = emptyMap(),
   val remoteClasses: List<RemoteObjectEmitter.ClassReport> = emptyList(),
+  /** MS4-05a: the same-source corpus (guest and native copies) and the coverage report, when the config asks for one. */
+  val corpus: CorpusEmitter.Result? = null,
 )
+
+/** The corpus's file, in the guest and native sample folders (MS4-05a). */
+const val CORPUS_FILE = "GeneratedCorpus.kt"
 
 /** The file a group's remote objects are generated into, in its guest and host modules (MS4-43, G2). */
 const val REMOTE_FILE = "GeneratedRemote.kt"
@@ -220,10 +229,12 @@ fun generate(
     e.declaredElsewhere = names
   }
   val guest = e.guest()
+  val built = lock.build()
+  val corpus = if (config.corpus) CorpusEmitter(config, plans, factories, built).emit() else null
   return Output(
-    mapOf(e.schema()), guest, mapOf(e.host()), values, e.editor(), lock.build(), mapOf(e.editorRender(EDITOR_RENDER_PACKAGE)),
+    mapOf(e.schema()), guest, mapOf(e.host()), values, e.editor(), built, mapOf(e.editorRender(EDITOR_RENDER_PACKAGE)),
     e.errorStubs, e.skippedStubs,
-    remote?.guest.orEmpty(), remote?.host.orEmpty(), remote?.classes.orEmpty(),
+    remote?.guest.orEmpty(), remote?.host.orEmpty(), remote?.classes.orEmpty(), corpus,
   )
 }
 
@@ -304,6 +315,14 @@ fun runGroup(args: List<String>): List<String> {
   val expected = buildMap {
     for (r in roots) for ((path, text) in r.files) put(File(r.root, path), text)
     put(File(arg("--out-editor")), out.editor)
+    // MS4-05a: the corpus's two copies (written beside the hand-written samples) and its coverage report.
+    out.corpus?.let { c ->
+      if ("--out-samples" in args) {
+        put(File(arg("--out-samples"), "guest/$CORPUS_FILE"), c.guest)
+        put(File(arg("--out-samples"), "native/$CORPUS_FILE"), c.native)
+      }
+      if ("--out-corpus-report" in args) put(File(arg("--out-corpus-report")), c.report)
+    }
     put(lockFile, lockJson.encodeToString(Lock.serializer(), out.lock) + "\n")
   }
   // One of this group's own files the generator no longer writes is stale; nothing else is looked at.

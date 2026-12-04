@@ -71,7 +71,10 @@ class RemoteObjectEmitTest {
     assertTrue("put(\"initialPage\", peek($currentPage)" in guest, "a re-created host starts at the position the guest last knew")
     assertTrue("androidx.compose.foundation.pager.rememberPagerState(" in host)
     // The host keys by the object's id (M2), ignores an unknown field and fails an unknown command (M3).
-    assertTrue("-> key(wire.id) {" in host)
+    assertTrue("return key(wire.id) {" in host)
+    // One creator per class (SIZE_OPTIONS step 2): it refuses another class's wire, and the `when` only dispatches to it.
+    assertTrue("fun hostPagerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.foundation.pager.PagerState? {\n    if (wire.type != 1) return null" in host)
+    assertTrue("1 -> hostPagerState(wire, report)" in host)
     assertTrue("else -> null" in host)
     assertTrue("error(\"unknown" !in host)
     // A factory argument is read without throwing: a missing or mistyped one is the factory's default.

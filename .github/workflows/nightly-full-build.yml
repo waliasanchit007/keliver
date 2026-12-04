@@ -22,6 +22,8 @@ permissions:
 # The same Gradle memory and daemon settings as ci.yml: this graph is larger (it adds every
 # assemble task, the iOS release framework links and Android lint).
 env:
+  # MS4-05a (Q6): the generated same-source corpus runs on the iOS simulator here, not on every pull request.
+  KELIVER_IOS_CORPUS: '1'
   GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dkotlin.incremental=false"
 
 concurrency:

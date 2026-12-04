@@ -563,6 +563,12 @@ private class RedwoodBuildExtensionImpl(private val project: Project) : RedwoodB
 
       // FIR is heap hungry.
       it.maxHeapSize = "2g"
+      // Each FIR parse leaves memory behind that the next test class does not get back, so one test
+      // JVM for a whole module slows to a crawl and then runs out of heap. On CI the recovered
+      // test-app fixture's codegen tests took 3.6 minutes on main and failed with OutOfMemoryError
+      // once one more parsing test was added (2026-12-04, #376). A fresh JVM every few classes
+      // bounds what piles up.
+      it.forkEvery = 4
     }
   }
 

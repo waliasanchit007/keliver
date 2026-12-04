@@ -94,8 +94,10 @@ internal class FastGuestProtocolAdapter(
     val node = widgets[event.id.value]
     if (node != null) {
       node.sendEvent(event)
-    } else {
+    } else if (event.id.value <= Id.Root.value || event.id.value >= nextValue) {
       mismatchHandler.onUnknownEventNode(event.id, event.tag)
+    } else {
+      mismatchHandler.onStaleEventNode(event.id, event.tag)
     }
   }
 

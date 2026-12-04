@@ -1046,9 +1046,6 @@ public final class dev/keliver/compose/internal/AnimatedKt {
 	public static final fun animated (Ljava/lang/String;F)Ldev/keliver/Modifier;
 	public static final fun animated-I2ib9OI (Ljava/lang/String;F)Ldev/keliver/Modifier;
 	public static final fun animated-gbY6oRs (Ljava/lang/String;J)Ldev/keliver/Modifier;
-	public static final fun untag (F)F
-	public static final fun untag-Gh-9aM4 (F)F
-	public static final fun untag-s8iZJM4 (J)J
 }
 
 public final class dev/keliver/compose/internal/BlockRecording {
