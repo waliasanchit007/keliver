@@ -29,6 +29,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class GeneratedCorpusIngestTest {
   private val corpus = java.io.File(System.getProperty("dev.keliver.portal.ms429.corpus"))
   private val functions = linkedMapOf(
+    "M3Panel.kt" to listOf("M3Panel", "M3PanelMore", "M3Progress"),
     "SampleCard.kt" to listOf("SampleCard"),
     "SampleOrders.kt" to listOf("SampleOrders"),
     "ItemDetail.kt" to listOf("ItemDetail", "StatCard"),
@@ -39,21 +40,88 @@ class GeneratedCorpusIngestTest {
     "SizeCallbackSamples.kt" to listOf("SizeReadout", "PositionReadout", "PlacedReadout", "VisibilityReadout"),
   )
 
+  /**
+   * The two machine-generated files (hundreds of one-widget functions): pinned by totals, because
+   * their row list would be unreviewable. Each is (functions, widget nodes, RawCode rows by cause).
+   */
+  private data class Totals(val functions: Int, val widgets: Int, val raws: Map<String, Int>)
+
+  private val generatedTotals = mapOf(
+    "GeneratedCorpus.kt" to Totals(
+      functions = 324,
+      widgets = 543,
+      raws = mapOf(
+        "has no value type" to 2,
+        "is not a String literal, template or binding" to 10,
+        "is not a derived local" to 10,
+        "is not an action" to 48,
+        "is not in the ED0 value table" to 80,
+        "is outside the Compose ingest subset" to 2,
+        "matches no generated overload" to 68,
+        "takes no trailing lambda" to 7,
+      ),
+    ),
+    "GeneratedIconCorpus.kt" to Totals(functions = 48, widgets = 48, raws = emptyMap()),
+  )
+
   private data class RawExpectation(val file: String, val function: String, val text: String, val reason: String)
 
   private data class ReadComponent(val file: String, val component: RecognizedComponent)
 
-  private fun readCorpus(): List<ReadComponent> = functions.flatMap { (name, expectedNames) ->
-    val source = java.io.File(corpus, name).readText()
-    val declarations = PsiEnv.parse(name, source).declarations.filterIsInstance<org.jetbrains.kotlin.psi.KtNamedFunction>()
+  private fun topLevelComposables(name: String, source: String): List<String> =
+    PsiEnv.parse(name, source).declarations.filterIsInstance<org.jetbrains.kotlin.psi.KtNamedFunction>()
       .filter { function -> function.annotationEntries.any { it.shortName?.asString() == "Composable" } }
       .mapNotNull { it.name }
-    assertEquals(expectedNames, declarations, "$name top-level composables")
-    expectedNames.map { function ->
+
+  private fun readFile(name: String, names: List<String>): List<ReadComponent> {
+    val source = java.io.File(corpus, name).readText()
+    assertEquals(names, topLevelComposables(name, source), "$name top-level composables")
+    return names.map { function ->
       ReadComponent(
         name,
         Recognizer.recognizeComponentNamed(name, source, function) ?: error("could not recognize $name::$function"),
       )
+    }
+  }
+
+  private fun readCorpus(): List<ReadComponent> = functions.flatMap { (name, expectedNames) -> readFile(name, expectedNames) }
+
+  /** The outermost cause of a RawCode row, so a generated file's rows group without listing each one. */
+  private fun cause(reason: String): String = listOf(
+    "matches no generated overload",
+    "is not in the ED0 value table",
+    "is not an action",
+    "is not a String literal, template or binding",
+    "is not a derived local",
+    "takes no trailing lambda",
+    "has no value type",
+    "is outside the Compose ingest subset",
+    "is ambiguous",
+  ).firstOrNull { it in reason } ?: "other: $reason"
+
+  /** M3: a new sample file can never be skipped: the directory's files are exactly the ones checked. */
+  @Test fun theCorpusDirectoryHoldsExactlyTheFilesThisTestChecks() {
+    val onDisk = corpus.listFiles()!!.map { it.name }.toSet()
+    assertEquals(functions.keys + generatedTotals.keys, onDisk, "files in $corpus")
+  }
+
+  @Test fun generatedFilesKeepTheirTotals() {
+    for ((name, expected) in generatedTotals) {
+      val source = java.io.File(corpus, name).readText()
+      val names = topLevelComposables(name, source)
+      // One function at a time: a RecognizedComponent keeps its whole parsed file alive.
+      var widgets = 0
+      val raws = sortedMapOf<String, Int>()
+      for (function in names) {
+        val component = Recognizer.recognizeComponentNamed(name, source, function) ?: error("could not recognize $name::$function")
+        val root = component.root ?: error("$name::$function has no body")
+        widgets += ComposeFixtures.widgets(root).size
+        for (raw in ComposeFixtures.raws(root)) {
+          raws.merge(cause(component.rawReasonByHandle[raw.handle.v] ?: error("missing RawCode reason for ${raw.text}")), 1, Int::plus)
+        }
+      }
+      val actual = Totals(names.size, widgets, raws)
+      assertEquals(expected, actual, "$name totals")
     }
   }
 

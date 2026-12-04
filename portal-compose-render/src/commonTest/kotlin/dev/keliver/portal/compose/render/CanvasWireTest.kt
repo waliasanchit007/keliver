@@ -16,6 +16,7 @@
 package dev.keliver.portal.compose.render
 
 import dev.keliver.compose.gatea.composeui.samples.guest.SampleCard
+import dev.keliver.compose.gatea.composeui.samples.guest.SampleTagChips
 import dev.keliver.portal.document.DocJson
 import dev.keliver.portal.document.DocNode
 import kotlin.test.Test
@@ -60,6 +61,39 @@ class CanvasWireTest {
     canvas.cancel()
   }
 
+  // The Repeat (the `forEach` form: SampleCard's `for` is RawCode above): the canvas sends the changes
+  // the compiled loop sends, rows, 50% clip, theme background and the item's Text included.
+  private val manyTags = listOf("Fragile", "Bulk", "In stock", "Ships today", "Gift wrap", "Returnable")
+
+  @Test fun aRepeatSendsTheCompiledLoopsChanges() {
+    val compiled = GuestWire { SampleTagChips(manyTags) }
+    val problems = mutableListOf<String>()
+    val canvas = GuestWire { ComposeCanvas(tagChipsDocument(), tagEnv(problems, manyTags)) }
+    val expected = compiled.take()
+    assertTrue(expected.length > 1000, "the compiled loop sends its rows")
+    assertEquals(emptyList(), problems, "what the canvas did not draw")
+    assertEquals(expected, canvas.take(), "the canvas's protocol changes")
+    compiled.cancel()
+    canvas.cancel()
+  }
+
+  @Test fun aChangedListRecomposesLikeTheCompiledLoop() {
+    // Fewer rows: the Repeat's rows go, as the compiled loop's do.
+    val few = manyTags.take(2)
+    val compiled = GuestWire { SampleTagChips(few) }
+    val problems = mutableListOf<String>()
+    val canvas = GuestWire { ComposeCanvas(tagChipsDocument(), tagEnv(problems, few)) }
+    assertEquals(compiled.take(), canvas.take())
+    assertEquals(emptyList(), problems)
+    compiled.cancel()
+    canvas.cancel()
+  }
+
+  private fun tagEnv(problems: MutableList<String>, tagList: List<String>) = CanvasEnv(
+    bind = { mapOf("tags" to tagList)[it] },
+    problem = { problems += it },
+  )
+
   private fun env(problems: MutableList<String>, tagList: List<String> = tags, titleValue: String = title) = CanvasEnv(
     bind = { mapOf("title" to titleValue, "quantity" to quantity, "tags" to tagList)[it] },
     problem = { problems += it },
@@ -67,3 +101,5 @@ class CanvasWireTest {
 }
 
 internal fun sampleCardDocument(): DocNode = DocJson.decodeFromString(DocNode.serializer(), SAMPLE_CARD_DOCUMENT)
+
+internal fun tagChipsDocument(): DocNode = DocJson.decodeFromString(DocNode.serializer(), TAG_CHIPS_DOCUMENT)

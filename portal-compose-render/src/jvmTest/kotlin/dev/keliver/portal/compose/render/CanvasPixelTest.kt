@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import dev.keliver.compose.gatea.composeui.ScopedChildren
 import dev.keliver.compose.gatea.composeui.keliverComposeGateAWidgetSystem
 import dev.keliver.compose.gatea.composeui.samples.native.SampleCard as NativeSampleCard
+import dev.keliver.compose.gatea.composeui.samples.native.SampleTagChips as NativeSampleTagChips
 import dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidgetSystemFactory
 import dev.keliver.compose.gatea.protocol.host.KeliverComposeGateAHostProtocol
 import dev.keliver.layout.composeui.ComposeUiRedwoodLayoutWidgetFactory
@@ -66,6 +67,7 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -125,6 +127,48 @@ class CanvasPixelTest {
     waitForIdle()
     host.pump()
     assertEquals(listOf("onOpen"), actions, "a tap on the canvas runs the document's action")
+  }
+
+  /**
+   * The Repeat (`forEach`; SampleCard's `for` is RawCode above): six chips on the canvas draw the
+   * pixels native Compose draws: the 50% clip, the theme's secondaryContainer background, the item's Text.
+   */
+  @Test fun theCanvasDrawsTheRepeatChipsPixels() = runComposeUiTest {
+    val problems = mutableListOf<String>()
+    val chips = listOf("Fragile", "Bulk", "In stock", "Ships today", "Gift wrap", "Returnable")
+    val env = CanvasEnv(bind = { mapOf("tags" to chips)[it] }, problem = { problems += it })
+    val doc = ingestTagChips()
+    val host = canvasOnHost { ComposeCanvas(doc, env) }
+    var showCanvas by mutableStateOf(false)
+    setContent {
+      Theme {
+        Box(Modifier.width(360.dp).testTag("slot")) {
+          if (showCanvas) {
+            Box(Modifier.testTag("canvas")) { host.root.Render(null) }
+          } else {
+            NativeSampleTagChips(chips)
+          }
+        }
+      }
+    }
+    waitForIdle()
+    val native = onNodeWithTag("slot").captureToImage()
+    showCanvas = true
+    waitForIdle()
+    host.pump()
+    waitForIdle()
+    val canvas = onNodeWithTag("slot").captureToImage()
+    val out = File("build/ed0").apply { mkdirs() }
+    ImageIO.write(native.toAwtImage(), "png", File(out, "chips-native.png"))
+    ImageIO.write(canvas.toAwtImage(), "png", File(out, "chips-canvas.png"))
+    assertEquals(emptyList(), problems, "what the canvas did not draw")
+    assertEquals(native.width to native.height, canvas.width to canvas.height, "sizes")
+    assertEquals(0, differingPixels(native, canvas), "pixels that differ between native Compose and the editor canvas")
+    // Guard against a vacuous pass (both blank): the chips are not the slot's background.
+    val pixels = canvas.toPixelMap()
+    var chipPixels = 0
+    for (y in 0 until canvas.height) for (x in 0 until canvas.width) if (pixels[x, y] == Color(0xFFE8DEF8)) chipPixels++
+    assertTrue(chipPixels > 500, "the theme's secondaryContainer chips are drawn: $chipPixels pixels")
   }
 
   @Composable

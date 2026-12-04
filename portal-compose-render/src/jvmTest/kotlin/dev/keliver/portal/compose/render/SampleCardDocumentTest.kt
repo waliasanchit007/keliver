@@ -32,30 +32,52 @@ import kotlinx.serialization.json.Json
  */
 class SampleCardDocumentTest {
   @Test fun theGoldenDocumentIsTheSampleAsIngested() {
-    val root = ingestSampleCard()
+    checkGolden(ingestSampleCard(), "SAMPLE_CARD_DOCUMENT", "dev.keliver.portal.ed0.golden", "Gate A's sample")
+  }
+
+  /** The Repeat form: the document the canvas tests draw for the Repeat, the 50% clip and the item's Text. */
+  @Test fun theTagChipsGoldenDocumentIsTheSampleAsIngested() {
+    checkGolden(ingestTagChips(), "TAG_CHIPS_DOCUMENT", "dev.keliver.portal.ed0.tagChipsGolden", "the tag chips sample")
+  }
+
+  private fun checkGolden(root: DocNode, constName: String, goldenProperty: String, what: String) {
     val json = Json(DocJson) { prettyPrint = true }.encodeToString(DocNode.serializer(), root)
     val text = buildString {
-      append("// Written by SampleCardDocumentTest (jvmTest) from Gate A's sample through portal-ingest. Do not edit:\n")
+      append("// Written by SampleCardDocumentTest (jvmTest) from $what through portal-ingest. Do not edit:\n")
       append("// run :portal-compose-render:jvmTest -Ped0.updateGolden=true and review the diff.\n")
       append("package dev.keliver.portal.compose.render\n\n")
-      append("internal const val SAMPLE_CARD_DOCUMENT: String = \"\"\"")
+      append("internal const val $constName: String = \"\"\"")
       append(json.replace("$", "\${'$'}"))
       append("\"\"\"\n")
     }
-    val golden = File(System.getProperty("dev.keliver.portal.ed0.golden"))
+    val golden = File(System.getProperty(goldenProperty))
     if (System.getProperty("dev.keliver.portal.ed0.updateGolden") == "true") golden.writeText(text)
     assertEquals(text, golden.readText(), "the golden document is stale: run with -Ped0.updateGolden=true")
   }
 }
 
-/** Gate A's sample screen read by portal-ingest with ED0 on (as a component: it takes parameters). */
-internal fun ingestSampleCard(): DocNode {
+private fun readSample(property: String, fileName: String): dev.keliver.portal.ingest.Recognized {
   val catalog = ComposeCatalog.load(listOf(File(System.getProperty("dev.keliver.portal.ed0.editorJson"))))
-  val source = File(System.getProperty("dev.keliver.portal.ed0.sample")).readText()
-  val rec = ComposeIngest.with(catalog) { Recognizer.recognize("SampleCard.kt", source, asComponent = true) }
-    ?: error("the sample did not read as a component")
+  val source = File(System.getProperty(property)).readText()
+  return ComposeIngest.with(catalog) { Recognizer.recognize(fileName, source, asComponent = true) }
+    ?: error("$fileName did not read as a component")
+}
+
+/**
+ * Gate A's sample screen read by portal-ingest (as a component: it takes parameters). Its `for` loop
+ * is RawCode (DECISIONS.md D6): the canvas tests pin that, and draw [ingestTagChips] for the Repeat.
+ */
+internal fun ingestSampleCard(): DocNode {
+  val rec = readSample("dev.keliver.portal.ed0.sample", "SampleCard.kt")
   check(rec.rawReasons.size == 1 && rec.rawReasons.single().contains("not a widget call or grammar construct")) {
     "the sample's imperative for loop should be RawCode: ${rec.rawReasons}"
   }
+  return rec.root
+}
+
+/** The `forEach` sample: a Repeat, no RawCode. */
+internal fun ingestTagChips(): DocNode {
+  val rec = readSample("dev.keliver.portal.ed0.tagChips", "SampleTagChips.kt")
+  check(rec.rawReasons.isEmpty()) { "RawCode in the tag chips sample: ${rec.rawReasons}" }
   return rec.root
 }

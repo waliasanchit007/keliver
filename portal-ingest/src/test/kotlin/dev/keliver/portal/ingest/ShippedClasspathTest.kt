@@ -31,43 +31,62 @@ import kotlin.test.assertTrue
  * module on the runtime classpath and no test-only dependencies.
  */
 class ShippedClasspathTest {
+  private companion object {
+    val SHIPPED_JARS = setOf(
+      // This module's own output.
+      "<dir:java/main>",
+      "<dir:kotlin/main>",
+      "<dir:resources/main>",
+      // Keliver's project jars.
+      "portal-document-jvm-0.4.1.jar",
+      "portal-flow-jvm-0.4.1.jar",
+      "portal-core-jvm-0.4.1.jar",
+      "keliver-compose-values-jvm-0.4.1.jar",
+      "keliver-compose-jvm-0.4.1.jar",
+      "keliver-widget-jvm-0.4.1.jar",
+      "keliver-runtime-jvm-0.4.1.jar",
+      // The Kotlin compiler (PSI) and its runtime.
+      "kotlin-compiler-embeddable-2.4.21.jar",
+      "kotlin-build-tools-api-2.4.21.jar",
+      "kotlin-script-runtime-2.4.21.jar",
+      "kotlin-reflect-1.6.10.jar",
+      "kotlin-daemon-embeddable-2.4.21.jar",
+      "kotlin-stdlib-2.4.21.jar",
+      "annotations-23.0.0.jar",
+      // Serialization, coroutines, poko.
+      "kotlinx-serialization-core-jvm-1.13.0.jar",
+      "kotlinx-serialization-json-jvm-1.13.0.jar",
+      "kotlinx-coroutines-core-jvm-1.11.0.jar",
+      "poko-annotations-jvm-0.23.2.jar",
+      // Added by keliver-compose-values / keliver-compose (the PR body's size and licence table).
+      "runtime-annotation-jvm-1.12.1.jar",
+      "runtime-saveable-desktop-1.12.1.jar",
+      "lifecycle-runtime-compose-desktop-2.9.6.jar",
+      "lifecycle-runtime-desktop-2.9.4.jar",
+      "lifecycle-common-jvm-2.9.4.jar",
+      "lifecycle-runtime-compose-desktop-2.9.4.jar",
+      "savedstate-compose-desktop-1.3.3.jar",
+      "runtime-desktop-1.12.1.jar",
+      "runtime-desktop-1.12.2.jar",
+      "runtime-saveable-desktop-1.12.2.jar",
+      "savedstate-compose-desktop-1.3.6.jar",
+      "savedstate-desktop-1.3.3.jar",
+      "collection-jvm-1.5.0.jar",
+      "core-common-2.2.0.jar",
+      "annotation-jvm-1.9.1.jar",
+      "jspecify-1.0.0.jar",
+    )
+  }
+
   private fun paths(property: String): List<File> =
     System.getProperty(property)!!.split(File.pathSeparator).filter { it.isNotBlank() }.map(::File)
 
   private fun shippedLoader(): URLClassLoader {
     val shipped = paths("dev.keliver.portal.ed0.shippedClasspath")
     assertTrue(shipped.any { "keliver-compose-values" in it.path }, "the runtime classpath carries keliver-compose-values: $shipped")
-    val addedComposeJars = shipped.map { it.name }.filter {
-      it.startsWith("runtime-") ||
-        it.startsWith("collection-") ||
-        it.startsWith("annotation-") ||
-        it.startsWith("lifecycle-") ||
-        it.startsWith("core-common-") ||
-        it.startsWith("jspecify-") ||
-        it.startsWith("savedstate-")
-    }.toSet()
-    assertEquals(
-      setOf(
-        "runtime-annotation-jvm-1.12.1.jar",
-        "runtime-saveable-desktop-1.12.1.jar",
-        "lifecycle-runtime-compose-desktop-2.9.6.jar",
-        "lifecycle-runtime-desktop-2.9.4.jar",
-        "lifecycle-common-jvm-2.9.4.jar",
-        "lifecycle-runtime-compose-desktop-2.9.4.jar",
-        "savedstate-compose-desktop-1.3.3.jar",
-        "runtime-desktop-1.12.1.jar",
-        "runtime-desktop-1.12.2.jar",
-        "runtime-saveable-desktop-1.12.2.jar",
-        "savedstate-compose-desktop-1.3.6.jar",
-        "savedstate-desktop-1.3.3.jar",
-        "collection-jvm-1.5.0.jar",
-        "core-common-2.2.0.jar",
-        "annotation-jvm-1.9.1.jar",
-        "jspecify-1.0.0.jar",
-      ),
-      addedComposeJars,
-      "runtime jars added by keliver-compose-values and keliver-compose",
-    )
+    // The EXACT set of jar names (and the directory of this module's own classes): a new transitive
+    // jar of any name fails here, and whoever adds it records its size and licence in the PR.
+    assertEquals(SHIPPED_JARS, shipped.map { if (it.isFile) it.name else "<dir:${it.parentFile.name}/${it.name}>" }.toSet(), "the shipped runtime classpath")
     // The probe's own classes only (this package's test output), never the test runtime classpath.
     val urls = (shipped + paths("dev.keliver.portal.ed0.probeClasses")).map { it.toURI().toURL() }
     return URLClassLoader(urls.toTypedArray(), ClassLoader.getPlatformClassLoader())
