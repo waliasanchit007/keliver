@@ -524,7 +524,14 @@ class CorpusEmitter(
     }
 
     /** Parameter types whose only representative argument IS the default (a state made by its remember function). */
-    private val SAME_AS_DEFAULT_OK = setOf("androidx.compose.foundation.lazy.LazyListState", "androidx.compose.foundation.ScrollState")
+    private val SAME_AS_DEFAULT_OK = setOf(
+      "androidx.compose.foundation.lazy.LazyListState",
+      "androidx.compose.foundation.ScrollState",
+      // MS4-17: `SwitchDefaults.colors(...)` with any argument is an error stub (its defaults name token values that
+      // cannot be read), so the only factory the guest has is the no-argument `colors()`, which IS the default.
+      // The Switch sample still draws every other parameter explicitly.
+      "androidx.compose.material3.SwitchColors",
+    )
 
     private val PALETTE_DARK = listOf("0xFF1B5E20", "0xFF0D47A1", "0xFF4A148C", "0xFF880E4F", "0xFF3E2723", "0xFF006064", "0xFFBF360C")
     private val PALETTE_PALE = listOf("0xFFFFF9C4", "0xFFE1F5FE", "0xFFF3E5F5", "0xFFFCE4EC", "0xFFE0F2F1", "0xFFFBE9E7", "0xFFF1F8E9")
