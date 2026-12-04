@@ -1,0 +1,6 @@
+public abstract interface annotation class dev/keliver/compose/annotations/ExperimentalKeliverAppComponentsApi : java/lang/annotation/Annotation {
+}
+
+public abstract interface annotation class dev/keliver/compose/annotations/KeliverAppComponent : java/lang/annotation/Annotation {
+}
+

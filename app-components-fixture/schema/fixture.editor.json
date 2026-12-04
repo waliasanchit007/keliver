@@ -1,0 +1,10 @@
+{
+  "group": "fixture",
+  "widgets": [
+    {"name": "PriceTag", "compose": "example.app.PriceTag", "guest": "dev.keliver.example.app.PriceTag", "palette": "example.app", "tag": 1, "schemaClass": "GenPriceTag1", "doc": "A price label, on a tinted chip when highlighted.", "params": [{"name": "amount", "kind": "string", "type": "kotlin.String"}, {"name": "modifier", "kind": "modifier"}, {"name": "highlighted", "kind": "boolean", "type": "kotlin.Boolean", "default": "false", "defaultCase": "literal"}]},
+    {"name": "SectionCard", "compose": "example.app.SectionCard", "guest": "dev.keliver.example.app.SectionCard", "palette": "example.app", "tag": 2, "schemaClass": "GenSectionCard1", "doc": "A card with a title, and the caller's content below it (a slot).", "params": [{"name": "title", "kind": "string", "type": "kotlin.String"}, {"name": "modifier", "kind": "modifier"}, {"name": "content", "kind": "slot"}]}
+  ],
+  "modifiers": [
+
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "group": "fixture",
+  "level": 1,
+  "nextWidgetTag": 3,
+  "nextModifierTag": 1,
+  "widgets": {
+    "example.app/PriceTag(amount:kotlin.String,modifier:androidx.compose.ui.Modifier,highlighted:kotlin.Boolean)": {
+      "tag": 1,
+      "name": "GenPriceTag1",
+      "params": {
+        "amount": 1,
+        "modifier": 2,
+        "highlighted": 3
+      },
+      "since": 1,
+      "wire": {
+        "amount": 1,
+        "highlighted": 1
+      }
+    },
+    "example.app/SectionCard(title:kotlin.String,modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)": {
+      "tag": 2,
+      "name": "GenSectionCard1",
+      "params": {
+        "title": 1,
+        "modifier": 2,
+        "content": 3
+      },
+      "since": 1,
+      "wire": {
+        "title": 1,
+        "content": 1
+      }
+    }
+  },
+  "modifiers": {},
+  "nextFactoryTag": 1,
+  "factories": {}
+}

@@ -86,18 +86,18 @@ class AppScan(
 )
 
 /**
- * Finds every function annotated `@KeliverAppComponent` in [sourceSets] (name → root directory). The
- * annotation is ours when its name resolves to [AppComponents.ANNOTATION]: written out in full, imported
- * (by name, alias or star), or used inside its own package.
+ * Finds every function annotated `@KeliverAppComponent` in [sourceSets] (name → its root directories).
+ * The annotation is ours when its name resolves to [AppComponents.ANNOTATION]: written out in full,
+ * imported (by name, alias or star), or used inside its own package.
  */
-fun scanAppComponents(sourceSets: Map<String, File>): AppScan {
+fun scanAppComponents(sourceSets: Map<String, List<File>>): AppScan {
   val disposable = Disposer.newDisposable()
   try {
     val env = KotlinCoreEnvironment.createForProduction(disposable, CompilerConfiguration.create(), EnvironmentConfigFiles.JVM_CONFIG_FILES)
     val factory = KtPsiFactory(env.project)
     val found = mutableListOf<FoundComponent>()
     val commonFiles = mutableListOf<Pair<String, String>>()
-    for ((set, root) in sourceSets.toSortedMap()) {
+    for ((set, root) in sourceSets.toSortedMap().flatMap { (set, roots) -> roots.map { set to it } }) {
       if (!root.isDirectory) continue
       for (file in root.walkTopDown().filter { it.isFile && it.name.endsWith(".kt") }.sortedBy { it.path }) {
         val text = file.readText()
@@ -171,7 +171,7 @@ class AppArgs(
   val schemaPackage: String,
   val schemaName: String,
   val lock: File,
-  val sourceSets: Map<String, File>,
+  val sourceSets: Map<String, List<File>>,
   val classpath: List<File>,
   val outSchema: File,
   val outGuest: File,
@@ -190,10 +190,9 @@ class AppArgs(
     fun parse(args: List<String>): AppArgs {
       fun arg(name: String) = args.getOrNull(args.indexOf(name) + 1)?.takeIf { name in args } ?: error("missing $name")
       fun opt(name: String) = if (name in args) arg(name) else null
-      val sets = args.withIndex().filter { it.value == "--source-set" }.associate { (i, _) ->
-        val v = args[i + 1]
-        v.substringBefore('=') to File(v.substringAfter('='))
-      }
+      // `--source-set <name>=<dir>`, once per directory (a source set may have several).
+      val sets = args.withIndex().filter { it.value == "--source-set" }.map { (i, _) -> args[i + 1] }
+        .groupBy({ it.substringBefore('=') }, { File(it.substringAfter('=')) })
       return AppArgs(
         group = arg("--group"),
         schemaPackage = arg("--schema-package"),

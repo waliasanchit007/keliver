@@ -127,7 +127,7 @@ class AppComponentsTest {
       schemaPackage = "example.app.schema",
       schemaName = "FixtureComponents",
       lock = lock,
-      sourceSets = sets.keys.associateWith { File(dir, "src/$it/kotlin") },
+      sourceSets = sets.keys.associateWith { listOf(File(dir, "src/$it/kotlin")) },
       classpath = listOf(jar) + composeApi,
       outSchema = schema,
       outGuest = guest,
