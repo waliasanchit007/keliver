@@ -12,6 +12,10 @@
 #            session changes every launch, which deletes every frame, so it cannot share a stage with
 #            the arms that read a frame
 #   cf-shell, cf-a5, a7   one block each;   a5fault   A-5's self-check (not in the default run)
+# A6b's ordering arms (not in the default run: `run.sh stageC stageD stageP`; `run.sh a7` runs A-7 alone):
+#   stageC   guest-c cf-loadfirst cf-ioread cf-loadfirst-ioread, interleaved (hit arms)
+#   stageD   guest-d cf-loadfirst-nf cf-ioread-nf cf-loadfirst-ioread-nf, interleaved (new session each)
+#   stageP   guest-prestart, cf-prestart, cf-prestart-nf, in blocks (prestart acts on the previous launch)
 # Each arm: one unmeasured launch (round 0, which also clears A-7's configuration wish), then N cold
 # launches (am force-stop, 4 s, launch, wait for the process's "cold" line). Every am call names
 # dev.keliver.sample; nothing changes a setting (A-7's cases are in-app overrides).
@@ -23,6 +27,8 @@ OUT=$D/out
 LOG=$OUT/run.log
 N=${N:-10}
 NA5=${NA5:-5}
+# The default run is A6's original stages; A6b's ordering arms are `run.sh stageC stageD stageP`, and
+# the A-7 stage alone is `run.sh a7` (README, "A6b" and "Steps").
 STAGES="stageA stageB cf-shell cf-a5 a7"
 CUR=
 mkdir -p $OUT
@@ -113,6 +119,45 @@ stageB() {
   finish stageB guest-nf cf-noframe
 }
 
+# NF5 A6b: the ordering arms (README, "A6b"). stageC (hit arms) and stageD (no-frame arms: a new
+# session every launch, a different one per arm so consecutive launches always change it) are
+# interleaved, each with its own guest; stageP (NF4's prestart acts on the PREVIOUS launch's wish, so
+# its arms cannot alternate) runs in blocks, against its own prestarted guest.
+stageC() {
+  begin stageC guest-c cf-loadfirst cf-ioread cf-loadfirst-ioread
+  k=0
+  while [ $k -le $N ]; do
+    one guest-c $k -e form guest
+    one cf-loadfirst $k -e form guest -e x cachedframe,loadfirst
+    one cf-ioread $k -e form guest -e x cachedframe,ioread
+    one cf-loadfirst-ioread $k -e form guest -e x cachedframe,loadfirst,ioread
+    k=$((k + 1))
+  done
+  finish stageC guest-c cf-loadfirst cf-ioread cf-loadfirst-ioread
+}
+stageD() {
+  begin stageD guest-d cf-loadfirst-nf cf-ioread-nf cf-loadfirst-ioread-nf
+  k=0
+  while [ $k -le $N ]; do
+    one guest-d $k -e form guest
+    one cf-loadfirst-nf $k -e form guest -e x cachedframe,loadfirst --es a6session nfL$k
+    one cf-ioread-nf $k -e form guest -e x cachedframe,ioread --es a6session nfI$k
+    one cf-loadfirst-ioread-nf $k -e form guest -e x cachedframe,loadfirst,ioread --es a6session nfB$k
+    k=$((k + 1))
+  done
+  finish stageD guest-d cf-loadfirst-nf cf-ioread-nf cf-loadfirst-ioread-nf
+}
+stageP() {
+  begin stageP guest-prestart cf-prestart cf-prestart-nf
+  k=0
+  while [ $k -le $N ]; do one guest-prestart $k -e form guest -e x prestart; k=$((k + 1)); done
+  k=0
+  while [ $k -le $N ]; do one cf-prestart $k -e form guest -e x cachedframe,prestart; k=$((k + 1)); done
+  k=0
+  while [ $k -le $N ]; do one cf-prestart-nf $k -e form guest -e x cachedframe,prestart --es a6session nfP$k; k=$((k + 1)); done
+  finish stageP guest-prestart cf-prestart cf-prestart-nf
+}
+
 # cold <arm> <n> <extras...>: one arm alone, one unmeasured launch and n measured ones.
 cold() {
   a=$1; n=$2; shift 2
@@ -153,7 +198,7 @@ a7() {
   CUR=a7
   launch $X --es a6case prime-1 --es a6cfg -
   launch $X --es a6case prime-2
-  for c in fontscale:fontScale=1.3 locale:locale=hi-IN dark:night=yes; do
+  for c in fontscale:fontScale=1.3 locale:locale=hi-IN dark:night=flip; do
     l=${c%%:*}; cfg=${c#*:}
     launch $X --es a6case $l-set --es a6cfg "$cfg"
     rec $l
@@ -176,6 +221,9 @@ run() {
   case "$1" in
     stageA) stageA ;;
     stageB) stageB ;;
+    stageC) stageC ;;
+    stageD) stageD ;;
+    stageP) stageP ;;
     cf-shell) cold cf-shell $N -e form guest -e x cachedframe,shell ;;
     cf-a5)
       cold cf-a5 $NA5 -e form guest -e x cachedframe,a5px

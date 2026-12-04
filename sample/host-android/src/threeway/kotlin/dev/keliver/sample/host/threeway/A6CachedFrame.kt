@@ -132,6 +132,22 @@ internal class A6CachedFrame(
   private val pixels: Boolean = "a5px" in experiments
 
   /**
+   * A6b's ordering arms. `loadfirst`: the activity starts the guest's code load BEFORE this class's
+   * `start()` (ThreewayActivity.onCreate), and the frame's composition waits for `codeLoadStart` (as
+   * `parallel` waits for the lookup). `ioread`: the store's open and read run on `a6-io`, and the frame
+   * composes when the read lands. `prestart` (NF4) needs nothing here: the load starts in bindApplication.
+   */
+  private val loadFirst: Boolean = "loadfirst" in experiments
+  private val ioRead: Boolean = "ioread" in experiments
+  private val prestart: Boolean = "prestart" in experiments
+
+  /** Main-thread time of [block] as `n_<name>Ms` (A-6 accounts for every main-thread cost of the arm). */
+  private inline fun <T> timedMain(name: String, block: () -> T): T {
+    val began = SystemClock.elapsedRealtimeNanos()
+    return block().also { ColdStart.mainThreadNanos(name, SystemClock.elapsedRealtimeNanos() - began) }
+  }
+
+  /**
    * A-5's self-check (`--es a6fault emptyswap`, with `a5px`): the swap's frames after the first are
    * drawn empty for 60 ms, as a broken swap would. A-5 must then say NOT MET. Off in every arm.
    */
@@ -149,11 +165,14 @@ internal class A6CachedFrame(
 
   /** Only for the key-diff log (a miss, A-7) and the recorder's record of it; the store has its own. Not on a hit's path. */
   private val hostBuild: String by lazy { hostBuild(activity) }
-  private val configuration: String = configurationOf(activity)
+  private val configuration: String = timedMain("a6Config") { configurationOf(activity) }
 
-  /** The stored frame, read in [start]; null for none. */
-  private var frame: StoredFrame? = null
+  /** The stored frame, read in [start] (or, `ioread`, when the read lands); null for none. */
+  private var frame by mutableStateOf<StoredFrame?>(null)
   private var frameRelease: FrameRelease? = null
+
+  /** `ioread`: the read has landed on the main thread (a miss then discards the hand-off). */
+  private var readDone by mutableStateOf(false)
 
   /** The release the guest's code loaded (codeLoadSuccess), with [releaseTag]; the recorder writes under it. */
   @Volatile private var loadedRelease: FrameRelease? = null
@@ -177,7 +196,7 @@ internal class A6CachedFrame(
 
   private val late = LateHostedWidgets()
 
-  private val recorder: FrameRecorder = FrameRecorder(
+  private val recorder: FrameRecorder = timedMain("a6Recorder") { FrameRecorder(
     rules = rules(),
     store = store,
     cacheName = CACHE,
@@ -199,18 +218,26 @@ internal class A6CachedFrame(
         ColdStart.note("rec", "skipped:$reason")
       }
     },
-  )
+  ) }
 
   private val recordingTap = RecordingFrameTap(recorder, late)
 
   /** onCreate, main thread, before the content is set: opens the store and reads the frame (A-6). */
   fun start() {
+    val startedNanos = SystemClock.elapsedRealtimeNanos()
     startedAt = SystemClock.uptimeMillis()
     ColdStart.mark("a6Start")
-    ColdStart.note("startMode", if (throttle) "parallel-throttled" else if (parallel) "parallel" else "cache-first")
+    val base = if (throttle) "parallel-throttled" else if (parallel) "parallel" else "cache-first"
+    ColdStart.note("startMode", base + (if (prestart) "+prestart" else "") + (if (loadFirst) "+loadfirst" else "") + (if (ioRead) "+ioread" else ""))
     ColdStart.note("cfg", configuration)
     intent.getStringExtra("a6case")?.let { ColdStart.note("case", it) }
-    frameAllowed = !parallel
+    frameAllowed = !(parallel || loadFirst)
+    if (loadFirst) {
+      // The frame's composition waits for the code load to have started (the load itself was started by
+      // the activity before this); the callback is on the Zipline thread or the main one.
+      ThreewayListener.onCodeLoadStart = { main.post { frameAllowed = true } }
+      if (ThreewayListener.codeLoadStarted) frameAllowed = true
+    }
     if (fault) ColdStart.note("fault", "emptyswap")
     // The bench's second `getPackageInfo` (the key-diff's host build) off the main thread, before a miss needs it.
     io.execute { hostBuild }
@@ -221,36 +248,69 @@ internal class A6CachedFrame(
       ColdStart.note("itemsDelayMs", items.toString())
     }
 
-    val opened = SystemClock.elapsedRealtimeNanos()
-    store.session(sessionId)
-    ColdStart.mainThreadNanos("frameOpen", SystemClock.elapsedRealtimeNanos() - opened)
-
-    val release = recordedRelease()
-    if (release == null) {
-      ColdStart.note("frame", "miss:NoRelease")
-    } else {
-      val began = SystemClock.elapsedRealtimeNanos()
-      val read = readCachedFrameResult(store, CACHE, key(release), StateSnapshot.Id(null))
-      ColdStart.mainThreadNanos("frameRead", SystemClock.elapsedRealtimeNanos() - began)
-      when (read) {
-        is FrameRead.Hit -> {
-          frame = read.frame
-          frameRelease = release
-          ColdStart.note("frame", "hit")
-          ColdStart.note("frameContent", read.frame.content.name.lowercase(Locale.US))
-          ColdStart.note("frameChanges", read.frame.snapshot.changes.size.toString())
-        }
-        is FrameRead.Miss -> ColdStart.note("frame", "miss:${read.reason}")
-        null -> ColdStart.note("frame", "miss:Restored")
+    if (ioRead) {
+      // The store's open and read off the main thread: the frame composes when the read lands.
+      io.execute {
+        val result = openAndRead(onMain = false)
+        main.post { land(result) }
+        keyDiff(result)
       }
-    }
-    if (frame == null) {
-      val last = A6Keys.decode(prefs.getString("lastKey", null))
-      val now = fields(release ?: FrameRelease(0, "", ""))
-      ColdStart.note("keyDiff", if (last.isEmpty()) "noEarlierFrame" else A6Keys.diff(last, now).joinToString("|").ifEmpty { "none" })
+    } else {
+      val result = openAndRead(onMain = true)
+      land(result)
+      // Bench-only diagnostics (A-7's key diff), off the critical path: after the read, on the io thread.
+      io.execute { keyDiff(result) }
     }
     if (parallel) startLookup()
     watchDraws()
+    ColdStart.mainThreadNanos("a6Start", SystemClock.elapsedRealtimeNanos() - startedNanos)
+  }
+
+  /** What a read found: the frame (a hit), and the release its key used; [note] is the cold line's `frame`. */
+  private class ReadResult(val frame: StoredFrame?, val release: FrameRelease?, val note: String)
+
+  /**
+   * The store's open (the session) and read (A-6). On the main thread (the default) the times are
+   * `n_frameOpenMs`, `n_a6PrefsMs` and `n_frameReadMs`; on `a6-io` (`ioread`) they are `…IoMs`, off the
+   * critical path, and the main thread pays only [land].
+   */
+  private fun openAndRead(onMain: Boolean): ReadResult {
+    val s = if (onMain) "" else "Io"
+    var began = SystemClock.elapsedRealtimeNanos()
+    store.session(sessionId)
+    ColdStart.mainThreadNanos("frameOpen$s", SystemClock.elapsedRealtimeNanos() - began)
+    began = SystemClock.elapsedRealtimeNanos()
+    val release = recordedRelease()
+    ColdStart.mainThreadNanos("a6Prefs$s", SystemClock.elapsedRealtimeNanos() - began)
+    if (release == null) return ReadResult(null, null, "miss:NoRelease")
+    began = SystemClock.elapsedRealtimeNanos()
+    val read = readCachedFrameResult(store, CACHE, key(release), StateSnapshot.Id(null))
+    ColdStart.mainThreadNanos("frameRead$s", SystemClock.elapsedRealtimeNanos() - began)
+    return when (read) {
+      is FrameRead.Hit -> ReadResult(read.frame, release, "hit")
+      is FrameRead.Miss -> ReadResult(null, release, "miss:${read.reason}")
+      null -> ReadResult(null, release, "miss:Restored")
+    }
+  }
+
+  /** Main thread: the read's outcome becomes the launch's (the frame composes from here). */
+  private fun land(result: ReadResult) {
+    ColdStart.note("frame", result.note)
+    result.frame?.let {
+      frameRelease = result.release
+      ColdStart.note("frameContent", it.content.name.lowercase(Locale.US))
+      ColdStart.note("frameChanges", it.snapshot.changes.size.toString())
+    }
+    frame = result.frame
+    readDone = true
+  }
+
+  /** A-7's diagnostics: on a miss, which key fields differ from the last frame this app wrote. */
+  private fun keyDiff(result: ReadResult) {
+    if (result.frame != null) return
+    val last = A6Keys.decode(prefs.getString("lastKey", null))
+    val now = fields(result.release ?: FrameRelease(0, "", ""))
+    ColdStart.note("keyDiff", if (last.isEmpty()) "noEarlierFrame" else A6Keys.diff(last, now).joinToString("|").ifEmpty { "none" })
   }
 
   /** The guest's list data is in its tree (the activity's `onContentInTree("data")`). */
@@ -290,8 +350,10 @@ internal class A6CachedFrame(
     widgetSystem: WidgetSystem<@Composable (Modifier) -> Unit>,
     live: @Composable (backEnabled: Boolean, observer: FrameObserver, tap: FrameTap) -> Unit,
   ) {
-    val stored = frame
-    if (stored == null) {
+    // Without `ioread` the read has landed: no frame, no hand-off (A4b's 2c). With it the structure is
+    // the hand-off's from the first composition (the live tree beneath, so it is not rebuilt when the
+    // read lands), and a miss ends the hand-off at once (`discarded`).
+    if (frame == null && !ioRead) {
       live(true, recorder, recordingTap)
       return
     }
@@ -312,7 +374,8 @@ internal class A6CachedFrame(
     FrameHandOff(
       state = state,
       frame = {
-        if (frameAllowed) {
+        val stored = frame
+        if (stored != null && frameAllowed) {
           // A-6: from here to the frame's composition applied: the frame's prepare (decode and apply) and its first composition.
           val composeBegan = remember { SystemClock.elapsedRealtimeNanos() }
           CachedFrameContent(
@@ -335,7 +398,9 @@ internal class A6CachedFrame(
       live = { backEnabled -> live(backEnabled, recorder, tap) },
       modifier = Modifier.fillMaxSize().then(recording),
     )
-    if (!state.isFrameUp) {
+    // `ioread`: a miss (no frame) ends the hand-off at once, so the live tree shows as it does without one.
+    if (ioRead) LaunchedEffect(readDone) { if (readDone && frame == null) state.discarded() }
+    if (!state.isFrameUp && frame != null) {
       SideEffect {
         if (!tookOverComposed) {
           tookOverComposed = true
@@ -696,8 +761,16 @@ internal object A6Config {
       when (part.substringBefore('=')) {
         "fontScale" -> value.toFloatOrNull()?.let { configuration.fontScale = it }
         "locale" -> configuration.setLocale(Locale.forLanguageTag(value))
-        "night" -> configuration.uiMode = (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
-          if (value == "yes") Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        "night" -> {
+          // `flip`: the opposite of the phone's own mode (`yes` is a no-op on a phone already in dark mode).
+          val yes = if (value == "flip") {
+            (base.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES
+          } else {
+            value == "yes"
+          }
+          configuration.uiMode = (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or
+            if (yes) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        }
       }
     }
     current = wish

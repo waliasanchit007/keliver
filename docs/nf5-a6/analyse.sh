@@ -34,7 +34,9 @@ need() { awk -v n="$1" 'BEGIN { x = n * 0.8; i = int(x); if (i < x) i++; print i
 #  1 dataDrawn  2 frameDrawn  3 tookOver  4 frame  5 handOff  6 rec  7 draws  8 a5px  9 keyDiff
 #  10 case  11 n_frameReadMs  12 n_frameOpenMs  13 lookup  14 lookupDone  15 startMode
 #  16 lookupStart  17 n_frameStoreInitMs  18 n_frameComposeMs  19 cfgOverride  20 lookupDelayMs
-COLS="dataDrawn frameDrawn tookOver a6_frame a6_handOff a6_rec a6_draws a6_a5px a6_keyDiff a6_case n_frameReadMs n_frameOpenMs a6_lookup lookupDone a6_startMode lookupStart n_frameStoreInitMs n_frameComposeMs a6_cfgOverride a6_lookupDelayMs"
+#  21 prestart (mark)  22 codeLoadStart  23 contentSet  24 n_a6TotalMs  25 n_a6StartMs  26 n_a6ConfigMs
+#  27 n_a6RecorderMs  28 n_a6PrefsMs  29 a6_cfg
+COLS="dataDrawn frameDrawn tookOver a6_frame a6_handOff a6_rec a6_draws a6_a5px a6_keyDiff a6_case n_frameReadMs n_frameOpenMs a6_lookup lookupDone a6_startMode lookupStart n_frameStoreInitMs n_frameComposeMs a6_cfgOverride a6_lookupDelayMs prestart codeLoadStart contentSet n_a6TotalMs n_a6StartMs n_a6ConfigMs n_a6RecorderMs n_a6PrefsMs a6_cfg"
 table() {
   grep '"cold"' "$1" 2>/dev/null | sed 's/^[0-9]* //' | awk -v skip="$2" -v cols="$COLS" '
     function val(k,   m) {
@@ -72,7 +74,9 @@ lost0() { grep -c "^TIMEOUT [0-9:]* $1 .*a6cfg -" timeouts.latest; }
 
 # The arms' tables (<arm>.rows), measured launches only, and the count of cold lines.
 ARMS="native guest guest-nf cf-cachefirst cf-parallel cf-throttle cf-throttle-items cf-noframe cf-shell cf-a5"
-for a in $ARMS; do
+# A6b's ordering arms (run.sh stageC, stageD, stageP): optional, reported below.
+BARMS="guest-c cf-loadfirst cf-ioread cf-loadfirst-ioread guest-d cf-loadfirst-nf cf-ioread-nf cf-loadfirst-ioread-nf guest-prestart cf-prestart cf-prestart-nf"
+for a in $ARMS $BARMS; do
   rm -f $a.rows
   if [ -f $a.txt ]; then
     sk=1; [ "$(lost0 $a)" -gt 0 ] && sk=0
@@ -93,10 +97,14 @@ lines() { grep -c '"cold"' $1.txt 2>/dev/null; }
 # Every kind: no configuration override left on (column 19).
 rowcheck() { # arm kind mode
   [ -f $1.rows ] || return 0
-  awk -v kind=$2 -v mode=$3 '
+  awk -v K=$2 -v mode=$3 '
     function g(s, k,   n, a, i) { n = split(s, a, ";"); for (i = 1; i <= n; i++) if (index(a[i], k "=") == 1) return substr(a[i], length(k) + 2); return "" }
-    function why(   r) {
+    function why(   r, kind, pre) {
       r = ""
+      kind = K; pre = 0
+      # A kind with "+pre" is a prestart arm (A6b): its measured launches must carry the prestart mark.
+      if (kind ~ /\+pre$/) { pre = 1; kind = substr(kind, 1, length(kind) - 4) }
+      if (pre && $21 == "-") r = r " not prestarted (no prestart mark);"
       if ($19 != "-") r = r " configuration override " $19 " on;"
       if (kind == "plain") { if ($1 == "-") r = r " no dataDrawn;" }
       else if (kind == "hit") {
@@ -136,7 +144,7 @@ validity() { # arm kind expected-measured-launches
   # the 80% rule on the valid launches decides.
   [ "$v" -ge "$want" ] || why="$why valid launches $v of $n (need $want);"
   tos=$(grep -c "^TIMEOUT [0-9:]* $a " timeouts.latest)
-  case $2 in hit|lookup|throttle)
+  case $2 in hit|hit+pre|lookup|throttle)
     nd=$(valid $a $2 | awk '$2 == "-"' | wc -l | tr -d ' '); nt=$(valid $a $2 | awk '$3 == "-"' | wc -l | tr -d ' ') ;;
   esac
   hands=$(valid $a $2 | awk '$5 != "-" { c[$5]++ } END { for (k in c) printf "%s=%d ", k, c[k] }')
@@ -221,7 +229,7 @@ echo "cf-throttle lead (tookOver - frameDrawn, 0 without a frame): $(valid cf-th
   "lookupDone $(valid cf-throttle throttle | awk '$14 != "-" { print $14 }' | st);" \
   "tookOver $(valid cf-throttle throttle | awk '$3 != "-" { print $3 }' | st)"
 c=$(awk -v x="$TL" 'BEGIN { if (x == "") print "no data"; else if (x + 0 >= 300) print "yes"; else print "no" }')
-if [ ! -f cf-throttle.txt ]; then V2B="NO DATA"; else V2B=$(verdict A-2b $TOK "$c" "decision 8: its options (b) or (c), SHOW_BEFORE_COMPUTE.md 2.8"); fi
+if [ ! -f cf-throttle.txt ]; then V2B="NO DATA"; else V2B=$(verdict A-2b $TOK "$c" "option (c), by decision 8 (2026-11-24)"); fi
 echo "A-2b: $V2B: median lead $TL >= 300: $c"
 # Reported, not judged (the review's M5): the same, with the guest's own /items under the 3G model
 # too, as a real slow network would also slow the data.
@@ -268,7 +276,7 @@ PXBAD=$(valid cf-a5 a5 | awk '{ print $8 }' | pxval bad)
 PXN=$(valid cf-a5 a5 | wc -l | tr -d ' ')
 PXB=$(valid cf-a5 a5 | awk '{ print $8 }' | awk '{ n = split($1, a, ";"); d = 1; b = 1; for (i = 1; i <= n; i++) { if (a[i] == "differing=0") d = 0; if (a[i] == "bad=0") b = 0 } if (d || b) c++ } END { print c + 0 }')
 echo "A-5 pixels (cf-a5, per launch: differing / bad frames of frames): $(valid cf-a5 a5 | awk '{ print $8 }' | tr '\n' ' ')"
-echo "A-5 draws (reported only; from the hand-off's state): $(valid cf-cachefirst hit | awk '{ print $7 }' | head -3 | tr '\n' ' ')"
+echo "A-5 draws (cf-a5's rows; reported only; from the hand-off's state): $(valid cf-a5 a5 | awk '{ print $7 }' | head -3 | tr '\n' ' ')"
 if [ ! -f cf-a5.txt ]; then V5="NO DATA"
 elif [ "$A5OK" != 1 ]; then V5="INVALID"
 elif [ "$PXB" != 0 ]; then V5="NOT MET (pixels: $PXB of $PXN launches have a frame that is not the settled screen)"
@@ -290,7 +298,12 @@ fi
 
 # A-7: each case's launch: no frame drawn, a miss, and the miss's key diff names the field. The
 # control (the default configuration again, after the re-priming launches) must draw a frame.
+# A configuration case whose a6_cfg equals the default launch's (the control's, else prime-1's) changed
+# nothing (`night=yes` on a phone already in dark mode; hi-IN on a phone already in Hindi): a SETUP
+# failure, named INVALID, not a FAIL/PASS of the store.
 V7=MET; A7SEEN=0
+DEFCFG=$(awk '$10 == "control" { print $29; exit }' a7.rows 2>/dev/null)
+[ -n "$DEFCFG" ] || DEFCFG=$(awk '$10 == "prime-1" { print $29; exit }' a7.rows 2>/dev/null)
 if [ ! -f a7.rows ]; then V7="NO DATA"; else
   for c in fontscale:configuration.fontScale locale:configuration.locale dark:configuration.night \
       signout:session deeplink:route release:release control:-; do
@@ -298,13 +311,21 @@ if [ ! -f a7.rows ]; then V7="NO DATA"; else
     row=$(awk -v l="$label" '$10 == l' a7.rows | head -1)
     if [ -z "$row" ]; then echo "A-7 $label: NO DATA (no launch labelled $label)"; V7=INVALID; continue; fi
     A7SEEN=$((A7SEEN + 1))
+    case $label in fontscale|locale|dark)
+      rowcfg=$(echo "$row" | awk '{ print $29 }')
+      if [ -n "$DEFCFG" ] && [ "$DEFCFG" != "-" ] && [ "$rowcfg" = "$DEFCFG" ]; then
+        echo "A-7 $label: INVALID (setup failure: the case's a6_cfg equals the default launch's, so the override changed nothing on this phone; use a different value, night=flip for dark)"
+        [ "$V7" = MET ] && V7=INVALID
+        continue
+      fi ;;
+    esac
     res=$(echo "$row" | awk -v f="$field" '{
       if (f == "-") { ok = ($4 == "hit" && $2 != "-"); print (ok ? "pass" : "FAIL"), "frame=" $4, "frameDrawn=" $2; exit }
       named = 0; n = split($9, k, "|"); for (i = 1; i <= n; i++) if (k[i] == f) named = 1
       ok = ($2 == "-" && $4 ~ /^miss:/ && named)
       print (ok ? "pass" : "FAIL"), "frame=" $4, "frameDrawn=" $2, "keyDiff=" $9, "(expects " f ")" }')
     echo "A-7 $label: $res"
-    case "$res" in pass*) ;; *) [ "$V7" = MET ] && V7="NOT MET" ;; esac
+    case "$res" in pass*) ;; *) V7="NOT MET" ;; esac
   done
 fi
 echo "A-7: $V7"
@@ -372,6 +393,72 @@ if [ ! -f ios.txt ]; then V8="NO DATA"; echo "A-8: NO DATA (no ios.txt)"; else
   echo "A-8: $V8"
 fi
 
+# ---------------------------------------------------------------------------------------------
+# A6b: the ordering arms (run.sh stageC, stageD, stageP). The SAME pre-registered bars (A-3: took over
+# <= the guest's data frame + 0; A-4: no frame <= the guest's + 10), each against the guest that ran
+# interleaved with it (guest-c, guest-d) or, for prestart, in the same prestarted conditions
+# (guest-prestart); also reported against the plain guest / guest-nf of stageA / stageB, and with
+# the code-load start, which is what the arms move. Verdict lines: "A-3[<arm>]", "A-4[<arm>]" (below).
+rm -f verdicts.extra
+# bhit <arm> <kind> <guest> <guest kind>: a hit arm against its guest (A-3)
+bhit() {
+  a=$1; k=$2; g=$3; gk=$4
+  [ -f $a.rows ] || return 0
+  echo "-- $a: rows"; cat $a.rows
+  validity $a $k $N; AOK=$OK; echo "$a: $VAL"
+  validity $g $gk $N; GKB=$OK; echo "$g: $VAL"
+  a=$1; k=$2; g=$3; gk=$4   # validity() reuses a, n and want
+  CTB=$(valid $a $k | awk "$TOOK" | med); GDB=$(valid $g $gk | awk '{ print $1 }' | med)
+  FCB=$(valid $a $k | awk "$FIRST" | med)
+  CLA=$(valid $a $k | awk '$22 != "-" { print $22 }' | med); CLG=$(valid $g $gk | awk '$22 != "-" { print $22 }' | med)
+  echo "$a first content (frameDrawn, else tookOver, else a miss): $(valid $a $k | awk "$FIRST" | st)"
+  echo "$a tookOver (none = a miss): $(valid $a $k | awk "$TOOK" | st)"
+  echo "$a vs $g (reported): codeLoadStart $CLA vs $CLG (difference $(awk -v x="$CLA" -v y="$CLG" 'BEGIN { if (x != "" && y != "") printf "%.15g", x - y; else print "-" }') ms);" \
+    "contentSet $(valid $a $k | awk '$23 != "-" { print $23 }' | med) vs $(valid $g $gk | awk '$23 != "-" { print $23 }' | med);" \
+    "main-thread a6Total $(valid $a $k | awk '$24 != "-" { print $24 }' | med) ms, a6Start $(valid $a $k | awk '$25 != "-" { print $25 }' | med) ms"
+  echo "$a A-1 (reported): first content $FCB <= native's $ND + 400: $(within "$FCB" "$ND" 400)"
+  c=$(within "$CTB" "$GDB" 0)
+  ok=0; [ "$AOK" = 1 ] && [ "$GKB" = 1 ] && ok=1
+  [ -f $g.txt ] || ok=nodata
+  if [ $ok = nodata ]; then VB="NO DATA"; else VB=$(verdict A-3 $ok "$c"); fi
+  echo "A-3[$a]: $VB: took over (median tookOver) $CTB <= $g's data frame (median dataDrawn) $GDB: $c; difference $(awk -v x="$CTB" -v y="$GDB" 'BEGIN { if (x != "" && y != "") printf "%.15g", x - y; else print "-" }') ms;" \
+    "against the plain guest (reported): $(within "$CTB" "$GD" 0), difference $(awk -v x="$CTB" -v y="$GD" 'BEGIN { if (x != "" && y != "") printf "%.15g", x - y; else print "-" }') ms"
+  echo "A-3[$a] $VB" >> verdicts.extra
+}
+# bnf <arm> <kind> <guest> <guest kind>: a no-frame arm against its guest (A-4)
+bnf() {
+  a=$1; k=$2; g=$3; gk=$4
+  [ -f $a.rows ] || return 0
+  echo "-- $a: rows"; cat $a.rows
+  validity $a $k $N; AOK=$OK; echo "$a: $VAL"
+  validity $g $gk $N; GKB=$OK; echo "$g: $VAL"
+  a=$1; k=$2; g=$3; gk=$4   # validity() reuses a, n and want
+  NFB=$(valid $a $k | awk '{ print $1 }' | med); GDB=$(valid $g $gk | awk '{ print $1 }' | med)
+  CLA=$(valid $a $k | awk '$22 != "-" { print $22 }' | med); CLG=$(valid $g $gk | awk '$22 != "-" { print $22 }' | med)
+  echo "$a dataDrawn: $(valid $a $k | awk '{ print $1 }' | st)"
+  echo "$a vs $g (reported): codeLoadStart $CLA vs $CLG (difference $(awk -v x="$CLA" -v y="$CLG" 'BEGIN { if (x != "" && y != "") printf "%.15g", x - y; else print "-" }') ms);" \
+    "contentSet $(valid $a $k | awk '$23 != "-" { print $23 }' | med) vs $(valid $g $gk | awk '$23 != "-" { print $23 }' | med);" \
+    "main-thread a6Total $(valid $a $k | awk '$24 != "-" { print $24 }' | med) ms, a6Start $(valid $a $k | awk '$25 != "-" { print $25 }' | med) ms"
+  c=$(within "$NFB" "$GDB" 10)
+  ok=0; [ "$AOK" = 1 ] && [ "$GKB" = 1 ] && ok=1
+  [ -f $g.txt ] || ok=nodata
+  if [ $ok = nodata ]; then VB="NO DATA"; else VB=$(verdict A-4 $ok "$c"); fi
+  echo "A-4[$a]: $VB: no frame (median dataDrawn) $NFB <= $g's (median dataDrawn) $GDB + 10: $c; difference $(awk -v x="$NFB" -v y="$GDB" 'BEGIN { if (x != "" && y != "") printf "%.15g", x - y; else print "-" }') ms;" \
+    "against stageB's guest-nf (reported): $(within "$NFB" "$GD2" 10), difference $(awk -v x="$NFB" -v y="$GD2" 'BEGIN { if (x != "" && y != "") printf "%.15g", x - y; else print "-" }') ms"
+  echo "A-4[$a] $VB" >> verdicts.extra
+}
+for b in $BARMS; do
+  if [ -f $b.rows ]; then echo "== A6b arms present"; break; fi
+done
+bhit cf-loadfirst hit guest-c plain
+bhit cf-ioread hit guest-c plain
+bhit cf-loadfirst-ioread hit guest-c plain
+bnf cf-loadfirst-nf noframe guest-d plain
+bnf cf-ioread-nf noframe guest-d plain
+bnf cf-loadfirst-ioread-nf noframe guest-d plain
+bhit cf-prestart hit+pre guest-prestart plain+pre
+bnf cf-prestart-nf noframe+pre guest-prestart plain+pre
+
 echo "== verdicts"
 echo "A-1 $V1"
 echo "A-2 $V2"
@@ -382,3 +469,5 @@ echo "A-5 $V5"
 echo "A-6 $V6"
 echo "A-7 $V7"
 echo "A-8 $V8"
+# A6b's per-arm lines (only for the arms that ran).
+if [ -f verdicts.extra ]; then cat verdicts.extra; fi
