@@ -78,6 +78,17 @@ fun main(args: Array<String>) {
     }
     return
   }
+  val readlog = a["readlog"]
+  if (readlog != null) {
+    // MS4-20b: the read log's cost, `readlog=<rows>` (docs/COMPOSE_GENERATOR_DESIGN.md §26).
+    try {
+      runBlocking(dispatcher) { readLogRuns(bundle, manifest, dispatcher, readlog.toInt(), warmup, iterations, File(out, "$label.jsonl")) }
+    } finally {
+      dispatcher.close()
+      executor.shutdown()
+    }
+    return
+  }
   val cycles = a["cycles"]?.toInt()
   if (cycles != null) {
     // Memory growth per navigation (docs/GUEST_PROFILE.md): one line per open/back cycle.
@@ -131,6 +142,60 @@ fun main(args: Array<String>) {
     else "QJS batches: ${compared + 1} runs sent identical batches at all ${ref.second.size} steps (hash and bytes, against ${ref.first})",
   )
   File(out, "$label.jsonl").writeText(lines.joinToString("\n", postfix = "\n"))
+}
+
+/**
+ * MS4-20b: [rows] rows each reading one animated value (`animated`), against the same rows with a plain
+ * value (`plain`), in QuickJS: the first composition and a pass in which every row's target changes. One
+ * line per variant; the difference is the read log's cost on a list-heavy pass.
+ */
+private fun readLogRuns(
+  bundle: File,
+  manifest: ZiplineManifest,
+  dispatcher: kotlinx.coroutines.CoroutineDispatcher,
+  rows: Int,
+  warmup: Int,
+  iterations: Int,
+  outFile: File,
+) {
+  val lines = ArrayList<String>()
+  for (variant in listOf("plain", "animated", "plain", "animated")) {
+    val zipline = Zipline.create(dispatcher)
+    try {
+      val quickJs = zipline.quickJs
+      for ((id, module) in manifest.modules) {
+        val ziplineFile = ZiplineFile.read(Buffer().write(File(bundle, module.url).readBytes()))
+        zipline.loadJsModule(ziplineFile.quickjsBytecode.toByteArray(), id)
+      }
+      if (quickJs.evaluate("typeof globalThis.guestProfile") != "function") {
+        quickJs.evaluate("require('${manifest.mainModuleId}').${manifest.mainFunction}()", "QuickJsProfile.kt")
+      }
+      fun cmd(c: String): String = quickJs.evaluate("globalThis.guestProfile('$c')", "QuickJsProfile.kt") as String
+      cmd("init:mode=kotlinx,items=20")
+      val t0 = System.nanoTime()
+      val first = cmd("rowsFirst:$rows,$variant")
+      val firstWall = (System.nanoTime() - t0) / 1e6
+      val flipGuest = ArrayList<Double>()
+      val flipWall = ArrayList<Double>()
+      repeat(warmup + iterations) { i ->
+        val t = System.nanoTime()
+        val r = cmd("rowsFlip")
+        val wall = (System.nanoTime() - t) / 1e6
+        if (i >= warmup) {
+          flipGuest += guestMs(r)
+          flipWall += wall
+        }
+      }
+      val line = """{"variant":"$variant","rows":$rows,"firstGuestMs":${guestMs(first)},"firstWallMs":$firstWall,""" +
+        """"flipGuestMedianMs":${median(flipGuest)},"flipWallMedianMs":${median(flipWall)},"iterations":$iterations}"""
+      println("READLOG $line")
+      lines += line
+      cmd("close")
+    } finally {
+      zipline.close()
+    }
+  }
+  outFile.writeText(lines.joinToString("\n", postfix = "\n"))
 }
 
 private fun batchOf(stepJson: String): String {
