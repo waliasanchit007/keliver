@@ -944,13 +944,23 @@ Still prototype-only. Results and the timing comparison: [`GATE_B_RESULTS.md`](G
   `reconcileStringValue` lists `TextField(value: String)`, `OutlinedTextField(value: String)` and
   `BasicTextField(value: String)`: their renderers call the `TextFieldValue` overload with `ReconciledText`
   (core-composeui's `TextValueReconciler.kt`, written once). The user's typing updates a local `TextFieldValue`
-  (text, selection, composition) at once; each text change goes to the guest and is remembered, in order; a guest
-  value equal to a pending one is an echo (it and the older ones are dropped, the local value and the composition
-  are kept); a guest value that is not pending and not the guest's previous value is its own change (a filter, an
-  uppercase, a reset): it is adopted, the selection clamped (a caret at the end stays at the end) and the pending
-  list cleared. **Limit:** a guest that refuses a change by keeping its value (`if (it.length <= 5) text = it`) sends
-  no value, so the host cannot tell and the refused text stays on screen until the guest sets another value. A
-  `TextFieldState` field has no such limit: the state lives on the host.
+  (text, selection, composition) at once and each text change goes to the guest (`sent` counts them).
+  **The guest acknowledges (review N1).** These three widgets carry one more property than Compose's parameters:
+  `value.answered`, an `Int` (the schema's `valueAnswered`, lock tag appended at level 14, sent with `value`). The
+  guest's generated wrapper counts the value-change events its handler has run in a state and passes the count, so
+  the guest redraws, and the host learns the handler ran, even when it left the state as it was (a digits filter, a
+  `take(5)` at the cap, `onValueChange = {}`). While `answered < sent` the guest has not handled the last keystroke:
+  the local value is kept whatever the guest's `value` is (typing faster than a round trip loses nothing, an answer
+  to an older keystroke does not undo a newer one, an uppercasing guest does not flicker). Once `answered >= sent`
+  the guest's `value` is its answer to the last keystroke: if it differs from the local text it is adopted (the
+  filter's, the cap's, the uppercase, a reset), the composition dropped and the selection clamped, a caret at the end
+  staying at the end; if it is equal the local value stays, composition included. There is no pending list. Compared
+  with Compose, whose `String` field keeps the caret index when the value changes under it, a caret at the end moves
+  to the end of the adopted text (review N9). A `TextFieldState` field needs none of this: the state lives on the
+  host. **Wire change of this round:** the three `String` text fields' widgets (`TextField`, `OutlinedTextField`,
+  `BasicTextField`, the `value: String` overloads) gain the property `valueAnswered: Int` (new tag, appended to their
+  lock entries); nothing else on any wire changed. A guest built before it never sent it, which is why this is
+  pre-freeze work (those guests are this branch's).
 - **`TextFieldState` binds through the hand-written remote host.** The new config key
   `handWrittenRemoteObjects` makes a widget parameter of that class bind as a generated remote object does (the
   wire and a report event), and the renderer takes the real state from `handWrittenRemoteHost`
@@ -983,9 +993,12 @@ Still prototype-only. Results and the timing comparison: [`GATE_B_RESULTS.md`](G
   generated and says which part is missing.
 - **Text-field input options are not generated yet (review M4; MS4-17d, before the freeze).** `keyboardOptions`,
   `lineLimits`, `onKeyboardAction` (`TextField(state)`, `OutlinedTextField(state)`, `BasicTextField(state)`) and
-  `keyboardOptions`, `keyboardActions`, `visualTransformation` (the `String` overloads) do not cross: the generator
-  carries neither `KeyboardOptions` nor `TextFieldLineLimits` as a value (no mirror, no G1 call record for them) nor
-  `KeyboardActionHandler` as an event, so a call that passes one is the full-signature error stub. **Without them a
+  `keyboardOptions`, `keyboardActions`, `visualTransformation` (the `String` overloads) do not cross. `KeyboardOptions`
+  and `KeyboardActions` DO have G1 call records (`keliver-compose-calls`, `foundation/text/GeneratedCalls.kt`, which
+  core-compose already depends on); `TextFieldLineLimits` has none, and `KeyboardActionHandler` is not carried as an
+  event. What the generator lacks is **a call-record type as a widget parameter** (a record crosses today only as a
+  `*Defaults` factory's result and as a value in a factory call), so a call that passes one of them is the
+  full-signature error stub. MS4-17d starts from those records. **Without them a
   login form (a single line, an email keyboard, a password, an IME "Done") cannot be written**: a `TextField` left
   at the defaults is multi-line. `inputTransformation` and `outputTransformation` run synchronously on every
   keystroke, so they cannot cross (the guest answers a message later): the guest's own filter in `onValueChange`
@@ -1003,13 +1016,20 @@ Still prototype-only. Results and the timing comparison: [`GATE_B_RESULTS.md`](G
   Compose, whose state changes at once, ends `false`; with `toggleable` the caller form `{ x = !x }` is safe (§23),
   here the canonical `{ checked = it }` is not. The same limit as §23's and §24's toggle buttons;
   `M3InputsTest.twoTapsBeforeTheGuestRecomposesSendTheSameValueTwice` pins it.
+- **A `Switch` cannot be styled yet (review N7).** `SwitchDefaults.colors(...)` with any argument is still an error
+  stub: its defaults (`SwitchTokens.SelectedHandleColor.value` and the like) name token values that could not be
+  read. `Switch(colors = …)` therefore takes only the default; the colours gap is MS4-17d's list.
 - **One state, two fields (review L4).** Each renderer makes its own host state for a `TextFieldState` wire, so
   passing one state to two fields shows typing in neither of the other (remote objects have one host state per
   widget, `RemoteObject.kt`); nothing detects it.
 - **A `TextFieldState` edited while its field is hidden (review M2)** updates the guest's copy only (the
   command is not sent when no field is bound, `RemoteObject.isBound`), and the wire's `init` carries the text and
-  selection into the host state of the field when it is shown again.
-- **Lock:** `core.lock.json` reaches level 13, appended (level 12 was the inputs, 13 the `TextFieldDefaults.colors`/`OutlinedTextFieldDefaults.colors` factories) (no tag changed).
+  selection into the host state of the field when it is shown again. The commands still queued from when the field
+  was composed are dropped too (`cancelPending`, review N2): the new host state runs every queued command after it is
+  made from `init`, and a stale `clearText` would overwrite the hidden edit.
+- **Lock:** `core.lock.json` reaches level 14, appended (12 the inputs, 13 the `TextFieldDefaults.colors` and
+  `OutlinedTextFieldDefaults.colors` factories, 14 the `valueAnswered` property of the three `String` fields; no tag
+  changed).
 - **Samples:** `M3InputsPanel` (a same-source pair, 0 differing pixels). `M3InputsTest` types into the real field
   on the JVM host: the edit reaches the guest's `TextFieldState` and comes back once, a second edit lands after the
   first, and a tap on a checkbox and a switch reaches the guest once. The emulator check is

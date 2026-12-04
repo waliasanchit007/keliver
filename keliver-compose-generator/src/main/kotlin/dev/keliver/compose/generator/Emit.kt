@@ -197,6 +197,10 @@ class Emitter(
             ParamKind.EVENT -> append("  @Property($tag) val ${c.param.name}: ((${t.functionParams.joinToString(", ") { TypeMap.eventWireType(it) }}) -> Unit)?,\n")
             else -> {
               append("  @Property($tag) ${frameRules.valueAnnotation(w, c)}val ${c.param.name}: ${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)},\n")
+              // MS4-17 (review N1): the guest's count of handled value-change events, sent with `value`.
+              if (c.param.name == "value" && w.decl.spec in TypeMap.reconciled) {
+                append("  @Property(${w.entry.params.getValue("value.answered")}) ${frameRules.bookkeepingAnnotation()}val valueAnswered: kotlin.Int,\n")
+              }
               // A remote object's state (MS4-43): the host's report comes back as this widget's event.
               if (t.fq in TypeMap.remoteState) {
                 append("  @Property(${w.entry.params.getValue("${c.param.name}.report")}) ${frameRules.reportAnnotation()}val ${c.param.name}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)?,\n")
@@ -427,6 +431,10 @@ class Emitter(
     for (c in p.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }) {
       append("  val ${c.param.name}Wire = ${c.param.name}.remote.bind()\n")
     }
+    // MS4-17 (review N1): the count of value-change events this field's handler has run, sent with `value`: the guest
+    // redraws (and the host learns it answered) even when the handler left the state as it was (a filter, a cap).
+    val acknowledges = d.spec in TypeMap.reconciled
+    if (acknowledges) append("  val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }\n")
     for (c in p.params.filter { it.kind == ParamKind.LAZY }) {
       val scope = lazyScopeOf(c.param.type)!!
       val state = p.lazyState ?: error("${d.spec}: a lazy layout's content needs a ${scope.state} parameter")
@@ -501,8 +509,10 @@ class Emitter(
           }
           else -> append("    $n = ${TypeMap.sendExpr(c.param.type, n)},\n")
         }
+        ParamKind.EVENT -> append(if (acknowledges && n == "onValueChange") "    $n = { v -> valueAnswered.intValue++; $n(v) },\n" else "    $n = $n,\n")
         else -> append("    $n = $n,\n")
       }
+      if (acknowledges && c.kind == ParamKind.VALUE && n == "value") append("    valueAnswered = valueAnswered.intValue,\n")
     }
     if (hasModifier) append("    modifierEvent = split.events,\n    modifier = split.modifier${animated.joinToString("") { ".then(animated_${it.param.name})" }},\n")
     append("  )\n}\n\n")
@@ -719,6 +729,10 @@ class Emitter(
             // parameter travelled never sends it, and the renderer then uses Compose's default.
             body.append("  private var p_$n: Any? = ${if (c.param.hasDefault) "null" else "Unset"}\n")
             body.append("  override fun $n($n: ${TypeMap.wireType(c.param.type, c.param.type.nullable || c.defaultCase == DefaultCase.EXPRESSION)}) { if (p_$n != $n) { p_$n = $n; version++ } }\n")
+            if (n == "value" && d.spec in TypeMap.reconciled) {
+              body.append("  private var p_valueAnswered: Int = 0\n")
+              body.append("  override fun valueAnswered(valueAnswered: kotlin.Int) { if (p_valueAnswered != valueAnswered) { p_valueAnswered = valueAnswered; version++ } }\n")
+            }
             if (c.param.type.fq in TypeMap.remoteState) {
               body.append("  private var p_${n}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)? = null\n")
               body.append("  override fun ${n}Report(${n}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)?) { p_${n}Report = ${n}Report }\n")
@@ -784,8 +798,7 @@ class Emitter(
       // MS4-17 (H1): a `String` field whose text the host keeps and reconciles with the guest's (TextValueReconciler.kt).
       val reconcile = d.spec in config.reconcileStringValue
       if (reconcile) {
-        require(w.called.any { it.param.name == "value" } && w.called.any { it.param.name == "onValueChange" }) { "${d.spec}: reconcileStringValue needs value and onValueChange" }
-        body.append("      val reconciled = rememberReconciledText(value, onValueChange)\n")
+        body.append("      val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)\n")
       }
       body.append("      ${d.pkg}.${d.name}(\n")
       for (c in w.called) {

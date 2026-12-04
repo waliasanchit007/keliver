@@ -2892,8 +2892,6 @@ internal class ComposeUiGenCircularProgressIndicator1 : GenCircularProgressIndic
   override fun strokeWidth(strokeWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_strokeWidth != strokeWidth) { p_strokeWidth = strokeWidth; version++ } }
   private var p_trackColor: Any? = null
   override fun trackColor(trackColor: dev.keliver.compose.ui.graphics.Color?) { if (p_trackColor != trackColor) { p_trackColor = trackColor; version++ } }
-  private var p_gapSize: Any? = null
-  override fun gapSize(gapSize: dev.keliver.compose.ui.unit.Dp?) { if (p_gapSize != gapSize) { p_gapSize = gapSize; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -2901,13 +2899,11 @@ internal class ComposeUiGenCircularProgressIndicator1 : GenCircularProgressIndic
       val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.circularColor
       val strokeWidth = (p_strokeWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ProgressIndicatorDefaults.CircularStrokeWidth
       val trackColor = (p_trackColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.circularIndeterminateTrackColor
-      val gapSize = (p_gapSize as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ProgressIndicatorDefaults.CircularIndicatorTrackGapSize
       androidx.compose.material3.CircularProgressIndicator(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenCircularProgressIndicator1),
         color = color,
         strokeWidth = strokeWidth,
         trackColor = trackColor,
-        gapSize = gapSize,
       )
     }
   }
@@ -2924,20 +2920,16 @@ internal class ComposeUiGenLinearProgressIndicator1 : GenLinearProgressIndicator
   override fun color(color: dev.keliver.compose.ui.graphics.Color?) { if (p_color != color) { p_color = color; version++ } }
   private var p_trackColor: Any? = null
   override fun trackColor(trackColor: dev.keliver.compose.ui.graphics.Color?) { if (p_trackColor != trackColor) { p_trackColor = trackColor; version++ } }
-  private var p_gapSize: Any? = null
-  override fun gapSize(gapSize: dev.keliver.compose.ui.unit.Dp?) { if (p_gapSize != gapSize) { p_gapSize = gapSize; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
       val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.linearColor
       val trackColor = (p_trackColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.linearTrackColor
-      val gapSize = (p_gapSize as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
       androidx.compose.material3.LinearProgressIndicator(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLinearProgressIndicator1),
         color = color,
         trackColor = trackColor,
-        gapSize = gapSize,
       )
     }
   }
@@ -3294,6 +3286,8 @@ internal class ComposeUiGenTextField2 : GenTextField2<@Composable (Modifier) -> 
   override var frameHooks: FrameHooks? = null
   private var p_value: Any? = Unset
   override fun value(value: kotlin.String) { if (p_value != value) { p_value = value; version++ } }
+  private var p_valueAnswered: Int = 0
+  override fun valueAnswered(valueAnswered: kotlin.Int) { if (p_valueAnswered != valueAnswered) { p_valueAnswered = valueAnswered; version++ } }
   private var p_onValueChange: Any? = null
   override fun onValueChange(onValueChange: ((kotlin.String) -> Unit)?) { if (p_onValueChange != onValueChange) { p_onValueChange = onValueChange; version++ } }
   private var p_enabled: Any? = null
@@ -3350,7 +3344,7 @@ internal class ComposeUiGenTextField2 : GenTextField2<@Composable (Modifier) -> 
       val minLines = (p_minLines as kotlin.Int?) ?: 1
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: TextFieldDefaults.colors()
-      val reconciled = rememberReconciledText(value, onValueChange)
+      val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
       androidx.compose.material3.TextField(
         value = reconciled.value,
         onValueChange = reconciled.onValueChange,
@@ -3385,6 +3379,8 @@ internal class ComposeUiGenOutlinedTextField2 : GenOutlinedTextField2<@Composabl
   override var frameHooks: FrameHooks? = null
   private var p_value: Any? = Unset
   override fun value(value: kotlin.String) { if (p_value != value) { p_value = value; version++ } }
+  private var p_valueAnswered: Int = 0
+  override fun valueAnswered(valueAnswered: kotlin.Int) { if (p_valueAnswered != valueAnswered) { p_valueAnswered = valueAnswered; version++ } }
   private var p_onValueChange: Any? = null
   override fun onValueChange(onValueChange: ((kotlin.String) -> Unit)?) { if (p_onValueChange != onValueChange) { p_onValueChange = onValueChange; version++ } }
   private var p_enabled: Any? = null
@@ -3441,7 +3437,7 @@ internal class ComposeUiGenOutlinedTextField2 : GenOutlinedTextField2<@Composabl
       val minLines = (p_minLines as kotlin.Int?) ?: 1
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: OutlinedTextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: OutlinedTextFieldDefaults.colors()
-      val reconciled = rememberReconciledText(value, onValueChange)
+      val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
       androidx.compose.material3.OutlinedTextField(
         value = reconciled.value,
         onValueChange = reconciled.onValueChange,
@@ -3712,6 +3708,8 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
   override var frameHooks: FrameHooks? = null
   private var p_value: Any? = Unset
   override fun value(value: kotlin.String) { if (p_value != value) { p_value = value; version++ } }
+  private var p_valueAnswered: Int = 0
+  override fun valueAnswered(valueAnswered: kotlin.Int) { if (p_valueAnswered != valueAnswered) { p_valueAnswered = valueAnswered; version++ } }
   private var p_onValueChange: Any? = null
   override fun onValueChange(onValueChange: ((kotlin.String) -> Unit)?) { if (p_onValueChange != onValueChange) { p_onValueChange = onValueChange; version++ } }
   private var p_enabled: Any? = null
@@ -3739,7 +3737,7 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
-      val reconciled = rememberReconciledText(value, onValueChange)
+      val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
       androidx.compose.foundation.text.BasicTextField(
         value = reconciled.value,
         onValueChange = reconciled.onValueChange,

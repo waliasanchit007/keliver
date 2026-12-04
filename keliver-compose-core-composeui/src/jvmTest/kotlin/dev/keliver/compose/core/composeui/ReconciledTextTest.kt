@@ -21,89 +21,114 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** MS4-17 (H1): the reconciliation of a `String` field's host text with the guest's value, without a composition. */
+/**
+ * MS4-17 (H1, N1): the reconciliation of a `String` field's host text with the guest's value and its count of handled
+ * events (`answered`), without a composition.
+ */
 class ReconciledTextTest {
   private val sent = mutableListOf<String>()
-  private fun field(initial: String = "") = ReconciledText(initial).also { it.current(initial) { text -> sent += text } }
+  private fun field(initial: String = "") = ReconciledText(initial).also { it.current(initial, 0) { text -> sent += text } }
 
   private fun ReconciledText.type(text: String, caret: Int = text.length, composition: TextRange? = null) =
     onValueChange(TextFieldValue(text, TextRange(caret), composition))
+
+  private fun ReconciledText.show(guest: String, answered: Int) = current(guest, answered) { }
 
   @Test fun twoKeystrokesBeforeTheGuestAnswersAreBothKept() {
     val f = field()
     f.type("a")
     f.type("ab")
     assertEquals(listOf("a", "ab"), sent)
-    // The guest has not answered: its value is still "": the field keeps what was typed.
-    assertEquals("ab", f.current("") { }.text)
-    // The echoes arrive in order: the local value stays.
-    assertEquals("ab", f.current("a") { }.text)
-    assertEquals("ab", f.current("ab") { }.text)
-    assertEquals(emptyList(), f.pendingTexts)
+    // The guest has not answered: its value is still "".
+    assertEquals("ab", f.show("", 0).text)
+    // The answers arrive in order: the local value stays.
+    assertEquals("ab", f.show("a", 1).text)
+    assertEquals("ab", f.show("ab", 2).text)
+    assertEquals(0, f.unanswered(2))
   }
 
   @Test fun anEchoKeepsTheCompositionAndTheSelection() {
     val f = field()
     f.type("ab", caret = 2, composition = TextRange(0, 2))
-    val echoed = f.current("ab") { }
+    val echoed = f.show("ab", 1)
     assertEquals(TextRange(0, 2), echoed.composition, "the IME's composing region survives the echo")
     assertEquals(TextRange(2), echoed.selection)
   }
 
-  @Test fun anOldEchoDoesNotUndoANewerKeystroke() {
+  @Test fun anOldAnswerDoesNotUndoANewerKeystroke() {
     val f = field()
     f.type("a")
     f.type("ab")
     f.type("abc")
-    assertEquals("abc", f.current("a") { }.text)
-    assertEquals(listOf("ab", "abc"), f.pendingTexts)
+    assertEquals("abc", f.show("a", 1).text)
+    assertEquals(2, f.unanswered(1))
   }
 
-  @Test fun aGuestThatUppercasesEndsWithTheCaretAtTheEnd() {
+  @Test fun aDigitsFilterThatKeepsItsValueReverts() {
+    val f = field("12")
+    f.type("12a")
+    // The handler ran (answered 1) and kept "12": the guest's value did not change, and the host adopts it.
+    assertEquals("12", f.show("12", 1).text)
+  }
+
+  @Test fun aLengthCapAtTheLimitReverts() {
+    val f = field("abcde")
+    f.type("abcdef")
+    assertEquals("abcde", f.show("abcde", 1).text)
+  }
+
+  @Test fun aHandlerThatDoesNothingKeepsTheFieldEmpty() {
+    val f = field("")
+    f.type("a")
+    assertEquals("", f.show("", 1).text)
+  }
+
+  @Test fun anUppercaseGuestWithAKeystrokeBetweenAnswersEndsWithABC() {
     val f = field()
     f.type("a")
     f.type("ab")
-    // The guest's answers: "A" (not a pending text: its own change), then "AB".
-    val a = f.current("A") { }
-    assertEquals("A", a.text)
-    assertEquals(TextRange(1), a.selection)
-    val ab = f.current("AB") { }
-    assertEquals("AB", ab.text)
-    assertEquals(TextRange(2), ab.selection, "caret at the end")
-    assertEquals(emptyList(), f.pendingTexts)
+    // The answer to the first event arrives: older than the last one sent, so the local text stays (no flicker).
+    assertEquals("ab", f.show("A", 1).text)
+    f.type("abc")
+    assertEquals("abc", f.show("AB", 2).text)
+    val last = f.show("ABC", 3)
+    assertEquals("ABC", last.text)
+    assertEquals(TextRange(3), last.selection, "caret at the end")
   }
 
-  @Test fun aGuestResetClearsTheField() {
-    val f = field("x")
-    f.type("xa")
-    assertEquals("xa", f.current("x") { }.text)
-    val cleared = f.current("") { }
+  @Test fun aResetAfterAnEventsThatNetToTheSameTextIsAdopted() {
+    val f = field()
+    f.type("a")
+    f.type("")
+    f.type("a")
+    // The guest handled all three in one frame and ended on "a".
+    assertEquals("a", f.show("a", 3).text)
+    // Then a Send resets it: no event, a new value.
+    val cleared = f.show("", 3)
     assertEquals("", cleared.text)
     assertEquals(TextRange(0), cleared.selection)
     assertNull(cleared.composition)
-    assertEquals(emptyList(), f.pendingTexts)
   }
 
   @Test fun aSelectionOnlyChangeStaysOnTheHost() {
     val f = field("abc")
     f.onValueChange(TextFieldValue("abc", TextRange(1)))
     assertEquals(emptyList(), sent)
-    assertEquals(TextRange(1), f.current("abc") { }.selection)
+    assertEquals(TextRange(1), f.show("abc", 0).selection)
   }
 
   @Test fun aGuestChangeClampsASelectionThatIsNotAtTheEnd() {
     val f = field("hello")
     f.onValueChange(TextFieldValue("hello", TextRange(1, 4)))
-    val adopted = f.current("hi") { }
+    val adopted = f.show("hi", 0)
     assertEquals("hi", adopted.text)
     assertEquals(TextRange(1, 2), adopted.selection)
   }
 
-  @Test fun aRecompositionWithTheOldGuestValueChangesNothing() {
+  @Test fun aRecompositionWithTheOldGuestValueChangesNothingWhileAnEventIsUnanswered() {
     val f = field()
     f.type("a")
-    assertEquals("a", f.current("") { }.text)
-    assertEquals("a", f.current("") { }.text)
-    assertEquals(listOf("a"), f.pendingTexts)
+    assertEquals("a", f.show("", 0).text)
+    assertEquals("a", f.show("", 0).text)
   }
 }

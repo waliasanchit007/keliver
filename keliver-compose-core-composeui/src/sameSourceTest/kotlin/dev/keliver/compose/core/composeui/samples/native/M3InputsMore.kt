@@ -48,3 +48,13 @@ fun M3StringFields(transform: (String) -> String) {
     Text("Basic: $basic")
   }
 }
+
+/** A `String` field whose handler ignores every change (`onValueChange = {}`): what is typed does not stay. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3NoopField() {
+  Column {
+    TextField(value = "", onValueChange = {}, label = { Text("Noop") })
+    Text("Noop shown")
+  }
+}

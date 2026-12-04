@@ -84,6 +84,10 @@ fun loadConfig(file: File): Config {
     }
     val reconcileUnknown = c.reconcileStringValue.filter { it !in c.declarations }
     require(reconcileUnknown.isEmpty()) { "reconcileStringValue: not in declarations: $reconcileUnknown" }
+    for (spec in c.reconcileStringValue) {
+      val names = spec.substringAfter('(').removeSuffix(")").split(',').map { it.substringBefore(':') }
+      require("value" in names && "onValueChange" in names) { "reconcileStringValue: $spec needs value and onValueChange" }
+    }
     val unknownHandWritten = c.handWrittenRemoteObjects.filter { it !in KNOWN_HAND_WRITTEN_REMOTE }
     require(unknownHandWritten.isEmpty()) {
       "handWrittenRemoteObjects: no handWrittenRemoteHost branch for $unknownHandWritten (known: $KNOWN_HAND_WRITTEN_REMOTE)"
@@ -162,6 +166,8 @@ fun generate(
   TypeMap.remoteState += config.remoteObjects.map { it.substringBefore('|').substringBefore('#') }
   TypeMap.droppedParams.clear()
   TypeMap.droppedParams += config.dropParams
+  TypeMap.reconciled.clear()
+  TypeMap.reconciled += config.reconcileStringValue
   TypeMap.handWrittenRemote.clear()
   TypeMap.handWrittenRemote += config.handWrittenRemoteObjects
   TypeMap.remoteState += config.handWrittenRemoteObjects

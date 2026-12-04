@@ -217,8 +217,11 @@ fun wireNames(params: List<Classified>): List<String> =
     .map { it.param.name }
 
 /** Extra tagged properties a parameter needs: a lazy list's window (`content.before` …). */
-fun syntheticNames(params: List<Classified>): List<String> = params.filter { it.kind == ParamKind.LAZY }
+fun syntheticNames(params: List<Classified>, decl: DeclInfo): List<String> = params.filter { it.kind == ParamKind.LAZY }
   .flatMap { c -> LAZY_SYNTHETIC.map { "${c.param.name}.$it" } } +
+  // MS4-17 (review N1): a `String` field whose text the host reconciles carries the count of the guest's handled
+  // value-change events, sent with `value` (so the host can tell "the guest answered and kept its text").
+  listOfNotNull("value.answered".takeIf { decl.spec in TypeMap.reconciled }) +
   // A remote object's state (MS4-43): the event its host report comes back by.
   params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { "${it.param.name}.report" } +
   // MS4-09: a nullable slot's "present" flag, and a slot's measured argument (a padding handle, the constraints event).
@@ -289,14 +292,20 @@ data class FactoryPlan(
   val error: String? = null,
 )
 
-fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): List<FactoryPlan> =
-  defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().flatMap { f ->
+/** The factory-form `dropParams` entries (`pkg.Owner.name#param`, no parameter list) that dropped nothing. */
+fun unmatchedFactoryDrops(entries: List<String>, matched: Set<String>): List<String> =
+  entries.filter { !it.substringBeforeLast('#').endsWith(")") && it !in matched }
+
+fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): List<FactoryPlan> {
+  val matchedFactoryDrops = mutableSetOf<String>()
+  return defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().flatMap { f ->
     f.overloads.map { o ->
       // MS4-17 (M1): a `dropParams` entry `<pkg>.<Owner>.<factory>#<parameter>` leaves a defaulted parameter that
       // cannot cross (`TextFieldDefaults.colors(selectionColors)`) out of the guest's factory: the host's call does
       // not pass it, so Compose's own default applies (named arguments) and the colours can be styled.
       val params = classify(o) { expr -> defaultsProblem(defaults, expr, o) }.filterNot { c ->
-        c.param.hasDefault && c.kind != ParamKind.VALUE && "${o.pkg}.${o.owner}.${o.name}#${c.param.name}" in TypeMap.droppedParams
+        val key = "${o.pkg}.${o.owner}.${o.name}#${c.param.name}"
+        (c.param.hasDefault && c.kind != ParamKind.VALUE && key in TypeMap.droppedParams).also { if (it) matchedFactoryDrops += key }
       }
       val guestDefaults = mutableMapOf<String, String>()
       val hostDefaults = mutableMapOf<String, String>()
@@ -329,7 +338,13 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
         FactoryPlan(o, lock.factory(o, params.map { it.param.name }), params, guestDefaults, hostDefaults)
       }
     }
+  }.also { _ ->
+    // MS4-17 (review N6): a factory-form `dropParams` entry that dropped nothing is a typo that would silently bring
+    // the error stub back.
+    val unmatched = unmatchedFactoryDrops(config.dropParams, matchedFactoryDrops)
+    require(unmatched.isEmpty()) { "dropParams: no defaulted, non-crossing factory parameter matches $unmatched" }
   }
+}
 
 fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: DefaultsMirror? = null): List<Plan> {
   val seen = mutableSetOf<String>()
@@ -363,7 +378,7 @@ fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: Def
         } else {
           val animated = decl.spec in config.animated
           val entry = if (decl.kind == DeclKind.WIDGET) {
-            lock.widget(decl, wireNames(params), syntheticNames(params), animated)
+            lock.widget(decl, wireNames(params), syntheticNames(params, decl), animated)
           } else {
             lock.modifier(decl, wireNames(params), animated)
           }

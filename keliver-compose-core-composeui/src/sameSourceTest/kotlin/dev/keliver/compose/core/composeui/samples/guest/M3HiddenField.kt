@@ -43,5 +43,14 @@ fun M3HiddenField(onEvent: (String) -> Unit) {
       onEvent("cleared")
     }) { Text("Reset") }
     Button(onClick = { editing = true }) { Text("Edit") }
+    // Review N2: a clear queued while the field was shown, then hidden, must not replay over a later hidden edit.
+    Button(onClick = {
+      state.clearText()
+      editing = false
+    }) { Text("Cancel") }
+    Button(onClick = {
+      state.setTextAndPlaceCursorAtEnd("Ada")
+      editing = true
+    }) { Text("Fill") }
   }
 }

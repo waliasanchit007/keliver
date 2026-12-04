@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 13,
+  "level": 14,
   "nextWidgetTag": 82,
   "nextModifierTag": 69,
   "widgets": {
@@ -557,7 +557,8 @@
         "onTextLayout": 13,
         "interactionSource": 14,
         "cursorBrush": 15,
-        "decorationBox": 16
+        "decorationBox": 16,
+        "value.answered": 17
       },
       "since": 5,
       "wire": {
@@ -569,7 +570,8 @@
         "singleLine": 5,
         "maxLines": 5,
         "minLines": 5,
-        "decorationBox": 5
+        "decorationBox": 5,
+        "value.answered": 14
       }
     },
     "androidx.compose.foundation/Image(imageVector:androidx.compose.ui.graphics.vector.ImageVector,contentDescription:kotlin.String?,modifier:androidx.compose.ui.Modifier,alignment:androidx.compose.ui.Alignment,contentScale:androidx.compose.ui.layout.ContentScale,alpha:kotlin.Float,colorFilter:androidx.compose.ui.graphics.ColorFilter?)": {
@@ -1600,7 +1602,8 @@
         "trailingIcon.present": 27,
         "prefix.present": 28,
         "suffix.present": 29,
-        "supportingText.present": 30
+        "supportingText.present": 30,
+        "value.answered": 31
       },
       "since": 12,
       "wire": {
@@ -1628,7 +1631,8 @@
         "trailingIcon.present": 12,
         "prefix.present": 12,
         "suffix.present": 12,
-        "supportingText.present": 12
+        "supportingText.present": 12,
+        "value.answered": 14
       }
     },
     "androidx.compose.material3/RadioButton(selected:kotlin.Boolean,onClick:(()->kotlin.Unit)?,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,colors:androidx.compose.material3.RadioButtonColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
@@ -2061,7 +2065,8 @@
         "trailingIcon.present": 27,
         "prefix.present": 28,
         "suffix.present": 29,
-        "supportingText.present": 30
+        "supportingText.present": 30,
+        "value.answered": 31
       },
       "since": 12,
       "wire": {
@@ -2089,7 +2094,8 @@
         "trailingIcon.present": 12,
         "prefix.present": 12,
         "suffix.present": 12,
-        "supportingText.present": 12
+        "supportingText.present": 12,
+        "value.answered": 14
       }
     },
     "androidx.compose.material3/TimeInput(state:androidx.compose.material3.TimePickerState,modifier:androidx.compose.ui.Modifier,colors:androidx.compose.material3.TimePickerColors)": {

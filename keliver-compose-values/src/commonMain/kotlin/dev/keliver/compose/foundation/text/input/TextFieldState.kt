@@ -160,7 +160,14 @@ public class TextFieldState(public val remote: RemoteObject) {
    * is shown again (MS4-17, M2).
    */
   private fun sendIfBound(command: Int, args: kotlinx.serialization.json.JsonObject) {
-    if (remote.isBound) remote.send(command, args)
+    if (remote.isBound) {
+      remote.send(command, args)
+    } else {
+      // A command queued while the field was composed and not yet run would replay over this edit when the field
+      // is shown again (the new host state is made from `init`, then runs every queued command). All four commands
+      // set the whole state, nothing awaits them, and `init` carries the result: drop them (review N2).
+      remote.cancelPending()
+    }
   }
 
   private fun readBack(text: String, start: Int, end: Int) {

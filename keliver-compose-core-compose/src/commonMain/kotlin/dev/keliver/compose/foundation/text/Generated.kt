@@ -115,9 +115,11 @@ public fun BasicTextField(
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_textStyle = TextStyle.Default
   val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
+  val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
   GenBasicTextField1(
     value = value,
-    onValueChange = onValueChange,
+    valueAnswered = valueAnswered.intValue,
+    onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
     enabled = enabled,
     readOnly = readOnly,
     textStyle = if (textStyle == default_textStyle) null else textStyle,

@@ -24,37 +24,43 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 
 /**
- * The text of a `TextField(value: String, onValueChange)` (MS4-17, H1), kept on the host.
+ * The text of a `TextField(value: String, onValueChange)` (MS4-17, review H1 and N1), kept on the host.
  *
  * Compose's `String` overload draws `value` and applies the next keystroke to what it draws, so a value that comes
  * back a message later loses keystrokes (type `a` then `b` before the guest answers: the guest sees `"a"`, then
- * `"b"`) and resets the IME's composing region on every redraw. The guest always answers a message later, so the
- * renderers (the config key `reconcileStringValue`) call the `TextFieldValue` overload with this instead:
+ * `"b"`) and resets the IME's composing region. The guest always answers a message later, so the renderers (the
+ * config key `reconcileStringValue`) call the `TextFieldValue` overload with this instead.
  *
- * - the user's typing updates the local [TextFieldValue] (text, selection, composition) at once;
- * - each text change goes to the guest, and the text sent is remembered, in order ([pending]);
- * - a guest value equal to a pending one is an echo: it and every older one are dropped from [pending] and the local
- *   value is kept (so the composition survives, and a newer keystroke is not undone);
- * - a guest value that differs from every pending one, and from the previous guest value, is the guest's own change
- *   (a filter, an uppercase, a reset): it is adopted, the selection is clamped, and [pending] is cleared.
+ * **The guest acknowledges.** The guest's wrapper counts the value-change events its handler has run (`answered`)
+ * and sends the count with `value`, so the guest redraws, and the host learns it answered, even when the handler
+ * left the state as it was (a digits filter, a length cap, `onValueChange = {}`). The host counts the text changes
+ * it sent ([sent]):
  *
- * A guest that **refuses** a change by leaving its value as it was sends no value, so there is nothing to tell the
- * host: the typed text stays on screen (docs/COMPOSE_GENERATOR_DESIGN.md §25). Selection-only changes stay local.
+ * - while `answered < sent` the guest has not handled the last keystroke: the local [TextFieldValue] (text,
+ *   selection, composition) is kept, whatever the guest's `value` is, so typing faster than a round trip loses
+ *   nothing and an echo of an older keystroke does not undo a newer one;
+ * - once `answered >= sent` the guest's `value` is its answer to the last keystroke: when it differs from the local
+ *   text it is adopted (a filter, a cap, an uppercase, a reset), the selection clamped (a caret at the end stays at
+ *   the end) and the composition dropped; when it is equal the local value stays, composition included.
+ *
+ * Selection-only changes stay local and are not counted. `answered >= sent` (not `==`) because a field that left
+ * the composition and came back starts counting again on the host while the guest's count went on.
  */
 internal class ReconciledText(initial: String) {
   private var tick by mutableIntStateOf(0)
   private var local = TextFieldValue(initial)
-  private var lastGuest = initial
-  private val pending = ArrayDeque<String>()
+
+  /** The text changes sent to the guest. */
+  private var sent = 0
 
   /** Where the text goes: the guest's `onValueChange`, current as of the last composition. */
   private var send: (String) -> Unit = {}
 
-  /** The value the field draws for the guest's [guest] text: reconciled by [sync]. Reads [tick], so typing recomposes. */
-  fun current(guest: String, onValueChange: (String) -> Unit): TextFieldValue {
+  /** The value the field draws for the guest's [guest] text and [answered] count. Reads [tick], so typing recomposes. */
+  fun current(guest: String, answered: Int, onValueChange: (String) -> Unit): TextFieldValue {
     tick
     send = onValueChange
-    sync(guest)
+    sync(guest, answered)
     return local
   }
 
@@ -63,31 +69,18 @@ internal class ReconciledText(initial: String) {
     val textChanged = new.text != local.text
     local = new
     if (textChanged) {
-      pending.addLast(new.text)
+      sent++
       send(new.text)
     }
     tick++
   }
 
-  /** The texts sent and not yet echoed, oldest first (for tests). */
-  internal val pendingTexts: List<String> get() = pending.toList()
+  /** The text changes not yet handled by the guest, as of [answered] (for tests). */
+  internal fun unanswered(answered: Int): Int = (sent - answered).coerceAtLeast(0)
 
-  internal fun sync(guest: String) {
-    val changed = guest != lastGuest
-    lastGuest = guest
-    // A recomposition with the guest's old value (an unrelated property changed): nothing arrived. The pending texts
-    // stay: their echoes are still on the way (a stale one is dropped by the next match).
-    if (!changed) return
-    val index = pending.indexOf(guest)
-    if (index >= 0) {
-      repeat(index + 1) { pending.removeFirst() }
-      return
-    }
-    if (guest == local.text) {
-      pending.clear()
-      return
-    }
-    adopt(guest)
+  internal fun sync(guest: String, answered: Int) {
+    if (answered < sent) return
+    if (guest != local.text) adopt(guest)
   }
 
   private fun adopt(guest: String) {
@@ -100,15 +93,14 @@ internal class ReconciledText(initial: String) {
     }
     // The composition is the old text's: it does not apply to the guest's.
     local = TextFieldValue(guest, selection)
-    pending.clear()
   }
 }
 
 /** The reconciled text of a `String` field the renderer draws ([ReconciledText]). */
 @Composable
-internal fun rememberReconciledText(value: String, onValueChange: (String) -> Unit): ReconciledFieldValue {
+internal fun rememberReconciledText(value: String, answered: Int, onValueChange: (String) -> Unit): ReconciledFieldValue {
   val text = remember { ReconciledText(value) }
-  return ReconciledFieldValue(text.current(value, onValueChange), text.onValueChange)
+  return ReconciledFieldValue(text.current(value, answered, onValueChange), text.onValueChange)
 }
 
 /** What the renderer passes to the `TextFieldValue` overload: the generated code reads `value` and `onValueChange`. */

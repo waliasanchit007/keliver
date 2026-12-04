@@ -1707,24 +1707,21 @@ public fun CircularProgressIndicator(
   color: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.circularColor,
   strokeWidth: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.CircularStrokeWidth,
   trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.circularIndeterminateTrackColor,
-  gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_color = ProgressIndicatorDefaults.circularColor
   val default_strokeWidth = ProgressIndicatorDefaults.CircularStrokeWidth
   val default_trackColor = ProgressIndicatorDefaults.circularIndeterminateTrackColor
-  val default_gapSize = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize
   GenCircularProgressIndicator1(
     color = if (color == default_color) null else color,
     strokeWidth = if (strokeWidth == default_strokeWidth) null else strokeWidth,
     trackColor = if (trackColor == default_trackColor) null else trackColor,
-    gapSize = if (gapSize == default_gapSize) null else gapSize,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'gapSize': its default: `ProgressIndicatorDefaults.CircularIndicatorTrackGapSize`: its value could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun CircularProgressIndicator(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
@@ -1732,8 +1729,8 @@ public fun CircularProgressIndicator(
   strokeWidth: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.CircularStrokeWidth,
   trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.circularIndeterminateTrackColor,
   strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
-  gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.CircularIndicatorTrackGapSize,
-): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+  gapSize: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'gapSize': its default: `ProgressIndicatorDefaults.CircularIndicatorTrackGapSize`: its value could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design indeterminate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
 @androidx.compose.runtime.Composable
@@ -1741,30 +1738,27 @@ public fun LinearProgressIndicator(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   color: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.linearColor,
   trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.linearTrackColor,
-  gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_color = ProgressIndicatorDefaults.linearColor
   val default_trackColor = ProgressIndicatorDefaults.linearTrackColor
-  val default_gapSize = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
   GenLinearProgressIndicator1(
     color = if (color == default_color) null else color,
     trackColor = if (trackColor == default_trackColor) null else trackColor,
-    gapSize = if (gapSize == default_gapSize) null else gapSize,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'gapSize': its default: `ProgressIndicatorDefaults.LinearIndicatorTrackGapSize`: its value could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun LinearProgressIndicator(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   color: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.linearColor,
   trackColor: dev.keliver.compose.ui.graphics.Color = ProgressIndicatorDefaults.linearTrackColor,
   strokeCap: dev.keliver.compose.ui.graphics.StrokeCap = TODO("unreachable"),
-  gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
-): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+  gapSize: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'gapSize': its default: `ProgressIndicatorDefaults.LinearIndicatorTrackGapSize`: its value could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design checkbox](https://m3.material.io/components/checkbox/overview) Checkboxes allow users to select one or more items from a set. */
 @androidx.compose.runtime.Composable
@@ -2133,9 +2127,11 @@ public fun TextField(
   val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
   val default_shape = TextFieldDefaults.shape
   val default_colors = TextFieldDefaults.colors()
+  val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
   GenTextField2(
     value = value,
-    onValueChange = onValueChange,
+    valueAnswered = valueAnswered.intValue,
+    onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
     enabled = enabled,
     readOnly = readOnly,
     textStyle = if (textStyle == default_textStyle) null else textStyle,
@@ -2220,9 +2216,11 @@ public fun OutlinedTextField(
   val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
   val default_shape = OutlinedTextFieldDefaults.shape
   val default_colors = OutlinedTextFieldDefaults.colors()
+  val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
   GenOutlinedTextField2(
     value = value,
-    onValueChange = onValueChange,
+    valueAnswered = valueAnswered.intValue,
+    onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
     enabled = enabled,
     readOnly = readOnly,
     textStyle = if (textStyle == default_textStyle) null else textStyle,

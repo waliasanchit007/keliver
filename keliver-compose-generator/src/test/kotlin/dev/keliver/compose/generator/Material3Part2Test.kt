@@ -57,9 +57,60 @@ class Material3Part2Test {
     val values = File("../keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedDefaults.kt").readText()
     for (owner in listOf("TextFieldDefaults", "OutlinedTextFieldDefaults")) {
       val body = values.substringAfter("public object $owner {").substringBefore("\n}\n")
-      val colors = body.substringAfter("public fun colors(").substringBefore("): TextFieldColors")
-      assertTrue("focusedContainerColor" in colors && "selectionColors" !in colors, "$owner.colors is generated without selectionColors")
+      // The generated overload builds a call record (`TextFieldColors(DefaultsCall(…))`); an error stub throws.
+      assertTrue(Regex("""public fun colors\([^{]*\{\s*val args = LinkedHashMap""").containsMatchIn(body), "$owner.colors is generated, not an error stub")
+      assertTrue("focusedContainerColor" in body, "$owner.colors takes the container colours")
     }
+    assertTrue("selectionColors" !in values, "selectionColors is dropped from the guest's factories")
+  }
+
+  /** MS4-17 (N1): the three `String` fields send the guest's count of handled events with `value`, one more property on the wire. */
+  @Test fun stringFieldsSendTheGuestsAcknowledgement() {
+    val schema = File("../keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core/Generated.kt").readText()
+    assertEquals(3, Regex("""val valueAnswered: kotlin\.Int,""").findAll(schema).count(), "three widgets carry valueAnswered")
+    assertEquals(3, Regex("""valueAnswered = valueAnswered\.intValue,""").findAll(guest + File("../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/foundation/text/Generated.kt").readText()).count())
+    assertEquals(3, Regex("""rememberReconciledText\(value, p_valueAnswered, onValueChange\)""").findAll(host).count())
+  }
+
+  // The config's own checks (MS4-17, L3 and N6): each `require` has a test.
+  private fun config(extra: String, declarations: String = "\"androidx.compose.material3.Foo(value,onValueChange)\""): File =
+    File.createTempFile("cfg", ".json").also {
+      it.deleteOnExit()
+      it.writeText("""{"group":"g","schemaPackage":"p","schemaName":"S","declarations":[$declarations],$extra "x":0}""")
+    }
+
+  private fun assertRejected(file: File, part: String) {
+    val e = kotlin.test.assertFailsWith<IllegalArgumentException> { loadConfig(file) }
+    assertTrue(part in e.message.orEmpty(), e.message)
+  }
+
+  @Test fun dropParamsMustNameADeclaredParameter() {
+    assertRejected(config("\"dropParams\":[\"androidx.compose.material3.Bar(a,b)#a\"],"), "dropParams: not in declarations")
+    assertRejected(config("\"dropParams\":[\"androidx.compose.material3.Foo(value,onValueChange)#nope\"],"), "'nope' is not a parameter")
+  }
+
+  @Test fun reconcileStringValueMustNameADeclarationWithValueAndOnValueChange() {
+    assertRejected(config("\"reconcileStringValue\":[\"androidx.compose.material3.Bar(value,onValueChange)\"],"), "reconcileStringValue: not in declarations")
+    assertRejected(
+      config("\"reconcileStringValue\":[\"androidx.compose.material3.Foo(a,b)\"],", "\"androidx.compose.material3.Foo(a,b)\""),
+      "needs value and onValueChange",
+    )
+  }
+
+  @Test fun handWrittenRemoteObjectsMustHaveABranchAndNoBase() {
+    assertRejected(config("\"handWrittenRemoteObjects\":[\"androidx.compose.foundation.Nope\"],"), "no handWrittenRemoteHost branch")
+    assertRejected(
+      config("\"base\":\"core\",\"handWrittenRemoteObjects\":[\"androidx.compose.foundation.text.input.TextFieldState\"],"),
+      "a group with a base has widgets only",
+    )
+  }
+
+  @Test fun aFactoryDropParamsEntryThatDroppedNothingIsReported() {
+    val entries = listOf("androidx.compose.material3.TextFieldDefaults.colors#selectionColors", "androidx.compose.material3.TextFieldDefaults.colours#selectionColors", "androidx.compose.material3.Foo(a)#a")
+    assertEquals(
+      listOf("androidx.compose.material3.TextFieldDefaults.colours#selectionColors"),
+      unmatchedFactoryDrops(entries, setOf("androidx.compose.material3.TextFieldDefaults.colors#selectionColors")),
+    )
   }
 
   /** `labelPosition` and `contentPadding` are left to Compose's defaults (the config's `dropParams`). */

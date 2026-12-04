@@ -44,11 +44,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.M3HiddenField as GuestM3HiddenField
 import dev.keliver.compose.core.composeui.samples.guest.M3InputsPanel as GuestM3InputsPanel
+import dev.keliver.compose.core.composeui.samples.guest.M3NoopField as GuestM3NoopField
 import dev.keliver.compose.core.composeui.samples.guest.M3StringFields as GuestM3StringFields
 import dev.keliver.compose.core.composeui.samples.native.M3InputsPanel as NativeM3InputsPanel
 import kotlin.test.AfterTest
@@ -208,6 +210,83 @@ class M3InputsTest {
     pump(host, 6)
     onNodeWithText("Typed: ").assertExists()
     onAllNodesWithText("abc").assertCountEquals(0)
+  }
+
+  /** N1: a digits filter that refuses the letter: "1" on the screen and in the guest, not "1a". */
+  @Test fun aDigitsFilterRefusesALetterOnTheScreenAndInTheGuest() = runComposeUiTest {
+    val host = guestOnHost { GuestM3StringFields(transform = { it.filter(Char::isDigit) }) }.also { hosts += it }
+    show(host)
+    val field = guestField(0)
+    field.performTextInput("1")
+    pump(host, 6)
+    field.performTextInput("a")
+    pump(host, 6)
+    onNodeWithText("Typed: 1").assertExists()
+    field.assertTextContains("1")
+    onAllNodesWithText("1a", substring = true).assertCountEquals(0)
+  }
+
+  /** N1: `take(5)` at the cap: the sixth character does not stay. */
+  @Test fun aLengthCapRefusesTheSixthCharacter() = runComposeUiTest {
+    val host = guestOnHost { GuestM3StringFields(transform = { it.take(5) }) }.also { hosts += it }
+    show(host)
+    val field = guestField(0)
+    field.performTextInput("abcde")
+    pump(host, 6)
+    field.performTextInput("f")
+    pump(host, 6)
+    onNodeWithText("Typed: abcde").assertExists()
+    onAllNodesWithText("abcdef", substring = true).assertCountEquals(0)
+  }
+
+  /** N1: `onValueChange = {}`: nothing typed stays. */
+  @Test fun aHandlerThatIgnoresEveryChangeLeavesTheFieldEmpty() = runComposeUiTest {
+    val host = guestOnHost { GuestM3NoopField() }.also { hosts += it }
+    show(host)
+    guestField(0).performTextInput("xyz")
+    pump(host, 6)
+    onAllNodesWithText("xyz", substring = true).assertCountEquals(0)
+  }
+
+  /** N3: an uppercasing guest with three keystrokes before an answer ends on "ABC". */
+  @Test fun anUppercaseGuestEndsOnABCForThreeKeystrokesBeforeAnAnswer() = runComposeUiTest {
+    val host = guestOnHost { GuestM3StringFields(transform = { it.uppercase() }) }.also { hosts += it }
+    show(host)
+    val field = guestField(0)
+    field.performTextInput("a")
+    field.performTextInput("b")
+    pump(host, 1)
+    field.performTextInput("c")
+    pump(host, 8)
+    onNodeWithText("Typed: ABC").assertExists()
+  }
+
+  /** N4: `x`, delete, `x` handled in one guest frame, then a Reset: the field is empty. */
+  @Test fun aResetAfterEventsThatNetToTheSameTextClearsTheField() = runComposeUiTest {
+    val host = guestOnHost { GuestM3StringFields(transform = { it }) }.also { hosts += it }
+    show(host)
+    val field = guestField(0)
+    field.performTextInput("x")
+    field.performTextReplacement("")
+    field.performTextInput("x")
+    pump(host, 6)
+    onNodeWithText("Typed: x").assertExists()
+    onNodeWithText("Reset").performClick()
+    pump(host, 6)
+    onNodeWithText("Typed: ").assertExists()
+    onAllNodesWithText("x", substring = true).assertCountEquals(0)
+  }
+
+  /** N2: a clear queued while the field was shown must not replay over a hidden edit made after it was hidden. */
+  @Test fun aQueuedClearDoesNotReplayOverALaterHiddenEdit() = runComposeUiTest {
+    val host = guestOnHost { GuestM3HiddenField(onEvent = { }) }.also { hosts += it }
+    show(host)
+    onNodeWithText("Cancel").performClick()
+    pump(host, 6)
+    onNodeWithText("Collapsed: ").assertExists()
+    onNodeWithText("Fill").performClick()
+    pump(host, 6)
+    guestField(0).assertTextContains("Ada")
   }
 
   /** M2: a field that is hidden while the guest clears its state shows an empty field when it is shown again. */

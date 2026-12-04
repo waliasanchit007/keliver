@@ -186,6 +186,9 @@ object TypeMap {
 
   /** `<declaration spec>#<parameter>` the config leaves out of the guest's function (Plan.kt's `dropParams`). Reset by every run. */
   val droppedParams: MutableSet<String> = sortedSetOf()
+
+  /** The declarations of the config's `reconcileStringValue`: they carry `value.answered` (the guest's acknowledgement). Reset by every run. */
+  val reconciled: MutableSet<String> = sortedSetOf()
   const val REMOTE_WIRE = "dev.keliver.compose.remote.RemoteObjectWire"
   const val REMOTE_REPORT = "dev.keliver.compose.remote.RemoteReport"
 
