@@ -69,7 +69,7 @@ public class ModifierEventElement(
   public val factory: (handle: Int) -> Modifier.Element,
 ) : Modifier.UnscopedElement {
   override fun equals(other: Any?): Boolean =
-    other is ModifierEventElement && other.key === key
+    other is ModifierEventElement && other.key === key && other.factory(0) == factory(0)
 
   override fun hashCode(): Int = key.hashCode()
 
