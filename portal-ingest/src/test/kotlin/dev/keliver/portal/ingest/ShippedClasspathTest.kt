@@ -32,19 +32,22 @@ import kotlin.test.assertTrue
  */
 class ShippedClasspathTest {
   private companion object {
+    const val PROJECT_VERSION = "<project-version>"
     val SHIPPED_JARS = setOf(
       // This module's own output.
       "<dir:java/main>",
       "<dir:kotlin/main>",
       "<dir:resources/main>",
       // Keliver's project jars.
-      "portal-document-jvm-0.4.1.jar",
-      "portal-flow-jvm-0.4.1.jar",
-      "portal-core-jvm-0.4.1.jar",
-      "keliver-compose-values-jvm-0.4.1.jar",
-      "keliver-compose-jvm-0.4.1.jar",
-      "keliver-widget-jvm-0.4.1.jar",
-      "keliver-runtime-jvm-0.4.1.jar",
+      // (Their version is the project's: the test reads it from the jar names, so a version bump
+      // does not fail it, only a changed set of jars does.)
+      "portal-document-jvm-$PROJECT_VERSION.jar",
+      "portal-flow-jvm-$PROJECT_VERSION.jar",
+      "portal-core-jvm-$PROJECT_VERSION.jar",
+      "keliver-compose-values-jvm-$PROJECT_VERSION.jar",
+      "keliver-compose-jvm-$PROJECT_VERSION.jar",
+      "keliver-widget-jvm-$PROJECT_VERSION.jar",
+      "keliver-runtime-jvm-$PROJECT_VERSION.jar",
       // The Kotlin compiler (PSI) and its runtime.
       "kotlin-compiler-embeddable-2.4.21.jar",
       "kotlin-build-tools-api-2.4.21.jar",
@@ -86,7 +89,13 @@ class ShippedClasspathTest {
     assertTrue(shipped.any { "keliver-compose-values" in it.path }, "the runtime classpath carries keliver-compose-values: $shipped")
     // The EXACT set of jar names (and the directory of this module's own classes): a new transitive
     // jar of any name fails here, and whoever adds it records its size and licence in the PR.
-    assertEquals(SHIPPED_JARS, shipped.map { if (it.isFile) it.name else "<dir:${it.parentFile.name}/${it.name}>" }.toSet(), "the shipped runtime classpath")
+    val version = shipped.map { it.name }.single { it.startsWith("keliver-compose-values-jvm-") }
+      .removePrefix("keliver-compose-values-jvm-").removeSuffix(".jar")
+    assertEquals(
+      SHIPPED_JARS.map { it.replace(PROJECT_VERSION, version) }.toSet(),
+      shipped.map { if (it.isFile) it.name else "<dir:${it.parentFile.name}/${it.name}>" }.toSet(),
+      "the shipped runtime classpath",
+    )
     // The probe's own classes only (this package's test output), never the test runtime classpath.
     val urls = (shipped + paths("dev.keliver.portal.ed0.probeClasses")).map { it.toURI().toURL() }
     return URLClassLoader(urls.toTypedArray(), ClassLoader.getPlatformClassLoader())

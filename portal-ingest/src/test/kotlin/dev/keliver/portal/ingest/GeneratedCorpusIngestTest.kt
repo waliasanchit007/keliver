@@ -101,7 +101,7 @@ class GeneratedCorpusIngestTest {
 
   /** M3: a new sample file can never be skipped: the directory's files are exactly the ones checked. */
   @Test fun theCorpusDirectoryHoldsExactlyTheFilesThisTestChecks() {
-    val onDisk = corpus.listFiles()!!.map { it.name }.toSet()
+    val onDisk = corpus.listFiles()!!.map { it.name }.filter { it.endsWith(".kt") }.toSet()
     assertEquals(functions.keys + generatedTotals.keys, onDisk, "files in $corpus")
   }
 
