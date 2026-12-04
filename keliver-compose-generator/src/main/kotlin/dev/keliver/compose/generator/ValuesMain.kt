@@ -91,22 +91,25 @@ fun runValues(args: List<String>): ValuesRun {
   } else {
     val r = calls.report
     val report = ValuesReport(r.types, r.producers, r.members, r.readableProperties, r.propertyStubs, r.rejected + scopes.rejected.mapKeys { "recorded scope, ${it.key}" }, r.aliases)
-    ValuesOutput(calls.guest + scopes.guest, calls.host + scopes.host, calls.editor, scopes.lock, report, calls.mirrored)
+    ValuesOutput(calls.guest + scopes.guest, calls.host + scopes.host, calls.editor, calls.editorValues, scopes.lock, report, calls.mirrored)
   }
 
   val guestRoot = File(arg("--out-guest"))
   val hostRoot = File(arg("--out-host"))
   val editorFile = File(arg("--out-editor"))
+  val editorValuesFile = File(arg("--out-editor-values"))
   val expected = buildMap {
     for ((path, text) in out.guest) put(File(guestRoot, path), text)
     for ((path, text) in out.host) put(File(hostRoot, path), text)
     put(editorFile, out.editor)
+    put(editorValuesFile, out.editorValues)
     put(File(arg("--out-report")), out.report.text())
     put(lockFile, lockJson.encodeToString(ValuesLock.serializer(), out.lock) + "\n")
   }
   // One of the values' own files the generator no longer writes is stale; nothing else is looked at.
   val stale = guestRoot.walk().filter { it.name == GENERATED_CALLS || it.name == GENERATED_RECORDING }.toList() +
-    hostRoot.walk().filter { it.name == GENERATED_REPLAY || it.name == GENERATED_SCOPE_REPLAY }.toList()
+    hostRoot.walk().filter { it.name == GENERATED_REPLAY || it.name == GENERATED_SCOPE_REPLAY }.toList() +
+    editorValuesFile.parentFile.walk().filter { it.name == editorValuesFile.name }.toList()
   val staleFiles = stale.filter { it !in expected }
 
   val problems = checkValuesAppendOnly(oldLock, out.lock).toMutableList()

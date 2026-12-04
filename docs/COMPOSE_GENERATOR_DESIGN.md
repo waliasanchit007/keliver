@@ -911,7 +911,7 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
 - **Icons** (`icons-core`): one sample per allowlisted icon, drawn through a resolver the corpus writes
   from the same allowlist; the real `IconsCore` is the icon module's own tests.
 
-## 25. MS4-20b: the animation family
+## 26. MS4-20b: the animation family
 
 What MS4-20b generates, what is an error stub and why, and who owns each value (MS4-20a, §22, built
 the read log; this is the rest of MS4-20's row that does not need a new host mechanism).
@@ -963,3 +963,58 @@ the read log; this is the rest of MS4-20's row that does not need a new host mec
 The pixel gates run native and guest side by side with the test's clock stopped, frame by frame
 (`AnimationFamilyTest`: transition, retarget, collapse, keyframes, repeatable, infinite), each with 0 differing
 pixels and 0 change batches while the host animates.
+
+## 25. MS4-16: Material 3, part 1
+
+- **Generated:** `ElevatedButton`, `FilledTonalButton`; `FilledIconButton`, `FilledTonalIconButton`,
+  `OutlinedIconButton`; `IconToggleButton` and the filled, filled-tonal and outlined toggle buttons;
+  `ElevatedCard`, `OutlinedCard` (both overloads); `Surface` (selectable and toggleable overloads);
+  `AssistChip`, `FilterChip`, `InputChip`, `SuggestionChip` and their elevated forms;
+  `VerticalDivider`, `Badge`, `BadgedBox`, and the **indeterminate** `LinearProgressIndicator` and
+  `CircularProgressIndicator`; and the floating action buttons `SmallFloatingActionButton`,
+  `LargeFloatingActionButton` and both `ExtendedFloatingActionButton` overloads (the same shape as
+  the already generated `FloatingActionButton`). `Text(String)`, `Button`, `TextButton`,
+  `OutlinedButton`, `IconButton`, `Card`, `Surface`, `HorizontalDivider` and `ListItem` were already
+  generated (MS4-09, MS4-39).
+- **Not generated, and what a guest is told.** `Text(AnnotatedString, …, inlineContent, …)` is still
+  the generic stub: it needs the `AnnotatedString` value type, which is MS4-49 (rich text), and the
+  plain `Text(String)` is the generated one. `Divider` is Material 2's name: its stub (a `stubMessages`
+  entry) says to use `HorizontalDivider` or `VerticalDivider`.
+- **Determinate progress stays an error stub.** `progress = { … }` is a K12 per-frame lambda
+  (MS4-51b). Compose 1.12's Material 3 hides the plain-`Float` overload (it is
+  `@Deprecated(HIDDEN)` in favour of the lambda one), so there is no plain-value overload to
+  generate. Both stubs carry one curated message (`stubMessages`, kind `notYet`) that names MS4-51b,
+  `animateFloatAsState` (MS4-20) and the indeterminate indicators.
+- **A default that calls a factory the guest cannot mirror is left to the host.** The chips' and
+  `OutlinedIconToggleButton`'s `border` default is `XDefaults.xBorder(enabled[, selected])`. Those
+  overloads' other parameters default to theme tokens (`AssistChipTokens.FlatOutlineColor.value`) that
+  cannot be written in the guest, and `outlinedIconToggleButtonBorder` may return null. A call whose
+  arguments no mirrored overload satisfies (every other parameter defaulted with a default the guest
+  can write, a non-null result) makes the parameter a DROP, as `interactionSource` is: the host's
+  default applies and a guest that passes `border` gets the error. `DefaultsMirror.resolve`
+  does this check; the non-elevated chips and the toggle button lose `border` in the guest for now
+  (the elevated chips default it to `null`, so they keep it). `ProgressIndicatorDefaults.*StrokeCap`
+  has no mirror either, so `strokeCap` is dropped from the progress indicators.
+- **A type only a deprecated overload returns is not mirrored.** `ChipBorder` (what the deprecated
+  `assistChipBorder(borderColor, …)` overloads return; Compose replaced it by `BorderStroke?`) has no
+  host converter and no use, so `DefaultsMirror` leaves those overloads out and no `ChipBorder` class
+  exists in the values module.
+- **A factory argument the guest did not send does not crash the host.** A mirrored factory parameter
+  with no Compose default the host can write (such as `enabled` of `outlinedIconButtonBorder`) used to
+  be `error("… not sent")`; it now reports one mismatch (`reportMismatchOnce`) and the factory result is
+  null, so Compose's own default applies, as for an unknown factory tag.
+- **The double-tap limit of §23 applies here too.** `IconToggleButton` and its filled, tonal and
+  outlined forms, and `Surface(checked)`, send `!old` from the value the guest last composed with: two
+  taps before the guest recomposes send the negation twice, and the second is lost (as in
+  `toggleable`, MS4-12).
+- **Lock:** `core.lock.json` reaches level 11, appended (no tag changed).
+- **Samples:** `M3Panel` and `M3PanelMore` (same-source pairs, 0 differing pixels) draw every generated
+  widget of this PR except the determinate indicators; `M3PanelMore` includes an explicit
+  `ButtonDefaults.elevatedButtonColors(containerColor = …)` call, the three other floating action
+  buttons, and taps that reach the guest as `onCheckedChange(true)` for an icon toggle button and for
+  `Surface(checked)`. `M3Progress` draws the indeterminate indicators with the clock paused. Google's
+  material3 samples for these families join the ratchet with MS4-05b, and the corpus (§24)
+  covers every entry of these families (core: 212 full, 10 partial, 1 none; 372 samples, 367 equal). The
+  five known differences: the four indeterminate progress indicator samples (an infinite animation, drawn
+  in different clock phases by the native and the guest copy, which `M3Progress` pins equal with the clock
+  paused) and #373's own `SwipeToDismissBoxState`. This row's Google-samples gate completes with MS4-05b.

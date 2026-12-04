@@ -6,8 +6,9 @@ package dev.keliver.compose.material3
 
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.Dp
+import dev.keliver.compose.ui.unit.dp
 
-/** Compose's `androidx.compose.material3.ButtonColors`, made only by `ButtonDefaults.buttonColors`, `ButtonDefaults.textButtonColors`, `ButtonDefaults.outlinedButtonColors`: the call, made by the host. */
+/** Compose's `androidx.compose.material3.ButtonColors`, made only by `ButtonDefaults.buttonColors`, `ButtonDefaults.textButtonColors`, `ButtonDefaults.outlinedButtonColors`, `ButtonDefaults.elevatedButtonColors`, `ButtonDefaults.filledTonalButtonColors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = ButtonColors.Codec::class)
 public class ButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
@@ -19,7 +20,7 @@ public class ButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.kel
   }
 }
 
-/** Compose's `androidx.compose.material3.ButtonElevation`, made only by `ButtonDefaults.buttonElevation`: the call, made by the host. */
+/** Compose's `androidx.compose.material3.ButtonElevation`, made only by `ButtonDefaults.buttonElevation`, `ButtonDefaults.elevatedButtonElevation`, `ButtonDefaults.filledTonalButtonElevation`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = ButtonElevation.Codec::class)
 public class ButtonElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
@@ -31,7 +32,7 @@ public class ButtonElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.
   }
 }
 
-/** Compose's `androidx.compose.material3.CardColors`, made only by `CardDefaults.cardColors`: the call, made by the host. */
+/** Compose's `androidx.compose.material3.CardColors`, made only by `CardDefaults.cardColors`, `CardDefaults.elevatedCardColors`, `CardDefaults.outlinedCardColors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = CardColors.Codec::class)
 public class CardColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
@@ -43,7 +44,7 @@ public class CardColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliv
   }
 }
 
-/** Compose's `androidx.compose.material3.CardElevation`, made only by `CardDefaults.cardElevation`: the call, made by the host. */
+/** Compose's `androidx.compose.material3.CardElevation`, made only by `CardDefaults.cardElevation`, `CardDefaults.elevatedCardElevation`, `CardDefaults.outlinedCardElevation`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = CardElevation.Codec::class)
 public class CardElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
@@ -52,6 +53,30 @@ public class CardElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.ke
   public companion object {
     /** An explicit `null` where the parameter's default is not null. */
     public val ExplicitNull: CardElevation = CardElevation(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
+/** Compose's `androidx.compose.material3.ChipColors`, made only by `AssistChipDefaults.assistChipColors`, `AssistChipDefaults.elevatedAssistChipColors`, `SuggestionChipDefaults.suggestionChipColors`, `SuggestionChipDefaults.elevatedSuggestionChipColors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = ChipColors.Codec::class)
+public class ChipColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<ChipColors>("dev.keliver.compose.material3.ChipColors", ::ChipColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: ChipColors = ChipColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
+/** Compose's `androidx.compose.material3.ChipElevation`, made only by `AssistChipDefaults.assistChipElevation`, `AssistChipDefaults.elevatedAssistChipElevation`, `SuggestionChipDefaults.suggestionChipElevation`, `SuggestionChipDefaults.elevatedSuggestionChipElevation`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = ChipElevation.Codec::class)
+public class ChipElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<ChipElevation>("dev.keliver.compose.material3.ChipElevation", ::ChipElevation)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: ChipElevation = ChipElevation(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
   }
 }
 
@@ -67,7 +92,7 @@ public class FloatingActionButtonElevation(call: dev.keliver.compose.wire.Defaul
   }
 }
 
-/** Compose's `androidx.compose.material3.IconButtonColors`, made only by `IconButtonDefaults.iconButtonColors`: the call, made by the host. */
+/** Compose's `androidx.compose.material3.IconButtonColors`, made only by `IconButtonDefaults.iconButtonColors`, `IconButtonDefaults.filledIconButtonColors`, `IconButtonDefaults.filledTonalIconButtonColors`, `IconButtonDefaults.outlinedIconButtonColors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = IconButtonColors.Codec::class)
 public class IconButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
@@ -76,6 +101,18 @@ public class IconButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : dev
   public companion object {
     /** An explicit `null` where the parameter's default is not null. */
     public val ExplicitNull: IconButtonColors = IconButtonColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
+/** Compose's `androidx.compose.material3.IconToggleButtonColors`, made only by `IconButtonDefaults.iconToggleButtonColors`, `IconButtonDefaults.filledIconToggleButtonColors`, `IconButtonDefaults.filledTonalIconToggleButtonColors`, `IconButtonDefaults.outlinedIconToggleButtonColors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = IconToggleButtonColors.Codec::class)
+public class IconToggleButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<IconToggleButtonColors>("dev.keliver.compose.material3.IconToggleButtonColors", ::IconToggleButtonColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: IconToggleButtonColors = IconToggleButtonColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
   }
 }
 
@@ -88,6 +125,30 @@ public class ListItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.k
   public companion object {
     /** An explicit `null` where the parameter's default is not null. */
     public val ExplicitNull: ListItemColors = ListItemColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
+/** Compose's `androidx.compose.material3.SelectableChipColors`, made only by `FilterChipDefaults.filterChipColors`, `FilterChipDefaults.elevatedFilterChipColors`, `InputChipDefaults.inputChipColors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = SelectableChipColors.Codec::class)
+public class SelectableChipColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<SelectableChipColors>("dev.keliver.compose.material3.SelectableChipColors", ::SelectableChipColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: SelectableChipColors = SelectableChipColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
+/** Compose's `androidx.compose.material3.SelectableChipElevation`, made only by `FilterChipDefaults.filterChipElevation`, `FilterChipDefaults.elevatedFilterChipElevation`, `InputChipDefaults.inputChipElevation`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = SelectableChipElevation.Codec::class)
+public class SelectableChipElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<SelectableChipElevation>("dev.keliver.compose.material3.SelectableChipElevation", ::SelectableChipElevation)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: SelectableChipElevation = SelectableChipElevation(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
   }
 }
 
@@ -113,6 +174,130 @@ public class TopAppBarColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.
     /** An explicit `null` where the parameter's default is not null. */
     public val ExplicitNull: TopAppBarColors = TopAppBarColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
   }
+}
+
+/** The guest's `androidx.compose.material3.AssistChipDefaults`: the members the generated API names (design §5–§7). */
+public object AssistChipDefaults {
+  /** Creates a [ChipBorder] that represents the default border used in a flat [AssistChip]. */
+  @Deprecated("Keliver: 'borderColor': its default `AssistChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @androidx.compose.runtime.Composable
+  public fun assistChipBorder(
+    enabled: kotlin.Boolean,
+    borderColor: dev.keliver.compose.ui.graphics.Color,
+    disabledBorderColor: dev.keliver.compose.ui.graphics.Color,
+    borderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+  ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `AssistChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** Creates a [ChipColors] that represents the default container , label, and icon colors used in a flat [AssistChip]. */
+  @androidx.compose.runtime.Composable
+  public fun assistChipColors(
+  ): dev.keliver.compose.material3.ChipColors = dev.keliver.compose.material3.ChipColors(dev.keliver.compose.wire.DefaultsCall(49))
+
+  /** Creates a [ChipColors] that represents the default container , label, and icon colors used in a flat [AssistChip]. */
+  @androidx.compose.runtime.Composable
+  public fun assistChipColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    labelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    leadingIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    trailingIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLeadingIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledTrailingIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.ChipColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor)
+    if (leadingIconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(leadingIconContentColor)
+    if (trailingIconContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(trailingIconContentColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledLabelColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor)
+    if (disabledLeadingIconContentColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconContentColor)
+    if (disabledTrailingIconContentColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconContentColor)
+    return dev.keliver.compose.material3.ChipColors(dev.keliver.compose.wire.DefaultsCall(50, args))
+  }
+
+  /** Creates a [ChipElevation] that will animate between the provided values according to the Material specification for a flat [AssistChip]. */
+  @androidx.compose.runtime.Composable
+  public fun assistChipElevation(
+    elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+    pressedElevation: dev.keliver.compose.ui.unit.Dp = elevation,
+    focusedElevation: dev.keliver.compose.ui.unit.Dp = elevation,
+    hoveredElevation: dev.keliver.compose.ui.unit.Dp = elevation,
+    draggedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(8f),
+    disabledElevation: dev.keliver.compose.ui.unit.Dp = elevation,
+  ): dev.keliver.compose.material3.ChipElevation {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (elevation != (dev.keliver.compose.ui.unit.Dp(0f))) args[1] = dev.keliver.compose.wire.defaultsArg(elevation)
+    if (pressedElevation != (elevation)) args[2] = dev.keliver.compose.wire.defaultsArg(pressedElevation)
+    if (focusedElevation != (elevation)) args[3] = dev.keliver.compose.wire.defaultsArg(focusedElevation)
+    if (hoveredElevation != (elevation)) args[4] = dev.keliver.compose.wire.defaultsArg(hoveredElevation)
+    if (draggedElevation != (dev.keliver.compose.ui.unit.Dp(8f))) args[5] = dev.keliver.compose.wire.defaultsArg(draggedElevation)
+    if (disabledElevation != (elevation)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledElevation)
+    return dev.keliver.compose.material3.ChipElevation(dev.keliver.compose.wire.DefaultsCall(51, args))
+  }
+
+  /** Creates a [ChipColors] that represents the default container, label, and icon colors used in an elevated [AssistChip]. */
+  @androidx.compose.runtime.Composable
+  public fun elevatedAssistChipColors(
+  ): dev.keliver.compose.material3.ChipColors = dev.keliver.compose.material3.ChipColors(dev.keliver.compose.wire.DefaultsCall(52))
+
+  /** Creates a [ChipColors] that represents the default container, label, and icon colors used in an elevated [AssistChip]. */
+  @androidx.compose.runtime.Composable
+  public fun elevatedAssistChipColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    labelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    leadingIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    trailingIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLeadingIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledTrailingIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.ChipColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor)
+    if (leadingIconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(leadingIconContentColor)
+    if (trailingIconContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(trailingIconContentColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledLabelColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor)
+    if (disabledLeadingIconContentColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconContentColor)
+    if (disabledTrailingIconContentColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconContentColor)
+    return dev.keliver.compose.material3.ChipColors(dev.keliver.compose.wire.DefaultsCall(53, args))
+  }
+
+  /** Creates a [ChipElevation] that will animate between the provided values according to the Material specification for an elevated [AssistChip]. */
+  @androidx.compose.runtime.Composable
+  public fun elevatedAssistChipElevation(
+    elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    pressedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    focusedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    hoveredElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(3f),
+    draggedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(8f),
+    disabledElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+  ): dev.keliver.compose.material3.ChipElevation {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (elevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[1] = dev.keliver.compose.wire.defaultsArg(elevation)
+    if (pressedElevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[2] = dev.keliver.compose.wire.defaultsArg(pressedElevation)
+    if (focusedElevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[3] = dev.keliver.compose.wire.defaultsArg(focusedElevation)
+    if (hoveredElevation != (dev.keliver.compose.ui.unit.Dp(3f))) args[4] = dev.keliver.compose.wire.defaultsArg(hoveredElevation)
+    if (draggedElevation != (dev.keliver.compose.ui.unit.Dp(8f))) args[5] = dev.keliver.compose.wire.defaultsArg(draggedElevation)
+    if (disabledElevation != (dev.keliver.compose.ui.unit.Dp(0f))) args[6] = dev.keliver.compose.wire.defaultsArg(disabledElevation)
+    return dev.keliver.compose.material3.ChipElevation(dev.keliver.compose.wire.DefaultsCall(54, args))
+  }
+
+  /** A reference: the host reads `AssistChipDefaults.shape` where the widget renders. */
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("AssistChipDefaults.shape")
+}
+
+/** The guest's `androidx.compose.material3.BadgeDefaults`: the members the generated API names (design §5–§7). */
+public object BadgeDefaults {
+  /** A reference: the host reads `BadgeDefaults.containerColor` where the widget renders. */
+  public val containerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("BadgeDefaults.containerColor")
 }
 
 /** The guest's `androidx.compose.material3.ButtonDefaults`: the members the generated API names (design §5–§7). */
@@ -161,6 +346,94 @@ public object ButtonDefaults {
     if (disabledElevation != (dev.keliver.compose.ui.unit.Dp(0f))) args[5] = dev.keliver.compose.wire.defaultsArg(disabledElevation)
     return dev.keliver.compose.material3.ButtonElevation(dev.keliver.compose.wire.DefaultsCall(6, args))
   }
+
+  /** Creates a [ButtonColors] that represents the default container and content colors used in an [ElevatedButton]. */
+  @androidx.compose.runtime.Composable
+  public fun elevatedButtonColors(
+  ): dev.keliver.compose.material3.ButtonColors = dev.keliver.compose.material3.ButtonColors(dev.keliver.compose.wire.DefaultsCall(28))
+
+  /** Creates a [ButtonColors] that represents the default container and content colors used in an [ElevatedButton]. */
+  @androidx.compose.runtime.Composable
+  public fun elevatedButtonColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    contentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.ButtonColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor)
+    return dev.keliver.compose.material3.ButtonColors(dev.keliver.compose.wire.DefaultsCall(29, args))
+  }
+
+  /** Creates a [ButtonElevation] that will animate between the provided values according to the Material specification for a [ElevatedButton]. */
+  @androidx.compose.runtime.Composable
+  public fun elevatedButtonElevation(
+    defaultElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    pressedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    focusedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    hoveredElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(3f),
+    disabledElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+  ): dev.keliver.compose.material3.ButtonElevation {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (defaultElevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[1] = dev.keliver.compose.wire.defaultsArg(defaultElevation)
+    if (pressedElevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[2] = dev.keliver.compose.wire.defaultsArg(pressedElevation)
+    if (focusedElevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[3] = dev.keliver.compose.wire.defaultsArg(focusedElevation)
+    if (hoveredElevation != (dev.keliver.compose.ui.unit.Dp(3f))) args[4] = dev.keliver.compose.wire.defaultsArg(hoveredElevation)
+    if (disabledElevation != (dev.keliver.compose.ui.unit.Dp(0f))) args[5] = dev.keliver.compose.wire.defaultsArg(disabledElevation)
+    return dev.keliver.compose.material3.ButtonElevation(dev.keliver.compose.wire.DefaultsCall(30, args))
+  }
+
+  /** A reference: the host reads `ButtonDefaults.elevatedShape` where the widget renders. */
+  public val elevatedShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("ButtonDefaults.elevatedShape")
+
+  /** Creates a [ButtonColors] that represents the default container and content colors used in an [FilledTonalButton]. */
+  @androidx.compose.runtime.Composable
+  public fun filledTonalButtonColors(
+  ): dev.keliver.compose.material3.ButtonColors = dev.keliver.compose.material3.ButtonColors(dev.keliver.compose.wire.DefaultsCall(31))
+
+  /** Creates a [ButtonColors] that represents the default container and content colors used in an [FilledTonalButton]. */
+  @androidx.compose.runtime.Composable
+  public fun filledTonalButtonColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    contentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.ButtonColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor)
+    return dev.keliver.compose.material3.ButtonColors(dev.keliver.compose.wire.DefaultsCall(32, args))
+  }
+
+  /** Creates a [ButtonElevation] that will animate between the provided values according to the Material specification for a [FilledTonalButton]. */
+  @androidx.compose.runtime.Composable
+  public fun filledTonalButtonElevation(
+    defaultElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+    pressedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+    focusedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+    hoveredElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    disabledElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
+  ): dev.keliver.compose.material3.ButtonElevation {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (defaultElevation != (dev.keliver.compose.ui.unit.Dp(0f))) args[1] = dev.keliver.compose.wire.defaultsArg(defaultElevation)
+    if (pressedElevation != (dev.keliver.compose.ui.unit.Dp(0f))) args[2] = dev.keliver.compose.wire.defaultsArg(pressedElevation)
+    if (focusedElevation != (dev.keliver.compose.ui.unit.Dp(0f))) args[3] = dev.keliver.compose.wire.defaultsArg(focusedElevation)
+    if (hoveredElevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[4] = dev.keliver.compose.wire.defaultsArg(hoveredElevation)
+    if (disabledElevation != (0.dp)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledElevation)
+    return dev.keliver.compose.material3.ButtonElevation(dev.keliver.compose.wire.DefaultsCall(33, args))
+  }
+
+  /** A reference: the host reads `ButtonDefaults.filledTonalShape` where the widget renders. */
+  public val filledTonalShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("ButtonDefaults.filledTonalShape")
 
   /** The default [BorderStroke] used by [OutlinedButton]. */
   @androidx.compose.runtime.Composable
@@ -273,6 +546,108 @@ public object CardDefaults {
     return dev.keliver.compose.material3.CardElevation(dev.keliver.compose.wire.DefaultsCall(3, args))
   }
 
+  /** Creates a [CardColors] that represents the default container and content colors used in an [ElevatedCard]. */
+  @androidx.compose.runtime.Composable
+  public fun elevatedCardColors(
+  ): dev.keliver.compose.material3.CardColors = dev.keliver.compose.material3.CardColors(dev.keliver.compose.wire.DefaultsCall(21))
+
+  /** Creates a [CardColors] that represents the default container and content colors used in an [ElevatedCard]. */
+  @androidx.compose.runtime.Composable
+  public fun elevatedCardColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContentColor: dev.keliver.compose.ui.graphics.Color = contentColor.copy(0.38f),
+  ): dev.keliver.compose.material3.CardColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledContentColor != (contentColor.copy(0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor)
+    return dev.keliver.compose.material3.CardColors(dev.keliver.compose.wire.DefaultsCall(22, args))
+  }
+
+  /** Creates a [CardElevation] that will animate between the provided values according to the Material specification for an [ElevatedCard]. */
+  @androidx.compose.runtime.Composable
+  public fun elevatedCardElevation(
+    defaultElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    pressedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    focusedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    hoveredElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(3f),
+    draggedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(8f),
+    disabledElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+  ): dev.keliver.compose.material3.CardElevation {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (defaultElevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[1] = dev.keliver.compose.wire.defaultsArg(defaultElevation)
+    if (pressedElevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[2] = dev.keliver.compose.wire.defaultsArg(pressedElevation)
+    if (focusedElevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[3] = dev.keliver.compose.wire.defaultsArg(focusedElevation)
+    if (hoveredElevation != (dev.keliver.compose.ui.unit.Dp(3f))) args[4] = dev.keliver.compose.wire.defaultsArg(hoveredElevation)
+    if (draggedElevation != (dev.keliver.compose.ui.unit.Dp(8f))) args[5] = dev.keliver.compose.wire.defaultsArg(draggedElevation)
+    if (disabledElevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[6] = dev.keliver.compose.wire.defaultsArg(disabledElevation)
+    return dev.keliver.compose.material3.CardElevation(dev.keliver.compose.wire.DefaultsCall(23, args))
+  }
+
+  /** A reference: the host reads `CardDefaults.elevatedShape` where the widget renders. */
+  public val elevatedShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("CardDefaults.elevatedShape")
+
+  /** Creates a [BorderStroke] that represents the default border used in [OutlinedCard]. */
+  @androidx.compose.runtime.Composable
+  public fun outlinedCardBorder(
+    enabled: kotlin.Boolean = true,
+  ): dev.keliver.compose.foundation.BorderStroke {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (enabled != (true)) args[1] = dev.keliver.compose.wire.defaultsArg(enabled)
+    return dev.keliver.compose.foundation.BorderStroke.ofCall(dev.keliver.compose.wire.DefaultsCall(27, args))
+  }
+
+  /** Creates a [CardColors] that represents the default container and content colors used in an [OutlinedCard]. */
+  @androidx.compose.runtime.Composable
+  public fun outlinedCardColors(
+  ): dev.keliver.compose.material3.CardColors = dev.keliver.compose.material3.CardColors(dev.keliver.compose.wire.DefaultsCall(24))
+
+  /** Creates a [CardColors] that represents the default container and content colors used in an [OutlinedCard]. */
+  @androidx.compose.runtime.Composable
+  public fun outlinedCardColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor).copy(0.38f),
+  ): dev.keliver.compose.material3.CardColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledContentColor != (contentColorFor(containerColor).copy(0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor)
+    return dev.keliver.compose.material3.CardColors(dev.keliver.compose.wire.DefaultsCall(25, args))
+  }
+
+  /** Creates a [CardElevation] that will animate between the provided values according to the Material specification for an [OutlinedCard]. */
+  @androidx.compose.runtime.Composable
+  public fun outlinedCardElevation(
+    defaultElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+    pressedElevation: dev.keliver.compose.ui.unit.Dp = defaultElevation,
+    focusedElevation: dev.keliver.compose.ui.unit.Dp = defaultElevation,
+    hoveredElevation: dev.keliver.compose.ui.unit.Dp = defaultElevation,
+    draggedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(6f),
+    disabledElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+  ): dev.keliver.compose.material3.CardElevation {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (defaultElevation != (dev.keliver.compose.ui.unit.Dp(0f))) args[1] = dev.keliver.compose.wire.defaultsArg(defaultElevation)
+    if (pressedElevation != (defaultElevation)) args[2] = dev.keliver.compose.wire.defaultsArg(pressedElevation)
+    if (focusedElevation != (defaultElevation)) args[3] = dev.keliver.compose.wire.defaultsArg(focusedElevation)
+    if (hoveredElevation != (defaultElevation)) args[4] = dev.keliver.compose.wire.defaultsArg(hoveredElevation)
+    if (draggedElevation != (dev.keliver.compose.ui.unit.Dp(6f))) args[5] = dev.keliver.compose.wire.defaultsArg(draggedElevation)
+    if (disabledElevation != (dev.keliver.compose.ui.unit.Dp(0f))) args[6] = dev.keliver.compose.wire.defaultsArg(disabledElevation)
+    return dev.keliver.compose.material3.CardElevation(dev.keliver.compose.wire.DefaultsCall(26, args))
+  }
+
+  /** A reference: the host reads `CardDefaults.outlinedShape` where the widget renders. */
+  public val outlinedShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("CardDefaults.outlinedShape")
+
   /** A reference: the host reads `CardDefaults.shape` where the widget renders. */
   public val shape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
@@ -288,6 +663,142 @@ public object DividerDefaults {
   public val color: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.Color.reference("DividerDefaults.color")
+}
+
+/** The guest's `androidx.compose.material3.FilterChipDefaults`: the members the generated API names (design §5–§7). */
+public object FilterChipDefaults {
+  /** Creates a [SelectableChipColors] that represents the default container and content colors used in an elevated [FilterChip]. */
+  @androidx.compose.runtime.Composable
+  public fun elevatedFilterChipColors(
+  ): dev.keliver.compose.material3.SelectableChipColors = dev.keliver.compose.material3.SelectableChipColors(dev.keliver.compose.wire.DefaultsCall(58))
+
+  /** Creates a [SelectableChipColors] that represents the default container and content colors used in an elevated [FilterChip]. */
+  @androidx.compose.runtime.Composable
+  public fun elevatedFilterChipColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    labelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    iconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledSelectedContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.SelectableChipColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor)
+    if (iconColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(iconColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledLabelColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor)
+    if (disabledLeadingIconColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor)
+    if (disabledTrailingIconColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor)
+    if (selectedContainerColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(selectedContainerColor)
+    if (disabledSelectedContainerColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledSelectedContainerColor)
+    if (selectedLabelColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(selectedLabelColor)
+    if (selectedLeadingIconColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(selectedLeadingIconColor)
+    if (selectedTrailingIconColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(selectedTrailingIconColor)
+    return dev.keliver.compose.material3.SelectableChipColors(dev.keliver.compose.wire.DefaultsCall(59, args))
+  }
+
+  /** Creates a [SelectableChipElevation] that will animate between the provided values according to the Material specification for an elevated [FilterChip]. */
+  @androidx.compose.runtime.Composable
+  public fun elevatedFilterChipElevation(
+    elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    pressedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    focusedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    hoveredElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(3f),
+    draggedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(8f),
+    disabledElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+  ): dev.keliver.compose.material3.SelectableChipElevation {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (elevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[1] = dev.keliver.compose.wire.defaultsArg(elevation)
+    if (pressedElevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[2] = dev.keliver.compose.wire.defaultsArg(pressedElevation)
+    if (focusedElevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[3] = dev.keliver.compose.wire.defaultsArg(focusedElevation)
+    if (hoveredElevation != (dev.keliver.compose.ui.unit.Dp(3f))) args[4] = dev.keliver.compose.wire.defaultsArg(hoveredElevation)
+    if (draggedElevation != (dev.keliver.compose.ui.unit.Dp(8f))) args[5] = dev.keliver.compose.wire.defaultsArg(draggedElevation)
+    if (disabledElevation != (dev.keliver.compose.ui.unit.Dp(0f))) args[6] = dev.keliver.compose.wire.defaultsArg(disabledElevation)
+    return dev.keliver.compose.material3.SelectableChipElevation(dev.keliver.compose.wire.DefaultsCall(60, args))
+  }
+
+  /** Creates a [BorderStroke] that represents the default border used in a flat [FilterChip]. */
+  @Deprecated("Keliver: 'borderColor': its default `FilterChipTokens.FlatUnselectedOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @androidx.compose.runtime.Composable
+  public fun filterChipBorder(
+    enabled: kotlin.Boolean,
+    selected: kotlin.Boolean,
+    borderColor: dev.keliver.compose.ui.graphics.Color,
+    selectedBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Transparent,
+    disabledBorderColor: dev.keliver.compose.ui.graphics.Color,
+    disabledSelectedBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Transparent,
+    borderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    selectedBorderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+  ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `FilterChipTokens.FlatUnselectedOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** Creates a [SelectableChipColors] that represents the default container and content colors used in a flat [FilterChip]. */
+  @androidx.compose.runtime.Composable
+  public fun filterChipColors(
+  ): dev.keliver.compose.material3.SelectableChipColors = dev.keliver.compose.material3.SelectableChipColors(dev.keliver.compose.wire.DefaultsCall(55))
+
+  /** Creates a [SelectableChipColors] that represents the default container and content colors used in a flat [FilterChip]. */
+  @androidx.compose.runtime.Composable
+  public fun filterChipColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    labelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    iconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledSelectedContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.SelectableChipColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor)
+    if (iconColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(iconColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledLabelColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor)
+    if (disabledLeadingIconColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor)
+    if (disabledTrailingIconColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor)
+    if (selectedContainerColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(selectedContainerColor)
+    if (disabledSelectedContainerColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledSelectedContainerColor)
+    if (selectedLabelColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(selectedLabelColor)
+    if (selectedLeadingIconColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(selectedLeadingIconColor)
+    if (selectedTrailingIconColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(selectedTrailingIconColor)
+    return dev.keliver.compose.material3.SelectableChipColors(dev.keliver.compose.wire.DefaultsCall(56, args))
+  }
+
+  /** Creates a [SelectableChipElevation] that will animate between the provided values according to the Material specification for a flat [FilterChip]. */
+  @androidx.compose.runtime.Composable
+  public fun filterChipElevation(
+    elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+    pressedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+    focusedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+    hoveredElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    draggedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(8f),
+    disabledElevation: dev.keliver.compose.ui.unit.Dp = elevation,
+  ): dev.keliver.compose.material3.SelectableChipElevation {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (elevation != (dev.keliver.compose.ui.unit.Dp(0f))) args[1] = dev.keliver.compose.wire.defaultsArg(elevation)
+    if (pressedElevation != (dev.keliver.compose.ui.unit.Dp(0f))) args[2] = dev.keliver.compose.wire.defaultsArg(pressedElevation)
+    if (focusedElevation != (dev.keliver.compose.ui.unit.Dp(0f))) args[3] = dev.keliver.compose.wire.defaultsArg(focusedElevation)
+    if (hoveredElevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[4] = dev.keliver.compose.wire.defaultsArg(hoveredElevation)
+    if (draggedElevation != (dev.keliver.compose.ui.unit.Dp(8f))) args[5] = dev.keliver.compose.wire.defaultsArg(draggedElevation)
+    if (disabledElevation != (elevation)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledElevation)
+    return dev.keliver.compose.material3.SelectableChipElevation(dev.keliver.compose.wire.DefaultsCall(57, args))
+  }
+
+  /** A reference: the host reads `FilterChipDefaults.shape` where the widget renders. */
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("FilterChipDefaults.shape")
 }
 
 /** The guest's `androidx.compose.material3.FloatingActionButtonDefaults`: the members the generated API names (design §5–§7). */
@@ -313,14 +824,126 @@ public object FloatingActionButtonDefaults {
     return dev.keliver.compose.material3.FloatingActionButtonElevation(dev.keliver.compose.wire.DefaultsCall(18, args))
   }
 
+  /** A reference: the host reads `FloatingActionButtonDefaults.extendedFabShape` where the widget renders. */
+  public val extendedFabShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("FloatingActionButtonDefaults.extendedFabShape")
+
+  /** A reference: the host reads `FloatingActionButtonDefaults.largeShape` where the widget renders. */
+  public val largeShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("FloatingActionButtonDefaults.largeShape")
+
   /** A reference: the host reads `FloatingActionButtonDefaults.shape` where the widget renders. */
   public val shape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("FloatingActionButtonDefaults.shape")
+
+  /** A reference: the host reads `FloatingActionButtonDefaults.smallShape` where the widget renders. */
+  public val smallShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("FloatingActionButtonDefaults.smallShape")
 }
 
 /** The guest's `androidx.compose.material3.IconButtonDefaults`: the members the generated API names (design §5–§7). */
 public object IconButtonDefaults {
+  /** Creates a [IconButtonColors] that represents the default colors used in a [FilledIconButton]. */
+  @androidx.compose.runtime.Composable
+  public fun filledIconButtonColors(
+  ): dev.keliver.compose.material3.IconButtonColors = dev.keliver.compose.material3.IconButtonColors(dev.keliver.compose.wire.DefaultsCall(34))
+
+  /** Creates a [IconButtonColors] that represents the default colors used in a [FilledIconButton]. */
+  @androidx.compose.runtime.Composable
+  public fun filledIconButtonColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.IconButtonColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor)
+    return dev.keliver.compose.material3.IconButtonColors(dev.keliver.compose.wire.DefaultsCall(35, args))
+  }
+
+  /** Creates a [IconToggleButtonColors] that represents the default colors used in a [FilledIconToggleButton]. */
+  @androidx.compose.runtime.Composable
+  public fun filledIconToggleButtonColors(
+  ): dev.keliver.compose.material3.IconToggleButtonColors = dev.keliver.compose.material3.IconToggleButtonColors(dev.keliver.compose.wire.DefaultsCall(43))
+
+  /** Creates a [IconToggleButtonColors] that represents the default colors used in a [FilledIconToggleButton]. */
+  @androidx.compose.runtime.Composable
+  public fun filledIconToggleButtonColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    contentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    checkedContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    checkedContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(checkedContainerColor),
+  ): dev.keliver.compose.material3.IconToggleButtonColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor)
+    if (checkedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(checkedContainerColor)
+    if (checkedContentColor != (contentColorFor(checkedContainerColor))) args[6] = dev.keliver.compose.wire.defaultsArg(checkedContentColor)
+    return dev.keliver.compose.material3.IconToggleButtonColors(dev.keliver.compose.wire.DefaultsCall(44, args))
+  }
+
+  /** A reference: the host reads `IconButtonDefaults.filledShape` where the widget renders. */
+  public val filledShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("IconButtonDefaults.filledShape")
+
+  /** Creates a [IconButtonColors] that represents the default colors used in a [FilledTonalIconButton]. */
+  @androidx.compose.runtime.Composable
+  public fun filledTonalIconButtonColors(
+  ): dev.keliver.compose.material3.IconButtonColors = dev.keliver.compose.material3.IconButtonColors(dev.keliver.compose.wire.DefaultsCall(36))
+
+  /** Creates a [IconButtonColors] that represents the default colors used in a [FilledTonalIconButton]. */
+  @androidx.compose.runtime.Composable
+  public fun filledTonalIconButtonColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.IconButtonColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor)
+    return dev.keliver.compose.material3.IconButtonColors(dev.keliver.compose.wire.DefaultsCall(37, args))
+  }
+
+  /** Creates a [IconToggleButtonColors] that represents the default colors used in a [FilledTonalIconToggleButton]. */
+  @androidx.compose.runtime.Composable
+  public fun filledTonalIconToggleButtonColors(
+  ): dev.keliver.compose.material3.IconToggleButtonColors = dev.keliver.compose.material3.IconToggleButtonColors(dev.keliver.compose.wire.DefaultsCall(45))
+
+  /** Creates a [IconToggleButtonColors] that represents the default colors used in a [FilledTonalIconToggleButton]. */
+  @androidx.compose.runtime.Composable
+  public fun filledTonalIconToggleButtonColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    checkedContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    checkedContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(checkedContainerColor),
+  ): dev.keliver.compose.material3.IconToggleButtonColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (contentColor != (contentColorFor(containerColor))) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor)
+    if (checkedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(checkedContainerColor)
+    if (checkedContentColor != (contentColorFor(checkedContainerColor))) args[6] = dev.keliver.compose.wire.defaultsArg(checkedContentColor)
+    return dev.keliver.compose.material3.IconToggleButtonColors(dev.keliver.compose.wire.DefaultsCall(46, args))
+  }
+
   /** Contains the default values used by [IconButton]. */
   @androidx.compose.runtime.Composable
   public fun iconButtonColors(
@@ -342,10 +965,185 @@ public object IconButtonDefaults {
     return dev.keliver.compose.material3.IconButtonColors(dev.keliver.compose.wire.DefaultsCall(13, args))
   }
 
+  /** Creates a [IconToggleButtonColors] that represents the default colors used in a [IconToggleButton]. */
+  @androidx.compose.runtime.Composable
+  public fun iconToggleButtonColors(
+  ): dev.keliver.compose.material3.IconToggleButtonColors = dev.keliver.compose.material3.IconToggleButtonColors(dev.keliver.compose.wire.DefaultsCall(41))
+
+  /** Creates a [IconToggleButtonColors] that represents the default colors used in a [IconToggleButton]. */
+  @androidx.compose.runtime.Composable
+  public fun iconToggleButtonColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    contentColor: dev.keliver.compose.ui.graphics.Color = LocalContentColor.current,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContentColor: dev.keliver.compose.ui.graphics.Color = contentColor.copy(alpha = 0.38f),
+    checkedContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    checkedContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.IconToggleButtonColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (contentColor != (LocalContentColor.current)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledContentColor != (contentColor.copy(alpha = 0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor)
+    if (checkedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(checkedContainerColor)
+    if (checkedContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(checkedContentColor)
+    return dev.keliver.compose.material3.IconToggleButtonColors(dev.keliver.compose.wire.DefaultsCall(42, args))
+  }
+
+  /** Represents the [BorderStroke] for an [OutlinedIconButton], depending on its [enabled] state. */
+  @androidx.compose.runtime.Composable
+  public fun outlinedIconButtonBorder(
+    enabled: kotlin.Boolean,
+  ): dev.keliver.compose.foundation.BorderStroke {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    args[1] = dev.keliver.compose.wire.defaultsArg(enabled)
+    return dev.keliver.compose.foundation.BorderStroke.ofCall(dev.keliver.compose.wire.DefaultsCall(40, args))
+  }
+
+  /** Creates a [IconButtonColors] that represents the default colors used in a [OutlinedIconButton]. */
+  @androidx.compose.runtime.Composable
+  public fun outlinedIconButtonColors(
+  ): dev.keliver.compose.material3.IconButtonColors = dev.keliver.compose.material3.IconButtonColors(dev.keliver.compose.wire.DefaultsCall(38))
+
+  /** Creates a [IconButtonColors] that represents the default colors used in a [OutlinedIconButton]. */
+  @androidx.compose.runtime.Composable
+  public fun outlinedIconButtonColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    contentColor: dev.keliver.compose.ui.graphics.Color = LocalContentColor.current,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContentColor: dev.keliver.compose.ui.graphics.Color = contentColor.copy(alpha = 0.38f),
+  ): dev.keliver.compose.material3.IconButtonColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (contentColor != (LocalContentColor.current)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledContentColor != (contentColor.copy(alpha = 0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor)
+    return dev.keliver.compose.material3.IconButtonColors(dev.keliver.compose.wire.DefaultsCall(39, args))
+  }
+
+  /** Represents the [BorderStroke] for an [OutlinedIconButton], depending on its [enabled] and [checked] state. */
+  @Deprecated("Keliver: a factory that may return null is not mirrored.", level = DeprecationLevel.ERROR)
+  @androidx.compose.runtime.Composable
+  public fun outlinedIconToggleButtonBorder(
+    enabled: kotlin.Boolean,
+    checked: kotlin.Boolean,
+  ): dev.keliver.compose.foundation.BorderStroke? = throw UnsupportedOperationException("Keliver: a factory that may return null is not mirrored.")
+
+  /** Creates a [IconToggleButtonColors] that represents the default colors used in a [OutlinedIconToggleButton]. */
+  @androidx.compose.runtime.Composable
+  public fun outlinedIconToggleButtonColors(
+  ): dev.keliver.compose.material3.IconToggleButtonColors = dev.keliver.compose.material3.IconToggleButtonColors(dev.keliver.compose.wire.DefaultsCall(47))
+
+  /** Creates a [IconToggleButtonColors] that represents the default colors used in a [OutlinedIconToggleButton]. */
+  @androidx.compose.runtime.Composable
+  public fun outlinedIconToggleButtonColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    contentColor: dev.keliver.compose.ui.graphics.Color = LocalContentColor.current,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContentColor: dev.keliver.compose.ui.graphics.Color = contentColor.copy(alpha = 0.38f),
+    checkedContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    checkedContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(checkedContainerColor),
+  ): dev.keliver.compose.material3.IconToggleButtonColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (contentColor != (LocalContentColor.current)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledContentColor != (contentColor.copy(alpha = 0.38f))) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContentColor)
+    if (checkedContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(checkedContainerColor)
+    if (checkedContentColor != (contentColorFor(checkedContainerColor))) args[6] = dev.keliver.compose.wire.defaultsArg(checkedContentColor)
+    return dev.keliver.compose.material3.IconToggleButtonColors(dev.keliver.compose.wire.DefaultsCall(48, args))
+  }
+
+  /** A reference: the host reads `IconButtonDefaults.outlinedShape` where the widget renders. */
+  public val outlinedShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("IconButtonDefaults.outlinedShape")
+
   /** A reference: the host reads `IconButtonDefaults.standardShape` where the widget renders. */
   public val standardShape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("IconButtonDefaults.standardShape")
+}
+
+/** The guest's `androidx.compose.material3.InputChipDefaults`: the members the generated API names (design §5–§7). */
+public object InputChipDefaults {
+  /** Creates a [BorderStroke] that represents the default border used in an [InputChip]. */
+  @Deprecated("Keliver: 'borderColor': its default `InputChipTokens.UnselectedOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @androidx.compose.runtime.Composable
+  public fun inputChipBorder(
+    enabled: kotlin.Boolean,
+    selected: kotlin.Boolean,
+    borderColor: dev.keliver.compose.ui.graphics.Color,
+    selectedBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Transparent,
+    disabledBorderColor: dev.keliver.compose.ui.graphics.Color,
+    disabledSelectedBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Transparent,
+    borderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    selectedBorderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+  ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `InputChipTokens.UnselectedOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** Creates a [SelectableChipColors] that represents the default container, label, and icon colors used in an [InputChip]. */
+  @androidx.compose.runtime.Composable
+  public fun inputChipColors(
+  ): dev.keliver.compose.material3.SelectableChipColors = dev.keliver.compose.material3.SelectableChipColors(dev.keliver.compose.wire.DefaultsCall(61))
+
+  /** Creates a [SelectableChipColors] that represents the default container, label, and icon colors used in an [InputChip]. */
+  @androidx.compose.runtime.Composable
+  public fun inputChipColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    labelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    leadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    trailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledSelectedContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.SelectableChipColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor)
+    if (leadingIconColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(leadingIconColor)
+    if (trailingIconColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(trailingIconColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledLabelColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor)
+    if (disabledLeadingIconColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor)
+    if (disabledTrailingIconColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor)
+    if (selectedContainerColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(selectedContainerColor)
+    if (disabledSelectedContainerColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(disabledSelectedContainerColor)
+    if (selectedLabelColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(selectedLabelColor)
+    if (selectedLeadingIconColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(selectedLeadingIconColor)
+    if (selectedTrailingIconColor != (Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(selectedTrailingIconColor)
+    return dev.keliver.compose.material3.SelectableChipColors(dev.keliver.compose.wire.DefaultsCall(62, args))
+  }
+
+  /** Creates a [SelectableChipElevation] that will animate between the provided values according to the Material specification for an [InputChip]. */
+  @androidx.compose.runtime.Composable
+  public fun inputChipElevation(
+    elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+    pressedElevation: dev.keliver.compose.ui.unit.Dp = elevation,
+    focusedElevation: dev.keliver.compose.ui.unit.Dp = elevation,
+    hoveredElevation: dev.keliver.compose.ui.unit.Dp = elevation,
+    draggedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(8f),
+    disabledElevation: dev.keliver.compose.ui.unit.Dp = elevation,
+  ): dev.keliver.compose.material3.SelectableChipElevation {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (elevation != (dev.keliver.compose.ui.unit.Dp(0f))) args[1] = dev.keliver.compose.wire.defaultsArg(elevation)
+    if (pressedElevation != (elevation)) args[2] = dev.keliver.compose.wire.defaultsArg(pressedElevation)
+    if (focusedElevation != (elevation)) args[3] = dev.keliver.compose.wire.defaultsArg(focusedElevation)
+    if (hoveredElevation != (elevation)) args[4] = dev.keliver.compose.wire.defaultsArg(hoveredElevation)
+    if (draggedElevation != (dev.keliver.compose.ui.unit.Dp(8f))) args[5] = dev.keliver.compose.wire.defaultsArg(draggedElevation)
+    if (disabledElevation != (elevation)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledElevation)
+    return dev.keliver.compose.material3.SelectableChipElevation(dev.keliver.compose.wire.DefaultsCall(63, args))
+  }
+
+  /** A reference: the host reads `InputChipDefaults.shape` where the widget renders. */
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("InputChipDefaults.shape")
 }
 
 /** The guest's `androidx.compose.material3.ListItemDefaults`: the members the generated API names (design §5–§7). */
@@ -385,11 +1183,159 @@ public object ListItemDefaults {
   }
 }
 
+/** The guest's `androidx.compose.material3.ProgressIndicatorDefaults`: the members the generated API names (design §5–§7). */
+public object ProgressIndicatorDefaults {
+  @Deprecated("Keliver: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val CircularIndeterminateStrokeCap: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val CircularIndicatorTrackGapSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val CircularStrokeWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LinearIndicatorTrackGapSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f)
+
+  @Deprecated("Keliver: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val LinearStrokeCap: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** A reference: the host reads `ProgressIndicatorDefaults.circularColor` where the widget renders. */
+  public val circularColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("ProgressIndicatorDefaults.circularColor")
+
+  /** A reference: the host reads `ProgressIndicatorDefaults.circularIndeterminateTrackColor` where the widget renders. */
+  public val circularIndeterminateTrackColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("ProgressIndicatorDefaults.circularIndeterminateTrackColor")
+
+  /** A reference: the host reads `ProgressIndicatorDefaults.linearColor` where the widget renders. */
+  public val linearColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("ProgressIndicatorDefaults.linearColor")
+
+  /** A reference: the host reads `ProgressIndicatorDefaults.linearTrackColor` where the widget renders. */
+  public val linearTrackColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("ProgressIndicatorDefaults.linearTrackColor")
+}
+
 /** The guest's `androidx.compose.material3.ScaffoldDefaults`: the members the generated API names (design §5–§7). */
 public object ScaffoldDefaults {
   @Deprecated("Keliver: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val contentWindowInsets: Nothing
     get() = throw UnsupportedOperationException("Keliver: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+}
+
+/** The guest's `androidx.compose.material3.SuggestionChipDefaults`: the members the generated API names (design §5–§7). */
+public object SuggestionChipDefaults {
+  /** Creates a [ChipColors] that represents the default container, label, and icon colors used in an elevated [SuggestionChip]. */
+  @androidx.compose.runtime.Composable
+  public fun elevatedSuggestionChipColors(
+  ): dev.keliver.compose.material3.ChipColors = dev.keliver.compose.material3.ChipColors(dev.keliver.compose.wire.DefaultsCall(67))
+
+  /** Creates a [ChipColors] that represents the default container, label, and icon colors used in an elevated [SuggestionChip]. */
+  @androidx.compose.runtime.Composable
+  public fun elevatedSuggestionChipColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    labelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    iconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.ChipColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor)
+    if (iconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(iconContentColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledLabelColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor)
+    if (disabledIconContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledIconContentColor)
+    return dev.keliver.compose.material3.ChipColors(dev.keliver.compose.wire.DefaultsCall(68, args))
+  }
+
+  /** Creates a [ChipElevation] that will animate between the provided values according to the Material specification for an elevated [SuggestionChip]. */
+  @androidx.compose.runtime.Composable
+  public fun elevatedSuggestionChipElevation(
+    elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    pressedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    focusedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+    hoveredElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(3f),
+    draggedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(8f),
+    disabledElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+  ): dev.keliver.compose.material3.ChipElevation {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (elevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[1] = dev.keliver.compose.wire.defaultsArg(elevation)
+    if (pressedElevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[2] = dev.keliver.compose.wire.defaultsArg(pressedElevation)
+    if (focusedElevation != (dev.keliver.compose.ui.unit.Dp(1f))) args[3] = dev.keliver.compose.wire.defaultsArg(focusedElevation)
+    if (hoveredElevation != (dev.keliver.compose.ui.unit.Dp(3f))) args[4] = dev.keliver.compose.wire.defaultsArg(hoveredElevation)
+    if (draggedElevation != (dev.keliver.compose.ui.unit.Dp(8f))) args[5] = dev.keliver.compose.wire.defaultsArg(draggedElevation)
+    if (disabledElevation != (dev.keliver.compose.ui.unit.Dp(0f))) args[6] = dev.keliver.compose.wire.defaultsArg(disabledElevation)
+    return dev.keliver.compose.material3.ChipElevation(dev.keliver.compose.wire.DefaultsCall(69, args))
+  }
+
+  /** A reference: the host reads `SuggestionChipDefaults.shape` where the widget renders. */
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("SuggestionChipDefaults.shape")
+
+  /** Creates a [BorderStroke] that represents the default border used in a flat [SuggestionChip]. */
+  @Deprecated("Keliver: 'borderColor': its default `SuggestionChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @androidx.compose.runtime.Composable
+  public fun suggestionChipBorder(
+    enabled: kotlin.Boolean,
+    borderColor: dev.keliver.compose.ui.graphics.Color,
+    disabledBorderColor: dev.keliver.compose.ui.graphics.Color,
+    borderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+  ): dev.keliver.compose.foundation.BorderStroke = throw UnsupportedOperationException("Keliver: 'borderColor': its default `SuggestionChipTokens.FlatOutlineColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** Creates a [ChipColors] that represents the default container, label, and icon colors used in a flat [SuggestionChip]. */
+  @androidx.compose.runtime.Composable
+  public fun suggestionChipColors(
+  ): dev.keliver.compose.material3.ChipColors = dev.keliver.compose.material3.ChipColors(dev.keliver.compose.wire.DefaultsCall(64))
+
+  /** Creates a [ChipColors] that represents the default container, label, and icon colors used in a flat [SuggestionChip]. */
+  @androidx.compose.runtime.Composable
+  public fun suggestionChipColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    labelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    iconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLabelColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledIconContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.ChipColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (labelColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(labelColor)
+    if (iconContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(iconContentColor)
+    if (disabledContainerColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledContainerColor)
+    if (disabledLabelColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledLabelColor)
+    if (disabledIconContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledIconContentColor)
+    return dev.keliver.compose.material3.ChipColors(dev.keliver.compose.wire.DefaultsCall(65, args))
+  }
+
+  /** Creates a [ChipElevation] that will animate between the provided values according to the Material specification for a flat [SuggestionChip]. */
+  @androidx.compose.runtime.Composable
+  public fun suggestionChipElevation(
+    elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f),
+    pressedElevation: dev.keliver.compose.ui.unit.Dp = elevation,
+    focusedElevation: dev.keliver.compose.ui.unit.Dp = elevation,
+    hoveredElevation: dev.keliver.compose.ui.unit.Dp = elevation,
+    draggedElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(8f),
+    disabledElevation: dev.keliver.compose.ui.unit.Dp = elevation,
+  ): dev.keliver.compose.material3.ChipElevation {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (elevation != (dev.keliver.compose.ui.unit.Dp(0f))) args[1] = dev.keliver.compose.wire.defaultsArg(elevation)
+    if (pressedElevation != (elevation)) args[2] = dev.keliver.compose.wire.defaultsArg(pressedElevation)
+    if (focusedElevation != (elevation)) args[3] = dev.keliver.compose.wire.defaultsArg(focusedElevation)
+    if (hoveredElevation != (elevation)) args[4] = dev.keliver.compose.wire.defaultsArg(hoveredElevation)
+    if (draggedElevation != (dev.keliver.compose.ui.unit.Dp(8f))) args[5] = dev.keliver.compose.wire.defaultsArg(draggedElevation)
+    if (disabledElevation != (elevation)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledElevation)
+    return dev.keliver.compose.material3.ChipElevation(dev.keliver.compose.wire.DefaultsCall(66, args))
+  }
 }
 
 /** The guest's `androidx.compose.material3.TimePickerDefaults`: the members the generated API names (design §5–§7). */

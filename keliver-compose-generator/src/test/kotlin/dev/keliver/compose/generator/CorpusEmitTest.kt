@@ -98,7 +98,7 @@ class CorpusEmitTest {
     val rows = rows(core.report("core"))
     fun count(s: String) = rows.count { it[2] == s }
     assertEquals(
-      listOf(132, 10, 0, 1),
+      listOf(212, 10, 0, 1),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

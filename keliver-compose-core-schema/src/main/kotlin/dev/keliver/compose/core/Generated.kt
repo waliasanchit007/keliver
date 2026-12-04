@@ -50,6 +50,37 @@ import dev.keliver.schema.Widget
     GenScaffold1::class,
     GenFloatingActionButton1::class,
     GenListItem1::class,
+    GenSurface3::class,
+    GenSurface4::class,
+    GenElevatedCard1::class,
+    GenElevatedCard2::class,
+    GenOutlinedCard1::class,
+    GenOutlinedCard2::class,
+    GenElevatedButton1::class,
+    GenFilledTonalButton1::class,
+    GenFilledIconButton1::class,
+    GenFilledTonalIconButton1::class,
+    GenOutlinedIconButton1::class,
+    GenIconToggleButton1::class,
+    GenFilledIconToggleButton1::class,
+    GenFilledTonalIconToggleButton1::class,
+    GenOutlinedIconToggleButton1::class,
+    GenAssistChip1::class,
+    GenElevatedAssistChip1::class,
+    GenFilterChip1::class,
+    GenElevatedFilterChip1::class,
+    GenInputChip1::class,
+    GenSuggestionChip1::class,
+    GenElevatedSuggestionChip1::class,
+    GenVerticalDivider1::class,
+    GenBadge1::class,
+    GenBadgedBox1::class,
+    GenCircularProgressIndicator1::class,
+    GenLinearProgressIndicator1::class,
+    GenSmallFloatingActionButton1::class,
+    GenLargeFloatingActionButton1::class,
+    GenExtendedFloatingActionButton1::class,
+    GenExtendedFloatingActionButton2::class,
     GenBoxWithConstraints1::class,
     GenBasicTextField1::class,
     GenAnimatedVisibility1::class,
@@ -628,6 +659,405 @@ public data class GenListItem1(
   @Property(7) val colors: dev.keliver.compose.material3.ListItemColors?,
   @Property(8) val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(9) val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.Surface`: Material surface is the central metaphor in material design. */
+@Widget(41)
+public data class GenSurface3(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(6) val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(7) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) val tonalElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(9) val shadowElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(10) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Children(12) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.Surface`: Material surface is the central metaphor in material design. */
+@Widget(42)
+public data class GenSurface4(
+  @Property(1) val checked: kotlin.Boolean,
+  @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(6) val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(7) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) val tonalElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(9) val shadowElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(10) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Children(12) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ElevatedCard`: [Material Design elevated card](https://m3.material.io/components/cards/overview) Elevated cards contain content and actions that relate information about a subject. */
+@Widget(43)
+public data class GenElevatedCard1(
+  @Property(2) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(3) val colors: dev.keliver.compose.material3.CardColors?,
+  @Property(4) val elevation: dev.keliver.compose.material3.CardElevation?,
+  @Children(5) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ElevatedCard`: [Material Design elevated card](https://m3.material.io/components/cards/overview) Elevated cards contain content and actions that relate information about a subject. */
+@Widget(44)
+public data class GenElevatedCard2(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) val colors: dev.keliver.compose.material3.CardColors?,
+  @Property(6) val elevation: dev.keliver.compose.material3.CardElevation?,
+  @Children(8) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.OutlinedCard`: [Material Design outlined card](https://m3.material.io/components/cards/overview) Outlined cards contain content and actions that relate information about a subject. */
+@Widget(45)
+public data class GenOutlinedCard1(
+  @Property(2) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(3) val colors: dev.keliver.compose.material3.CardColors?,
+  @Property(4) val elevation: dev.keliver.compose.material3.CardElevation?,
+  @Property(5) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Children(6) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.OutlinedCard`: [Material Design outlined card](https://m3.material.io/components/cards/overview) Outlined cards contain content and actions that relate information about a subject. */
+@Widget(46)
+public data class GenOutlinedCard2(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) val colors: dev.keliver.compose.material3.CardColors?,
+  @Property(6) val elevation: dev.keliver.compose.material3.CardElevation?,
+  @Property(7) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Children(9) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ElevatedButton`: [Material Design elevated button](https://m3.material.io/components/buttons/overview) Buttons help people initiate actions, from sending an email, to sharing a document, to liking a post. */
+@Widget(47)
+public data class GenElevatedButton1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) val colors: dev.keliver.compose.material3.ButtonColors?,
+  @Property(6) val elevation: dev.keliver.compose.material3.ButtonElevation?,
+  @Property(7) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(8) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(10) val content: GenRowScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.FilledTonalButton`: [Material Design filled tonal button](https://m3.material.io/components/buttons/overview) Buttons help people initiate actions, from sending an email, to sharing a document, to liking a post. */
+@Widget(48)
+public data class GenFilledTonalButton1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) val colors: dev.keliver.compose.material3.ButtonColors?,
+  @Property(6) val elevation: dev.keliver.compose.material3.ButtonElevation?,
+  @Property(7) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(8) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(10) val content: GenRowScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.FilledIconButton`: [Material Design filled icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@Widget(49)
+public data class GenFilledIconButton1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) val colors: dev.keliver.compose.material3.IconButtonColors?,
+  @Children(7) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.FilledTonalIconButton`: [Material Design filled tonal icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@Widget(50)
+public data class GenFilledTonalIconButton1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) val colors: dev.keliver.compose.material3.IconButtonColors?,
+  @Children(7) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.OutlinedIconButton`: [Material Design outlined icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@Widget(51)
+public data class GenOutlinedIconButton1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) val colors: dev.keliver.compose.material3.IconButtonColors?,
+  @Property(6) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Children(8) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.IconToggleButton`: [Material Design standard icon toggle button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@Widget(52)
+public data class GenIconToggleButton1(
+  @Property(1) val checked: kotlin.Boolean,
+  @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val colors: dev.keliver.compose.material3.IconToggleButtonColors?,
+  @Property(7) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Children(8) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.FilledIconToggleButton`: [Material Design filled icon button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@Widget(53)
+public data class GenFilledIconToggleButton1(
+  @Property(1) val checked: kotlin.Boolean,
+  @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(6) val colors: dev.keliver.compose.material3.IconToggleButtonColors?,
+  @Children(8) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.FilledTonalIconToggleButton`: [Material Design filled tonal icon toggle button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@Widget(54)
+public data class GenFilledTonalIconToggleButton1(
+  @Property(1) val checked: kotlin.Boolean,
+  @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(6) val colors: dev.keliver.compose.material3.IconToggleButtonColors?,
+  @Children(8) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.OutlinedIconToggleButton`: [Material Design outlined icon toggle button](https://m3.material.io/components/icon-button/overview) Icon buttons help people take supplementary actions with a single tap. */
+@Widget(55)
+public data class GenOutlinedIconToggleButton1(
+  @Property(1) val checked: kotlin.Boolean,
+  @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(6) val colors: dev.keliver.compose.material3.IconToggleButtonColors?,
+  @Children(9) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.AssistChip`: [Material Design assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@Widget(56)
+public data class GenAssistChip1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Children(2) val label: () -> Unit,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Children(5) val leadingIcon: () -> Unit,
+  @Property(12) val leadingIconPresent: kotlin.Boolean,
+  @Children(6) val trailingIcon: () -> Unit,
+  @Property(13) val trailingIconPresent: kotlin.Boolean,
+  @Property(7) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(8) val colors: dev.keliver.compose.material3.ChipColors?,
+  @Property(9) val elevation: dev.keliver.compose.material3.ChipElevation?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ElevatedAssistChip`: [Material Design elevated assist chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@Widget(57)
+public data class GenElevatedAssistChip1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Children(2) val label: () -> Unit,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Children(5) val leadingIcon: () -> Unit,
+  @Property(12) val leadingIconPresent: kotlin.Boolean,
+  @Children(6) val trailingIcon: () -> Unit,
+  @Property(13) val trailingIconPresent: kotlin.Boolean,
+  @Property(7) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(8) val colors: dev.keliver.compose.material3.ChipColors?,
+  @Property(9) val elevation: dev.keliver.compose.material3.ChipElevation?,
+  @Property(10) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.FilterChip`: [Material Design filter chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@Widget(58)
+public data class GenFilterChip1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Children(3) val label: () -> Unit,
+  @Property(5) val enabled: kotlin.Boolean,
+  @Children(6) val leadingIcon: () -> Unit,
+  @Property(13) val leadingIconPresent: kotlin.Boolean,
+  @Children(7) val trailingIcon: () -> Unit,
+  @Property(14) val trailingIconPresent: kotlin.Boolean,
+  @Property(8) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(9) val colors: dev.keliver.compose.material3.SelectableChipColors?,
+  @Property(10) val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ElevatedFilterChip`: [Material Design elevated filter chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@Widget(59)
+public data class GenElevatedFilterChip1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Children(3) val label: () -> Unit,
+  @Property(5) val enabled: kotlin.Boolean,
+  @Children(6) val leadingIcon: () -> Unit,
+  @Property(13) val leadingIconPresent: kotlin.Boolean,
+  @Children(7) val trailingIcon: () -> Unit,
+  @Property(14) val trailingIconPresent: kotlin.Boolean,
+  @Property(8) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(9) val colors: dev.keliver.compose.material3.SelectableChipColors?,
+  @Property(10) val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
+  @Property(11) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.InputChip`: [Material Design input chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@Widget(60)
+public data class GenInputChip1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Children(3) val label: () -> Unit,
+  @Property(5) val enabled: kotlin.Boolean,
+  @Children(6) val leadingIcon: () -> Unit,
+  @Property(14) val leadingIconPresent: kotlin.Boolean,
+  @Children(7) val avatar: () -> Unit,
+  @Property(15) val avatarPresent: kotlin.Boolean,
+  @Children(8) val trailingIcon: () -> Unit,
+  @Property(16) val trailingIconPresent: kotlin.Boolean,
+  @Property(9) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(10) val colors: dev.keliver.compose.material3.SelectableChipColors?,
+  @Property(11) val elevation: dev.keliver.compose.material3.SelectableChipElevation?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SuggestionChip`: [Material Design suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@Widget(61)
+public data class GenSuggestionChip1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Children(2) val label: () -> Unit,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Children(5) val icon: () -> Unit,
+  @Property(11) val iconPresent: kotlin.Boolean,
+  @Property(6) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(7) val colors: dev.keliver.compose.material3.ChipColors?,
+  @Property(8) val elevation: dev.keliver.compose.material3.ChipElevation?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ElevatedSuggestionChip`: [Material Design elevated suggestion chip](https://m3.material.io/components/chips/overview) Chips help people enter information, make selections, filter content, or trigger actions. */
+@Widget(62)
+public data class GenElevatedSuggestionChip1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Children(2) val label: () -> Unit,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Children(5) val icon: () -> Unit,
+  @Property(11) val iconPresent: kotlin.Boolean,
+  @Property(6) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(7) val colors: dev.keliver.compose.material3.ChipColors?,
+  @Property(8) val elevation: dev.keliver.compose.material3.ChipElevation?,
+  @Property(9) val border: dev.keliver.compose.foundation.BorderStroke?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.VerticalDivider`: [Material Design divider](https://m3.material.io/components/divider/overview) A divider is a thin line that groups content in lists and layouts. */
+@Widget(63)
+public data class GenVerticalDivider1(
+  @Property(2) val thickness: dev.keliver.compose.ui.unit.Dp?,
+  @Property(3) val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.Badge`: A badge represents dynamic information such as a number of pending requests in a navigation bar. */
+@Widget(64)
+public data class GenBadge1(
+  @Property(2) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(3) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(4) val content: GenRowScope.() -> Unit,
+  @Property(5) val contentPresent: kotlin.Boolean,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.BadgedBox`: Material Design badge box. */
+@Widget(65)
+public data class GenBadgedBox1(
+  @Children(1) val badge: GenBoxScope.() -> Unit,
+  @Children(3) val content: GenBoxScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.CircularProgressIndicator`: [Material Design determinate circular progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
+@Widget(66)
+public data class GenCircularProgressIndicator1(
+  @Property(2) val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(3) val strokeWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(4) val trackColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val gapSize: dev.keliver.compose.ui.unit.Dp?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.LinearProgressIndicator`: [Material Design indeterminate linear progress indicator](https://m3.material.io/components/progress-indicators/overview) Progress indicators express an unspecified wait time or display the duration of a process. */
+@Widget(67)
+public data class GenLinearProgressIndicator1(
+  @Property(2) val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(3) val trackColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val gapSize: dev.keliver.compose.ui.unit.Dp?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SmallFloatingActionButton`: [Material Design small floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
+@Widget(68)
+public data class GenSmallFloatingActionButton1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
+  @Children(8) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.LargeFloatingActionButton`: [Material Design large floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
+@Widget(69)
+public data class GenLargeFloatingActionButton1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
+  @Children(8) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ExtendedFloatingActionButton`: [Material Design extended floating action button](https://m3.material.io/components/extended-fab/overview) Extended FABs help people take primary actions. */
+@Widget(70)
+public data class GenExtendedFloatingActionButton1(
+  @Property(1) val onClick: (() -> Unit)?,
+  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
+  @Children(8) val content: GenRowScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ExtendedFloatingActionButton`: [Material Design extended floating action button](https://m3.material.io/components/extended-fab/overview) Extended FABs help people take primary actions. */
+@Widget(71)
+public data class GenExtendedFloatingActionButton2(
+  @Children(1) val text: () -> Unit,
+  @Children(2) val icon: () -> Unit,
+  @Property(3) val onClick: (() -> Unit)?,
+  @Property(5) val expanded: kotlin.Boolean,
+  @Property(6) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(7) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(9) val elevation: dev.keliver.compose.material3.FloatingActionButtonElevation?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

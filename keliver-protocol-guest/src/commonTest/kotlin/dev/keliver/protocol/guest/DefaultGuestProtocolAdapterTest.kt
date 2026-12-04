@@ -25,14 +25,17 @@ import dev.keliver.protocol.RedwoodVersion
 import dev.keliver.protocol.WidgetTag
 import dev.keliver.widget.WidgetSystem
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 @OptIn(RedwoodCodegenApi::class)
 class DefaultGuestProtocolAdapterTest {
   @Test fun staleRemovedNodeEventsAreIgnoredButUnallocatedIdsStillFail() {
+    val mismatchHandler = RecordingProtocolMismatchHandler()
     val adapter = DefaultGuestProtocolAdapter(
       hostVersion = RedwoodVersion("1.0.0"),
       widgetSystemFactory = TestWidgetSystemFactory,
+      mismatchHandler = mismatchHandler,
     )
     val id = adapter.nextId()
     adapter.root.insert(0, TestWidget(id))
@@ -40,9 +43,23 @@ class DefaultGuestProtocolAdapterTest {
     adapter.takeChanges()
 
     adapter.sendEvent(Event(id, EventTag(1)))
+    assertEquals(listOf("Stale ID ${id.value} for event tag 1"), mismatchHandler.events)
 
+    adapter.sendEvent(Event(Id(id.value + 1), EventTag(1)))
+    assertEquals(
+      listOf(
+        "Stale ID ${id.value} for event tag 1",
+        "Unknown ID ${id.value + 1} for event tag 1",
+      ),
+      mismatchHandler.events,
+    )
+
+    val defaultAdapter = DefaultGuestProtocolAdapter(
+      hostVersion = RedwoodVersion("1.0.0"),
+      widgetSystemFactory = TestWidgetSystemFactory,
+    )
     assertFailsWith<IllegalArgumentException> {
-      adapter.sendEvent(Event(Id(id.value + 1), EventTag(1)))
+      defaultAdapter.sendEvent(Event(Id(1), EventTag(1)))
     }
   }
 
