@@ -38,8 +38,12 @@ class ShippedClasspathTest {
     val shipped = paths("dev.keliver.portal.ed0.shippedClasspath")
     assertTrue(shipped.any { "keliver-compose-values" in it.path }, "the runtime classpath carries keliver-compose-values: $shipped")
     val addedComposeJars = shipped.map { it.name }.filter {
-      it.startsWith("runtime-") || it.startsWith("collection-") || it.startsWith("annotation-") ||
-        it.startsWith("lifecycle-") || it.startsWith("core-common-") || it.startsWith("jspecify-") ||
+      it.startsWith("runtime-") ||
+        it.startsWith("collection-") ||
+        it.startsWith("annotation-") ||
+        it.startsWith("lifecycle-") ||
+        it.startsWith("core-common-") ||
+        it.startsWith("jspecify-") ||
         it.startsWith("savedstate-")
     }.toSet()
     assertEquals(
