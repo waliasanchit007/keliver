@@ -26,7 +26,6 @@ public fun dev.keliver.compose.ui.Modifier.alpha(
   alpha: kotlin.Float,
 ): dev.keliver.compose.ui.Modifier {
   val animated_alpha = dev.keliver.compose.internal.animated("alpha", alpha)
-  @Suppress("NAME_SHADOWING") val alpha = dev.keliver.compose.internal.untag(alpha)
   return then(animated_alpha).then(GenAlpha1Impl(alpha = alpha))
 }
 /** Creates a [graphicsLayer] that draws a shadow. */
@@ -49,7 +48,6 @@ public fun dev.keliver.compose.ui.Modifier.rotate(
   degrees: kotlin.Float,
 ): dev.keliver.compose.ui.Modifier {
   val animated_degrees = dev.keliver.compose.internal.animated("degrees", degrees)
-  @Suppress("NAME_SHADOWING") val degrees = dev.keliver.compose.internal.untag(degrees)
   return then(animated_degrees).then(GenRotate1Impl(degrees = degrees))
 }
 /** Scale the contents of both the horizontal and vertical axis uniformly by the same scale factor. */
@@ -58,6 +56,5 @@ public fun dev.keliver.compose.ui.Modifier.scale(
   scale: kotlin.Float,
 ): dev.keliver.compose.ui.Modifier {
   val animated_scale = dev.keliver.compose.internal.animated("scale", scale)
-  @Suppress("NAME_SHADOWING") val scale = dev.keliver.compose.internal.untag(scale)
   return then(animated_scale).then(GenScale1Impl(scale = scale))
 }

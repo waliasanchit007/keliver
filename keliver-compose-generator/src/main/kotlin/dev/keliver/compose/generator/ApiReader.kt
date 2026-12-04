@@ -92,7 +92,12 @@ class ApiReader(jars: List<File>) {
       candidates.filter { f -> f.receiverParameterType?.toRef()?.fq.let { it == null || it == MODIFIER } }.ifEmpty { candidates }
     }
     val f = byReceiver.distinctBy { fn -> fn.valueParameters.joinToString { it.name + ":" + it.type.toRef().canonical() } }
-      .singleOrNull() ?: error("$spec: ${byReceiver.size} public declarations match (want exactly 1)")
+      .let { fns ->
+        fns.singleOrNull() ?: error(
+          "$spec: ${fns.size} public declarations match (want exactly 1)" +
+            fns.joinToString("") { fn -> "\n  candidate: " + fn.valueParameters.joinToString { it.name + ":" + it.type.toRef().canonical() } },
+        )
+      }
     return DeclInfo(
       spec = spec,
       pkg = pkg,

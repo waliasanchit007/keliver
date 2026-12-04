@@ -115,6 +115,8 @@ def iosTestDevice = providers.gradleProperty('keliver.iosTestDevice')
 tasks.withType(org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest).configureEach {
   def out = layout.buildDirectory.dir("gate-ios/${name}").get().asFile
   environment('SIMCTL_CHILD_GATE_IOS_ARTIFACTS', out.absolutePath)
+  // MS4-05a (Q6): the generated corpus runs on the simulator only when the nightly sets this.
+  environment('SIMCTL_CHILD_GATE_IOS_CORPUS', System.getenv('KELIVER_IOS_CORPUS') ?: '0')
   if (iosTestDevice.present) device.set(iosTestDevice.get())
   doFirst { out.mkdirs() }
 }
@@ -123,7 +125,7 @@ tasks.withType(org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimu
 afterEvaluate {
   spotless {
     kotlin {
-      targetExclude("src/**/Generated.kt", "src/**/GeneratedRemote.kt")
+      targetExclude("src/**/Generated.kt", "src/**/GeneratedRemote.kt", "src/**/GeneratedCorpus.kt", "src/**/GeneratedIconCorpus.kt")
     }
   }
 }

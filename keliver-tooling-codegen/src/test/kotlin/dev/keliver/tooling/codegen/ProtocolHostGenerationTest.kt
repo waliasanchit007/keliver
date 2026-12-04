@@ -21,6 +21,7 @@ import dev.keliver.schema.Property
 import dev.keliver.schema.Schema
 import dev.keliver.schema.Widget
 import dev.keliver.tooling.schema.parseTestSchema
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -32,9 +33,21 @@ class ProtocolHostGenerationTest {
   )
   interface EventSchema
 
+  @Schema(
+    [
+      NoEventWidget::class,
+    ],
+  )
+  interface NoEventSchema
+
   @Widget(1)
   data class EventWidget(
     @Property(1) val onEvent: () -> Unit,
+  )
+
+  @Widget(1)
+  data class NoEventWidget(
+    @Property(1) val text: String?,
   )
 
   @Test fun detachedNodesStopSendingEvents() {
@@ -42,8 +55,18 @@ class ProtocolHostGenerationTest {
     val generated = generateProtocolNode(schema, schema, schema.widgets.single()).toString()
 
     assertThat(generated).contains("if (eventState.attached) {")
-    assertThat(generated).contains("eventSink.sendEvent(GeneratedUiEvent(id, EventTag(1), null, null, null))")
-    assertThat(generated).contains("eventState.attached = false")
-    assertTrue(generated.indexOf("eventState.attached = false") < generated.indexOf("_widget = null"))
+    assertThat(generated).contains("eventSink.sendEvent(GeneratedUiEvent(node.id, EventTag(1), null, null, null))")
+    assertThat(generated).contains("OnEvent(this, eventSink, eventState)::invoke")
+    assertThat(generated).contains("private val node: ProtocolNode<*>")
+    assertThat(generated).contains("eventState.attached = enabled")
+    assertThat(generated).contains("setEventGateEnabled(false)")
+    assertTrue(generated.indexOf("setEventGateEnabled(false)") < generated.indexOf("_widget = null"))
+  }
+
+  @Test fun nodesWithoutEventsDoNotGenerateAnEventGateOverride() {
+    val schema = parseTestSchema(NoEventSchema::class).schema
+    val generated = generateProtocolNode(schema, schema, schema.widgets.single()).toString()
+
+    assertFalse(generated.contains("setEventGateEnabled"))
   }
 }

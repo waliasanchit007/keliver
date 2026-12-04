@@ -77,6 +77,9 @@ def groups = [
       '--out-host', rootProject.file('keliver-compose-core-composeui/src/commonMain/kotlin').absolutePath,
       '--out-values', rootProject.file('keliver-compose-values/src/commonMain/kotlin').absolutePath,
       '--out-editor', rootProject.file('keliver-compose-core-schema/core.editor.json').absolutePath,
+      // MS4-05a: the same-source corpus (guest and native copies) and its coverage report.
+      '--out-samples', rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples').absolutePath,
+      '--out-corpus-report', file('corpus.core.report.md').absolutePath,
     ],
   ],
   [
@@ -87,6 +90,7 @@ def groups = [
       '--out-guest', rootProject.file('keliver-compose-coil-compose/src/commonMain/kotlin').absolutePath,
       '--out-host', rootProject.file('keliver-compose-coil-composeui/src/commonMain/kotlin').absolutePath,
       '--out-editor', rootProject.file('keliver-compose-coil-schema/coil.editor.json').absolutePath,
+      '--out-corpus-report', file('corpus.coil.report.md').absolutePath,
     ],
   ],
   [
@@ -169,6 +173,7 @@ def valuesArgs = { List extra ->
     '--out-guest', rootProject.file('keliver-compose-calls/src/commonMain/kotlin').absolutePath,
     '--out-host', rootProject.file('keliver-compose-calls-composeui/src/commonMain/kotlin').absolutePath,
     '--out-editor', file('values.editor.json').absolutePath,
+    '--out-editor-values', rootProject.file('portal-ingest/src/main/kotlin/dev/keliver/portal/ingest/GeneratedComposeValueTable.kt').absolutePath,
     '--out-report', file('values.report.md').absolutePath,
   ] + extra
 }
@@ -203,7 +208,11 @@ def iconArgs = { Map g, List extra ->
     '--others', file("icons-${g.other}.json").absolutePath,
     '--out-guest', rootProject.file("${g.guest}/src/commonMain/kotlin").absolutePath,
     '--out-host', rootProject.file("${g.host}/src/commonMain/kotlin").absolutePath,
-  ] + extra
+  ] + (g.name == 'core' ? [
+    // MS4-05a: material-icons-core's allowlist is a product group (the extended one is the app's).
+    '--out-samples', rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples').absolutePath,
+    '--out-corpus-report', file('corpus.icons-core.report.md').absolutePath,
+  ] : []) + extra
 }
 def generateIconTasks = iconGroups.collect { g ->
   tasks.register("generateComposeApiIcons${g.name.capitalize()}", JavaExec) {
