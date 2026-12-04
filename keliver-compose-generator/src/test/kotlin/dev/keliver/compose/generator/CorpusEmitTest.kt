@@ -199,6 +199,17 @@ class CorpusEmitTest {
     assertTrue("public constructor() : this(" in snackbar, snackbar)
   }
 
+  /** Each constructor stub names the factory that really returns that proxy, and the factory builds it through the primary constructor. */
+  @Test fun everyProxyConstructorMessageNamesItsOwnFactory() {
+    val remote = generatedText(core, "guest", "GeneratedRemote.kt")
+    val messages = Regex("Keliver: `(\\w+)\\(\\)` cannot be constructed in a guest.*?Use `(\\w+)\\(\\)`").findAll(remote).map { it.groupValues[1] to it.groupValues[2] }.toList()
+    assertTrue(messages.size >= 15, "one message per proxy: ${messages.size}")
+    for ((cls, factory) in messages) {
+      assertTrue(Regex("public fun $factory\\(.*\\): $cls \\{").containsMatchIn(remote), "$cls: `$factory` is not its factory")
+      assertTrue("return remember(remote) { $cls(remote) }" in remote, "$cls: the factory constructs through the primary constructor")
+    }
+  }
+
   /** Item 11: a factory argument that was not sent and has no default (a Boolean `enabled`) still runs Compose's factory. */
   @Test fun aMissingBooleanFactoryArgumentStillRunsComposesFactory() {
     val host = generatedText(core, "host", "Generated.kt")

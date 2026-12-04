@@ -258,7 +258,8 @@ class CorpusTest {
       Triple(HostFault.TextIgnoresColor, "Text", listOf("#explicit")),
       // The fault wraps the plain Surface's renderer only (the clickable, selectable and toggleable ones are other widgets).
       Triple(HostFault.SurfaceIgnoresContentColor, "Surface", listOf("(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)#explicit")),
-      Triple(HostFault.IconIgnoresTint, "Icon", listOf("#explicit")),
+      // The ImageVector overload only: the painter one is another widget (GenIcon2), which the fault does not wrap.
+      Triple(HostFault.IconIgnoresTint, "Icon", listOf("(imageVector,contentDescription,modifier,tint)#explicit")),
       Triple(HostFault.DividerIgnoresColor, "HorizontalDivider", listOf("#explicit")),
       Triple(HostFault.RowIgnoresArrangement, "Row", listOf("#explicit")),
       Triple(HostFault.ColumnIgnoresArrangement, "Column", listOf("#explicit")),
