@@ -231,11 +231,34 @@ against it, and the generator no longer emits `untag`. What it does, as `Animate
   callback or an earlier frame, and kept) finds no read: a missing animation, visible, and reported
   by the audit once per call site. A plain value equal to a read in the same pass is taken as
   animated: the host wraps it in a newly keyed `animate*AsState`, which starts at its target, so it
-  shows no animation unless the plain value keeps following the animated one's targets.
-- **MS4-21's audit, on the log:** with `keliver.animationAudit@1` declared, a pass's reads that no
-  stub consumed are reported when the pass ends (and a frame after each new target, so a last pass
-  is not left unchecked), once per call site, naming the reads and how many reached an animated
-  parameter. Without the feature nothing is reported and no frame is added; the log runs either way.
+  shows no animation unless the plain value keeps following the animated one's targets: a plain
+  value that changes while the read's target does not (`Divider(Modifier.width(if (e) 200.dp else
+  100.dp))` beside an animated width with the same targets) animates too.
+- **Equal targets are ambiguous (#380's review, H2).** Values read as `a`, `b` and used in the SAME
+  order swap references (the newest unconsumed read wins); the reverse order does not. Example:
+  `PressableCard(alpha = fade, scale = press)` with `fade` at 1f and `press` at 1f at rest: `alpha`
+  takes press's read and `scale` fade's. A default argument can take a pending read the same way
+  (`Modifier.offset(y = lift)`'s default `x = 0.dp` before a later `padding(inset)` that rests at
+  0.dp). The host keys nothing by the reference's id: a parameter whose reference changes id keeps
+  its animation and takes the new spec, so the effect is a changed spec (pinned by
+  `aReferenceThatChangesIdOnTheSameParameterStillAnimates`), no longer a jump to the target.
+- **A value Compose keeps between passes (#380's review, H1).** A child that recomposes on its own
+  state, or a slot composed in a later pass, receives the animated value with no read in its pass, so
+  its stub sends the value with no reference. The host remembers each parameter's last reference and
+  target: while no reference arrives and the value is still the last target, the animation is kept
+  (in progress it goes on; the next target animates). A different value with no reference ends it.
+  Pinned by `aChildThatRecomposesAloneKeepsItsAnimationAndTheNextTargetAnimates`. Unsound case:
+  a plain literal equal to the last target keeps a finished animation alive, which shows the same value.
+- **MS4-21's audit, on the log:** with `keliver.animationAudit@1` declared, reads that no stub
+  consumed are reported when their pass ends (and a frame after each new target, so a last pass is
+  not left unchecked), once per call site, naming the reads and how many reached an animated
+  parameter. Only the reads made while a new target is watched (from the target to a frame later) are
+  checked, as under tagging: a parent recomposing past a skipped child, or a read in a callback or an
+  effect, is dropped unreported. Without the feature nothing is reported and no frame is added; the
+  log runs either way.
+- **Limits of the pass model:** one thread per guest; a nested snapshot taken inside a composition
+  ends the pass (a stub after it misses); reaching the capacity inside a composition drops the
+  earlier reads unreported.
 - **The wire does not change:** the same `ExtraAnimated` element (tag 500) with the same
   `AnimatedRef` JSON; no tag, lock or host renderer changes. The stubs drop their `untag` line.
 - **For MS4-51** (per-frame lambdas): `AnimatedReadLog.unlogged { … }` runs guest code whose reads

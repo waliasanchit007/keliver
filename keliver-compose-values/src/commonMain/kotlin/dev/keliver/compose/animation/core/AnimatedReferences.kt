@@ -64,8 +64,9 @@ import kotlinx.serialization.json.put
  * plain value, as before; so does passing it to a parameter that does not animate. A host that
  * declares `keliver.animationAudit@1` (in its debug builds) has the guest report each read that no
  * stub consumed (MS4-21's audit, on the log: [ReadHandle.report]). A plain value equal to a value
- * read in the same pass is taken as animated (the log's false positive; harmless at rest, since a
- * newly keyed host animation starts at its target). A host built before Gate B-e does not know
+ * read in the same pass is taken as animated (the log's false positive): when that plain value
+ * later changes while the read's target does not, it animates too (`Divider(Modifier.width(if (e)
+ * 200.dp else 100.dp))` beside an animated width with the same targets). A host built before Gate B-e does not know
  * `ExtraAnimated` and ignores it: it renders the target with no animation.
  */
 
@@ -124,88 +125,146 @@ internal const val COLOR_READ = 2
  * snapshot, which may not advance for many frames; [CAPACITY] bounds them.
  *
  * **Matching** is exact: the same kind (`Float`, `Dp`, `Color`) and the same value (a `Float`'s
- * bits and, on Kotlin/JS where a `Float` is an unrounded double, its double too; so `-0f` is not
- * `0f`). The most recent unconsumed entry wins, so a read passed at once (`Modifier.alpha(alpha)`,
- * the delegate's read just before the stub) finds its own entry even when an earlier read of an
- * equal value is still pending; a stub with two animated parameters matches them last first (the
- * generator emits them in that order), because its arguments were read first to last. When no
- * unconsumed entry matches, the most recent consumed one does: a value read once into a local and
- * passed to two parameters animates at both.
+ * value and sign of zero, compared as a double, which on Kotlin/JS, where a `Float` is an
+ * unrounded double, is the whole value; so `-0f` is not `0f`). The most recent unconsumed entry
+ * wins, so a read passed at once (`Modifier.alpha(alpha)`, the delegate's read just before the
+ * stub) finds its own entry even when an earlier read of an equal value is still pending; a stub
+ * with two animated parameters matches them last first (the generator emits them in that order),
+ * because its arguments were read first to last. When no unconsumed entry matches, the most recent
+ * consumed one does: a value read once into a local and passed to two parameters animates at both.
+ * Equal targets of two call sites are ambiguous: values read as a, b and used in the same order
+ * swap references. The host carries an animation across a changed reference on the same parameter,
+ * so the effect is a changed spec, not a jump (docs/GATE_B_RESULTS.md).
+ *
+ * **Limits of the pass model, written down:**
+ * - One thread. The log is one object per guest; two guests composing on two threads of one
+ *   process would end each other's passes. A guest runs on one thread (QuickJS), and the
+ *   same-source tests run one at a time.
+ * - A nested snapshot taken inside a composition (Compose advances the composing snapshot's id
+ *   when it takes one) ends the pass at the next read or match, so a stub after it misses. No
+ *   guest construct does this today.
+ * - Reaching [CAPACITY] inside a composition ends the pass early; the dropped reads are not
+ *   audited (their stubs may not have run yet).
+ *
+ * **Cost.** The log is three buckets, one per kind, of parallel primitive arrays that are reused
+ * across passes (no entry object per read). A stub scans only its kind's bucket, from the end, and
+ * returns at once when the log is empty.
  */
 @KeliverGeneratedApi
 public object AnimatedReadLog {
   /**
-   * More reads than this in one pass end it early (the oldest reads' stubs then miss, and the audit
-   * reports them). Only reads outside composition can reach it in practice (a loop on the guest's
-   * clock that reads an animated value each frame while no composition runs).
+   * More reads than this in one pass end it early (the oldest reads' stubs then miss). Only reads
+   * outside composition can reach it in practice (a loop on the guest's clock that reads an
+   * animated value each frame while no composition runs).
    */
   internal const val CAPACITY: Int = 1024
 
-  internal class Entry(val handle: ReadHandle<*>, val float: Float, val color: ULong) {
-    /** How many generated stubs matched this read. */
-    var consumptions: Int = 0
+  /** The reads of one kind in the pass: parallel arrays, reused. */
+  private class Bucket {
+    var size = 0
+    var handles = arrayOfNulls<ReadHandle<*>>(8)
+
+    /** A `Float` or `Dp`'s value as a double. */
+    var numbers = DoubleArray(8)
+
+    /** A `Color`'s bits. */
+    var colors = LongArray(8)
+
+    /** How many generated stubs matched each read. */
+    var uses = IntArray(8)
+
+    /** Whether the audit counts each read (its call site was audited and watched when read). */
+    var audited = BooleanArray(8)
+
+    fun add(handle: ReadHandle<*>, number: Double, color: Long, audit: Boolean) {
+      if (size == handles.size) {
+        val n = size * 2
+        handles = handles.copyOf(n)
+        numbers = numbers.copyOf(n)
+        colors = colors.copyOf(n)
+        uses = uses.copyOf(n)
+        audited = audited.copyOf(n)
+      }
+      handles[size] = handle
+      numbers[size] = number
+      colors[size] = color
+      uses[size] = 0
+      audited[size] = audit
+      size++
+    }
+
+    fun clear() {
+      for (i in 0 until size) handles[i] = null
+      size = 0
+    }
   }
 
+  private val buckets = arrayOf(Bucket(), Bucket(), Bucket())
+  private var total = 0
+
   private var nextId = 1
-  internal val entries: ArrayList<Entry> = ArrayList()
 
   /** The snapshot of the pass the entries belong to (a `Long`, a `Double` on Kotlin/JS). */
   private var pass: SnapshotId? = null
-  private var unlogged = 0
+
+  /** Depth of [unlogged] blocks. */
+  @PublishedApi
+  internal var unloggedDepth: Int = 0
 
   internal fun newId(): Int = nextId++
 
   /** How many reads the log holds (tests). */
-  internal val size: Int get() = entries.size
+  internal val size: Int get() = total
 
-  internal fun append(handle: ReadHandle<*>, float: Float, color: ULong) {
-    if (unlogged > 0) return
+  internal fun append(handle: ReadHandle<*>, number: Double, color: Long) {
+    if (unloggedDepth > 0) return
     enterPass()
-    if (entries.size >= CAPACITY) flush()
-    entries += Entry(handle, float, color)
+    if (total >= CAPACITY) flush(report = false)
+    buckets[handle.type].add(handle, number, color, handle.audit && handle.watching && !handle.reported)
+    total++
   }
 
   /** The reference of a read of [value] in this pass, consumed; null for a plain value. */
-  public fun consume(value: Float): AnimatedRef? = match(FLOAT_READ, value, 0UL)
-  public fun consume(value: Dp): AnimatedRef? = match(DP_READ, value.value, 0UL)
-  public fun consume(value: Color): AnimatedRef? = match(COLOR_READ, 0f, value.value)
+  public fun consume(value: Float): AnimatedRef? = match(FLOAT_READ, value.toDouble(), 0L)
+  public fun consume(value: Dp): AnimatedRef? = match(DP_READ, value.value.toDouble(), 0L)
+  public fun consume(value: Color): AnimatedRef? = match(COLOR_READ, 0.0, value.value.toLong())
 
   /**
-   * Runs [block] with reads of animated values appending nothing: they still return the exact
-   * target. For guest code that evaluates a lambda for its own use (MS4-51's fallback and probes),
-   * whose reads no stub will consume.
+   * Runs [block] with reads of animated values appending nothing, and [consume] matching nothing:
+   * they still return the exact target. For guest code that evaluates a lambda for its own use
+   * (MS4-51's fallback and probes), whose reads no stub will consume.
    */
-  public fun <R> unlogged(block: () -> R): R {
-    unlogged++
+  public inline fun <R> unlogged(block: () -> R): R {
+    unloggedDepth++
     try {
       return block()
     } finally {
-      unlogged--
+      unloggedDepth--
     }
   }
 
-  private fun match(type: Int, float: Float, color: ULong): AnimatedRef? {
+  private fun match(type: Int, number: Double, color: Long): AnimatedRef? {
     // Most stubs run with no read in the log (a screen without animation): no snapshot lookup.
-    if (entries.isEmpty()) return null
+    if (total == 0 || unloggedDepth > 0) return null
     enterPass()
-    var consumed: Entry? = null
-    for (i in entries.indices.reversed()) {
-      val e = entries[i]
-      if (e.handle.type != type) continue
-      if (type == COLOR_READ) {
-        if (e.color != color) continue
-      } else if (!sameFloat(e.float, float)) {
-        continue
+    if (total == 0) return null
+    val b = buckets[type]
+    var consumed = -1
+    var i = b.size - 1
+    while (i >= 0) {
+      val same = if (type == COLOR_READ) b.colors[i] == color else sameNumber(b.numbers[i], number)
+      if (same) {
+        if (b.uses[i] == 0) {
+          b.uses[i] = 1
+          return b.handles[i]!!.ref
+        }
+        if (consumed < 0) consumed = i
       }
-      if (e.consumptions == 0) {
-        e.consumptions = 1
-        return e.handle.ref
-      }
-      if (consumed == null) consumed = e
+      i--
     }
-    val e = consumed ?: return null
-    e.consumptions++
-    return e.handle.ref
+    if (consumed < 0) return null
+    b.uses[consumed]++
+    return b.handles[consumed]!!.ref
   }
 
   private fun enterPass() {
@@ -217,26 +276,33 @@ public object AnimatedReadLog {
   }
 
   /**
-   * Ends the pass: audits its reads, for call sites whose host asked (MS4-21), and drops them. Run
-   * by the next pass, and a frame after each new target of an audited call site.
+   * Ends the pass: audits its reads, for call sites whose host asked (MS4-21) and only for reads
+   * made while the call site's new target was watched (from the target to a frame later;
+   * [ReadHandle.watching]), and drops them. Run by the next pass, and a frame after each new
+   * target of an audited call site. With [report] false the reads are dropped unreported.
    */
-  internal fun flush() {
-    if (entries.isEmpty()) return
-    var audited: LinkedHashMap<ReadHandle<*>, IntArray>? = null
-    for (e in entries) {
-      val h = e.handle
-      if (!h.audit || h.reported) continue
-      val map = audited ?: LinkedHashMap<ReadHandle<*>, IntArray>().also { audited = it }
-      val counts = map.getOrPut(h) { IntArray(2) }
-      counts[0]++
-      if (e.consumptions > 0) counts[1]++
+  internal fun flush(report: Boolean = true) {
+    if (total == 0) return
+    var counts: LinkedHashMap<ReadHandle<*>, IntArray>? = null
+    if (report) {
+      for (b in buckets) {
+        for (i in 0 until b.size) {
+          if (!b.audited[i]) continue
+          val h = b.handles[i]!!
+          val map = counts ?: LinkedHashMap<ReadHandle<*>, IntArray>().also { counts = it }
+          val c = map.getOrPut(h) { IntArray(2) }
+          c[0]++
+          if (b.uses[i] > 0) c[1]++
+        }
+      }
     }
-    entries.clear()
-    audited?.forEach { (h, counts) -> if (counts[1] < counts[0]) h.report(reads = counts[0], reached = counts[1]) }
+    for (b in buckets) b.clear()
+    total = 0
+    counts?.forEach { (h, c) -> if (c[1] < c[0]) h.report(reads = c[0], reached = c[1]) }
   }
 
-  /** Two floats the same to the bit (so `-0f` is not `0f`), and on Kotlin/JS the same double. */
-  private fun sameFloat(a: Float, b: Float): Boolean = a == b && a.toBits() == b.toBits()
+  /** Two floats the same value and the same sign of zero (`-0f` is not `0f`). */
+  private fun sameNumber(a: Double, b: Double): Boolean = a == b && (a != 0.0 || 1.0 / a == 1.0 / b)
 }
 
 /**
@@ -251,6 +317,13 @@ internal abstract class ReadHandle<T>(val type: Int) {
 
   /** Whether the host declares `keliver.animationAudit@1`, as last composed. */
   var audit: Boolean = false
+
+  /**
+   * Whether the audit watches this call site's reads: from a new target (a new call site starts
+   * watched) to a frame later, as MS4-21's check did. Reads at other times (a parent recomposing
+   * past a skipped child, an effect or a callback) are dropped unreported.
+   */
+  var watching: Boolean = true
 
   /** Whether this call site's unconsumed read was reported; once is enough. */
   var reported: Boolean = false
@@ -303,29 +376,37 @@ internal abstract class ReadHandle<T>(val type: Int) {
 internal class FloatReadHandle : ReadHandle<Float>(FLOAT_READ) {
   override val kind get() = "animateFloatAsState"
   override fun log(value: Float) {
-    if (value.isFinite()) AnimatedReadLog.append(this, value, 0UL)
+    if (value.isFinite()) AnimatedReadLog.append(this, value.toDouble(), 0L)
   }
 }
 
 internal class DpReadHandle : ReadHandle<Dp>(DP_READ) {
   override val kind get() = "animateDpAsState"
   override fun log(value: Dp) {
-    if (value.value.isFinite()) AnimatedReadLog.append(this, value.value, 0UL)
+    if (value.value.isFinite()) AnimatedReadLog.append(this, value.value.toDouble(), 0L)
   }
 }
 
 internal class ColorReadHandle : ReadHandle<Color>(COLOR_READ) {
   override val kind get() = "animateColorAsState"
   override fun log(value: Color) {
-    if (value != Color.Unspecified) AnimatedReadLog.append(this, 0f, value.value)
+    if (value != Color.Unspecified) AnimatedReadLog.append(this, 0.0, value.value.toLong())
   }
 }
 
 /** The State an animated reference returns: as `rememberUpdatedState`'s, logging each read. */
 internal class LoggedState<T>(initial: T, val handle: ReadHandle<T>) : State<T> {
   private val inner = mutableStateOf(initial)
-  fun set(value: T) {
+
+  /** The target last set, to tell a new one from a recomposition. */
+  private var last: T = initial
+
+  /** Sets the target; true when it is a new one. */
+  fun set(value: T): Boolean {
+    val changed = value != last
+    last = value
     inner.value = value
+    return changed
   }
 
   override val value: T
@@ -340,16 +421,18 @@ private val dpDefaultSpring: SpringSpec<Dp> = spring(visibilityThreshold = Dp.Vi
 private fun <T> animatedReference(state: LoggedState<T>, target: T, ref: (Int) -> AnimatedRef): State<T> {
   val handle = state.handle
   handle.ref = ref(handle.id)
-  state.set(target)
+  // A new target opens the audit's watch window: the reads from here to a frame later.
+  if (state.set(target)) handle.watching = true
   // MS4-21's audit runs only for a host that declares it (its debug builds). Without it no report
   // and no extra frame; the log itself runs either way. The set is static for a composition.
   handle.audit = KeliverHostFeatures.ANIMATION_AUDIT_1 in LocalHostFeatures.current
   if (handle.audit && !handle.reported) {
     // A frame after each new target, end the pass so that its unconsumed reads are reported even
-    // if no composition follows (otherwise the next pass ends it).
+    // if no composition follows (otherwise the next pass ends it), and close the watch window.
     LaunchedEffect(target) {
       withFrameNanos { }
       AnimatedReadLog.flush()
+      handle.watching = false
     }
   }
   return state

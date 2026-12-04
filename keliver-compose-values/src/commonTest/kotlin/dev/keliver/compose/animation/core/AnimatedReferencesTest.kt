@@ -329,4 +329,97 @@ class AnimatedReferencesTest {
     alpha.value
     assertEquals(1, AnimatedReadLog.size, "logging resumes after the block")
   }
+
+  /** L2: a stub run inside `unlogged` takes nothing from the pass's reads, and the block is inline. */
+  @Test fun aStubInsideUnloggedConsumesNothing() = pass {
+    val alpha = float(0.5f)
+    assertEquals(0.5f, alpha.value)
+    assertNull(AnimatedReadLog.unlogged { AnimatedReadLog.consume(0.5f) })
+    assertEquals(alpha.id, AnimatedReadLog.consume(0.5f)?.id, "the pass's read is still there, unconsumed")
+  }
+
+  // M1: the audit checks only the reads made while a new target is watched (a target to a frame later).
+
+  /** A parent that recomposes for an unrelated reason re-reads the value; its skipped child consumes nothing. */
+  @Test fun aReadOutsideTheWatchWindowIsDroppedUnreported() {
+    val fade = float(0.4f, "fade")
+    pass {
+      assertEquals(fade.id, AnimatedReadLog.consume(fade.value)?.id)
+    }
+    fade.handle.watching = false // a frame after the new target
+    pass { fade.value } // the parent recomposes; Banner(fade) is skipped, so nothing consumes the read
+    pass { fade.value } // an onClick or LaunchedEffect body reads it
+    assertEquals(emptyList(), reports())
+  }
+
+  @Test fun aNewTargetOpensTheWindowAgain() {
+    val fade = float(0.4f, "fade")
+    fade.handle.watching = false
+    pass { fade.value }
+    assertEquals(emptyList(), reports())
+    fade.handle.watching = true // animatedReference does this when the target changes
+    pass { fade.value }
+    assertEquals(1, reports().size)
+  }
+
+  // L1, H2: the log's ambiguities, pinned.
+
+  /** L1: a plain value that changes while the read's target does not is taken as animated in a pass that reads it. */
+  @Test fun aPlainValueThatChangesWithTheSameTargetsIsTakenAsAnimated() {
+    val animated = dp(100.dp, "width")
+    pass {
+      assertEquals(animated.id, AnimatedReadLog.consume(animated.value)?.id) // Box(Modifier.width(animatedWidth))
+      assertEquals(animated.id, AnimatedReadLog.consume(100.dp)?.id, "Divider(Modifier.width(if (e) 200.dp else 100.dp)), e false")
+      assertNull(AnimatedReadLog.consume(200.dp), "e true: no read of 200.dp")
+    }
+  }
+
+  /** H2: values read as a, b and used in the same order swap references when their targets are equal. */
+  @Test fun equalTargetsReadInOneOrderAndUsedInTheSameOrderSwapReferences() {
+    val fade = float(1f, "fade")
+    val press = float(1f, "press")
+    pass {
+      val a = fade.value
+      val b = press.value
+      // PressableCard(alpha = fade, scale = press): alpha takes the newest unconsumed read, press's.
+      assertEquals(press.id, AnimatedReadLog.consume(a)?.id)
+      assertEquals(fade.id, AnimatedReadLog.consume(b)?.id)
+    }
+  }
+
+  // L4: the pass model's edges.
+
+  /** A nested snapshot inside a pass ends it: the reads before it are dropped, so a stub after it misses. */
+  @Test fun aNestedSnapshotInsideAPassEndsIt() {
+    val alpha = float(0.5f, audit = false)
+    pass {
+      alpha.value
+      assertEquals(1, AnimatedReadLog.size)
+      val nested = Snapshot.takeMutableSnapshot() // nested in the pass's snapshot
+      try {
+        nested.enter { assertNull(AnimatedReadLog.consume(0.5f), "the pass ended: known limit") }
+      } finally {
+        nested.dispose()
+      }
+    }
+  }
+
+  /** Two compositions in one frame are two snapshots: each consumes its own reads. */
+  @Test fun twoCompositionsInOneFrameEachConsumeTheirOwnReads() {
+    val a = float(0.3f, "a")
+    val b = float(0.3f, "b")
+    assertEquals(a.id, pass { AnimatedReadLog.consume(a.value) }?.id)
+    assertEquals(b.id, pass { AnimatedReadLog.consume(b.value) }?.id)
+    assertEquals(emptyList(), reports())
+  }
+
+  /** Reaching the capacity inside a pass drops the earlier reads without reporting their missing stubs. */
+  @Test fun theCapacityDropsReadsUnreported() {
+    val alpha = float(0.5f, "alpha")
+    pass { repeat(AnimatedReadLog.CAPACITY + 5) { alpha.value } }
+    // The first CAPACITY reads were dropped unreported; the last 5 are the pass's, unconsumed.
+    val out = reports()
+    assertEquals(1, out.size, out.toString())
+    assertTrue("read 5 times" in out[0], out[0])
+  }
 }

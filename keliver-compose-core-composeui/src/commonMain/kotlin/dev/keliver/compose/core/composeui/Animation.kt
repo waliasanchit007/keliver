@@ -41,7 +41,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.graphics.Color
@@ -51,6 +50,7 @@ import androidx.compose.ui.unit.IntSize
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.animation.EnterTransition as K_EnterTransition
 import dev.keliver.compose.animation.ExitTransition as K_ExitTransition
+import dev.keliver.compose.animation.core.AnimatedRef
 import dev.keliver.compose.animation.core.AnimationMismatches
 import dev.keliver.compose.animation.core.AnimationSpecWire
 import dev.keliver.compose.animation.core.DecodedSpec
@@ -111,45 +111,70 @@ private fun ReportAnimationMismatchesToTheHost() {
   remember { AnimationMismatches.sink = { reportMismatchOnce(it) } }
 }
 
+/**
+ * The last reference a parameter received and the target it came with. The guest sends a reference
+ * only for a value the read log matched (Q3); a widget that recomposes on its own state, or whose
+ * slot composes in a later pass, receives the same value with no read behind it and so no reference.
+ * While that value is still the last target the animation is kept (an animation in progress goes on
+ * and the next target animates), rather than ending at once.
+ */
+private class LastReference {
+  var ref: AnimatedRef? = null
+  var target: Any? = null
+
+  fun resolve(found: AnimatedRef?, value: Any): AnimatedRef? {
+    if (found != null) {
+      ref = found
+      target = value
+      return found
+    }
+    if (ref != null && target == value) return ref
+    ref = null
+    target = null
+    return null
+  }
+}
+
+// The animation is NOT keyed by the reference's id: a parameter whose reference changes id (two
+// equal-target values whose reads were matched the other way round, or another value passed to it)
+// keeps its animation and takes the new spec, instead of jumping to its target (H2 of #380's review).
+
 @Composable
 internal fun Float.animated(refs: List<ExtraAnimated>, name: String): Float {
   ReportAnimationMismatchesToTheHost()
-  val ref = refs.lastOrNull { it.param == name }?.ref ?: return this
+  val last = remember { LastReference() }
+  val ref = last.resolve(refs.lastOrNull { it.param == name }?.ref, this) ?: return this
   val target = this
-  return key(ref.id) {
-    val spec = remember(ref.spec) { ref.spec?.toCompose<Float>() }
-    val threshold = ref.visibilityThreshold ?: 0.01f
-    val label = ref.label ?: "FloatAnimation"
-    if (spec == null) {
-      animateFloatAsState(target, visibilityThreshold = threshold, label = label).value
-    } else {
-      animateFloatAsState(target, spec, threshold, label).value
-    }
+  val spec = remember(ref.spec) { ref.spec?.toCompose<Float>() }
+  val threshold = ref.visibilityThreshold ?: 0.01f
+  val label = ref.label ?: "FloatAnimation"
+  return if (spec == null) {
+    animateFloatAsState(target, visibilityThreshold = threshold, label = label).value
+  } else {
+    animateFloatAsState(target, spec, threshold, label).value
   }
 }
 
 @Composable
 internal fun Dp.animated(refs: List<ExtraAnimated>, name: String): Dp {
   ReportAnimationMismatchesToTheHost()
-  val ref = refs.lastOrNull { it.param == name }?.ref ?: return this
+  val last = remember { LastReference() }
+  val ref = last.resolve(refs.lastOrNull { it.param == name }?.ref, this) ?: return this
   val target = this
-  return key(ref.id) {
-    val spec = remember(ref.spec) { ref.spec?.toCompose<Dp>() }
-    val label = ref.label ?: "DpAnimation"
-    if (spec == null) animateDpAsState(target, label = label).value else animateDpAsState(target, spec, label).value
-  }
+  val spec = remember(ref.spec) { ref.spec?.toCompose<Dp>() }
+  val label = ref.label ?: "DpAnimation"
+  return if (spec == null) animateDpAsState(target, label = label).value else animateDpAsState(target, spec, label).value
 }
 
 @Composable
 internal fun Color.animated(refs: List<ExtraAnimated>, name: String): Color {
   ReportAnimationMismatchesToTheHost()
-  val ref = refs.lastOrNull { it.param == name }?.ref ?: return this
+  val last = remember { LastReference() }
+  val ref = last.resolve(refs.lastOrNull { it.param == name }?.ref, this) ?: return this
   val target = this
-  return key(ref.id) {
-    val spec = remember(ref.spec) { ref.spec?.toCompose<Color>() }
-    val label = ref.label ?: "ColorAnimation"
-    if (spec == null) animateColorAsState(target, label = label).value else animateColorAsState(target, spec, label).value
-  }
+  val spec = remember(ref.spec) { ref.spec?.toCompose<Color>() }
+  val label = ref.label ?: "ColorAnimation"
+  return if (spec == null) animateColorAsState(target, label = label).value else animateColorAsState(target, spec, label).value
 }
 
 // -------------------------------------------------------------------------------------------------

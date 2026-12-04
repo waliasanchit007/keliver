@@ -920,10 +920,12 @@ class Emitter(
       body.append("    if (e is ExtraAnimated) {\n      animatedRefs = animatedRefs + e\n    } else {\n")
       body.append("      paired += e to animatedRefs\n      animatedRefs = emptyList()\n    }\n  }\n")
       body.append("  for ((e, pending) in paired) {\n")
-      // A movable group per element, keyed by its references: the host's animation state follows
-      // the reference, not the element's position, so a modifier inserted ahead of an animated one
-      // mid-animation does not reset it (SameSourceTest.aModifierInsertedAheadOfAnAnimatedOne…).
-      body.append("    m = androidx.compose.runtime.key(pending.map { it.ref.id }) {\n      when (e) {\n")
+      // A movable group per element, keyed by the element's kind: the host's animation state follows
+      // the element, not its position, so a modifier inserted ahead of an animated one mid-animation
+      // does not reset it (SameSourceTest.aModifierInsertedAheadOfAnAnimatedOne…). It is NOT keyed by
+      // the references: one that changes id on the same parameter, or is absent for a pass (a child
+      // recomposing alone), keeps the animation (#380's review, H1 and H2). Equal kinds match in order.
+      body.append("    m = androidx.compose.runtime.key(e::class) {\n      when (e) {\n")
     } else {
       body.append("  for (e in elements) {\n    m = when (e) {\n")
     }

@@ -29,9 +29,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
@@ -50,9 +53,11 @@ import dev.keliver.compose.foundation.layout.size as guestSize
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.draw.alpha as guestAlpha
+import dev.keliver.compose.ui.draw.scale as guestScale
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.dp as guestDp
 import dev.keliver.compose.wire.KeliverGeneratedApi
+import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -221,6 +226,164 @@ class AnimationAuditTest {
     val out = allAudits()
     assertEquals(1, out.size, out.toString())
     assertTrue("'kept'" in out[0] && "earlier frame" in out[0], out[0])
+  }
+
+  /** L5: with the audit on, the branch idiom is reported (its read reaches no parameter): on collapse the Box vanishes at once. */
+  @Test fun aGuestBranchOnZeroIsReportedWithTheAudit() = runComposeUiTest {
+    val expanded = mutableStateOf(false)
+    val host = start { ZeroPanel(expanded.value) }
+    flip(host, expanded, true, false)
+    val out = allAudits()
+    assertEquals(1, out.size, out.toString())
+    assertTrue("'zero'" in out[0], out[0])
+  }
+
+  /** L5: without the feature the guest asks for no frame for the audit; with it, it does. */
+  @Test fun withoutTheFeatureTheGuestAsksForNoExtraFrame() = runComposeUiTest {
+    val expanded = mutableStateOf(false)
+    val off = start(features = emptySet()) { CrossfadePanel(expanded.value) }
+    expanded.value = true
+    Snapshot.sendApplyNotifications()
+    off.pump()
+    assertEquals(false, off.clock.hasAwaiters, "no audit frame without the feature")
+    val on = start { CrossfadePanel(expanded.value) }
+    expanded.value = false
+    Snapshot.sendApplyNotifications()
+    var asked = false
+    repeat(3) {
+      on.pump()
+      if (on.clock.hasAwaiters) asked = true
+    }
+    assertTrue(asked, "the audit's frame, a frame after the new target")
+  }
+
+  // H1 and H2 of #380's review, frame by frame in a real composition (the host's clock stopped).
+
+  private fun ComposeUiTest.frame(host: GuestOnHost, count: Int = 1) = repeat(count) {
+    Snapshot.sendApplyNotifications()
+    host.pump()
+    mainClock.advanceTimeByFrame()
+  }
+
+  /** How far the pixel at (10, 10) is from the background: grows with the box's alpha. */
+  private fun ComposeUiTest.intensity(): Float {
+    val map = onRoot().captureToImage().toPixelMap()
+    val p = map[10, 10]
+    val bg = map[190, 230]
+    return abs(p.alpha - bg.alpha) + abs(p.red - bg.red) + abs(p.green - bg.green) + abs(p.blue - bg.blue)
+  }
+
+  /** How many pixels of the row at y = 50 are not background: the box's width. */
+  private fun ComposeUiTest.rowCoverage(): Int {
+    val map = onRoot().captureToImage().toPixelMap()
+    val bg = map[190, 230]
+    return (0 until 150).count { map[it, 50] != bg }
+  }
+
+  /**
+   * H1: Banner recomposes alone (its own state), in a pass with no read of `fade`, so its stub sends the
+   * value with no reference. The host keeps the animation: in progress it goes on, and the next target animates.
+   */
+  @Test fun aChildThatRecomposesAloneKeepsItsAnimationAndTheNextTargetAnimates() = runComposeUiTest {
+    val expanded = mutableStateOf(false)
+    val pressed = mutableStateOf(false)
+    val tick = mutableStateOf(0)
+    val host = start { BannerScreen(expanded.value, pressed, tick) }
+    mainClock.autoAdvance = false
+    val low = intensity()
+
+    expanded.value = true
+    frame(host, 4)
+    val mid = intensity()
+    pressed.value = true // Banner recomposes alone, mid-animation
+    frame(host)
+    val afterPress = intensity()
+    mainClock.advanceTimeBy(1_000)
+    val high = intensity()
+    assertTrue(low < mid && mid < high, "animating: $low $mid $high")
+    assertTrue(afterPress >= mid && afterPress < high, "the animation went on, did not jump: mid $mid after $afterPress high $high")
+
+    // At rest: it recomposes alone again, and nothing moves.
+    pressed.value = false
+    frame(host, 2)
+    assertEquals(high, intensity(), 0.001f)
+
+    // The next target animates, frame by frame.
+    expanded.value = false
+    frame(host, 2)
+    val first = intensity()
+    frame(host, 2)
+    val second = intensity()
+    assertTrue(low < second && second < first && first < high, "frame by frame: $low $second $first $high")
+    assertEquals(emptyList(), allAudits(), "and the audit has nothing to report")
+  }
+
+  /** M1: a parent that recomposes for an unrelated reason re-reads `fade` past the skipped Banner: not reported. */
+  @Test fun aParentRecomposingPastASkippedChildIsNotReported() = runComposeUiTest {
+    val expanded = mutableStateOf(false)
+    val pressed = mutableStateOf(false)
+    val tick = mutableStateOf(0)
+    val host = start { BannerScreen(expanded.value, pressed, tick) }
+    flip(host, expanded, true)
+    repeat(3) {
+      tick.value++
+      settle(host)
+    }
+    assertEquals(emptyList(), allAudits())
+  }
+
+  /**
+   * H2: `PressableCard(alpha = fade, scale = press)` with `fade` resting at 1f and `press` at 1f: the log
+   * matches `alpha` to press's read and `scale` to fade's. On press, scale's reference changes id; the host
+   * keeps the parameter's animation (it did not animate: the key changed and the value jumped).
+   */
+  @Test fun aReferenceThatChangesIdOnTheSameParameterStillAnimates() = runComposeUiTest {
+    val pressed = mutableStateOf(false)
+    val host = start(features = emptySet()) { PressableScreen(pressed.value) }
+    mainClock.autoAdvance = false
+    val rest = rowCoverage()
+    pressed.value = true
+    frame(host, 3)
+    val mid = rowCoverage()
+    mainClock.advanceTimeBy(1_000)
+    val pressedWidth = rowCoverage()
+    assertTrue(pressedWidth < mid && mid < rest, "the press scale animated: $rest $mid $pressedWidth")
+    pressed.value = false
+    frame(host, 3)
+    val back = rowCoverage()
+    assertTrue(pressedWidth < back && back < rest, "and so did the release: $pressedWidth $back $rest")
+  }
+}
+
+/** `fade` read in the parent and passed down; the child recomposes on its own state. */
+@Composable
+private fun BannerScreen(expanded: Boolean, pressed: MutableState<Boolean>, tick: MutableState<Int>) {
+  val fade by animateFloatAsState(if (expanded) 1f else 0.4f, tween(durationMillis = 400, easing = LinearEasing), label = "fade")
+  val ticks = tick.value
+  GuestColumn {
+    Banner(fade, pressed)
+    GuestText("ticks $ticks")
+  }
+}
+
+@Composable
+private fun Banner(alpha: Float, pressed: MutableState<Boolean>) {
+  val size = if (pressed.value) 56.guestDp else 48.guestDp
+  GuestBox(GuestModifier.guestSize(size).guestAlpha(alpha).guestBackground(Color(0xFF6750A4)))
+}
+
+/** `fade` rests at 1f; `press` is 0.5f pressed, else 1f: equal targets at rest. */
+@Composable
+private fun PressableScreen(pressed: Boolean) {
+  val fade by animateFloatAsState(1f, tween(durationMillis = 400, easing = LinearEasing), label = "fade")
+  val press by animateFloatAsState(if (pressed) 0.5f else 1f, tween(durationMillis = 400, easing = LinearEasing), label = "press")
+  PressableCard(alpha = fade, scale = press)
+}
+
+@Composable
+private fun PressableCard(alpha: Float, scale: Float) {
+  GuestColumn {
+    GuestBox(GuestModifier.guestSize(100.guestDp).guestAlpha(alpha).guestScale(scale).guestBackground(Color(0xFF6750A4)))
   }
 }
 

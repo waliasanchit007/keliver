@@ -523,7 +523,10 @@ class GeneratorTest {
     assertTrue("return then(animated_alpha).then(GenAlpha1Impl(alpha = alpha))" in guest, "ExtraAnimated goes just before its element")
     val host = e.host().second
     assertTrue("e.alpha.animated(pending, \"alpha\")" in host)
-    assertTrue("m = androidx.compose.runtime.key(pending.map { it.ref.id }) {" in host, "one movable group per element")
+    // Keyed by the element's kind, not by its references: a reference that changes id, or is absent
+    // for a pass, keeps the host's animation (#380's review, H1 and H2).
+    assertTrue("m = androidx.compose.runtime.key(e::class) {" in host, "one movable group per element, keyed by its kind")
+    assertFalse("it.ref.id" in host, host)
     assertTrue("for ((e, pending) in paired)" in host)
     // extraModifiers: a schema member and a no-op Redwood factory hook.
     assertTrue("ExtraAnimated::class" in e.schema().second)
