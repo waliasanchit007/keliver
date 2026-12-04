@@ -25,6 +25,8 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.startsWith
+import dev.keliver.protocol.EventTag
+import dev.keliver.protocol.Id
 import kotlin.test.Test
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
@@ -92,5 +94,17 @@ class HostFeaturesTest {
     lifecycle.start(FakeHost { throw CancellationException("cancelled") })
 
     assertFailure { lifecycle.hostFeatures }.isInstanceOf<CancellationException>()
+  }
+
+  @Test fun staleEventsAreLoggedOnlyOnce() {
+    val reports = mutableListOf<String>()
+    val lifecycle = lifecycle().apply { report = { reports += it } }
+
+    lifecycle.mismatchHandler.onStaleEventNode(Id(1), EventTag(2))
+    lifecycle.mismatchHandler.onStaleEventNode(Id(3), EventTag(4))
+
+    assertThat(reports).containsExactlyInAnyOrder(
+      "keliver: ignoring stale event for removed node ID 1 (event tag 2)",
+    )
   }
 }

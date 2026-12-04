@@ -33,6 +33,7 @@ public abstract class dev/keliver/protocol/guest/GuestProtocolAdapter : dev/keli
 public abstract interface class dev/keliver/protocol/guest/ProtocolMismatchHandler {
 	public static final field Companion Ldev/keliver/protocol/guest/ProtocolMismatchHandler$Companion;
 	public static final field Throwing Ldev/keliver/protocol/guest/ProtocolMismatchHandler;
+	public fun onStaleEventNode-RzICAS0 (II)V
 	public abstract fun onUnknownEvent-prRJ51g (II)V
 	public abstract fun onUnknownEventNode-RzICAS0 (II)V
 }

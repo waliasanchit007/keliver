@@ -48,6 +48,14 @@ internal actual fun writeArtifact(path: String, bytes: ByteArray) {
   if (!data.writeToFile(file, true)) println("could not write $file")
 }
 
+/**
+ * MS4-05a (Q6): the generated corpus runs on the simulator only when the nightly asks for it
+ * (`KELIVER_IOS_CORPUS=1` in the build's environment, passed on as `GATE_IOS_CORPUS`); a pull request's
+ * simulator run keeps to the hand-written samples, and the corpus runs on the JVM per pull request.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun corpusEnabled(): Boolean = getenv("GATE_IOS_CORPUS")?.toKString() == "1"
+
 internal actual fun writePng(path: String, width: Int, height: Int, pixels: IntArray) {
   // BGRA in memory is an ARGB int written little-endian.
   val bytes = ByteArray(width * height * 4)
