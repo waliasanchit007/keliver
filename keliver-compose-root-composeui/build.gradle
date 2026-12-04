@@ -36,6 +36,8 @@ kotlin {
         implementation projects.keliverComposeCoreCompose
         implementation projects.keliverComposeCoilCompose
         implementation projects.keliverComposeCoilComposeui
+        implementation projects.keliverComposeMaterial3PickersCompose
+        implementation projects.keliverComposeMaterial3PickersComposeui
         implementation projects.keliverComposeIconsCoreCompose
         implementation projects.keliverComposeIconsExtendedCompose
         implementation projects.keliverComposeIconsExtendedComposeui

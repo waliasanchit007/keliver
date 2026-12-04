@@ -386,9 +386,11 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     host.append(hostHeader()).append("package $hostPkg\n\n").append(hostImports).append("\n")
     hostBodies.forEach { host.append(it).append("\n") }
     host.append("/** The group's remote objects by class tag (`RemoteObjectWire.type`): creates the real state and runs the guest's commands on it. */\n")
-    host.append("internal object GeneratedRemoteObjects {\n")
+    // A based group's registry is public behind @RedwoodCodegenApi (SIZE_OPTIONS step 3): core's tests of the remote
+    // objects that moved out of it drive them through the group's own registry, as its renderers do.
+    host.append(if (config.base != null) "@dev.keliver.RedwoodCodegenApi\npublic object GeneratedRemoteObjects {\n" else "internal object GeneratedRemoteObjects {\n")
     host.append("  /** The real state for [wire], or null for a class this host does not know (a newer guest). */\n")
-    host.append("  @Composable\n  fun host(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): Any? = when (wire.type) {\n")
+    host.append("  @Composable\n  ${vis}fun host(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): Any? = when (wire.type) {\n")
     creatorBranches.forEach { host.append(it) }
     host.append("    else -> null\n  }\n\n")
     host.append("  // One creator per state class (type-directed, SIZE_OPTIONS step 2): a renderer whose parameter has a static class\n")
@@ -597,9 +599,12 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
   /** The creator's name inside `GeneratedRemoteObjects`: `host` + the class's simple name (unique: see [generate]); Emit.hostLocal builds the same name. */
   private fun creatorName(sn: String) = "host$sn"
 
+  /** The visibility keyword of the registry's members: explicit in a public (based group's) registry. */
+  private val vis get() = if (config.base != null) "public " else ""
+
   private fun hostFactory(fq: String, sn: String, typeTag: Int, factoryName: String, ps: Params, ctor: Boolean, pkg: String): String {
     val head = "  /** The real `$fq` for [wire] (class tag $typeTag), or null when [wire] is another class. */\n" +
-      "  @Composable\n  fun ${creatorName(sn)}(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): $fq? {\n    if (wire.type != $typeTag) return null\n    return "
+      "  @Composable\n  ${vis}fun ${creatorName(sn)}(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): $fq? {\n    if (wire.type != $typeTag) return null\n    return "
     if (ctor) {
       return head + "key(wire.id) {\n      val state = androidx.compose.runtime.remember { $fq() }\n      RemoteHost(wire, state, ${sn}Remote, report)\n      state\n    }\n  }\n\n"
     }

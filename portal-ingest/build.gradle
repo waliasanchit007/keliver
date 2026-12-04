@@ -34,7 +34,7 @@ tasks.named('test').configure {
   )
   // MS4-10: every group's editor metadata (the catalog snapshot test reads them all).
   systemProperty('dev.keliver.portal.ms410.schemaRoot', rootProject.projectDir.absolutePath)
-  ['core', 'coil', 'gatea'].each { g ->
+  ['core', 'coil', 'gatea', 'material3-pickers', 'material3-overlays'].each { g ->
     inputs.file(rootProject.file("keliver-compose-${g}-schema/${g}.editor.json"))
   }
   inputs.file(rootProject.file('keliver-compose-gatea-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/gatea/composeui/samples/guest/SampleCard.kt'))

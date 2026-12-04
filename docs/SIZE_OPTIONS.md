@@ -279,6 +279,16 @@ identity only for export, not for a phone).
    property as (a) (section 4).
    Decide now where later pickers, dialogs and sheets go, so none of them lands in core by default. Keep
    `BasicTextField` in core.
+   **Done (2026-12-04, feat/size-m3-optional-groups):** `material3-pickers` (tag 18: `TimeInput`, `TimePickerState`,
+   `DatePickerState`, `DateRangePickerState`) and `material3-overlays` (tag 19: `SheetState`, `TooltipState`; widgets
+   with MS4-18, see its row). Core's lock records the move (`moved`, accepted only while unfrozen). **Measured**
+   (iOS arm64 release, stripped, `scripts/keliver-compose-size.sh --only ios`): the Product row (optional groups
+   absent) went from 33,332,216 (step 2's result) to **30,724,624 bytes, −2.61 MB**; Product − Native from +11.53 MB to
+   **+8.92 MB**, still over the +5 MB budget. The new ProductGroups row (both groups) is 33,332,368, equal to the
+   state before the move (+152 bytes): the groups cost what they cost before, and an app without them no longer pays.
+   The saving is **less than this note's estimate** (−3.8 to −4.0 MB): why was not investigated (not
+   measured: core still links the call-record replay of `TimePickerDefaults`, and the registry of core's remaining
+   ten states). Android: see the PR's table.
 4. **(c) Android `localeFilters`** as a documented adopter knob in the production-host template (0.25 day). No iOS
    fork of Material 3.
 5. **(d) QuickJS flags in the next Zipline fork release**

@@ -367,6 +367,18 @@ one naming its category. First entries:
     and widget runtime, which core shares (`sharedRuntime`: public behind `@RedwoodCodegenApi`).
     A group with a base has widgets only; its own modifiers, extras or `*Defaults` factories would
     need the base to dispatch to it (Q1's cross-group dispatch), and the generator refuses them.
+  - **The optional Material 3 groups** (dependency tags 18 and 19, SIZE_OPTIONS step 3).
+    `material3-pickers` (`TimeInput`, the picker states) and `material3-overlays` (the sheet and tooltip
+    states; their widgets come with MS4-18) are based on core as coil is, and may also hold remote objects: each has its own
+    `GeneratedRemoteObjects` (public behind `@RedwoodCodegenApi`) on core's public `RemoteHost`. A based group may name
+    `*Defaults` factories the values owner's lock already has (core's), whose stubs and replay stay core's
+    (`TimePickerColors.toCompose` is public for it: config `publicConverters`). Their guest files carry a suffix
+    (`GeneratedPickers.kt`, config `guestFileSuffix`) because they write into core's guest package.
+    **Moving a declaration out of core is recorded, not removed**: core's config lists it under `moved` (`widget` or
+    `remote`, and the target group); the lock drops the entry and records `moved` (its tags stay reserved by the
+    counters), and `checkAppendOnly` accepts that one removal only while the lock's `frozen` flag is false. The
+    release step that tags `v0.5.0` sets `"frozen": true` in every product lock; after it, a move is refused by the
+    generator and by the check, and a frozen lock never unfreezes.
   - **Fresh product locks** (MS4-06, Q2). `core.lock.json` and `coil.lock.json` started over at
     level 1, with none of the prototype's history: tags from 1 with no gap, every entry at level 1.
     The product's configs therefore list no overload Compose hides (a hidden overload keeps only an

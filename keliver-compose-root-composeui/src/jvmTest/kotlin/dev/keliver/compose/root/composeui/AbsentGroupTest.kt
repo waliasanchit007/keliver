@@ -34,6 +34,10 @@ import dev.keliver.coil3.compose.AsyncImage as GuestAsyncImage
 import dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory
 import dev.keliver.compose.coil.widget.GenAsyncImage1
 import dev.keliver.compose.core.composeui.ScopedChildren
+import dev.keliver.compose.material3.TimeInput as GuestTimeInput
+import dev.keliver.compose.material3.rememberTimePickerState as guestRememberTimePickerState
+import dev.keliver.compose.material3pickers.composeui.ComposeUiKeliverComposeMaterial3PickersWidgetFactory
+import dev.keliver.compose.material3pickers.widget.GenTimeInput1
 import dev.keliver.compose.core.widget.GenColumn1
 import dev.keliver.compose.foundation.layout.Column as GuestColumn
 import dev.keliver.compose.material3.Text as GuestText
@@ -144,6 +148,45 @@ class AbsentGroupTest {
     assertTrue(column.content.widgets[1] is GenAsyncImage1<*>, "coil's own renderer")
   }
 
+  @Test fun aPickerOnAHostWithoutThePickersGroupIsReportedOnceAndTheRestRenders() = runComposeUiTest {
+    var showSecond by mutableStateOf(true)
+    val host = guestOnHost(keliverComposeWidgetSystem()) {
+      GuestColumn {
+        GuestText("Above")
+        GuestTimeInput(guestRememberTimePickerState(initialHour = 3, initialMinute = 40))
+        if (showSecond) GuestTimeInput(guestRememberTimePickerState())
+        GuestText("Below")
+      }
+    }
+    setContent { Box(Modifier.size(300.dp, 400.dp)) { host.root.Render(null) } }
+    waitForIdle()
+    onAllNodesWithText("Above").assertCountEquals(1)
+    onAllNodesWithText("Below").assertCountEquals(1)
+    assertEquals(listOf(PICKERS_WIRE_OFFSET + 1), unknownWidgets, "two TimeInputs, one tag, one report")
+    val column = host.root.widgets.single() as GenColumn1<*>
+    assertTrue(column.content.widgets.none { it is GenTimeInput1<*> }, "the pickers group's renderer is absent")
+    showSecond = false
+    Snapshot.sendApplyNotifications()
+    host.pump()
+    waitForIdle()
+    onAllNodesWithText("Below").assertCountEquals(1)
+    assertEquals(listOf(PICKERS_WIRE_OFFSET + 1), unknownWidgets, "still one report")
+  }
+
+  @Test fun aHostWithThePickersGroupCreatesTheRealTimeInput() = runComposeUiTest {
+    val host = guestOnHost(keliverComposeWidgetSystem(material3Pickers = ComposeUiKeliverComposeMaterial3PickersWidgetFactory())) {
+      GuestColumn {
+        GuestText("Above")
+        GuestTimeInput(guestRememberTimePickerState(initialHour = 3, initialMinute = 40))
+      }
+    }
+    setContent { Box(Modifier.size(300.dp, 400.dp)) { host.root.Render(null) } }
+    waitForIdle()
+    assertEquals(emptyList(), unknownWidgets)
+    val column = host.root.widgets.single() as GenColumn1<*>
+    assertTrue(column.content.widgets[1] is GenTimeInput1<*>, "the pickers group's own renderer")
+  }
+
   @OptIn(RedwoodCodegenApi::class)
   @Test
   fun theRootSystemNamesEachGroupAndItsAbsence() {
@@ -204,5 +247,6 @@ class AbsentGroupTest {
   private companion object {
     /** The coil group's dependency tag in the generated root (root.json) × Redwood's member tag range. */
     const val COIL_WIRE_OFFSET = 17 * 1_000_000
+    const val PICKERS_WIRE_OFFSET = 18 * 1_000_000
   }
 }

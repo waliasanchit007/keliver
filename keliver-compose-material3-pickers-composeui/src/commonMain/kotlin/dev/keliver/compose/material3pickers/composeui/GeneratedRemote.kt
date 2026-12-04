@@ -99,10 +99,11 @@ internal object TimePickerStateRemote : RemoteDispatcher<androidx.compose.materi
 }
 
 /** The group's remote objects by class tag (`RemoteObjectWire.type`): creates the real state and runs the guest's commands on it. */
-internal object GeneratedRemoteObjects {
+@dev.keliver.RedwoodCodegenApi
+public object GeneratedRemoteObjects {
   /** The real state for [wire], or null for a class this host does not know (a newer guest). */
   @Composable
-  fun host(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): Any? = when (wire.type) {
+  public fun host(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): Any? = when (wire.type) {
     1 -> hostDatePickerState(wire, report)
     2 -> hostDateRangePickerState(wire, report)
     3 -> hostTimePickerState(wire, report)
@@ -114,7 +115,7 @@ internal object GeneratedRemoteObjects {
   // gives null here, which the renderer's cast refuses, as `host`'s answer of another class did.
   /** The real `androidx.compose.material3.DatePickerState` for [wire] (class tag 1), or null when [wire] is another class. */
   @Composable
-  fun hostDatePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.DatePickerState? {
+  public fun hostDatePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.DatePickerState? {
     if (wire.type != 1) return null
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
@@ -128,7 +129,7 @@ internal object GeneratedRemoteObjects {
 
   /** The real `androidx.compose.material3.DateRangePickerState` for [wire] (class tag 2), or null when [wire] is another class. */
   @Composable
-  fun hostDateRangePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.DateRangePickerState? {
+  public fun hostDateRangePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.DateRangePickerState? {
     if (wire.type != 2) return null
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
@@ -143,7 +144,7 @@ internal object GeneratedRemoteObjects {
 
   /** The real `androidx.compose.material3.TimePickerState` for [wire] (class tag 3), or null when [wire] is another class. */
   @Composable
-  fun hostTimePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.TimePickerState? {
+  public fun hostTimePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.TimePickerState? {
     if (wire.type != 3) return null
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)

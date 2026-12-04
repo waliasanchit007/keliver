@@ -90,6 +90,7 @@ android {
     nativeOnly { dimension 'route' }
     product { dimension 'route' }
     productCoil { dimension 'route' }
+    productGroups { dimension 'route' }
   }
 
   // Directories, not providers (AGP 9 refuses those here): the tasks below make them first.
@@ -105,6 +106,11 @@ android {
       assets.srcDir(assetsDir)
     }
     productCoil {
+      kotlin.srcDir('src/route/kotlin')
+      kotlin.srcDir(keyDir)
+      assets.srcDir(assetsDir)
+    }
+    productGroups {
       kotlin.srcDir('src/route/kotlin')
       kotlin.srcDir(keyDir)
       assets.srcDir(assetsDir)
@@ -128,7 +134,7 @@ dependencies {
   implementation libs.jetbrains.compose.material.icons.extended
   implementation libs.jetbrains.compose.ui
 
-  for (route in ['product', 'productCoil']) {
+  for (route in ['product', 'productCoil', 'productGroups']) {
     add("${route}Implementation", projects.keliverComposeSizeGuest)
     add("${route}Implementation", projects.keliverTreehouseHost)
     add("${route}Implementation", projects.keliverTreehouseHostComposeui)
@@ -141,4 +147,8 @@ dependencies {
     add("${route}Implementation", libs.kotlinx.coroutines.core)
   }
   productCoilImplementation projects.keliverComposeCoilComposeui
+  // The product route's widget system names the optional groups' factory types in every flavor: their widget
+  // interfaces are small and link nothing (the root-widget module already carries them).
+  productGroupsImplementation projects.keliverComposeMaterial3PickersComposeui
+  productGroupsImplementation projects.keliverComposeMaterial3OverlaysComposeui
 }

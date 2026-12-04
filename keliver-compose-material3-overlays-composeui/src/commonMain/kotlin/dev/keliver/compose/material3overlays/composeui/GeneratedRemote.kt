@@ -88,10 +88,11 @@ internal object TooltipStateRemote : RemoteDispatcher<androidx.compose.material3
 }
 
 /** The group's remote objects by class tag (`RemoteObjectWire.type`): creates the real state and runs the guest's commands on it. */
-internal object GeneratedRemoteObjects {
+@dev.keliver.RedwoodCodegenApi
+public object GeneratedRemoteObjects {
   /** The real state for [wire], or null for a class this host does not know (a newer guest). */
   @Composable
-  fun host(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): Any? = when (wire.type) {
+  public fun host(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): Any? = when (wire.type) {
     1 -> hostSheetState(wire, report)
     2 -> hostTooltipState(wire, report)
     else -> null
@@ -102,7 +103,7 @@ internal object GeneratedRemoteObjects {
   // gives null here, which the renderer's cast refuses, as `host`'s answer of another class did.
   /** The real `androidx.compose.material3.SheetState` for [wire] (class tag 1), or null when [wire] is another class. */
   @Composable
-  fun hostSheetState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.SheetState? {
+  public fun hostSheetState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.SheetState? {
     if (wire.type != 1) return null
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
@@ -116,7 +117,7 @@ internal object GeneratedRemoteObjects {
 
   /** The real `androidx.compose.material3.TooltipState` for [wire] (class tag 2), or null when [wire] is another class. */
   @Composable
-  fun hostTooltipState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.TooltipState? {
+  public fun hostTooltipState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.TooltipState? {
     if (wire.type != 2) return null
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
