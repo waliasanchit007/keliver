@@ -993,7 +993,11 @@ Still prototype-only. Results and the timing comparison: [`GATE_B_RESULTS.md`](G
 - **The text fields stay in core (maintainer decision, 2026-12-04).** Almost every app needs text input, and the
   owner's size plan moves the pickers, dialogs and sheets to optional groups, not the text fields. Their tags are
   at core lock level 12, which `checkAppendOnly` refuses to remove, so a later move to a group would be an API
-  break; the size delta is in the PR (below).
+  break. **Size** (`scripts/keliver-compose-size.sh`, this part's whole addition against #377's `3e4670d14`: the
+  inputs, the text stack, the hand-written host and the reconciler together, not the text fields alone): the Product
+  route's arm64-v8a APK +131,237 B (dex +273,844 B), iOS Product executable stripped +1,394,920 B (as linked
+  +2,046,232 B). Q11's budgets are measured against the whole product; the pickers, dialogs and sheets are where
+  the size plan looks for its optional groups.
 - **Checkbox and Switch double tap (review M6).** The host calls `onCheckedChange(!checked)` with the value the guest
   last composed with, so two taps before the guest recomposes send the same value twice (`true`, `true`) where
   Compose, whose state changes at once, ends `false`; with `toggleable` the caller form `{ x = !x }` is safe (§23),
