@@ -229,6 +229,7 @@ class CorpusTest {
       "visible = false is the opposite of the defaults sample's true, so the content is hidden: a host that ignores `visible` draws it and the sample differs. " +
         "The enter and exit transitions are not run (a follow-up: a sample that toggles visibility)"
     }
+
     /** The explicit samples whose native image equals their defaults sample's, each with why. Asserted exactly. */
     val UNOBSERVABLE: Map<String, String> = run {
       val semantic = "draws nothing: a semantics, focus, visibility or click argument; the host tests (FocusTest, PressSignalTest, the frame hooks) cover its effect"
