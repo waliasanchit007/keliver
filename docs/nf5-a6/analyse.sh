@@ -448,7 +448,10 @@ bnf() {
   echo "A-4[$a] $VB" >> verdicts.extra
 }
 for b in $BARMS; do
-  if [ -f $b.rows ]; then echo "== A6b arms present"; break; fi
+  if [ -f $b.rows ]; then
+    echo "== A6b arms present: each is JUDGED (A-3[arm], A-4[arm]) against the guest that ran INTERLEAVED with it (guest-c, guest-d; guest-prestart for prestart); the plain guest and guest-nf are only REPORTED (maintainer's ruling 2026-12-05)"
+    break
+  fi
 done
 bhit cf-loadfirst hit guest-c plain
 bhit cf-ioread hit guest-c plain
