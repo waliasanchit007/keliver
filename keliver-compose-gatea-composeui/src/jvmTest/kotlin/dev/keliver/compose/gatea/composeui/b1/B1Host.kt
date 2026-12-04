@@ -68,7 +68,9 @@ internal const val INDICATOR_AT = 700L
 internal const val CANCEL_LIMIT = 1_000L
 
 /** One entry of the B1 container (also a content-epoch marker, a reveal target or the control entry, by key). */
-internal class B1HostEntry : ExtraRetainedEntry<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class B1HostEntry :
+  ExtraRetainedEntry<@Composable (Modifier) -> Unit>,
+  GeneratedWidget {
   override var modifier: KeliverModifier by mutableStateOf<KeliverModifier>(KeliverModifier)
   override var modifierEventSink: ((Int) -> Unit)? = null
   var key: String? by mutableStateOf(null)
@@ -388,7 +390,9 @@ internal class B1Host(
  * entry below is drawn; a reveal overrides that for the revealed entry (N1), drawn inert; `Cancelled`
  * draws the entry shown at the tap. NF1's host back is kept for live entries.
  */
-internal class B1Container(private val host: B1Host) : ExtraRetained<@Composable (Modifier) -> Unit>, GeneratedWidget {
+internal class B1Container(private val host: B1Host) :
+  ExtraRetained<@Composable (Modifier) -> Unit>,
+  GeneratedWidget {
   override var modifier: KeliverModifier by mutableStateOf<KeliverModifier>(KeliverModifier)
   override var modifierEventSink: ((Int) -> Unit)? = null
   override val entries: ScopedChildren = ScopedChildren()

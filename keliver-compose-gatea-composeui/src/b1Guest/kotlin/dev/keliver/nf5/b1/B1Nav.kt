@@ -18,8 +18,8 @@ package dev.keliver.nf5.b1
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalContext
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.ShouldPauseCallback
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.currentComposer
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.getValue
@@ -329,6 +329,7 @@ public class B1Nav<R : Any>(
  * the stack; each kind's entry composed by its own [EntryComposition]; the control entry last. The
  * app's root back handler pops the stack (the guest's own back, below the host's).
  */
+@Suppress("ktlint:compose:modifier-missing-check") // a spike's root container: it fills its parent
 @Composable
 public fun <R : Any> B1Stack(nav: B1Nav<R>, env: B1Env, content: @Composable (R) -> Unit) {
   BackHandler(enabled = nav.stack.size > 1) { nav.pop() }

@@ -239,7 +239,6 @@ internal class B1Fixture(
         kotlinx.coroutines.awaitCancellation()
       }
     }
-    if (detailReadsStack) Text("depth ${nav.stack.size}")
     val data = if (id != null) {
       produceState<String?>(null, id) {
         loadStarts += id
@@ -252,6 +251,7 @@ internal class B1Fixture(
     // "Pay" captures it, as most code would.
     val currentId by rememberUpdatedState(id)
     Column {
+      if (detailReadsStack) Text("depth ${nav.stack.size}")
       Text(if (id == null) "Order …" else "Order $id")
       Text(data ?: "loading")
       Text("Pay", Modifier.clickable { pays += id })
