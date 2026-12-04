@@ -156,7 +156,8 @@ class CorpusEmitter(
     remotes[t.fq]?.let { return rememberRemote(t.fq) }
     // MS4-17: `TextFieldState` is a hand-written remote object: the guest has the same-named `rememberTextFieldState()`.
     if (t.fq == "androidx.compose.foundation.text.input.TextFieldState") {
-      return arg("rememberTextFieldState()", "androidx.compose.foundation.text.input.rememberTextFieldState")
+      // "Sample", as the String samples' text: an empty field draws nothing, so its text colours would never show.
+      return arg("rememberTextFieldState(\"Sample\")", "androidx.compose.foundation.text.input.rememberTextFieldState")
     }
     // The factory with the most parameters: its call has arguments, so it is not the parameter's own default.
     factoryByReturn[t.fq]?.maxByOrNull { f -> f.params.count { it.kind == ParamKind.VALUE } }?.let { f -> return factoryCall(f) }

@@ -999,7 +999,8 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   with Compose, whose `String` field keeps the caret index when the value changes under it, a caret at the end moves
   to the end of the adopted text (review N9). **A field that leaves the host's composition and comes back** (a lazy
   list item scrolled out and in, a pager page) while the guest's widget stays starts counting `sent` from what the
-  guest had already answered (review R1; tested with a host composition that drops and restores the field).
+  guest had already answered (review R1; `ReconciledTextTest` pins it, and `M3InputsTest` drops and restores the field in the host's composition
+  over a live guest and checks the first keystroke after it is not reverted).
   **Limit (review L1):** a change the guest starts itself (a timer, a network result) while a keystroke is in flight
   is ignored by the host until the guest has answered it, and the handler's answer to that keystroke, built on the old
   value, overwrites the guest's change on both sides; Compose would apply the change and then the keystroke on top.
@@ -1061,7 +1062,7 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
 - **Checkbox and Switch double tap (review M6).** The host calls `onCheckedChange(!checked)` with the value the guest
   last composed with, so two taps before the guest recomposes send the same value twice (`true`, `true`) where
   Compose, whose state changes at once, ends `false`; with `toggleable` the caller form `{ x = !x }` is safe (§23),
-  here the canonical `{ checked = it }` is not. The same limit as §23's and §24's toggle buttons;
+  here the canonical `{ checked = it }` is not. The same limit as §23's and §25's toggle buttons;
   `M3InputsTest.twoTapsBeforeTheGuestRecomposesSendTheSameValueTwice` pins it.
 - **A `Switch` cannot be styled yet (review N7).** `SwitchDefaults.colors(...)` with any argument is still an error
   stub: its defaults (`SwitchTokens.SelectedHandleColor.value` and the like) name token values that could not be

@@ -294,6 +294,10 @@ class M3InputsTest {
     pump(host, 3)
     // Two keystrokes before the guest answers either.
     guestField(0).performTextReplacement("abc")
+    // The host recomposes before the guest answers: without the count starting at what the guest had answered, the
+    // stale guest value "ab" is adopted here and "abc" is gone.
+    waitForIdle()
+    guestField(0).assertTextContains("abc")
     guestField(0).performTextReplacement("abcd")
     waitForIdle()
     guestField(0).assertTextContains("abcd")
