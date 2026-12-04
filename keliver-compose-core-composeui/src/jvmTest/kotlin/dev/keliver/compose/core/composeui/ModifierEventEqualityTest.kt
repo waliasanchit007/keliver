@@ -25,6 +25,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
@@ -34,10 +38,11 @@ import dev.keliver.compose.extras.PRESS_HOST_FEATURE as GUEST_PRESS_FEATURE
 import dev.keliver.compose.extras.pressSignal
 import dev.keliver.compose.foundation.clickable as guestClickable
 import dev.keliver.compose.foundation.layout.width
-import dev.keliver.compose.internal.ModifierEventElement
-import dev.keliver.compose.internal.ModifierEventPairElement
+import dev.keliver.compose.foundation.selection.selectable as guestSelectable
+import dev.keliver.compose.foundation.selection.toggleable as guestToggleable
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
+import dev.keliver.compose.ui.layout.onSizeChanged
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.ModifierChange
@@ -148,15 +153,82 @@ class ModifierEventEqualityTest {
   }
 
   @Test
-  fun equalityIsByLambdaInstance() {
+  fun aToggledEnabledWithAMemoizedLambdaReachesTheHost() = runComposeUiTest {
+    var enabled by mutableStateOf(true)
+    val guest = guestOnHost(EventTap()) {
+      GuestText("Pay", GuestModifier.guestClickable(enabled = enabled) { log += "pay" })
+    }
+    host = guest
+    setContent { guest.root.Render(null) }
+    sync(guest)
+    onNodeWithText("Pay").assertIsEnabled()
+    val batches = guest.wire.size
+    enabled = false
+    sync(guest)
+    assertEquals(1, modifierChangesAfter(guest, batches), "the changed value is one modifier change")
+    onNodeWithText("Pay").assertIsNotEnabled()
+    onNodeWithText("Pay").performTouchInput {
+      down(center)
+      up()
+    }
+    sync(guest)
+    assertEquals(emptyList(), log, "a disabled click does nothing")
+  }
+
+  @Test
+  fun aToggledSelectedWithAMemoizedLambdaReachesTheHost() = runComposeUiTest {
+    var selected by mutableStateOf(false)
+    val guest = guestOnHost(EventTap()) {
+      GuestText("Row", GuestModifier.guestSelectable(selected = selected) { log += "pick" })
+    }
+    host = guest
+    setContent { guest.root.Render(null) }
+    sync(guest)
+    onNodeWithText("Row").assertIsNotSelected()
+    val batches = guest.wire.size
+    selected = true
+    sync(guest)
+    assertEquals(1, modifierChangesAfter(guest, batches), "the changed value is one modifier change")
+    onNodeWithText("Row").assertIsSelected()
+  }
+
+  @Test
+  fun aChangedSizeCallbackReceivesTheNextReport() = runComposeUiTest {
+    var tag by mutableStateOf("a")
+    var wide by mutableStateOf(false)
+    val guest = guestOnHost(EventTap()) {
+      val current = tag
+      GuestText("Size", GuestModifier.width(if (wide) 80.dp else 40.dp).onSizeChanged { log += "size $current" })
+    }
+    host = guest
+    setContent { guest.root.Render(null) }
+    sync(guest)
+    assertTrue(log.isNotEmpty() && log.all { it == "size a" }, "the first report: $log")
+    val batches = guest.wire.size
+    tag = "b"
+    sync(guest)
+    assertEquals(0, modifierChangesAfter(guest, batches), "a callback-only change resends no modifier")
+    log.clear()
+    wide = true
+    sync(guest)
+    assertTrue(log.isNotEmpty() && log.all { it == "size b" }, "the next report reaches the new callback: $log")
+  }
+
+  @Test
+  fun aToggleableWithTheSameCallbackIsEqual() {
+    val onValueChange: (Boolean) -> Unit = {}
+    fun make(value: Boolean) = GuestModifier.guestToggleable(value = value, onValueChange = onValueChange)
+    assertEquals(make(true), make(true), "the adapter lambda does not make it unequal")
+    assertNotEquals(make(true), make(false), "a changed value does")
+  }
+
+  @Test
+  fun equalityIsByLambdaInstanceAndWireElement() {
     val a: () -> Unit = {}
     val b: () -> Unit = {}
-    val factory: (Int) -> dev.keliver.Modifier.Element = { error("never called") }
-    assertEquals(ModifierEventElement(a, factory), ModifierEventElement(a, factory))
-    assertEquals(ModifierEventElement(a, factory).hashCode(), ModifierEventElement(a, factory).hashCode())
-    assertNotEquals(ModifierEventElement(a, factory), ModifierEventElement(b, factory))
-    val pair: (Int, Int) -> dev.keliver.Modifier.Element = { _, _ -> error("never called") }
-    assertEquals(ModifierEventPairElement(a, b, pair), ModifierEventPairElement(a, b, pair))
-    assertNotEquals(ModifierEventPairElement(a, b, pair), ModifierEventPairElement(a, a, pair))
+    assertEquals(GuestModifier.guestClickable(onClick = a), GuestModifier.guestClickable(onClick = a))
+    assertEquals(GuestModifier.guestClickable(onClick = a).hashCode(), GuestModifier.guestClickable(onClick = a).hashCode())
+    assertNotEquals(GuestModifier.guestClickable(onClick = a), GuestModifier.guestClickable(onClick = b))
+    assertNotEquals(GuestModifier.guestClickable(enabled = true, onClick = a), GuestModifier.guestClickable(enabled = false, onClick = a))
   }
 }

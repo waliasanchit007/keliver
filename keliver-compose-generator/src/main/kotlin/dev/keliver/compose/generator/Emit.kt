@@ -560,7 +560,7 @@ class Emitter(
         val decode = "dev.keliver.compose.internal.HostWords.${TypeMap.hostWords.getValue(arg.fq)}(w)"
         val lambda = "{ w -> $decode?.let { ${event.param.name}(it) } }"
         // No host feature (null: every host renders it); equal to another element of the same modifier only.
-        append("  return ${before}then(dev.keliver.compose.internal.ModifierWordsEventElement(null, \"Modifier.${d.name}\", $lambda) { handle -> $construct })\n}\n")
+        append("  return ${before}then(dev.keliver.compose.internal.ModifierWordsEventElement(null, \"Modifier.${d.name}\", $lambda, identity = ${event.param.name}) { handle -> $construct })\n}\n")
         return@buildString
       }
       val lambda = when (arg) {
@@ -572,7 +572,9 @@ class Emitter(
           "{ ${event.param.name}(!value) }"
         }
       }
-      append("  return ${before}then(dev.keliver.compose.internal.ModifierEventElement($lambda) { handle -> $construct })\n}\n")
+      // The adapter above is a new lambda on each call: the user's callback is the element's identity.
+      val identity = if (arg == null) "" else ", identity = ${event.param.name}"
+      append("  return ${before}then(dev.keliver.compose.internal.ModifierEventElement($lambda$identity) { handle -> $construct })\n}\n")
     } else {
       append("  return ${before}then($construct)\n}\n")
     }

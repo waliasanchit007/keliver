@@ -215,10 +215,20 @@ guest, in a per-node table, and the element carries only a handle; every generat
 reserved event `modifierEvent(handle, args)` that the host's `clickable` calls. Recomposing
 replaces the lambda in the table without changing the chain, so a new lambda does not resend
 modifiers. The guest's event elements compare their lambdas by reference (as Compose's own
-`ClickableElement` does), so a changed capture recomposes the stub and the table gets the new
-lambda (equal elements would skip the stub and leave the old lambda, with stale captures, in
-the table); the wire modifier is unchanged either way. A lambda that captures an unstable value
-is new on every recomposition and recomposes the stub each time (no wire traffic). This works on generated widgets; a legacy widget keeps its own click properties.
+`ClickableElement` does) and their wire element by value (`factory(0)`), so a changed capture
+recomposes the stub and the table gets the new lambda (equal elements would skip the stub and
+leave the old lambda, with stale captures, in the table), and a changed `enabled`/`selected`/
+`state` reaches the host; the wire modifier is unchanged for a lambda-only change. Where the
+lambda is an adapter the generator builds (`toggleable`, the words events), the user's callback
+is the element's `identity`, so the adapter does not make every call unequal. With strong
+skipping a user's lambda is memoized by the instance identity of its captures, so it is new only
+when a capture is a new instance (an unstable capture included). A modifier built outside
+composition (a plain helper function) is a new lambda on each call, so its stub recomposes on
+each parent recomposition (no wire traffic). Handles are positions in the split's table: a
+change of the chain's shape (a conditional modifier before a lambda one) renumbers them, and
+an event the host sent against the old chain reaches whatever is now at its position. The words
+events rely on no guest frame coming between a value's words and its handle
+(`ModifierWordsEventElement`). This works on generated widgets; a legacy widget keeps its own click properties.
 
 ## 9. Slots, children and scopes
 
