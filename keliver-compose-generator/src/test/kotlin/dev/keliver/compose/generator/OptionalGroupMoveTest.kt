@@ -32,6 +32,8 @@ class OptionalGroupMoveTest {
   private val old = Lock("core", level = 4, nextWidgetTag = 4, widgets = mapOf(key to entry))
   private val movedKey = "widget $key"
 
+  private fun rootLockOf(path: String) = lockJson.decodeFromString(RootLock.serializer(), File(path).readText())
+
   private fun lockOf(path: String) = lockJson.decodeFromString(Lock.serializer(), File(path).readText())
 
   @Test fun aRemovalWithoutARecordIsStillRefused() {
