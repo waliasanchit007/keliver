@@ -587,9 +587,9 @@ class CorpusEmitter(
       "scrolledContainerColor" to "0xFFC5CAE9",
     )
 
-    // At least as long as the most Color parameters of one class any declaration has; colorFor fails on an overflow (the generator test asserts distinctness).
-    // (TextFieldDefaults.colors has some 30 Color parameters), so the first ten are written out and the rest are generated: the hue
-    // steps by the golden ratio, so neighbours differ; every value is distinct (asserted by the generator test).
+    // Each palette must be at least as long as the most Color parameters of one class any declaration has
+    // (TextFieldDefaults.colors has some 30); colorFor fails on an overflow. The first ten entries are written out and the
+    // rest are generated: the hue steps by the golden ratio, so neighbours differ. Every value is distinct (the generator test asserts it).
     private fun hsv(h: Double, s: Double, v: Double): String {
       val i = (h * 6).toInt()
       val f = h * 6 - i

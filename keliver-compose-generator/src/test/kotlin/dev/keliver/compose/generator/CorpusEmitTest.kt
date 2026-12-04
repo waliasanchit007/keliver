@@ -179,6 +179,8 @@ class CorpusEmitTest {
         val c = line[i]
         if (c == '(' || c == '[') {
           depth++
+        } else if (c == ']') {
+          depth--
         } else if (c == '{') {
           braces++
         } else if (c == '}') {
@@ -340,6 +342,15 @@ class CorpusEmitTest {
     // Only a Boolean named `enabled` gets a stand-in (another Boolean, `selected`, has no safe one).
     val standIns = Regex("'(\\w+)' not sent; true instead").findAll(host).map { it.groupValues[1] }.toSet()
     assertEquals(setOf("enabled"), standIns)
+  }
+
+  /** L-b: the stand-in is for `enabled` only; a Boolean `selected` without a default must NOT get `true` (this fails if the name limit goes). */
+  @Test fun onlyAnEnabledBooleanGetsAStandIn() {
+    val boolean = "kotlin.Boolean"
+    val enabled = hostStandIn("IconButtonDefaults", "outlinedIconButtonBorder", "enabled", boolean)
+    assertTrue(enabled != null && "; true }" in enabled && "reportMismatchOnce" in enabled, enabled)
+    assertEquals(null, hostStandIn("FilterChipDefaults", "filterChipBorder", "selected", boolean))
+    assertEquals(null, hostStandIn("X", "f", "enabled", "kotlin.Int"))
   }
 
   /** L1/L5: DrawerState's other same-type field is seeded from the RESTORED value, like the restored field, and the argument otherwise. */

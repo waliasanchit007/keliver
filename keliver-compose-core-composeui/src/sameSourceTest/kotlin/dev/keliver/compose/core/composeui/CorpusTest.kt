@@ -91,9 +91,10 @@ class CorpusTest {
     val unknown = KNOWN_DIFFERENCES.keys.filter { id -> native.none { it.id == id } }
     // H2b: an explicit sample must look different from its defaults sample, or its arguments are not observable
     // (a host that dropped them all would still match). The exceptions are listed, with why.
-    val unobserved = native.map { it.id }.filter { it.endsWith("#explicit") }.filter { explicit ->
-      val defaults = explicit.removeSuffix("#explicit") + "#defaults"
-      nativeHashes[defaults] != null && nativeHashes[defaults] == nativeHashes[explicit]
+    // The no-wrap sample (softWrap = false) is held to it too: if the text ever got short enough not to wrap, it would show nothing.
+    val unobserved = native.map { it.id }.filter { it.endsWith("#explicit") || it.endsWith("#nowrap") }.filter { sample ->
+      val defaults = sample.removeSuffix("#explicit").removeSuffix("#nowrap") + "#defaults"
+      nativeHashes[defaults] != null && nativeHashes[defaults] == nativeHashes[sample]
     }
     println("corpus: ${results.size} samples, ${results.count { it.second == "equal" }} equal, ${KNOWN_DIFFERENCES.size} known differences, ${blank.size} draw nothing, ${unobserved.size} explicit samples look like their defaults")
     assertEquals(emptyList(), unexpected, "samples that differ between native Compose and the generated guest, and are not in the known-differences list")
@@ -131,13 +132,20 @@ class CorpusTest {
     val problems = mutableListOf<String>()
     // The guest's picture without any fault, per sample: a sample that is a known difference from native anyway (an infinite
     // animation drawn in another clock phase) shows a fault by changing from this one, not by differing from native.
+    // It is captured TWICE, and the two must agree: the method is only sound if one sample's guest picture repeats.
     val baseline = mutableMapOf<Int, Int>()
+    fun baselineOf(i: Int): Int = baseline.getOrPut(i) {
+      val first = differences(i, native[i], guest[i]).guestHash
+      val second = differences(i, native[i], guest[i]).guestHash
+      if (first != second) problems += "${native[i].id}: the guest picture is not repeatable (two fault-free captures differ), so a fault cannot be told from the baseline"
+      first
+    }
     for ((fault, widget, setsIt) in FAULTS) {
       val indices = native.indices.filter { i -> native[i].id.startsWith("$widget(") || native[i].id.startsWith("Box(") || native[i].id.startsWith("Spacer(") }
       val differing = indices.filter { i ->
         val faulty = differences(i, native[i], guest[i], fault)
         if (native[i].id in KNOWN_DIFFERENCES) {
-          faulty.guestHash != baseline.getOrPut(i) { differences(i, native[i], guest[i]).guestHash }
+          faulty.guestHash != baselineOf(i)
         } else {
           faulty.pixels != 0
         }
@@ -147,6 +155,9 @@ class CorpusTest {
       val targeted = indices.map { native[it].id }.filter { id -> id.startsWith("$widget(") && setsIt.any { it in id } }
       if (targeted.isEmpty()) problems += "$fault: $widget has no samples for $setsIt"
       (targeted - seen.toSet()).takeIf { it.isNotEmpty() }?.let { problems += "$fault: the corpus must see the fault in every sample of $widget that sets the property ($setsIt); missed $it, saw $seen" }
+      // A known-difference sample the fault does not target (the indeterminate indicator's defaults sample, with no trackColor)
+      // must equal its baseline under the fault, or the baseline comparison would "see" a fault that is not there.
+      seen.filter { it in KNOWN_DIFFERENCES && it !in targeted }.takeIf { it.isNotEmpty() }?.let { problems += "$fault: untargeted known-difference samples changed from their baseline: $it" }
       differing.filter { !it.startsWith("$widget(") }.takeIf { it.isNotEmpty() }?.let { problems += "$fault: the controls (a Box and a Spacer) are not affected by it, but $it differ" }
     }
     assertEquals(emptyList(), problems)
@@ -216,8 +227,8 @@ class CorpusTest {
     /**
      * MS4-16's indeterminate progress indicators run an infinite animation, so the picture depends on the phase
      * the clock is in when it is taken. The corpus draws the native copy first and the guest's through the protocol
-     * afterwards, so the two are in different phases (the differing-pixel counts change from run to run: 56 to 239
-     * were seen). M3Progress (same-source pair, clock paused) pins that the two draw the same picture in the same
+     * afterwards, so the two are in different phases (the differing-pixel counts were 56 to 239 across the indicators and
+     * builds; one guest picture does repeat between two captures, which the canary asserts). M3Progress (same-source pair, clock paused) pins that the two draw the same picture in the same
      * phase. Follow-up: a corpus sample mode that pauses the clock (MS4-05b).
      */
     fun indeterminateProgress(): Map<String, String> = listOf(
