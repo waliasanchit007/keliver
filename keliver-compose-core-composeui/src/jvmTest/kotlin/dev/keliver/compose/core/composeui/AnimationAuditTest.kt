@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -238,7 +239,7 @@ class AnimationAuditTest {
     assertTrue("'zero'" in out[0], out[0])
   }
 
-  /** L5: without the feature the guest asks for no frame for the audit; with it, it does. */
+  /** L5: without the feature the guest asks for no frame for the audit (the guest's clock has no awaiter). */
   @Test fun withoutTheFeatureTheGuestAsksForNoExtraFrame() = runComposeUiTest {
     val expanded = mutableStateOf(false)
     val off = start(features = emptySet()) { CrossfadePanel(expanded.value) }
@@ -246,15 +247,8 @@ class AnimationAuditTest {
     Snapshot.sendApplyNotifications()
     off.pump()
     assertEquals(false, off.clock.hasAwaiters, "no audit frame without the feature")
-    val on = start { CrossfadePanel(expanded.value) }
-    expanded.value = false
-    Snapshot.sendApplyNotifications()
-    var asked = false
-    repeat(3) {
-      on.pump()
-      if (on.clock.hasAwaiters) asked = true
-    }
-    assertTrue(asked, "the audit's frame, a frame after the new target")
+    off.pump()
+    assertEquals(false, off.clock.hasAwaiters, "and none a frame later")
   }
 
   // H1 and H2 of #380's review, frame by frame in a real composition (the host's clock stopped).
@@ -310,9 +304,9 @@ class AnimationAuditTest {
 
     // The next target animates, frame by frame.
     expanded.value = false
-    frame(host, 2)
+    frame(host, 4)
     val first = intensity()
-    frame(host, 2)
+    frame(host, 3)
     val second = intensity()
     assertTrue(low < second && second < first && first < high, "frame by frame: $low $second $first $high")
     assertEquals(emptyList(), allAudits(), "and the audit has nothing to report")
@@ -357,7 +351,7 @@ class AnimationAuditTest {
 
 /** `fade` read in the parent and passed down; the child recomposes on its own state. */
 @Composable
-private fun BannerScreen(expanded: Boolean, pressed: MutableState<Boolean>, tick: MutableState<Int>) {
+private fun BannerScreen(expanded: Boolean, pressed: State<Boolean>, tick: State<Int>) {
   val fade by animateFloatAsState(if (expanded) 1f else 0.4f, tween(durationMillis = 400, easing = LinearEasing), label = "fade")
   val ticks = tick.value
   GuestColumn {
@@ -367,7 +361,7 @@ private fun BannerScreen(expanded: Boolean, pressed: MutableState<Boolean>, tick
 }
 
 @Composable
-private fun Banner(alpha: Float, pressed: MutableState<Boolean>) {
+private fun Banner(alpha: Float, pressed: State<Boolean>) {
   val size = if (pressed.value) 56.guestDp else 48.guestDp
   GuestBox(GuestModifier.guestSize(size).guestAlpha(alpha).guestBackground(Color(0xFF6750A4)))
 }

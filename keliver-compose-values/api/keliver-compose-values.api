@@ -113,6 +113,8 @@ public final class dev/keliver/compose/animation/core/AnimatedReadLog {
 	public final fun consume (F)Ldev/keliver/compose/animation/core/AnimatedRef;
 	public final fun consume-Gh-9aM4 (F)Ldev/keliver/compose/animation/core/AnimatedRef;
 	public final fun consume-s8iZJM4 (J)Ldev/keliver/compose/animation/core/AnimatedRef;
+	public final fun getUnloggedDepth ()I
+	public final fun setUnloggedDepth (I)V
 	public final fun unlogged (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 }
 

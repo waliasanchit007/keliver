@@ -1753,10 +1753,14 @@ open class <#A: dev.keliver.compose.wire/DefaultsValue> dev.keliver.compose.wire
 sealed class dev.keliver.compose.animation.core/AnimationVector // dev.keliver.compose.animation.core/AnimationVector|null[0]
 
 final object dev.keliver.compose.animation.core/AnimatedReadLog { // dev.keliver.compose.animation.core/AnimatedReadLog|null[0]
-    final fun <#A1: kotlin/Any?> unlogged(kotlin/Function0<#A1>): #A1 // dev.keliver.compose.animation.core/AnimatedReadLog.unlogged|unlogged(kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+    final var unloggedDepth // dev.keliver.compose.animation.core/AnimatedReadLog.unloggedDepth|{}unloggedDepth[0]
+        final fun <get-unloggedDepth>(): kotlin/Int // dev.keliver.compose.animation.core/AnimatedReadLog.unloggedDepth.<get-unloggedDepth>|<get-unloggedDepth>(){}[0]
+        final fun <set-unloggedDepth>(kotlin/Int) // dev.keliver.compose.animation.core/AnimatedReadLog.unloggedDepth.<set-unloggedDepth>|<set-unloggedDepth>(kotlin.Int){}[0]
+
     final fun consume(dev.keliver.compose.ui.graphics/Color): dev.keliver.compose.animation.core/AnimatedRef? // dev.keliver.compose.animation.core/AnimatedReadLog.consume|consume(dev.keliver.compose.ui.graphics.Color){}[0]
     final fun consume(dev.keliver.compose.ui.unit/Dp): dev.keliver.compose.animation.core/AnimatedRef? // dev.keliver.compose.animation.core/AnimatedReadLog.consume|consume(dev.keliver.compose.ui.unit.Dp){}[0]
     final fun consume(kotlin/Float): dev.keliver.compose.animation.core/AnimatedRef? // dev.keliver.compose.animation.core/AnimatedReadLog.consume|consume(kotlin.Float){}[0]
+    final inline fun <#A1: kotlin/Any?> unlogged(kotlin/Function0<#A1>): #A1 // dev.keliver.compose.animation.core/AnimatedReadLog.unlogged|unlogged(kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
 }
 
 final object dev.keliver.compose.animation.core/AnimatedRefCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.animation.core/AnimatedRef> { // dev.keliver.compose.animation.core/AnimatedRefCodec|null[0]
