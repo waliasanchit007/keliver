@@ -204,6 +204,10 @@ object ScreenWriter {
     }
     val why = (surgical as WriteBack.Outcome.NotSurgical).reason
 
+    if (containsGeneratedComposeNode(asIs.root) || asIs.file?.let(ComposeContext::mayImportGenerated) == true) {
+      return Refuse("$why; a Compose screen cannot be rewritten by a full-file export")
+    }
+
     // The full export only when it is lossless: the file is the export of its own tree.
     val pkg = PKG_RE.find(lf)?.groupValues?.get(1) ?: packageName
     val asIsDoc = UiDocument(doc.screen, asIs.root, asIs.contract, 0, 0)
@@ -222,6 +226,11 @@ object ScreenWriter {
 
   private fun slotCount(n: DocNode): Int =
     if (n !is DocNode.Widget) 0 else (if (n.type == "Slot") 1 else 0) + n.children.sumOf(::slotCount)
+
+  private fun containsGeneratedComposeNode(n: DocNode): Boolean = when (n) {
+    is DocNode.RawCode -> false
+    is DocNode.Widget -> n.type.startsWith("dev.keliver.compose.") || n.children.any(::containsGeneratedComposeNode)
+  }
 
   /** [fresh] (the file as it reads now) with [old]'s handles, node for node — null when their shapes differ. */
   private fun rehandled(fresh: DocNode, old: DocNode): DocNode? = when {

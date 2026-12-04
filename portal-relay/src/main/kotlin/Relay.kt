@@ -594,7 +594,7 @@ private fun jsonList(items: List<String>): String =
 // Every request reaches a handler only through RelayAccess.admit (the server is
 // created through RelayAccess.gate), which also sets the CORS headers for an
 // admitted loopback origin. A preflight that gets here was admitted.
-private fun handle(ex: HttpExchange, block: () -> Unit) {
+internal fun handle(ex: HttpExchange, block: () -> Unit) {
   if (ex.requestMethod == "OPTIONS") {
     respond(ex, 204)
     return
@@ -1197,6 +1197,8 @@ fun main(args: Array<String>) {
   // W6: POST /report from production hosts built to report here; counts at
   // GET /reports and /reports/view (HostReports.kt). Kept under the store.
   HostReports.register(server, HostReports(File(root, "reports"))) { ex, block -> handle(ex, block) }
+
+  GeneratedComposeCatalogRelay.register(server) { ex, block -> handle(ex, block) }
 
   server.createContext("/projects") { ex ->
     handle(ex) {
