@@ -97,9 +97,14 @@ editor does not reinterpret or discard it.
 The current subset includes generated widgets and modifiers, named arguments,
 Compose palette values, and supported lambda slots. Imperative `for` loops
 remain RawCode; `forEach` over a supported list is a Repeat. Slot lambdas whose
-parameter is used (for example `Scaffold { innerPadding -> … }`) remain
+parameter is used (for example `Scaffold { innerPadding -> ... }`) remain
 RawCode until a dedicated slot-parameter representation is specified. An
 empty event lambda such as `onClick = {}` is also RawCode.
+
+The checked same-source corpus also records constructs outside the current
+subset, including `TopAppBar` color values and `LazyColumn` state values that
+the value table does not read. Those calls remain RawCode with their exact
+source and reason; they are not made editable by changing the samples.
 
 The relay serves the generated catalog at `GET /compose-catalog`, alongside the
 other gated relay routes. The endpoint is not consumed by the editor yet; MS4-30

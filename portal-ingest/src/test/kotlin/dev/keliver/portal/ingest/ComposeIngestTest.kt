@@ -116,6 +116,7 @@ class ComposeIngestTest {
     val source = """
       package app.screens
       import androidx.compose.runtime.Composable
+      import dev.keliver.compose.BackHandler
       import dev.keliver.compose.*
       import dev.keliver.material.compose.*
       @Composable

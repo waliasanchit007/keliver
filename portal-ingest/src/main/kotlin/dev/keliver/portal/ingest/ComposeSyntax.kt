@@ -62,8 +62,30 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
     }
   }
 
+  private val paletteTypes = setOf(
+    ComposeValues.DP,
+    ComposeValues.TEXT_UNIT,
+    ComposeValues.COLOR,
+    ComposeValues.SHAPE,
+    ComposeValues.TEXT_STYLE,
+    ComposeValues.FONT_WEIGHT,
+    ComposeValues.FONT_STYLE,
+    ComposeValues.FONT_FAMILY,
+    ComposeValues.TEXT_ALIGN,
+    ComposeValues.TEXT_OVERFLOW,
+    ComposeValues.TEXT_DECORATION,
+    ComposeValues.ALIGNMENT,
+    ComposeValues.ALIGNMENT_H,
+    ComposeValues.ALIGNMENT_V,
+    ComposeValues.ARRANGEMENT_H,
+    ComposeValues.ARRANGEMENT_V,
+    ComposeValues.PADDING_VALUES,
+    ComposeValues.CONTENT_SCALE,
+    ComposeValues.IMAGE_VECTOR,
+    ComposeValues.FILTER_QUALITY,
+  )
   private val generatedNames = catalog.widgets.mapTo(HashSet()) { it.guest } +
-    catalog.modifiers.map { it.guest } + ComposeValues.paletteTypes
+    catalog.modifiers.map { it.guest } + paletteTypes
   private val generatedPackages = generatedNames.mapTo(HashSet()) { it.substringBeforeLast('.') }
 
   /** Whether an import names a generated declaration or palette type. */
@@ -132,7 +154,8 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
     /** Avoid loading product resources for legacy/runtime-only imports. */
     fun mayImportGenerated(file: KtFile): Boolean = file.importDirectives.any { directive ->
       val fq = directive.importedFqName?.asString() ?: return@any false
-      fq.startsWith("$GUEST_ROOT.") && fq.split('.').size >= 4
+      val parts = fq.split('.')
+      fq.startsWith("$GUEST_ROOT.") && if (directive.isAllUnder) parts.size >= 4 else parts.size >= 5
     }
   }
 

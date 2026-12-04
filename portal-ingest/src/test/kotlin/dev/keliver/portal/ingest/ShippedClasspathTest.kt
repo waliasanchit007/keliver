@@ -37,6 +37,33 @@ class ShippedClasspathTest {
   private fun shippedLoader(): URLClassLoader {
     val shipped = paths("dev.keliver.portal.ed0.shippedClasspath")
     assertTrue(shipped.any { "keliver-compose-values" in it.path }, "the runtime classpath carries keliver-compose-values: $shipped")
+    val addedComposeJars = shipped.map { it.name }.filter {
+      it.startsWith("runtime-") || it.startsWith("collection-") || it.startsWith("annotation-") ||
+        it.startsWith("lifecycle-") || it.startsWith("core-common-") || it.startsWith("jspecify-") ||
+        it.startsWith("savedstate-")
+    }.toSet()
+    assertEquals(
+      setOf(
+        "runtime-annotation-jvm-1.12.1.jar",
+        "runtime-saveable-desktop-1.12.1.jar",
+        "lifecycle-runtime-compose-desktop-2.9.6.jar",
+        "lifecycle-runtime-desktop-2.9.4.jar",
+        "lifecycle-common-jvm-2.9.4.jar",
+        "lifecycle-runtime-compose-desktop-2.9.4.jar",
+        "savedstate-compose-desktop-1.3.3.jar",
+        "runtime-desktop-1.12.1.jar",
+        "runtime-desktop-1.12.2.jar",
+        "runtime-saveable-desktop-1.12.2.jar",
+        "savedstate-compose-desktop-1.3.6.jar",
+        "savedstate-desktop-1.3.3.jar",
+        "collection-jvm-1.5.0.jar",
+        "core-common-2.2.0.jar",
+        "annotation-jvm-1.9.1.jar",
+        "jspecify-1.0.0.jar",
+      ),
+      addedComposeJars,
+      "runtime jars added by keliver-compose-values and keliver-compose",
+    )
     // The probe's own classes only (this package's test output), never the test runtime classpath.
     val urls = (shipped + paths("dev.keliver.portal.ed0.probeClasses")).map { it.toURI().toURL() }
     return URLClassLoader(urls.toTypedArray(), ClassLoader.getPlatformClassLoader())
