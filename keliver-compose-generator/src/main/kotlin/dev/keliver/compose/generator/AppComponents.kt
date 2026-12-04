@@ -1,0 +1,459 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+@file:OptIn(CoreEnvironmentDeprecation::class)
+
+package dev.keliver.compose.generator
+
+import java.io.File
+import java.nio.file.Files
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import org.jetbrains.kotlin.CoreEnvironmentDeprecation
+import org.jetbrains.kotlin.cli.create
+import org.jetbrains.kotlin.cli.jvm.compiler.EnvironmentConfigFiles
+import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment
+import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
+import org.jetbrains.kotlin.config.CompilerConfiguration
+import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.KtPsiFactory
+import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
+
+/**
+ * App components (MS4-11, docs/COMPOSE_GENERATOR_DESIGN.md §27): an app's own multiplatform composables,
+ * marked `@KeliverAppComponent`, generated into a group of the app's (dependency tag 100 in the app's own
+ * root) by the `dev.keliver.app-components` Gradle plugin, with the lock in the app's repository.
+ *
+ * The functions are found by a source scan of every source set (so one declared outside commonMain is
+ * seen, and refused with its reason); their signatures come from the module's compiled JVM classes, as
+ * Compose's come from its desktop jars (§1); their defaults and KDoc from the commonMain sources.
+ */
+object AppComponents {
+  const val ANNOTATION = "dev.keliver.compose.annotations.KeliverAppComponent"
+
+  /** The source set an app component must be declared in. */
+  const val COMMON = "commonMain"
+
+  /** The first dependency tag of an app's groups in its root: below it every tag is Keliver's (§27). */
+  const val FIRST_APP_TAG = 100
+
+  /** The group every app group is based on: its renderers use core's runtime, as coil's do (MS4-03). */
+  const val BASE = "dev.keliver.compose.core"
+
+  /**
+   * Keliver's groups at Keliver's dependency tags (keliver-compose-generator/root.json): an app's root
+   * lists them at these tags, so a bundle built against `KeliverCompose` encodes the same on the app's.
+   */
+  val keliverGroups: Map<String, Pair<Int, String>> = mapOf(
+    "core" to (10 to "dev.keliver.compose.core.KeliverComposeCore"),
+    "coil" to (17 to "dev.keliver.compose.coil.KeliverComposeCoil"),
+  )
+}
+
+/** One `@KeliverAppComponent` function the scan found: where it is, and what disqualifies it (empty: nothing). */
+data class FoundComponent(
+  val pkg: String,
+  val name: String,
+  val sourceSet: String,
+  /** The file, relative to its source set's root, for messages. */
+  val path: String,
+  val line: Int,
+  val paramNames: List<String>,
+  val refusals: List<String>,
+) {
+  val fq: String get() = if (pkg.isEmpty()) name else "$pkg.$name"
+}
+
+/** What one scan of a module's source sets found. */
+class AppScan(
+  val components: List<FoundComponent>,
+  /** Every file of commonMain, by package path, for the sources jar [SourceReader] reads. */
+  val commonFiles: List<Pair<String, String>>,
+)
+
+/**
+ * Finds every function annotated `@KeliverAppComponent` in [sourceSets] (name → root directory). The
+ * annotation is ours when its name resolves to [AppComponents.ANNOTATION]: written out in full, imported
+ * (by name, alias or star), or used inside its own package.
+ */
+fun scanAppComponents(sourceSets: Map<String, File>): AppScan {
+  val disposable = Disposer.newDisposable()
+  try {
+    val env = KotlinCoreEnvironment.createForProduction(disposable, CompilerConfiguration.create(), EnvironmentConfigFiles.JVM_CONFIG_FILES)
+    val factory = KtPsiFactory(env.project)
+    val found = mutableListOf<FoundComponent>()
+    val commonFiles = mutableListOf<Pair<String, String>>()
+    for ((set, root) in sourceSets.toSortedMap()) {
+      if (!root.isDirectory) continue
+      for (file in root.walkTopDown().filter { it.isFile && it.name.endsWith(".kt") }.sortedBy { it.path }) {
+        val text = file.readText()
+        val kt = factory.createFile(file.name, text)
+        val pkg = kt.packageFqName.asString()
+        val rel = file.relativeTo(root).path
+        if (set == AppComponents.COMMON) commonFiles += "${pkg.replace('.', '/')}/${file.name}".removePrefix("/") to text
+        val names = annotationNames(kt)
+        for (fn in kt.collectDescendantsOfType<KtNamedFunction>()) {
+          if (fn.annotationEntries.none { it.shortName?.asString() in names }) continue
+          val line = text.substring(0, fn.textOffset).count { it == '\n' } + 1
+          found += FoundComponent(
+            pkg = pkg,
+            name = fn.name ?: "<anonymous>",
+            sourceSet = set,
+            path = rel,
+            line = line,
+            paramNames = fn.valueParameters.map { it.name ?: "_" },
+            refusals = refusals(fn, set, rel),
+          )
+        }
+      }
+    }
+    return AppScan(found, commonFiles)
+  } finally {
+    Disposer.dispose(disposable)
+  }
+}
+
+/** The simple names under which [AppComponents.ANNOTATION] can be written in [file]. */
+private fun annotationNames(file: KtFile): Set<String> {
+  val simple = AppComponents.ANNOTATION.substringAfterLast('.')
+  val pkg = AppComponents.ANNOTATION.substringBeforeLast('.')
+  val names = mutableSetOf<String>()
+  // Written out in full: the entry's short name is still the simple name.
+  if (AppComponents.ANNOTATION in file.text) names += simple
+  if (file.packageFqName.asString() == pkg) names += simple
+  for (d in file.importDirectives) {
+    val fq = d.importedFqName?.asString() ?: continue
+    when {
+      d.isAllUnder && fq == pkg -> names += simple
+      fq == AppComponents.ANNOTATION -> names += d.aliasName ?: simple
+    }
+  }
+  return names
+}
+
+/** Why [fn], annotated in source set [set], cannot be an app component (empty when it can). */
+private fun refusals(fn: KtNamedFunction, set: String, path: String): List<String> = buildList {
+  val fq = (fn.fqName?.asString() ?: fn.name).toString()
+  if (set != AppComponents.COMMON) {
+    add(
+      "$fq is declared in $set ($path): an app component must be declared in commonMain, because the host " +
+        "renderers are common code that the Android host, the iOS host and the editor's wasm canvas all call",
+    )
+  }
+  if (fn.parent !is KtFile) add("$fq is a member of a class: an app component is a top-level function")
+  if (fn.receiverTypeReference != null) add("$fq has a receiver (${fn.receiverTypeReference!!.text}): an app component takes no receiver")
+  if (fn.typeParameters.isNotEmpty()) add("$fq has type parameters: an app component's parameter types are fixed")
+  val visibility = listOf(KtTokens.PRIVATE_KEYWORD, KtTokens.INTERNAL_KEYWORD, KtTokens.PROTECTED_KEYWORD).firstOrNull { fn.hasModifier(it) }
+  if (visibility != null) add("$fq is ${visibility.value}: an app component is public, because the host renderers call it from another module")
+  if (fn.annotationEntries.none { it.shortName?.asString() == "Composable" }) add("$fq is not @Composable: an app component is a composable function")
+  val returns = fn.typeReference?.text?.trim()
+  if (returns != null && returns != "Unit" && returns != "kotlin.Unit") add("$fq returns $returns: an app component returns Unit")
+  if (fn.hasModifier(KtTokens.EXPECT_KEYWORD)) add("$fq is an expect function: declare the composable itself in commonMain")
+}
+
+/** The arguments of one app run: what the plugin's task passes (see [appComponentsMain] for the flags). */
+class AppArgs(
+  val group: String,
+  val schemaPackage: String,
+  val schemaName: String,
+  val lock: File,
+  val sourceSets: Map<String, File>,
+  val classpath: List<File>,
+  val outSchema: File,
+  val outGuest: File,
+  val outHost: File,
+  val outEditor: File,
+  /** The app's root (§27): its package, name, lock and output root; null for no root. */
+  val rootPackage: String?,
+  val rootName: String?,
+  val rootLock: File?,
+  val outRootSchema: File?,
+  /** Keliver's groups the app's root lists (`core` always; `coil` when the app ships Coil). */
+  val keliverGroups: List<String> = listOf("core"),
+  val check: Boolean,
+) {
+  companion object {
+    fun parse(args: List<String>): AppArgs {
+      fun arg(name: String) = args.getOrNull(args.indexOf(name) + 1)?.takeIf { name in args } ?: error("missing $name")
+      fun opt(name: String) = if (name in args) arg(name) else null
+      val sets = args.withIndex().filter { it.value == "--source-set" }.associate { (i, _) ->
+        val v = args[i + 1]
+        v.substringBefore('=') to File(v.substringAfter('='))
+      }
+      return AppArgs(
+        group = arg("--group"),
+        schemaPackage = arg("--schema-package"),
+        schemaName = arg("--schema-name"),
+        lock = File(arg("--lock")),
+        sourceSets = sets,
+        classpath = arg("--classpath").split(File.pathSeparator).filter { it.isNotEmpty() }.map(::File),
+        outSchema = File(arg("--out-schema")),
+        outGuest = File(arg("--out-guest")),
+        outHost = File(arg("--out-host")),
+        outEditor = File(arg("--out-editor")),
+        rootPackage = opt("--root-package"),
+        rootName = opt("--root-name"),
+        rootLock = opt("--root-lock")?.let(::File),
+        outRootSchema = opt("--out-root-schema")?.let(::File),
+        keliverGroups = opt("--keliver-groups")?.split(',')?.filter { it.isNotEmpty() } ?: listOf("core"),
+        check = "--check" in args,
+      )
+    }
+  }
+}
+
+/** What one app run found: [problems] refuse it (nothing is written); [summary] is printed otherwise. */
+class AppRun(val problems: List<String>, val summary: String)
+
+/** The generated header names the app's task, not this repository's config (§27). */
+private fun appHeader(text: String, args: AppArgs): String = text
+  .replace(
+    "// Generated by keliver-compose-generator from Compose's API and sources. Do not edit:\n" +
+      "// change keliver-compose-generator/${args.group}.json and run :keliver-compose-generator:generateComposeApi.\n",
+    "// Generated by keliver-compose-generator from the app's @KeliverAppComponent functions. Do not edit:\n" +
+      "// change those functions and run generateKeliverAppComponents (plugin dev.keliver.app-components).\n",
+  )
+  .replace("(lock level in keliver-compose-generator/${args.group}.lock.json)", "(app components; lock level in ${args.lock.name})")
+  .replace("keliver-compose-generator/${args.rootGroup}.json", "the app's root (plugin dev.keliver.app-components)")
+  .replace("keliver-compose-generator/${args.rootGroup}.lock.json", args.rootLock?.name ?: "")
+
+private val AppArgs.rootGroup: String get() = "$group-root"
+
+private val widgetInSchema = Regex("""@Widget\((\d+)\)\s*\npublic data class (\w+)\(([\s\S]*?)\n\)""")
+private val memberInSchema = Regex("""@(?:Property|Children)\((\d+)\) val (\w+)""")
+
+/**
+ * The checked-in schema records every tag a second time (§27). A lock that disagrees with it was edited
+ * by hand (a renumbered entry, a removed one, or a lock deleted and started again): refused before a
+ * generation writes sources that agree with the edited lock.
+ */
+fun crossCheckSchema(lock: Lock, schemaFile: File): List<String> {
+  if (!schemaFile.exists()) return emptyList()
+  val byName = lock.widgets.values.associateBy { it.name }
+  return buildList {
+    for (m in widgetInSchema.findAll(schemaFile.readText())) {
+      val tag = m.groupValues[1].toInt()
+      val name = m.groupValues[2]
+      val entry = byName[name]
+      when {
+        entry == null -> add("the checked-in schema has $name (widget tag $tag) and the lock has no entry for it: the lock was edited or deleted by hand; restore it from version control")
+        entry.tag != tag -> add("the lock gives $name widget tag ${entry.tag}, the checked-in schema $tag: the lock was edited by hand (tags are on the wire of every bundle built with them); restore it from version control")
+        else -> for (p in memberInSchema.findAll(m.groupValues[3])) {
+          val pTag = p.groupValues[1].toInt()
+          val lockTag = entry.params[p.groupValues[2]] ?: continue
+          if (lockTag != pTag) add("the lock gives $name.${p.groupValues[2]} tag $lockTag, the checked-in schema $pTag: the lock was edited by hand; restore it from version control")
+        }
+      }
+    }
+  }
+}
+
+/**
+ * One app run (generation or, with `--check`, the staleness check). Writes nothing unless every component
+ * is accepted and the lock changes only by appends; never exits, so a test can drive it.
+ */
+fun runAppComponents(args: AppArgs): AppRun {
+  require(args.sourceSets.isNotEmpty()) { "no --source-set given" }
+  val problems = mutableListOf<String>()
+  val scan = scanAppComponents(args.sourceSets)
+  for (c in scan.components) problems += c.refusals.map { "refused: $it" }
+  val accepted = scan.components.filter { it.refusals.isEmpty() }
+  if (problems.isNotEmpty()) return AppRun(problems, "")
+
+  val oldLock = if (args.lock.exists()) lockJson.decodeFromString(Lock.serializer(), args.lock.readText()) else Lock(args.group)
+  if (oldLock.group != args.group) return AppRun(listOf("${args.lock} is group ${oldLock.group}, the plugin's group is ${args.group}"), "")
+  val schemaFile = File(args.outSchema, "${args.schemaPackage.replace('.', '/')}/Generated.kt")
+  problems += crossCheckSchema(oldLock, schemaFile)
+  if (problems.isNotEmpty()) return AppRun(problems, "")
+
+  // The commonMain sources, as a sources jar laid out as SourceReader reads Compose's (`commonMain/<pkg path>/<file>`).
+  val sourcesJar = Files.createTempFile("keliver-app-sources", ".jar").toFile()
+  try {
+    ZipOutputStream(sourcesJar.outputStream()).use { zip ->
+      for ((path, text) in scan.commonFiles.distinctBy { it.first }) {
+        zip.putNextEntry(ZipEntry("${AppComponents.COMMON}/$path"))
+        zip.write(text.encodeToByteArray())
+        zip.closeEntry()
+      }
+    }
+    // Overloads that share a name and parameter names are told apart by their types (`name:Type`).
+    val specs = accepted.map { c ->
+      "${c.fq}(${c.paramNames.joinToString(",")})"
+    }
+    val ambiguous = specs.groupingBy { it }.eachCount().filter { it.value > 1 }.keys
+    if (ambiguous.isNotEmpty()) {
+      return AppRun(ambiguous.map { "refused: $it: two app components share a name and parameter names; rename a parameter of one" }, "")
+    }
+
+    val api = ApiReader(args.classpath)
+    val src = SourceReader(listOf(sourcesJar))
+    val decls = mutableListOf<DeclInfo>()
+    for ((c, spec) in accepted.zip(specs)) {
+      val d = runCatching { api.find(spec) }.getOrElse {
+        problems += "refused: ${c.fq} is not in the module's compiled JVM classes (${it.message}): the generator reads " +
+          "an app component's signature from them, as it reads Compose's desktop jars; add a jvm() target to the module, and build it"
+        null
+      } ?: continue
+      src.complete(d)
+      decls += d
+    }
+    if (problems.isNotEmpty()) return AppRun(problems, "")
+
+    val config = Config(
+      group = args.group,
+      schemaPackage = args.schemaPackage,
+      schemaName = args.schemaName,
+      dependencies = emptyList(),
+      declarations = specs,
+      errors = emptyList(),
+      typeMessages = emptyMap(),
+      icons = emptyList(),
+      extras = emptyList(),
+      base = AppComponents.BASE,
+    ).also { it.input = "the app's compiled JVM classes and its commonMain sources" }
+
+    // The plan first, on a throwaway lock: an app component may not lose a parameter, as a Compose overload
+    // may (the guest would lose part of the app's API without being told), and is never an error stub.
+    val defaults = DefaultsMirror(api, src, args.classpath, emptyMap())
+    for (d in decls) for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }
+    for (p in plan(config, decls, LockBuilder(oldLock), defaults)) {
+      val fq = "${p.decl.pkg}.${p.decl.name}"
+      when (p) {
+        is Plan.ErrorStub -> problems += "refused: $fq: ${p.message.removePrefix("Keliver: ")}"
+        is Plan.Generated -> for (c in p.dropped) problems += "refused: $fq: ${dropMessage(config, c).removePrefix("Keliver: ")}"
+      }
+    }
+    if (problems.isNotEmpty()) return AppRun(problems, "")
+
+    val out = generate(config, oldLock, args.classpath, listOf(sourcesJar))
+
+    // Removed: a key of the old lock that no annotated function has any more (deleted, unannotated, or a
+    // changed signature, which is a new key). Old bundles still send its tag.
+    val keys = decls.map { it.key }.toSet()
+    for ((key, entry) in oldLock.widgets) {
+      if (key !in keys) {
+        problems += "app component $key (${entry.name}, widget tag ${entry.tag}, since level ${entry.since}) was removed: " +
+          "bundles built since level ${entry.since} still send its tag. Keep it, annotated; to change its signature, keep the " +
+          "old one beside the new one as @Deprecated(level = DeprecationLevel.HIDDEN) (Compose's pattern; its renderer then calls the new one)"
+      }
+    }
+    problems += checkAppendOnly(oldLock, out.lock)
+
+    val expected = linkedMapOf<File, String>()
+    for ((path, text) in out.schema) expected[File(args.outSchema, path)] = appHeader(text, args)
+    for ((path, text) in out.guest) expected[File(args.outGuest, path)] = appHeader(text, args)
+    for ((path, text) in out.host) expected[File(args.outHost, path)] = appHeader(text, args)
+    expected[args.outEditor] = out.editor
+    expected[args.lock] = lockJson.encodeToString(Lock.serializer(), out.lock) + "\n"
+
+    val roots = listOf(args.outSchema, args.outGuest, args.outHost)
+    var rootSummary = ""
+    if (args.rootPackage != null) {
+      val root = appRoot(args)
+      problems += root.problems
+      expected.putAll(root.files)
+      rootSummary = root.summary
+    }
+    val stale = (roots + listOfNotNull(args.outRootSchema)).distinct()
+      .flatMap { r -> r.walk().filter { it.name == "Generated.kt" }.toList() }
+      .filter { it !in expected }
+
+    if (args.check) {
+      for ((file, text) in expected) if (!file.exists() || file.readText() != text) problems += "$file is out of date"
+      stale.forEach { problems += "$it is stale" }
+      return AppRun(problems, "checkKeliverAppComponents: up to date (group ${args.group}, level ${out.lock.level}, ${out.lock.widgets.size} components$rootSummary)")
+    }
+    if (problems.isEmpty()) {
+      stale.forEach { it.delete() }
+      for ((file, text) in expected) {
+        file.parentFile.mkdirs()
+        file.writeText(text)
+      }
+    }
+    return AppRun(problems, "generated app components ${args.group}: level ${out.lock.level}, ${out.lock.widgets.size} components$rootSummary")
+  } finally {
+    sourcesJar.delete()
+  }
+}
+
+private class AppRootRun(val problems: List<String>, val files: Map<File, String>, val summary: String)
+
+/**
+ * The app's root (§27): Keliver's groups at Keliver's tags, the app's group at [AppComponents.FIRST_APP_TAG].
+ * Its lock is append-only, as the product root's is (MS4-06).
+ */
+private fun appRoot(args: AppArgs): AppRootRun {
+  val rootLockFile = args.rootLock ?: error("--root-package needs --root-lock")
+  val outRoot = args.outRootSchema ?: error("--root-package needs --out-root-schema")
+  val unknown = args.keliverGroups.filter { it !in AppComponents.keliverGroups }
+  if (unknown.isNotEmpty()) return AppRootRun(listOf("unknown Keliver groups $unknown (Keliver's are ${AppComponents.keliverGroups.keys})"), emptyMap(), "")
+  val deps = args.keliverGroups.map { AppComponents.keliverGroups.getValue(it) } +
+    (AppComponents.FIRST_APP_TAG to "${args.schemaPackage}.${args.schemaName}")
+  val root = RootConfig(args.rootGroup, args.rootPackage!!, args.rootName ?: error("--root-package needs --root-name"), deps)
+  val problems = checkAppRootTags(root).toMutableList()
+  val old = if (rootLockFile.exists()) lockJson.decodeFromString(RootLock.serializer(), rootLockFile.readText()) else RootLock(root.group)
+  if (old.group != root.group) problems += "$rootLockFile is group ${old.group}, the app's root is ${root.group}"
+  val lock = rootLock(root, old)
+  problems += checkRootAppendOnly(old, lock)
+  val (path, text) = rootSchema(root)
+  val files = mapOf(
+    File(outRoot, path) to appHeader(
+      text.replace(
+        "// Generated by keliver-compose-generator from Compose's API and sources. Do not edit:\n" +
+          "// change keliver-compose-generator/${root.group}.json and run :keliver-compose-generator:generateComposeApi.\n",
+        "// Generated by keliver-compose-generator: the app's root. Do not edit:\n// run generateKeliverAppComponents (plugin dev.keliver.app-components).\n",
+      ),
+      args,
+    ),
+    rootLockFile to lockJson.encodeToString(RootLock.serializer(), lock) + "\n",
+  )
+  val groups = deps.sortedBy { it.first }.joinToString { (tag, type) -> "${type.substringAfterLast('.')}@$tag" }
+  return AppRootRun(problems, files, "; root ${root.schemaName} level ${lock.level}: $groups")
+}
+
+/** Keliver's groups at Keliver's tags, and the app's at 100 and above (§27). */
+fun checkAppRootTags(root: RootConfig): List<String> = buildList {
+  val keliverTypes = AppComponents.keliverGroups.values.associate { (tag, type) -> type to tag }
+  for ((tag, type) in root.dependencies) {
+    val keliverTag = keliverTypes[type]
+    when {
+      keliverTag != null && keliverTag != tag -> add("Keliver's group $type is at tag $keliverTag in every root; the app's root has it at $tag")
+      keliverTag == null && tag < AppComponents.FIRST_APP_TAG -> add("the app group $type is at tag $tag: tags below ${AppComponents.FIRST_APP_TAG} are Keliver's")
+    }
+  }
+}
+
+/**
+ * `--app-components --group <g> --schema-package <p> --schema-name <N> --lock <file> --source-set <name>=<dir>…
+ * --classpath <jvm jar and compile classpath> --out-schema <dir> --out-guest <dir> --out-host <dir> --out-editor <file>
+ * [--root-package <p> --root-name <N> --root-lock <file> --out-root-schema <dir> [--keliver-groups core,coil]] [--check]`.
+ */
+fun appComponentsMain(argv: List<String>): Int {
+  val args = AppArgs.parse(argv)
+  val run = runAppComponents(args)
+  if (run.problems.isNotEmpty()) {
+    val what = if (args.check) {
+      "checkKeliverAppComponents failed (run generateKeliverAppComponents)"
+    } else {
+      "refusing to write the app components"
+    }
+    System.err.println("$what:\n  " + run.problems.joinToString("\n  "))
+    return 1
+  }
+  println(run.summary)
+  return 0
+}
