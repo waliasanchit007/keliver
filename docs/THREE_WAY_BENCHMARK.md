@@ -4599,3 +4599,237 @@ e9df4bd4d49e992df66e6b83eb8674867a65c563ea9f04ce3654e07e3e03f552  r1/nf5r1-simpl
 7222c06457b97b83938c72e9d01f7fae2c9a0a23cec1403087858784aaacde8e  rerun/nf5r1-heavy-reveal-idle.pftrace
 214b9bbc21927c7dcb27119e4e65f2a3b8faed809356abc911d11ea9661a9d93  rerun/nf5r1-simple-reveal-idle.pftrace
 ```
+
+## NF5 A6: the cached first frame's bench arms (A12, 2026-12-05)
+
+A6 (`SHOW_BEFORE_COMPUTE.md` section 9; its gates are section 7's "(A) Cold start" table) on the
+Galaxy A12, following the run sheet in PR #384's `docs/nf5-a6/README.md` ("Steps (the run sheet)"),
+steps 0–10 in order. Step 9 ran on the phone while step 8 ran on the Mac. ms from the process start,
+medians over each arm's 10 measured launches. The analyses are in
+[`docs/nf5-a6/results-a12/`](nf5-a6/results-a12/):
+- `analysis.txt` is the phone's own, written by `run.sh` at the end of the run with the run's
+  `analyse.sh`;
+- `analysis-all.txt` covers A-1 to A-8, with the simulator's `ios.txt` added.
+
+Images, recordings and raw cold lines stay in the session's scratch directory. Nothing below says
+"MET" outside the pre-registered bar.
+
+**Verdicts (`analysis-all.txt`, `== verdicts`):**
+
+| Gate | Verdict | Reading |
+|---|---|---|
+| A-1 | **MET** | frame's first draw 633 against native's list-data frame 650.5 + 400 |
+| A-2 | **MET** | first content 622.5 (the frame drew in 10 of 10, local lookup done at 500) against 650.5 + 400 |
+| A-2b | **NOT MET** → decision 8 | median lead 264.5 ms (228–290) against ≥ 300; the lookup was done at 1,524.5, the frame drew about 65 ms later, and the guest took over at 1,856.5 |
+| A-3 | **NOT MET** | took over 1,898.5 against the guest's data frame 1,765: **+133.5 ms**. The guest's own spread is 392 ms (1,748–2,140, two outliers); 8 of its 10 launches are within 1,748–1,791 |
+| A-4 | **NOT MET** | no frame 1,797.5 against guest-nf's 1,765 + 10: **+32.5 ms**, against guest-nf's own spread of 57 ms (1,754–1,811) |
+| A-5 | **MET** | 0 of 5 launches: `differing=0`, `bad=0` in every launch, with 37–41 frames each, 16–19 of them after the swap |
+| A-6 | REPORTED | below |
+| A-7 | **NOT MET**, by the `dark` case only, and that case did not test anything on this phone | below |
+| A-8 | **NOT MET (A-4)** | iOS simulator: ordering 10 of 10, A-5 0 of 5, but noframe 262 against guestnf 240.5 + 10 |
+
+**Provenance.**
+- The APK and the run's scripts are from PR #384's head `01ec823b8e17`, the head when the session
+  started.
+- `analysis-all.txt` is from `5e2a11dc7`, a later head of #384 that changes only the analysis:
+  iOS keeps launches whose frame never drew or that never took over; a lost round-0 launch no longer
+  shifts its arm; TIMEOUTs are counted from each stage's latest run; medians print in a fixed format.
+  The maintainer asked for that re-run.
+- `01ec823b8`'s `analyse.sh` on the same files gives the same verdicts and the same numbers.
+
+**Phone and power.** SM-A125F (Galaxy A12), Android 12 (SDK 31), on the charger (AC, charging)
+throughout. Per stage, from `run.log`'s STATE lines:
+
+| Stage | Time (IST) | Level | Temperature | Thermal status |
+|---|---|---|---|---|
+| start | 01:23 | 44% | 28.5 °C | 0 |
+| stageA | 01:51 | 59% | 30.7 °C | 0 |
+| stageB | 02:02 | 65% | 31.0 °C | 0 |
+| cf-shell | 02:06 | 66% | 31.2 °C | 0 |
+| cf-a5 | 02:08 | 67% | 31.2 °C | 0 |
+| a7 | 02:09 | 68% | 31.2 °C | 0 |
+| step 9 | 02:17 | 72% | 31.4 °C | 0 |
+| end | 02:26 | 76% | 31.4 °C | 0 |
+
+The phone's own configuration, as the key reads it: 384×816 dp, density 1.88, font scale 1.00,
+`en-GB`, **dark mode on** (`night=yes`), 12-hour clock.
+
+**The build** (`01ec823b8`). The libraries were published into a scratch Maven repository with
+`-PkeliverVersion=0.0.0-gateb -PkeliverComposePrototype`. Then `:host-android:assembleBenchmark
+:benchmarks:assembleBenchmark` ran in `sample/`. Both went through the session's Gradle wrapper
+(JDK 17).
+
+| APK | Size (bytes) | sha256 |
+|---|---|---|
+| `host-android-benchmark.apk` | 20,826,303 | `24283cddb9fb729b50dd2cd9f7b3785d5d229b593580f944af2e725593ee12f6` |
+| `benchmarks-benchmark.apk` | 42,694,818 | `97003f6fe49f2ff50b5127a36ccc83d49b1afb3f18f212d79385327951ee7567` |
+
+The sha256s were taken on the phone, from the installed `base.apk`: the session's shell had no hash
+tool. The sizes equal the build outputs. The install followed the run sheet:
+- `install -r -d`;
+- profileinstaller's broadcast (result 1);
+- `cmd package compile -f -m speed-profile`.
+
+**Each arm's validity** (all 11 cold lines arrived in every arm, cf-a5 6 of 6, a7 23 of 23; no
+TIMEOUT, nothing EXCLUDED):
+
+| Arm | Valid | Facts |
+|---|---|---|
+| native, guest, guest-nf | 10 of 10 each | `dataDrawn` |
+| cf-cachefirst | 10 of 10 | `hit`, `Ready`=10; the frame drew in 10, took over in 10; `rec=written:6265` |
+| cf-parallel | 10 of 10 | `showCached` in 10; lookup done 496–512; the frame drew in 10 |
+| cf-throttle | 10 of 10 | `showCached`; lookup 1,523–1,531 (model 1,211 ms from its start at about 273); the frame drew in 10 |
+| cf-throttle-items | 10 of 10 | as cf-throttle, with `/items` throttled too |
+| cf-noframe | 10 of 10 | `miss:Absent` in 10; no frame drew |
+| cf-shell | 10 of 10 | `hit`, `frameContent` shell |
+| cf-a5 | 5 of 5 | pixel results in all 5 |
+| a7 | 7 of 7 cases present | see A-7 |
+
+Each arm's unmeasured first launch:
+- cf-cachefirst's read `miss:NoRelease` (no release recorded yet) and wrote the frame. It was the
+  very first launch of the run.
+- cf-noframe's read `miss:Absent`.
+- cf-shell's read `miss:Absent`, because its key differs.
+- The other frame arms' were hits.
+
+**A-2b and decision 8.**
+- **cf-throttle:** the throttled lookup (the 3G model, 1,211 ms) answered at 1,524.5. The frame
+  then drew at about 1,590 and led the guest's take-over (1,856.5) by 264.5 ms, against the bar's
+  300. On the A12 the frame does draw: the guest's own data arrives later than the lookup. On the
+  emulator the frame never drew. The lead is about 35 ms short.
+- **Reported only, cf-throttle-items** (`/items` under the model too, closer to a whole slow
+  network): frame at about 1,585, take-over 2,922.5, so a lead of 1,336 ms.
+- **The cost of `parallel` on 3G:** cf-throttle's frame drew at about 1,590, cache-first's at 633,
+  about 0.95 s later. Option (c) (draw at once, drop the frame on `LOAD_NAMED`) would win that back.
+- Per the bar, **decision 8 chooses between options (b) and (c)** (`SHOW_BEFORE_COMPUTE.md` 2.8; its
+  recommendation is (c)). A-2b's miss is not evidence that the frame does harm.
+
+**A-3 and A-4: where the time goes (read from the cold lines' marks; inferred, not traced).** The
+host's frame work runs on the main thread in `onCreate`, before the guest's code load starts. Each
+A6 arm starts the code load later than the plain guest does:
+
+| Arm | `contentSet` | `codeLoadStart` | `composed` | Data or take-over |
+|---|---|---|---|---|
+| guest | 245 | 433 | 1,670.5 | 1,765 |
+| cf-noframe | 277.5 | 454 | 1,700.5 | 1,797.5 |
+| cf-parallel | 306 | 472.5 | 1,699.5 | 1,796.5 |
+| cf-cachefirst | 302.5 | 537 | 1,801.5 | 1,898.5 |
+
+(Medians of the measured launches.)
+
+- **cache-first.** It pays for the store (construction 7, open 8, read 35), and then composes the
+  frame (78) in the activity's first frame. Its code load starts about 104 ms after the guest's, and
+  it takes over 133.5 ms after.
+- **parallel.** It defers the frame's composition until the lookup, which comes after the code load
+  has started. Its code load starts 40 ms after the guest's, and it takes over 31.5 ms after.
+- **no frame.** It pays only for the store (construction 7, open with the deletion 16, read 3). Its
+  code load starts 21 ms after the guest's, and its data is 32.5 ms after (A-4).
+- So most of A-3's and A-4's miss looks like **ordering in the bench's host, not the frame's cost
+  as such**. Starting the code load before the frame's read and composition (or reading the store
+  off the main thread) is the obvious change to try. This is an inference from the marks; no trace
+  was taken.
+- A-4's arm opens the store after a session change, which includes deleting every frame. A first
+  launch with an empty store skips that deletion, so it pays less.
+
+**A-6 (cf-cachefirst's hits; median / p90 / range, ms):**
+
+| Step | Median | p90 | Range |
+|---|---|---|---|
+| store construction (`n_frameStoreInitMs`) | 7.15 | 8.3 | 6–8.5 |
+| store open (`n_frameOpenMs`) | 8.3 | 10.2 | 7.7–10.4 |
+| frame read, check and decode (`n_frameReadMs`) | 35.15 | 36.5 | 34.3–39.6 |
+| prepare and first composition (`n_frameComposeMs`) | 78.45 | 86.6 | 75.9–87.8 |
+| store open after a session change, with the deletion (cf-noframe) | 16.1 | 16.4 | 15.7–17.4 |
+
+The cached frame is 6,265 bytes as written. cf-parallel's prepare and composition is 102.8–111.5,
+because it runs while the guest is loading.
+
+**A-7.**
+
+| Case | Frame | Frame drew | Key diff | Result |
+|---|---|---|---|---|
+| fontscale | `miss:Absent` | no | `configuration.fontScale` | pass |
+| locale | `miss:Absent` | no | `configuration.locale` | pass |
+| **dark** | **`hit`** | **yes (674)** | none | **FAIL** |
+| signout | `miss:Absent` | no | `session` | pass |
+| deeplink | `miss:Absent` | no | `route` | pass |
+| release | `miss:KeyMismatch` | no | `release` | pass |
+| control | `hit` | yes (673) | none | pass |
+
+**The `dark` failure is the kit's case, not the store.**
+- The phone is already in dark mode (`night=yes` in every default launch's key).
+- The case's override is `night=yes`, so it changed nothing. The key was the default key, and the
+  frame was correctly a hit.
+- A **supplementary case, run by hand after step 7 and outside the pre-registered bar**, used the
+  same set → case → clear → back sequence with `night=no`. The case's launch drew no frame,
+  `a6_frame=miss:Absent`, `a6_keyDiff=configuration.night`: **it passes**. The back launch was a
+  hit again in the default configuration.
+- By the bar as written, A-7 is NOT MET. With the case pointed at the configuration the phone is
+  not in, every case passes. The owner rules (decisions needed).
+- The kit could take the case's value from the phone's current mode.
+
+**The A-7 recordings** (`a7-<case>.mp4`, 7 files of 1.3–1.8 MB, in scratch) were **not opened**:
+the session had no video decoder. What each case drew is read from its cold line's draw trace
+(`a6_draws`, classified from the hand-off's state):
+- **every miss case:** `L@454–474` (the guest's loading state) then `D@1,974–2,211` (its data), and
+  no `F`;
+- **dark and control:** `F@673–674` then `D@2,088–2,089`.
+
+The owner should still look at the recordings.
+
+**The A-5 images** (in scratch):
+- **The five measured launches.** Each `-frame.png` and `-live.png` (720×1527) is the full list:
+  the "Orders" bar, "Load 20" and "Load 1,000", "20 items · request 1", and Orders #10001–#10010
+  with their status chips. Each pair has the same size (139,387 bytes), as `differing=0` says.
+- **The unmeasured launch** read the Shell frame that cf-shell had stored. As in the emulator dry
+  run, its `-frame.png` is the skeleton: the bar, the two button outlines and the status chips,
+  with no text. Its `-bad.png` is the full list.
+- **The app draws a white screen** although the phone is in dark mode.
+
+**A-8, the iOS simulator** (step 8: an iPhone Air simulator, iOS 26.4, a release build on this Mac;
+`firstFrame` is ms from `main()`):
+
+| Arm | Median | p90 | Range |
+|---|---|---|---|
+| native first frame | 128 | 132 | 115–140 |
+| guest (alternating with cf) | 242 | 337 | 184–499 |
+| cf frame drawn | 164 | 178 | 149–182 |
+| cf took over | 311.5 | 433 | 228–617 |
+| guestnf (alternating with noframe) | 240.5 | 283 | 180–293 |
+| noframe | 262 | 302 | 194–311 |
+
+- **Ordering:** 10 of 10.
+- **The frame's costs:** read 1 ms, open 0.65 ms.
+- **A-5:** 0 of 5. In each of the 5 `cfpx` launches, 76–94 frames (70–88 of them after the swap)
+  are the settled screen. The images are the orders list: the "Orders" bar, an "attention" banner,
+  four order cards and "Load more".
+- **A-4 misses** by 11.5 ms over its 10 ms tolerance, against guestnf's own spread of 113 ms (on
+  the simulator, the Mac's noise).
+- **Reported:** A-1 holds (164 against native's 128 + 400); A-3 does not (311.5 against 242).
+
+**Step 9, the system's view** (`ThreewayStartupBenchmark`, 10 iterations each, `localApi`, ms from
+the launch; reported, never a gate):
+
+| Test | Time to initial display | Time to full display |
+|---|---|---|
+| `native` | 960.1 | 1,306.8 |
+| `guest` | 889.0 | 2,593.7 |
+| `cachedFrame` | 1,252.6 | 2,772.1 |
+
+- All 10 `cachedFrame` launches were hits, and the frame was their first draw (the app's cold lines:
+  frame at 961–1,223 ms from the process start, data at 2,448–3,080).
+- Under the benchmark every launch is slower than in `run.sh`'s launches: it applies its own
+  compilation and traces.
+- The frame's initial display (1,252.6) comes 54 ms before native's full display (1,306.8): the
+  system's view of A-1 holds with room.
+- `cachedFrame`'s initial display is 364 ms later than `guest`'s, whose first frame is a loading
+  state. The frame's main-thread work moves the first draw (above).
+- Full display is +178 ms against `guest`, the same direction as A-3.
+- The sample was recompiled with `speed-profile` afterwards.
+
+**Left on the phone:** `dev.keliver.sample`, the build above (`01ec823b8`, sha256 `24283cdd…`),
+compiled `speed-profile`. Removed:
+- the benchmarks APK (with its outputs);
+- `/data/local/tmp/nf5a6`;
+- the earlier Keliver run's `/data/local/tmp/nf1g2`;
+- the one temporary file step 9 left there.

@@ -60,6 +60,30 @@ time (4 ms when warm). The guest's first composition of the same list costs 45�
 anything is sent. The stored list is 7.9 KB gzipped and draws pixel-identical to the live host.
 Only the A12 can say whether this lands within native + 0.4 s (section 7).
 
+**A6 on the A12 (2026-12-05; bench arms of PR #384; [`THREE_WAY_BENCHMARK.md`, "NF5 A6"](THREE_WAY_BENCHMARK.md#nf5-a6-the-cached-first-frames-bench-arms-a12-2026-12-05)).**
+Every arm was valid, 10 of 10 launches. The owner reads these before (A) is on by default.
+
+| Gate | Verdict | Reading |
+|---|---|---|
+| A-1 | **MET** | the frame drew at 633 ms, against native's list data at 650.5 (+ 400) |
+| A-2 | **MET** | 622.5 ms |
+| A-2b | **NOT MET** | lead 264.5 ms, against ≥ 300; so **decision 8 chooses between (b) and (c)** |
+| A-3 | **NOT MET** | took over 133.5 ms after today's data frame (1,898.5 against 1,765) |
+| A-4 | **NOT MET** | +32.5 ms, against + 10 |
+| A-5 | **MET** | by pixels, 0 of 5 |
+| A-6 | reported | read 35 ms, open 8 ms (16 with a session change's deletion), compose 78 ms, all on the main thread |
+| A-7 | **NOT MET** | only on its `dark` case (below) |
+| A-8 | **NOT MET** | on the simulator's A-4: +21.5 against + 10; ordering 10 of 10, A-5 0 of 5 |
+
+- **A-7's `dark` case did not test anything on this phone.** The phone is already in dark mode, so
+  the case's `night=yes` did not change the key, and the frame was correctly a hit. A supplementary
+  case with `night=no`, outside the bar, missed and named `configuration.night`. The owner rules.
+- **A-3 and A-4 look like ordering in the bench's host.** The cold lines' marks, not a trace, show
+  the guest's code load starting 104 ms later under cache-first and 21 ms later with no frame,
+  because the store's read and the frame's composition run first on the main thread. Under
+  `parallel`, whose frame composes after the code load has started, the take-over is only 31.5 ms
+  after today's.
+
 **(B) Pre-composed destinations: three steps before any (B) PR.** Changing a hidden detail's
 arguments is 2.6–7.5× cheaper than composing it fresh on the Mac. But on the A12 every guest step
 pays a large fixed cost. Even a detail that is already composed with the right item took 80–85 ms
