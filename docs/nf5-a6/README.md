@@ -284,12 +284,35 @@ SHOW_BEFORE_COMPUTE.md's section 0, in its own PR. The owner reads them before (
 **What the owner reads:** `== verdicts` (A-1 to A-8); A-2b's lead and, if it misses, decision 8;
 A-3's difference; A-6's read and open times; the A-7 recordings; the A-5 image pairs.
 
-## The dry run, 2026-12-04 (no phone, no emulator)
+## The dry run, 2026-12-04 (no phone; the Mac, its emulator and its simulator)
 
-What ran tonight, on the Mac:
-- `scripts/keliver-nf5-a6-analysis-check.sh`: `analyse.sh` on three synthetic runs with known
-  verdicts (`fixtures/met`, every gate MET; `fixtures/mixed`, every kind of outcome; an empty run,
-  every gate NO DATA). The fixtures' values are made up: they test the rules, not the app.
-- The Android arm built into the benchmark APK; its pure parts (`A6Keys`: the configuration key, the
-  key diff, the lookup model, the draw and pixel encodings) under `:host-android:testDebugUnitTest`.
-- The iOS arm linked for the simulator; the simulator run, when it ran, is in the PR's body.
+- **The analysis's self-test**, `scripts/keliver-nf5-a6-analysis-check.sh` (71 expectations over 27
+  generated runs): the whole run met / mixed / empty; every numeric bar exactly AT its bar (MET) and
+  1 ms over (NOT MET), with the printed medians; a swapped frameDrawn/tookOver column; and the validity
+  rules (a failed lookup, a lookup faster than its model, miss:Closed in the no-frame arm, a
+  configuration override left on, a timed-out hand-off that stays in, a bad frame, a differing
+  pixel). The values are made up: they test the rules, not the app.
+- **The whole Android kit on the emulator** (`N=2 NA5=1`: every stage and a7, `run.sh` and
+  `analyse.sh` run by the emulator's own `sh` and `awk`; the times mean nothing). Every arm came
+  back valid with the expected facts:
+
+  | Arm | Valid | Facts read |
+  |---|---|---|
+  | native, guest, guest-nf | 2 of 2 each | `dataDrawn` |
+  | cf-cachefirst | 2 of 2 | `hit`, `Ready`, `rec=written:6260`, frame 177-233 ms, 20 ms read, 17-24 ms compose |
+  | cf-parallel | 2 of 2 | `showCached`, lookup done 221-232 ms, frame drew after it |
+  | cf-throttle | 2 of 2 | `showCached`, model 1,211 ms, lookup 1,220-1,228 ms, so the guest took over at about 0.7 s BEFORE the lookup and the frame never drew (lead 0: the case A-2b measures; NOT MET here) |
+  | cf-throttle-items | 2 of 2 | `/items` at 1,222 ms: frame at 1.29-1.32 s, takeover 1.73-1.86 s, lead 445-546 ms |
+  | cf-noframe | 2 of 2 | `miss:Absent`, `rec=written`, open 30-38 ms with the deletion |
+  | cf-shell | 2 of 2 | `hit`, `frameContent=shell` |
+  | cf-a5 | 1 of 1 | `differing=0;frames=51;post=31;bad=0`, a PNG pair; its unmeasured launch read the shell frame cf-shell had stored and was `bad=33` with `-bad.png`: the skeleton against the full list |
+  | a7 | 7 of 7 | fontscale, locale, dark, signout, deeplink: miss, key diff names the field; release: `miss:KeyMismatch`; control: hit; 7 recordings |
+
+- **A-5 can fail** (`run.sh a5fault`: the swap's frames after its first drawn empty for 60 ms): both
+  launches came back `differing=0` (first image against the settled one, the OLD test, MET) and
+  `bad=2` (two frames that are not the settled screen), and the analysis said `A-5 NOT MET (pixels:
+  2 of 2 launches have a frame that is not the settled screen)`.
+- The Android arm builds (`:host-android:assembleBenchmark`, `:benchmarks:assembleBenchmark`) and its
+  pure parts (`A6Keys`) pass `:host-android:testDebugUnitTest`.
+- **The iOS arm** linked and ran on a simulator in a release build, the script's default; its A-8
+  lines are in the PR's body.
