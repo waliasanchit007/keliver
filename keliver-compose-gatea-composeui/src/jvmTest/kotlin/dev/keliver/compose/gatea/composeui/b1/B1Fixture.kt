@@ -24,6 +24,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -31,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import dev.keliver.compose.foundation.clickable
 import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.layout.Row
 import dev.keliver.compose.gatea.composeui.HostBackDispatcher
 import dev.keliver.compose.gatea.composeui.ScopedChildren
 import dev.keliver.compose.material3.Text
@@ -122,16 +124,20 @@ internal class B1Fixture(
 ) {
   val dispatcher = FakeBackDispatcher()
   val host = B1Host { test.mainClock.currentTime }
-  private val bridge = GuestBackBridge(dispatcher)
-  val guest = B1Guest(b1GateA(host), bridge)
-  val nav = B1Nav<Route>(Route.List) { route ->
-    when (route) {
-      is Route.Detail, Route.DetailShell -> DetailKind
-      Route.Login, Route.LoginShell -> if (loginRebindable) LoginKind else null
-      Route.List -> null
-    }
-  }
+  val bridge = GuestBackBridge(dispatcher)
+  private val loginRebindable = loginRebindable
+
+  /** The guest's controller (a new one at each code swap). */
+  var nav: B1Nav<Route> = newNav()
+    private set
+  private val guestState = mutableStateOf<B1Guest?>(null)
+
+  /** The guest (a new one at each code swap): the host renders its root. */
+  val guest: B1Guest get() = guestState.value!!
   val pays = mutableListOf<Int?>()
+  val buys = mutableListOf<Int?>()
+  var trailing = 0
+  var leakStarts = 0
   var ticker by mutableIntStateOf(0)
 
   /** Detail data loads: each item's load completes only when the test says ([loads]). */
@@ -144,25 +150,55 @@ internal class B1Fixture(
   var attached by mutableStateOf(true)
 
   init {
-    bridge.guest = guest
-    host.guest = guest
-    guest.sink = host::onEvent
-    guest.setContent {
-      B1Stack(nav, B1Env(loopScope = guest::loopScope, effects = guest.tasks, sliced = true)) { Screen(it) }
-    }
+    guestState.value = startGuest()
     test.mainClock.autoAdvance = false
     test.setContent {
       key(view) {
         CompositionLocalProvider(LocalB1Dispatcher provides viewDispatcher) {
-          if (attached) guest.root.Render(null)
+          if (attached) guestState.value?.root?.Render(null)
         }
       }
     }
     settle()
   }
 
+  private fun newNav() = B1Nav<Route>(Route.List) { route ->
+    when (route) {
+      is Route.Detail, Route.DetailShell -> DetailKind
+      Route.Login, Route.LoginShell -> if (loginRebindable) LoginKind else null
+      Route.List -> null
+    }
+  }
+
+  private fun startGuest(): B1Guest {
+    val g = B1Guest(b1GateA(host), bridge)
+    bridge.guest = g
+    host.guest = g
+    g.sink = host::onEvent
+    val n = nav
+    g.setContent {
+      B1Stack(n, B1Env(loopScope = g::loopScope, effects = g.tasks, sliced = true)) { Screen(n, it) }
+    }
+    return g
+  }
+
+  /** A code swap: the host's reveal state reset (M6, H2), the old guest closed, new code on the list. */
+  fun swapCode() {
+    host.reset()
+    guest.close()
+    nav = newNav()
+    guestState.value = startGuest()
+  }
+
+  /** The guest killed (a crash): the content is unbound, the host's reveal state reset. */
+  fun killGuest() {
+    host.reset()
+    guest.close()
+    attached = false
+  }
+
   @Composable
-  private fun Screen(route: Route) {
+  private fun Screen(nav: B1Nav<Route>, route: Route) {
     when (route) {
       Route.List -> Column {
         Text("ticker $ticker")
@@ -171,18 +207,39 @@ internal class B1Fixture(
         }
         RevealsPrepared(DetailKind) { Text("row login", Modifier.clickable { nav.navigate(Route.Login) }) }
         RevealsPrepared(DetailKind) { Text("row noop", Modifier.clickable { }) }
+        RevealsPrepared(DetailKind) { Text("row disabled", Modifier.clickable(enabled = false) { nav.navigate(Route.Detail(5)) }) }
+        RevealsPrepared(DetailKind) {
+          // The row is the target; its trailing button's own click is not (M3).
+          Row(Modifier.clickable { nav.navigate(Route.Detail(4)) }) {
+            Text("row 4")
+            Text("trailing", Modifier.clickable { trailing++ })
+          }
+        }
         Text("plain 2", Modifier.clickable { nav.navigate(Route.Detail(2)) })
       }
-      is Route.Detail -> Detail(route.id)
-      Route.DetailShell -> Detail(null)
+      // One call site for the shell and every item (M7): a bind updates the same nodes and effects.
+      is Route.Detail, Route.DetailShell -> Detail(nav, (route as? Route.Detail)?.id)
       Route.Login -> Text("Login screen")
       Route.LoginShell -> Text("Login shell")
     }
   }
 
+  /** The detail starts an effect keyed on nothing (it outlives a park: the park check disposes the entry). */
+  var leakyDetail = false
+
+  /** The detail reads the nav's stack depth in its composition (the recompose-when-read hazard, 3.7). */
+  var detailReadsStack = false
+
   /** The detail: ONE layout, whose loading state (id or data null) is its shell (M7). */
   @Composable
-  private fun Detail(id: Int?) {
+  private fun Detail(nav: B1Nav<Route>, id: Int?) {
+    if (leakyDetail) {
+      LaunchedEffect(Unit) {
+        leakStarts++
+        kotlinx.coroutines.awaitCancellation()
+      }
+    }
+    if (detailReadsStack) Text("depth ${nav.stack.size}")
     val data = if (id != null) {
       produceState<String?>(null, id) {
         loadStarts += id
@@ -191,10 +248,14 @@ internal class B1Fixture(
     } else {
       null
     }
+    // "Buy" reads the id through a State (the app's workaround for B1's stale-lambda finding);
+    // "Pay" captures it, as most code would.
+    val currentId by rememberUpdatedState(id)
     Column {
       Text(if (id == null) "Order …" else "Order $id")
       Text(data ?: "loading")
       Text("Pay", Modifier.clickable { pays += id })
+      Text("Buy", Modifier.clickable { buys += currentId })
     }
   }
 
@@ -220,11 +281,18 @@ internal class B1Fixture(
 
   /** Prepares the detail kind's shell (B3's idle policy would) and completes its slices. */
   fun prepare() {
-    guest.postTask { nav.prepare(DetailKind) }
+    guest.guestTask { nav.prepare(DetailKind) }
     guestSettle()
-    while (!nav.slice { false }) Unit
+    completeSlices()
     guestSettle()
     hostFrame()
+  }
+
+  /** Composes what is left of the Prepared entry being sliced, slice by slice. */
+  fun completeSlices() {
+    do {
+      val done = nav.slice { false }
+    } while (!done)
   }
 
   fun load(id: Int, value: String) {
@@ -253,8 +321,21 @@ internal class B1Fixture(
     hostFrame()
   }
 
+  /** The host's clock at the last [tap] (the reveal's time base in the timed tests). */
+  var tapAt = 0L
+
+  fun sinceTap(): Long = test.mainClock.currentTime - tapAt
+
+  /** Host frames until [ms] after the last tap; the guest does not run. */
+  fun framesUntil(ms: Long): List<Drawn> {
+    val frames = mutableListOf<Drawn>()
+    while (sinceTap() < ms) frames += hostFrame()
+    return frames
+  }
+
   /** A tap on the node showing [text] (a click: down and up, no frame between). */
   fun tap(text: String) {
+    tapAt = test.mainClock.currentTime
     test.onNodeWithText(text).performTouchInput {
       down(center)
       up()

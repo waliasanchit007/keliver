@@ -213,6 +213,7 @@ internal class B1Host(
   fun reset() {
     removeCallback()
     reveal = null
+    shellPressed = false
   }
 
   /**
@@ -257,7 +258,7 @@ internal class B1Host(
     addCallback()
     // One task: reveal(t) first, then the click (UiEventSink.sendEvents in B4).
     collecting = mutableListOf()
-    c.sendToGuest(B1Wire.revealEvent(token, entry.id!!))
+    c.sendToGuest(B1Wire.revealEvent(token, entry.id!!, kind))
     val together = collecting!! + event
     collecting = null
     guest.postTogether(*together.toTypedArray())
@@ -278,6 +279,7 @@ internal class B1Host(
   }
 
   private fun cancel(r: Reveal) {
+    shellPressed = false
     reveal = Reveal.Cancelled(r.token, r.entryId, r.tapShown, elapsed())
     container?.sendToGuest(B1Wire.cancelEvent(r.token))
   }
@@ -287,6 +289,15 @@ internal class B1Host(
    * table), from the guest's answers and ack (the control entry) and the entries' effective states.
    */
   fun resolve() {
+    resolveReveal()
+    indicatorShown = indicator()
+  }
+
+  /** What the container draws: the indicator's slot is filled (read in composition, updated each frame). */
+  var indicatorShown by mutableStateOf(false)
+    private set
+
+  private fun resolveReveal() {
     val c = container ?: return
     c.updateEffectiveEpochs()
     val ctl: RevealControl? = c.control()
@@ -298,12 +309,12 @@ internal class B1Host(
         when {
           answer.bind && answer.arg == r.entryId -> {
             reveal = Reveal.Binding(r.token, r.entryId, r.tapShown, r.start)
-            resolve()
+            resolveReveal()
           }
           answer.bind || answer.arg == "otherKind" -> {
             counts += "revealDeclined(otherKind)"
             reveal = Reveal.Declining(r.token, r.entryId, r.tapShown, r.start, c.declaredShown()?.id)
-            resolve()
+            resolveReveal()
           }
           else -> {
             counts += "revealDeclined(${answer.arg})"
@@ -331,7 +342,7 @@ internal class B1Host(
           removeCallback()
           reveal = r.copy(released = true, heldBack = false)
           if (r.heldBack) dispatcher?.onBackPressed()
-          return resolve()
+          return resolveReveal()
         }
         if (ctl == null || ctl.ackToken < r.token) return
         val reached = ctl.eAck.all { (id, epoch) -> c.entry(id)?.let { it.effectiveEpoch >= epoch } ?: true }
@@ -352,9 +363,13 @@ internal class B1Host(
   private fun end() {
     removeCallback()
     reveal = null
+    shellPressed = false
   }
 
-  /** Whether the reveal's indicator shows: from `INDICATOR_AT` after the tap, while the shell is up. */
+  /** A press on the inert shell (consumed): the indicator shows at once (3.2). */
+  var shellPressed by mutableStateOf(false)
+
+  /** Whether the reveal's indicator shows: from `INDICATOR_AT` after the tap, or at a press, while the shell is up. */
   fun indicator(): Boolean {
     val r = reveal
     val start = when (r) {
@@ -363,7 +378,7 @@ internal class B1Host(
       is Reveal.Declining -> r.start
       else -> return false
     }
-    return elapsed() - start >= INDICATOR_AT
+    return shellPressed || elapsed() - start >= INDICATOR_AT
   }
 }
 
@@ -496,12 +511,12 @@ internal class B1Container(private val host: B1Host) : ExtraRetained<@Composable
       }
     }
     val (shown, inert) = displayedWithInert()
-    val indicator = inert && host.indicator()
+    val indicator = inert && host.indicatorShown
     val widgets = entries.widgets
     Layout(
       modifier = incoming.applyGenerated(modifier, this)
         // Pointer events below a revealed shell are consumed from the click on (H4).
-        .then(if (inert) Modifier.pointerInput(Unit) { consumeAll() } else Modifier),
+        .then(if (inert) Modifier.pointerInput(Unit) { consumeAll { host.shellPressed = true } } else Modifier),
       content = {
         for (widget in widgets) {
           key(widget) {
@@ -528,10 +543,12 @@ internal class B1Container(private val host: B1Host) : ExtraRetained<@Composable
   }
 }
 
-private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.consumeAll() {
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.consumeAll(onPress: () -> Unit) {
   awaitPointerEventScope {
     while (true) {
-      awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+      val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+      if (changes.any { it.pressed && !it.previousPressed }) onPress()
+      changes.forEach { it.consume() }
     }
   }
 }

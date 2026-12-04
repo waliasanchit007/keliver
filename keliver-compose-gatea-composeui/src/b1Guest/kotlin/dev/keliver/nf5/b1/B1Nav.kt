@@ -147,6 +147,15 @@ public class B1Nav<R : Any>(
     prepared += newEntry(kind.unbound, kind, epoch = 1)
   }
 
+  /** Drops [kind]'s Prepared or parked entry (a memory trim, B3's policy): its composition is disposed. */
+  public fun discard(kind: B1Kind<R>) {
+    val entry = prepared.firstOrNull { it.kind === kind } ?: return
+    log += "discard ${entry.id}"
+    prepared.remove(entry)
+    entry.composition?.dispose()
+    entry.composition = null
+  }
+
   /** The Prepared entry still being composed in slices, if any. */
   public fun slicing(): B1NavEntry<R>? = prepared.firstOrNull { it.composition?.isComplete == false }
 
@@ -241,7 +250,7 @@ public class B1Nav<R : Any>(
     val parts = event.split(':')
     when (parts[0]) {
       "back" -> hostBack(parts[1])
-      "reveal" -> reveal(parts[1].toInt(), parts[2])
+      "reveal" -> reveal(parts[1].toInt(), parts[2], parts.getOrNull(3))
       "cancel" -> cancelReveal(parts[1].toInt())
       "live" -> revealLive(parts[1].toInt())
     }
@@ -256,9 +265,9 @@ public class B1Nav<R : Any>(
   }
 
   /** `reveal(t)`: records the stack as it is, before the click that follows in the same task. */
-  private fun reveal(token: Int, entryId: String) {
+  private fun reveal(token: Int, entryId: String, kindId: String?) {
     log += "reveal $token $entryId"
-    record = RevealRecord(token, entryId, entryById(entryId)?.kind?.id, stack.map { it.id })
+    record = RevealRecord(token, entryId, kindId ?: entryById(entryId)?.kind?.id, stack.map { it.id })
   }
 
   /**

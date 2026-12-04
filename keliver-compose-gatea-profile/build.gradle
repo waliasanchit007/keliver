@@ -43,6 +43,8 @@ kotlin {
   sourceSets {
     jsMain {
       kotlin.srcDir(threewayCopy)
+      // NF5 B1's guest code (docs/nf5-b1/README.md), for the slice measurement (B1Slices.kt).
+      kotlin.srcDir(rootProject.file('keliver-compose-gatea-composeui/src/b1Guest/kotlin'))
       dependencies {
         implementation projects.keliverProtocolGuest
         implementation projects.keliverCompose

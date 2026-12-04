@@ -116,21 +116,49 @@ internal class B1Guest(
     composition.setContent(content)
   }
 
+  /**
+   * While true, what the host sends waits in an inbox instead of the guest's queue (the bridge's
+   * latency: the guest keeps composing what it already had); [releaseInbox] delivers it in order.
+   */
+  var inboxPaused = false
+  private val inbox = mutableListOf<Runnable>()
+
+  private fun deliver(task: Runnable) {
+    if (inboxPaused) inbox += task else tasks.dispatch(kotlin.coroutines.EmptyCoroutineContext, task)
+  }
+
+  fun releaseInbox() {
+    inboxPaused = false
+    inbox.forEach { tasks.dispatch(kotlin.coroutines.EmptyCoroutineContext, it) }
+    inbox.clear()
+  }
+
+  /** What waits in the inbox is lost (a guest that never handles it), and the inbox reopens. */
+  fun dropInbox() {
+    inboxPaused = false
+    inbox.clear()
+  }
+
   /** One host event, as one task on the guest's thread (Treehouse launches each event on its own). */
   fun post(event: dev.keliver.protocol.Event) {
     events += event
-    tasks.dispatch(kotlin.coroutines.EmptyCoroutineContext, Runnable { guestAdapter.sendEvent(event) })
+    deliver(Runnable { guestAdapter.sendEvent(event) })
   }
 
-  /** Guest work as one task on its thread (a back the host passed to a guest callback, a test's action). */
+  /** Host work for the guest as one task (a back the host passed to a guest callback). */
   fun postTask(block: () -> Unit) {
+    deliver(Runnable { block() })
+  }
+
+  /** The guest's own work as one task (a test's action: a ticker, a trim), never through the inbox. */
+  fun guestTask(block: () -> Unit) {
     tasks.dispatch(kotlin.coroutines.EmptyCoroutineContext, Runnable { block() })
   }
 
   /** Several host events in ONE task (`UiEventSink.sendEvents`, 3.2): nothing on the guest's thread runs between them. */
   fun postTogether(vararg events: dev.keliver.protocol.Event) {
     this.events += events
-    tasks.dispatch(kotlin.coroutines.EmptyCoroutineContext, Runnable { events.forEach(guestAdapter::sendEvent) })
+    deliver(Runnable { events.forEach(guestAdapter::sendEvent) })
   }
 
   /** Runs the guest's queued tasks (events, effects), with snapshot notifications between. */

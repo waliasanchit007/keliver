@@ -66,6 +66,18 @@ fun main(args: Array<String>) {
     }
     return
   }
+  if (a["b1"] != null) {
+    // NF5 B1's slices (docs/nf5-b1/README.md): `b1=1`, `heavy=0+1`, `budgets=<checks>+…`.
+    try {
+      runBlocking(dispatcher) {
+        b1Runs(bundle, manifest, dispatcher, (a["heavy"] ?: "0").split('+'), (a["budgets"] ?: "4+16+64+1000000").split('+').map { it.toInt() }, warmup, iterations, items, File(out, "$label.jsonl"))
+      }
+    } finally {
+      dispatcher.close()
+      executor.shutdown()
+    }
+    return
+  }
   if (nf5 != null) {
     // NF5's go/no-go (docs/SHOW_BEFORE_COMPUTE.md, appendix): `nf5=fresh+rebind+shown`, `heavy=0+1`.
     try {
@@ -472,6 +484,122 @@ private fun nf5Runs(
   }
   file.writeText(lines.joinToString("\n", postfix = "\n"))
 }
+
+/**
+ * NF5 B1's slice measurement (docs/nf5-b1/README.md): the three-way detail (simple, heavy) composed
+ * hidden in its own sub-composition (B1Slices.kt), timed on this clock per step:
+ *  - `full`: unpaused, in one step (composition, apply and batch);
+ *  - per budget (pause checks per slice): `start` (the main composition adds the entry), each slice
+ *    (the last applies), `emit` (the batch); and a cancel after the first slice.
+ * `nop` is the harness's own cost per step (an evaluate that does nothing), subtracted from nothing:
+ * reported so a reader can.
+ */
+private fun b1Runs(
+  bundle: File,
+  manifest: ZiplineManifest,
+  dispatcher: kotlinx.coroutines.CoroutineDispatcher,
+  heavies: List<String>,
+  budgets: List<Int>,
+  warmup: Int,
+  iterations: Int,
+  items: Int,
+  file: File,
+) {
+  val lines = ArrayList<String>()
+  for (heavy in heavies) {
+    val zipline = Zipline.create(dispatcher)
+    try {
+      val quickJs = zipline.quickJs
+      for ((id, module) in manifest.modules) {
+        val ziplineFile = ZiplineFile.read(Buffer().write(File(bundle, module.url).readBytes()))
+        zipline.loadJsModule(ziplineFile.quickjsBytecode.toByteArray(), id)
+      }
+      if (quickJs.evaluate("typeof globalThis.guestProfile") != "function") {
+        quickJs.evaluate("require('${manifest.mainModuleId}').${manifest.mainFunction}()", "QuickJsProfile.kt")
+      }
+      fun cmd(c: String): String = quickJs.evaluate("globalThis.guestProfile('$c')", "QuickJsProfile.kt") as String
+      fun timed(c: String): Pair<Double, String> {
+        val t = System.nanoTime()
+        val r = cmd(c)
+        return (System.nanoTime() - t) / 1e6 to r
+      }
+      fun checkTitle(i: Int) {
+        val title = "Order #${1000 + i % 5}"
+        check(title in cmd("wire")) { "b1 heavy=$heavy step $i: the batch does not show $title" }
+      }
+      cmd("init:mode=kotlinx,items=$items,b1=1,heavy=$heavy")
+      cmd("first")
+      val nop = ArrayList<Double>()
+      repeat(200) { nop += timed("nop").first }
+
+      val full = ArrayList<Double>()
+      repeat(warmup + iterations) { i ->
+        val (ms, _) = timed("b1prep:${i % 5}:0")
+        checkTitle(i)
+        cmd("b1reset")
+        if (i >= warmup) full += ms
+      }
+      val parts = ArrayList<String>()
+      for (budget in budgets) {
+        val start = ArrayList<Double>()
+        val emit = ArrayList<Double>()
+        val counts = ArrayList<Double>()
+        val maxes = ArrayList<Double>()
+        val sums = ArrayList<Double>()
+        val all = ArrayList<Double>()
+        val firsts = ArrayList<Double>()
+        repeat(warmup + iterations) { i ->
+          val (startMs, _) = timed("b1prep:${i % 5}:1")
+          val slices = ArrayList<Double>()
+          while (true) {
+            check(slices.size < 10_000) { "b1 heavy=$heavy budget=$budget: no end to the slices" }
+            val (ms, r) = timed("b1slice:$budget")
+            slices += ms
+            if ("\"done\":true" in r) break
+          }
+          val (emitMs, _) = timed("b1emit")
+          checkTitle(i)
+          cmd("b1reset")
+          if (i >= warmup) {
+            start += startMs
+            emit += emitMs
+            counts += slices.size.toDouble()
+            maxes += slices.max()
+            sums += slices.sum()
+            all += slices
+            firsts += slices.first()
+          }
+        }
+        parts += """{"budget":$budget,"start":${med(start)},"slices":${med(counts)},"sliceMedianMs":${med(all)},"sliceMaxMedianMs":${med(maxes)},""" +
+          """"sliceMaxP90Ms":${p90(maxes).r()},"sliceMaxMaxMs":${maxes.max().r()},"firstSliceMs":${med(firsts)},"sumMs":${med(sums)},"emitMs":${med(emit)}}"""
+        println(
+          "QJS B1 heavy=$heavy budget=$budget: start ${med(start)} ms; ${med(counts)} slices, median slice ${med(all)} ms, " +
+            "max slice ${med(maxes)}/p90 ${p90(maxes).r()}/max ${maxes.max().r()} ms; sum ${med(sums)} + emit ${med(emit)} ms (full ${med(full)})",
+        )
+      }
+      // A tap during the slices: one slice, then the cancel.
+      val cancel = ArrayList<Double>()
+      repeat(warmup + iterations) { i ->
+        cmd("b1prep:${i % 5}:1")
+        cmd("b1slice:${budgets.first()}")
+        val (ms, _) = timed("b1cancel")
+        cmd("b1reset")
+        if (i >= warmup) cancel += ms
+      }
+      cmd("close")
+      val line = """{"b1":1,"heavy":$heavy,"engine":"${QuickJs.version}","warmup":$warmup,"iterations":$iterations,""" +
+        """"nopMs":${med(nop)},"fullMs":${med(full)},"fullP90Ms":${p90(full).r()},"cancelMs":${med(cancel)},"budgets":[${parts.joinToString(",")}]}"""
+      lines += line
+      println("QUICKJS_B1 $line")
+      println("QJS B1 heavy=$heavy: full ${med(full)}/p90 ${p90(full).r()} ms, cancel after one slice ${med(cancel)} ms, nop ${med(nop)} ms")
+    } finally {
+      zipline.close()
+    }
+  }
+  file.writeText(lines.joinToString("\n", postfix = "\n"))
+}
+
+private fun med(xs: List<Double>): String = median(xs).r()
 
 private fun p90(xs: List<Double>): Double {
   val s = xs.sorted()

@@ -131,7 +131,8 @@ public object B1Wire {
 
   // Host → guest, through the container's onBack(String).
   public fun backEvent(id: String): String = "back:$id"
-  public fun revealEvent(token: Int, id: String): String = "reveal:$token:$id"
+  /** `reveal(t)`, with the revealed entry and its kind (the guest checks the bind against the kind even if the entry is gone, M2). */
+  public fun revealEvent(token: Int, id: String, kind: String): String = "reveal:$token:$id:$kind"
   public fun cancelEvent(token: Int): String = "cancel:$token"
   public fun liveEvent(token: Int): String = "live:$token"
 }
