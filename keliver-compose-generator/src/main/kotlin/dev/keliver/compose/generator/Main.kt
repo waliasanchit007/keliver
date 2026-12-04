@@ -86,6 +86,11 @@ fun loadConfig(file: File): Config {
     // A based group's remote objects (SIZE_OPTIONS step 3) get their own registry in the group's own host
     // package, on the base's RemoteHost; only the group's own widgets may take them.
     require(c.moved.none { it.to == c.group }) { "${c.group}: moved to itself" }
+    // A declaration that moved is no longer this group's: listing it still would give it a fresh tag here and have two groups declare it.
+    val stillHere = c.moved.filter { m ->
+      if (m.kind == "widget") m.id in c.declarations else c.remoteObjects.any { it.substringBefore('|').substringBefore('#') == m.id }
+    }
+    require(stillHere.isEmpty()) { "${c.group}: moved but still listed in declarations or remoteObjects: ${stillHere.map { it.id }}" }
     val unknown = c.animated.filter { it !in c.declarations }
     require(unknown.isEmpty()) { "animated: not in declarations: $unknown" }
     val unknownScroll = c.scrollContainers.filter { it !in c.declarations }
@@ -145,6 +150,8 @@ fun generate(
   factoryOwner: Lock? = null,
   /** MS4-07: the guest module's source roots (for names it declares by hand), and the values module's. */
   guestRoots: List<File> = emptyList(),
+  /** The guest source roots of the other groups that write into this group's guest packages (`--sibling-guest`). */
+  siblingGuestRoots: List<File> = emptyList(),
   valuesRoots: List<File> = emptyList(),
 ): Output {
   val api = ApiReader(classpath)
@@ -208,7 +215,13 @@ fun generate(
     for (text in remote?.guest.orEmpty().values) declaredNames(text, names)
     // The values module's other files (hand-written) are on disk beside it.
     for ((pkg, n) in scanDeclaredNames(valuesRoots, setOf(GENERATED_DEFAULTS))) names.getOrPut(pkg) { mutableSetOf() }.addAll(n)
+    // The guest modules of the groups that write into this group's guest packages (core and the optional material3
+    // groups share `dev.keliver.compose.material3`): what they declare, generated files included, is not stubbed here.
+    // Their files are on disk: a group is generated after core, and a name it takes over stays taken.
+    val siblingNames = scanDeclaredNames(siblingGuestRoots, emptySet())
+    for ((pkg, n) in siblingNames) names.getOrPut(pkg) { mutableSetOf() }.addAll(n)
     e.declaredElsewhere = names
+    e.siblingNames = siblingNames
   }
   val guest = e.guest()
   val built = lock.build()
@@ -278,6 +291,7 @@ fun runGroup(args: List<String>): List<String> {
     sources,
     factoryOwner,
     guestRoots = listOf(File(arg("--out-guest"))),
+    siblingGuestRoots = if ("--sibling-guest" in args) arg("--sibling-guest").split(File.pathSeparator).filter { it.isNotEmpty() }.map(::File) else emptyList(),
     valuesRoots = if ("--out-values" in args) listOf(File(arg("--out-values"))) else emptyList(),
   )
 

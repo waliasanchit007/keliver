@@ -18,6 +18,12 @@ other.
    for the next release changes (a patch becomes a minor), change the heading in
    the same PR. There is one unreleased section: an older bare `## [Unreleased]`
    heading is folded into it, not kept beside it.
+   **For `v0.5.0` only, freeze the generated locks** (docs/MS4_PLAN.md, "0.5.0 go"): in
+   `keliver-compose-generator/` set `"frozen": true` in `core.lock.json`, `coil.lock.json`,
+   `material3-pickers.lock.json` and `material3-overlays.lock.json`, and copy those four files to
+   `keliver-compose-generator/src/test/resources/product-0.5.0/`. From then on the generator refuses any
+   removal or move out of a group, and `OptionalGroupMoveTest` checks every lock against the copies (it passes
+   vacuously while the folder holds no lock).
 3. Pre-gate locally:
    `./gradlew publishToMavenLocal -PkeliverVersion=X.Y.Z -DRELEASE_SIGNING_ENABLED=false`
    and `apiCheck`.

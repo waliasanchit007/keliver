@@ -43,7 +43,9 @@ import dev.keliver.widget.Widget
  * picker states; the sheet and tooltip states (their widgets come with MS4-18). Each is
  * `ComposeUiKeliverComposeMaterial3<Group>WidgetFactory()` from its composeui module, or null for a host built without it:
  * such a host links none of the time-picker code or Material 3's strings, and a guest's node from the group is reported once
- * and draws nothing. A group the host lacks counts as level 0 (MS4-23: a bundle that needs it is refused with `compose-missing`).
+ * and draws nothing. Today that is all there is: the guest's state of the group (`TimePickerState`) still queues its
+ * commands, and nobody acknowledges them (a suspend command waits until cancelled). MS4-23 (not built yet) will count a
+ * group the host lacks as level 0, so that a bundle that needs it is refused with `compose-missing` instead.
  *
  * The icons (MS4-19) are not widgets: a guest sends an icon's name and the host looks it up in the
  * icon groups installed here. `icons-core` ([IconsCore], material-icons-core's names) is always

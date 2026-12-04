@@ -286,9 +286,17 @@ identity only for export, not for a phone).
    absent) went from 33,332,216 (step 2's result) to **30,724,624 bytes, −2.61 MB**; Product − Native from +11.53 MB to
    **+8.92 MB**, still over the +5 MB budget. The new ProductGroups row (both groups) is 33,332,368, equal to the
    state before the move (+152 bytes): the groups cost what they cost before, and an app without them no longer pays.
-   The saving is **less than this note's estimate** (−3.8 to −4.0 MB): why was not investigated (not
-   measured: core still links the call-record replay of `TimePickerDefaults`, and the registry of core's remaining
-   ten states). **Android** (arm64 APK, stripped libs, Δ over nativeOnly): product +2,841,651 (step 2's record: +2,855,069, so −13 KB), productGroups +2,858,025: as estimated, a few tens of KB, and **not** back under +2.5 MB.
+   **It is not a shortfall, the estimate was superseded.** The −3.8 to −4.0 MB figure counted about 2.5 MB as reachable
+   only through the registry; step 2's type-directed creators had already measured that part at −0.25 MB
+   (`docs/size/LINKMAP_2026-12-04.md`), so only the `TimeInput` path (≈ 1.4–1.5 MB measured) was left to remove, and
+   −2.61 MB is more than that. The linker maps of this step (`scripts/keliver-size-linkmap.sh`, ProductGroups − Product,
+   unstripped symbol bytes: 33,408,603 − 30,800,663 = **+2,607,940**) attribute it: `androidx.compose.material3.l10n`
+   **+1,251,600** (absent from Product), the `androidx.compose.material3` package +259,424 (time- and date-picker code),
+   `kotlinx.datetime` (`format`, `internal.format`, `internal`) ≈ +0.32 MB (absent from Product's top 60),
+   `dev.keliver.compose.material3` (the groups' renderers) +25,632, and the rest compiler-generated symbols
+   (+443,360) and Kotlin/Native tables. What stays linked in Product from the moved path is only
+   `dev.keliver.calls.composeui` (584,740: the shared call-record replay, `TimePickerColors` and the picker enums among
+   thousands of entries), which is core's shared lock, not picker code. **Android** (arm64 APK, stripped libs, Δ over nativeOnly): product +2,841,651 (step 2's record: +2,855,069, so −13 KB), productGroups +2,858,025: as estimated, a few tens of KB, and **not** back under +2.5 MB.
 4. **(c) Android `localeFilters`** as a documented adopter knob in the production-host template (0.25 day). No iOS
    fork of Material 3.
 5. **(d) QuickJS flags in the next Zipline fork release**

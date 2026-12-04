@@ -98,16 +98,20 @@ class CorpusEmitTest {
     val rows = rows(core.report("core"))
     fun count(s: String) = rows.count { it[2] == s }
     assertEquals(
-      listOf(132, 10, 0, 1),
+      listOf(128, 6, 0, 3),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
-    // The one entry without a sample is the one the config exempts, with the config's reason.
-    val none = rows.single { it[2] == "none" }
-    assertEquals("SnackbarHostState", none[0])
-    assertTrue("rememberSnackbarHostState()" in none[4], none[4])
+    // The entries without a sample are the ones the config exempts, each with the config's reason: SnackbarHostState, and the
+    // two TimePickerDefaults.colors whose only consumer, TimeInput, moved to material3-pickers (SIZE_OPTIONS step 3).
+    val none = rows.filter { it[2] == "none" }
+    val snackbar = none.single { it[0] == "SnackbarHostState" }
+    assertTrue("rememberSnackbarHostState()" in snackbar[4], snackbar[4])
+    val colors = none.filter { it[0].startsWith("TimePickerDefaults.colors(") }
+    assertEquals(2, colors.size, none.toString())
+    assertTrue(colors.all { "material3-pickers" in it[4] }, colors.toString())
     // Every created-only state draws a member read from the state, not a bare box.
-    for (state in listOf("DatePickerState", "DrawerState", "SheetState", "SliderState", "TooltipState")) {
+    for (state in listOf("DrawerState", "SliderState")) {
       assertTrue(core.native(CORPUS_FILE).lines().any { "Text(\"$state \${state." in it }, "$state#created draws a member of the state")
     }
   }

@@ -7,14 +7,6 @@
   "declarations": [
     "androidx.compose.material3.TimeInput(state,modifier,colors)"
   ],
-  "corpus": {
-    "exempt": [
-      {
-        "spec": "androidx.compose.material3.TimeInput(state,modifier,colors)",
-        "reason": "the renderer lives in keliver-compose-material3-pickers-composeui, which core's test classpath only has for the remote-object tests (RemoteObjectTest drives TimeInput over the real protocol); a same-source sample is MS4-05b's, in the group's own module"
-      }
-    ]
-  },
   "remoteObjects": [
     "androidx.compose.material3.DatePickerState|initialSelectedDateMillis=selectedDateMillis",
     "androidx.compose.material3.DateRangePickerState|initialSelectedStartDateMillis=selectedStartDateMillis,initialSelectedEndDateMillis=selectedEndDateMillis",

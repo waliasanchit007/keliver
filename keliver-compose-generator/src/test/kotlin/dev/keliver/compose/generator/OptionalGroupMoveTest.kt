@@ -129,6 +129,68 @@ class OptionalGroupMoveTest {
     }
   }
 
+  @Test fun everyFrozen050LockCopyStillHoldsInTheCheckedInLock() {
+    // The release step of v0.5.0 copies each frozen lock to src/test/resources/product-0.5.0/ (RELEASING.md). Until then the
+    // folder holds no lock and this passes VACUOUSLY: it says so here, and the fixtures it checks are named in the message.
+    val copies = File("src/test/resources/product-0.5.0").listFiles { f -> f.name.endsWith(".lock.json") }.orEmpty().sortedBy { it.name }
+    println("product-0.5.0 frozen fixtures: ${copies.map { it.name }.ifEmpty { listOf("none yet: vacuous pass") }}")
+    for (copy in copies) {
+      val frozen = lockOf(copy.path)
+      assertTrue(frozen.frozen, "${copy.name} is not marked frozen")
+      val now = lockOf(copy.name)
+      assertEquals(emptyList(), checkAppendOnly(frozen, now), "${copy.name}: the checked-in lock no longer holds the frozen one")
+      assertTrue(now.frozen, "${copy.name}: the checked-in lock is no longer frozen")
+    }
+  }
+
+  @Test fun aMovedEntryCannotAlsoBeDeclaredOrListedAsARemoteObject() {
+    fun config(text: String) = File.createTempFile("moved", ".json").apply { deleteOnExit(); writeText(text) }
+    val head = """"group": "g", "schemaPackage": "p", "schemaName": "G""""
+    val widget = "a.B(x)"
+    val declared = runCatching {
+      loadConfig(config("""{$head, "declarations": ["$widget"], "moved": [{"widget": "$widget", "to": "h"}]}"""))
+    }.exceptionOrNull()
+    assertTrue("still listed in declarations or remoteObjects" in declared?.message.orEmpty(), declared?.message)
+    val remote = runCatching {
+      loadConfig(config("""{$head, "remoteObjects": ["a.S|x=y"], "moved": [{"remote": "a.S", "to": "h"}]}"""))
+    }.exceptionOrNull()
+    assertTrue("still listed in declarations or remoteObjects" in remote?.message.orEmpty(), remote?.message)
+  }
+
+  @Test fun aKeyRecordedAsMovedCannotBeAddedAgain() {
+    val moved = old.copy(widgets = emptyMap(), moved = mapOf(movedKey to "material3-pickers"))
+    val readded = moved.copy(widgets = mapOf(key to entry.copy(tag = 41)))
+    val problems = checkAppendOnly(moved, readded)
+    assertTrue(problems.any { "recorded as moved to material3-pickers and cannot be added to this lock again" in it }, problems.toString())
+  }
+
+  @Test fun aMoveOfAKeyTheLockDoesNotHaveIsRefused() {
+    val e = assertFailsWith<IllegalArgumentException> { LockBuilder(old).move("widget", "androidx.compose.material3/TimeInptu(state:X)", "material3-pickers") }
+    assertTrue("nothing to move" in e.message.orEmpty(), e.message)
+    assertFailsWith<IllegalArgumentException> { LockBuilder(old).move("remote object", "no.such.Class", "material3-pickers") }
+    // An already recorded move stays idempotent even though the entry is gone.
+    val built = LockBuilder(old).apply { move("widget", key, "material3-pickers") }.build()
+    LockBuilder(built).move("widget", key, "material3-pickers")
+  }
+
+  @Test fun noNameOfTheSharedMaterial3GuestPackageIsDeclaredByTwoModules() {
+    // Core and the optional material3 groups write into dev.keliver.compose.material3: a name two of them declare is a
+    // duplicate on JS, wasm and iOS, and a classpath-order lottery on the JVM (the review of #385, H1).
+    val roots = mapOf(
+      "core" to "../keliver-compose-core-compose/src/commonMain/kotlin",
+      "pickers" to "../keliver-compose-material3-pickers-compose/src/commonMain/kotlin",
+      "overlays" to "../keliver-compose-material3-overlays-compose/src/commonMain/kotlin",
+    )
+    val pkg = "dev.keliver.compose.material3"
+    val byModule = roots.mapValues { (_, dir) -> scanDeclaredNames(listOf(File(dir)), emptySet())[pkg].orEmpty() }
+    assertTrue(byModule.values.all { it.isNotEmpty() }, "every module declares something in $pkg: $byModule")
+    val modules = byModule.keys.toList()
+    for (i in modules.indices) for (j in i + 1 until modules.size) {
+      val both = byModule.getValue(modules[i]) intersect byModule.getValue(modules[j])
+      assertEquals(emptySet(), both, "${modules[i]} and ${modules[j]} both declare these names in $pkg")
+    }
+  }
+
   @Test fun theFreezeRefusesTheCheckedInProductLocksTooIfTheyAreFrozenAfterAMove() {
     // At the v0.5.0 tag the release step sets "frozen": true; what the lock then records is the whole history: the moves too.
     val core = lockOf("core.lock.json")

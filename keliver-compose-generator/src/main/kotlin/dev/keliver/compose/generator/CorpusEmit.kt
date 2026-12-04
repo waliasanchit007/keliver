@@ -420,7 +420,10 @@ class CorpusEmitter(
         p.params.firstOrNull { it.param.type.fq == f.decl.returns.fq && it.kind != ParamKind.DROP }?.let { p to it }
       }
       if (consumer == null) {
-        rows += Row(api, "factory", Support.NONE, emptyList(), "no generated widget takes a ${f.decl.returns.simpleName}")
+        // A factory whose only consumer moved to another group (SIZE_OPTIONS step 3: TimePickerDefaults.colors) is exempted in the config.
+        // Keyed by `<package>.<owner>.<name>`, every overload of it.
+        val reason = exempt["${f.decl.pkg}.${f.decl.owner}.${f.decl.name}"]
+        rows += Row(api, "factory", Support.NONE, emptyList(), reason ?: "no generated widget takes a ${f.decl.returns.simpleName}", exempt = reason != null)
         continue
       }
       val (p, param) = consumer

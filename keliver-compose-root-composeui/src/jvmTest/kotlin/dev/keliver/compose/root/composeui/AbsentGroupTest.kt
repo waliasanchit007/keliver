@@ -173,6 +173,33 @@ class AbsentGroupTest {
     assertEquals(listOf(PICKERS_WIRE_OFFSET + 1), unknownWidgets, "still one report")
   }
 
+  @Test fun aPickersStateCommandOnAHostWithoutThePickersGroupNeitherThrowsNorStopsTheTree() = runComposeUiTest {
+    // The state is still bound on the guest (TimeInput's stub binds it), but no host acknowledges its commands: the setter
+    // queues one that stays unanswered. Until MS4-23 refuses such a bundle, that is the documented behaviour, and the
+    // rest of the tree keeps rendering and updating.
+    var state: dev.keliver.compose.material3.TimePickerState? = null
+    var title by mutableStateOf("Before")
+    val host = guestOnHost(keliverComposeWidgetSystem()) {
+      val s = guestRememberTimePickerState(initialHour = 3, initialMinute = 40)
+      state = s
+      GuestColumn {
+        GuestText(title)
+        GuestTimeInput(s)
+      }
+    }
+    setContent { Box(Modifier.size(300.dp, 400.dp)) { host.root.Render(null) } }
+    waitForIdle()
+    onAllNodesWithText("Before").assertCountEquals(1)
+    state!!.hour = 17
+    state!!.minute = 5
+    title = "After"
+    Snapshot.sendApplyNotifications()
+    host.pump()
+    waitForIdle()
+    onAllNodesWithText("After").assertCountEquals(1)
+    assertEquals(listOf(PICKERS_WIRE_OFFSET + 1), unknownWidgets, "still one report, for the one widget")
+  }
+
   @Test fun aHostWithThePickersGroupCreatesTheRealTimeInput() = runComposeUiTest {
     val host = guestOnHost(keliverComposeWidgetSystem(material3Pickers = ComposeUiKeliverComposeMaterial3PickersWidgetFactory())) {
       GuestColumn {

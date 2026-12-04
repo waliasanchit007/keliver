@@ -374,6 +374,12 @@ one naming its category. First entries:
     `*Defaults` factories the values owner's lock already has (core's), whose stubs and replay stay core's
     (`TimePickerColors.toCompose` is public for it: config `publicConverters`). Their guest files carry a suffix
     (`GeneratedPickers.kt`, config `guestFileSuffix`) because they write into core's guest package.
+    **A host built without such a group** reports its widgets once and draws nothing, but the guest still binds the
+    group's state (`TimePickerState`): its setters queue commands that no host acknowledges (the queue grows, and the
+    property is re-sent on each change), and a suspend command (`SheetState.show()`) waits until its caller is
+    cancelled. MS4-23 fixes this at the gate (an absent group is level 0, and a bundle that needs it is refused with
+    `compose-missing`); until it lands the behaviour is documented, and `AbsentGroupTest` pins that nothing throws and the
+    tree keeps rendering.
     **Moving a declaration out of core is recorded, not removed**: core's config lists it under `moved` (`widget` or
     `remote`, and the target group); the lock drops the entry and records `moved` (its tags stay reserved by the
     counters), and `checkAppendOnly` accepts that one removal only while the lock's `frozen` flag is false. The

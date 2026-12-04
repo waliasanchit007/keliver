@@ -263,6 +263,10 @@
   "corpus": {
     "exempt": [
       {
+        "spec": "androidx.compose.material3.TimePickerDefaults.colors",
+        "reason": "its only consumer, TimeInput, moved to the optional group material3-pickers (SIZE_OPTIONS step 3), whose renderer is not on core's test classpath for a sample; the factory stays core's (the values owner's lock and the shared call-record replay)"
+      },
+      {
         "spec": "androidx.compose.material3.SnackbarHostState",
         "reason": "no same-source form: Compose builds it with `remember { SnackbarHostState() }`, and the guest's proxy takes a remote object its own `rememberSnackbarHostState()` registers, which a factory called inside `remember {}` has no composition to do. MS4-07 follow-up: a compile error for `SnackbarHostState()` that points to `rememberSnackbarHostState()`; revisit when SnackbarHost joins the lock"
       }

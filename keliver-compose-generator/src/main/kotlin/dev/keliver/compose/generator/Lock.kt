@@ -199,6 +199,15 @@ class LockBuilder(
     if (recorded != null) {
       require(recorded == to) { "$kind $key was already moved to $recorded; a record is never changed (not to $to)" }
     } else {
+      val present = when (kind) {
+        "widget" -> key in widgets
+        "modifier" -> key in modifiers
+        "factory" -> key in factories
+        "remote object" -> key in remotes
+        else -> error("unknown kind $kind")
+      }
+      // A typo would become a permanent record (a record is never dropped): only an entry this lock has can move.
+      require(present) { "$kind $key: not in the ${old.group} lock, so there is nothing to move (a typo in `moved`?)" }
       require(!old.frozen) { "$kind $key: the ${old.group} lock is frozen (v0.5.0); a declaration is no longer moved out of a group (a bundle may already carry its tag)" }
       moved["$kind $key"] = to
       appended = true
@@ -300,6 +309,13 @@ fun checkAppendOnly(old: Lock, new: Lock): List<String> = buildList {
   for ((k, to) in old.moved) if (new.moved[k] != to) add("the record that $k moved to $to was dropped or changed")
   if (old.frozen && !new.frozen) add("the lock was unfrozen")
   if (old.frozen) for ((k, to) in new.moved) if (old.moved[k] != to) add("$k cannot move to $to: the lock is frozen")
+  // A key recorded as moved never comes back as a new entry (a re-added declaration would get a fresh tag, and two groups would declare it).
+  for ((kind, o, n) in kinds) {
+    for (key in n.keys) {
+      val to = new.moved["$kind $key"]
+      if (to != null && key !in o) add("$kind $key is recorded as moved to $to and cannot be added to this lock again")
+    }
+  }
   for ((kind, o, n) in kinds) {
     for ((key, entry) in o) {
       val now = n[key]
