@@ -9,6 +9,7 @@
 abstract interface dev.keliver.protocol.guest/ProtocolMismatchHandler { // dev.keliver.protocol.guest/ProtocolMismatchHandler|null[0]
     abstract fun onUnknownEvent(dev.keliver.protocol/WidgetTag, dev.keliver.protocol/EventTag) // dev.keliver.protocol.guest/ProtocolMismatchHandler.onUnknownEvent|onUnknownEvent(dev.keliver.protocol.WidgetTag;dev.keliver.protocol.EventTag){}[0]
     abstract fun onUnknownEventNode(dev.keliver.protocol/Id, dev.keliver.protocol/EventTag) // dev.keliver.protocol.guest/ProtocolMismatchHandler.onUnknownEventNode|onUnknownEventNode(dev.keliver.protocol.Id;dev.keliver.protocol.EventTag){}[0]
+    open fun onStaleEventNode(dev.keliver.protocol/Id, dev.keliver.protocol/EventTag) // dev.keliver.protocol.guest/ProtocolMismatchHandler.onStaleEventNode|onStaleEventNode(dev.keliver.protocol.Id;dev.keliver.protocol.EventTag){}[0]
 
     final object Companion { // dev.keliver.protocol.guest/ProtocolMismatchHandler.Companion|null[0]
         final val Throwing // dev.keliver.protocol.guest/ProtocolMismatchHandler.Companion.Throwing|{}Throwing[0]

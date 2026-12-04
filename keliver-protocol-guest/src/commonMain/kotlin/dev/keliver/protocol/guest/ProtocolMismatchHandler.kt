@@ -45,8 +45,15 @@ public interface ProtocolMismatchHandler {
    */
   public fun onUnknownEventNode(id: Id, tag: EventTag)
 
+  /**
+   * Handle an event for a node that was previously issued by the guest but is no longer present.
+   *
+   * This can happen when the host emits a queued event after the guest removes a node.
+   */
+  public fun onStaleEventNode(id: Id, tag: EventTag): Unit = Unit
+
   public companion object {
-    /** A [ProtocolMismatchHandler] which throws [IllegalArgumentException] for all callbacks. */
+    /** A [ProtocolMismatchHandler] which throws [IllegalArgumentException] for unknown entities. */
     @JvmField
     public val Throwing: ProtocolMismatchHandler = object : ProtocolMismatchHandler {
       override fun onUnknownEvent(widgetTag: WidgetTag, tag: EventTag) {

@@ -73,7 +73,7 @@ public class StandardAppLifecycle(
     }
   }
 
-  /** Where [hostFeatures] reports a failure that is not a mismatch; tests replace it. */
+  /** Where [hostFeatures] reports a failure and stale events are logged; tests replace it. */
   internal var report: (String) -> Unit = ::println
 
   private fun Exception.isApiMismatch(): Boolean =
@@ -87,12 +87,20 @@ public class StandardAppLifecycle(
   public val frameClock: MonotonicFrameClock get() = broadcastFrameClock
 
   internal val mismatchHandler: ProtocolMismatchHandler = object : ProtocolMismatchHandler {
+    private var hasLoggedStaleEvent = false
+
     override fun onUnknownEvent(widgetTag: WidgetTag, tag: EventTag) {
       host.onUnknownEvent(widgetTag, tag)
     }
 
     override fun onUnknownEventNode(id: Id, tag: EventTag) {
       host.onUnknownEventNode(id, tag)
+    }
+
+    override fun onStaleEventNode(id: Id, tag: EventTag) {
+      if (hasLoggedStaleEvent) return
+      hasLoggedStaleEvent = true
+      report("keliver: ignoring stale event for removed node ID ${id.value} (event tag ${tag.value})")
     }
   }
 
