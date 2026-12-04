@@ -129,18 +129,42 @@ class OptionalGroupMoveTest {
     }
   }
 
-  @Test fun everyFrozen050LockCopyStillHoldsInTheCheckedInLock() {
-    // The release step of v0.5.0 copies each frozen lock to src/test/resources/product-0.5.0/ (RELEASING.md). Until then the
-    // folder holds no lock and this passes VACUOUSLY: it says so here, and the fixtures it checks are named in the message.
+  @Test fun everyFrozen050LockCopyStillHoldsInTheCheckedInLock_vacuousUntilTheReleaseStepCopiesThem() {
+    // The release step of v0.5.0 copies each frozen lock to src/test/resources/product-0.5.0/ (RELEASING.md): the four group
+    // locks (frozen) and root.lock.json and values.lock.json (append-only, no frozen flag). Until then the folder holds no
+    // lock and this passes VACUOUSLY (the name says so); once it holds copies, each is checked against the checked-in lock.
     val copies = File("src/test/resources/product-0.5.0").listFiles { f -> f.name.endsWith(".lock.json") }.orEmpty().sortedBy { it.name }
     println("product-0.5.0 frozen fixtures: ${copies.map { it.name }.ifEmpty { listOf("none yet: vacuous pass") }}")
     for (copy in copies) {
-      val frozen = lockOf(copy.path)
-      assertTrue(frozen.frozen, "${copy.name} is not marked frozen")
-      val now = lockOf(copy.name)
-      assertEquals(emptyList(), checkAppendOnly(frozen, now), "${copy.name}: the checked-in lock no longer holds the frozen one")
-      assertTrue(now.frozen, "${copy.name}: the checked-in lock is no longer frozen")
+      val problems = when (copy.name) {
+        "root.lock.json" -> checkRootAppendOnly(rootLockOf(copy.path), rootLockOf(copy.name))
+        "values.lock.json" -> checkValuesAppendOnly(
+          lockJson.decodeFromString(ValuesLock.serializer(), copy.readText()),
+          lockJson.decodeFromString(ValuesLock.serializer(), File(copy.name).readText()),
+        )
+        else -> {
+          val frozen = lockOf(copy.path)
+          assertTrue(frozen.frozen, "${copy.name} is not marked frozen")
+          assertTrue(lockOf(copy.name).frozen, "${copy.name}: the checked-in lock is no longer frozen")
+          checkAppendOnly(frozen, lockOf(copy.name))
+        }
+      }
+      assertEquals(emptyList(), problems, "${copy.name}: the checked-in lock no longer holds the frozen one")
     }
+  }
+
+  @Test fun everyLockTheReleaseStepCopiesExistsNow() {
+    // The six locks RELEASING.md names are checked in, so the release step is only the copy.
+    for (name in listOf("core", "coil", "material3-pickers", "material3-overlays", "root", "values")) {
+      assertTrue(File("$name.lock.json").isFile, "$name.lock.json")
+    }
+  }
+
+  @Test fun aMissingSiblingGuestFolderFailsLoudly() {
+    val here = File(".").absoluteFile
+    assertEquals(listOf(here), siblingRoots(here.path))
+    val e = assertFailsWith<IllegalArgumentException> { siblingRoots(here.path + File.pathSeparator + "no/such/guest/folder") }
+    assertTrue("--sibling-guest" in e.message.orEmpty() && "no/such/guest/folder" in e.message.orEmpty(), e.message)
   }
 
   @Test fun aMovedEntryCannotAlsoBeDeclaredOrListedAsARemoteObject() {
@@ -179,11 +203,12 @@ class OptionalGroupMoveTest {
   @Test fun noNameOfTheSharedMaterial3GuestPackageIsDeclaredByTwoModules() {
     // Core and the optional material3 groups write into dev.keliver.compose.material3: a name two of them declare is a
     // duplicate on JS, wasm and iOS, and a classpath-order lottery on the JVM (the review of #385, H1).
-    val roots = mapOf(
-      "core" to "../keliver-compose-core-compose/src/commonMain/kotlin",
-      "pickers" to "../keliver-compose-material3-pickers-compose/src/commonMain/kotlin",
-      "overlays" to "../keliver-compose-material3-overlays-compose/src/commonMain/kotlin",
-    )
+    // The modules are derived from the configs, as build.gradle's `--sibling-guest` is: core, and every group config with a
+    // `guestFileSuffix` (it writes into core's guest package; its guest module is keliver-compose-<group>-compose).
+    val writers = File(".").listFiles { f -> f.name.endsWith(".json") && !f.name.endsWith(".lock.json") }.orEmpty()
+      .filter { Regex("\"guestFileSuffix\"\\s*:\\s*\"[^\"]+\"").containsMatchIn(it.readText()) }.map { it.name.removeSuffix(".json") }.sorted()
+    assertEquals(listOf("material3-overlays", "material3-pickers"), writers, "the groups that share core's guest package")
+    val roots = (listOf("core") + writers).associateWith { "../keliver-compose-$it-compose/src/commonMain/kotlin" }
     val pkg = "dev.keliver.compose.material3"
     val byModule = roots.mapValues { (_, dir) -> scanDeclaredNames(listOf(File(dir)), emptySet())[pkg].orEmpty() }
     assertTrue(byModule.values.all { it.isNotEmpty() }, "every module declares something in $pkg: $byModule")

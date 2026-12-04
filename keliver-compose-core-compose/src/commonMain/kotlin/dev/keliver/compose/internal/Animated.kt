@@ -18,25 +18,22 @@
 package dev.keliver.compose.internal
 
 import dev.keliver.Modifier
+import dev.keliver.compose.animation.core.AnimatedReadLog
 import dev.keliver.compose.animation.core.AnimatedRef
-import dev.keliver.compose.animation.core.AnimatedReferences
 import dev.keliver.compose.core.compose.ExtraAnimatedImpl
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.wire.KeliverGeneratedApi
 
 /*
- * The generated stubs' side of animated references (Gate B-e; AnimatedReferences.kt in
- * keliver-compose-values): for a parameter configured as `animated`, the stub sends the exact
- * target, and an `ExtraAnimated` element when the value came from `animate*AsState`.
+ * The generated stubs' side of animated references (Gate B-e; the read log, Q3: AnimatedReferences.kt
+ * in keliver-compose-values): for a parameter configured as `animated`, the stub sends the value it
+ * received (a guest read is the exact target), and an `ExtraAnimated` element when the value matches
+ * a read of an `animate*AsState` value in this composition pass, which it consumes.
  */
 
 private fun element(param: String, ref: AnimatedRef?): Modifier = if (ref == null) Modifier else ExtraAnimatedImpl(param, ref)
 
-public fun animated(param: String, value: Float): Modifier = element(param, AnimatedReferences.refOf(value))
-public fun animated(param: String, value: Dp): Modifier = element(param, AnimatedReferences.refOf(value))
-public fun animated(param: String, value: Color): Modifier = element(param, AnimatedReferences.refOf(value))
-
-public fun untag(value: Float): Float = AnimatedReferences.targetOf(value)
-public fun untag(value: Dp): Dp = AnimatedReferences.targetOf(value)
-public fun untag(value: Color): Color = AnimatedReferences.targetOf(value)
+public fun animated(param: String, value: Float): Modifier = element(param, AnimatedReadLog.consume(value))
+public fun animated(param: String, value: Dp): Modifier = element(param, AnimatedReadLog.consume(value))
+public fun animated(param: String, value: Color): Modifier = element(param, AnimatedReadLog.consume(value))

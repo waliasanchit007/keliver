@@ -3,6 +3,15 @@
 // truth; this module turns file text into live-Document updates.
 apply plugin: 'org.jetbrains.kotlin.jvm'
 
+// Generated from the values producer index and compared byte-for-byte by checkComposeApi.
+afterEvaluate {
+  spotless {
+    kotlin {
+      targetExclude("src/**/GeneratedComposeValueTable.kt")
+    }
+  }
+}
+
 dependencies {
   api projects.portalDocument
   api projects.portalFlow                     // #13 F1: FlowSpec returned by FlowRecognizer
@@ -28,6 +37,7 @@ tasks.named('test').configure {
   )
   // ED0 spike: the generated catalog and Gate A's sample screen (its tests turn the flag on themselves).
   systemProperty('dev.keliver.portal.ed0.editorJson', rootProject.file('keliver-compose-gatea-schema/gatea.editor.json').absolutePath)
+  systemProperty('dev.keliver.portal.valuesEditor', rootProject.file('keliver-compose-generator/values.editor.json').absolutePath)
   systemProperty(
     'dev.keliver.portal.ed0.sample',
     rootProject.file('keliver-compose-gatea-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/gatea/composeui/samples/guest/SampleCard.kt').absolutePath,
@@ -38,6 +48,7 @@ tasks.named('test').configure {
     inputs.file(rootProject.file("keliver-compose-${g}-schema/${g}.editor.json"))
   }
   inputs.file(rootProject.file('keliver-compose-gatea-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/gatea/composeui/samples/guest/SampleCard.kt'))
+  inputs.file(rootProject.file('keliver-compose-generator/values.editor.json'))
   // ShippedClasspathTest: what a shipped consumer loads (main output + runtimeClasspath, which has no
   // keliver-compose-values), plus this module's test classes for the probe it runs there.
   def shipped = sourceSets.main.runtimeClasspath

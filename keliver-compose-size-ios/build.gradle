@@ -60,7 +60,7 @@ kotlin {
     iosMain {
       kotlin.srcDir(samples)
       // MS4-05a's generated corpus names CorpusEntry, a test class outside this folder: not a size sample.
-      kotlin.exclude('**/Generated*Corpus.kt')
+      kotlin.exclude('**/Generated*Corpus*.kt')
       kotlin.srcDir(keySource)
       dependencies {
         implementation projects.keliverComposeSizeGuest

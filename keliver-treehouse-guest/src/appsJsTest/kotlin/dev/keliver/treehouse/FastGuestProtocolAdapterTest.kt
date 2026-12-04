@@ -24,8 +24,13 @@ import com.example.redwood.testapp.widget.TestSchemaWidgetSystem
 import dev.keliver.Modifier
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.protocol.Change
+import dev.keliver.protocol.Event
+import dev.keliver.protocol.EventTag
+import dev.keliver.protocol.Id
+import dev.keliver.protocol.WidgetTag
 import dev.keliver.protocol.guest.DefaultGuestProtocolAdapter
 import dev.keliver.protocol.guest.ProtocolMismatchHandler
+import dev.keliver.protocol.guest.ProtocolWidget
 import dev.keliver.protocol.guest.guestRedwoodVersion
 import dev.keliver.widget.Widget
 import kotlin.test.Test
@@ -47,6 +52,48 @@ import kotlinx.serialization.modules.SerializersModule
  */
 @OptIn(ExperimentalSerializationApi::class, RedwoodCodegenApi::class)
 class FastGuestProtocolAdapterTest {
+  @Test fun staleRemovedNodeEventsAreIgnoredButUnallocatedIdsStillFail() {
+    val staleEvents = mutableListOf<Event>()
+    val unknownEvents = mutableListOf<Event>()
+    val mismatchHandler = object : ProtocolMismatchHandler {
+      override fun onUnknownEvent(widgetTag: WidgetTag, tag: EventTag) {
+        error("unexpected unknown event tag")
+      }
+
+      override fun onUnknownEventNode(id: Id, tag: EventTag) {
+        unknownEvents += Event(id, tag)
+      }
+
+      override fun onStaleEventNode(id: Id, tag: EventTag) {
+        staleEvents += Event(id, tag)
+      }
+    }
+    val adapter = FastGuestProtocolAdapter(
+      hostVersion = guestRedwoodVersion,
+      widgetSystemFactory = TestSchemaProtocolWidgetSystemFactory,
+      mismatchHandler = mismatchHandler,
+    )
+    adapter.initChangesSink(
+      changesSinkService = object : ChangesSinkService {
+        override fun sendChanges(changes: List<Change>) = Unit
+      },
+      sendChanges = { _, _ -> Unit },
+    )
+    val widgetSystem = adapter.widgetSystem as TestSchemaWidgetSystem<Unit>
+    val button = widgetSystem.TestSchema.Button()
+    adapter.root.insert(0, button)
+    adapter.root.remove(0, 1)
+    adapter.emitChanges()
+
+    val staleId = (button as ProtocolWidget).id
+    val eventTag = EventTag(1)
+    adapter.sendEvent(Event(staleId, eventTag))
+    adapter.sendEvent(Event(Id(staleId.value + 1), eventTag))
+
+    assertThat(staleEvents).isEqualTo(listOf(Event(staleId, eventTag)))
+    assertThat(unknownEvents).isEqualTo(listOf(Event(Id(staleId.value + 1), eventTag)))
+  }
+
   @Test fun consistentWithDefaultGuestProtocolAdapter() {
     assertChangesEqual { root, widgetSystem ->
       val button = widgetSystem.TestSchema.Button()

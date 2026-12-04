@@ -136,6 +136,17 @@ class Output(
 /** The corpus's file, in the guest and native sample folders (MS4-05a). */
 const val CORPUS_FILE = "GeneratedCorpus.kt"
 
+/**
+ * The folders of `--sibling-guest` (separated by the path separator). Every one must exist: a missing folder would be skipped
+ * by the scan and silently bring back the duplicate stubs the option exists to prevent.
+ */
+fun siblingRoots(value: String): List<File> = value.split(File.pathSeparator).filter { it.isNotEmpty() }.map(::File).onEach {
+  require(it.isDirectory) { "--sibling-guest: $it is not a directory (a group that writes into this guest package must have its guest module)" }
+}
+
+/** A group's corpus file: core's is [CORPUS_FILE]; a group that shares core's sample folders has its own (`GeneratedCorpusPickers.kt`, from its `guestFileSuffix`). */
+fun corpusFile(config: Config) = "GeneratedCorpus${config.guestFileSuffix}.kt"
+
 /** The file a group's remote objects are generated into, in its guest and host modules (MS4-43, G2). */
 const val REMOTE_FILE = "GeneratedRemote.kt"
 
@@ -291,7 +302,7 @@ fun runGroup(args: List<String>): List<String> {
     sources,
     factoryOwner,
     guestRoots = listOf(File(arg("--out-guest"))),
-    siblingGuestRoots = if ("--sibling-guest" in args) arg("--sibling-guest").split(File.pathSeparator).filter { it.isNotEmpty() }.map(::File) else emptyList(),
+    siblingGuestRoots = if ("--sibling-guest" in args) siblingRoots(arg("--sibling-guest")) else emptyList(),
     valuesRoots = if ("--out-values" in args) listOf(File(arg("--out-values"))) else emptyList(),
   )
 
@@ -314,8 +325,8 @@ fun runGroup(args: List<String>): List<String> {
     // MS4-05a: the corpus's two copies (written beside the hand-written samples) and its coverage report.
     out.corpus?.let { c ->
       if ("--out-samples" in args) {
-        put(File(arg("--out-samples"), "guest/$CORPUS_FILE"), c.guest)
-        put(File(arg("--out-samples"), "native/$CORPUS_FILE"), c.native)
+        put(File(arg("--out-samples"), "guest/${corpusFile(config)}"), c.guest)
+        put(File(arg("--out-samples"), "native/${corpusFile(config)}"), c.native)
       }
       if ("--out-corpus-report" in args) put(File(arg("--out-corpus-report")), c.report)
     }

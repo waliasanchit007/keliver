@@ -479,7 +479,8 @@ report. The candidate waits for NF5's A6 and B5.
 - agree the frozen lock (the wire committed to, section 5) and C2's API summary. **The freeze is a release step** (SIZE_OPTIONS
   step 3, `RELEASING.md`): in the PR that precedes the `v0.5.0` tag, set `"frozen": true` in `core.lock.json`, `coil.lock.json`,
   `material3-pickers.lock.json` and `material3-overlays.lock.json` (the generator refuses every move and removal from then
-  on, and a frozen lock never unfreezes), and copy those four locks, as frozen, to
+  on, and a frozen lock never unfreezes), and copy those four locks, as frozen, plus `root.lock.json` and
+  `values.lock.json` (append-only, no flag), to
   `keliver-compose-generator/src/test/resources/product-0.5.0/` (`OptionalGroupMoveTest` then checks every later lock
   against them, so a hand edit of a frozen lock fails a test: it passes vacuously until the copy exists);
 - a phone session for C11, C14 and C15 (the A12, and the iPhone with an Apple account in Xcode);

@@ -32,7 +32,7 @@ kotlin {
     jsMain {
       kotlin.srcDir(samples)
       // MS4-05a's generated corpus (GeneratedCorpus.kt) names CorpusEntry, a test class outside this folder: not a size sample.
-      kotlin.exclude('**/Generated*Corpus.kt')
+      kotlin.exclude('**/Generated*Corpus*.kt')
       dependencies {
         api projects.keliverTreehouseGuest
         implementation projects.keliverComposeCoreCompose

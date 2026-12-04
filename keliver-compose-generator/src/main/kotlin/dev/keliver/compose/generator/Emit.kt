@@ -589,20 +589,22 @@ class Emitter(
       p.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.animatable && !it.param.type.nullable }
     }
 
-  /**
-   * A stub's first lines for its animated parameters: the `ExtraAnimated` element a tagged value
-   * carries (or an empty modifier), then the parameter shadowed by its exact target.
-   */
   /** The `.wire` extension a generic wire type's stub calls (`FiniteAnimationSpec<…>.wire`). */
   private fun genericWireImports(p: Plan.Generated, imports: MutableSet<String>) {
     if (p.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.generic }) imports += "dev.keliver.compose.animation.core.wire"
   }
 
+  /**
+   * A stub's first lines for its animated parameters: each value matched against the guest's read
+   * log (Q3), giving the `ExtraAnimated` element of the read it consumes, or an empty modifier. The
+   * value itself is sent as it is (a guest read is the exact target). The LAST parameter is matched
+   * first: the arguments were read first to last, and the log prefers its most recent read, so two
+   * animated values with equal targets (`size(w, h)`) each find their own.
+   */
   private fun animatedPrologue(animated: List<Classified>): String = buildString {
-    for (c in animated) {
+    for (c in animated.asReversed()) {
       val n = c.param.name
       append("  val animated_$n = dev.keliver.compose.internal.animated(\"$n\", $n)\n")
-      append("  @Suppress(\"NAME_SHADOWING\") val $n = dev.keliver.compose.internal.untag($n)\n")
     }
   }
 
@@ -921,10 +923,12 @@ class Emitter(
       body.append("    if (e is ExtraAnimated) {\n      animatedRefs = animatedRefs + e\n    } else {\n")
       body.append("      paired += e to animatedRefs\n      animatedRefs = emptyList()\n    }\n  }\n")
       body.append("  for ((e, pending) in paired) {\n")
-      // A movable group per element, keyed by its references: the host's animation state follows
-      // the reference, not the element's position, so a modifier inserted ahead of an animated one
-      // mid-animation does not reset it (SameSourceTest.aModifierInsertedAheadOfAnAnimatedOne…).
-      body.append("    m = androidx.compose.runtime.key(pending.map { it.ref.id }) {\n      when (e) {\n")
+      // A movable group per element, keyed by the element's kind: the host's animation state follows
+      // the element, not its position, so a modifier inserted ahead of an animated one mid-animation
+      // does not reset it (SameSourceTest.aModifierInsertedAheadOfAnAnimatedOne…). It is NOT keyed by
+      // the references: one that changes id on the same parameter, or is absent for a pass (a child
+      // recomposing alone), keeps the animation (#380's review, H1 and H2). Equal kinds match in order.
+      body.append("    m = androidx.compose.runtime.key(e::class) {\n      when (e) {\n")
     } else {
       body.append("  for (e in elements) {\n    m = when (e) {\n")
     }
@@ -1287,7 +1291,7 @@ class Emitter(
       val read = "call.arg<${TypeMap.wireType(t, false)}>(${f.entry!!.params.getValue(n)})" +
         if (TypeMap.isPrimitive(t)) "" else "?.toCompose()"
       val default = f.hostDefaults[n]?.also { imports += expressionImports(it, f.decl, mirror = false) }
-      "val $n = $read ?: ${default ?: "error(\"${f.decl.owner}.${f.decl.name}: '$n' not sent\")"}"
+      "val $n = $read ?: ${default ?: "return@run reportMismatchOnce(\"${f.decl.owner}.${f.decl.name}: '$n' not sent; Compose's default instead\").let { null }"}"
     }
     val args = f.params.joinToString(", ") { "${it.param.name} = ${it.param.name}" }
     return "run { $locals; ${f.decl.pkg}.${f.decl.owner}.${f.decl.name}($args) }"

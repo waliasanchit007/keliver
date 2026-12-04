@@ -70,6 +70,8 @@ def composeInputVersions = "Compose Multiplatform ${libs.versions.jbCompose.get(
 // - `gatea` is the Gate A/B prototype, kept beside the product for NF5's measurements until MS4-40.
 //   It reads the factory tags from core's lock and writes no values. Its own lock carries Gate A's
 //   history (levels 1-5) and is not reset.
+def siblingGuestGroups = projectDir.listFiles({ f -> f.name.endsWith('.json') && !f.name.endsWith('.lock.json') } as FileFilter)
+  .findAll { new groovy.json.JsonSlurper().parse(it).guestFileSuffix }.collect { it.name - '.json' }.sort()
 def groups = [
   [
     name: 'core',
@@ -80,10 +82,9 @@ def groups = [
       '--out-values', rootProject.file('keliver-compose-values/src/commonMain/kotlin').absolutePath,
       // The optional material3 groups write real declarations into core's guest package `dev.keliver.compose.material3`
       // (their states and TimeInput): core's error stubs must not declare those names a second time.
-      '--sibling-guest', [
-        rootProject.file('keliver-compose-material3-pickers-compose/src/commonMain/kotlin').absolutePath,
-        rootProject.file('keliver-compose-material3-overlays-compose/src/commonMain/kotlin').absolutePath,
-      ].join(File.pathSeparator),
+      // Derived from the configs: every group config with a `guestFileSuffix` writes into core's guest package, and its
+      // guest module is keliver-compose-<group>-compose. The generator fails when a listed folder does not exist.
+      '--sibling-guest', siblingGuestGroups.collect { rootProject.file("keliver-compose-${it}-compose/src/commonMain/kotlin").absolutePath }.join(File.pathSeparator),
       '--out-editor', rootProject.file('keliver-compose-core-schema/core.editor.json').absolutePath,
       // MS4-05a: the same-source corpus (guest and native copies) and its coverage report.
       '--out-samples', rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples').absolutePath,
@@ -112,6 +113,9 @@ def groups = [
       '--out-guest', rootProject.file('keliver-compose-material3-pickers-compose/src/commonMain/kotlin').absolutePath,
       '--out-host', rootProject.file('keliver-compose-material3-pickers-composeui/src/commonMain/kotlin').absolutePath,
       '--out-editor', rootProject.file('keliver-compose-material3-pickers-schema/material3-pickers.editor.json').absolutePath,
+      // MS4-05a: the group's samples go into core-composeui's same-source folders, in a file of their own (GeneratedCorpusPickers.kt).
+      '--out-samples', rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples').absolutePath,
+      '--out-corpus-report', file('corpus.material3-pickers.report.md').absolutePath,
     ],
   ],
   [
@@ -123,6 +127,8 @@ def groups = [
       '--out-guest', rootProject.file('keliver-compose-material3-overlays-compose/src/commonMain/kotlin').absolutePath,
       '--out-host', rootProject.file('keliver-compose-material3-overlays-composeui/src/commonMain/kotlin').absolutePath,
       '--out-editor', rootProject.file('keliver-compose-material3-overlays-schema/material3-overlays.editor.json').absolutePath,
+      '--out-samples', rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples').absolutePath,
+      '--out-corpus-report', file('corpus.material3-overlays.report.md').absolutePath,
     ],
   ],
   [
@@ -205,6 +211,7 @@ def valuesArgs = { List extra ->
     '--out-guest', rootProject.file('keliver-compose-calls/src/commonMain/kotlin').absolutePath,
     '--out-host', rootProject.file('keliver-compose-calls-composeui/src/commonMain/kotlin').absolutePath,
     '--out-editor', file('values.editor.json').absolutePath,
+    '--out-editor-values', rootProject.file('portal-ingest/src/main/kotlin/dev/keliver/portal/ingest/GeneratedComposeValueTable.kt').absolutePath,
     '--out-report', file('values.report.md').absolutePath,
   ] + extra
 }
@@ -280,7 +287,7 @@ tasks.named('test') {
   inputs.files(fileTree(projectDir) { include '*.json' }).withPropertyName('configsAndLocks').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.files(fileTree(rootProject.file('keliver-compose-root-schema/src/main/kotlin'))).withPropertyName('rootSchemaSources').withPathSensitivity(PathSensitivity.RELATIVE)
   // OptionalGroupMoveTest: no name of dev.keliver.compose.material3 is declared by two of these guest modules.
-  ['core', 'material3-pickers', 'material3-overlays'].each { g ->
+  (['core'] + siblingGuestGroups).each { g ->
     inputs.files(fileTree(rootProject.file("keliver-compose-${g}-compose/src/commonMain/kotlin")))
       .withPropertyName("guestSources_${g.replace('-', '_')}").withPathSensitivity(PathSensitivity.RELATIVE)
   }

@@ -241,7 +241,7 @@ modifiers. This works on generated widgets; a legacy widget keeps its own click 
 |---|---|---|
 | `rememberScrollState`, `rememberLazyListState`, `rememberPagerState`, `SheetState`, `TextFieldState` | the host owns the real object, created by an id the guest's mirror carries as a property | commands guest to host (`scrollToItem`, `animateScrollToPage`; a `suspend` command returns when the host reports completion); fields host to guest (`firstVisibleItemIndex`, `currentPage`, `isScrollInProgress`) only when the guest reads them, on change, at most once a frame. Text editing reuses `keliver-material-api`'s `TextFieldState` round trip (its `userEditCount`) |
 | `AnimatedVisibility`, `AnimatedContent`, `Crossfade`, `animateContentSize`, `animateItem`, enter and exit specs | the host (generated composables and modifiers) | the flag or target, and the spec, once per change |
-| `animate*AsState`, `rememberInfiniteTransition().animate*` | proposed: the host. The stub returns a `State` whose value is an animated reference (target + spec); the renderer wraps that argument in the real `animate*AsState` | the target and spec once per change; a guest read gets the target. The alternative (the guest's frame clock, a `PropertyChange` per frame) is what Gate B measures against. Built (§22). Only the `animated` parameters animate; a use elsewhere (`1f - alpha`, a comparison, `Text(color = c)`, `graphicsLayer { alpha = a }`) shows the target at once, and a host that declares `keliver.animationAudit@1` (its debug builds) has the guest report it once per call site (MS4-21) |
+| `animate*AsState`, `rememberInfiniteTransition().animate*` | proposed: the host. The stub returns a `State` whose value is an animated reference (target + spec); the renderer wraps that argument in the real `animate*AsState` | the target and spec once per change; a guest read gets the exact target, through the read log (Q3, MS4-20a: each read is logged, and the stub of an `animated` parameter matches the value it gets against the reads of the same composition pass). The alternative (the guest's frame clock, a `PropertyChange` per frame) is what Gate B measures against. Built (§22). Only the `animated` parameters animate; a use elsewhere (`1f - alpha`, a comparison, `Text(color = c)`, `graphicsLayer { alpha = a }`), or a value read in one pass and passed in another, shows the target at once, and a host that declares `keliver.animationAudit@1` (its debug builds) has the guest report each read no stub consumed, once per call site (MS4-21) |
 | `Animatable` with `animateTo` in a `LaunchedEffect` | the guest, on the frame clock the host drives | one change per frame: allowed and measured, behind the opt-in `@OptIn(KeliverGuestClockedAnimation::class)` at ERROR level (MS4-21; the class and its Float and Color factories carry it, and the error names the host-clocked `animate*AsState` alternatives) |
 | `Modifier.graphicsLayer { … }` | the block runs in the guest at composition, against a recording scope; the assigned values become a static element (animated references stay references) | the recorded values on change; reading layer-phase values (`size`) in the block is an error stub |
 | `Canvas`, `drawBehind`, `drawWithContent` | drawing commands recorded in the guest, replayed by the host; `size` comes from the host after the first layout | the command list on change (Gate B) |
@@ -841,10 +841,15 @@ Still prototype-only. Results and the timing comparison: [`GATE_B_RESULTS.md`](G
   target reads slightly more negative; docs/GATE_B_RESULTS.md lists the semantics and the read-log
   alternative, and `AnimatedReferencesTest` pins them. The guest keeps a table from tagged value to
   reference (id, spec, label); a call site's entry leaves the table when it leaves the composition.
+  **Since MS4-20a (Q3: the read log), a guest read is the exact target:** the `State`'s getter
+  logs the read, and each stub of an `animated` parameter matches its value against the reads of
+  the same composition pass (one snapshot) by exact equality, last parameter first, and consumes
+  the read; the stubs no longer call `untag`. The table, its counts and tagging's tests are gone;
+  the wire is unchanged. docs/GATE_B_RESULTS.md ("Built (MS4-20a)") has the rules and the trade-off.
 - **Which parameters accept one** is generator config (`gatea.json`'s `animated`: `alpha`,
   `size`, `width`, `height`, `padding(all)`, `background(color)`, `offset`, `rotate`, `scale`).
-  For those, the generated stub sends the exact target and, before the element, an
-  `ExtraAnimated(param, ref)` modifier (a hand-written extra, tag 500; at the end of a widget's own
+  For those, the generated stub sends the exact target and, before the element (when the value
+  matches a read, since MS4-20a), an `ExtraAnimated(param, ref)` modifier (a hand-written extra, tag 500; at the end of a widget's own
   chain it names the widget's parameter). The generated renderer wraps that argument in the real
   `animate*AsState`, in a movable group keyed by the element's reference ids, so the host animates
   on its own frame clock, nothing crosses while it runs, and inserting a modifier ahead of it does
@@ -923,3 +928,58 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   the group's `corpus.exempt` (its spec and the reason).
 - **Icons** (`icons-core`): one sample per allowlisted icon, drawn through a resolver the corpus writes
   from the same allowlist; the real `IconsCore` is the icon module's own tests.
+
+## 25. MS4-16: Material 3, part 1
+
+- **Generated:** `ElevatedButton`, `FilledTonalButton`; `FilledIconButton`, `FilledTonalIconButton`,
+  `OutlinedIconButton`; `IconToggleButton` and the filled, filled-tonal and outlined toggle buttons;
+  `ElevatedCard`, `OutlinedCard` (both overloads); `Surface` (selectable and toggleable overloads);
+  `AssistChip`, `FilterChip`, `InputChip`, `SuggestionChip` and their elevated forms;
+  `VerticalDivider`, `Badge`, `BadgedBox`, and the **indeterminate** `LinearProgressIndicator` and
+  `CircularProgressIndicator`; and the floating action buttons `SmallFloatingActionButton`,
+  `LargeFloatingActionButton` and both `ExtendedFloatingActionButton` overloads (the same shape as
+  the already generated `FloatingActionButton`). `Text(String)`, `Button`, `TextButton`,
+  `OutlinedButton`, `IconButton`, `Card`, `Surface`, `HorizontalDivider` and `ListItem` were already
+  generated (MS4-09, MS4-39).
+- **Not generated, and what a guest is told.** `Text(AnnotatedString, …, inlineContent, …)` is still
+  the generic stub: it needs the `AnnotatedString` value type, which is MS4-49 (rich text), and the
+  plain `Text(String)` is the generated one. `Divider` is Material 2's name: its stub (a `stubMessages`
+  entry) says to use `HorizontalDivider` or `VerticalDivider`.
+- **Determinate progress stays an error stub.** `progress = { … }` is a K12 per-frame lambda
+  (MS4-51b). Compose 1.12's Material 3 hides the plain-`Float` overload (it is
+  `@Deprecated(HIDDEN)` in favour of the lambda one), so there is no plain-value overload to
+  generate. Both stubs carry one curated message (`stubMessages`, kind `notYet`) that names MS4-51b,
+  `animateFloatAsState` (MS4-20) and the indeterminate indicators.
+- **A default that calls a factory the guest cannot mirror is left to the host.** The chips' and
+  `OutlinedIconToggleButton`'s `border` default is `XDefaults.xBorder(enabled[, selected])`. Those
+  overloads' other parameters default to theme tokens (`AssistChipTokens.FlatOutlineColor.value`) that
+  cannot be written in the guest, and `outlinedIconToggleButtonBorder` may return null. A call whose
+  arguments no mirrored overload satisfies (every other parameter defaulted with a default the guest
+  can write, a non-null result) makes the parameter a DROP, as `interactionSource` is: the host's
+  default applies and a guest that passes `border` gets the error. `DefaultsMirror.resolve`
+  does this check; the non-elevated chips and the toggle button lose `border` in the guest for now
+  (the elevated chips default it to `null`, so they keep it). `ProgressIndicatorDefaults.*StrokeCap`
+  has no mirror either, so `strokeCap` is dropped from the progress indicators.
+- **A type only a deprecated overload returns is not mirrored.** `ChipBorder` (what the deprecated
+  `assistChipBorder(borderColor, …)` overloads return; Compose replaced it by `BorderStroke?`) has no
+  host converter and no use, so `DefaultsMirror` leaves those overloads out and no `ChipBorder` class
+  exists in the values module.
+- **A factory argument the guest did not send does not crash the host.** A mirrored factory parameter
+  with no Compose default the host can write (such as `enabled` of `outlinedIconButtonBorder`) used to
+  be `error("… not sent")`; it now reports one mismatch (`reportMismatchOnce`) and the factory result is
+  null, so Compose's own default applies, as for an unknown factory tag.
+- **The double-tap limit of §23 applies here too.** `IconToggleButton` and its filled, tonal and
+  outlined forms, and `Surface(checked)`, send `!old` from the value the guest last composed with: two
+  taps before the guest recomposes send the negation twice, and the second is lost (as in
+  `toggleable`, MS4-12).
+- **Lock:** `core.lock.json` reaches level 11, appended (no tag changed).
+- **Samples:** `M3Panel` and `M3PanelMore` (same-source pairs, 0 differing pixels) draw every generated
+  widget of this PR except the determinate indicators; `M3PanelMore` includes an explicit
+  `ButtonDefaults.elevatedButtonColors(containerColor = …)` call, the three other floating action
+  buttons, and taps that reach the guest as `onCheckedChange(true)` for an icon toggle button and for
+  `Surface(checked)`. `M3Progress` draws the indeterminate indicators with the clock paused. Google's
+  material3 samples for these families join the ratchet with MS4-05b, and the corpus (§24)
+  covers every entry of these families (core: 212 full, 10 partial, 1 none; 372 samples, 367 equal). The
+  five known differences: the four indeterminate progress indicator samples (an infinite animation, drawn
+  in different clock phases by the native and the guest copy, which `M3Progress` pins equal with the clock
+  paused) and #373's own `SwipeToDismissBoxState`. This row's Google-samples gate completes with MS4-05b.

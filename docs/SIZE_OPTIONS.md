@@ -294,9 +294,10 @@ identity only for export, not for a phone).
    **+1,251,600** (absent from Product), the `androidx.compose.material3` package +259,424 (time- and date-picker code),
    `kotlinx.datetime` (`format`, `internal.format`, `internal`) ≈ +0.32 MB (absent from Product's top 60),
    `dev.keliver.compose.material3` (the groups' renderers) +25,632, and the rest compiler-generated symbols
-   (+443,360) and Kotlin/Native tables. What stays linked in Product from the moved path is only
-   `dev.keliver.calls.composeui` (584,740: the shared call-record replay, `TimePickerColors` and the picker enums among
-   thousands of entries), which is core's shared lock, not picker code. **Android** (arm64 APK, stripped libs, Δ over nativeOnly): product +2,841,651 (step 2's record: +2,855,069, so −13 KB), productGroups +2,858,025: as estimated, a few tens of KB, and **not** back under +2.5 MB.
+   (+443,360) and Kotlin/Native tables. What stays linked in Product from the moved path is
+   only a few entries of `dev.keliver.calls.composeui` (the shared call-record replay: `TimePickerColors` and the picker
+   enums among thousands of entries). **The package as a whole is 584,740 bytes in Product, for every call record of
+   core's shared lock; the picker entries are a small part of it, not that figure.** **Android** (arm64 APK, stripped libs, Δ over nativeOnly): product +2,841,651 (step 2's record: +2,855,069, so −13 KB), productGroups +2,858,025: as estimated, a few tens of KB, and **not** back under +2.5 MB.
 4. **(c) Android `localeFilters`** as a documented adopter knob in the production-host template (0.25 day). No iOS
    fork of Material 3.
 5. **(d) QuickJS flags in the next Zipline fork release**

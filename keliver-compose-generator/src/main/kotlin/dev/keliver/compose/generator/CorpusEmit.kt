@@ -500,7 +500,7 @@ class CorpusEmitter(
         for ((fn, s) in functions) {
           append("@Composable\nprivate fun $fn() {\n  ${s.body}\n}\n\n")
         }
-        append("internal val generatedCorpus: List<CorpusEntry> = listOf(\n")
+        append("internal val generatedCorpus${config.guestFileSuffix}: List<CorpusEntry> = listOf(\n")
         for ((fn, s) in functions) append("  CorpusEntry(\"${s.id}\") { $fn() },\n")
         append(")\n")
       }

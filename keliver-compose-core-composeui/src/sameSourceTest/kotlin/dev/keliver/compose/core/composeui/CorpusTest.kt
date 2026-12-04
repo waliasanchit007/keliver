@@ -34,8 +34,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpus as guestCorpus
+import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusOverlays as guestCorpusOverlays
+import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusPickers as guestCorpusPickers
 import dev.keliver.compose.core.composeui.samples.guest.generatedIconCorpus as guestIconCorpus
 import dev.keliver.compose.core.composeui.samples.native.generatedCorpus as nativeCorpus
+import dev.keliver.compose.core.composeui.samples.native.generatedCorpusOverlays as nativeCorpusOverlays
+import dev.keliver.compose.core.composeui.samples.native.generatedCorpusPickers as nativeCorpusPickers
 import dev.keliver.compose.core.composeui.samples.native.generatedIconCorpus as nativeIconCorpus
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,8 +63,9 @@ class CorpusTest {
 
   @Test fun everySampleRendersTheSamePixelsAsNativeCompose() {
     if (!corpusEnabled()) return println("corpus: skipped on this platform (the nightly runs it; KELIVER_IOS_CORPUS=1)")
-    val native = nativeCorpus + nativeIconCorpus
-    val guest = guestCorpus + guestIconCorpus
+    // Core's samples, then the optional groups' (SIZE_OPTIONS step 3: what moved out of core is sampled in the group's own file), then the icons'.
+    val native = nativeCorpus + nativeCorpusPickers + nativeCorpusOverlays + nativeIconCorpus
+    val guest = guestCorpus + guestCorpusPickers + guestCorpusOverlays + guestIconCorpus
     assertEquals(native.map { it.id }, guest.map { it.id }, "the two generated copies list the same samples in the same order")
     val results = mutableListOf<Pair<String, String>>()
     val blank = mutableListOf<String>()
@@ -192,10 +197,24 @@ class CorpusTest {
     const val SETTLE = 40
 
     /**
+     * MS4-16's indeterminate progress indicators run an infinite animation, so the picture depends on the phase
+     * the clock is in when it is taken. The corpus draws the native copy first and the guest's through the protocol
+     * afterwards, so the two are in different phases (the differing-pixel counts change from run to run: 56 to 239
+     * were seen). M3Progress (same-source pair, clock paused) pins that the two draw the same picture in the same
+     * phase. Follow-up: a corpus sample mode that pauses the clock (MS4-05b).
+     */
+    fun indeterminateProgress(): Map<String, String> = listOf(
+      "CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#defaults",
+      "CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)#explicit",
+      "LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)#defaults",
+      "LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)#explicit",
+    ).associateWith { "an infinite animation: native and guest are drawn in different clock phases; pinned equal with the clock paused by M3Progress (SameSourceTest)" }
+
+    /**
      * The corpus's known differences (see [CorpusTest]): a sample id (`<declaration>#<mode>`) → what was
      * seen and the widget it belongs to. Each is a follow-up. None have been recorded yet.
      */
-    val KNOWN_DIFFERENCES: Map<String, String> = mapOf(
+    val KNOWN_DIFFERENCES: Map<String, String> = indeterminateProgress() + mapOf(
       "SwipeToDismissBoxState#created" to "the guest proxy's `currentValue` reads the enum's FIRST entry (StartToEnd) before the host's first report, " +
         "while Compose's state starts Settled (the enum lists Settled last): an enum member's initial value should be the host's, not entries.first(). " +
         "Follow-up in RemoteObjectEmit (DrawerState and SheetState agree only because their first entry is the real initial value).",

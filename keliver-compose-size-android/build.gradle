@@ -18,10 +18,11 @@ apply plugin: 'app.cash.zipline' // rewrites the host's zipline.take
 def samplesDir = layout.buildDirectory.dir('generated/sizeSamples/kotlin')
 def samplesCopy = tasks.register('sizeSamplesCopy', Sync) {
   from(rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/native')) {
-    exclude '**/Generated*Corpus.kt'
+    exclude '**/Generated*Corpus*.kt'
   }
   into(samplesDir)
 }
+// A directory, not a provider (AGP refuses providers in its source set): the tasks that read sources depend on the copy below.
 def samples = samplesDir.get().asFile
 def guest = project(':keliver-compose-size-guest')
 
@@ -128,7 +129,8 @@ android {
 }
 
 tasks.configureEach { t ->
-  if (t.name.startsWith('compile') && t.name.endsWith('Kotlin')) t.dependsOn(samplesCopy)
+  // Every task that reads the source set: the compilers and lint.
+  if ((t.name.startsWith('compile') && t.name.endsWith('Kotlin')) || t.name.toLowerCase().contains('lint')) t.dependsOn(samplesCopy)
   if (t.name.startsWith('compileProduct') && t.name.endsWith('Kotlin')) t.dependsOn(sizeKey)
   if (t.name.startsWith('mergeProduct') && t.name.endsWith('Assets')) t.dependsOn(bundleAssets)
   if (t.name.toLowerCase().contains('lint')) t.dependsOn(bundleAssets, sizeKey)

@@ -20,7 +20,8 @@ other.
    heading is folded into it, not kept beside it.
    **For `v0.5.0` only, freeze the generated locks** (docs/MS4_PLAN.md, "0.5.0 go"): in
    `keliver-compose-generator/` set `"frozen": true` in `core.lock.json`, `coil.lock.json`,
-   `material3-pickers.lock.json` and `material3-overlays.lock.json`, and copy those four files to
+   `material3-pickers.lock.json` and `material3-overlays.lock.json`, and copy those four files, plus `root.lock.json`
+   (the groups' dependency tags) and `values.lock.json` (the shared call-record tags; neither has a `frozen` flag), to
    `keliver-compose-generator/src/test/resources/product-0.5.0/`. From then on the generator refuses any
    removal or move out of a group, and `OptionalGroupMoveTest` checks every lock against the copies (it passes
    vacuously while the folder holds no lock).

@@ -30,6 +30,7 @@ import com.squareup.kotlinpoet.MemberName
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
+import com.squareup.kotlinpoet.STAR
 import com.squareup.kotlinpoet.STRING
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
@@ -563,12 +564,12 @@ internal fun generateProtocolNode(
                       )
                       if (trait.parameters.isEmpty()) {
                         addStatement(
-                          "%L(id, eventSink, eventState)::invoke",
+                          "%L(this, eventSink, eventState)::invoke",
                           trait.eventHandlerName,
                         )
                       } else {
                         addStatement(
-                          "%L(id, eventSink, eventState, protocol)::invoke",
+                          "%L(this, eventSink, eventState, protocol)::invoke",
                           trait.eventHandlerName,
                         )
                       }
@@ -655,12 +656,23 @@ internal fun generateProtocolNode(
             )
           }
         }
+        .apply {
+          if (properties.any { it is ProtocolEvent }) {
+            addFunction(
+              FunSpec.builder("setEventGateEnabled")
+                .addModifiers(OVERRIDE)
+                .addParameter("enabled", BOOLEAN)
+                .addStatement("eventState.attached = enabled")
+                .build(),
+            )
+          }
+        }
         .addFunction(
           FunSpec.builder("detach")
             .addModifiers(OVERRIDE)
             .apply {
               if (properties.any { it is ProtocolEvent }) {
-                addStatement("eventState.attached = false")
+                addStatement("setEventGateEnabled(false)")
               }
               for (trait in widget.traits) {
                 if (trait is ProtocolChildren) {
@@ -681,20 +693,20 @@ private val ProtocolEvent.eventHandlerName: String
   get() = name.replaceFirstChar { it.uppercase() }
 
 /**
- * Generates a named event handler class. We do this instead of using a lambda to be explicit in
- * which variables are captured by the event handler. (This avoids problems when mixing
- * garbage-collected Kotlin objects with reference-counted Swift objects.)
+ * Generates a named event handler class so it explicitly captures the node, event sink, and
+ * protocol. (This avoids problems when mixing garbage-collected Kotlin objects with
+ * reference-counted Swift objects.)
  */
 /*
 private class OnClick(
-  private val id: Id,
+  private val node: ProtocolNode<*>,
   private val eventSink: UiEventSink,
   private val protocol: TextInputHostProtocol<*>,
 ) : (Int, String) -> Unit {
   override fun invoke(arg0: Int, arg1: String) {
     eventSink.sendEvent(
       GeneratedUiEvent(
-        id,
+        node.id,
         EventTag(3),
         protocol.json,
         arrayOf(
@@ -727,7 +739,12 @@ private fun generateEventHandler(
   val classBuilder = TypeSpec.classBuilder(trait.eventHandlerName)
     .addModifiers(PRIVATE)
 
-  addConstructorParameterAndProperty(classBuilder, constructor, "id", Protocol.Id)
+  addConstructorParameterAndProperty(
+    classBuilder,
+    constructor,
+    "node",
+    ProtocolHost.ProtocolNode.parameterizedBy(STAR),
+  )
   addConstructorParameterAndProperty(classBuilder, constructor, "eventSink", ProtocolHost.UiEventSink)
   addConstructorParameterAndProperty(classBuilder, constructor, "eventState", eventStateType)
   if (trait.parameters.isNotEmpty()) {
@@ -755,14 +772,14 @@ private fun generateEventHandler(
   invoke.beginControlFlow("if (eventState.attached)")
   if (serializers.isEmpty()) {
     invoke.addStatement(
-      "eventSink.sendEvent(%T(id, %T(%L), null, null, null))",
+      "eventSink.sendEvent(%T(node.id, %T(%L), null, null, null))",
       ProtocolHost.GeneratedUiEvent,
       Protocol.EventTag,
       trait.tag,
     )
   } else {
     invoke.addStatement(
-      "eventSink.sendEvent(⇥\n%T(⇥\nid,\n%T(%L),\nprotocol.json,\narrayOf(⇥\n%L,\n⇤),\narrayOf(⇥\n%L,\n⇤),\n⇤),\n⇤)",
+      "eventSink.sendEvent(⇥\n%T(⇥\nnode.id,\n%T(%L),\nprotocol.json,\narrayOf(⇥\n%L,\n⇤),\narrayOf(⇥\n%L,\n⇤),\n⇤),\n⇤)",
       ProtocolHost.GeneratedUiEvent,
       Protocol.EventTag,
       trait.tag,

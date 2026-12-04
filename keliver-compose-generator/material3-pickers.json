@@ -7,6 +7,7 @@
   "declarations": [
     "androidx.compose.material3.TimeInput(state,modifier,colors)"
   ],
+  "corpus": {},
   "remoteObjects": [
     "androidx.compose.material3.DatePickerState|initialSelectedDateMillis=selectedDateMillis",
     "androidx.compose.material3.DateRangePickerState|initialSelectedStartDateMillis=selectedStartDateMillis,initialSelectedEndDateMillis=selectedEndDateMillis",

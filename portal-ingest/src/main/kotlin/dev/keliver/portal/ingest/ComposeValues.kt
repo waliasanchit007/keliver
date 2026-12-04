@@ -67,7 +67,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.float
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -99,18 +101,12 @@ internal object ComposeValues {
     data class No(val why: String) : Read
   }
 
-  /** The guest types this table reads (a parameter of another type is not grammar). */
-  val TYPES: Set<String> = setOf(
-    DP, TEXT_UNIT, COLOR, SHAPE, TEXT_STYLE, FONT_WEIGHT, FONT_STYLE, FONT_FAMILY, TEXT_ALIGN, TEXT_OVERFLOW,
-    TEXT_DECORATION, ALIGNMENT, ALIGNMENT_H, ALIGNMENT_V, ARRANGEMENT_H, ARRANGEMENT_V, PADDING_VALUES,
-    CONTENT_SCALE, IMAGE_VECTOR, FILTER_QUALITY,
-  )
-
   /** Reads [e] as a value of the guest type [type]. */
   fun read(e: KtExpression, type: String): Read {
+    handValueAlias(type)?.let { return read(e, it) }
     val x = unparen(e)
     if (x.text == "null") return Read.No("`null` is not a ${type.substringAfterLast('.')}")
-    val value: Any? = try {
+    val handValue: Any? = try {
       when (type) {
         DP -> dp(x)
         TEXT_UNIT -> textUnit(x)
@@ -132,13 +128,23 @@ internal object ComposeValues {
         CONTENT_SCALE -> named(x, "ContentScale", CONTENT_SCALES)
         IMAGE_VECTOR -> icon(x)
         FILTER_QUALITY -> named(x, "FilterQuality", FILTER_QUALITIES)
-        else -> return Read.No("a ${type.substringAfterLast('.')} value is not in the ED0 value table")
+        else -> null
       }
     } catch (e: IllegalArgumentException) {
       return Read.No("`${x.text.oneLine()}`: ${e.message}")
     }
-    value ?: return Read.No("`${x.text.oneLine()}` is not a ${type.substringAfterLast('.')} the ED0 value table reads")
-    return Read.Ok(encode(type, value))
+    if (handValue != null) return Read.Ok(encode(type, handValue))
+    if (type in HAND_VALUE_TYPES) {
+      return Read.No("`${x.text.oneLine()}` is not a ${type.substringAfterLast('.')} the ED0 value table reads")
+    }
+    if (GeneratedComposeValueTable.supports(type)) {
+      return try {
+        GeneratedComposeValueTable.read(x, type)!!
+      } catch (e: IllegalArgumentException) {
+        Read.No("`${x.text.oneLine()}`: ${e.message}")
+      }
+    }
+    return Read.No("a ${type.substringAfterLast('.')} value is not in the ED0 value table")
   }
 
   /** A Float literal (`1f`, `0.5f`, `1.0F`), or null. */
@@ -154,8 +160,12 @@ internal object ComposeValues {
 
   /** The canonical spelling of the wire value [json] of the guest type [type]. */
   fun spell(type: String, json: String): Spelled {
+    handValueAlias(type)?.let { return spell(it, json) }
     val j = Json.parseToJsonElement(json)
     if (j is JsonNull) return Spelled("null", emptySet())
+    if (GeneratedComposeValueTable.supports(type) && type !in HAND_VALUE_TYPES) {
+      return GeneratedComposeValueTable.spell(type, json) ?: error("no spelling for $type")
+    }
     return when (type) {
       DP -> DpCodec.fromJson(j).value.let { v ->
         if (v.isNaN()) Spelled("Dp.Unspecified", setOf("$UNIT.Dp")) else Spelled("${num(v)}.dp", setOf("$UNIT.dp"))
@@ -218,6 +228,505 @@ internal object ComposeValues {
     else -> null
   }
 
+  private fun themeReference(e: KtExpression, type: String): Any? {
+    val p = path(e)
+    if (type == SHAPE && p != null && p.size == 3 && p[0] == "MaterialTheme" && p[1] == "shapes" && p[2] in THEME_SHAPES) {
+      return ShapeReference.of("shapes.${p[2]}")
+    }
+    if (type == TEXT_STYLE) {
+      val copySource = call(e)?.takeIf { it.name == "copy" }?.receiver?.let(::path)
+      val isThemeSource = p == listOf("LocalTextStyle", "current") ||
+        (p?.size == 3 && p[0] == "MaterialTheme" && p[1] == "typography" && p[2] in TYPE_SCALE) ||
+        copySource == listOf("LocalTextStyle", "current") ||
+        (copySource?.size == 3 && copySource[0] == "MaterialTheme" && copySource[1] == "typography" && copySource[2] in TYPE_SCALE)
+      if (isThemeSource) return textStyle(e)
+    }
+    return null
+  }
+
+  private data class ParsedCall(val receiver: KtExpression?, val name: String, val args: List<KtValueArgument>)
+
+  private fun parsedCall(e: KtExpression): ParsedCall? = when (val x = unparen(e)) {
+    is KtCallExpression -> (x.calleeExpression as? KtNameReferenceExpression)?.let {
+      ParsedCall(null, it.getReferencedName(), x.valueArguments)
+    }?.takeIf { x.lambdaArguments.isEmpty() && x.typeArgumentList == null }
+    is KtDotQualifiedExpression -> (x.selectorExpression as? KtCallExpression)?.let { c ->
+      (c.calleeExpression as? KtNameReferenceExpression)?.let {
+        ParsedCall(x.receiverExpression, it.getReferencedName(), c.valueArguments)
+      }?.takeIf { c.lambdaArguments.isEmpty() && c.typeArgumentList == null }
+    }
+    else -> null
+  }
+
+  private fun ownerNames(owner: String): List<String> {
+    val type = owner.removeSuffix(".Companion")
+    val parts = type.split('.')
+    val found = parts.indexOfFirst { it.firstOrNull()?.isUpperCase() == true }
+    val first = if (found < 0) parts.lastIndex else found
+    return parts.drop(first)
+  }
+
+  private fun ownerMatches(path: List<String>, owner: String): Boolean {
+    val names = ownerNames(owner)
+    return path.takeLast(names.size) == names || path.takeLast(1) == names.take(1)
+  }
+
+  private fun matchesProducer(e: KtExpression, producer: GeneratedComposeValueTable.Producer): Pair<KtExpression?, ParsedCall?>? {
+    val path = path(e)
+    if (producer.kind == "static_prop" || producer.kind == "package_prop") {
+      if (path == null || path.lastOrNull() != producer.name) return null
+      if (producer.kind == "static_prop" && (path.size < 2 || !ownerMatches(path.dropLast(1), producer.owner ?: return null))) return null
+      if (producer.kind == "package_prop" && path.size != 1) return null
+      return null to null
+    }
+    val parsed = parsedCall(e) ?: return null
+    val matches = when (producer.kind) {
+      "ctor", "package_fn" -> parsed.receiver == null && parsed.name == producer.name
+      "static" -> parsed.name == producer.name && parsed.receiver?.let { ownerMatches(path(it) ?: return null, producer.owner ?: return null) } == true
+      "member" -> parsed.name == producer.name && parsed.receiver != null
+      else -> false
+    }
+    if (!matches) return null
+    return (if (producer.kind == "member") parsed.receiver else null) to parsed
+  }
+
+  private fun sourceArgs(
+    parsed: ParsedCall?,
+    params: List<GeneratedComposeValueTable.Parameter>,
+  ): Map<String, List<KtValueArgument>>? {
+    if (parsed == null) return if (params.isEmpty()) emptyMap() else null
+    val varargIndex = params.indexOfFirst { it.vararg }
+    if (varargIndex >= 0 && parsed.args.none { it.getArgumentName() != null }) {
+      val positional = parsed.args
+      if (positional.size < varargIndex) return null
+      val remaining = positional.size - varargIndex
+      val trailingCount = params.size - varargIndex - 1
+      for (tailCount in minOf(remaining, trailingCount) downTo 0) {
+        val values = linkedMapOf<String, MutableList<KtValueArgument>>()
+        var compatible = true
+        for (index in 0 until varargIndex) {
+          val argument = positional[index]
+          val expression = argument.getArgumentExpression() ?: return null
+          if (encodeArgument(expression, params[index].type) == null) {
+            compatible = false
+            break
+          }
+          values[params[index].name] = mutableListOf(argument)
+        }
+        if (!compatible) continue
+        val varargItems = remaining - tailCount
+        val vararg = params[varargIndex]
+        val varargValues = positional.subList(varargIndex, varargIndex + varargItems)
+        if (varargValues.any { argument ->
+            val expression = argument.getArgumentExpression() ?: return null
+            encodeVarargArgument(expression, vararg.type, argument.getSpreadElement() != null) == null
+          }
+        ) {
+          continue
+        }
+        values[vararg.name] = varargValues.toMutableList()
+        for (offset in 0 until tailCount) {
+          val parameterIndex = varargIndex + 1 + offset
+          val argument = positional[varargIndex + varargItems + offset]
+          val expression = argument.getArgumentExpression() ?: return null
+          if (encodeArgument(expression, params[parameterIndex].type) == null) {
+            compatible = false
+            break
+          }
+          values[params[parameterIndex].name] = mutableListOf(argument)
+        }
+        if (!compatible) continue
+        if (params.any { !it.optional && !it.vararg && it.name !in values }) continue
+        return values
+      }
+      return null
+    }
+    val byName = params.withIndex().associate { it.value.name to it.index }
+    val values = linkedMapOf<String, MutableList<KtValueArgument>>()
+    var positional = 0
+    var sawNamed = false
+    for (argument in parsed.args) {
+      argument.getArgumentExpression() ?: return null
+      val named = argument.getArgumentName()?.asName?.asString()
+      val index = if (named != null) {
+        sawNamed = true
+        byName[named] ?: return null
+      } else {
+        if (sawNamed || positional >= params.size) return null
+        positional
+      }
+      val parameter = params[index]
+      val group = values.getOrPut(parameter.name) { mutableListOf() }
+      if (named != null && group.isNotEmpty() && !parameter.vararg) return null
+      if (named == null && parameter.vararg) {
+        group += argument
+      } else {
+        if (group.isNotEmpty() && !parameter.vararg) return null
+        group += argument
+      }
+      if (named == null && !parameter.vararg) positional++
+    }
+    for (parameter in params) {
+      if (parameter.name !in values && !parameter.optional && !parameter.vararg) return null
+      if (parameter.vararg) values.putIfAbsent(parameter.name, mutableListOf())
+    }
+    return values
+  }
+
+  internal fun readCallRecord(
+    e: KtExpression,
+    type: String,
+    producers: List<GeneratedComposeValueTable.Producer>,
+  ): Read {
+    val x = unparen(e)
+    for (producer in producers) {
+      val matched = matchesProducer(x, producer) ?: continue
+      val (receiver, parsed) = matched
+      val values = sourceArgs(parsed, producer.params) ?: continue
+      val args = linkedMapOf<String, JsonElement>()
+      var replayable = true
+      for (parameter in producer.params) {
+        val sourceArguments = values[parameter.name].orEmpty()
+        if (parameter.vararg) {
+          val encoded = mutableListOf<JsonElement>()
+          for (argument in sourceArguments) {
+            val expression = argument.getArgumentExpression()
+            if (expression == null) {
+              replayable = false
+              break
+            }
+            val spread = argument.getSpreadElement() != null
+            val item = encodeVarargArgument(expression, parameter.type, spread)
+            if (item == null) {
+              replayable = false
+              break
+            }
+            if (spread) {
+              val spreadItems = item as? JsonArray
+              if (spreadItems == null) {
+                replayable = false
+                break
+              }
+              encoded.addAll(spreadItems)
+            } else {
+              encoded += item
+            }
+          }
+          if (!replayable) break
+          args[parameter.name] = JsonArray(encoded)
+        } else {
+          val expression = sourceArguments.singleOrNull()?.getArgumentExpression() ?: continue
+          val encoded = encodeArgument(expression, parameter.type)
+          if (encoded == null) {
+            replayable = false
+            break
+          }
+          args[parameter.name] = encoded
+        }
+      }
+      if (!replayable) continue
+      val on = if (producer.kind == "member") {
+        val owner = producer.owner ?: continue
+        val read = read(receiver ?: continue, owner) as? Read.Ok ?: continue
+        Json.parseToJsonElement(read.json)
+      } else {
+        null
+      }
+      val wire = buildJsonObject {
+        put("call", JsonPrimitive(producer.tag))
+        if (on != null) put("on", on)
+        if (args.isNotEmpty()) put("args", JsonObject(args))
+      }
+      return Read.Ok(Json.encodeToString(JsonElement.serializer(), wire))
+    }
+    val simple = type.substringAfterLast('.').removeSuffix("?")
+    return Read.No("`${x.text.oneLine()}` is not a $simple the ED0 value table reads")
+  }
+
+  private fun listArgumentExpressions(e: KtExpression): List<KtExpression>? {
+    val parsed = parsedCall(e) ?: return null
+    if (parsed.receiver != null || parsed.name !in setOf("arrayOf", "listOf")) return null
+    return parsed.args.map { it.getArgumentExpression() ?: return null }
+  }
+
+  private fun encodeVarargArgument(e: KtExpression, type: String, spread: Boolean): JsonElement? {
+    if (!spread) return encodeArgument(e, type)
+    val items = listArgumentExpressions(e) ?: return null
+    return JsonArray(items.map { encodeArgument(it, type) ?: return null })
+  }
+
+  private fun encodeArgument(e: KtExpression, declaredType: String): JsonElement? {
+    val nullable = declaredType.endsWith("?")
+    val type = declaredType.removeSuffix("?")
+    if (unparen(e).text == "null") return if (nullable) JsonNull else null
+    val generic = type.substringBefore('<')
+    val arguments = type.substringAfter('<', "").removeSuffix(">").takeIf { '<' in type }?.splitTypeArguments().orEmpty()
+    if (generic == "kotlin.collections.List" && arguments.size == 1) {
+      val items = listArgumentExpressions(e) ?: return null
+      return JsonArray(items.map { encodeArgument(it, arguments.single()) ?: return null })
+    }
+    if (generic == "kotlin.Pair" && arguments.size == 2) {
+      val c = parsedCall(e)
+      val items = when {
+        c != null && c.receiver == null && c.name == "Pair" && c.args.size == 2 -> c.args.map { it.getArgumentExpression() ?: return null }
+        e is org.jetbrains.kotlin.psi.KtBinaryExpression && e.operationReference.text == "to" ->
+          listOf(e.left ?: return null, e.right ?: return null)
+        else -> return null
+      }
+      return JsonArray(items.zip(arguments).map { (item, t) -> encodeArgument(item, t) ?: return null })
+    }
+    val expression = unparen(e)
+    return when (generic) {
+      "kotlin.Boolean" -> expression.text.toBooleanStrictOrNull()?.let { JsonPrimitive(it) }
+      "kotlin.Int" -> intLit(expression)?.let(::JsonPrimitive)
+      "kotlin.Long" -> expression.text.trim().removeSuffix("L").toLongOrNull()?.let(::JsonPrimitive)
+      "kotlin.Float" -> floatArgument(expression)?.let(::floatWire)
+      "kotlin.Double" -> doubleLiteral(expression)?.let(::JsonPrimitive)
+      "kotlin.String" -> stringLiteral(expression)
+      "androidx.compose.ui.unit.Dp" -> dp(expression)?.let { DpCodec.toJson(it) }
+      "androidx.compose.ui.unit.TextUnit" -> textUnit(expression)?.let { TextUnitCodec.toJson(it) }
+      "androidx.compose.ui.graphics.Color" -> color(expression)?.let { ColorCodec.toJson(it) }
+      "androidx.compose.ui.geometry.Offset" -> geometryArray(expression, "Offset", 2)
+      "androidx.compose.ui.geometry.Size" -> geometryArray(expression, "Size", 2)
+      "androidx.compose.ui.geometry.Rect" -> geometryArray(expression, "Rect", 4)
+      else -> {
+        val result = read(expression, generic) as? Read.Ok ?: return null
+        Json.parseToJsonElement(result.json)
+      }
+    }
+  }
+
+  private fun handValueAlias(type: String): String? = when (type) {
+    "androidx.compose.ui.Alignment.Horizontal" -> ALIGNMENT_H
+    "androidx.compose.ui.Alignment.Vertical" -> ALIGNMENT_V
+    "androidx.compose.foundation.layout.Arrangement.Horizontal" -> ARRANGEMENT_H
+    "androidx.compose.foundation.layout.Arrangement.Vertical" -> ARRANGEMENT_V
+    "androidx.compose.ui.graphics.vector.ImageVector" -> IMAGE_VECTOR
+    else -> null
+  }
+
+  private fun String.splitTypeArguments(): List<String> {
+    val out = mutableListOf<String>()
+    var depth = 0
+    var start = 0
+    for (i in indices) {
+      when (this[i]) {
+        '<' -> depth++
+        '>' -> depth--
+        ',' -> if (depth == 0) {
+          out += substring(start, i).trim()
+          start = i + 1
+        }
+      }
+    }
+    if (isNotEmpty()) out += substring(start).trim()
+    return out
+  }
+
+  private fun stringLiteral(e: KtExpression): JsonElement? {
+    val text = e.text
+    if (text.startsWith("\"\"\"") && text.endsWith("\"\"\"")) {
+      val value = text.substring(3, text.length - 3)
+      return value.takeUnless { '$' in it }?.let(::JsonPrimitive)
+    }
+    if (!text.startsWith('"') || !text.endsWith('"') || '$' in text) return null
+    return runCatching { Json.parseToJsonElement(text) as? JsonPrimitive }.getOrNull()?.takeIf { it.isString }
+  }
+
+  private fun floatWire(value: Float): JsonElement = when {
+    value.isNaN() -> JsonPrimitive("NaN")
+    value == Float.POSITIVE_INFINITY -> JsonPrimitive("inf")
+    value == Float.NEGATIVE_INFINITY -> JsonPrimitive("-inf")
+    else -> JsonPrimitive(value)
+  }
+
+  private fun geometryArray(e: KtExpression, name: String, size: Int): JsonElement? {
+    val c = parsedCall(e) ?: return null
+    if (c.receiver != null || c.name != name || c.args.size != size) return null
+    val values = c.args.map { arg ->
+      val expression = arg.getArgumentExpression() ?: return null
+      if (expression.text == "Float.NaN") JsonNull else number(expression)?.let(::floatWire) ?: return null
+    }
+    return JsonArray(values)
+  }
+
+  internal fun spellCallRecord(
+    type: String,
+    json: String,
+    byTag: Map<Int, GeneratedComposeValueTable.Producer>,
+  ): Spelled? {
+    val wire = Json.parseToJsonElement(json) as? JsonObject ?: return null
+    val tag = wire["call"]?.jsonPrimitive?.int ?: return null
+    val producer = byTag[tag] ?: return null
+    if (type !in producer.accepts) return null
+    val args = wire["args"] as? JsonObject ?: JsonObject(emptyMap())
+    val spelledArguments = mutableListOf<Pair<Int, String>>()
+    val imports = linkedSetOf<String>()
+    for ((index, parameter) in producer.params.withIndex()) {
+      val value = args[parameter.name] ?: continue
+      if (parameter.vararg) {
+        val elements = value as? JsonArray ?: return null
+        val spells = elements.map { spellArgument(parameter.type, it) ?: return null }
+        spells.forEach { imports += it.imports }
+        if (spells.isNotEmpty()) spelledArguments += index to "@vararg:${spells.joinToString("\u0000") { it.text }}"
+      } else {
+        val spelled = spellArgument(parameter.type, value) ?: return null
+        imports += spelled.imports
+        spelledArguments += index to spelled.text
+      }
+    }
+    val onText = wire["on"]?.let { on ->
+      val owner = producer.owner ?: return null
+      val spelled = spellCallRecord(owner, on.toString(), byTag)
+        ?: return null
+      imports += spelled.imports
+      spelled.text
+    }
+    val presentIndices = spelledArguments.map { it.first }
+    val contiguous = presentIndices == (0..(presentIndices.maxOrNull() ?: -1)).toList()
+    fun renderArguments(named: Boolean): String = buildList {
+      for ((index, value) in spelledArguments) {
+        val parameter = producer.params[index]
+        if (value.startsWith("@vararg:")) {
+          val parts = value.removePrefix("@vararg:").split('\u0000').filter { it.isNotEmpty() }
+          if (named) add("${parameter.name} = *arrayOf(${parts.joinToString(", ")})") else addAll(parts)
+        } else {
+          add(if (named) "${parameter.name} = $value" else value)
+        }
+      }
+    }.joinToString(", ")
+    fun callText(arguments: String): String {
+      val call = when (producer.kind) {
+        "ctor", "package_fn" -> producer.name
+        "static" -> "${producer.namePath()}.${producer.name}"
+        "member" -> "${onText ?: return ""}.${producer.name}"
+        "static_prop" -> "${producer.namePath()}.${producer.name}"
+        "package_prop" -> producer.name
+        else -> return ""
+      }
+      return if (producer.kind == "static_prop" || producer.kind == "package_prop") call else "$call($arguments)"
+    }
+    val positional = contiguous &&
+      spelledArguments.none { (index, _) ->
+        producer.params[index].vararg && spelledArguments.any { (otherIndex, _) -> otherIndex > index }
+      }
+    val positionalText = callText(renderArguments(named = false))
+    val positionalRead = if (positional && positionalText.isNotEmpty()) {
+      readCallRecord(
+        PsiEnv.factory.createExpression(positionalText),
+        type,
+        GeneratedComposeValueTable.producersFor(type),
+      ) as? Read.Ok
+    } else {
+      null
+    }
+    val useNamed = positionalRead?.let { Json.parseToJsonElement(it.json) == wire } != true
+    val text = if (useNamed) callText(renderArguments(named = true)) else positionalText
+    if (text.isEmpty()) return null
+    imports += producerImport(producer)
+    return Spelled(text, imports)
+  }
+
+  private fun GeneratedComposeValueTable.Producer.namePath(): String =
+    owner?.removeSuffix(".Companion")?.let(::simpleTypePath) ?: returns.substringAfterLast('.')
+
+  private fun simpleTypePath(fq: String): String {
+    val parts = fq.split('.')
+    val found = parts.indexOfFirst { it.firstOrNull()?.isUpperCase() == true }
+    val first = if (found < 0) parts.lastIndex else found
+    return parts.drop(first).joinToString(".")
+  }
+
+  private fun producerImport(producer: GeneratedComposeValueTable.Producer): String {
+    val source = when (producer.kind) {
+      "ctor" -> producer.returns
+      "static", "static_prop", "member" -> producer.owner?.removeSuffix(".Companion") ?: producer.returns
+      "package_fn", "package_prop" -> producer.key.substringBefore('(')
+      else -> producer.returns
+    }
+    return "dev.keliver.calls." + source.removePrefix("androidx.")
+  }
+
+  private fun spellArgument(typeText: String, value: JsonElement): Spelled? {
+    val nullable = typeText.endsWith("?")
+    val type = typeText.removeSuffix("?")
+    if (value is JsonNull) return if (nullable) Spelled("null", emptySet()) else null
+    val generic = type.substringBefore('<')
+    val args = type.substringAfter('<', "").removeSuffix(">").takeIf { '<' in type }?.splitTypeArguments().orEmpty()
+    if (generic == "kotlin.collections.List" && args.size == 1) {
+      val array = value as? JsonArray ?: return null
+      val spelled = array.map { spellArgument(args.single(), it) ?: return null }
+      return Spelled("listOf(${spelled.joinToString(", ") { it.text }})", spelled.flatMap { it.imports }.toSet())
+    }
+    if (generic == "kotlin.Pair" && args.size == 2) {
+      val array = value as? JsonArray ?: return null
+      if (array.size != 2) return null
+      val first = spellArgument(args[0], array[0]) ?: return null
+      val second = spellArgument(args[1], array[1]) ?: return null
+      return Spelled("Pair(${first.text}, ${second.text})", first.imports + second.imports)
+    }
+    return when (generic) {
+      "kotlin.Boolean", "kotlin.Int", "kotlin.Long", "kotlin.Double" -> Spelled(value.jsonPrimitive.content, emptySet())
+      "kotlin.Float" -> {
+        val float = when (value.jsonPrimitive.content) {
+          "NaN" -> "Float.NaN"
+          "inf" -> "Float.POSITIVE_INFINITY"
+          "-inf" -> "Float.NEGATIVE_INFINITY"
+          else -> "${value.jsonPrimitive.content}f"
+        }
+        Spelled(float, emptySet())
+      }
+      "kotlin.String" -> value.jsonPrimitive.content.let { Spelled(kotlinString(it), emptySet()) }
+      "androidx.compose.ui.unit.Dp" -> {
+        val v = DpCodec.fromJson(value).value
+        if (v.isNaN()) Spelled("Dp.Unspecified", setOf("$UNIT.Dp")) else Spelled("${num(v)}.dp", setOf("$UNIT.dp"))
+      }
+      "androidx.compose.ui.unit.TextUnit" -> spellTextUnit(TextUnitCodec.fromJson(value))
+      "androidx.compose.ui.graphics.Color" -> spellColor(ColorCodec.fromJson(value))
+      "androidx.compose.ui.geometry.Offset" -> spellGeometry("Offset", value, 2)
+      "androidx.compose.ui.geometry.Size" -> spellGeometry("Size", value, 2)
+      "androidx.compose.ui.geometry.Rect" -> spellGeometry("Rect", value, 4)
+      else -> if (GeneratedComposeValueTable.supports(generic)) {
+        GeneratedComposeValueTable.spell(generic, Json.encodeToString(JsonElement.serializer(), value))
+      } else {
+        null
+      }
+    }
+  }
+
+  private fun spellGeometry(name: String, value: JsonElement, expected: Int): Spelled? {
+    val array = value as? JsonArray ?: return null
+    if (array.size != expected) return null
+    val args = array.joinToString(", ") { element ->
+      if (element is JsonNull) {
+        "Float.NaN"
+      } else {
+        when (element.jsonPrimitive.content) {
+          "inf" -> "Float.POSITIVE_INFINITY"
+          "-inf" -> "Float.NEGATIVE_INFINITY"
+          else -> "${element.jsonPrimitive.content}f"
+        }
+      }
+    }
+    return Spelled("$name($args)", setOf("androidx.compose.ui.geometry.$name"))
+  }
+
+  private fun kotlinString(value: String): String = buildString {
+    append('"')
+    for (c in value) {
+      when (c) {
+        '\\' -> append("\\\\")
+        '"' -> append("\\\"")
+        '$' -> append("\\$")
+        '\n' -> append("\\n")
+        '\r' -> append("\\r")
+        '\t' -> append("\\t")
+        else -> append(c)
+      }
+    }
+    append('"')
+  }
+
   private fun number(e: KtExpression): Float? {
     val x = unparen(e)
     val t = x.text.trim()
@@ -226,7 +735,23 @@ internal object ComposeValues {
     return Regex("""\d+(\.\d+)?[fF]?""").matchEntire(t)?.let { t.trimEnd('f', 'F').toFloat() }
   }
 
-  private fun intLit(e: KtExpression): Int? = unparen(e).text.trim().takeIf { Regex("""-?\d+""").matches(it) }?.toInt()
+  private fun floatArgument(e: KtExpression): Float? {
+    floatLiteral(e)?.let { return it }
+    return when (path(e)) {
+      listOf("Float", "NaN") -> Float.NaN
+      listOf("Float", "POSITIVE_INFINITY") -> Float.POSITIVE_INFINITY
+      listOf("Float", "NEGATIVE_INFINITY") -> Float.NEGATIVE_INFINITY
+      else -> null
+    }
+  }
+
+  private fun doubleLiteral(e: KtExpression): Double? {
+    val text = unparen(e).text.trim()
+    if (!Regex("""-?(?:(?:\d+\.\d*|\.\d+)(?:[eE][+-]?\d+)?|\d+[eE][+-]?\d+)[dD]?""").matches(text)) return null
+    return text.removeSuffix("d").removeSuffix("D").toDoubleOrNull()
+  }
+
+  private fun intLit(e: KtExpression): Int? = unparen(e).text.trim().takeIf { Regex("""-?\d+""").matches(it) }?.toIntOrNull()
 
   /** `16.dp`, `16.5.dp`, `Dp(16f)`. */
   private fun dp(e: KtExpression): Dp? {
@@ -556,6 +1081,12 @@ internal object ComposeValues {
   const val CONTENT_SCALE = "dev.keliver.compose.ui.layout.ContentScale"
   const val IMAGE_VECTOR = "dev.keliver.compose.ui.graphics.vector.ImageVector"
   const val FILTER_QUALITY = "dev.keliver.compose.ui.graphics.FilterQuality"
+
+  private val HAND_VALUE_TYPES = setOf(
+    DP, TEXT_UNIT, COLOR, SHAPE, TEXT_STYLE, FONT_WEIGHT, FONT_STYLE, FONT_FAMILY, TEXT_ALIGN, TEXT_OVERFLOW,
+    TEXT_DECORATION, ALIGNMENT, ALIGNMENT_H, ALIGNMENT_V, ARRANGEMENT_H, ARRANGEMENT_V, PADDING_VALUES,
+    CONTENT_SCALE, IMAGE_VECTOR, FILTER_QUALITY,
+  )
 
   private const val UNIT = "dev.keliver.compose.ui.unit"
   private const val GRAPHICS = "dev.keliver.compose.ui.graphics"
