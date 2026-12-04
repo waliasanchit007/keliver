@@ -1524,7 +1524,7 @@ internal fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWid
     }
   }
   for ((e, pending) in paired) {
-    m = androidx.compose.runtime.key(pending.map { it.ref.id }) {
+    m = androidx.compose.runtime.key(e::class) {
       when (e) {
         is GenPadding1 -> run { val all = e.all.toCompose().animated(pending, "all"); m.padding(all = all) }
         is GenPadding2 -> run { val horizontal = e.horizontal.toCompose(); val vertical = e.vertical.toCompose(); m.padding(horizontal = horizontal, vertical = vertical) }

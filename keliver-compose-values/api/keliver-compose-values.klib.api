@@ -1752,21 +1752,20 @@ open class <#A: dev.keliver.compose.wire/DefaultsValue> dev.keliver.compose.wire
 
 sealed class dev.keliver.compose.animation.core/AnimationVector // dev.keliver.compose.animation.core/AnimationVector|null[0]
 
+final object dev.keliver.compose.animation.core/AnimatedReadLog { // dev.keliver.compose.animation.core/AnimatedReadLog|null[0]
+    final var unloggedDepth // dev.keliver.compose.animation.core/AnimatedReadLog.unloggedDepth|{}unloggedDepth[0]
+        final fun <get-unloggedDepth>(): kotlin/Int // dev.keliver.compose.animation.core/AnimatedReadLog.unloggedDepth.<get-unloggedDepth>|<get-unloggedDepth>(){}[0]
+        final fun <set-unloggedDepth>(kotlin/Int) // dev.keliver.compose.animation.core/AnimatedReadLog.unloggedDepth.<set-unloggedDepth>|<set-unloggedDepth>(kotlin.Int){}[0]
+
+    final fun consume(dev.keliver.compose.ui.graphics/Color): dev.keliver.compose.animation.core/AnimatedRef? // dev.keliver.compose.animation.core/AnimatedReadLog.consume|consume(dev.keliver.compose.ui.graphics.Color){}[0]
+    final fun consume(dev.keliver.compose.ui.unit/Dp): dev.keliver.compose.animation.core/AnimatedRef? // dev.keliver.compose.animation.core/AnimatedReadLog.consume|consume(dev.keliver.compose.ui.unit.Dp){}[0]
+    final fun consume(kotlin/Float): dev.keliver.compose.animation.core/AnimatedRef? // dev.keliver.compose.animation.core/AnimatedReadLog.consume|consume(kotlin.Float){}[0]
+    final inline fun <#A1: kotlin/Any?> unlogged(kotlin/Function0<#A1>): #A1 // dev.keliver.compose.animation.core/AnimatedReadLog.unlogged|unlogged(kotlin.Function0<0:0>){0§<kotlin.Any?>}[0]
+}
+
 final object dev.keliver.compose.animation.core/AnimatedRefCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.animation.core/AnimatedRef> { // dev.keliver.compose.animation.core/AnimatedRefCodec|null[0]
     final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.animation.core/AnimatedRef // dev.keliver.compose.animation.core/AnimatedRefCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
     final fun toJson(dev.keliver.compose.animation.core/AnimatedRef): kotlinx.serialization.json/JsonElement // dev.keliver.compose.animation.core/AnimatedRefCodec.toJson|toJson(dev.keliver.compose.animation.core.AnimatedRef){}[0]
-}
-
-final object dev.keliver.compose.animation.core/AnimatedReferences { // dev.keliver.compose.animation.core/AnimatedReferences|null[0]
-    final val size // dev.keliver.compose.animation.core/AnimatedReferences.size|{}size[0]
-        final fun <get-size>(): kotlin/Int // dev.keliver.compose.animation.core/AnimatedReferences.size.<get-size>|<get-size>(){}[0]
-
-    final fun refOf(dev.keliver.compose.ui.graphics/Color): dev.keliver.compose.animation.core/AnimatedRef? // dev.keliver.compose.animation.core/AnimatedReferences.refOf|refOf(dev.keliver.compose.ui.graphics.Color){}[0]
-    final fun refOf(dev.keliver.compose.ui.unit/Dp): dev.keliver.compose.animation.core/AnimatedRef? // dev.keliver.compose.animation.core/AnimatedReferences.refOf|refOf(dev.keliver.compose.ui.unit.Dp){}[0]
-    final fun refOf(kotlin/Float): dev.keliver.compose.animation.core/AnimatedRef? // dev.keliver.compose.animation.core/AnimatedReferences.refOf|refOf(kotlin.Float){}[0]
-    final fun targetOf(dev.keliver.compose.ui.graphics/Color): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.animation.core/AnimatedReferences.targetOf|targetOf(dev.keliver.compose.ui.graphics.Color){}[0]
-    final fun targetOf(dev.keliver.compose.ui.unit/Dp): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.animation.core/AnimatedReferences.targetOf|targetOf(dev.keliver.compose.ui.unit.Dp){}[0]
-    final fun targetOf(kotlin/Float): kotlin/Float // dev.keliver.compose.animation.core/AnimatedReferences.targetOf|targetOf(kotlin.Float){}[0]
 }
 
 final object dev.keliver.compose.animation.core/AnimationConstants { // dev.keliver.compose.animation.core/AnimationConstants|null[0]
@@ -2398,9 +2397,9 @@ final val dev.keliver.compose.animation.core/VisibilityThreshold // dev.keliver.
 final val dev.keliver.compose.animation.core/VisibilityThreshold // dev.keliver.compose.animation.core/VisibilityThreshold|@dev.keliver.compose.ui.unit.IntSize.Companion{}VisibilityThreshold[0]
     final fun (dev.keliver.compose.ui.unit/IntSize.Companion).<get-VisibilityThreshold>(): dev.keliver.compose.ui.unit/IntSize // dev.keliver.compose.animation.core/VisibilityThreshold.<get-VisibilityThreshold>|<get-VisibilityThreshold>@dev.keliver.compose.ui.unit.IntSize.Companion(){}[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_Animatable$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_Animatable$stableprop|#static{}dev_keliver_compose_animation_core_Animatable$stableprop[0]
+final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimatedReadLog$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimatedReadLog$stableprop|#static{}dev_keliver_compose_animation_core_AnimatedReadLog$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimatedRef$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimatedRef$stableprop|#static{}dev_keliver_compose_animation_core_AnimatedRef$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimatedRefCodec$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimatedRefCodec$stableprop|#static{}dev_keliver_compose_animation_core_AnimatedRefCodec$stableprop[0]
-final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimatedReferences$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimatedReferences$stableprop|#static{}dev_keliver_compose_animation_core_AnimatedReferences$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationConstants$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationConstants$stableprop|#static{}dev_keliver_compose_animation_core_AnimationConstants$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationMismatches$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationMismatches$stableprop|#static{}dev_keliver_compose_animation_core_AnimationMismatches$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationResult$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationResult$stableprop|#static{}dev_keliver_compose_animation_core_AnimationResult$stableprop[0]
@@ -2617,9 +2616,9 @@ final fun dev.keliver.compose.animation.core/animateFloatAsState(kotlin/Float, d
 final fun dev.keliver.compose.animation.core/animateFloatAsState(kotlin/Float, dev.keliver.compose.animation.core/AnimationSpec<kotlin/Float>?, kotlin/Float, kotlin/String?, kotlin/Function1<kotlin/Float, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.runtime/State<kotlin/Float> // dev.keliver.compose.animation.core/animateFloatAsState|animateFloatAsState(kotlin.Float;dev.keliver.compose.animation.core.AnimationSpec<kotlin.Float>?;kotlin.Float;kotlin.String?;kotlin.Function1<kotlin.Float,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.compose.animation.core/animatedColorReference(dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.animation.core/AnimationSpec<dev.keliver.compose.ui.graphics/Color>, kotlin/Boolean, kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.runtime/State<dev.keliver.compose.ui.graphics/Color> // dev.keliver.compose.animation.core/animatedColorReference|animatedColorReference(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.animation.core.AnimationSpec<dev.keliver.compose.ui.graphics.Color>;kotlin.Boolean;kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_Animatable$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_Animatable$stableprop_getter|dev_keliver_compose_animation_core_Animatable$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimatedReadLog$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimatedReadLog$stableprop_getter|dev_keliver_compose_animation_core_AnimatedReadLog$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimatedRef$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimatedRef$stableprop_getter|dev_keliver_compose_animation_core_AnimatedRef$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimatedRefCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimatedRefCodec$stableprop_getter|dev_keliver_compose_animation_core_AnimatedRefCodec$stableprop_getter(){}[0]
-final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimatedReferences$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimatedReferences$stableprop_getter|dev_keliver_compose_animation_core_AnimatedReferences$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationConstants$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationConstants$stableprop_getter|dev_keliver_compose_animation_core_AnimationConstants$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationMismatches$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationMismatches$stableprop_getter|dev_keliver_compose_animation_core_AnimationMismatches$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationResult$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationResult$stableprop_getter|dev_keliver_compose_animation_core_AnimationResult$stableprop_getter(){}[0]
