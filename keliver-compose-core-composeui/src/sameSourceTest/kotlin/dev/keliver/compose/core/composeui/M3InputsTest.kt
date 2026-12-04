@@ -248,17 +248,58 @@ class M3InputsTest {
     onAllNodesWithText("xyz", substring = true).assertCountEquals(0)
   }
 
-  /** N3: an uppercasing guest with three keystrokes before an answer ends on "ABC". */
-  @Test fun anUppercaseGuestEndsOnABCForThreeKeystrokesBeforeAnAnswer() = runComposeUiTest {
-    val host = guestOnHost { GuestM3StringFields(transform = { it.uppercase() }) }.also { hosts += it }
+  /**
+   * N3 (pinned, review L2): an uppercasing guest answers the first keystroke ("A") while the second is still in flight
+   * (the tap holds it). The host keeps what the user typed ("ab": no flicker back to "A", no lost keystroke) until the
+   * guest has answered the second, then shows "AB". With a pending-list reconciler the field shows "A" in between.
+   */
+  @Test fun anAnswerToAnOlderKeystrokeDoesNotUndoANewerOne() = runComposeUiTest {
+    val tap = EventTap()
+    val host = guestOnHost(tap = tap) { GuestM3StringFields(transform = { it.uppercase() }) }.also { hosts += it }
     show(host)
     val field = guestField(0)
     field.performTextInput("a")
-    field.performTextInput("b")
-    pump(host, 1)
-    field.performTextInput("c")
-    pump(host, 8)
-    onNodeWithText("Typed: ABC").assertExists()
+    tap.hold = true
+    field.performTextReplacement("ab")
+    // The guest handled the first event only: "A", answered 1, while the host has sent 2.
+    pump(host, 4)
+    onNodeWithText("Typed: A").assertExists()
+    field.assertTextContains("ab")
+    tap.release()
+    pump(host, 6)
+    onNodeWithText("Typed: AB").assertExists()
+    field.assertTextContains("AB")
+  }
+
+  /**
+   * R1: the host's composition drops the field while the guest's widget (and its count of answered events) stays, as
+   * for a lazy-list item scrolled out and back (a real lazy list is not needed: the host's widgets outlive its
+   * composition). Typing faster than a round trip afterwards loses nothing and is not reverted.
+   */
+  @Test fun aFieldThatLeavesTheHostsCompositionAndComesBackKeepsTyping() = runComposeUiTest {
+    val host = guestOnHost { GuestM3StringFields(transform = { it }) }.also { hosts += it }
+    var shown by mutableStateOf(true)
+    setContent {
+      Theme {
+        if (shown) Box(Modifier.size(360.dp, 640.dp).testTag("guest")) { host.root.Render(null) }
+      }
+    }
+    pump(host, 5)
+    guestField(0).performTextInput("ab")
+    pump(host, 6)
+    onNodeWithText("Typed: ab").assertExists()
+    shown = false
+    waitForIdle()
+    shown = true
+    pump(host, 3)
+    // Two keystrokes before the guest answers either.
+    guestField(0).performTextReplacement("abc")
+    guestField(0).performTextReplacement("abcd")
+    waitForIdle()
+    guestField(0).assertTextContains("abcd")
+    pump(host, 6)
+    onNodeWithText("Typed: abcd").assertExists()
+    guestField(0).assertTextContains("abcd")
   }
 
   /** N4: `x`, delete, `x` handled in one guest frame, then a Reset: the field is empty. */

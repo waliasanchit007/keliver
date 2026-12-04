@@ -125,6 +125,17 @@ class ReconciledTextTest {
     assertEquals(TextRange(1, 2), adopted.selection)
   }
 
+  /** Review R1: a field made anew over a guest widget that already answered 7 events counts from 7. */
+  @Test fun aFieldMadeAnewOverAGuestThatAlreadyAnsweredKeepsTheFirstKeystroke() {
+    val f = ReconciledText("hello", initialAnswered = 7)
+    f.current("hello", 7) { text -> sent += text }
+    f.type("hellox")
+    assertEquals(listOf("hellox"), sent)
+    assertEquals("hellox", f.show("hello", 7).text)
+    // The guest answers the keystroke: 8 handled.
+    assertEquals("hellox", f.show("hellox", 8).text)
+  }
+
   @Test fun aRecompositionWithTheOldGuestValueChangesNothingWhileAnEventIsUnanswered() {
     val f = field()
     f.type("a")

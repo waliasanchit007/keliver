@@ -951,13 +951,20 @@ Still prototype-only. Results and the timing comparison: [`GATE_B_RESULTS.md`](G
   the guest redraws, and the host learns the handler ran, even when it left the state as it was (a digits filter, a
   `take(5)` at the cap, `onValueChange = {}`). While `answered < sent` the guest has not handled the last keystroke:
   the local value is kept whatever the guest's `value` is (typing faster than a round trip loses nothing, an answer
-  to an older keystroke does not undo a newer one, an uppercasing guest does not flicker). Once `answered >= sent`
+  to an older keystroke does not undo a newer one; an uppercasing guest's text stays as typed, lowercase, until it has
+  answered the last keystroke: no lost keystroke, but one round trip of the user's own case). Once `answered >= sent`
   the guest's `value` is its answer to the last keystroke: if it differs from the local text it is adopted (the
   filter's, the cap's, the uppercase, a reset), the composition dropped and the selection clamped, a caret at the end
   staying at the end; if it is equal the local value stays, composition included. There is no pending list. Compared
   with Compose, whose `String` field keeps the caret index when the value changes under it, a caret at the end moves
-  to the end of the adopted text (review N9). A `TextFieldState` field needs none of this: the state lives on the
-  host. **Wire change of this round:** the three `String` text fields' widgets (`TextField`, `OutlinedTextField`,
+  to the end of the adopted text (review N9). **A field that leaves the host's composition and comes back** (a lazy
+  list item scrolled out and in, a pager page) while the guest's widget stays starts counting `sent` from what the
+  guest had already answered (review R1; tested with a host composition that drops and restores the field).
+  **Limit (review L1):** a change the guest starts itself (a timer, a network result) while a keystroke is in flight
+  is ignored by the host until the guest has answered it, and the handler's answer to that keystroke, built on the old
+  value, overwrites the guest's change on both sides; Compose would apply the change and then the keystroke on top.
+  A change started by a host event (a button) is ordered after the keystrokes in flight and is not lost. A
+  `TextFieldState` field needs none of this: the state lives on the host. **Wire change of this round:** the three `String` text fields' widgets (`TextField`, `OutlinedTextField`,
   `BasicTextField`, the `value: String` overloads) gain the property `valueAnswered: Int` (new tag, appended to their
   lock entries); nothing else on any wire changed. A guest built before it never sent it, which is why this is
   pre-freeze work (those guests are this branch's).

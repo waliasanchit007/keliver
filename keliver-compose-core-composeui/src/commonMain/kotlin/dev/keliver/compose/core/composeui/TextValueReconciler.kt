@@ -43,15 +43,18 @@ import androidx.compose.ui.text.input.TextFieldValue
  *   text it is adopted (a filter, a cap, an uppercase, a reset), the selection clamped (a caret at the end stays at
  *   the end) and the composition dropped; when it is equal the local value stays, composition included.
  *
- * Selection-only changes stay local and are not counted. `answered >= sent` (not `==`) because a field that left
- * the composition and came back starts counting again on the host while the guest's count went on.
+ * Selection-only changes stay local and are not counted. A field that left the host's composition while the guest's
+ * widget stayed (a lazy list item scrolled out and back) comes back with a new [ReconciledText] but the guest's
+ * count went on: the count of [sent] starts at what the guest had already answered (`initialAnswered`), so the
+ * first keystroke is not taken for one the guest has handled (review R1). `answered >= sent` (not `==`) is for a
+ * guest that has answered events this host object never sent.
  */
-internal class ReconciledText(initial: String) {
+internal class ReconciledText(initial: String, initialAnswered: Int = 0) {
   private var tick by mutableIntStateOf(0)
   private var local = TextFieldValue(initial)
 
-  /** The text changes sent to the guest. */
-  private var sent = 0
+  /** The text changes sent to the guest, counted from what it had already answered when this object was made. */
+  private var sent = initialAnswered
 
   /** Where the text goes: the guest's `onValueChange`, current as of the last composition. */
   private var send: (String) -> Unit = {}
@@ -99,7 +102,7 @@ internal class ReconciledText(initial: String) {
 /** The reconciled text of a `String` field the renderer draws ([ReconciledText]). */
 @Composable
 internal fun rememberReconciledText(value: String, answered: Int, onValueChange: (String) -> Unit): ReconciledFieldValue {
-  val text = remember { ReconciledText(value) }
+  val text = remember { ReconciledText(value, answered) }
   return ReconciledFieldValue(text.current(value, answered, onValueChange), text.onValueChange)
 }
 

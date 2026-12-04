@@ -105,6 +105,26 @@ class Material3Part2Test {
     )
   }
 
+  /** Review N-b: the whole generation of core with a typo in a factory-form entry fails (not only the helper). */
+  @Test fun aTypoInAFactoryDropParamsEntryFailsTheGeneration() {
+    val typo = File.createTempFile("core-typo", ".json").also {
+      it.deleteOnExit()
+      it.writeText(
+        File("core.json").readText().replace(
+          "\"dropParams\": [",
+          "\"dropParams\": [\n    \"androidx.compose.material3.TextFieldDefaults.colours#selectionColors\",",
+        ),
+      )
+    }
+    val classpath = System.getProperty("keliver.composeApi") ?: error("the test task passes keliver.composeApi")
+    val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
+    val lock = lockJson.decodeFromString(Lock.serializer(), File("core.lock.json").readText())
+    val failure = runCatching {
+      generate(loadConfig(typo), lock, classpath.split(File.pathSeparator).map(::File), sources.split(File.pathSeparator).map(::File))
+    }.exceptionOrNull()?.message.orEmpty()
+    assertTrue("no defaulted, non-crossing factory parameter matches" in failure && "colours#selectionColors" in failure, failure)
+  }
+
   @Test fun aFactoryDropParamsEntryThatDroppedNothingIsReported() {
     val entries = listOf("androidx.compose.material3.TextFieldDefaults.colors#selectionColors", "androidx.compose.material3.TextFieldDefaults.colours#selectionColors", "androidx.compose.material3.Foo(a)#a")
     assertEquals(
