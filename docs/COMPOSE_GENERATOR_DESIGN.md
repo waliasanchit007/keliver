@@ -342,7 +342,7 @@ one naming its category. First entries:
 | `animation` (16) | `androidx.compose.animation(.core)` | B |
 | `coil` (17) | `coil3.compose` | A: `AsyncImage` (URL model) |
 | `extras` (18) | Keliver-only, imported from `dev.keliver.compose.extras` so a reader sees it is not Compose | A: the shimmer, the one hand-written renderer |
-| app components (100+) | an app's own composables, exported by explicit opt-in | after Gate B |
+| app components (100+) | an app's own composables, exported by explicit opt-in | MS4-11 (§27): generated in the app's build |
 
 - **Groups and app size:** a host ships only the groups it includes. Gate A shipped every group
   it used; Gate B measured app size, and #244's decision 3 asked for absent groups. Built by
@@ -980,3 +980,95 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   five known differences: the four indeterminate progress indicator samples (an infinite animation, drawn
   in different clock phases by the native and the guest copy, which `M3Progress` pins equal with the clock
   paused) and #373's own `SwipeToDismissBoxState`. This row's Google-samples gate completes with MS4-05b.
+
+## 27. MS4-11: app components (100+)
+
+An app exports its own composable to guests by annotating it. The app's build generates a group for
+it, as `keliver-compose-generator` generates `coil`: a Redwood schema, guest stubs, host renderers
+that call the app's real function, editor metadata, and an append-only lock. Q8 and Q15 fix where:
+a task of the existing `keliver-gradle-plugin` (`dev.keliver.app-components`), running the generator
+under its own name (`dev.keliver:keliver-compose-generator`), with the lock in the app's repository.
+
+```kotlin
+@OptIn(ExperimentalKeliverAppComponentsApi::class)
+@KeliverAppComponent
+@Composable
+fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) { … }
+```
+
+- **The annotation** is `dev.keliver.compose.annotations.KeliverAppComponent`, in a new small
+  artifact, `keliver-compose-annotations` (common and wasm targets, no dependencies, as
+  `keliver-bridge-annotations` is). Its retention is SOURCE, so it costs nothing at run time. It is
+  Keliver's own API, so it needs the opt-in `@ExperimentalKeliverAppComponentsApi` (Q10).
+- **How it is found: a source scan, plus the compiled class for the signature.** This follows the
+  generator's input model (§1): binaries for signatures, sources for defaults. The plugin hands the
+  generator every Kotlin source set of the module, by name (`commonMain`, `androidMain`, `jvmMain`,
+  …), and the module's compiled JVM classes (`jvmJar`, with the JVM compile classpath, which already
+  holds the Compose jars the app compiles against). The generator then:
+  - finds every function annotated `@KeliverAppComponent` in any source set, with PSI, as
+    `SourceReader` already reads Compose's sources. The name resolves through the file's imports: a
+    same-named annotation from another package is not ours;
+  - reads each one's parameters and types from the Kotlin metadata of the JVM classes (`ApiReader`,
+    unchanged except that it also reads a directory). That gives types the compiler resolved, where a
+    PSI-only reading would have to guess imports, same-package types and type aliases;
+  - reads the defaults, KDoc and imports from the commonMain source (`SourceReader`, as for Compose).
+  KSP was the third option, and it does not fit: it adds a compiler plugin to the app's build, has no
+  place in the generator's input model, and runs once per target compilation. So it cannot see a
+  declaration in another source set, and the refusal below needs to see those.
+- **What is refused, with the reason printed** (`AppComponents.kt`; a generation writes nothing then):
+
+| Case | Reason text (shortened) |
+|---|---|
+| Declared outside `commonMain` (`androidMain`, `jvmMain`, `iosMain`, …) | `<fq> is declared in <set> (<file>): an app component must be declared in commonMain, because the host renderers are common code that the Android host, the iOS host and the editor's wasm canvas all call` |
+| Not `@Composable`, not public, has a receiver or type parameters, does not return `Unit` | names which rule it breaks, for example `an app component is a public top-level @Composable function returning Unit` |
+| A parameter that cannot cross (an app type such as `User`, a `Painter`, a nullable slot of a kind the generator lacks) | `parameter 'user': a example.User cannot cross to the host …` (the generator's own drop message, §11). An app component may not drop a parameter, because the guest would lose part of the app's API without being told |
+| Not in the JVM classes (the module has no `jvm()` target, or the class is out of date) | `<fq> is not in the module's compiled JVM classes: add a jvm() target …` |
+
+- **The group is a based group** (§14, MS4-03), as `coil` is. Its `base` is core, so its renderers
+  use core's applier, converters and widget runtime. It has widgets only, which is all an app
+  component is. Each component gets one widget, with Compose's slot and event rules (§9; the modifier
+  rides the chain as on every generated widget). Guest stubs follow the package rule (§4): the guest
+  calls `dev.keliver.example.app.SectionCard`, and the native screen calls `example.app.SectionCard`,
+  so one screen file differs only in its imports, as the same-source rule needs. Editor metadata
+  (MS4-10) is written by the same emitter, so an app component reaches the palette with its kinds,
+  defaults and slots.
+- **The lock** (`keliver-app.lock.json` by default, in the app's repository) has the format of the
+  product's locks (§3, MS4-06): widget tags from 1, parameter tags by position, a `since` per entry,
+  and a level that grows by one with each append. It is append-only from its first generation. An
+  app has no freeze tag: the first host built at a level is already its release. Two checks guard it:
+  - a component that leaves the scan (deleted, unannotated, or its signature changed, which makes it
+    a new key) is refused as **removed**, because old bundles still send its tag. To change a
+    signature, the app keeps the old overload `@Deprecated(level = HIDDEN)` and annotated. That is
+    Compose's own pattern, and the generator's hidden-overload rule (§3) keeps the old tag and calls
+    the new function;
+  - the lock is checked against the checked-in schema, which records every tag a second time. A
+    lock edited by hand (a renumbered entry, or a lock deleted and regenerated from level 1) no
+    longer matches, and the generation is refused before it can write sources that agree with the
+    edited lock.
+  `checkKeliverAppComponents` (a dependency of `check`) fails on either one, and on any checked-in
+  file that differs from a fresh generation, as `checkComposeApi` does in this repository.
+- **The app's root.** An app with components has its own root, generated by the same task from
+  `Root.kt`. It lists Keliver's groups at **Keliver's tags** (core 10, and coil 17 if the app lists
+  it), and the app's group at **100**. Tags below 100 stay Keliver's for its future groups (Redwood
+  allows up to 2,000). Keliver's tags are kept so that a bundle built against `KeliverCompose`, with
+  no app components, encodes the same on the app's root, which is its superset. The root's lock
+  (`keliver-app-root.lock.json`) is append-only, as `root.lock.json` is (MS4-06). The generator
+  refuses an app group below 100, and a Keliver group at any tag other than Keliver's. One app group
+  per app for now. A second one would take 101, and the root's lock already allows that.
+- **How the host registers it.** The app's root modules are ordinary Redwood generator modules
+  (`-schema`, `-widget`, `-protocol-guest`, `-protocol-host`). The root has no widgets of its own, so
+  its generated widget system takes each group's factory as nullable (MS4-03):
+  `<AppRoot>WidgetSystem(<AppRoot> = …, KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory(),
+  <AppGroup> = ComposeUi<AppGroup>WidgetFactory(), absentWidget = …)`. The guest composes through
+  the app root's `ProtocolWidgetSystemFactory`. Wiring this into the host templates
+  (`production-host`, `ios-host`) is MS4-32's job.
+- **Hooks left for later rows.**
+  - MS4-23 writes `keliver.compose` from the guest's generated level constants. The app group's level
+    is the `level` in the lock that `keliverAppComponents.lock` names. The manifest step lives in the
+    same plugin, so it reads that one file.
+  - MS4-31 compiles its recipes (`RefreshableLazyColumn`, `StyledText`, …) as app components: a
+    recipe is a commonMain composable with this annotation, in the app or in a module the tool writes.
+  - MS4-34's `llms.txt` reads the editor metadata, which an app group writes in the same format.
+- **Not in this row:** an app module with no `jvm()` target (reading Android's compiled classes
+  instead is a follow-up), more than one app group, and a device render of the fixture on Android and
+  iOS. The fixture's same-source test runs on the JVM, as `SameSourceTest` does.
