@@ -33,6 +33,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class ComposeCatalogGroupsTest {
   private val root = File(System.getProperty("dev.keliver.portal.ms410.schemaRoot"))
   private val catalog by lazy { ComposeCatalog.loadGroups(root) }
+
   /**
    * The groups the root declares, read independently of production code: a dependency's package
    * segment (`material3pickers`) names the editor file whose own `group` field (`material3-pickers`),
