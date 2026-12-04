@@ -15,18 +15,23 @@
  */
 package dev.keliver.compose.generator
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+internal data class EditorValuesModel(val types: List<EditorValueType>)
+internal data class EditorValueType(val fqName: String, val guestName: String, val isInterface: Boolean, val producers: List<EditorValueProducer>)
+internal data class EditorValueProducer(
+  val tag: Int,
+  val key: String,
+  val kind: String,
+  val owner: String?,
+  val name: String,
+  val returns: String,
+  val accepts: List<String>,
+  val params: List<EditorValueParameter>,
+)
+internal data class EditorValueParameter(val name: String, val type: String, val fqType: String, val optional: Boolean, val vararg: Boolean)
 
-/** Emits the portal's PSI reader/speller dispatch table from the same producer index as G1. */
-fun emitEditorValues(editor: String): String {
-  val types = Json.parseToJsonElement(editor).jsonObject.getValue("types").jsonObject
-  val records = types.flatMap { (_, type) -> type.jsonObject.getValue("producers").jsonArray }
-    .map { it.jsonObject }
-    .distinctBy { it.getValue("tag").jsonPrimitive.content }
-    .sortedBy { it.getValue("tag").jsonPrimitive.content.toInt() }
+/** Emits the portal's PSI reader/speller dispatch table directly from G1's in-memory producer model. */
+internal fun emitEditorValues(model: EditorValuesModel): String {
+  val records = model.types.flatMap(EditorValueType::producers).distinctBy(EditorValueProducer::tag).sortedBy(EditorValueProducer::tag)
 
   fun quote(value: String): String = buildString {
     append('"')
@@ -43,13 +48,10 @@ fun emitEditorValues(editor: String): String {
     append('"')
   }
 
-  val generatedTypes = types.keys.sorted()
   val typeAliases = linkedMapOf<String, String>()
-  for ((fq, element) in types) {
-    val o = element.jsonObject
-    typeAliases[fq] = fq
-    typeAliases[o.getValue("guest").jsonPrimitive.content] = fq
-    typeAliases["dev.keliver.compose." + fq.removePrefix("androidx.compose.")] = fq
+  for (type in model.types) {
+    typeAliases[type.fqName] = type.fqName
+    typeAliases[type.guestName] = type.fqName
   }
   val aliasEntries = typeAliases.toSortedMap().entries.toList()
   val aliasChunks = aliasEntries.chunked(24)
@@ -74,20 +76,18 @@ fun emitEditorValues(editor: String): String {
     for ((chunkIndex, chunk) in producerChunks.withIndex()) {
       appendLine("  private fun producers$chunkIndex(): List<Producer> = listOf(")
       for (record in chunk) {
-        val owner = record["owner"]?.jsonPrimitive?.content
-        val accepts = record.getValue("accepts").jsonArray.joinToString { quote(it.jsonPrimitive.content) }
-        val params = record.getValue("params").jsonArray.joinToString { p ->
-          val po = p.jsonObject
-          "Parameter(${quote(po.getValue("name").jsonPrimitive.content)}, ${quote(po.getValue("fqType").jsonPrimitive.content)}, " +
-            "${po.getValue("optional").jsonPrimitive.content}, ${po.getValue("vararg").jsonPrimitive.content})"
+        val accepts = record.accepts.joinToString { quote(it) }
+        val params = record.params.joinToString { parameter ->
+          "Parameter(${quote(parameter.name)}, ${quote(parameter.fqType)}, " +
+            "${parameter.optional}, ${parameter.vararg})"
         }
         appendLine(
-          "    Producer(${record.getValue("tag").jsonPrimitive.content}, " +
-            "${quote(record.getValue("key").jsonPrimitive.content)}, " +
-            "${quote(record.getValue("call").jsonPrimitive.content)}, " +
-            "${owner?.let(::quote) ?: "null"}, " +
-            "${quote(record.getValue("name").jsonPrimitive.content)}, " +
-            "${quote(record.getValue("returns").jsonPrimitive.content)}, " +
+          "    Producer(${record.tag}, " +
+            "${quote(record.key)}, " +
+            "${quote(record.kind)}, " +
+            "${record.owner?.let(::quote) ?: "null"}, " +
+            "${quote(record.name)}, " +
+            "${quote(record.returns)}, " +
             "setOf($accepts), listOf($params)),",
         )
       }

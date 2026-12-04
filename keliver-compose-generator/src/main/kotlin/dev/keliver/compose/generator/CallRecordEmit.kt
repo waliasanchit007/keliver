@@ -31,7 +31,6 @@ import kotlin.metadata.kind
 import kotlin.metadata.modality
 import kotlin.metadata.visibility
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -798,12 +797,35 @@ class CallRecordEmitter(
       aliases = aliases.size,
     )
     val hostPath = cfg.hostPackage.replace('.', '/') + "/GeneratedReplay.kt"
-    val editor = editor(order, entries, types, ::abstractMirror)
+    val editorModel = EditorValuesModel(
+      types.sorted().map { fq ->
+        EditorValueType(
+          fqName = fq,
+          guestName = guestFq(fq),
+          isInterface = abstractMirror(fq),
+          producers = order.filter { it.returns == fq }.map { c ->
+            EditorValueProducer(
+              tag = entries.getValue(c).tag,
+              key = c.key,
+              kind = c.kind.name.lowercase(),
+              owner = c.typeFq,
+              name = if (c.kind == Kind.CTOR) simpleOf(c.returns) else c.name,
+              returns = c.returns,
+              accepts = (listOf(c.returns) + index.allSupertypes(c.returns).filter { it in types }).distinct(),
+              params = c.params.filter { supported(it.valueType) }.map { p ->
+                EditorValueParameter(p.name, typeText(p.valueType), editorType(p.valueType), p.declaresDefaultValue, p.varargElementType != null)
+              },
+            )
+          },
+        )
+      },
+    )
+    val editor = editor(editorModel)
     return ValuesOutput(
       guestFiles,
       mapOf(hostPath to hostFile.toString()),
       editor,
-      emitEditorValues(editor),
+      emitEditorValues(editorModel),
       lockBuilder.build(),
       report,
       types,
@@ -966,34 +988,28 @@ class CallRecordEmitter(
   // ---------------------------------------------------------------- editor
 
   /** The editor's view of the values (kinds): per type, its producers and their parameters. */
-  private fun editor(order: List<Cand>, entries: Map<Cand, ValuesEntry>, types: Set<String>, abstractMirror: (String) -> Boolean): String {
-    val typeObjects = types.sorted().associateWith { fq ->
-      val mine = order.filter { it.returns == fq }
+  private fun editor(model: EditorValuesModel): String {
+    val typeObjects = model.types.associate { type ->
       JsonObject(
         mapOf(
           "kind" to JsonPrimitive("call-record"),
-          "guest" to JsonPrimitive(guestFq(fq)),
-          "interface" to JsonPrimitive(abstractMirror(fq)),
+          "guest" to JsonPrimitive(type.guestName),
+          "interface" to JsonPrimitive(type.isInterface),
           "producers" to JsonArray(
-            mine.map { c ->
+            type.producers.map { producer ->
               JsonObject(
                 mapOf(
-                  "tag" to JsonPrimitive(entries.getValue(c).tag),
-                  "key" to JsonPrimitive(c.key),
-                  "call" to JsonPrimitive(c.kind.name.lowercase()),
-                  "owner" to (c.typeFq?.let(::JsonPrimitive) ?: JsonNull),
-                  "name" to JsonPrimitive(if (c.kind == Kind.CTOR) simpleOf(c.returns) else c.name),
-                  "returns" to JsonPrimitive(c.returns),
-                  "accepts" to JsonArray((listOf(c.returns) + index.allSupertypes(c.returns).filter { it in types }).distinct().map(::JsonPrimitive)),
+                  "tag" to JsonPrimitive(producer.tag),
+                  "key" to JsonPrimitive(producer.key),
+                  "call" to JsonPrimitive(producer.kind),
                   "params" to JsonArray(
-                    c.params.filter { supported(it.valueType) }.map { p ->
+                    producer.params.map { parameter ->
                       JsonObject(
                         mapOf(
-                          "name" to JsonPrimitive(p.name),
-                          "type" to JsonPrimitive(typeText(p.valueType)),
-                          "fqType" to JsonPrimitive(editorType(p.valueType)),
-                          "optional" to JsonPrimitive(p.declaresDefaultValue),
-                          "vararg" to JsonPrimitive(p.varargElementType != null),
+                          "name" to JsonPrimitive(parameter.name),
+                          "type" to JsonPrimitive(parameter.type),
+                          "optional" to JsonPrimitive(parameter.optional),
+                          "vararg" to JsonPrimitive(parameter.vararg),
                         ),
                       )
                     },
@@ -1003,7 +1019,7 @@ class CallRecordEmitter(
             },
           ),
         ),
-      )
+      ).let { type.fqName to it }
     }
     return lockJson.encodeToString(JsonObject.serializer(), JsonObject(mapOf("types" to JsonObject(typeObjects)))) + "\n"
   }
