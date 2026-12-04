@@ -214,7 +214,11 @@ refuses function-typed modifier properties (U6). The generated stub keeps the la
 guest, in a per-node table, and the element carries only a handle; every generated widget has a
 reserved event `modifierEvent(handle, args)` that the host's `clickable` calls. Recomposing
 replaces the lambda in the table without changing the chain, so a new lambda does not resend
-modifiers. This works on generated widgets; a legacy widget keeps its own click properties.
+modifiers. The guest's event elements compare their lambdas by reference (as Compose's own
+`ClickableElement` does), so a changed capture recomposes the stub and the table gets the new
+lambda (equal elements would skip the stub and leave the old lambda, with stale captures, in
+the table); the wire modifier is unchanged either way. A lambda that captures an unstable value
+is new on every recomposition and recomposes the stub each time (no wire traffic). This works on generated widgets; a legacy widget keeps its own click properties.
 
 ## 9. Slots, children and scopes
 

@@ -21,28 +21,35 @@ import dev.keliver.Modifier
  * A lambda modifier (`Modifier.clickable { … }`) before it reaches the protocol: the lambda stays
  * in the guest, and [factory] builds the wire element from the handle the widget assigns
  * (docs/COMPOSE_GENERATOR_DESIGN.md §8). Never sent: [splitModifierEvents] replaces it.
+ *
+ * Equal when the [lambda] is the same instance (as Compose's own `ClickableElement` compares its
+ * `onClick`): a generated stub takes the modifier as a parameter, so a modifier equal to the old one
+ * skips the stub and the split's table keeps calling the OLD lambda (a tap would act on stale
+ * captures). A new lambda recomposes the stub, which replaces the lambda in its table; the wire
+ * modifier (the [factory]'s element, the handle by position) is unchanged, so nothing is resent.
+ * Cost: with strong skipping the compiler memoizes a lambda by its captures, so a new instance
+ * appears only when a capture changes; a lambda that captures an unstable value is new on every
+ * recomposition, which recomposes the stub (still no wire change).
  */
 public class ModifierEventElement(
   public val lambda: () -> Unit,
   public val factory: (handle: Int) -> Modifier.Element,
 ) : Modifier.UnscopedElement {
-  // Equal to any other event element: what goes on the wire is the factory's element, and the
-  // lambda may change on every recomposition without resending the chain.
-  override fun equals(other: Any?): Boolean = other is ModifierEventElement
-  override fun hashCode(): Int = 1
+  override fun equals(other: Any?): Boolean = other is ModifierEventElement && other.lambda === lambda
+  override fun hashCode(): Int = lambda.hashCode()
 }
 
 /**
  * A lambda modifier with two lambdas (the press signal's press and cancel): as
- * [ModifierEventElement], with [factory] given both handles.
+ * [ModifierEventElement], with [factory] given both handles; equal when both lambdas are the same instances.
  */
 public class ModifierEventPairElement(
   public val first: () -> Unit,
   public val second: () -> Unit,
   public val factory: (first: Int, second: Int) -> Modifier.Element,
 ) : Modifier.UnscopedElement {
-  override fun equals(other: Any?): Boolean = other is ModifierEventPairElement
-  override fun hashCode(): Int = 2
+  override fun equals(other: Any?): Boolean = other is ModifierEventPairElement && other.first === first && other.second === second
+  override fun hashCode(): Int = 31 * first.hashCode() + second.hashCode()
 }
 
 /** A widget's chain without lambdas, and the event sink that calls them by handle. */
