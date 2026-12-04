@@ -69,7 +69,28 @@ fun loadConfig(file: File): Config {
     remoteObjects = strings("remoteObjects"),
     handWrittenRemoteObjects = strings("handWrittenRemoteObjects"),
     dropParams = strings("dropParams"),
+    reconcileStringValue = strings("reconcileStringValue"),
   ).also { c ->
+    // MS4-17 (L3): keys that name something must name something that exists, or the entry is silently ignored.
+    for (e in c.dropParams) {
+      val spec = e.substringBeforeLast('#')
+      val param = e.substringAfterLast('#')
+      // A widget entry names its declaration (with the parameter list); a `*Defaults` factory entry is `pkg.Owner.name`.
+      if (spec.endsWith(")")) {
+        require(spec in c.declarations) { "dropParams: not in declarations: $e" }
+        val names = spec.substringAfter('(').removeSuffix(")").split(',').map { it.substringBefore(':') }
+        require(param in names) { "dropParams: '$param' is not a parameter of $spec" }
+      }
+    }
+    val reconcileUnknown = c.reconcileStringValue.filter { it !in c.declarations }
+    require(reconcileUnknown.isEmpty()) { "reconcileStringValue: not in declarations: $reconcileUnknown" }
+    val unknownHandWritten = c.handWrittenRemoteObjects.filter { it !in KNOWN_HAND_WRITTEN_REMOTE }
+    require(unknownHandWritten.isEmpty()) {
+      "handWrittenRemoteObjects: no handWrittenRemoteHost branch for $unknownHandWritten (known: $KNOWN_HAND_WRITTEN_REMOTE)"
+    }
+    require(c.base == null || c.handWrittenRemoteObjects.isEmpty()) {
+      "${c.group}: a group with a base has widgets only; it may not have handWrittenRemoteObjects"
+    }
     require(c.base == null || c.remoteObjects.isEmpty()) { "${c.group}: a group with a base has widgets only; it may not have remoteObjects" }
     val unknown = c.animated.filter { it !in c.declarations }
     require(unknown.isEmpty()) { "animated: not in declarations: $unknown" }
@@ -113,6 +134,13 @@ class Output(
 
 /** The file a group's remote objects are generated into, in its guest and host modules (MS4-43, G2). */
 const val REMOTE_FILE = "GeneratedRemote.kt"
+
+/**
+ * The classes `handWrittenRemoteHost` (core-composeui's FoundationRemote.kt) has a branch for. A config entry
+ * outside this set would make the renderer cast a null to the class and crash the host at render (MS4-17, L3):
+ * add the branch and the name together.
+ */
+val KNOWN_HAND_WRITTEN_REMOTE: Set<String> = setOf("androidx.compose.foundation.text.input.TextFieldState")
 
 /** The package of the editor canvas's generated interpreter (ED0, docs/ED0_SPIKE.md). */
 const val EDITOR_RENDER_PACKAGE = "dev.keliver.portal.compose.render"

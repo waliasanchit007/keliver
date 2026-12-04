@@ -931,8 +931,26 @@ Still prototype-only. Results and the timing comparison: [`GATE_B_RESULTS.md`](G
 - **Generated:** `Checkbox`, `TriStateCheckbox`, `Switch`, `RadioButton`, `Slider(value, onValueChange, …)`,
   `TextField(state)` and `OutlinedTextField(state)` (on `TextFieldState`), the `String`-valued
   `TextField`/`OutlinedTextField` overloads, and `BasicTextField(state)` (the MS4-15 carry: it was an error stub).
-  `onCheckedChange`, `onClick` and `onValueChange` are K11 events with one argument; a `Slider` sends one
-  `onValueChange` per change of the value the guest sees (no per-frame lambda, MS4-51).
+  `onCheckedChange`, `onClick` and `onValueChange` are K11 events with one argument (no per-frame lambda, MS4-51).
+  **A `Slider` draws the guest's `value`**, so on a device the thumb trails the finger by one guest round trip:
+  Compose's `SliderState` fires `onValueChange` on every pointer move whose value differs from the (stale) one
+  it is given, so nothing is coalesced and each move that changes the value is one event. The events stay in order, and
+  `onValueChangeFinished` arrives after the last value. (A host that kept the thumb local, as the text fields
+  below do, is MS4-17c's choice to make with the `valueRange` mirror.) `valueRange` is an error stub until MS4-17c
+  (a `ClosedFloatingPointRange` does not cross), so the supported slider runs over `0f..1f`; scale in `onValueChange`.
+- **The `String` text fields keep their text on the host (review H1).** Compose's `String` overload draws `value`
+  and applies the next keystroke to what it draws, so a value that comes back a message later loses keystrokes
+  (type `a` then `b` before the guest answers) and resets the IME's composing region. The new config key
+  `reconcileStringValue` lists `TextField(value: String)`, `OutlinedTextField(value: String)` and
+  `BasicTextField(value: String)`: their renderers call the `TextFieldValue` overload with `ReconciledText`
+  (core-composeui's `TextValueReconciler.kt`, written once). The user's typing updates a local `TextFieldValue`
+  (text, selection, composition) at once; each text change goes to the guest and is remembered, in order; a guest
+  value equal to a pending one is an echo (it and the older ones are dropped, the local value and the composition
+  are kept); a guest value that is not pending and not the guest's previous value is its own change (a filter, an
+  uppercase, a reset): it is adopted, the selection clamped (a caret at the end stays at the end) and the pending
+  list cleared. **Limit:** a guest that refuses a change by keeping its value (`if (it.length <= 5) text = it`) sends
+  no value, so the host cannot tell and the refused text stays on screen until the guest sets another value. A
+  `TextFieldState` field has no such limit: the state lives on the host.
 - **`TextFieldState` binds through the hand-written remote host.** The new config key
   `handWrittenRemoteObjects` makes a widget parameter of that class bind as a generated remote object does (the
   wire and a report event), and the renderer takes the real state from `handWrittenRemoteHost`
@@ -943,16 +961,51 @@ Still prototype-only. Results and the timing comparison: [`GATE_B_RESULTS.md`](G
   guest's function: the renderer does not pass it, so Compose's default applies on the host. `TextField(state)`
   and `OutlinedTextField(state)` drop `labelPosition` (a type that is not mirrored) and `contentPadding`
   (its default reads `label` and `labelPosition` and calls two `PaddingValues` factories the guest cannot mirror).
-  A guest that wants either gets "no such parameter" at compile time.
-- **Error stubs keep no defaults, and type a parameter that cannot cross as `Any?`.** A `*Defaults` factory stub
-  (`OutlinedTextFieldDefaults.contentPadding`, `TextFieldDefaults.colors(selectionColors)`) named an internal
-  constant and a type with no mirror, which did not compile in the guest module.
+  The guest's function does not have the parameter, so a call that passes one resolves to the full-signature error
+  stub, whose message for it says the generated API leaves it to the host's default. A `dropParams` entry
+  `<pkg>.<Owner>.<factory>#<parameter>` does the same for a `*Defaults` factory: `TextFieldDefaults.colors` and
+  `OutlinedTextFieldDefaults.colors` drop `selectionColors` (a type with no mirror), so a text field's colours can be
+  set; the text-selection colours cannot. A `dropParams`, `reconcileStringValue` or `handWrittenRemoteObjects`
+  entry that matches nothing, or a class `handWrittenRemoteHost` has no branch for, or a hand-written class in a
+  group with a base, fails the generation (`require`).
+- **Error stubs type a parameter that cannot cross as `Any?`, and keep a default for every parameter Compose
+  defaults** (`= TODO("unreachable")`, as the widget stubs). The default's text named an internal constant and a
+  type with no mirror, which did not compile in the guest module, but with no default at all
+  `TextFieldDefaults.colors(focusedContainerColor = …)` failed on 42 missing arguments instead of with the curated
+  message (the chip-border stubs had lost the defaults they had). The unreleased 0.5.0 stubs' JVM and klib
+  signatures changed with it.
 - **Segmented buttons, `Slider(state)` and `RangeSlider` stay curated error stubs** (kind `notYet`, naming the
   follow-up). `SegmentedButton` is an extension of its row's scope (`SingleChoiceSegmentedButtonRowScope`), and the
   generator does not pass a scope receiver into an extension widget (the scoped-row widgets of §22 are called
-  without a receiver); `Slider(state)` and its `thumb`/`track` slots read a `SliderState` every drag frame. Both
-  need generator work beyond this row. `Slider(value, onValueChange)` is the supported form.
-- **Lock:** `core.lock.json` reaches level 11, appended (no tag changed).
+  without a receiver): MS4-17b. `Slider(valueRange)` and `RangeSlider(value)` need a `ClosedFloatingPointRange<Float>`
+  mirror: MS4-17c. `Slider(state)` and its `thumb`/`track` slots read a `SliderState` every drag frame (K7) and stay
+  an error by design. The stub's message is matched by name, so it covers every `Slider` overload that is not
+  generated and says which part is missing.
+- **Text-field input options are not generated yet (review M4; MS4-17d, before the freeze).** `keyboardOptions`,
+  `lineLimits`, `onKeyboardAction` (`TextField(state)`, `OutlinedTextField(state)`, `BasicTextField(state)`) and
+  `keyboardOptions`, `keyboardActions`, `visualTransformation` (the `String` overloads) do not cross: the generator
+  carries neither `KeyboardOptions` nor `TextFieldLineLimits` as a value (no mirror, no G1 call record for them) nor
+  `KeyboardActionHandler` as an event, so a call that passes one is the full-signature error stub. **Without them a
+  login form (a single line, an email keyboard, a password, an IME "Done") cannot be written**: a `TextField` left
+  at the defaults is multi-line. `inputTransformation` and `outputTransformation` run synchronously on every
+  keystroke, so they cannot cross (the guest answers a message later): the guest's own filter in `onValueChange`
+  is the alternative, and they stay curated stubs.
+- **The text fields stay in core (maintainer decision, 2026-12-04).** Almost every app needs text input, and the
+  owner's size plan moves the pickers, dialogs and sheets to optional groups, not the text fields. Their tags are
+  at core lock level 12, which `checkAppendOnly` refuses to remove, so a later move to a group would be an API
+  break; the size delta is in the PR (below).
+- **Checkbox and Switch double tap (review M6).** The host calls `onCheckedChange(!checked)` with the value the guest
+  last composed with, so two taps before the guest recomposes send the same value twice (`true`, `true`) where
+  Compose, whose state changes at once, ends `false`; with `toggleable` the caller form `{ x = !x }` is safe (§23),
+  here the canonical `{ checked = it }` is not. The same limit as §23's and §24's toggle buttons;
+  `M3InputsTest.twoTapsBeforeTheGuestRecomposesSendTheSameValueTwice` pins it.
+- **One state, two fields (review L4).** Each renderer makes its own host state for a `TextFieldState` wire, so
+  passing one state to two fields shows typing in neither of the other (remote objects have one host state per
+  widget, `RemoteObject.kt`); nothing detects it.
+- **A `TextFieldState` edited while its field is hidden (review M2)** updates the guest's copy only (the
+  command is not sent when no field is bound, `RemoteObject.isBound`), and the wire's `init` carries the text and
+  selection into the host state of the field when it is shown again.
+- **Lock:** `core.lock.json` reaches level LOCKLEVEL, appended (no tag changed).
 - **Samples:** `M3InputsPanel` (a same-source pair, 0 differing pixels). `M3InputsTest` types into the real field
   on the JVM host: the edit reaches the guest's `TextFieldState` and comes back once, a second edit lands after the
   first, and a tap on a checkbox and a switch reaches the guest once. The emulator check is

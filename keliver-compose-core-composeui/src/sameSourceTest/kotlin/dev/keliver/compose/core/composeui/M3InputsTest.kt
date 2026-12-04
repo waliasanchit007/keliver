@@ -26,24 +26,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.core.composeui.samples.guest.M3HiddenField as GuestM3HiddenField
 import dev.keliver.compose.core.composeui.samples.guest.M3InputsPanel as GuestM3InputsPanel
+import dev.keliver.compose.core.composeui.samples.guest.M3StringFields as GuestM3StringFields
 import dev.keliver.compose.core.composeui.samples.native.M3InputsPanel as NativeM3InputsPanel
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * MS4-17: Material 3 part 2 (checkbox, tri-state checkbox, switch, radio button, slider, two text fields on a
@@ -103,15 +114,15 @@ class M3InputsTest {
   /** The host's real field is typed into; the edit reaches the guest's `TextFieldState` once, with the cursor after it. */
   @Test fun typingReachesTheGuestAndComesBackOnce() = runComposeUiTest {
     val host = samePixels { }
-    onNodeWithText("Hello, Ada").assertExistsOnce()
+    assertShownOnce("Hello, Ada")
     val field = onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("guest")))[0]
     field.performTextInput("!")
     pump(host, 6)
-    onNodeWithText("Hello, Ada!").assertExistsOnce()
+    assertShownOnce("Hello, Ada!")
     // A second edit lands after the first: the host's selection followed the first one, and the guest did not undo it.
     field.performTextInput("?")
     pump(host, 6)
-    onNodeWithText("Hello, Ada!?").assertExistsOnce()
+    assertShownOnce("Hello, Ada!?")
   }
 
   @Test fun aTapOnACheckboxAndASwitchReachesTheGuestOnce() = runComposeUiTest {
@@ -124,8 +135,125 @@ class M3InputsTest {
     assertEquals(listOf("check:true", "switch:false"), events)
   }
 
-  private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertExistsOnce() {
-    assertExists()
+  /** Exactly one node shows [text] (an exact-text lookup fails on duplicates; a doubled keystroke shows "Ada!!"). */
+  private fun ComposeUiTest.assertShownOnce(text: String) {
+    onAllNodesWithText(text).assertCountEquals(1)
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // The fix round of PR #383 (the review's H1, M2, M3, M6)
+
+  private fun ComposeUiTest.show(host: GuestOnHost) {
+    setContent {
+      Theme {
+        Box(Modifier.size(360.dp, 640.dp).testTag("guest")) { host.root.Render(null) }
+      }
+    }
+    pump(host, 5)
+  }
+
+  private fun ComposeUiTest.guestField(index: Int) = onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag("guest")))[index]
+
+  /** H1: the user types `a` then `b` before the guest has answered; the field holds "ab" and the guest ends on "ab". */
+  @Test fun stringFieldKeepsTwoKeystrokesTypedBeforeTheGuestAnswers() = runComposeUiTest {
+    val host = guestOnHost { GuestM3StringFields(transform = { it }) }.also { hosts += it }
+    show(host)
+    val field = guestField(0)
+    field.performTextInput("a")
+    field.performTextInput("b")
+    // No pump yet: the guest has not answered either keystroke.
+    waitForIdle()
+    field.assertTextContains("ab")
+    pump(host, 6)
+    onNodeWithText("Typed: ab").assertExists()
+    field.assertTextContains("ab")
+    // The outlined field and the basic field are the same reconciler.
+    guestField(1).performTextInput("c")
+    guestField(1).performTextInput("d")
+    waitForIdle()
+    pump(host, 6)
+    onNodeWithText("Outlined: cd").assertExists()
+    guestField(2).performTextInput("e")
+    guestField(2).performTextInput("f")
+    waitForIdle()
+    pump(host, 6)
+    onNodeWithText("Basic: ef").assertExists()
+  }
+
+  /** H1: a guest that uppercases what it is given ends with "AB" (its own change is adopted) and the caret after it. */
+  @Test fun stringFieldAdoptsTheGuestsOwnChange() = runComposeUiTest {
+    val host = guestOnHost { GuestM3StringFields(transform = { it.uppercase() }) }.also { hosts += it }
+    show(host)
+    val field = guestField(0)
+    field.performTextInput("a")
+    field.performTextInput("b")
+    waitForIdle()
+    pump(host, 8)
+    onNodeWithText("Typed: AB").assertExists()
+    field.assertTextContains("AB")
+    // The caret is at the end: a further keystroke lands after "AB".
+    field.performTextInput("c")
+    pump(host, 8)
+    onNodeWithText("Typed: ABC").assertExists()
+  }
+
+  /** H1: a guest that resets its value to "" (a Reset button) clears the field. */
+  @Test fun stringFieldIsClearedByAGuestReset() = runComposeUiTest {
+    val host = guestOnHost { GuestM3StringFields(transform = { it }) }.also { hosts += it }
+    show(host)
+    guestField(0).performTextInput("abc")
+    pump(host, 6)
+    onNodeWithText("Typed: abc").assertExists()
+    onNodeWithText("Reset").performClick()
+    pump(host, 6)
+    onNodeWithText("Typed: ").assertExists()
+    onAllNodesWithText("abc").assertCountEquals(0)
+  }
+
+  /** M2: a field that is hidden while the guest clears its state shows an empty field when it is shown again. */
+  @Test fun aStateEditedWhileItsFieldIsHiddenCarriesIntoTheNextField() = runComposeUiTest {
+    val events = mutableListOf<String>()
+    val host = guestOnHost { GuestM3HiddenField(onEvent = { events += it }) }.also { hosts += it }
+    show(host)
+    onNodeWithText("Draft").assertExists()
+    onNodeWithText("Collapse").performClick()
+    pump(host, 6)
+    onNodeWithText("Collapsed: Draft").assertExists()
+    // No field is composed: the reset must not throw in the guest's handler, and the guest reads the new text.
+    onNodeWithText("Reset").performClick()
+    pump(host, 6)
+    assertEquals(listOf("cleared"), events)
+    onNodeWithText("Collapsed: ").assertExists()
+    onNodeWithText("Edit").performClick()
+    pump(host, 6)
+    onAllNodesWithText("Draft").assertCountEquals(0)
+    guestField(0).assertTextEquals("")
+  }
+
+  /** M3: a drag sends the values in order, and `onValueChangeFinished` comes after the last one. */
+  @Test fun aSliderDragSendsValuesInOrderThenFinishes() = runComposeUiTest {
+    val events = mutableListOf<String>()
+    val host = samePixels { events += it }
+    onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).performTouchInput { swipeRight() }
+    pump(host, 8)
+    val values = events.filter { it.startsWith("slider:") }.map { it.removePrefix("slider:").toFloat() }
+    assertTrue(values.isNotEmpty(), "the drag sent no value: $events")
+    assertEquals(values.sorted(), values, "values in order of the drag")
+    assertEquals("slider-finished", events.last(), "onValueChangeFinished comes last: $events")
+    assertEquals(1, events.count { it == "slider-finished" }, events.toString())
+  }
+
+  /**
+   * M6 (a limit, as `toggleable`'s in §23): the host sends `!checked` of the value the guest last composed with, so
+   * two taps before the guest recomposes send `true` twice, where Compose, whose state changes at once, ends `false`.
+   */
+  @Test fun twoTapsBeforeTheGuestRecomposesSendTheSameValueTwice() = runComposeUiTest {
+    val events = mutableListOf<String>()
+    val host = samePixels { events += it }
+    onAllNodes(isToggleable())[0].performClick()
+    onAllNodes(isToggleable())[0].performClick()
+    pump(host, 4)
+    assertEquals(listOf("check:true", "check:true"), events)
   }
 
   @Composable

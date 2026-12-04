@@ -351,12 +351,16 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
   }
   val reason = when {
     kind == ParamKind.DROP && defaultProblem != null -> "default: $defaultProblem"
+    kind == ParamKind.DROP && "${decl.spec}#${p.name}" in TypeMap.droppedParams -> CONFIG_DROPPED
     kind == ParamKind.DROP && TypeMap.isMapped(t) && t.nullable && decl.kind == DeclKind.WIDGET -> "nullable with a non-null default"
     kind == ParamKind.DROP || kind == ParamKind.BLOCK -> t.canonical()
     else -> null
   }
   Classified(p, kind, case, reason, explicitNull = kind == ParamKind.VALUE && t.nullable && case == DefaultCase.EXPRESSION)
 }
+
+/** The [Classified.reason] of a parameter the config leaves out (`dropParams`): Compose's own default applies on the host. */
+const val CONFIG_DROPPED = "left to the host's default (dropParams)"
 
 /** Types an error stub's signature names that have no mirror: placeholder classes are generated. */
 fun unmappedTypes(t: TypeRef): List<String> = buildList {

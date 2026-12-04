@@ -78,7 +78,7 @@ fun M3InputsPanel(onEvent: (String) -> Unit) {
     Slider(value = slider, onValueChange = {
       slider = it
       onEvent("slider:$it")
-    }, modifier = Modifier.fillMaxWidth())
+    }, modifier = Modifier.fillMaxWidth(), onValueChangeFinished = { onEvent("slider-finished") })
     TextField(state = name, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
     Text("Hello, ${name.text}")
     OutlinedTextField(state = note, label = { Text("Note") }, modifier = Modifier.fillMaxWidth())

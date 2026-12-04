@@ -122,6 +122,13 @@ class Config(
    * reads the label's position, and `labelPosition`, whose type is not mirrored). The parameter must have a default.
    */
   val dropParams: List<String> = emptyList(),
+  /**
+   * MS4-17 (H1): declarations (`TextField(value: String, onValueChange, …)`) whose renderer keeps the field's text
+   * on the host and reconciles it with the guest's `value` (core-composeui's `TextValueReconciler.kt`), because the
+   * guest answers a message later and Compose's `String` overload would redraw the old text under the next
+   * keystroke. The renderer calls the `TextFieldValue` overload of the same function.
+   */
+  val reconcileStringValue: List<String> = emptyList(),
 ) {
   /** The Compose versions read (for the schema's header), or null. */
   var input: String? = null
@@ -132,6 +139,9 @@ const val DESIGN = "docs/COMPOSE_GENERATOR_DESIGN.md"
 fun dropMessage(config: Config, c: Classified): String {
   c.reason?.takeIf { it.startsWith("default: ") }?.let {
     return "Keliver: '${c.param.name}': its $it ($DESIGN §5). Leave it out."
+  }
+  if (c.reason == CONFIG_DROPPED) {
+    return "Keliver: '${c.param.name}': the generated API leaves it to the host's own default; it cannot be set from the guest yet ($DESIGN §25). Leave it out."
   }
   if (c.reason == "nullable with a non-null default") {
     return "Keliver: '${c.param.name}': an explicit null for a parameter whose default is not null needs a wire marker this type lacks ($DESIGN §5). Leave it out."
@@ -282,7 +292,12 @@ data class FactoryPlan(
 fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): List<FactoryPlan> =
   defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().flatMap { f ->
     f.overloads.map { o ->
-      val params = classify(o) { expr -> defaultsProblem(defaults, expr, o) }
+      // MS4-17 (M1): a `dropParams` entry `<pkg>.<Owner>.<factory>#<parameter>` leaves a defaulted parameter that
+      // cannot cross (`TextFieldDefaults.colors(selectionColors)`) out of the guest's factory: the host's call does
+      // not pass it, so Compose's own default applies (named arguments) and the colours can be styled.
+      val params = classify(o) { expr -> defaultsProblem(defaults, expr, o) }.filterNot { c ->
+        c.param.hasDefault && c.kind != ParamKind.VALUE && "${o.pkg}.${o.owner}.${o.name}#${c.param.name}" in TypeMap.droppedParams
+      }
       val guestDefaults = mutableMapOf<String, String>()
       val hostDefaults = mutableMapOf<String, String>()
       var problem = params.firstOrNull { it.kind != ParamKind.VALUE }?.let { c ->

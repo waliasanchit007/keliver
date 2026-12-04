@@ -781,9 +781,19 @@ class Emitter(
         imports += "androidx.compose.runtime.DisposableEffect"
         body.append("      if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@$cls.frameHooks?.dispose() } }\n")
       }
+      // MS4-17 (H1): a `String` field whose text the host keeps and reconciles with the guest's (TextValueReconciler.kt).
+      val reconcile = d.spec in config.reconcileStringValue
+      if (reconcile) {
+        require(w.called.any { it.param.name == "value" } && w.called.any { it.param.name == "onValueChange" }) { "${d.spec}: reconcileStringValue needs value and onValueChange" }
+        body.append("      val reconciled = rememberReconciledText(value, onValueChange)\n")
+      }
       body.append("      ${d.pkg}.${d.name}(\n")
       for (c in w.called) {
         val n = c.param.name
+        if (reconcile && (n == "value" || n == "onValueChange")) {
+          body.append("        $n = reconciled.$n,\n")
+          continue
+        }
         when (c.kind) {
           ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
           ParamKind.SLOT -> body.append("        $n = ${hostSlot(cls, c)},\n")
@@ -1220,7 +1230,14 @@ class Emitter(
     if (d.isComposable) append("@androidx.compose.runtime.Composable\n")
     append("public fun ${d.name}(\n")
     for (c in f.params) {
-      val default = f.guestDefaults[c.param.name]?.also { imports += expressionImports(it, d, mirror = true) }
+      // An ERROR stub (MS4-17) keeps a default for every parameter Compose defaults, as the widget stubs do
+      // (`= TODO("unreachable")`: the call is a compile error with the curated message, so it never runs). Without
+      // it `TextFieldDefaults.colors(focusedContainerColor = …)` would fail on 42 missing arguments, not with the message.
+      val default = if (f.error != null) {
+        "TODO(\"unreachable\")".takeIf { c.param.hasDefault }
+      } else {
+        f.guestDefaults[c.param.name]?.also { imports += expressionImports(it, d, mirror = true) }
+      }
       // A stub's parameter that cannot cross has no guest type (`TextSelectionColors`): it is `Any?` (MS4-17).
       val type = if (f.error != null && c.kind != ParamKind.VALUE) "Any?" else guestType(c.param.type)
       append("  ${c.param.name}: $type${default?.let { " = $it" } ?: ""},\n")
