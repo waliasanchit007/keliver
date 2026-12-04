@@ -211,6 +211,7 @@ internal class A6CachedFrame(
     ColdStart.note("cfg", configuration)
     intent.getStringExtra("a6case")?.let { ColdStart.note("case", it) }
     frameAllowed = !parallel
+    if (fault) ColdStart.note("fault", "emptyswap")
     // The bench's second `getPackageInfo` (the key-diff's host build) off the main thread, before a miss needs it.
     io.execute { hostBuild }
     // The 3G model for the guest's own data (`throttleitems`): reported, not judged (A-2b's M5 variant).
@@ -469,8 +470,14 @@ internal class A6CachedFrame(
       var firstBad: Bitmap? = null
       var first: Bitmap? = null
       var last: Bitmap? = null
+      // The image read in this iteration is the PREVIOUS frame's draw, so it is labelled with the
+      // hand-off state sampled one iteration ago.
+      var postOfThisImage = false
+      var sampledPost = false
       while (true) {
         withFrameNanos { }
+        postOfThisImage = sampledPost
+        sampledPost = handOff?.isFrameUp == false
         val now = SystemClock.uptimeMillis()
         if (now - startedAt >= SETTLE_LIMIT_MILLIS) break
         if (tookOverEndAt != 0L && now - tookOverEndAt >= DRAW_TRACE_TAIL_MILLIS) break
@@ -483,7 +490,7 @@ internal class A6CachedFrame(
           first = bitmap
         }
         hashes.add(java.util.Arrays.hashCode(px))
-        postSwap.add(handOff?.isFrameUp == false)
+        postSwap.add(postOfThisImage)
         lastPixels = px
         last = bitmap
         // Keep the first image that is not the first image's own: a candidate for the first bad one.
@@ -504,7 +511,8 @@ internal class A6CachedFrame(
       val ink = "${a.count { it != WHITE }}/${b.count { it != WHITE }}"
       val result = A6Keys.pixelDiff(a, b, lastImage.width) +
         ";frames=${hashes.size};post=$post;bad=$bad;firstBad=$firstBadIndex;ink=$ink;of=${lastImage.width}x${lastImage.height}"
-      val name = "a5-${SystemClock.uptimeMillis()}"
+      // The fault launch's images have their own prefix: they never mix with cf-a5's.
+      val name = "${if (fault) "a5f" else "a5"}-${SystemClock.uptimeMillis()}"
       val dir = activity.getExternalFilesDir(null)
       val frameImage = first
       val badImage = firstBad

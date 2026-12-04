@@ -36,7 +36,7 @@ NAME=keliver-nf5-a6-ios-sim
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 fail() { echo "$NAME: $*" >&2; exit 1; }
 
-OUT="$ROOT/build/$NAME"; PORT=8495; RUNS=10; PXRUNS=5; TYPE=release; A5PX=1; ANALYSE_ONLY=0
+OUT="$ROOT/build/$NAME"; PORT=8495; RUNS=10; PXRUNS=5; FAULT=0; TYPE=release; A5PX=1; ANALYSE_ONLY=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --out) OUT="${2:?--out needs a directory}"; shift 2 ;;
@@ -46,6 +46,7 @@ while [ $# -gt 0 ]; do
     --debug) TYPE=debug; shift ;;
     --a5px) A5PX=1; shift ;;
     --no-a5px) A5PX=0; shift ;;
+    --fault) FAULT=1; shift ;; # A-5's self-check: the cfpx launches draw the swap's later frames empty; A-8 must say NOT MET (A-5 pixels)
     --analyse-only) ANALYSE_ONLY=1; shift ;;
     -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "$NAME: unknown argument $1 (see --help)" >&2; exit 2 ;;
@@ -139,7 +140,7 @@ launch() { # mode tag [session] [px]
   : > "$log"
   # The pixel capture (every frame, on the main thread) is only in its own launches: never a timed one.
   if [ "$1" = cachedframe ] && [ "${4:-}" = px ]; then
-    SIMCTL_CHILD_GATEB_LOG="$log" SIMCTL_CHILD_GATEB_A5PX=1 xcrun simctl launch "$UDID" dev.keliver.gateb "$1" orders "$MANIFEST" "${3:-bench-user}" >/dev/null
+    SIMCTL_CHILD_GATEB_LOG="$log" SIMCTL_CHILD_GATEB_A5PX=1 SIMCTL_CHILD_GATEB_A6FAULT="$FAULT" xcrun simctl launch "$UDID" dev.keliver.gateb "$1" orders "$MANIFEST" "${3:-bench-user}" >/dev/null
   else
     SIMCTL_CHILD_GATEB_LOG="$log" xcrun simctl launch "$UDID" dev.keliver.gateb "$1" orders "$MANIFEST" "${3:-bench-user}" >/dev/null
   fi
@@ -181,12 +182,15 @@ done
 if [ "$A5PX" = 1 ]; then
   DATA="$(xcrun simctl get_app_container "$UDID" dev.keliver.gateb data)" || fail "no data container for the app"
   for i in $(seq 1 "$PXRUNS"); do
-    rm -f "$DATA"/Documents/a5-*.png
+    rm -f "$DATA"/Documents/a5-*.png "$DATA"/Documents/a5f-*.png
     r="$(launch cachedframe "cfpx-$i" bench-user px)" || fail "launch $i (cfpx) failed"
     check_guest_log "cfpx-$i"
     echo "$NAME: cfpx $i ${r//first-frame=/firstFrame=}"
     echo "cfpx $i ${r//first-frame=/firstFrame=}" >> "$OUT/ios.txt"
-    for p in frame live bad; do cp "$DATA/Documents/a5-$p.png" "$OUT/a5-$i-$p.png" 2>/dev/null || true; done
+    for p in frame live bad; do
+      cp "$DATA/Documents/a5-$p.png" "$OUT/a5-$i-$p.png" 2>/dev/null || true
+      cp "$DATA/Documents/a5f-$p.png" "$OUT/a5f-$i-$p.png" 2>/dev/null || true
+    done
   done
 fi
 # A-4: the guest (today) and the no-frame launch alternate, so the order of the run is not the verdict.

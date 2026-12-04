@@ -185,7 +185,8 @@ run() {
       # A-5's self-check: the swap's frames after its first drawn empty for 60 ms (a6fault). To read it:
       # copy out/cf-a5-fault.txt to cf-a5.txt in a scratch directory and run analyse.sh there: NOT MET.
       cold cf-a5-fault $NA5 -e form guest -e x cachedframe,a5px --es a6fault emptyswap
-      for p in /sdcard/Android/data/$PKG/files/a5-*.png; do [ -f "$p" ] && mv "$p" $OUT/; done ;;
+      # (its cold lines log a6_fault; its images are a5f-*.png, apart from cf-a5's a5-*.png)
+      for p in /sdcard/Android/data/$PKG/files/a5f-*.png; do [ -f "$p" ] && mv "$p" $OUT/; done ;;
     a7) a7 ;;
     *) echo "run.sh: unknown stage $1" >&2; return 2 ;;
   esac

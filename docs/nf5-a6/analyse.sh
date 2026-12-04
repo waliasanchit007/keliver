@@ -83,12 +83,10 @@ rowcheck() { # arm kind mode
       if ($19 != "-") r = r " configuration override " $19 " on;"
       if (kind == "plain") { if ($1 == "-") r = r " no dataDrawn;" }
       else if (kind == "hit") {
+        # A frame that never drew, or no tookOver, is a RESULT (a miss of the bar), not a setup failure.
         if ($4 != "hit") r = r " frame " $4 " (a miss in a hit arm);"
-        if ($2 == "-") r = r " the frame never drew;"
-        if ($3 == "-") r = r " no tookOver;"
       } else if (kind == "lookup" || kind == "throttle") {
         if ($4 != "hit") r = r " frame " $4 " (a miss in a hit arm);"
-        if ($3 == "-") r = r " no tookOver;"
         if ($13 != "showCached") r = r " lookup " $13 ";"
         if (kind == "throttle") {
           if ($14 == "-" || $16 == "-" || $20 == "-") r = r " lookup marks missing;"
@@ -116,10 +114,19 @@ validity() { # arm kind expected-measured-launches
   got=$(lines $a); v=$(valid $a $2 | wc -l | tr -d ' ')
   prime=$(table $a.txt 0 | head -1 | awk '{ print "frame=" $4 ", rec=" $6 }')
   why=""
-  [ "$got" -ge $((n + 1)) ] || why="$why cold lines $got of $((n + 1));"
+  # The count of cold lines is REPORTED, not judged: one lost line (a TIMEOUT) must not void an arm;
+  # the 80% rule on the valid launches decides.
   [ "$v" -ge "$want" ] || why="$why valid launches $v of $n (need $want);"
+  tos=$(grep -c "^TIMEOUT [0-9:]* $a " run.log 2>/dev/null)
+  case $2 in hit|lookup|throttle)
+    nd=$(valid $a $2 | awk '$2 == "-"' | wc -l | tr -d ' '); nt=$(valid $a $2 | awk '$3 == "-"' | wc -l | tr -d ' ') ;;
+  esac
   hands=$(valid $a $2 | awk '$5 != "-" { c[$5]++ } END { for (k in c) printf "%s=%d ", k, c[k] }')
   info="cold lines $got of $((n + 1)) (the first unmeasured: $prime); valid ($2) $v of $n"
+  [ "$got" -ge $((n + 1)) ] || info="$info; LOST $((n + 1 - got)) cold line(s)"
+  [ "${tos:-0}" -gt 0 ] && info="$info; TIMEOUTs in run.log: $tos"
+  [ -n "$nd" ] && info="$info; the frame never drew in $nd, no tookOver in $nt"
+  nd=""; nt=""
   [ -n "$hands" ] && info="$info; handOff: $hands"
   excl=$(rowcheck $a $2 why | tr '\n' ' ')
   [ -n "$excl" ] && info="$info; EXCLUDED: $excl"
@@ -130,6 +137,14 @@ validity() { # arm kind expected-measured-launches
 within() { awk -v x="$1" -v y="$2" -v d="$3" 'BEGIN { if (x == "" || y == "") print "no data"; else if (x + 0 <= y + d) print "yes"; else print "no" }'; }
 
 echo "== NF5 A6 analysis of $(pwd) (N=$N, NA5=$NA5)"
+if [ -f run.log ]; then TOTO=$(awk '/^TIMEOUT/ { n++ } END { print n + 0 }' run.log); else TOTO=0; fi
+echo "== run.log TIMEOUTs (launches that wrote no cold line): $TOTO"
+grep '^TIMEOUT' run.log 2>/dev/null
+# A launch with no frame drawn counts at its take-over (as A-2's first content); with no take-over
+# at all it is a MISS of the bar (999999999). A lead (A-2b) is 0 without both marks.
+FIRST='{ print ($2 != "-") ? $2 : (($3 != "-") ? $3 : 999999999) }'
+TOOK='{ print ($3 != "-") ? $3 : 999999999 }'
+LEAD='{ print ($2 != "-" && $3 != "-") ? $3 - $2 : 0 }'
 for a in $ARMS; do
   [ -f $a.rows ] || { echo "-- $a: not run"; continue; }
   echo "-- $a: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)"
@@ -154,10 +169,10 @@ verdict() { # gate, arms-ok (1/0), condition (yes/no/no data), text when not met
 
 # A-1: cache-first, the frame's first draw within native's list-data frame + 400 ms.
 validity cf-cachefirst hit $N; COK=$OK; echo "cf-cachefirst: $VAL"
-CF=$(valid cf-cachefirst hit | awk '{ print $2 }' | med)
-CT=$(valid cf-cachefirst hit | awk '{ print $3 }' | med)
-echo "cf-cachefirst frameDrawn: $(valid cf-cachefirst hit | awk '{ print $2 }' | st)"
-echo "cf-cachefirst tookOver: $(valid cf-cachefirst hit | awk '{ print $3 }' | st)"
+CF=$(valid cf-cachefirst hit | awk "$FIRST" | med)
+CT=$(valid cf-cachefirst hit | awk "$TOOK" | med)
+echo "cf-cachefirst first content (frameDrawn, else tookOver, else a miss): $(valid cf-cachefirst hit | awk "$FIRST" | st)"
+echo "cf-cachefirst tookOver (none = a miss): $(valid cf-cachefirst hit | awk "$TOOK" | st)"
 ok=0; [ "$NOK" = 1 ] && [ "$COK" = 1 ] && ok=1
 [ -f cf-cachefirst.txt ] && [ -f native.txt ] || ok=nodata
 c=$(within "$CF" "$ND" 400)
@@ -167,8 +182,8 @@ echo "A-1: $V1: the frame's first draw (median frameDrawn) $CF <= native's list-
 # A-2: parallel with the bench's local lookup: first content (the frame's draw, or the guest's swap
 # when the frame never drew) within native + 400 ms.
 validity cf-parallel lookup $N; POK=$OK; echo "cf-parallel: $VAL"
-PF=$(valid cf-parallel lookup | awk '{ print ($2 != "-") ? $2 : $3 }' | med)
-echo "cf-parallel first content: $(valid cf-parallel lookup | awk '{ print ($2 != "-") ? $2 : $3 }' | st);" \
+PF=$(valid cf-parallel lookup | awk "$FIRST" | med)
+echo "cf-parallel first content: $(valid cf-parallel lookup | awk "$FIRST" | st);" \
   "frame drawn in $(valid cf-parallel lookup | awk '$2 != "-"' | wc -l | tr -d ' ') launches;" \
   "lookupDone $(valid cf-parallel lookup | awk '$14 != "-" { print $14 }' | st)"
 ok=0; [ "$NOK" = 1 ] && [ "$POK" = 1 ] && ok=1
@@ -181,11 +196,11 @@ echo "A-2: $V2: first content (median) $PF <= native's $ND + 400: $c"
 # guest took over (0 when the frame never drew), median of the launches. Launches that took over by
 # a timeout stay in. The launch needs the lookup to have taken the model's delay (validity).
 validity cf-throttle throttle $N; TOK=$OK; echo "cf-throttle: $VAL"
-TL=$(valid cf-throttle throttle | awk '{ print ($2 != "-") ? $3 - $2 : 0 }' | med)
-echo "cf-throttle lead (tookOver - frameDrawn, 0 without a frame): $(valid cf-throttle throttle | awk '{ print ($2 != "-") ? $3 - $2 : 0 }' | st);" \
+TL=$(valid cf-throttle throttle | awk "$LEAD" | med)
+echo "cf-throttle lead (tookOver - frameDrawn, 0 without a frame): $(valid cf-throttle throttle | awk "$LEAD" | st);" \
   "frame drawn in $(valid cf-throttle throttle | awk '$2 != "-"' | wc -l | tr -d ' ') launches;" \
   "lookupDone $(valid cf-throttle throttle | awk '$14 != "-" { print $14 }' | st);" \
-  "tookOver $(valid cf-throttle throttle | awk '{ print $3 }' | st)"
+  "tookOver $(valid cf-throttle throttle | awk '$3 != "-" { print $3 }' | st)"
 c=$(awk -v x="$TL" 'BEGIN { if (x == "") print "no data"; else if (x + 0 >= 300) print "yes"; else print "no" }')
 if [ ! -f cf-throttle.txt ]; then V2B="NO DATA"; else V2B=$(verdict A-2b $TOK "$c" "decision 8: its options (b) or (c), SHOW_BEFORE_COMPUTE.md 2.8"); fi
 echo "A-2b: $V2B: median lead $TL >= 300: $c"
@@ -193,8 +208,8 @@ echo "A-2b: $V2B: median lead $TL >= 300: $c"
 # too, as a real slow network would also slow the data.
 if [ -f cf-throttle-items.txt ]; then
   validity cf-throttle-items throttle $N; echo "cf-throttle-items: $VAL"
-  echo "A-2b (reported, not judged): with /items throttled too, lead $(valid cf-throttle-items throttle | awk '{ print ($2 != "-") ? $3 - $2 : 0 }' | st);" \
-    "tookOver $(valid cf-throttle-items throttle | awk '{ print $3 }' | st)"
+  echo "A-2b (reported, not judged): with /items throttled too, lead $(valid cf-throttle-items throttle | awk "$LEAD" | st);" \
+    "tookOver $(valid cf-throttle-items throttle | awk '$3 != "-" { print $3 }' | st)"
 fi
 
 # A-3: the guest took over (cache-first) not later than today's data frame (guest dataDrawn), no
@@ -206,8 +221,8 @@ c=$(within "$CT" "$GD" 0)
 if [ $ok = nodata ]; then V3="NO DATA"; else V3=$(verdict A-3 $ok "$c"); fi
 echo "A-3: $V3: took over (median tookOver, cf-cachefirst) $CT <= today's data frame (median guest dataDrawn) $GD:" \
   "$c; difference $(awk -v x="$CT" -v y="$GD" 'BEGIN { if (x != "" && y != "") print x - y; else print "-" }') ms;" \
-  "guest's own spread $(valid guest plain | awk '{ print $1 }' | spread) ms, cf-cachefirst's tookOver spread $(valid cf-cachefirst hit | awk '{ print $3 }' | spread) ms" \
-  "(reported beside it: cf-parallel's tookOver $(valid cf-parallel lookup | awk '{ print $3 }' | med))"
+  "guest's own spread $(valid guest plain | awk '{ print $1 }' | spread) ms, cf-cachefirst's tookOver spread $(valid cf-cachefirst hit | awk '$3 != "-" { print $3 }' | spread) ms" \
+  "(reported beside it: cf-parallel's tookOver $(valid cf-parallel lookup | awk '$3 != "-" { print $3 }' | med))"
 
 # A-4: no frame (a new session each launch: every frame deleted), the guest's data drawn not
 # slower than today by more than 10 ms; today = the guest launches alternating with these.
@@ -251,7 +266,7 @@ echo "A-6 (reported): store open after a session change, every frame deleted (n_
 if [ -f cf-cachefirst.rows ]; then V6="REPORTED"; else V6="NO DATA"; fi
 if [ -f cf-shell.rows ]; then
   validity cf-shell hit $N; echo "cf-shell: $VAL"
-  echo "cf-shell (reported): frameDrawn $(valid cf-shell hit | awk '{ print $2 }' | st); tookOver $(valid cf-shell hit | awk '{ print $3 }' | st)"
+  echo "cf-shell (reported): frameDrawn $(valid cf-shell hit | awk '$2 != "-" { print $2 }' | st); tookOver $(valid cf-shell hit | awk '$3 != "-" { print $3 }' | st)"
 fi
 
 # A-7: each case's launch: no frame drawn, a miss, and the miss's key diff names the field. The
@@ -285,10 +300,12 @@ if [ ! -f ios.txt ]; then V8="NO DATA"; echo "A-8: NO DATA (no ios.txt)"; else
   iosv() {
     awk -v a="$1" -v k="$2" '
       function kv(key,   i, p) { for (i = 3; i <= NF; i++) { p = index($i, "="); if (substr($i, 1, p - 1) == key) return substr($i, p + 1) } return "-" }
+      function g(s, k,   n, b, i) { n = split(s, b, ";"); for (i = 1; i <= n; i++) if (index(b[i], k "=") == 1) return substr(b[i], length(k) + 2); return "" }
       $1 != a { next }
       a == "cf" && !(kv("frame") == "hit" && kv("frameDrawn") != "-" && kv("tookOver") != "-") { next }
       a == "noframe" && !(kv("frame") == "miss:Absent" && kv("frameDrawn") == "-") { next }
-      a == "cfpx" && !(kv("frame") == "hit" && kv("px") ~ /bad=/ && kv("px") ~ /frames=/) { next }
+      # as the Android cf-a5: a hit with a pixel result of at least 5 frames, 3 of them after the swap
+      a == "cfpx" && !(kv("frame") == "hit" && kv("px") ~ /bad=/ && g(kv("px"), "frames") + 0 >= 5 && g(kv("px"), "post") + 0 >= 3) { next }
       { v = kv(k); if (v != "-") print v }' ios.txt
   }
   INN=$(iosv native firstFrame | wc -l | tr -d ' '); IGN=$(iosv guestnf firstFrame | wc -l | tr -d ' ')

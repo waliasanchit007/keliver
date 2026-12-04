@@ -29,9 +29,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -71,6 +73,8 @@ import kotlinx.cinterop.useContents
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import okio.ByteString.Companion.encodeUtf8
 import okio.FileSystem
@@ -125,6 +129,9 @@ internal class A6CachedFrameIos(private val launch: LaunchArguments) {
   private val session: String? = (launch.session ?: "bench-user").takeUnless { it == "-" }
   private val configuration: String = configurationOf()
   private val pixels: Boolean = getenv("GATEB_A5PX")?.toKString() == "1"
+
+  /** A-5's self-check (SIMCTL_CHILD_GATEB_A6FAULT=1, with the pixels): the frames after the swap's first drawn empty for 60 ms. */
+  private val fault: Boolean = pixels && getenv("GATEB_A6FAULT")?.toKString() == "1"
   private val writerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -239,9 +246,10 @@ internal class A6CachedFrameIos(private val launch: LaunchArguments) {
     }
     val tap = remember(state) { CompositeFrameTap(recordingTap, state) }
     val layer = if (pixels) rememberGraphicsLayer() else null
+    var faultOn by remember { mutableStateOf(false) }
     val recording = if (layer != null) {
       Modifier.drawWithContent {
-        layer.record { this@drawWithContent.drawContent() }
+        layer.record { if (faultOn) drawRect(Color.White) else this@drawWithContent.drawContent() }
         drawLayer(layer)
       }
     } else {
@@ -278,6 +286,15 @@ internal class A6CachedFrameIos(private val launch: LaunchArguments) {
       tookOverAt = CACurrentMediaTime()
     }
     if (layer != null) FrameCapture(layer)
+    if (fault) {
+      LaunchedEffect(state) {
+        snapshotFlow { state.isFrameUp }.first { !it }
+        withFrameNanos {} // the swap's own first draw stays real; the ones after it are the fault
+        faultOn = true
+        delay(60)
+        faultOn = false
+      }
+    }
   }
 
   /** Classes every frame until the launch settles, then logs the result line. */
@@ -338,6 +355,7 @@ internal class A6CachedFrameIos(private val launch: LaunchArguments) {
       append(" draws=").append(draws.ifEmpty { "-" })
       append(" px=").append(notes["px"] ?: "-")
       notes["codeLoad"]?.let { append(" codeLoad=").append(it) }
+      if (fault) append(" fault=emptyswap")
     }
     log(line)
   }
@@ -358,8 +376,14 @@ internal class A6CachedFrameIos(private val launch: LaunchArguments) {
       var firstBad: ImageBitmap? = null
       var firstPixels: ByteArray? = null
       var lastPixels: ByteArray? = null
+      // The image read in this iteration is the PREVIOUS frame's draw: it is labelled with the
+      // hand-off state sampled one iteration ago.
+      var postOfThisImage = false
+      var sampledPost = false
       while (true) {
         withFrameNanos {}
+        postOfThisImage = sampledPost
+        sampledPost = handOff?.isFrameUp == false
         val now = CACurrentMediaTime()
         if (now - startedAt >= 8.0) break
         if (tookOverAt != 0.0 && now - tookOverAt >= 1.5) break
@@ -371,7 +395,7 @@ internal class A6CachedFrameIos(private val launch: LaunchArguments) {
           first = image
         }
         hashes.add(px.contentHashCode())
-        postSwap.add(handOff?.isFrameUp == false)
+        postSwap.add(postOfThisImage)
         lastPixels = px
         last = image
         if (firstBad == null && hashes.size > 1 && hashes.last() != hashes.first() && postSwap.last()) firstBad = image
@@ -392,9 +416,11 @@ internal class A6CachedFrameIos(private val launch: LaunchArguments) {
         if (a[i] != b[i] || a[i + 1] != b[i + 1] || a[i + 2] != b[i + 2] || a[i + 3] != b[i + 3]) differing++
         i += 4
       }
-      first?.let { save(it, "a5-frame.png") }
-      save(lastImage, "a5-live.png")
-      firstBad?.let { save(it, "a5-bad.png") }
+      // The fault launch's images have their own prefix.
+      val prefix = if (fault) "a5f" else "a5"
+      first?.let { save(it, "$prefix-frame.png") }
+      save(lastImage, "$prefix-live.png")
+      firstBad?.let { save(it, "$prefix-bad.png") }
       note("px", "differing=$differing;frames=${hashes.size};post=${postSwap.count { it }};bad=$bad;firstBad=$firstBadIndex;of=${lastImage.width}x${lastImage.height}")
     }
   }

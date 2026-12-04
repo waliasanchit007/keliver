@@ -21,6 +21,11 @@
 set -euo pipefail
 NAME=keliver-nf5-a6-analysis-check
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+# `--reanalyse <dir> [N] [NA5]`: analyse.sh on a pulled run's outputs (on this Mac's sh and awk), the
+# whole report on stdout; for rerunning a pulled `out/` after an analysis fix.
+if [ "${1:-}" = --reanalyse ]; then
+  N="${3:-10}" NA5="${4:-5}" exec sh "$ROOT/docs/nf5-a6/analyse.sh" "${2:?--reanalyse needs a directory}"
+fi
 WORK="$ROOT/build/$NAME"
 rm -rf "$WORK"
 mkdir -p "$WORK"
@@ -38,33 +43,41 @@ defaults() {
   NFD=1528; NFFRAME="miss:Absent"        # cf-noframe: dataDrawn, frame
   A5BADN=0; A5DIFFN=0                    # cf-a5: measured launches with a bad frame / a differing pixel
   A7BAD=""                               # an A-7 case to break
-  INM=300; IGU=640; IGN=640; ICF=255; ICT=645; INF=645; IPXBADN=0   # iOS
+  INM=300; IGU=640; IGN=640; ICF=255; ICT=645; INF=645; IPXBADN=0; IPXFEWN=0   # iOS
+  CFNODRAWN=0; CFNOTOOKN=0               # cf-cachefirst: measured launches whose frame never drew / that never took over
+  TROWS=5                                # cf-throttle: measured rows present (fewer = lost cold lines, with a TIMEOUT in run.log)
+  GUELIST=""; NATLIST=""                 # spread values for guest / native (their median differs from mean, min, max)
 }
 
-plain() { # file cold dataDrawn override
+plain() { # file cold dataDrawn override [values]
   emit "$1" "{\"cold\":\"$2\",\"dataDrawn\":9999,\"a6_cfgOverride\":\"-\"}"
-  for _ in 1 2 3 4 5; do emit "$1" "{\"cold\":\"$2\",\"dataDrawn\":$3,\"a6_cfgOverride\":\"$4\"}"; done
+  local v
+  for v in ${5:-$3 $3 $3 $3 $3}; do emit "$1" "{\"cold\":\"$2\",\"dataDrawn\":$v,\"a6_cfgOverride\":\"$4\"}"; done
 }
 
-# cf <file> <frameDrawn|""> <tookOver> <handOff> <frame> <lookupjson> <a5px|"">
+# cf <file> <frameDrawn|""> <tookOver|""> <handOff> <frame> <lookupjson> <a5px|"">
 cf_row() {
-  local f="" a=""
+  local f="" t="" d=9999 a=""
   [ -n "$2" ] && f="\"frameDrawn\":$2,"
+  [ -n "$3" ] && t="\"tookOver\":$3," && d=$(($3 + 5))
   [ -n "$7" ] && a=",\"a6_a5px\":\"$7\""
-  emit "$1" "{\"cold\":\"guest\",${f}\"tookOver\":$3,\"dataDrawn\":$(($3 + 5)),\"n_frameReadMs\":2.2,\"n_frameOpenMs\":0.8,\"n_frameStoreInitMs\":1.5,\"n_frameComposeMs\":9.1,\"a6_draws\":\"F@1x2,D@2x2\",\"a6_frame\":\"$5\",\"a6_handOff\":\"$4\",\"a6_rec\":\"written:5120\",\"a6_cfgOverride\":\"-\"$6$a}"
+  emit "$1" "{\"cold\":\"guest\",${f}${t}\"dataDrawn\":$d,\"n_frameReadMs\":2.2,\"n_frameOpenMs\":0.8,\"n_frameStoreInitMs\":1.5,\"n_frameComposeMs\":9.1,\"a6_draws\":\"F@1x2,D@2x2\",\"a6_frame\":\"$5\",\"a6_handOff\":\"$4\",\"a6_rec\":\"written:5120\",\"a6_cfgOverride\":\"-\"$6$a}"
 }
 
 gen() { # dir
   local d=$1 k look
   mkdir -p "$d"
-  plain "$d/native.txt" native "$NAT" "-"
-  plain "$d/guest.txt" guest "$GUE" "$GOVER"
+  plain "$d/native.txt" native "$NAT" "-" "$NATLIST"
+  plain "$d/guest.txt" guest "$GUE" "$GOVER" "$GUELIST"
   plain "$d/guest-nf.txt" guest "$GNF" "-"
   # cf-cachefirst and cf-shell: one unmeasured row (a miss, as the first launch of an arm may be), then five hits.
   cf_row "$d/cf-cachefirst.txt" "" 9999 Ready "miss:Absent" "" ""
   cf_row "$d/cf-shell.txt" "" 9999 Ready "miss:Absent" "" ""
-  for _ in 1 2 3 4 5; do
-    cf_row "$d/cf-cachefirst.txt" "$CFF" "$CFT" Ready hit "" ""
+  local ff tt
+  for k in 1 2 3 4 5; do
+    ff=$CFF; [ "$k" -le "$CFNODRAWN" ] && ff=""
+    tt=$CFT; [ "$k" -gt $((5 - CFNOTOOKN)) ] && tt=""
+    cf_row "$d/cf-cachefirst.txt" "$ff" "$tt" Ready hit "" ""
     cf_row "$d/cf-shell.txt" 300 1500 Ready hit "" ""
   done
   # cf-parallel: the local lookup (330 ms), the first PFAIL launches' lookup failed.
@@ -77,8 +90,11 @@ gen() { # dir
   local tl=",\"lookupStart\":210,\"lookupDone\":$TDONE,\"a6_lookup\":\"showCached\",\"a6_lookupDelayMs\":1211"
   cf_row "$d/cf-throttle.txt" "" 9999 Ready hit "$tl" ""
   cf_row "$d/cf-throttle-items.txt" "" 9999 Ready hit "$tl" ""
-  for _ in 1 2 3 4 5; do
-    cf_row "$d/cf-throttle.txt" "$TF" "$TT" "$THAND" hit "$tl" ""
+  for k in 1 2 3 4 5; do
+    # A lost cold line (a TIMEOUT) writes nothing: the row is missing and run.log says so.
+    if [ "$k" -le "$TROWS" ]; then cf_row "$d/cf-throttle.txt" "$TF" "$TT" "$THAND" hit "$tl" ""; else
+      echo "TIMEOUT 06:10:0$k cf-throttle -e form guest -e x cachedframe,throttle" >> "$d/run.log"
+    fi
     cf_row "$d/cf-throttle-items.txt" "$TF" "$TIT" Ready hit "$tl" ""
   done
   # cf-noframe.
@@ -114,6 +130,8 @@ gen() { # dir
   for k in 1 2 3; do
     pxbad=0; [ "$k" -le "$IPXBADN" ] && pxbad=2
     px="differing=0;frames=40;post=30;bad=$pxbad;firstBad=-1;of=1170x2532"
+    # a launch where the guest never took over: a few frames, none after the swap
+    [ "$k" -le "$IPXFEWN" ] && px="differing=0;frames=3;post=0;bad=0;firstBad=-1;of=1170x2532"
     echo "cfpx $k firstFrame=700 frame=hit frameDrawn=260 tookOver=650 handOff=Ready draws=F@1x2 px=$px" >> "$d/ios.txt"
   done
 }
@@ -189,6 +207,17 @@ case_ a8-at IGN=640 INF=650 -- "V:A-8 MET"
 case_ a8-over IGN=640 INF=651 -- "V:A-8 NOT MET (A-4)"
 case_ a8-order ICF=650 ICT=645 -- "V:A-8 NOT MET (ordering: 0 of 5)"
 case_ a8-px IPXBADN=1 -- "V:A-8 NOT MET (A-5 pixels)"
+case_ a8-few-frames IPXFEWN=1 -- "T:A-8: INVALID" "T:cfpx 2 need 3"
+# N1: a lost cold line is reported, not judged; the 80% rule decides (4 of 5 stays, 3 of 5 does not).
+case_ n1-one-lost TROWS=4 -- "V:A-2b MET" "T:LOST 1 cold line(s)" "T:TIMEOUTs in run.log: 1" "T:== run.log TIMEOUTs (launches that wrote no cold line): 1"
+case_ n1-two-lost TROWS=3 -- "V:A-2b INVALID" "T:valid launches 3 of 5 (need 4);" "T:LOST 2 cold line(s)"
+# L1: a frame that never drew, or no take-over, is a RESULT: kept, counted as a miss of the bar.
+case_ l1-nodraw-3 NAT=1000 CFF=410 CFT=1500 CFNODRAWN=3 -- "V:A-1 NOT MET" "T:the frame never drew in 3, no tookOver in 0" "T:(median frameDrawn) 1500 <="
+case_ l1-nodraw-2 NAT=1000 CFF=410 CFT=1500 CFNODRAWN=2 -- "V:A-1 MET" "T:the frame never drew in 2"
+case_ l1-notook-3 CFNOTOOKN=3 -- "V:A-3 NOT MET" "V:A-1 MET" "T:no tookOver in 3" "T:valid (hit) 5 of 5"
+# L3: spread values whose median (1500, 120) differs from the mean (1650, 346), min and max.
+case_ l3-spread GUELIST="1400 1450 1500 1900 2000" NATLIST="100 110 120 500 900" CFT=1500 -- \
+  "V:A-3 MET" "T:(median guest dataDrawn) 1500:" "T:(median dataDrawn) 120 + 400" "T:guest dataDrawn (today, alternating with cf-cachefirst): 1500 / p90 2000 / 1400-2000"
 # Validity: setup failures only.
 case_ v-noframe-closed NFFRAME="miss:Closed" -- "V:A-4 INVALID" "T:frame miss:Closed (not miss:Absent);"
 case_ v-override GOVER="fontScale=1.3" -- "V:A-3 INVALID" "T:configuration override fontScale=1.3 on;"

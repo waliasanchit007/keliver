@@ -135,34 +135,38 @@ computes every verdict from the arms' files; its last block, `== verdicts`, is o
 
 | Gate | Rule (`analyse.sh`) | Verdict |
 |---|---|---|
-| A-1 | median `frameDrawn` (cf-cachefirst) ≤ median `dataDrawn` (native) + 400 | MET / NOT MET |
+| A-1 | median first content (cf-cachefirst: `frameDrawn`; a launch whose frame never drew counts at its `tookOver`, one with neither counts as a MISS of the bar, 999999999) ≤ median `dataDrawn` (native) + 400 | MET / NOT MET |
 | A-2 | median first content (cf-parallel: `frameDrawn`, or `tookOver` in a launch whose frame never drew) ≤ median `dataDrawn` (native) + 400 | MET / NOT MET |
 | A-2b | median lead (cf-throttle: `tookOver − frameDrawn`, 0 in a launch whose frame never drew) ≥ 300 | MET / NOT MET, "decision 8: its options (b) or (c)" |
-| A-3 | median `tookOver` (cf-cachefirst) ≤ median `dataDrawn` (guest), no tolerance: "not later than today's data frame" | MET / NOT MET; the difference printed |
+| A-3 | median `tookOver` (cf-cachefirst; a launch with none counts as a miss, 999999999) ≤ median `dataDrawn` (guest), no tolerance: "not later than today's data frame" | MET / NOT MET; the difference printed |
 | A-4 | median `dataDrawn` (cf-noframe) ≤ median `dataDrawn` (guest-nf, its alternating partner) + 10 | MET / NOT MET; the difference printed beside guest-nf's own spread |
 | A-5 | in every valid cf-a5 launch, EVERY frame from the frame's first draw to the settled screen is the settled screen (`bad=0`), and the first image and the settled one differ in no pixel (`differing=0`) | MET / NOT MET (which launches; `-bad.png` is the first bad frame) |
 | A-6 | `n_frameStoreInitMs`, `n_frameReadMs`, `n_frameOpenMs`, `n_frameComposeMs`: median, p90, range (cf-cachefirst's hits; cf-noframe's open, with the deletion) | REPORTED |
 | A-7 | each of `fontscale`, `locale`, `dark`, `signout`, `deeplink`, `release`: no `frameDrawn`, `a6_frame` a miss, and `a6_keyDiff` names the field (`configuration.fontScale`, `configuration.locale`, `configuration.night`, `session`, `route`, `release`); and `control` draws a frame | MET if all seven hold |
 | A-8 | iOS simulator (`ios.txt`): the frame drawn before the guest took over in every valid `cf` launch; median first-frame of `noframe` ≤ median first-frame of `guestnf` (its alternating partner) + 10 (A-4); A-5 by pixels, as above (the `cfpx` launches: every frame of the swap). A-1 (`frameDrawn` against native + 400) and A-3 (`tookOver` against guest) reported | MET / NOT MET (which) |
 
-**When an arm counts.** Its file has 11 cold lines (6 for cf-a5), and at least 8 of its 10 measured
-launches (4 of 5) are valid. **A launch is dropped only for a setup failure**, and each dropped launch
+**When an arm counts.** At least 8 of its 10 measured launches (4 of 5 for cf-a5) are valid. **The
+number of cold lines is REPORTED, not judged** (`LOST k cold line(s)`, and run.log's `TIMEOUT` lines
+are listed at the top and per arm): one lost launch must not void an arm, the 80% rule decides.
+**A launch is dropped only for a setup failure**, and each dropped launch
 is printed with its row and reason (`EXCLUDED:`); a launch whose hand-off was a timeout is a result
 and stays in the medians (the outcomes are counted in the validity line, `handOff: Ready=9
 HandoffTimeout=1`). Setup failures, by kind:
 - every arm: a configuration override left on (`a6_cfgOverride` not `-`; A-7's launches excepted);
 - native, guest, guest-nf: no `dataDrawn`;
-- cf-cachefirst, cf-shell: not `a6_frame=hit` (a miss in a hit arm), no `frameDrawn` or no `tookOver`;
-- cf-parallel: not a hit, no `tookOver` (the frame may not have drawn: the lookup may come after the
-  swap), or the lookup not `showCached` (**a failed lookup makes the launch invalid**: it shows the
-  frame at once, which would read as a lead);
+- cf-cachefirst, cf-shell: not `a6_frame=hit` (a miss in a hit arm). **A frame that never drew, or no
+  `tookOver`, are RESULTS**: kept, counted as above (a miss of the bar) and printed (`the frame never
+  drew in k, no tookOver in m`);
+- cf-parallel: not a hit, or the lookup not `showCached` (**a failed lookup makes the launch invalid**:
+  it shows the frame at once, which would read as a lead). The frame not drawing (the lookup may come
+  after the swap) is a result;
 - cf-throttle, cf-throttle-items: the same, and `lookupDone − lookupStart` under the model's delay
   (`a6_lookupDelayMs`: the throttle did not apply);
 - cf-noframe: not `miss:Absent` (`miss:Closed` means the store never opened), a frame drew, or no
   `dataDrawn`;
 - cf-a5: not a hit, or no pixel result (fewer than 5 frames or 3 after the swap);
 - iOS: 8 of 10 per arm (`cf`: a hit with both marks; `noframe`: `miss:Absent`, no `frameDrawn`;
-  `cfpx`: a hit with a pixel result, 4 of 5).
+  `cfpx`: a hit with a pixel result of at least 5 frames, 3 after the swap, as Android's: 4 of 5).
 A gate whose arms do not count prints **INVALID**; one whose files are missing prints **NO DATA**.
 Each arm's first, unmeasured launch is printed too (`frame=…, rec=…`: it records the frame the arm's
 launches read). An arm that does not count is rerun once (`run.sh <stage>`, then `analyse.sh`); if it
@@ -246,7 +250,8 @@ adb -s SERIAL shell '(nohup sh /data/local/tmp/nf5a6/run.sh < /dev/null > /data/
 Done when `adb -s SERIAL shell cat /data/local/tmp/nf5a6/done.txt` prints `done`.
 
 **5. Check the run.** `adb -s SERIAL shell cat /data/local/tmp/nf5a6/log.txt /data/local/tmp/nf5a6/out/run.log`:
-no `TIMEOUT`; every `DONE` line lists 11 cold lines per arm (cf-a5 6, a7 25).
+the `TIMEOUT` lines (each is a lost launch: `analysis.txt` lists them and says `LOST`); every `DONE`
+line lists 11 cold lines per arm (cf-a5 6, a7 25).
 
 **6. Read the verdicts** (the analysis ran at the end of `run.sh`; `sh analyse.sh out` again after a
 rerun): `adb -s SERIAL shell cat /data/local/tmp/nf5a6/out/analysis.txt`. Read each arm's validity
@@ -260,7 +265,7 @@ adb -s SERIAL shell rm -rf /data/local/tmp/nf5a6
 ```
 
 Look at `a7-<case>.mp4` (no frame before the guest's loading state, in each case) and the
-`a5-*-frame.png` / `-live.png` / `-bad.png` images. The app stays installed.
+`a5-*-frame.png` / `-live.png` / `-bad.png` images (the fault stage's are `a5f-*`). The app stays installed.
 
 **8. The iOS simulator** (about 20 minutes on this Mac: the release link, then 67 launches: 3
 alternating arms, 5 pixel launches, then guestnf and noframe alternating):
@@ -271,7 +276,9 @@ cp N/a6-ios/ios.txt N/a6/out/ && sh R/docs/nf5-a6/analyse.sh N/a6/out > N/a6/out
 ```
 
 The script prints A-8's lines; the second command gives the full block, A-1 to A-8. (`--debug`,
-`--runs`, `--pxruns` and `--no-a5px` exist; the verdict is a release run's.)
+`--runs`, `--pxruns` and `--no-a5px` exist; the verdict is a release run's. `--fault` is A-5's
+self-check on iOS: the `cfpx` launches draw the swap's later frames empty and A-5's line must show bad
+frames; a debug run with `--runs 3 --pxruns 3 --fault` gave `bad=3/2/1` in 3 of 3 launches.)
 
 **9. Optional: the system's view.** `adb -s SERIAL shell am instrument -w -e class
 dev.keliver.sample.benchmarks.ThreewayStartupBenchmark#cachedFrame -e localApi true
@@ -286,8 +293,9 @@ A-3's difference; A-6's read and open times; the A-7 recordings; the A-5 image p
 
 ## The dry run, 2026-12-04 (no phone; the Mac, its emulator and its simulator)
 
-- **The analysis's self-test**, `scripts/keliver-nf5-a6-analysis-check.sh` (71 expectations over 27
-  generated runs): the whole run met / mixed / empty; every numeric bar exactly AT its bar (MET) and
+- **The analysis's self-test**, `scripts/keliver-nf5-a6-analysis-check.sh` (93 expectations over 34
+  generated runs, adding a lost cold line, a frame that never drew, no take-over, spread values whose
+  median differs from the mean, min and max, and iOS pixel launches with too few frames): the whole run met / mixed / empty; every numeric bar exactly AT its bar (MET) and
   1 ms over (NOT MET), with the printed medians; a swapped frameDrawn/tookOver column; and the validity
   rules (a failed lookup, a lookup faster than its model, miss:Closed in the no-frame arm, a
   configuration override left on, a timed-out hand-off that stays in, a bad frame, a differing
