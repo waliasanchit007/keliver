@@ -1005,7 +1005,7 @@ Still prototype-only. Results and the timing comparison: [`GATE_B_RESULTS.md`](G
 - **A `TextFieldState` edited while its field is hidden (review M2)** updates the guest's copy only (the
   command is not sent when no field is bound, `RemoteObject.isBound`), and the wire's `init` carries the text and
   selection into the host state of the field when it is shown again.
-- **Lock:** `core.lock.json` reaches level LOCKLEVEL, appended (no tag changed).
+- **Lock:** `core.lock.json` reaches level 13, appended (level 12 was the inputs, 13 the `TextFieldDefaults.colors`/`OutlinedTextFieldDefaults.colors` factories) (no tag changed).
 - **Samples:** `M3InputsPanel` (a same-source pair, 0 differing pixels). `M3InputsTest` types into the real field
   on the JVM host: the edit reaches the guest's `TextFieldState` and comes back once, a second edit lands after the
   first, and a tap on a checkbox and a switch reaches the guest once. The emulator check is

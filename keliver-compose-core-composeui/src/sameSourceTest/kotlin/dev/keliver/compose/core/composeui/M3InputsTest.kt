@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -45,7 +46,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
-import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.M3HiddenField as GuestM3HiddenField
 import dev.keliver.compose.core.composeui.samples.guest.M3InputsPanel as GuestM3InputsPanel
@@ -234,7 +234,14 @@ class M3InputsTest {
   @Test fun aSliderDragSendsValuesInOrderThenFinishes() = runComposeUiTest {
     val events = mutableListOf<String>()
     val host = samePixels { events += it }
-    onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).performTouchInput { swipeRight() }
+    onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).performTouchInput {
+      down(Offset(width * 0.1f, centerY))
+      moveTo(Offset(width * 0.3f, centerY))
+      moveTo(Offset(width * 0.6f, centerY))
+      moveTo(Offset(width * 0.9f, centerY))
+      up()
+    }
+    waitForIdle()
     pump(host, 8)
     val values = events.filter { it.startsWith("slider:") }.map { it.removePrefix("slider:").toFloat() }
     assertTrue(values.isNotEmpty(), "the drag sent no value: $events")

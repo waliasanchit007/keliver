@@ -17,7 +17,6 @@ package dev.keliver.compose.core.composeui.samples.native
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -47,22 +46,5 @@ fun M3StringFields(transform: (String) -> String) {
     Text("Outlined: $outlined")
     BasicTextField(value = basic, onValueChange = { basic = transform(it) })
     Text("Basic: $basic")
-  }
-}
-
-/** A field on a `TextFieldState` that is hidden: the guest clears the state while no field is composed for it. */
-@Suppress("ktlint:compose:modifier-missing-check")
-@Composable
-fun M3HiddenField(onEvent: (String) -> Unit) {
-  val state = rememberTextFieldState("Draft")
-  var editing by remember { mutableStateOf(true) }
-  Column {
-    if (editing) TextField(state = state) else Text("Collapsed: ${state.text}")
-    Button(onClick = { editing = false }) { Text("Collapse") }
-    Button(onClick = {
-      state.clearText()
-      onEvent("cleared")
-    }) { Text("Reset") }
-    Button(onClick = { editing = true }) { Text("Edit") }
   }
 }

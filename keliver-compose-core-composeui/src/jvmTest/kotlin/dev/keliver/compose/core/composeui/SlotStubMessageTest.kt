@@ -77,6 +77,31 @@ class SlotStubMessageTest {
   }
 
   /**
+   * MS4-17 (review of #383, M1): a `*Defaults` factory ERROR stub keeps a default for every defaulted parameter, so a
+   * call that passes one colour gets the curated message, not "No value passed" for 40 others; and
+   * `TextFieldDefaults.colors` (its `selectionColors` dropped) is generated, so a field can be styled.
+   */
+  @Test fun aFactoryStubAnswersWithItsMessageAndTextFieldColorsAreGenerated() {
+    val (code, text) = compile(
+      """
+      import dev.keliver.compose.material3.OutlinedTextFieldDefaults
+      import dev.keliver.compose.material3.SwitchDefaults
+      import dev.keliver.compose.material3.TextFieldDefaults
+      import dev.keliver.compose.ui.graphics.Color
+      fun styled() {
+        TextFieldDefaults.colors(focusedContainerColor = Color.Red)
+        OutlinedTextFieldDefaults.colors(focusedBorderColor = Color.Red)
+        SwitchDefaults.colors(checkedTrackColor = Color.Red)
+      }
+      """.trimIndent(),
+    )
+    assertEquals(ExitCode.COMPILATION_ERROR, code, text)
+    assertTrue(text.lines().none { "Snippet.kt:6:" in it || "Snippet.kt:7:" in it }, "the text-field colours compile: $text")
+    val switchLine = text.lines().first { "Snippet.kt:8:" in it }
+    assertTrue("Keliver:" in switchLine && "No value passed" !in switchLine, switchLine)
+  }
+
+  /**
    * Review of #351b, item 2: a stub whose slot parameter is OPTIONAL also catches calls that never passed it, so its
    * message must not tell the caller to "leave out" what they left out. `TabRow(selectedTabIndex) { }` is the usual call.
    */

@@ -46,6 +46,22 @@ class Material3Part2Test {
     }
   }
 
+  /** MS4-17 (H1): the three `String` fields call the `TextFieldValue` overload with the host's reconciled text. */
+  @Test fun stringFieldsReconcileTheirTextOnTheHost() {
+    assertEquals(3, Regex("""val reconciled = rememberReconciledText\(value, onValueChange\)""").findAll(host).count())
+    assertEquals(3, Regex("""value = reconciled\.value,\s+onValueChange = reconciled\.onValueChange,""").findAll(host).count())
+  }
+
+  /** MS4-17 (M1): the text-field colours are generated (`selectionColors` dropped), not error stubs. */
+  @Test fun textFieldColorsAreGeneratedWithoutSelectionColors() {
+    val values = File("../keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedDefaults.kt").readText()
+    for (owner in listOf("TextFieldDefaults", "OutlinedTextFieldDefaults")) {
+      val body = values.substringAfter("public object $owner {").substringBefore("\n}\n")
+      val colors = body.substringAfter("public fun colors(").substringBefore("): TextFieldColors")
+      assertTrue("focusedContainerColor" in colors && "selectionColors" !in colors, "$owner.colors is generated without selectionColors")
+    }
+  }
+
   /** `labelPosition` and `contentPadding` are left to Compose's defaults (the config's `dropParams`). */
   @Test fun droppedParametersAreNotInTheGuestFunction() {
     for (name in listOf("TextField", "OutlinedTextField")) {
