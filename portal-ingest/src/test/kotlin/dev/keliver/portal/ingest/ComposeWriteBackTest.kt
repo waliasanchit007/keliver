@@ -188,6 +188,86 @@ class ComposeWriteBackTest {
     assertEquals(sample, end3)
   }
 
+  /**
+   * L3: a slot lambda that declares a parameter reads as RawCode, so the slot node and its RawCode child
+   * point at the SAME lambda. An edit there is refused or round-trips; it never splices a lambda twice.
+   */
+  private val scaffoldSource = """
+    package app.screens
+
+    import androidx.compose.runtime.Composable
+    import dev.keliver.compose.foundation.layout.Column
+    import dev.keliver.compose.foundation.layout.padding
+    import dev.keliver.compose.material3.ExperimentalMaterial3Api
+    import dev.keliver.compose.material3.Scaffold
+    import dev.keliver.compose.material3.Text
+    import dev.keliver.compose.ui.Modifier
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    fun Shell() {
+      Scaffold(topBar = { Text("Top") }) { innerPadding ->
+        Column(Modifier.padding(innerPadding)) { Text("Body") }
+      }
+    }
+  """.trimIndent() + "\n"
+
+  private fun scaffoldOutcome(ops: (UiDocument, DocNode.Widget, DocNode.RawCode) -> List<DocOp>): WriteBack.Outcome {
+    val name = "Shell.kt"
+    val recognized = Recognizer.recognize(name, scaffoldSource, asComponent = true) ?: error("no component")
+    val d0 = UiDocument("shell", recognized.root, recognized.contract, version = 0, nextHandle = 1000)
+    val slot = widgets(d0.root).single { it.type == "slot:content" }
+    val raw = slot.children.single() as DocNode.RawCode
+    assertEquals("slot parameter `innerPadding` is outside the Compose ingest subset", recognized.rawReasons.single())
+    val edited = d0.applyBatch(ops(d0, slot, raw)).result?.doc ?: error("the edit does not apply")
+    return WriteBack.attempt(scaffoldSource, edited, fileName = name, base = d0, asComponent = true)
+  }
+
+  /** A result is acceptable only as a refusal or as the exact intended text (never a doubled or torn lambda). */
+  private fun assertRefusedOrExactly(outcome: WriteBack.Outcome, expected: String, what: String) {
+    when (outcome) {
+      is WriteBack.Outcome.NotSurgical -> Unit
+      is WriteBack.Outcome.Merged -> assertEquals(expected, outcome.text, "$what: a merge must be exactly the intended edit")
+    }
+  }
+
+  @Test fun anEditInsideARawCodeSlotLambdaIsRefusedOrExact() {
+    // Rewriting the RawCode lambda's text.
+    val replaced = "{ innerPadding ->\n    Column(Modifier.padding(innerPadding)) { Text(\"Edited\") }\n  }"
+    assertRefusedOrExactly(
+      scaffoldOutcome { _, _, raw -> listOf(DocOp.ReplaceRaw(raw.handle, replaced)) },
+      scaffoldSource.replace("{ innerPadding ->\n    Column(Modifier.padding(innerPadding)) { Text(\"Body\") }\n  }", replaced),
+      "ReplaceRaw",
+    )
+    // Deleting the RawCode child, then the slot node: each removes the lambda once or is refused.
+    val tail = "{ innerPadding ->\n    Column(Modifier.padding(innerPadding)) { Text(\"Body\") }\n  }"
+    for ((what, ops) in listOf<Pair<String, (UiDocument, DocNode.Widget, DocNode.RawCode) -> List<DocOp>>>(
+      "DeleteNode(raw)" to { _, _, raw -> listOf(DocOp.DeleteNode(raw.handle)) },
+      "DeleteNode(slot)" to { _, slot, _ -> listOf(DocOp.DeleteNode(slot.handle)) },
+    )) {
+      when (val outcome = scaffoldOutcome(ops)) {
+        is WriteBack.Outcome.NotSurgical -> Unit
+        is WriteBack.Outcome.Merged -> {
+          assertTrue(tail !in outcome.text || outcome.text.split("Text(\"Body\")").size <= 2, "$what: the lambda is removed or kept once:\n${outcome.text}")
+          assertEquals(outcome.text.count { it == '{' }, outcome.text.count { it == '}' }, "$what: balanced braces:\n${outcome.text}")
+          val reread = Recognizer.recognize("Shell.kt", outcome.text, asComponent = true)
+          assertTrue(reread != null, "$what: the written file still reads")
+        }
+      }
+    }
+    // The control: an edit in a sibling slot that did read is surgical and leaves the RawCode slot untouched.
+    val name = "Shell.kt"
+    val recognized = Recognizer.recognize(name, scaffoldSource, asComponent = true)!!
+    val d0 = UiDocument("shell", recognized.root, recognized.contract, version = 0, nextHandle = 1000)
+    // (The Text inside the RawCode lambda is not a widget node, so the topBar's is the only Text.)
+    val top = widgets(d0.root).single { it.type.startsWith("dev.keliver.compose.material3.Text#") }
+    val old = top.props["text"] as? PropValue.Lit ?: error("the topBar text reads as ${top.props["text"]}")
+    val edited = d0.apply(DocOp.SetProp(top.handle, "text", old.copy(s = old.s!!.replace("Top", "Bar")))).doc
+    val merged = (WriteBack.attempt(scaffoldSource, edited, fileName = name, base = d0, asComponent = true) as? WriteBack.Outcome.Merged)?.text
+      ?: error("the sibling slot edit is refused")
+    assertEquals(scaffoldSource.replace("Text(\"Top\")", "Text(\"Bar\")"), merged)
+  }
+
   @Test fun aNoOpMergeIsByteIdentical() {
     for ((text, asComponent, name) in listOf(Triple(INBOX_SCREEN, false, file), Triple(ComposeFixtures.sampleCard, true, "SampleCard.kt"))) {
       val d = doc(text, name, asComponent)

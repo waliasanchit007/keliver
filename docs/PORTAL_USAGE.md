@@ -96,9 +96,9 @@ editor does not reinterpret or discard it.
 
 The current subset includes generated widgets and modifiers, named arguments,
 Compose palette values, and supported lambda slots. Imperative `for` loops
-remain RawCode; `forEach` over a supported list is a Repeat. Slot lambdas whose
-parameter is used (for example `Scaffold { innerPadding -> ... }`) remain
-RawCode until a dedicated slot-parameter representation is specified. An
+remain RawCode; `forEach` over a supported list is a Repeat. Slot lambdas that declare
+any parameter, used or not (for example `Scaffold { innerPadding -> ... }`),
+remain RawCode until a dedicated slot-parameter representation is specified. An
 empty event lambda such as `onClick = {}` is also RawCode.
 
 The checked same-source corpus also records constructs outside the current

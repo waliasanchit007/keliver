@@ -45,6 +45,22 @@ class GeneratedComposeCatalogRelayTest {
     }
   }
 
+  /** L4: through the relay's real `handle`, a catalog missing from the classpath is a 500 with the message, not a hang. */
+  @Test fun aMissingCatalogIsAnErrorResponseThroughTheRelaysWrapper() {
+    val server = RelayAccess.gate(HttpServer.create(InetSocketAddress(RelayAccess.LOOPBACK, 0), 0))
+    GeneratedComposeCatalogRelay.register(server, resource = "/compose-editor/does-not-exist.json") { ex, block -> handle(ex, block) }
+    server.start()
+    try {
+      val connection = URI("http://127.0.0.1:${server.address.port}/compose-catalog").toURL().openConnection() as java.net.HttpURLConnection
+      assertEquals(500, connection.responseCode)
+      val body = connection.errorStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+      val error = Json.parseToJsonElement(body).jsonObject["error"]!!.jsonPrimitive.content
+      assertEquals("generated Compose catalog is missing from the portal-relay classpath", error)
+    } finally {
+      server.stop(0)
+    }
+  }
+
   private fun resourceJson(path: String): kotlinx.serialization.json.JsonElement {
     val resource = javaClass.getResourceAsStream(path) ?: error("missing packaged resource: $path")
     return resource.bufferedReader(StandardCharsets.UTF_8).use { Json.parseToJsonElement(it.readText()) }

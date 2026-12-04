@@ -18,13 +18,16 @@ import com.sun.net.httpserver.HttpServer
 import java.nio.charset.StandardCharsets
 
 internal object GeneratedComposeCatalogRelay {
-  fun register(server: HttpServer, handle: (HttpExchange, () -> Unit) -> Unit) {
+  private const val CATALOG_RESOURCE = "/compose-editor/catalog.json"
+
+  /** [resource] is the packaged catalog; a test points it at a missing one to reach the error path. */
+  fun register(server: HttpServer, resource: String = CATALOG_RESOURCE, handle: (HttpExchange, () -> Unit) -> Unit) {
     server.createContext("/compose-catalog") { exchange ->
       handle(exchange) {
         if (exchange.requestMethod != "GET") {
           exchange.sendResponseHeaders(405, -1)
         } else {
-          val body = catalogJson().toByteArray(StandardCharsets.UTF_8)
+          val body = catalogJson(resource).toByteArray(StandardCharsets.UTF_8)
           exchange.responseHeaders.add("Content-Type", "application/json")
           exchange.sendResponseHeaders(200, body.size.toLong())
           exchange.responseBody.use { it.write(body) }
@@ -33,9 +36,9 @@ internal object GeneratedComposeCatalogRelay {
     }
   }
 
-  private fun catalogJson(): String {
-    val resource = GeneratedComposeCatalogRelay::class.java.getResourceAsStream("/compose-editor/catalog.json")
+  private fun catalogJson(resource: String): String {
+    val stream = GeneratedComposeCatalogRelay::class.java.getResourceAsStream(resource)
       ?: error("generated Compose catalog is missing from the portal-relay classpath")
-    return resource.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+    return stream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
   }
 }

@@ -594,7 +594,7 @@ private fun jsonList(items: List<String>): String =
 // Every request reaches a handler only through RelayAccess.admit (the server is
 // created through RelayAccess.gate), which also sets the CORS headers for an
 // admitted loopback origin. A preflight that gets here was admitted.
-private fun handle(ex: HttpExchange, block: () -> Unit) {
+internal fun handle(ex: HttpExchange, block: () -> Unit) {
   if (ex.requestMethod == "OPTIONS") {
     respond(ex, 204)
     return

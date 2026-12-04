@@ -299,7 +299,7 @@ class ComposeIngestTest {
     )
     val why = ownPadding.rawReasons.single()
     assertTrue("`.padding(…)` is declared in this file too, so it may not be the generated modifier" in why, why)
-    // A file that imports no guest name keeps today's reading, even with the flag on.
+    // A file that imports no guest name keeps today's (legacy) reading.
     val legacyOnly = recognize(screen("import dev.keliver.layout.compose.Column\nimport androidx.compose.material3.Card", "Card {}"))
     assertTrue(widgets(legacyOnly.root).none { '#' in it.type })
   }
