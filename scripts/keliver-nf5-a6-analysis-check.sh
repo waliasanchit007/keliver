@@ -5,52 +5,198 @@
 #
 #   bash scripts/keliver-nf5-a6-analysis-check.sh
 #
-# Runs analyse.sh (with N=5, NA5=3) on synthetic runs whose verdicts are known, and compares its
-# "== verdicts" block with the expected one:
-#   - docs/nf5-a6/fixtures/met:   every gate MET (A-6 REPORTED); the unmeasured first launches carry
-#                                 values that would fail a gate, so dropping them is checked too;
-#   - docs/nf5-a6/fixtures/mixed: one gate of each outcome: MET, INVALID (too few valid launches),
-#                                 NOT MET by the rule (A-2b to decision 8, A-3, A-4), NOT MET by A-5's
-#                                 draw sequence, by an A-7 case, and by A-8's A-4;
-#   - an empty run:               every gate NO DATA.
-# Exits non-zero on any difference, or if the analysis printed an error. The copies and outputs are
-# in build/nf5-a6-analysis-check/ (the analysis writes its tables beside its inputs).
+# Generates synthetic runs (every arm's file, A-7's, the iOS lines), runs analyse.sh (N=5, NA5=3) on
+# each, and compares what it prints with what the rules say:
+#   - the whole run met / mixed / empty: every gate MET / one of each outcome / NO DATA;
+#   - every numeric bar exactly AT its bar (MET) and 1 ms over (NOT MET): A-1 (+400, and a swapped
+#     frameDrawn/tookOver column), A-2 (+400; the tookOver fallback), A-2b (lead 300), A-3 (0 ms, +1),
+#     A-4 (+10) and A-8's A-4, each with the printed medians, so a wrong column or a wrong median
+#     fails here and not only a crash;
+#   - the validity rules: a failed lookup, a lookup faster than its model, a frame in the no-frame
+#     arm, miss:Closed, a configuration override left on, a hit launch that handed off by timeout
+#     (stays in), a pixel result with a bad frame (A-5 NOT MET) or a differing pixel.
+# Each expectation is either `V:<verdict line>` (the "== verdicts" block has it) or `T:<text>` (the
+# output has it). Exits non-zero on any difference, or if the analysis printed an error. The runs and
+# outputs are in build/keliver-nf5-a6-analysis-check/.
 set -euo pipefail
 NAME=keliver-nf5-a6-analysis-check
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 WORK="$ROOT/build/$NAME"
 rm -rf "$WORK"
-mkdir -p "$WORK/empty"
-cat > "$WORK/empty/expected.txt" <<'EOF'
-A-1 NO DATA
-A-2 NO DATA
-A-2b NO DATA
-A-3 NO DATA
-A-4 NO DATA
-A-5 NO DATA
-A-6 NO DATA
-A-7 NO DATA
-A-8 NO DATA
-EOF
-cp -R "$ROOT/docs/nf5-a6/fixtures/met" "$ROOT/docs/nf5-a6/fixtures/mixed" "$WORK/"
+mkdir -p "$WORK"
+
+ts=1764800000000
+emit() { ts=$((ts + 10000)); printf '%s %s\n' "$ts" "$2" >> "$1"; }
+
+defaults() {
+  NAT=1120; GUE=1520; GNF=1520          # native, guest (with cf-cachefirst), guest-nf (with cf-noframe): dataDrawn
+  GOVER="-"                              # configuration override on the guest rows
+  CFF=410; CFT=1500                      # cf-cachefirst: frameDrawn, tookOver
+  PF=455; PT=1500; PFAIL=0               # cf-parallel: frameDrawn ("" = never drew), tookOver; rows with a failed lookup
+  TF=1060; TT=1500; TDONE=1430; THAND=Ready   # cf-throttle
+  TIT=2600                               # cf-throttle-items tookOver
+  NFD=1528; NFFRAME="miss:Absent"        # cf-noframe: dataDrawn, frame
+  A5BADN=0; A5DIFFN=0                    # cf-a5: measured launches with a bad frame / a differing pixel
+  A7BAD=""                               # an A-7 case to break
+  INM=300; IGU=640; IGN=640; ICF=255; ICT=645; INF=645; IPXBADN=0   # iOS
+}
+
+plain() { # file cold dataDrawn override
+  emit "$1" "{\"cold\":\"$2\",\"dataDrawn\":9999,\"a6_cfgOverride\":\"-\"}"
+  for _ in 1 2 3 4 5; do emit "$1" "{\"cold\":\"$2\",\"dataDrawn\":$3,\"a6_cfgOverride\":\"$4\"}"; done
+}
+
+# cf <file> <frameDrawn|""> <tookOver> <handOff> <frame> <lookupjson> <a5px|"">
+cf_row() {
+  local f="" a=""
+  [ -n "$2" ] && f="\"frameDrawn\":$2,"
+  [ -n "$7" ] && a=",\"a6_a5px\":\"$7\""
+  emit "$1" "{\"cold\":\"guest\",${f}\"tookOver\":$3,\"dataDrawn\":$(($3 + 5)),\"n_frameReadMs\":2.2,\"n_frameOpenMs\":0.8,\"n_frameStoreInitMs\":1.5,\"n_frameComposeMs\":9.1,\"a6_draws\":\"F@1x2,D@2x2\",\"a6_frame\":\"$5\",\"a6_handOff\":\"$4\",\"a6_rec\":\"written:5120\",\"a6_cfgOverride\":\"-\"$6$a}"
+}
+
+gen() { # dir
+  local d=$1 k look
+  mkdir -p "$d"
+  plain "$d/native.txt" native "$NAT" "-"
+  plain "$d/guest.txt" guest "$GUE" "$GOVER"
+  plain "$d/guest-nf.txt" guest "$GNF" "-"
+  # cf-cachefirst and cf-shell: one unmeasured row (a miss, as the first launch of an arm may be), then five hits.
+  cf_row "$d/cf-cachefirst.txt" "" 9999 Ready "miss:Absent" "" ""
+  cf_row "$d/cf-shell.txt" "" 9999 Ready "miss:Absent" "" ""
+  for _ in 1 2 3 4 5; do
+    cf_row "$d/cf-cachefirst.txt" "$CFF" "$CFT" Ready hit "" ""
+    cf_row "$d/cf-shell.txt" 300 1500 Ready hit "" ""
+  done
+  # cf-parallel: the local lookup (330 ms), the first PFAIL launches' lookup failed.
+  cf_row "$d/cf-parallel.txt" "" 9999 Ready hit ",\"lookupStart\":210,\"lookupDone\":330,\"a6_lookup\":\"showCached\"" ""
+  for k in 1 2 3 4 5; do
+    look=showCached; [ "$k" -le "$PFAIL" ] && look=failed
+    cf_row "$d/cf-parallel.txt" "$PF" "$PT" Ready hit ",\"lookupStart\":210,\"lookupDone\":330,\"a6_lookup\":\"$look\"" ""
+  done
+  # cf-throttle and cf-throttle-items: the model's lookup (1,211 ms).
+  local tl=",\"lookupStart\":210,\"lookupDone\":$TDONE,\"a6_lookup\":\"showCached\",\"a6_lookupDelayMs\":1211"
+  cf_row "$d/cf-throttle.txt" "" 9999 Ready hit "$tl" ""
+  cf_row "$d/cf-throttle-items.txt" "" 9999 Ready hit "$tl" ""
+  for _ in 1 2 3 4 5; do
+    cf_row "$d/cf-throttle.txt" "$TF" "$TT" "$THAND" hit "$tl" ""
+    cf_row "$d/cf-throttle-items.txt" "$TF" "$TIT" Ready hit "$tl" ""
+  done
+  # cf-noframe.
+  emit "$d/cf-noframe.txt" "{\"cold\":\"guest\",\"dataDrawn\":9999,\"a6_frame\":\"miss:Absent\",\"a6_cfgOverride\":\"-\"}"
+  for _ in 1 2 3 4 5; do
+    emit "$d/cf-noframe.txt" "{\"cold\":\"guest\",\"dataDrawn\":$NFD,\"n_frameOpenMs\":3.9,\"a6_frame\":\"$NFFRAME\",\"a6_cfgOverride\":\"-\"}"
+  done
+  # cf-a5: NA5=3 measured launches after the unmeasured one.
+  cf_row "$d/cf-a5.txt" 400 1500 Ready hit "" "differing=0;frames=40;post=30;bad=0;firstBad=-1;ink=100/100;of=1080x2400;png=a5-0"
+  for k in 1 2 3; do
+    local diff=0 bad=0
+    [ "$k" -le "$A5DIFFN" ] && diff="77;box=0,300-1079,2399"
+    [ "$k" -le "$A5BADN" ] && bad=2
+    cf_row "$d/cf-a5.txt" 410 1500 Ready hit "" "differing=$diff;frames=40;post=30;bad=$bad;firstBad=$([ "$bad" = 0 ] && echo -1 || echo 31);ink=100/100;of=1080x2400;png=a5-$k"
+  done
+  # A-7.
+  local c field
+  for c in fontscale:configuration.fontScale locale:configuration.locale dark:configuration.night \
+      signout:session deeplink:route release:release; do
+    field=${c#*:}; [ "$A7BAD" = "${c%%:*}" ] && field=none
+    emit "$d/a7.txt" "{\"cold\":\"guest\",\"dataDrawn\":1510,\"a6_case\":\"${c%%:*}\",\"a6_frame\":\"miss:Absent\",\"a6_keyDiff\":\"$field\"}"
+  done
+  emit "$d/a7.txt" "{\"cold\":\"guest\",\"frameDrawn\":434,\"tookOver\":1514,\"dataDrawn\":1519,\"a6_case\":\"control\",\"a6_frame\":\"hit\",\"a6_handOff\":\"Ready\"}"
+  # iOS.
+  local pxbad px
+  for k in 1 2 3 4 5; do
+    echo "native $k firstFrame=$INM" >> "$d/ios.txt"
+    echo "guest $k firstFrame=$IGU" >> "$d/ios.txt"
+    echo "cf $k firstFrame=$((ICT + 5)) frame=hit frameDrawn=$ICF tookOver=$ICT handOff=Ready draws=F@1x2 px=-" >> "$d/ios.txt"
+    echo "guestnf $k firstFrame=$IGN" >> "$d/ios.txt"
+    echo "noframe $k firstFrame=$INF frame=miss:Absent frameDrawn=- tookOver=- handOff=- draws=L@1x2 px=-" >> "$d/ios.txt"
+  done
+  for k in 1 2 3; do
+    pxbad=0; [ "$k" -le "$IPXBADN" ] && pxbad=2
+    px="differing=0;frames=40;post=30;bad=$pxbad;firstBad=-1;of=1170x2532"
+    echo "cfpx $k firstFrame=700 frame=hit frameDrawn=260 tookOver=650 handOff=Ready draws=F@1x2 px=$px" >> "$d/ios.txt"
+  done
+}
 
 failed=0
-for run in met mixed empty; do
-  out="$WORK/$run.out"
-  if ! N=5 NA5=3 sh "$ROOT/docs/nf5-a6/analyse.sh" "$WORK/$run" > "$out" 2>&1; then
-    echo "$NAME: analyse.sh exited non-zero on $run; its output:" >&2; cat "$out" >&2; failed=1; continue
+checks=0
+# case <name> [VAR=value ...] -- <expectation ...>
+case_() {
+  local name=$1; shift
+  defaults
+  while [ "$1" != "--" ]; do printf -v "${1%%=*}" '%s' "${1#*=}"; shift; done
+  shift
+  local dir="$WORK/$name" out="$WORK/$name.out"
+  if [ "$name" != empty ]; then gen "$dir"; else mkdir -p "$dir"; fi
+  if ! N=5 NA5=3 sh "$ROOT/docs/nf5-a6/analyse.sh" "$dir" > "$out" 2>&1; then
+    echo "$NAME: analyse.sh exited non-zero on $name; its output:" >&2; cat "$out" >&2; failed=1; return
   fi
   # An awk or shell error inside the analysis would not change its exit code: refuse its output.
   if grep -n -E 'awk:|syntax error|not found|unexpected|integer expression' "$out" >&2; then
-    echo "$NAME: analyse.sh printed an error on $run (above)" >&2; failed=1
+    echo "$NAME: analyse.sh printed an error on $name (above)" >&2; failed=1
   fi
-  sed -n '/^== verdicts$/,$p' "$out" | tail -n +2 > "$WORK/$run.verdicts"
-  if diff -u "$WORK/$run/expected.txt" "$WORK/$run.verdicts"; then
-    echo "$NAME: $run: the verdicts are the expected ones ($(wc -l < "$WORK/$run.verdicts" | tr -d ' ') gates)"
-  else
-    echo "$NAME: $run: the verdicts differ from $run/expected.txt (above); the full output is $out" >&2
-    failed=1
-  fi
-done
-[ "$failed" = 0 ] || exit 1
-echo "$NAME: all three runs gave their expected verdicts"
+  sed -n '/^== verdicts$/,$p' "$out" | tail -n +2 > "$WORK/$name.verdicts"
+  local e
+  for e in "$@"; do
+    checks=$((checks + 1))
+    case "$e" in
+      V:*) grep -qxF -- "${e#V:}" "$WORK/$name.verdicts" || { echo "$NAME: $name: no verdict line '${e#V:}' (see $WORK/$name.verdicts)" >&2; failed=1; } ;;
+      T:*) grep -qF -- "${e#T:}" "$out" || { echo "$NAME: $name: the output lacks '${e#T:}' (see $out)" >&2; failed=1; } ;;
+    esac
+  done
+}
+
+ALLMET=("V:A-1 MET" "V:A-2 MET" "V:A-2b MET" "V:A-3 MET" "V:A-4 MET" "V:A-5 MET" "V:A-6 REPORTED" "V:A-7 MET" "V:A-8 MET")
+case_ met -- "${ALLMET[@]}" \
+  "T:the first unmeasured: frame=miss:Absent" "T:A-6 (reported): frame read, hit (n_frameReadMs, cf-cachefirst): 2.2 /" \
+  "T:A-2b (reported, not judged): with /items throttled too, lead 1540 /"
+
+# One gate of each outcome.
+case_ mixed PFAIL=3 TF=1201 CFT=1521 NFD=1531 A5BADN=1 A7BAD=signout INF=651 -- \
+  "V:A-1 MET" "V:A-2 INVALID" "V:A-2b NOT MET (decision 8: its options (b) or (c), SHOW_BEFORE_COMPUTE.md 2.8)" \
+  "V:A-3 NOT MET" "V:A-4 NOT MET" "V:A-5 NOT MET (pixels: 1 of 3 launches have a frame that is not the settled screen)" \
+  "V:A-6 REPORTED" "V:A-7 NOT MET" "V:A-8 NOT MET (A-4)" \
+  "T:EXCLUDED: row 1: lookup failed; row 2: lookup failed; row 3: lookup failed;"
+
+case_ empty -- "V:A-1 NO DATA" "V:A-2 NO DATA" "V:A-2b NO DATA" "V:A-3 NO DATA" "V:A-4 NO DATA" "V:A-5 NO DATA" \
+  "V:A-6 NO DATA" "V:A-7 NO DATA" "V:A-8 NO DATA"
+
+# A-1: frameDrawn <= native + 400, and the column is frameDrawn, not tookOver.
+case_ a1-at NAT=1000 CFF=1400 -- "V:A-1 MET" "T:(median frameDrawn) 1400 <= native's list-data frame (median dataDrawn) 1000 + 400: yes"
+case_ a1-over NAT=1000 CFF=1401 -- "V:A-1 NOT MET" "T:(median frameDrawn) 1401 <= native's list-data frame (median dataDrawn) 1000 + 400: no"
+case_ a1-swapped NAT=1000 CFF=1401 CFT=100 -- "V:A-1 NOT MET" "V:A-3 MET"
+# A-2: first content (frameDrawn, else tookOver) <= native + 400.
+case_ a2-at NAT=1000 PF=1400 -- "V:A-2 MET" "T:first content (median) 1400 <= native's 1000 + 400: yes"
+case_ a2-over NAT=1000 PF=1401 -- "V:A-2 NOT MET"
+case_ a2-fallback NAT=1000 PF= PT=1400 -- "V:A-2 MET" "T:first content (median) 1400 <= native's 1000 + 400: yes"
+case_ a2-fallback-over NAT=1000 PF= PT=1401 -- "V:A-2 NOT MET"
+# A-2b: median lead (tookOver - frameDrawn) >= 300; a launch that took over by a timeout stays in.
+case_ a2b-at TF=1200 TT=1500 -- "V:A-2b MET" "T:median lead 300 >= 300: yes"
+case_ a2b-under TF=1201 TT=1500 -- "V:A-2b NOT MET (decision 8: its options (b) or (c), SHOW_BEFORE_COMPUTE.md 2.8)" "T:median lead 299 >= 300: no"
+case_ a2b-timeout TF=1200 TT=1500 THAND=HandoffTimeout -- "V:A-2b MET" "T:handOff: HandoffTimeout=5"
+case_ a2b-model-too-fast TDONE=1300 -- "V:A-2b INVALID" "T:lookup took 1090 ms, under the model 1211;"
+# A-3: tookOver <= today's data frame, no tolerance.
+case_ a3-at GUE=1500 CFT=1500 -- "V:A-3 MET" "T:difference 0 ms"
+case_ a3-over GUE=1500 CFT=1501 -- "V:A-3 NOT MET" "T:difference 1 ms"
+# A-4: no frame <= today's (the guest alternating with it) + 10.
+case_ a4-at GNF=1500 NFD=1510 -- "V:A-4 MET" "T:(median guest-nf dataDrawn) 1500 + 10: yes"
+case_ a4-over GNF=1500 NFD=1511 -- "V:A-4 NOT MET" "T:difference 11 ms"
+# A-5: pixels, every frame.
+case_ a5-bad-frame A5BADN=1 -- "V:A-5 NOT MET (pixels: 1 of 3 launches have a frame that is not the settled screen)"
+case_ a5-differing A5DIFFN=1 -- "V:A-5 NOT MET (pixels: 1 of 3 launches have a frame that is not the settled screen)"
+# A-8 (iOS).
+case_ a8-at IGN=640 INF=650 -- "V:A-8 MET"
+case_ a8-over IGN=640 INF=651 -- "V:A-8 NOT MET (A-4)"
+case_ a8-order ICF=650 ICT=645 -- "V:A-8 NOT MET (ordering: 0 of 5)"
+case_ a8-px IPXBADN=1 -- "V:A-8 NOT MET (A-5 pixels)"
+# Validity: setup failures only.
+case_ v-noframe-closed NFFRAME="miss:Closed" -- "V:A-4 INVALID" "T:frame miss:Closed (not miss:Absent);"
+case_ v-override GOVER="fontScale=1.3" -- "V:A-3 INVALID" "T:configuration override fontScale=1.3 on;"
+case_ v-lookup-failed PFAIL=5 -- "V:A-2 INVALID" "T:lookup failed;"
+
+if [ "$failed" = 0 ]; then
+  echo "$NAME: all $checks expectations hold (outputs in $WORK)"
+else
+  echo "$NAME: FAILED (see above)" >&2
+  exit 1
+fi

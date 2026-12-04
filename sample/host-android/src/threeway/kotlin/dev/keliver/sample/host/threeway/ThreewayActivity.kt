@@ -238,6 +238,8 @@ class ThreewayActivity : ComponentActivity() {
     }
     // NF5 A6's A-7: the configuration the NEXT process applies (`--es a6cfg`; `-` clears it).
     A6Config.remember(this, intent.getStringExtra("a6cfg"))
+    // On every arm's cold line (analyse.sh drops a measured launch outside A-7 that carries one).
+    ColdStart.note("cfgOverride", A6Config.current ?: "-")
     // NF5 A6 (`cachedframe`, guest only): the store opened and the frame read here, on the main thread.
     if (form == "guest" && "cachedframe" in experimentSet) {
       a6 = A6CachedFrame(this, experimentSet, traceMarks).also {

@@ -71,7 +71,6 @@ import kotlinx.cinterop.useContents
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okio.ByteString.Companion.encodeUtf8
 import okio.FileSystem
@@ -114,9 +113,11 @@ import platform.posix.getenv
  *
  * `draws` classes every frame from the first composition (`N` nothing, `F` the frame, `D` the
  * guest's tree after a `Ready` swap, `L` after any other) as the Android arm's, run-length encoded
- * (`<state>@<ms>x<count>`). With `GATEB_A5PX=1` (SIMCTL_CHILD_GATEB_A5PX) the content is recorded
- * into a layer and the frame's and the live tree's images two frames after each are compared
- * (`px=differing=<n>`), both kept as PNGs in Documents.
+ * (`<state>@<ms>x<count>`); it is from the hand-off's state, so it only reports. A-5 is judged on the
+ * pixels: with `GATEB_A5PX=1` (SIMCTL_CHILD_GATEB_A5PX) the content is recorded into a layer and every
+ * frame's image from the frame's first draw to the settled screen is hashed against the settled one
+ * (`px=differing=<n>;frames=<n>;post=<n>;bad=<n>;firstBad=<i>;of=<w>x<h>`), the first, settled and
+ * first bad images kept as PNGs in Documents.
  */
 internal class A6CachedFrameIos(private val launch: LaunchArguments) {
   private val store = iosFrameStore()
@@ -276,7 +277,7 @@ internal class A6CachedFrameIos(private val launch: LaunchArguments) {
       tookOverMs = elapsedMs()
       tookOverAt = CACurrentMediaTime()
     }
-    if (layer != null) SwapPixels(layer, state)
+    if (layer != null) FrameCapture(layer)
   }
 
   /** Classes every frame until the launch settles, then logs the result line. */
@@ -341,44 +342,61 @@ internal class A6CachedFrameIos(private val launch: LaunchArguments) {
     log(line)
   }
 
+  /**
+   * A-5's pixels, every frame (as the Android arm's FrameCapture): from the frame's first draw until
+   * the launch settles, the screen as the content drew it, once per frame, hashed; the LAST image is
+   * the settled live screen, and a frame that is not it is `bad`. Main thread, this mode only. The
+   * first, the settled and the first bad image are saved to Documents.
+   */
   @Composable
-  private fun SwapPixels(layer: GraphicsLayer, state: FrameHandOff) {
-    var before by remember { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(frameComposed) {
-      if (!frameComposed) return@LaunchedEffect
-      withFrameNanos {}
-      withFrameNanos {}
-      if (state.isFrameUp) before = layer.toImageBitmap()
-    }
-    LaunchedEffect(tookOverComposed) {
-      if (!tookOverComposed) return@LaunchedEffect
-      withFrameNanos {}
-      withFrameNanos {}
-      val after = layer.toImageBitmap()
-      val first = before
-      if (first == null) {
-        note("px", "missed:frame")
+  private fun FrameCapture(layer: GraphicsLayer) {
+    LaunchedEffect(Unit) {
+      val hashes = ArrayList<Int>()
+      val postSwap = ArrayList<Boolean>()
+      var first: ImageBitmap? = null
+      var last: ImageBitmap? = null
+      var firstBad: ImageBitmap? = null
+      var firstPixels: ByteArray? = null
+      var lastPixels: ByteArray? = null
+      while (true) {
+        withFrameNanos {}
+        val now = CACurrentMediaTime()
+        if (now - startedAt >= 8.0) break
+        if (tookOverAt != 0.0 && now - tookOverAt >= 1.5) break
+        if (!frameComposed || layer.size.width == 0) continue
+        val image = layer.toImageBitmap()
+        val px = image.asSkiaBitmap().readPixels() ?: continue
+        if (firstPixels == null) {
+          firstPixels = px
+          first = image
+        }
+        hashes.add(px.contentHashCode())
+        postSwap.add(handOff?.isFrameUp == false)
+        lastPixels = px
+        last = image
+        if (firstBad == null && hashes.size > 1 && hashes.last() != hashes.first() && postSwap.last()) firstBad = image
+      }
+      val a = firstPixels
+      val b = lastPixels
+      val lastImage = last
+      if (a == null || b == null || lastImage == null || a.size != b.size) {
+        note("px", "missed:frames=${hashes.size}")
         return@LaunchedEffect
       }
-      // Give the main thread back before the comparison (a few million pixels).
-      delay(1)
-      note("px", comparePixels(first, after))
+      val settled = hashes.last()
+      val bad = hashes.indices.count { hashes[it] != settled }
+      val firstBadIndex = hashes.indices.firstOrNull { hashes[it] != settled } ?: -1
+      var differing = 0
+      var i = 0
+      while (i + 3 < a.size) {
+        if (a[i] != b[i] || a[i + 1] != b[i + 1] || a[i + 2] != b[i + 2] || a[i + 3] != b[i + 3]) differing++
+        i += 4
+      }
+      first?.let { save(it, "a5-frame.png") }
+      save(lastImage, "a5-live.png")
+      firstBad?.let { save(it, "a5-bad.png") }
+      note("px", "differing=$differing;frames=${hashes.size};post=${postSwap.count { it }};bad=$bad;firstBad=$firstBadIndex;of=${lastImage.width}x${lastImage.height}")
     }
-  }
-
-  private fun comparePixels(a: ImageBitmap, b: ImageBitmap): String {
-    save(a, "a5-frame.png")
-    save(b, "a5-live.png")
-    if (a.width != b.width || a.height != b.height) return "size:${a.width}x${a.height}/${b.width}x${b.height}"
-    val pa = a.asSkiaBitmap().readPixels() ?: return "unreadable"
-    val pb = b.asSkiaBitmap().readPixels() ?: return "unreadable"
-    var differing = 0
-    var i = 0
-    while (i + 3 < pa.size && i + 3 < pb.size) {
-      if (pa[i] != pb[i] || pa[i + 1] != pb[i + 1] || pa[i + 2] != pb[i + 2] || pa[i + 3] != pb[i + 3]) differing++
-      i += 4
-    }
-    return "differing=$differing;of=${a.width}x${a.height}"
   }
 
   private fun save(image: ImageBitmap, name: String) {

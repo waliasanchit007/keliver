@@ -26,14 +26,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.Lifecycle
 import app.cash.zipline.ZiplineManifest
 import dev.keliver.compose.ExperimentalKeliverBackApi
@@ -67,6 +69,8 @@ import java.io.File
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.Executors
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okio.ByteString.Companion.encodeUtf8
@@ -108,13 +112,14 @@ import okio.ByteString.Companion.encodeUtf8
  * **A-5.** Every window draw from onCreate is classed `N` (nothing of the screen), `F` (the frame),
  * `D` (the guest's tree with its data) or `L` (the guest's tree without it, or, in a launch without a
  * frame, the window before the guest's data), logged as the cold line's `draws` until 1.5 s after the
- * swap. With `a5px` the screen is recorded into a layer: one image two frames after the frame's first
- * draw, one two frames after the swap; their differing pixels are logged, and both PNGs kept in the
- * app's external files (`a5-<launch>-frame.png`, `-live.png`).
+ * swap. THAT TRACE IS FROM THE HAND-OFF'S STATE, NOT FROM WHAT WAS DRAWN: it cannot fail on a `Ready`
+ * swap and is only reported. A-5 is judged on `a5px` ([FrameCapture]): every frame's pixels from the
+ * frame's first draw to the settled screen, which must all be the settled screen's; the first, the
+ * settled and the first bad image are kept (`a5-<launch>-frame.png`, `-live.png`, `-bad.png`).
  */
 internal class A6CachedFrame(
   private val activity: ComponentActivity,
-  experiments: Set<String>,
+  private val experiments: Set<String>,
   private val trace: Boolean,
 ) {
   private val intent = activity.intent
@@ -125,12 +130,25 @@ internal class A6CachedFrame(
   private val parallel: Boolean = "parallel" in experiments || "throttle" in experiments
   private val throttle: Boolean = "throttle" in experiments
   private val pixels: Boolean = "a5px" in experiments
+
+  /**
+   * A-5's self-check (`--es a6fault emptyswap`, with `a5px`): the swap's frames after the first are
+   * drawn empty for 60 ms, as a broken swap would. A-5 must then say NOT MET. Off in every arm.
+   */
+  private val fault: Boolean = pixels && intent.getStringExtra("a6fault") == "emptyswap"
   private val sessionId: String? = intent.getStringExtra("a6session").let { if (it == "-") null else it ?: "bench-user" }
   private val route: String = intent.getStringExtra("a6route") ?: "list"
   private val releaseTag: String = intent.getStringExtra("a6release").orEmpty()
 
-  private val store = androidFrameStore(activity.applicationContext)
-  private val hostBuild: String = hostBuild(activity)
+  /** Part of A-6 (a production host pays it too): the store's construction, on the main thread. */
+  private val store = SystemClock.elapsedRealtimeNanos().let { began ->
+    androidFrameStore(activity.applicationContext).also {
+      ColdStart.mainThreadNanos("frameStoreInit", SystemClock.elapsedRealtimeNanos() - began)
+    }
+  }
+
+  /** Only for the key-diff log (a miss, A-7) and the recorder's record of it; the store has its own. Not on a hit's path. */
+  private val hostBuild: String by lazy { hostBuild(activity) }
   private val configuration: String = configurationOf(activity)
 
   /** The stored frame, read in [start]; null for none. */
@@ -192,8 +210,15 @@ internal class A6CachedFrame(
     ColdStart.note("startMode", if (throttle) "parallel-throttled" else if (parallel) "parallel" else "cache-first")
     ColdStart.note("cfg", configuration)
     intent.getStringExtra("a6case")?.let { ColdStart.note("case", it) }
-    A6Config.current?.let { ColdStart.note("cfgOverride", it) }
     frameAllowed = !parallel
+    // The bench's second `getPackageInfo` (the key-diff's host build) off the main thread, before a miss needs it.
+    io.execute { hostBuild }
+    // The 3G model for the guest's own data (`throttleitems`): reported, not judged (A-2b's M5 variant).
+    if ("throttleitems" in experiments) {
+      val items = A6Keys.lookupDelayMillis(300, 1_600, 3, ITEMS_BYTES)
+      LocalFixture.itemsDelayMillis = items
+      ColdStart.note("itemsDelayMs", items.toString())
+    }
 
     val opened = SystemClock.elapsedRealtimeNanos()
     store.session(sessionId)
@@ -274,9 +299,10 @@ internal class A6CachedFrame(
     }
     val tap = remember(state) { CompositeFrameTap(recordingTap, state) }
     val layer = if (pixels) rememberGraphicsLayer() else null
+    var faultOn by remember { mutableStateOf(false) }
     val recording = if (layer != null) {
       Modifier.drawWithContent {
-        layer.record { this@drawWithContent.drawContent() }
+        layer.record { if (faultOn) drawRect(Color.White) else this@drawWithContent.drawContent() }
         drawLayer(layer)
       }
     } else {
@@ -286,6 +312,8 @@ internal class A6CachedFrame(
       state = state,
       frame = {
         if (frameAllowed) {
+          // A-6: from here to the frame's composition applied: the frame's prepare (decode and apply) and its first composition.
+          val composeBegan = remember { SystemClock.elapsedRealtimeNanos() }
           CachedFrameContent(
             frame = stored,
             widgetSystem = widgetSystem,
@@ -297,6 +325,7 @@ internal class A6CachedFrame(
           SideEffect {
             if (!frameComposed) {
               frameComposed = true
+              ColdStart.mainThreadNanos("frameCompose", SystemClock.elapsedRealtimeNanos() - composeBegan)
               markNextDraw("frameDrawn", "frameFrameEnd")
             }
           }
@@ -313,7 +342,16 @@ internal class A6CachedFrame(
         }
       }
     }
-    if (layer != null) SwapPixels(layer, state)
+    if (layer != null) FrameCapture(layer)
+    if (fault) {
+      LaunchedEffect(state) {
+        snapshotFlow { state.isFrameUp }.first { !it }
+        withFrameNanos { } // the swap's own first draw stays real; the ones after it are the fault
+        faultOn = true
+        delay(60)
+        faultOn = false
+      }
+    }
   }
 
   /**
@@ -412,50 +450,74 @@ internal class A6CachedFrame(
     activity.window.decorView.viewTreeObserver.removeOnDrawListener(listener)
   }
 
-  /** A-5's pixels (`a5px`): the screen two frames after the frame's first draw, and two after the swap. */
+  /**
+   * A-5's pixels (`a5px`), every frame: from the frame's first draw until the launch settles, the
+   * screen as the window's content drew it (the layer the content records into), once per frame, each
+   * reduced to a hash. The LAST image is the settled live screen; a frame that is not that image is
+   * `bad`: the frame is the live list's pixels, so the first frame, every frame of the swap and every
+   * frame after must be identical to it. (The layer's image lags the draw by one frame, and no frame
+   * is skipped: each iteration waits for the next frame.) The cost is on the main thread, in this arm
+   * only: its timings are not read. The first, the settled and the first bad image are kept as PNG.
+   */
   @Composable
-  private fun SwapPixels(layer: GraphicsLayer, state: FrameHandOff) {
-    var before by remember { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(frameComposed) {
-      if (!frameComposed) return@LaunchedEffect
-      withFrameNanos { }
-      withFrameNanos { }
-      if (state.isFrameUp) before = layer.toImageBitmap()
-    }
-    LaunchedEffect(tookOverComposed) {
-      if (!tookOverComposed) return@LaunchedEffect
-      withFrameNanos { }
-      withFrameNanos { }
-      val after = layer.toImageBitmap()
-      val first = before
-      if (first == null) {
-        ColdStart.note("a5px", "missed:frame")
+  private fun FrameCapture(layer: GraphicsLayer) {
+    LaunchedEffect(Unit) {
+      val hashes = ArrayList<Int>()
+      val postSwap = ArrayList<Boolean>()
+      var firstPixels: IntArray? = null
+      var lastPixels: IntArray? = null
+      var firstBad: Bitmap? = null
+      var first: Bitmap? = null
+      var last: Bitmap? = null
+      while (true) {
+        withFrameNanos { }
+        val now = SystemClock.uptimeMillis()
+        if (now - startedAt >= SETTLE_LIMIT_MILLIS) break
+        if (tookOverEndAt != 0L && now - tookOverEndAt >= DRAW_TRACE_TAIL_MILLIS) break
+        if (!frameComposed || layer.size == IntSize.Zero) continue
+        // A hardware bitmap cannot be read; a software copy can.
+        val bitmap = layer.toImageBitmap().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false) ?: continue
+        val px = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
+        if (firstPixels == null) {
+          firstPixels = px
+          first = bitmap
+        }
+        hashes.add(java.util.Arrays.hashCode(px))
+        postSwap.add(handOff?.isFrameUp == false)
+        lastPixels = px
+        last = bitmap
+        // Keep the first image that is not the first image's own: a candidate for the first bad one.
+        if (firstBad == null && hashes.size > 1 && hashes.last() != hashes.first() && postSwap.last()) firstBad = bitmap
+      }
+      val a = firstPixels
+      val b = lastPixels
+      val lastImage = last
+      if (a == null || b == null || lastImage == null || a.size != b.size) {
+        ColdStart.note("a5px", "missed:frames=${hashes.size}")
         pixelsDone = true
         return@LaunchedEffect
       }
-      val launch = SystemClock.uptimeMillis()
+      val settled = hashes.last()
+      val bad = hashes.indices.count { hashes[it] != settled }
+      val firstBadIndex = hashes.indices.firstOrNull { hashes[it] != settled } ?: -1
+      val post = postSwap.count { it }
+      val ink = "${a.count { it != WHITE }}/${b.count { it != WHITE }}"
+      val result = A6Keys.pixelDiff(a, b, lastImage.width) +
+        ";frames=${hashes.size};post=$post;bad=$bad;firstBad=$firstBadIndex;ink=$ink;of=${lastImage.width}x${lastImage.height}"
+      val name = "a5-${SystemClock.uptimeMillis()}"
       val dir = activity.getExternalFilesDir(null)
+      val frameImage = first
+      val badImage = firstBad
       io.execute {
-        ColdStart.note("a5px", comparePixels(first.asAndroidBitmap(), after.asAndroidBitmap(), dir, "a5-$launch"))
+        if (dir != null) {
+          for ((suffix, image) in listOf("frame" to frameImage, "live" to lastImage, "bad" to badImage)) {
+            if (image != null) File(dir, "$name-$suffix.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+          }
+        }
+        ColdStart.note("a5px", "$result;png=$name")
         pixelsDone = true
       }
     }
-  }
-
-  /** Off the main thread: the two images' differing pixels and their bounding box; both kept as PNG. */
-  private fun comparePixels(frameImage: Bitmap, liveImage: Bitmap, dir: File?, name: String): String {
-    // A hardware bitmap cannot be read; a software copy can.
-    val a = frameImage.copy(Bitmap.Config.ARGB_8888, false)
-    val b = liveImage.copy(Bitmap.Config.ARGB_8888, false)
-    if (dir != null) {
-      for ((suffix, image) in listOf("frame" to a, "live" to b)) {
-        File(dir, "$name-$suffix.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
-      }
-    }
-    if (a.width != b.width || a.height != b.height) return "size:${a.width}x${a.height}/${b.width}x${b.height};png=$name"
-    val pa = IntArray(a.width * a.height).also { a.getPixels(it, 0, a.width, 0, 0, a.width, a.height) }
-    val pb = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
-    return A6Keys.pixelDiff(pa, pb, a.width) + ";of=${a.width}x${a.height};png=$name"
   }
 
   private fun startLookup() {
@@ -468,7 +530,10 @@ internal class A6CachedFrame(
         val rtt = intent.getIntExtra("a6rtt", 300)
         val kbps = intent.getIntExtra("a6kbps", 1_600)
         val setup = intent.getIntExtra("a6setup", 3)
-        addQueryParameter("delay", A6Keys.lookupDelayMillis(rtt, kbps, setup, bytes).toString())
+        val delayMs = A6Keys.lookupDelayMillis(rtt, kbps, setup, bytes)
+        addQueryParameter("delay", delayMs.toString())
+        // A-2b's validity (analyse.sh): lookupDone - lookupStart must be at least this, or the model did not apply.
+        ColdStart.note("lookupDelayMs", delayMs.toString())
         ColdStart.note("lookupModel", "rtt=$rtt;kbps=$kbps;setup=$setup;bytes=$bytes")
       }
     }.build().toString()
@@ -482,8 +547,9 @@ internal class A6CachedFrame(
       }.getOrDefault(false)
       main.post {
         ColdStart.mark("lookupDone")
-        // 2.8 under `parallel`: SHOW_CACHED (the cached release confirmed) or a failed lookup shows the
-        // cached release, and so the frame. The bench's lookup always confirms; LOAD_NAMED is not modelled.
+        // 2.8 under `parallel`: SHOW_CACHED (the cached release confirmed) shows the frame. The bench's
+        // lookup always confirms; LOAD_NAMED (decision 8's option (c)) is not covered by A6. A failed
+        // lookup still releases the frame (so the launch ends), but analyse.sh drops the launch as invalid.
         ColdStart.note("lookup", if (ok) "showCached" else "failed")
         frameAllowed = true
       }
@@ -533,6 +599,10 @@ internal class A6CachedFrame(
 
     /** HostProtocolAdapter does not read it. */
     private val GUEST_VERSION = RedwoodVersion("0.5.0")
+    private const val WHITE = -1 // 0xFFFFFFFF: the list's background, so "ink" counts the rest
+
+    /** The small `/items` payload's size (LocalFixture), for the `throttleitems` model. */
+    private const val ITEMS_BYTES = 4_473
     private const val DRAW_TRACE_TAIL_MILLIS = 1_500L
     private const val SETTLE_LIMIT_MILLIS = 8_000L
 

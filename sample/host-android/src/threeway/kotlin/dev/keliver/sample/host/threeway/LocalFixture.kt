@@ -26,6 +26,9 @@ internal object LocalFixture {
   private const val PORT = 8491
   private const val DELAY_MILLIS = 100L
   @Volatile private var started = false
+
+  /** `/items`' delay: the fixed one, unless NF5 A6's `throttleitems` arm (A6CachedFrame.kt) sets its 3G model's. */
+  @Volatile internal var itemsDelayMillis = DELAY_MILLIS
   private val firstRequest = java.util.concurrent.atomic.AtomicBoolean(false)
 
   private val STATUSES = listOf("Paid", "Pending", "Shipped", "Refunded", "Failed")
@@ -132,7 +135,7 @@ internal object LocalFixture {
           val seq = query["seq"]?.toIntOrNull() ?: 0
           body = listOf(before, seq.toString().toByteArray(), after)
           // The fixed delay counted from the request line, less what the request already took.
-          val leftMillis = DELAY_MILLIS - (System.nanoTime() - receivedNs) / 1_000_000
+          val leftMillis = itemsDelayMillis - (System.nanoTime() - receivedNs) / 1_000_000
           if (leftMillis > 0) Thread.sleep(leftMillis)
           head.append("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\n")
         }

@@ -16,10 +16,12 @@
 #      - alternating, per round: `native` (native Compose), `guest` (today's guest) and `cachedframe`
 #        (the guest with the cached first frame, session `bench-user`: the round's frame was recorded
 #        by the launch before; A6CachedFrameIos.kt);
-#      - then `noframe`: `cachedframe` with a new session every launch, so the store deletes every
-#        frame first (gate A-4's "after a session change");
-#      With --a5px the cachedframe launches also compare the swap's two images (px=), and the last
-#      launch's PNGs are copied out;
+#      - then, alternating, `guestnf` (the guest) and `noframe` (`cachedframe` with a new session every
+#        launch, so the store deletes every frame first: gate A-4's "after a session change"), so the
+#        run's order is not A-4's verdict;
+#      After them, PXRUNS (--pxruns, default 5) `cfpx` launches (on by default; --no-a5px skips them)
+#      capture every frame's pixels from the frame's first draw to the settled screen (px=; A-5), with
+#      the first, settled and first bad images copied out as a5-<i>-frame|live|bad.png;
 #   5. writes DIR/ios.txt (one line per measured launch: the arm, the launch, first-frame=<ms> and,
 #      for the frame arms, the app's `a6 result` fields) and DIR/analysis.txt (docs/nf5-a6/analyse.sh:
 #      gate A-8's lines and verdict; the phone's gates print NO DATA here);
@@ -34,14 +36,16 @@ NAME=keliver-nf5-a6-ios-sim
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 fail() { echo "$NAME: $*" >&2; exit 1; }
 
-OUT="$ROOT/build/$NAME"; PORT=8495; RUNS=10; TYPE=release; A5PX=0; ANALYSE_ONLY=0
+OUT="$ROOT/build/$NAME"; PORT=8495; RUNS=10; PXRUNS=5; TYPE=release; A5PX=1; ANALYSE_ONLY=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --out) OUT="${2:?--out needs a directory}"; shift 2 ;;
     --port) PORT="${2:?--port needs a number}"; shift 2 ;;
     --runs) RUNS="${2:?--runs needs a number}"; shift 2 ;;
+    --pxruns) PXRUNS="${2:?--pxruns needs a number}"; shift 2 ;;
     --debug) TYPE=debug; shift ;;
     --a5px) A5PX=1; shift ;;
+    --no-a5px) A5PX=0; shift ;;
     --analyse-only) ANALYSE_ONLY=1; shift ;;
     -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "$NAME: unknown argument $1 (see --help)" >&2; exit 2 ;;
@@ -52,7 +56,7 @@ case "$RUNS" in ''|*[!0-9]*) fail "--runs must be a number" ;; esac
 case "$PORT" in 8077|8096|8478) fail "port $PORT belongs to the owner's portal or the iOS CI relay; choose another" ;; esac
 
 analyse() {
-  N="$RUNS" sh "$ROOT/docs/nf5-a6/analyse.sh" "$OUT" > "$OUT/analysis.txt" 2>&1 || fail "the analysis failed; see $OUT/analysis.txt"
+  N="$RUNS" NA5="$PXRUNS" sh "$ROOT/docs/nf5-a6/analyse.sh" "$OUT" > "$OUT/analysis.txt" 2>&1 || fail "the analysis failed; see $OUT/analysis.txt"
   sed -n '/^A-8/p' "$OUT/analysis.txt"
 }
 
@@ -128,12 +132,13 @@ xcrun simctl install "$UDID" "$APP"
 
 # One process-cold launch; prints the line ios.txt gets (without the arm and the launch number).
 # native/guest wait for the first-frame line; cachedframe waits for the arm's `a6 result` line too.
-launch() { # mode tag [session]
+launch() { # mode tag [session] [px]
   local log="$OUT/logs/$2.log" line ms result
   xcrun simctl terminate "$UDID" dev.keliver.gateb >/dev/null 2>&1 || true
   sleep 1
   : > "$log"
-  if [ "$1" = cachedframe ] && [ "$A5PX" = 1 ]; then
+  # The pixel capture (every frame, on the main thread) is only in its own launches: never a timed one.
+  if [ "$1" = cachedframe ] && [ "${4:-}" = px ]; then
     SIMCTL_CHILD_GATEB_LOG="$log" SIMCTL_CHILD_GATEB_A5PX=1 xcrun simctl launch "$UDID" dev.keliver.gateb "$1" orders "$MANIFEST" "${3:-bench-user}" >/dev/null
   else
     SIMCTL_CHILD_GATEB_LOG="$log" xcrun simctl launch "$UDID" dev.keliver.gateb "$1" orders "$MANIFEST" "${3:-bench-user}" >/dev/null
@@ -170,11 +175,26 @@ for i in $(seq 0 "$RUNS"); do
     [ "$i" = 0 ] || echo "$name $i ${r//first-frame=/firstFrame=}" >> "$OUT/ios.txt"
   done
 done
+# A-5's pixels: their own launches (arm cfpx: the capture is on the main thread every frame, so no
+# timed launch carries it), reading the frame the rounds above left (session bench-user). Each
+# launch's images are copied out with its number.
 if [ "$A5PX" = 1 ]; then
   DATA="$(xcrun simctl get_app_container "$UDID" dev.keliver.gateb data)" || fail "no data container for the app"
-  cp "$DATA/Documents/a5-frame.png" "$DATA/Documents/a5-live.png" "$OUT/" 2>/dev/null || true
+  for i in $(seq 1 "$PXRUNS"); do
+    rm -f "$DATA"/Documents/a5-*.png
+    r="$(launch cachedframe "cfpx-$i" bench-user px)" || fail "launch $i (cfpx) failed"
+    check_guest_log "cfpx-$i"
+    echo "$NAME: cfpx $i ${r//first-frame=/firstFrame=}"
+    echo "cfpx $i ${r//first-frame=/firstFrame=}" >> "$OUT/ios.txt"
+    for p in frame live bad; do cp "$DATA/Documents/a5-$p.png" "$OUT/a5-$i-$p.png" 2>/dev/null || true; done
+  done
 fi
+# A-4: the guest (today) and the no-frame launch alternate, so the order of the run is not the verdict.
 for i in $(seq 0 "$RUNS"); do
+  r="$(launch guest "guestnf-$i")" || fail "launch $i (guestnf) failed"
+  check_guest_log "guestnf-$i"
+  echo "$NAME: guestnf $i ${r//first-frame=/firstFrame=}"
+  [ "$i" = 0 ] || echo "guestnf $i ${r//first-frame=/firstFrame=}" >> "$OUT/ios.txt"
   r="$(launch cachedframe "noframe-$i" "nf$i")" || fail "launch $i (noframe) failed"
   check_guest_log "noframe-$i"
   echo "$NAME: noframe $i ${r//first-frame=/firstFrame=}"

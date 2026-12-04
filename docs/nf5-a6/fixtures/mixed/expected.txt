@@ -1,9 +1,0 @@
-A-1 MET
-A-2 INVALID
-A-2b NOT MET (decision 8: its options (b) or (c), SHOW_BEFORE_COMPUTE.md 2.8)
-A-3 NOT MET
-A-4 NOT MET
-A-5 NOT MET (draws: 1 of 9 launches)
-A-6 REPORTED
-A-7 NOT MET
-A-8 NOT MET (A-4)

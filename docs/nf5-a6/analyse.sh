@@ -9,10 +9,15 @@
 #
 # Inputs in <dir>, each optional (a gate whose arms are missing prints NO DATA):
 #   <arm>.txt   the results file of one arm (run.sh's cold()): its "cold" lines, the FIRST one the
-#               unmeasured launch; arms: native guest cf-cachefirst cf-parallel cf-throttle cf-noframe
-#               cf-shell cf-a5
+#               unmeasured launch; arms: native guest guest-nf cf-cachefirst cf-parallel cf-throttle
+#               cf-throttle-items cf-noframe cf-shell cf-a5
 #   a7.txt      the A-7 sequence's results file (every cold line labelled by a6_case)
 #   ios.txt     scripts/keliver-nf5-a6-ios-sim.sh's per-launch lines (gate A-8)
+#
+# A launch is dropped from an arm's numbers ONLY for a setup failure (README, "When an arm counts"):
+# no cold line, a configuration override left on, a miss in a hit arm, a frame that never drew in
+# cache-first, a failed or too-fast lookup, a frame in the no-frame arm. A launch whose hand-off was
+# a timeout is a result and stays; every dropped launch is printed with its reason.
 D=${1:?usage: sh analyse.sh <dir>}
 N=${N:-10}
 NA5=${NA5:-5}
@@ -24,7 +29,8 @@ need() { awk -v n="$1" 'BEGIN { x = n * 0.8; i = int(x); if (i < x) i++; print i
 # One row per cold line of $1 (the first dropped when $2 is 1): these columns, "-" when absent.
 #  1 dataDrawn  2 frameDrawn  3 tookOver  4 frame  5 handOff  6 rec  7 draws  8 a5px  9 keyDiff
 #  10 case  11 n_frameReadMs  12 n_frameOpenMs  13 lookup  14 lookupDone  15 startMode
-COLS="dataDrawn frameDrawn tookOver a6_frame a6_handOff a6_rec a6_draws a6_a5px a6_keyDiff a6_case n_frameReadMs n_frameOpenMs a6_lookup lookupDone a6_startMode"
+#  16 lookupStart  17 n_frameStoreInitMs  18 n_frameComposeMs  19 cfgOverride  20 lookupDelayMs
+COLS="dataDrawn frameDrawn tookOver a6_frame a6_handOff a6_rec a6_draws a6_a5px a6_keyDiff a6_case n_frameReadMs n_frameOpenMs a6_lookup lookupDone a6_startMode lookupStart n_frameStoreInitMs n_frameComposeMs a6_cfgOverride a6_lookupDelayMs"
 table() {
   grep '"cold"' "$1" 2>/dev/null | sed 's/^[0-9]* //' | awk -v skip="$2" -v cols="$COLS" '
     function val(k,   m) {
@@ -47,32 +53,63 @@ st() { sort -n | awk '{ a[NR] = $1 } END { if (NR == 0) { print "-"; exit }
   printf "%s / p90 %s / %s-%s (n=%d) [%s ]\n", m, a[p], a[1], a[NR], NR, s }'; }
 # The median alone ("" when none).
 med() { sort -n | awk '{ a[NR] = $1 } END { if (NR) print (NR % 2) ? a[(NR + 1) / 2] : (a[NR / 2] + a[NR / 2 + 1]) / 2 }'; }
+# max - min of the numbers on stdin ("" when none): an arm's own spread.
+spread() { sort -n | awk '{ a[NR] = $1 } END { if (NR) print a[NR] - a[1] }'; }
 
 # The arms' tables (<arm>.rows), measured launches only, and the count of cold lines.
-for a in native guest cf-cachefirst cf-parallel cf-throttle cf-noframe cf-shell cf-a5; do
+ARMS="native guest guest-nf cf-cachefirst cf-parallel cf-throttle cf-throttle-items cf-noframe cf-shell cf-a5"
+for a in $ARMS; do
   rm -f $a.rows
   [ -f $a.txt ] && table $a.txt 1 > $a.rows
 done
+rm -f a7.rows
 [ -f a7.txt ] && table a7.txt 0 > a7.rows
 # grep -c prints 0 (and fails) when nothing matches.
 lines() { grep -c '"cold"' $1.txt 2>/dev/null; }
 
-# The valid rows of an arm, by its kind (README, "When an arm counts"), on stdout.
-#   plain: the guest's data drawn            hit: a frame read, drawn, and handed off at Ready
-#   lookup: a frame read and handed off at Ready (drawn or not: the lookup may come too late)
-#   noframe: no frame read, none drawn, the guest's data drawn
-valid() { # arm kind
+# The rows of an arm that are valid (mode valid: the rows; mode why: "row N: reason" lines for the
+# others), by its kind (README, "When an arm counts"):
+#   plain: the guest's data drawn            hit: a frame read, drawn and taken over from
+#   lookup: a frame read, the lookup answered showCached, the guest took over (the frame may not have drawn)
+#   throttle: lookup, and the lookup took at least the model's delay
+#   noframe: miss:Absent, no frame drawn, the guest's data drawn     a5: a frame, with pixel frames
+# Every kind: no configuration override left on (column 19).
+rowcheck() { # arm kind mode
   [ -f $1.rows ] || return 0
-  case $2 in
-    plain) awk '$1 != "-"' $1.rows ;;
-    hit) awk '$4 == "hit" && $5 == "Ready" && $2 != "-" && $3 != "-"' $1.rows ;;
-    lookup) awk '$4 == "hit" && $5 == "Ready" && $3 != "-"' $1.rows ;;
-    noframe) awk '$4 ~ /^miss:/ && $2 == "-" && $1 != "-"' $1.rows ;;
-    a5) awk '$4 == "hit" && $8 != "-" && $8 !~ /^missed/' $1.rows ;;
-  esac
+  awk -v kind=$2 -v mode=$3 '
+    function g(s, k,   n, a, i) { n = split(s, a, ";"); for (i = 1; i <= n; i++) if (index(a[i], k "=") == 1) return substr(a[i], length(k) + 2); return "" }
+    function why(   r) {
+      r = ""
+      if ($19 != "-") r = r " configuration override " $19 " on;"
+      if (kind == "plain") { if ($1 == "-") r = r " no dataDrawn;" }
+      else if (kind == "hit") {
+        if ($4 != "hit") r = r " frame " $4 " (a miss in a hit arm);"
+        if ($2 == "-") r = r " the frame never drew;"
+        if ($3 == "-") r = r " no tookOver;"
+      } else if (kind == "lookup" || kind == "throttle") {
+        if ($4 != "hit") r = r " frame " $4 " (a miss in a hit arm);"
+        if ($3 == "-") r = r " no tookOver;"
+        if ($13 != "showCached") r = r " lookup " $13 ";"
+        if (kind == "throttle") {
+          if ($14 == "-" || $16 == "-" || $20 == "-") r = r " lookup marks missing;"
+          else if ($14 + 0 - $16 < $20 + 0) r = r " lookup took " ($14 - $16) " ms, under the model " $20 ";"
+        }
+      } else if (kind == "noframe") {
+        if ($4 != "miss:Absent") r = r " frame " $4 " (not miss:Absent);"
+        if ($2 != "-") r = r " a frame drew;"
+        if ($1 == "-") r = r " no dataDrawn;"
+      } else if (kind == "a5") {
+        if ($4 != "hit") r = r " frame " $4 ";"
+        if ($8 !~ /frames=/ || $8 !~ /bad=/) r = r " no pixel result (" $8 ");"
+        else if (g($8, "frames") + 0 < 5 || g($8, "post") + 0 < 3) r = r " too few frames (" $8 ");"
+      }
+      return r
+    }
+    { r = why(); if (mode == "valid") { if (r == "") print } else if (r != "") print "row " NR ":" r }' $1.rows
 }
+valid() { rowcheck $1 $2 valid; }
 
-# Sets OK (1 when the arm counts) and VAL (its validity line).
+# Sets OK (1 when the arm counts) and VAL (its validity line, with every dropped launch's reason).
 validity() { # arm kind expected-measured-launches
   a=$1; n=$3; want=$(need $n)
   if [ ! -f $a.txt ]; then OK=0; VAL="NO DATA (no $a.txt)"; return; fi
@@ -81,7 +118,11 @@ validity() { # arm kind expected-measured-launches
   why=""
   [ "$got" -ge $((n + 1)) ] || why="$why cold lines $got of $((n + 1));"
   [ "$v" -ge "$want" ] || why="$why valid launches $v of $n (need $want);"
+  hands=$(valid $a $2 | awk '$5 != "-" { c[$5]++ } END { for (k in c) printf "%s=%d ", k, c[k] }')
   info="cold lines $got of $((n + 1)) (the first unmeasured: $prime); valid ($2) $v of $n"
+  [ -n "$hands" ] && info="$info; handOff: $hands"
+  excl=$(rowcheck $a $2 why | tr '\n' ' ')
+  [ -n "$excl" ] && info="$info; EXCLUDED: $excl"
   if [ -z "$why" ]; then OK=1; VAL="valid: $info"; else OK=0; VAL="INVALID:$why ($info)"; fi
 }
 
@@ -89,9 +130,9 @@ validity() { # arm kind expected-measured-launches
 within() { awk -v x="$1" -v y="$2" -v d="$3" 'BEGIN { if (x == "" || y == "") print "no data"; else if (x + 0 <= y + d) print "yes"; else print "no" }'; }
 
 echo "== NF5 A6 analysis of $(pwd) (N=$N, NA5=$NA5)"
-for a in native guest cf-cachefirst cf-parallel cf-throttle cf-noframe cf-shell cf-a5; do
+for a in $ARMS; do
   [ -f $a.rows ] || { echo "-- $a: not run"; continue; }
-  echo "-- $a: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode)"
+  echo "-- $a: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)"
   cat $a.rows
 done
 
@@ -99,10 +140,13 @@ done
 echo "== the bar (pre-registered; README, \"The bar, fixed before the run\"). ms from the process start"
 validity native plain $N; NOK=$OK; echo "native: $VAL"
 validity guest plain $N; GOK=$OK; echo "guest: $VAL"
+validity guest-nf plain $N; GNOK=$OK; echo "guest-nf: $VAL"
 ND=$(valid native plain | awk '{ print $1 }' | med)
 GD=$(valid guest plain | awk '{ print $1 }' | med)
+GD2=$(valid guest-nf plain | awk '{ print $1 }' | med)
 echo "native dataDrawn: $(valid native plain | awk '{ print $1 }' | st)"
-echo "guest dataDrawn (today): $(valid guest plain | awk '{ print $1 }' | st)"
+echo "guest dataDrawn (today, alternating with cf-cachefirst): $(valid guest plain | awk '{ print $1 }' | st)"
+echo "guest-nf dataDrawn (today, alternating with cf-noframe): $(valid guest-nf plain | awk '{ print $1 }' | st)"
 
 verdict() { # gate, arms-ok (1/0), condition (yes/no/no data), text when not met
   if [ "$2" != 1 ]; then echo "INVALID"; elif [ "$3" = "no data" ]; then echo "NO DATA"; elif [ "$3" = yes ]; then echo "MET"; else echo "NOT MET${4:+ ($4)}"; fi
@@ -134,80 +178,81 @@ if [ $ok = nodata ]; then V2="NO DATA"; else V2=$(verdict A-2 $ok "$c"); fi
 echo "A-2: $V2: first content (median) $PF <= native's $ND + 400: $c"
 
 # A-2b: parallel with the throttled lookup: the frame's first draw at least 300 ms before the
-# guest took over (0 when the frame never drew), median of the launches.
-validity cf-throttle lookup $N; TOK=$OK; echo "cf-throttle: $VAL"
-TL=$(valid cf-throttle lookup | awk '{ print ($2 != "-") ? $3 - $2 : 0 }' | med)
-echo "cf-throttle lead (tookOver - frameDrawn, 0 without a frame): $(valid cf-throttle lookup | awk '{ print ($2 != "-") ? $3 - $2 : 0 }' | st);" \
-  "frame drawn in $(valid cf-throttle lookup | awk '$2 != "-"' | wc -l | tr -d ' ') launches;" \
-  "lookupDone $(valid cf-throttle lookup | awk '$14 != "-" { print $14 }' | st);" \
-  "tookOver $(valid cf-throttle lookup | awk '{ print $3 }' | st)"
+# guest took over (0 when the frame never drew), median of the launches. Launches that took over by
+# a timeout stay in. The launch needs the lookup to have taken the model's delay (validity).
+validity cf-throttle throttle $N; TOK=$OK; echo "cf-throttle: $VAL"
+TL=$(valid cf-throttle throttle | awk '{ print ($2 != "-") ? $3 - $2 : 0 }' | med)
+echo "cf-throttle lead (tookOver - frameDrawn, 0 without a frame): $(valid cf-throttle throttle | awk '{ print ($2 != "-") ? $3 - $2 : 0 }' | st);" \
+  "frame drawn in $(valid cf-throttle throttle | awk '$2 != "-"' | wc -l | tr -d ' ') launches;" \
+  "lookupDone $(valid cf-throttle throttle | awk '$14 != "-" { print $14 }' | st);" \
+  "tookOver $(valid cf-throttle throttle | awk '{ print $3 }' | st)"
 c=$(awk -v x="$TL" 'BEGIN { if (x == "") print "no data"; else if (x + 0 >= 300) print "yes"; else print "no" }')
 if [ ! -f cf-throttle.txt ]; then V2B="NO DATA"; else V2B=$(verdict A-2b $TOK "$c" "decision 8: its options (b) or (c), SHOW_BEFORE_COMPUTE.md 2.8"); fi
 echo "A-2b: $V2B: median lead $TL >= 300: $c"
+# Reported, not judged (the review's M5): the same, with the guest's own /items under the 3G model
+# too, as a real slow network would also slow the data.
+if [ -f cf-throttle-items.txt ]; then
+  validity cf-throttle-items throttle $N; echo "cf-throttle-items: $VAL"
+  echo "A-2b (reported, not judged): with /items throttled too, lead $(valid cf-throttle-items throttle | awk '{ print ($2 != "-") ? $3 - $2 : 0 }' | st);" \
+    "tookOver $(valid cf-throttle-items throttle | awk '{ print $3 }' | st)"
+fi
 
-# A-3: the guest took over (cache-first) not later than today's data frame (guest dataDrawn).
+# A-3: the guest took over (cache-first) not later than today's data frame (guest dataDrawn), no
+# tolerance; the difference is printed beside the guest arm's own spread (max - min), which is the
+# noise it is read against.
 ok=0; [ "$GOK" = 1 ] && [ "$COK" = 1 ] && ok=1
 [ -f cf-cachefirst.txt ] && [ -f guest.txt ] || ok=nodata
 c=$(within "$CT" "$GD" 0)
 if [ $ok = nodata ]; then V3="NO DATA"; else V3=$(verdict A-3 $ok "$c"); fi
 echo "A-3: $V3: took over (median tookOver, cf-cachefirst) $CT <= today's data frame (median guest dataDrawn) $GD:" \
-  "$c; difference $(awk -v x="$CT" -v y="$GD" 'BEGIN { if (x != "" && y != "") print x - y; else print "-" }') ms" \
+  "$c; difference $(awk -v x="$CT" -v y="$GD" 'BEGIN { if (x != "" && y != "") print x - y; else print "-" }') ms;" \
+  "guest's own spread $(valid guest plain | awk '{ print $1 }' | spread) ms, cf-cachefirst's tookOver spread $(valid cf-cachefirst hit | awk '{ print $3 }' | spread) ms" \
   "(reported beside it: cf-parallel's tookOver $(valid cf-parallel lookup | awk '{ print $3 }' | med))"
 
 # A-4: no frame (a new session each launch: every frame deleted), the guest's data drawn not
-# slower than today by more than 10 ms.
+# slower than today by more than 10 ms; today = the guest launches alternating with these.
 validity cf-noframe noframe $N; NFOK=$OK; echo "cf-noframe: $VAL"
 NF=$(valid cf-noframe noframe | awk '{ print $1 }' | med)
 echo "cf-noframe dataDrawn: $(valid cf-noframe noframe | awk '{ print $1 }' | st)"
-ok=0; [ "$GOK" = 1 ] && [ "$NFOK" = 1 ] && ok=1
-[ -f cf-noframe.txt ] && [ -f guest.txt ] || ok=nodata
-c=$(within "$NF" "$GD" 10)
+ok=0; [ "$GNOK" = 1 ] && [ "$NFOK" = 1 ] && ok=1
+[ -f cf-noframe.txt ] && [ -f guest-nf.txt ] || ok=nodata
+c=$(within "$NF" "$GD2" 10)
 if [ $ok = nodata ]; then V4="NO DATA"; else V4=$(verdict A-4 $ok "$c"); fi
-echo "A-4: $V4: no frame (median dataDrawn, cf-noframe) $NF <= today's $GD + 10: $c"
+echo "A-4: $V4: no frame (median dataDrawn, cf-noframe) $NF <= today's (median guest-nf dataDrawn) $GD2 + 10: $c;" \
+  "difference $(awk -v x="$NF" -v y="$GD2" 'BEGIN { if (x != "" && y != "") print x - y; else print "-" }') ms," \
+  "guest-nf's own spread $(valid guest-nf plain | awk '{ print $1 }' | spread) ms"
 
-# A-5: in every launch that drew the frame (the frame arms), the first state after the frame is
-# the guest's tree with its data (D): never nothing (N) or its tree without the data (L) between;
-# and with the whole frame (cf-a5) the swap's two images do not differ by a pixel.
-a5check() { # rows on stdin -> "checked bad [reasons]"
-  awk '
-    function bad(s,   n, r, i, x, seen) {
-      n = split(s, r, ","); seen = 0
-      for (i = 1; i <= n; i++) {
-        x = substr(r[i], 1, 1)
-        if (!seen) { if (x == "F") seen = 1; continue }
-        if (x == "F") continue
-        if (x == "D") return ""
-        return x "-after-F"
-      }
-      return seen ? "no-D-after-F" : "no-F"
-    }
-    $7 != "-" { why = bad($7); if (why == "no-F") next; n++; if (why != "") { b++; r = r " " NR ":" why } }
-    END { print n + 0, b + 0, r }'
-}
-ALLROWS=""
-for a in cf-cachefirst cf-parallel cf-throttle cf-shell cf-a5; do [ -f $a.rows ] && ALLROWS="$ALLROWS $a.rows"; done
-if [ -n "$ALLROWS" ]; then set -- $(cat $ALLROWS | awk '$4 == "hit"' | a5check); else set -- 0 0; fi
-A5N=$1; A5B=$2; shift 2; A5WHY="$*"
-echo "A-5 draws: launches that drew the frame: $A5N; with N or L between the frame and the guest's data: $A5B${A5WHY:+ (row:reason $A5WHY)}"
+# A-5: the swap shows the same screen as the frame, by pixels (cf-a5, `a5px`): every frame the
+# content drew, from the frame's first draw to the settled screen, is identical to the settled one
+# (bad = 0), and the first image and the settled one differ in no pixel (differing = 0). The draw
+# trace (a6_draws) comes from the hand-off's state, cannot fail on a Ready swap, and is reported only.
+# one pixel result: "differing=N;frames=..;post=..;bad=M;..": the number named $1 in it.
+pxval() { awk -v k="$1" '{ n = split($1, a, ";"); for (i = 1; i <= n; i++) if (index(a[i], k "=") == 1) print substr(a[i], length(k) + 2) }'; }
 validity cf-a5 a5 $NA5; A5OK=$OK; echo "cf-a5: $VAL"
-PX=$(valid cf-a5 a5 | awk '{ split($8, p, ";"); sub(/differing=/, "", p[1]); print p[1] }')
-PXN=$(echo "$PX" | awk 'NF' | wc -l | tr -d ' ')
-PXB=$(echo "$PX" | awk 'NF && $1 != "0"' | wc -l | tr -d ' ')
-echo "A-5 pixels (cf-a5, a5px per launch): $(valid cf-a5 a5 | awk '{ print $8 }' | tr '\n' ' ')"
-if [ "$A5N" = 0 ] && [ ! -f cf-a5.txt ]; then V5="NO DATA"
-elif [ "$A5N" -lt "$(need $N)" ]; then V5="INVALID"
-elif [ "$A5B" != 0 ]; then V5="NOT MET (draws: $A5B of $A5N launches)"
-elif [ ! -f cf-a5.txt ]; then V5="NO DATA (pixels)"
-elif [ "$A5OK" != 1 ]; then V5="INVALID (pixels)"
-elif [ "$PXB" != 0 ]; then V5="NOT MET (pixels: $PXB of $PXN launches differ)"
+PXD=$(valid cf-a5 a5 | awk '{ print $8 }' | pxval differing)
+PXBAD=$(valid cf-a5 a5 | awk '{ print $8 }' | pxval bad)
+PXN=$(valid cf-a5 a5 | wc -l | tr -d ' ')
+PXB=$(valid cf-a5 a5 | awk '{ print $8 }' | awk '{ n = split($1, a, ";"); d = 1; b = 1; for (i = 1; i <= n; i++) { if (a[i] == "differing=0") d = 0; if (a[i] == "bad=0") b = 0 } if (d || b) c++ } END { print c + 0 }')
+echo "A-5 pixels (cf-a5, per launch: differing / bad frames of frames): $(valid cf-a5 a5 | awk '{ print $8 }' | tr '\n' ' ')"
+echo "A-5 draws (reported only; from the hand-off's state): $(valid cf-cachefirst hit | awk '{ print $7 }' | head -3 | tr '\n' ' ')"
+if [ ! -f cf-a5.txt ]; then V5="NO DATA"
+elif [ "$A5OK" != 1 ]; then V5="INVALID"
+elif [ "$PXB" != 0 ]; then V5="NOT MET (pixels: $PXB of $PXN launches have a frame that is not the settled screen)"
 else V5="MET"; fi
-echo "A-5: $V5: draws $A5B of $A5N launches bad; pixels $PXB of $PXN launches differ"
+echo "A-5: $V5: $PXB of $PXN launches differ (first vs settled: $(echo $PXD | tr ' ' ','); bad frames: $(echo $PXBAD | tr ' ' ','))"
 
-# A-6: reported: the store's open (session) and the frame's read, check and decode, main thread.
+# A-6: reported: the store's construction and open (session), the frame's read, check and decode,
+# and the frame's prepare and first composition, all on the main thread.
+echo "A-6 (reported): store construction (n_frameStoreInitMs, cf-cachefirst): $(valid cf-cachefirst hit | awk '$17 != "-" { print $17 }' | st)"
 echo "A-6 (reported): frame read, hit (n_frameReadMs, cf-cachefirst): $(valid cf-cachefirst hit | awk '$11 != "-" { print $11 }' | st)"
 echo "A-6 (reported): store open (n_frameOpenMs, cf-cachefirst): $(valid cf-cachefirst hit | awk '$12 != "-" { print $12 }' | st)"
+echo "A-6 (reported): the frame's prepare and first composition (n_frameComposeMs, cf-cachefirst): $(valid cf-cachefirst hit | awk '$18 != "-" { print $18 }' | st)"
 echo "A-6 (reported): store open after a session change, every frame deleted (n_frameOpenMs, cf-noframe): $(valid cf-noframe noframe | awk '$12 != "-" { print $12 }' | st)"
 if [ -f cf-cachefirst.rows ]; then V6="REPORTED"; else V6="NO DATA"; fi
+if [ -f cf-shell.rows ]; then
+  validity cf-shell hit $N; echo "cf-shell: $VAL"
+  echo "cf-shell (reported): frameDrawn $(valid cf-shell hit | awk '{ print $2 }' | st); tookOver $(valid cf-shell hit | awk '{ print $3 }' | st)"
+fi
 
 # A-7: each case's launch: no frame drawn, a miss, and the miss's key diff names the field. The
 # control (the default configuration again, after the re-priming launches) must draw a frame.
@@ -231,51 +276,54 @@ fi
 echo "A-7: $V7"
 
 # A-8: iOS simulator (ios.txt): the same ordering (the frame's first draw before the guest took
-# over, in every valid launch), A-4 (no frame not slower than today by more than 10 ms) and A-5
-# (the draws, and the pixels when the launches recorded them); A-1 and A-3 reported.
+# over, in every valid launch), A-4 (no frame not slower than today by more than 10 ms; today = the
+# guestnf launches alternating with the noframe ones) and A-5 by pixels (the cfpx launches); A-1 and
+# A-3 reported. A launch is dropped only for a setup failure: a cf launch that is not a hit with both
+# marks, a noframe launch that is not miss:Absent or drew a frame, a cfpx launch with no pixel result.
 if [ ! -f ios.txt ]; then V8="NO DATA"; echo "A-8: NO DATA (no ios.txt)"; else
-  iosv() { # arm key -> values of the arm's valid lines
+  # arm key -> values of the arm's valid lines
+  iosv() {
     awk -v a="$1" -v k="$2" '
       function kv(key,   i, p) { for (i = 3; i <= NF; i++) { p = index($i, "="); if (substr($i, 1, p - 1) == key) return substr($i, p + 1) } return "-" }
       $1 != a { next }
-      a == "cf" && !(kv("frame") == "hit" && kv("handOff") == "Ready" && kv("frameDrawn") != "-" && kv("tookOver") != "-") { next }
-      a == "noframe" && !(kv("frame") ~ /^miss:/ && kv("frameDrawn") == "-") { next }
+      a == "cf" && !(kv("frame") == "hit" && kv("frameDrawn") != "-" && kv("tookOver") != "-") { next }
+      a == "noframe" && !(kv("frame") == "miss:Absent" && kv("frameDrawn") == "-") { next }
+      a == "cfpx" && !(kv("frame") == "hit" && kv("px") ~ /bad=/ && kv("px") ~ /frames=/) { next }
       { v = kv(k); if (v != "-") print v }' ios.txt
   }
-  INN=$(iosv native firstFrame | wc -l | tr -d ' '); IGN=$(iosv guest firstFrame | wc -l | tr -d ' ')
+  INN=$(iosv native firstFrame | wc -l | tr -d ' '); IGN=$(iosv guestnf firstFrame | wc -l | tr -d ' ')
   ICN=$(iosv cf frameDrawn | wc -l | tr -d ' '); INF=$(iosv noframe firstFrame | wc -l | tr -d ' ')
-  W=$(need $N)
+  IGM1=$(iosv guest firstFrame | med)
+  IPN=$(iosv cfpx px | wc -l | tr -d ' ')
+  W=$(need $N); WP=$(need $NA5)
   echo "A-8 iOS: native first-frame $(iosv native firstFrame | st)"
-  echo "A-8 iOS: guest first-frame (today) $(iosv guest firstFrame | st)"
+  echo "A-8 iOS: guest first-frame (today, alternating with cf) $(iosv guest firstFrame | st)"
+  echo "A-8 iOS: guestnf first-frame (today, alternating with noframe) $(iosv guestnf firstFrame | st)"
   echo "A-8 iOS: cf frameDrawn $(iosv cf frameDrawn | st)"
   echo "A-8 iOS: cf tookOver $(iosv cf tookOver | st)"
   echo "A-8 iOS: noframe first-frame $(iosv noframe firstFrame | st)"
   echo "A-8 iOS: cf read (readMs) $(iosv cf readMs | st); open (openMs) $(iosv cf openMs | st)"
-  INM=$(iosv native firstFrame | med); IGM=$(iosv guest firstFrame | med)
+  echo "A-8 iOS: cf handOff: $(iosv cf handOff | sort | uniq -c | tr '\n' ' ')"
+  INM=$(iosv native firstFrame | med); IGM=$(iosv guestnf firstFrame | med)
   ICF=$(iosv cf frameDrawn | med); ICT=$(iosv cf tookOver | med); INM2=$(iosv noframe firstFrame | med)
   ORD=$(awk '
       function kv(key,   i, p) { for (i = 3; i <= NF; i++) { p = index($i, "="); if (substr($i, 1, p - 1) == key) return substr($i, p + 1) } return "-" }
-      $1 == "cf" && kv("frame") == "hit" && kv("handOff") == "Ready" && kv("frameDrawn") != "-" && kv("tookOver") != "-" {
+      $1 == "cf" && kv("frame") == "hit" && kv("frameDrawn") != "-" && kv("tookOver") != "-" {
         n++; if (kv("frameDrawn") + 0 < kv("tookOver") + 0) k++ }
       END { print k + 0, n + 0 }' ios.txt)
   set -- $ORD; OK8=$1; ON8=$2
-  set -- $(awk '$1 == "cf" { f = "-"; d = "-"; for (i = 3; i <= NF; i++) { split($i, p, "="); if (p[1] == "frame") f = p[2]; if (p[1] == "draws") d = p[2] }
-      if (f == "hit") print "x x x hit x x " d }' ios.txt | a5check)
-  I5N=$1; I5B=$2
-  IPX=$(awk '$1 == "cf" { for (i = 3; i <= NF; i++) { split($i, p, "="); if (p[1] == "px" && p[2] != "-") print p[2] "=" p[3] } }' ios.txt)
-  IPXB=$(echo "$IPX" | awk -F'[=;]' 'NF && $1 == "differing" && $2 != "0"' | wc -l | tr -d ' ')
-  IPXN=$(echo "$IPX" | awk 'NF' | wc -l | tr -d ' ')
+  IPXB=$(iosv cfpx px | awk '{ n = split($1, a, ";"); d = 1; b = 1; for (i = 1; i <= n; i++) { if (a[i] == "differing=0") d = 0; if (a[i] == "bad=0") b = 0 } if (d || b) c++ } END { print c + 0 }')
   A4I=$(within "$INM2" "$IGM" 10)
   echo "A-8 ordering: the frame drawn before the guest took over in $OK8 of $ON8 valid launches"
-  echo "A-8 A-4: noframe first-frame $INM2 <= guest $IGM + 10: $A4I"
-  echo "A-8 A-5: draws bad in $I5B of $I5N launches; pixels differ in $IPXB of $IPXN launches that recorded them"
+  echo "A-8 A-4: noframe first-frame $INM2 <= guestnf $IGM + 10: $A4I"
+  echo "A-8 A-5 (pixels, cfpx): $(iosv cfpx px | tr '\n' ' ')"
+  echo "A-8 A-5: $IPXB of $IPN cfpx launches have a frame that is not the settled screen"
   echo "A-8 reported: A-1 frameDrawn $ICF vs native first-frame $INM (+400: $(within "$ICF" "$INM" 400));" \
-    "A-3 tookOver $ICT vs guest first-frame $IGM ($(within "$ICT" "$IGM" 0))"
-  if [ "$INN" -lt "$W" ] || [ "$IGN" -lt "$W" ] || [ "$ICN" -lt "$W" ] || [ "$INF" -lt "$W" ]; then
-    V8="INVALID (valid launches: native $INN, guest $IGN, cf $ICN, noframe $INF; need $W each)"
+    "A-3 tookOver $ICT vs guest first-frame $IGM1 ($(within "$ICT" "$IGM1" 0))"
+  if [ "$INN" -lt "$W" ] || [ "$IGN" -lt "$W" ] || [ "$ICN" -lt "$W" ] || [ "$INF" -lt "$W" ] || [ "$IPN" -lt "$WP" ]; then
+    V8="INVALID (valid launches: native $INN, guestnf $IGN, cf $ICN, noframe $INF need $W each; cfpx $IPN need $WP)"
   elif [ "$OK8" != "$ON8" ]; then V8="NOT MET (ordering: $OK8 of $ON8)"
   elif [ "$A4I" != yes ]; then V8="NOT MET (A-4)"
-  elif [ "$I5B" != 0 ]; then V8="NOT MET (A-5 draws)"
   elif [ "$IPXB" != 0 ]; then V8="NOT MET (A-5 pixels)"
   else V8="MET"; fi
   echo "A-8: $V8"

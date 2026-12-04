@@ -1,12 +1,20 @@
 #!/system/bin/sh
 # NF5 A6: the cached first frame's arms, cold launches of the three-way bench (docs/nf5-a6/README.md).
-# Runs ON THE PHONE, from /data/local/tmp/nf5a6 (this directory, pushed):
+# Runs ON THE PHONE (or the emulator), from /data/local/tmp/nf5a6 (this directory, pushed):
 #   adb shell '(nohup sh /data/local/tmp/nf5a6/run.sh < /dev/null > /data/local/tmp/nf5a6/log.txt 2>&1 &)'
-# then poll for /data/local/tmp/nf5a6/done.txt (about 20 minutes): `done`, or `stopped: battery ...`
-# when the battery stop ended the run before an arm (exit 3). `run.sh <arm> ...` runs those arms.
-# Each arm: one unmeasured launch, then N cold launches (am force-stop, 4 s, launch, wait for the
-# process's "cold" line), into out/<arm>.txt; then out/analysis.txt (analyse.sh). Every am call
-# names dev.keliver.sample; nothing changes a setting (A-7's cases are in-app overrides).
+# then poll for /data/local/tmp/nf5a6/done.txt (about 25 minutes): `done`, or `stopped: battery ...`
+# when the battery stop ended the run before a launch (exit 3). `run.sh <stage> ...` runs those stages.
+# Stages (default: all but a5fault), each into out/<arm>.txt, then out/analysis.txt (analyse.sh):
+#   stageA   native guest cf-cachefirst cf-parallel cf-throttle cf-throttle-items, INTERLEAVED: round
+#            after round, one launch of each, so the run's order (the phone warming over minutes) is
+#            not a gate's verdict (A-3's bar is 0 ms)
+#   stageB   guest-nf and cf-noframe, interleaved the same way (A-4's bar is 10 ms). cf-noframe's
+#            session changes every launch, which deletes every frame, so it cannot share a stage with
+#            the arms that read a frame
+#   cf-shell, cf-a5, a7   one block each;   a5fault   A-5's self-check (not in the default run)
+# Each arm: one unmeasured launch (round 0, which also clears A-7's configuration wish), then N cold
+# launches (am force-stop, 4 s, launch, wait for the process's "cold" line). Every am call names
+# dev.keliver.sample; nothing changes a setting (A-7's cases are in-app overrides).
 D=/data/local/tmp/nf5a6
 PKG=dev.keliver.sample
 ACT=$PKG/dev.keliver.sample.host.threeway.ThreewayActivity
@@ -15,7 +23,8 @@ OUT=$D/out
 LOG=$OUT/run.log
 N=${N:-10}
 NA5=${NA5:-5}
-ARMS="native guest cf-cachefirst cf-parallel cf-throttle cf-noframe cf-shell cf-a5 a7"
+STAGES="stageA stageB cf-shell cf-a5 a7"
+CUR=
 mkdir -p $OUT
 
 # The C11 reference's battery stop (docs/a12-reference-2026-11-26/lib.sh): true when the battery is
@@ -33,9 +42,11 @@ stop() {
   exit 3
 }
 
-# One cold launch with these extras: wait (30 s at most) for the process's "cold" line, which the
-# cached-frame arm logs once the launch has settled (A6CachedFrame.whenSettled).
+# One cold launch with these extras into out/$CUR.txt: wait (30 s at most) for the process's "cold"
+# line, which the cached-frame arm logs once the launch has settled (A6CachedFrame.whenSettled). The
+# battery is checked before every launch (an A-7 sequence is 25 of them).
 launch() {
+  batteryok || stop "$CUR ($*)"
   am force-stop $PKG
   sleep 4
   input keyevent KEYCODE_WAKEUP
@@ -47,29 +58,68 @@ launch() {
     now=$(grep -c '"cold"' $F 2>/dev/null)
     [ "${now:-0}" -gt "${before:-0}" ] && break
   done
-  [ $i -ge 30 ] && echo "TIMEOUT $(date +%H:%M:%S) $*" >> $LOG
+  if [ $i -ge 30 ]; then echo "TIMEOUT $(date +%H:%M:%S) $CUR $*" >> $LOG; else grep '"cold"' $F | tail -1 >> $OUT/$CUR.txt; fi
   sleep 2
 }
 
-# cold <label> <n> <extras...>: one unmeasured launch, then n measured ones.
-cold() {
-  label=$1; n=$2; shift 2
-  batteryok || stop $label
+# one <arm> <round> <extras...>: round 0 is the arm's unmeasured launch; it also clears the
+# configuration wish an aborted A-7 may have left (the wish applies to the NEXT process, so the
+# launch after it is clean, and the cold line logs the override anyway: a6_cfgOverride).
+one() {
+  CUR=$1; k=$2; shift 2
+  if [ "$k" = 0 ]; then launch "$@" --es a6cfg -; else launch "$@"; fi
+}
+
+begin() { # stage arms...
+  batteryok || stop $1
   input keyevent KEYCODE_WAKEUP
-  state $label
-  echo "START $label $(date +%H:%M:%S) $*" >> $LOG
-  rm -f $F
-  k=0
-  while [ $k -le $n ]; do
-    # cf-noframe: a new session every launch, so the store deletes every frame first (A-4's "after a
-    # session change"); the label stays a hash in the app, never the id.
-    if [ "$label" = cf-noframe ]; then launch "$@" --es a6session nf$k; else launch "$@"; fi
-    k=$((k + 1))
-  done
-  cp $F $OUT/$label.txt 2>/dev/null
-  echo "DONE $label $(date +%H:%M:%S) $(grep -c '"cold"' $F 2>/dev/null) cold lines" >> $LOG
+  state $1
+  echo "START $1 $(date +%H:%M:%S)" >> $LOG
+  for a in "$@"; do rm -f $OUT/$a.txt; done
+}
+finish() { # stage arms...
+  s=$1; msg=""
+  for a in "$@"; do msg="$msg $a=$(grep -c '"cold"' $OUT/$a.txt 2>/dev/null)"; done
+  echo "DONE $s $(date +%H:%M:%S) cold lines:$msg" >> $LOG
   am force-stop $PKG
   sleep 5
+}
+
+stageA() {
+  begin stageA native guest cf-cachefirst cf-parallel cf-throttle cf-throttle-items
+  k=0
+  while [ $k -le $N ]; do
+    one native $k -e form native
+    one guest $k -e form guest
+    one cf-cachefirst $k -e form guest -e x cachedframe
+    one cf-parallel $k -e form guest -e x cachedframe,parallel
+    one cf-throttle $k -e form guest -e x cachedframe,throttle
+    one cf-throttle-items $k -e form guest -e x cachedframe,throttle,throttleitems
+    k=$((k + 1))
+  done
+  finish stageA native guest cf-cachefirst cf-parallel cf-throttle cf-throttle-items
+}
+
+stageB() {
+  begin stageB guest-nf cf-noframe
+  k=0
+  while [ $k -le $N ]; do
+    one guest-nf $k -e form guest
+    # A new session every launch, so the store deletes every frame first (A-4's "after a session
+    # change"); the label stays a hash in the app, never the id.
+    one cf-noframe $k -e form guest -e x cachedframe --es a6session nf$k
+    k=$((k + 1))
+  done
+  finish stageB guest-nf cf-noframe
+}
+
+# cold <arm> <n> <extras...>: one arm alone, one unmeasured launch and n measured ones.
+cold() {
+  a=$1; n=$2; shift 2
+  begin $a $a
+  k=0
+  while [ $k -le $n ]; do one $a $k "$@"; k=$((k + 1)); done
+  finish $a $a
 }
 
 # A-7 (README, "A-7's sequence"): every launch labelled (a6case). A configuration (a6cfg) is applied
@@ -80,6 +130,7 @@ cold() {
 X="-e form guest -e x cachedframe"
 rec() { # label extras...: the case's launch, with a screen recording from just before its start
   l=$1; shift
+  batteryok || stop a7
   am force-stop $PKG
   sleep 4
   input keyevent KEYCODE_WAKEUP
@@ -93,16 +144,14 @@ rec() { # label extras...: the case's launch, with a screen recording from just 
     now=$(grep -c '"cold"' $F 2>/dev/null)
     [ "${now:-0}" -gt "${before:-0}" ] && break
   done
+  if [ $i -ge 30 ]; then echo "TIMEOUT $(date +%H:%M:%S) a7 $l" >> $LOG; else grep '"cold"' $F | tail -1 >> $OUT/a7.txt; fi
   wait
   sleep 2
 }
 a7() {
-  batteryok || stop a7
-  input keyevent KEYCODE_WAKEUP
-  state a7
-  echo "START a7 $(date +%H:%M:%S)" >> $LOG
-  rm -f $F
-  launch $X --es a6case prime-1
+  begin a7 a7
+  CUR=a7
+  launch $X --es a6case prime-1 --es a6cfg -
   launch $X --es a6case prime-2
   for c in fontscale:fontScale=1.3 locale:locale=hi-IN dark:night=yes; do
     l=${c%%:*}; cfg=${c#*:}
@@ -120,33 +169,32 @@ a7() {
   launch $X --es a6case release-back
   launch $X --es a6case release-back2
   rec control
-  cp $F $OUT/a7.txt 2>/dev/null
-  echo "DONE a7 $(date +%H:%M:%S) $(grep -c '"cold"' $F 2>/dev/null) cold lines" >> $LOG
-  am force-stop $PKG
-  sleep 5
+  finish a7 a7
 }
 
 run() {
   case "$1" in
-    native) cold native $N -e form native ;;
-    guest) cold guest $N -e form guest ;;
-    cf-cachefirst) cold cf-cachefirst $N -e form guest -e x cachedframe ;;
-    cf-parallel) cold cf-parallel $N -e form guest -e x cachedframe,parallel ;;
-    cf-throttle) cold cf-throttle $N -e form guest -e x cachedframe,throttle ;;
-    cf-noframe) cold cf-noframe $N -e form guest -e x cachedframe ;;
+    stageA) stageA ;;
+    stageB) stageB ;;
     cf-shell) cold cf-shell $N -e form guest -e x cachedframe,shell ;;
     cf-a5)
       cold cf-a5 $NA5 -e form guest -e x cachedframe,a5px
-      # The swap's two images per launch (a5-<launch>-frame.png, -live.png), for the owner to read.
+      # The swap's images per launch (a5-<launch>-frame.png, -live.png, -bad.png), for the owner to read.
+      for p in /sdcard/Android/data/$PKG/files/a5-*.png; do [ -f "$p" ] && mv "$p" $OUT/; done ;;
+    a5fault)
+      # A-5's self-check: the swap's frames after its first drawn empty for 60 ms (a6fault). To read it:
+      # copy out/cf-a5-fault.txt to cf-a5.txt in a scratch directory and run analyse.sh there: NOT MET.
+      cold cf-a5-fault $NA5 -e form guest -e x cachedframe,a5px --es a6fault emptyswap
       for p in /sdcard/Android/data/$PKG/files/a5-*.png; do [ -f "$p" ] && mv "$p" $OUT/; done ;;
     a7) a7 ;;
-    *) echo "run.sh: unknown arm $1" >&2; return 2 ;;
+    *) echo "run.sh: unknown stage $1" >&2; return 2 ;;
   esac
 }
 
 rm -f $D/done.txt
 if [ -n "$1" ]; then for a in "$@"; do run "$a"; done; else
-  for a in $ARMS; do run $a; done
+  rm -f $F
+  for a in $STAGES; do run $a; done
 fi
 N=$N NA5=$NA5 sh $D/analyse.sh $OUT > $OUT/analysis.txt 2>&1
 echo done > $D/done.txt
