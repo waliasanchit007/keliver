@@ -61,7 +61,7 @@ class ComposeIngestTest {
       row.modifiers.keys.filter { '.' !in it },
     )
     assertEquals(PropValue.Lit("c", s = "1"), row.modifiers["1:shadow#25.elevation"])
-    assertEquals(PropValue.Lit("c", s = """{"call":192,"args":{"size":12}}"""), row.modifiers["1:shadow#25.shape"])
+    assertEquals(PropValue.Lit("c", s = """{"rr":[12,12,12,12]}"""), row.modifiers["1:shadow#25.shape"])
     assertEquals(PropValue.Lit("b", b = false), row.modifiers["1:shadow#25.clip"])
     assertEquals(PropValue.Action("onOpen"), row.modifiers["5:clickable#26.onClick"])
     assertEquals(PropValue.Lit("c", s = "16"), row.modifiers["6:padding#2.horizontal"])
@@ -69,7 +69,7 @@ class ComposeIngestTest {
     val texts = widgets(rec.root).filter { it.type == "$m3.Text#10" }
     assertEquals(PropValue.Bind("title"), texts[0].props["text"])
     assertEquals(PropValue.Lit("c", s = "\"16sp\""), texts[0].props["fontSize"])
-    assertEquals(PropValue.Lit("c", s = """{"call":576}"""), texts[0].props["fontWeight"])
+    assertEquals(PropValue.Lit("c", s = "600"), texts[0].props["fontWeight"])
     assertEquals(PropValue.Lit("c", s = "4280229663"), texts[0].props["color"])
     assertEquals(PropValue.Lit("i", i = 1), texts[0].props["maxLines"])
     assertEquals(PropValue.Lit("c", s = """{"ref":"LocalTextStyle","set":{"letterSpacing":"1sp"}}"""), texts[1].props["style"])
@@ -91,7 +91,7 @@ class ComposeIngestTest {
     val texts = widgets(rec.root).filter { it.type == "$m3.Text#10" }
     assertEquals(PropValue.Bind("title"), texts[0].props["text"])
     assertEquals(PropValue.Lit("c", s = """{"ref":"typography.titleMedium"}"""), texts[0].props["style"])
-    assertEquals(PropValue.Lit("c", s = """{"call":570}"""), texts[1].props["fontWeight"])
+    assertEquals(PropValue.Lit("c", s = "700"), texts[1].props["fontWeight"])
     assertEquals(PropValue.Lit("c", s = """{"ref":"colorScheme.surfaceVariant"}"""), widgets(rec.root)[1].modifiers["1:background#18.color"])
   }
 
@@ -229,7 +229,7 @@ class ComposeIngestTest {
     val inColumn = recognize(box("Column { Text(\"a\", Modifier.weight(2f, fill = false)) }"))
     assertEquals(PropValue.Lit("b", b = false), widgets(inColumn.root)[2].modifiers["0:weight#14.fill"])
     val inBox = recognize(box("Box { Text(\"a\", Modifier.align(Alignment.Center)) }"))
-    assertEquals(PropValue.Lit("c", s = """{"call":310}"""), widgets(inBox.root)[2].modifiers["0:align#16.alignment"])
+    assertEquals(PropValue.Lit("c", s = "[0.0,0.0]"), widgets(inBox.root)[2].modifiers["0:align#16.alignment"])
     val outside = recognize(box("Box { Text(\"a\", Modifier.weight(1f)) }"))
     assertTrue("RowScope/ColumnScope, not of this content's scope (BoxScope)" in outside.rawReasons.single(), outside.rawReasons.single())
   }
