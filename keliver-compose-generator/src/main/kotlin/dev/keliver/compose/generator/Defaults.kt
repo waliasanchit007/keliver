@@ -182,8 +182,13 @@ class DefaultsMirror(
   private fun getter(cls: Class<*>, name: String): Method? {
     val base = "get" + name.replaceFirstChar { it.uppercase() }
     // Public members, then a non-public object's (`getFoo-D9Ej5fM` for a value class, `getFoo$module` if internal).
+    // Not the synthetic `getFoo-D9Ej5fM$annotations()` (void) Kotlin writes for an annotated property: the JVM lists
+    // methods in no fixed order, and when it came first the value read as null, so a generation was not repeatable.
     return (cls.methods.asSequence() + cls.declaredMethods.asSequence())
-      .firstOrNull { it.parameterCount == 0 && (it.name == base || it.name.startsWith("$base-") || it.name.startsWith("$base$")) }
+      .firstOrNull {
+        it.parameterCount == 0 && it.returnType != Void.TYPE && !it.name.endsWith("\$annotations") &&
+          (it.name == base || it.name.startsWith("$base-") || it.name.startsWith("$base$"))
+      }
       ?.also { it.isAccessible = true }
   }
 
