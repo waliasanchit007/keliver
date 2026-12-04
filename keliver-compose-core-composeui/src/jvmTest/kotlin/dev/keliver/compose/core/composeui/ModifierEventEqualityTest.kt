@@ -42,7 +42,9 @@ import dev.keliver.compose.foundation.selection.selectable as guestSelectable
 import dev.keliver.compose.foundation.selection.toggleable as guestToggleable
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.ui.Modifier as GuestModifier
+import dev.keliver.compose.ui.layout.onFirstVisible
 import dev.keliver.compose.ui.layout.onSizeChanged
+import dev.keliver.compose.ui.layout.onVisibilityChanged
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.protocol.Change
 import dev.keliver.protocol.ModifierChange
@@ -212,6 +214,48 @@ class ModifierEventEqualityTest {
     wide = true
     sync(guest)
     assertTrue(log.isNotEmpty() && log.all { it == "size b" }, "the next report reaches the new callback: $log")
+  }
+
+  @Test
+  fun aChangedVisibilityThresholdWithAMemoizedCallbackIsOneModifierChange() = runComposeUiTest {
+    var compact by mutableStateOf(false)
+    val guest = guestOnHost(EventTap()) {
+      GuestText("Seen", GuestModifier.onVisibilityChanged(minFractionVisible = if (compact) 0.5f else 1f) { log += "seen $it" })
+    }
+    host = guest
+    setContent { guest.root.Render(null) }
+    sync(guest)
+    val batches = guest.wire.size
+    compact = true
+    sync(guest)
+    assertEquals(1, modifierChangesAfter(guest, batches), "the changed threshold is one modifier change")
+  }
+
+  @Suppress("DEPRECATION")
+  @Test
+  fun aChangedFirstVisibleDurationWithAMemoizedCallbackIsOneModifierChange() = runComposeUiTest {
+    var slow by mutableStateOf(false)
+    val guest = guestOnHost(EventTap()) {
+      GuestText("Seen", GuestModifier.onFirstVisible(minDurationMs = if (slow) 500L else 0L) { log += "first" })
+    }
+    host = guest
+    setContent { guest.root.Render(null) }
+    sync(guest)
+    val batches = guest.wire.size
+    slow = true
+    sync(guest)
+    assertEquals(1, modifierChangesAfter(guest, batches), "the changed duration is one modifier change")
+  }
+
+  @Test
+  fun aWordsElementIsEqualOnlyWithTheSameCallbackAndWireElement() {
+    val callback: (Boolean) -> Unit = {}
+    val other: (Boolean) -> Unit = {}
+    fun make(fraction: Float, cb: (Boolean) -> Unit) = GuestModifier.onVisibilityChanged(minFractionVisible = fraction, callback = cb)
+    assertEquals(make(1f, callback), make(1f, callback))
+    assertEquals(make(1f, callback).hashCode(), make(1f, callback).hashCode())
+    assertNotEquals(make(1f, callback), make(0.5f, callback), "a changed threshold")
+    assertNotEquals(make(1f, callback), make(1f, other), "a changed callback")
   }
 
   @Test

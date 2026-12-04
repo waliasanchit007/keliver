@@ -214,15 +214,16 @@ refuses function-typed modifier properties (U6). The generated stub keeps the la
 guest, in a per-node table, and the element carries only a handle; every generated widget has a
 reserved event `modifierEvent(handle, args)` that the host's `clickable` calls. Recomposing
 replaces the lambda in the table without changing the chain, so a new lambda does not resend
-modifiers. The guest's event elements compare their lambdas by reference (as Compose's own
-`ClickableElement` does) and their wire element by value (`factory(0)`), so a changed capture
-recomposes the stub and the table gets the new lambda (equal elements would skip the stub and
-leave the old lambda, with stale captures, in the table), and a changed `enabled`/`selected`/
-`state` reaches the host; the wire modifier is unchanged for a lambda-only change. Where the
-lambda is an adapter the generator builds (`toggleable`, the words events), the user's callback
-is the element's `identity`, so the adapter does not make every call unequal. With strong
-skipping a user's lambda is memoized by the instance identity of its captures, so it is new only
-when a capture is a new instance (an unstable capture included). A modifier built outside
+modifiers. Every guest event element (click, pair, words) compares its callback's identity (by
+reference, as Compose's own `ClickableElement` does) and its wire element by value (`factory(0)`),
+so a changed capture recomposes the stub and the table gets the new lambda (equal elements would
+skip the stub and leave the old lambda, with stale captures, in the table), and a changed
+`enabled`/`selected`/`state`/threshold reaches the host; the wire modifier is unchanged for a
+lambda-only change. Where the lambda is an adapter the generator builds (`toggleable`, the words
+events), the user's callback is the element's `identity`, so the adapter does not make every call
+unequal. With strong skipping a user's lambda is memoized by its captures (stable captures are
+compared with `==`, unstable ones by instance identity), so it is new only when a capture
+changes. A modifier built outside
 composition (a plain helper function) is a new lambda on each call, so its stub recomposes on
 each parent recomposition (no wire traffic). Handles are positions in the split's table: a
 change of the chain's shape (a conditional modifier before a lambda one) renumbers them, and

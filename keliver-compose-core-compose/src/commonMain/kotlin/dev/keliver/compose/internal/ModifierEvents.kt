@@ -59,8 +59,9 @@ import kotlinx.serialization.json.JsonNull
  *
  * [identity]: what stands for the user's callback when [lambda] is an adapter built on each call
  * (`toggleable`'s `{ onValueChange(!value) }`), so the adapter does not make every call unequal.
- * Cost: with strong skipping the compiler memoizes a lambda by instance identity of its captures,
- * so a new instance appears only when a capture changes. A modifier built outside composition
+ * Cost: with strong skipping the compiler memoizes a lambda by its captures (stable captures are
+ * compared with `==`, unstable ones by instance identity), so a new instance appears only when a
+ * capture changes. A modifier built outside composition
  * (a plain helper function) is a new lambda on each call, which recomposes the stub (no wire change).
  */
 public class ModifierEventElement(
@@ -178,9 +179,10 @@ public interface ModifierNeedsFeature {
  * sends them as payload words (`-1 - word`, never a handle; the same channel as the size report of a
  * [ModifierRecordedElement]) and then the handle, and [lambda] is given the words, in order. The host sends
  * a value's words and its handle in one burst, so no guest frame comes between them. Equal to another of
- * the same [what] (the modifier's name) with the same callback ([identity], else [lambda]) instance, as [ModifierEventElement]: a
- * changed callback recomposes the stub so the split's table calls the new one, and the wire chain is not
- * resent. Two different modifiers are never equal. [feature] null (the size callbacks): every host.
+ * the same [what] (the modifier's name) with the same callback ([identity], else [lambda]) instance and an
+ * equal wire element (`factory(0)`), as [ModifierEventElement]: a changed callback recomposes the stub so
+ * the split's table calls the new one, and the wire chain is not resent; a changed value the factory
+ * captures (`onVisibilityChanged`'s thresholds) is sent. Two different modifiers are never equal. [feature] null (the size callbacks): every host.
  */
 public class ModifierWordsEventElement(
   override val feature: String?,
@@ -191,7 +193,9 @@ public class ModifierWordsEventElement(
   public val factory: (handle: Int) -> Modifier.Element,
 ) : Modifier.UnscopedElement,
   ModifierNeedsFeature {
-  override fun equals(other: Any?): Boolean = other is ModifierWordsEventElement && other.what == what && other.key === key
+  override fun equals(other: Any?): Boolean =
+    other is ModifierWordsEventElement && other.what == what && other.key === key && other.factory(0) == factory(0)
+
   override fun hashCode(): Int = 31 * what.hashCode() + key.hashCode()
 
   private val key: Any get() = identity ?: lambda
