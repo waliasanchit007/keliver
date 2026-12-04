@@ -998,7 +998,6 @@ public data class GenCircularProgressIndicator1(
   @Property(2) val color: dev.keliver.compose.ui.graphics.Color?,
   @Property(3) val strokeWidth: dev.keliver.compose.ui.unit.Dp?,
   @Property(4) val trackColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(6) val gapSize: dev.keliver.compose.ui.unit.Dp?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1007,7 +1006,6 @@ public data class GenCircularProgressIndicator1(
 public data class GenLinearProgressIndicator1(
   @Property(2) val color: dev.keliver.compose.ui.graphics.Color?,
   @Property(3) val trackColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(5) val gapSize: dev.keliver.compose.ui.unit.Dp?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
