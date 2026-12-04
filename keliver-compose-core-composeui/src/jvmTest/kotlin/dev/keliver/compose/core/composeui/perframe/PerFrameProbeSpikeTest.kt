@@ -302,6 +302,7 @@ class PerFrameProbeSpikeTest {
         -3f..3f,
       )
     }
+    assertTrue("more than $MAX_CORNERS corners" in e.message!!, e.message)
     println("SPIKE five corners: ${e.message}")
   }
 

@@ -37,7 +37,8 @@ Terms used here:
    simplest lambda that shows each API. **The difference is in app code** (section 2.3): `1f - x`,
    `lerp`, `coerceIn`, scroll and drag offsets scaled or clamped, pager page transforms. Reads only
    serves two of those ten; probing serves five as the plan is funded today, and eight once two inputs
-   that nothing funds yet (`ScrollState.value`, `getOffsetDistanceInPages`) are added (section 3.1).
+   that have no host object yet are added: `getOffsetDistanceInPages` (MS4-38, +0.5 day) and
+   `ScrollState.value` (the owner's to fund, 1.5 days; section 3.1).
 3. **Of the 22 K12 parameters** the slot classifier reports, the binding serves 4 (`progress` ×2,
    `offset {}`, `absoluteOffset {}`), plus `graphicsLayer {}`'s setters (K10, an error stub in G3 for
    layer-phase reads). The rest are served elsewhere or stay errors (section 2.1).
@@ -62,10 +63,12 @@ Terms used here:
 7. **Q3 is decided: the read log** (owner, 2026-12-04; MS4-20a builds it). This note is written for it;
    section 8 keeps the tagging comparison as the record. The one rule it adds here: the fallback's
    evaluation appends nothing to the log.
-8. **MS4-51b re-sized: 8.5 days** (provisional 7–10; the plan has 5.5), so MS4-51 is 10.5, above its 6–9.
-   L1 ends about three working days later (section 9.2). Reads only: about 4.5 (asserted, not
-   re-derived). The plugin: 12–18 (the row's figure). Recorded draw arguments are **not** part of it:
-   they are their own PR after it, **MS4-51c**; until then such a value stays at its target in 0.5.0.
+8. **MS4-51b re-sized: 8.5 days** (provisional 7–10; the plan has 5.5), so MS4-51 is 10.5 (range 9–12),
+   above its 6–9; with MS4-38's +0.5, **L1 ends on day 82.75 (was 79.25) and the candidate is written up
+   about day 85.25: 3.5 working days later** (section 9.2 restates every figure). Reads only: about 4.5
+   (asserted, not re-derived). The plugin: 12–18 (the row's figure). Recorded draw arguments are **not**
+   part of it: their own PR after it, **MS4-51c** (1.5 days, L1, outside the calendar above); until then
+   such a value stays at its target in 0.5.0.
 
 ## 1. Why a per-frame lambda cannot simply be sent
 
@@ -116,8 +119,9 @@ Two more containers bind in MS4-51b though they are not K12 by type:
 Recorded **draw** commands' arguments (`drawBehind { drawRect(color, alpha = anim.value) }`, G3's
 follow-up "M4 animated draw arguments") are the same problem in another container. **They are not in
 MS4-51b's scope and get their own PR, MS4-51c, after MS4-51b** (the maintainer, 2026-12-04; about 1.5 days
-by this note's first estimate: probe the recorded block as a whole, one form per numeric argument, the
-command list's shape fixed across probes). Until it lands, such a value stays at its target in 0.5.0, as
+by this note's first estimate, **1.5 days (1–2), on L1 after MS4-51b, and outside 0.5.0's calendar** unless
+the owner pulls it in, section 9.2: probe the recorded block as a whole, one form per numeric argument,
+the command list's shape fixed across probes). Until it lands, such a value stays at its target in 0.5.0, as
 today, with MS4-21's audit report.
 
 ### 2.2 Google's samples
@@ -213,11 +217,15 @@ lambda is the stub's argument, the stub probes it, and sends the form as the par
    inputs, and `alpha = if (listState.firstVisibleItemIndex > 0) 1f else 0f` (the common "shadow once
    scrolled" pattern) a "jump" error, while `firstVisibleItemScrollOffset` is genuinely per-frame. So G2's
    generator (MS4-43; the survey in `keliver-compose-generator`) emits for each remote field **a
-   per-frame flag and a domain** (`progress` is per-frame in 0..1; `firstVisibleItemScrollOffset` per-frame
-   in 0..2^24 px; `currentPage` is not per-frame: an ordinary observed read). A field without the flag is
-   read as an ordinary field, never hooked; **an `Int` field is an input only when flagged**. For an
-   animated reference the domain is the value's own (a `Float` animation's is the whole `Float` range; a
-   `Dp` animation's 0..2^24 dp), and the flag is always set. The flag and the domain are lock-tracked
+   per-frame flag, a domain and a usual range** (`progress` is per-frame, domain and usual range 0..1;
+   `firstVisibleItemScrollOffset` per-frame, domain 0..2^24 px, usual range 0..1000; `currentPage` is not
+   per-frame: an ordinary observed read). A field without the flag is read as an ordinary field, never
+   hooked; **an `Int` field is an input only when flagged**. For an animated reference the flag is
+   always set and **the usual range is the one the first draft lacked** (review re-review L-13): the span of
+   its current target and its initial value, widened to at least 0..1 (a `Dp` animation: 0..1000 dp, MS4-51b
+   confirms both on the gate screens); its domain is the whole `Float` range, so a lambda over
+   `animateFloatAsState` that validates its input is refused (the ladder would reach ±2^24) until MS4-51b
+   adds a developer-declared domain, which this note does not specify. The flag, domain and usual range are lock-tracked
    with the field, so a lock reset is the only way to change them (MS4-23's gate carries it).
 2. **Count the inputs.** None: the form is a **constant** (it still re-probes when the guest state it
    read changes: rows 4 and 5). Two or more at discovery: an error. One: probe it, with step 1's per-probe
@@ -286,12 +294,25 @@ lambda is the stub's argument, the stub probes it, and sends the form as the par
 types pass through); a remote object's per-frame-flagged `Float`, `Double` or `Int` field; a no-argument
 read that is a field in disguise (`requireOffset()`: the `offset` field, with `NaN` an error, as Compose
 throws there); and a read with guest-constant arguments where G2 exposes one
-(`getOffsetDistanceInPages(page)`, for pagers). **Two of these inputs are not funded elsewhere in the
-plan**: `ScrollState.value` (MS4-15 left it unfunded) and `getOffsetDistanceInPages` (a pager
-configuration of MS4-38, not recorded there as a dependency of this binding). Until they are, the
-patterns that need them (the parallax header, the pager page transform) are errors, and section 2.3 and 3.4
-count them so; **MS4-51b depends on both rows adding them, or the patterns drop out of its scope**
-(section 10).
+(`getOffsetDistanceInPages(page)`, for pagers). **The wire carries the arguments**: the remote input of
+section 5 has an `"args"` slot (a JSON array of the read's guest-constant arguments, in the lock's
+parameter order), so `getOffsetDistanceInPages(page)` can cross; a changed argument is a changed form
+(the stub re-probes). **Two of these inputs have no host object in 0.5.0's plan, and the note's two
+patterns that need them are errors until they do:**
+- **`ScrollState.value`** (the parallax and collapsing headers). MS4-15 is delivered and its row left
+  `ScrollState`'s host-to-guest fields unfunded "unless the owner funds it" (review-350's option (d)): so
+  this is **the owner's decision (section 10.3)**, sized there.
+- **`getOffsetDistanceInPages`** (the pager page transform). **Placement chosen: the pager pattern binds
+  in MS4-38, after MS4-51b**, not inside MS4-51b: MS4-38 runs on L1 after MS4-51b and owns the pager
+  configuration, so a dependency of MS4-51b on it would invert L1's order. MS4-51b ships the grammar and
+  the argument slot and tests them (and the 3-corner form) against a fake remote object; **MS4-38 grows by
+  0.5 day** to expose the method and add the pager transform's frame test.
+
+**The two widenings that rest on these inputs, reads with arguments and discrete fields read as ordinary
+reads, are not measured by the spike** (it has no test for either; the discrete-field case is a constant
+of the form and the argument case is a hooked read with a parameter). They are **measured in MS4-51b's
+day-0 step, under the same stop rule as the others** (section 9.2): a test for each, with the ULPs for the
+argument case, before the rest of the PR is written.
 
 **Outputs:** `Float`, `Int`, `Dp`; `IntOffset`, `Offset`, `IntSize`, `Size`, each component its own form
 of the **one** input; `Color` only as a pass-through or a constant. A per-channel colour form is not
@@ -305,9 +326,13 @@ depends on is found by perturbation (move one input, see which setters change), 
 one** (review L3): a setter that depends on `b` only through a branch on `a`, `rotationZ = if (b > .5f)
 a else b`, does not change with `a` while `b` rests below 0.5, so perturbing at rest reads it as a function
 of `b` alone, and the spike shows the fitted form silently ignoring `a` (a clamp of `b` at 0.5). Each
-input is therefore moved while every other input is held at its rest value, at 0.75, at −0.75 and at
-1024 (inside the domains), and a setter that changes under two inputs is an error; the spike finds both
-inputs of that setter this way and one of each of the single-input setters. Each single-input setter is
+input is therefore moved while every other input is held at its rest value and at the domain's low end,
+middle and high end, each clipped to that input's domain (the spike held 0.5, 0.75, −0.75 and 1024 on
+two unbounded inputs; a 0..1 field would take 0, 0.5 and 1), and a setter that changes under two inputs
+is an error; the spike finds both inputs of that setter this way and one of each of the single-input
+setters. **A finite held set has a residual**: a branch whose threshold lies strictly between the held
+values (`b in .8f..9f`) is not seen, and the setter then probes as a function of one input (the debug check
+is the guard, section 7). Each single-input setter is
 then probed over its own input with the others held at rest (the block's other reads return their rest
 values, not an abort, since a block reads every setter's inputs). A block with `n` inputs costs
 `n × 4 × 10` block evaluations (80 for two inputs), each giving every setter's value, then one probe per
@@ -324,11 +349,16 @@ the binding removes; and under the read log (section 8) it would append `(ref, v
 generated stub consumes. A host field read **outside** the lambda and captured (`val p = state.progress`
 in composition, then `progress = { p }`, or a `derivedStateOf` over it) has the same effect: the read marks
 the field observed, every host report recomposes the guest, and the constant is re-sent at the guest's
-rate. Nothing can make that right, so the binding **reports it**: in a debug build the stub's constant
-form, re-sent because an observed per-frame field changed, throws with the field named ("`progress` is read
-in composition and sent as a constant; read it inside the lambda"), and a release build reports once
-through MS4-21's channel. This is the case the read log's exact-equality match cannot see (it covers
-captured animated values only).
+rate. Nothing can make that right, so the binding **reports it, and never fails the run** (re-review M3:
+a throw has no safe detector). The detection does not look at values or at what was re-sent, which would
+misfire on a guest-clock constant re-sent in a host-report frame and on 0f/1f at rest. It is a fact about
+the **read**: `RemoteObject.read` of a per-frame-flagged field **outside probe mode** is the only way a
+per-frame field becomes observed, so the first such read of each flagged field is reported once per
+field, naming it ("`progress`, a per-frame field, is read outside a per-frame lambda; it is observed, and
+every host report recomposes the screen. Inside `progress = { … }` it costs nothing"), through MS4-21's
+channel in debug and release builds. An event handler that reads it on purpose gets the same one-line
+report; the message says so, and it is the developer's to dismiss. This is the case the read log's
+exact-equality match cannot see (it covers captured animated values only).
 
 ### 3.2 Reads only
 
@@ -383,7 +413,7 @@ that sample's easing is better written as an animation spec.
 | Side effects | `progress = { counter++; p }`, `println` | Each probe run takes **one** read-only snapshot with one read observer (not one per call), so a snapshot write throws and becomes an error ("a per-frame lambda only reads"). Compose itself calls these lambdas once a frame, so a side effect there is already a bug | A non-snapshot side effect (a log line) runs 213–306 times per probe. Documented |
 | Captured guest state that changes | `drag` a `mutableStateOf` | Rule (2): re-probe, and the host takes the new form from the next frame | The frame the change arrives on: the host shows the old form for the round trip (MS4-51b's gate measures "from the next frame") |
 | A value read outside the lambda and captured | `val a = anim.value` in composition, then `progress = { a }` | The form is a constant equal to a just-read animated value: the stub matches it against the read log by exact equality, as the parameter stubs do, and binds it as that reference | The read log's own false positive: a plain value equal to a just-read target is taken as animated |
-| A host **field** read outside the lambda and captured | `val p = state.progress`, then `progress = { p }` (or a `derivedStateOf` over it) | The read marks the field observed, so every host report recomposes the guest and re-sends a constant at the guest's rate. **A report** (section 3.1): a debug build throws, naming the field, when a constant form is re-sent because an observed per-frame field changed; a release build reports once. The fallback `fb` is computed in probe mode or with `peek`, so it cannot cause this itself | None once reported; the read log's match covers captured animated values only |
+| A host **field** read outside the lambda and captured | `val p = state.progress`, then `progress = { p }` (or a `derivedStateOf` over it) | The read marks the field observed, so every host report recomposes the guest and re-sends a constant at the guest's rate. **A report, never a failure** (section 3.1): the first read of a per-frame-flagged field outside probe mode is reported once per field, naming it, in debug and release (no value comparison, so a guest-clock constant or 0f/1f at rest cannot misfire it). The fallback `fb` is computed in probe mode or with `peek`, so it cannot cause this itself | None once reported; the read log's match covers captured animated values only |
 | Kotlin/JS's unrounded doubles | any arithmetic | The probe results are closer to exact than Compose's `Float` results; the fit error budget assumes `Float` rounding at each step, so it holds a fortiori. Inputs are `fround`ed | **Not run in the spike** (the runner is a JVM test): MS4-51b's first step measures it on Kotlin/JS, with the stop rule of section 9.2 |
 | NaN, infinities, a throw | `requireOffset()` before the anchors exist | The form records the input's NaN behaviour; a lambda that throws at a probe value **inside the field's domain** is an error, at NaN it is recorded. The ladder stops at the domain (a validating lambda is fine; measured, section 11) | Compose would crash on that frame; Keliver's host holds the last value and reports, so guest code never crashes the host (bar 4) |
 | A discrete field read inside | `if (state.canScrollBackward) 1f else 0f` | Read as an ordinary field (observed): a constant of the form, re-probed on change. Which fields are per-frame inputs is G2's per-field metadata, not the type (`firstVisibleItemIndex > 0` is such a constant, not a "jump") | One round trip of lag at the change, where Compose has none. Invisible for a fade; for a pager's `currentPage` it would glitch a frame, which is why the two-field pager form is an error (metadata: `currentPage` paired with `currentPageOffsetFraction`) that names `getOffsetDistanceInPages` |
@@ -396,7 +426,7 @@ that sample's easing is better written as an animation spec.
 `AnimatedRef`, encoded as JSON like every generated property. A sketch, not the final names:
 
 ```
-{"in":{"anim":{"id":3,"target":0.8,"spec":…,"label":"fade"}},     // or {"remote":{"obj":"r4","m":1}}, or absent: a constant
+{"in":{"anim":{"id":3,"target":0.8,"spec":…,"label":"fade"}},     // or {"remote":{"obj":"r4","m":1,"args":[2]}} ("args": a read's guest-constant arguments, absent for a field), or absent: a constant
  "out":[{"seg":[[-3.4e38,0,0],[0,-1,1],[1,0,0]],"r":false}],       // per component: segments [from, slope, intercept]
  "ctor":"IntOffset",                                               // absent for a scalar
  "fb":[0.8]}                                                       // the guest's own value at composition
@@ -540,7 +570,10 @@ captured-value case matches the log as the stubs do (section 4), and the guest's
 targets. **The fallback's evaluation must not append to the log** (review M4): `fb` is computed in probe
 mode or with `peek` (section 3.1), because a normal call of the lambda appends `(ref, value)` entries no
 stub consumes, and the next stub would match one of them by equality with a stale value. MS4-20a's
-getter needs the probe-mode branch and a test for it; the dependency goes on MS4-20a's row.
+getter needs the probe-mode branch and a test for it. **That is already funded in MS4-51b** ("probe mode on
+the two hooks", section 9.2's runtime line); the plan has no MS4-20a row (MS4-20a is the branch building
+MS4-20's read log), so there is no plan edit and nothing is counted twice: MS4-20a only has to leave
+the getter reachable from the guest's stub (an internal hook), which MS4-51b adds the probe mode to.
 
 **Under tagging** (not chosen; kept so the comparison stays), **the mechanism is the same; five things change:**
 1. **The interception.** Today's tagged `State` is a plain `rememberUpdatedState(tagged)` unless the host
@@ -588,7 +621,7 @@ runtime is not the large piece; what the spike showed is that the pieces *around
 
 | Piece | Days |
 |---|---|
-| **First step, a day-0 gate with a stop rule:** the spike's runner on **Kotlin/JS in QuickJS** (the guest's real arithmetic: doubles, `fround` inputs) and on the **A12**: ULPs for each case of section 11 (stop rule below), the probe's time per call and the probe count for the gate screens (gate below) | 0.5 |
+| **First step, a day-0 gate with a stop rule:** the spike's runner on **Kotlin/JS in QuickJS** (the guest's real arithmetic: doubles, `fround` inputs): ULPs for each case of section 11, **plus a test for each of the two widenings the spike did not measure** (reads with arguments, discrete fields as ordinary reads), under the stop rule below; the probe's time per call on the Mac's QuickJS × 13 and the probe count for the gate screens (gate below). **The A12 run waits for the next batched phone session** (the owner's emulator-by-default rule), not this half day | 0.5 |
 | The probe runtime in `keliver-compose-values`: probe mode on the two hooks with the reads recorded at every probe, discovery, ladder bounded by the domain, repeat, segmentation and corners, rounded forms by steps, validation, one read-only snapshot and observer per run, the full re-probe | 2 |
 | `PerFrameForm`: guest encoding, host decoding into a function, constructors, the grammar's lock entry, the closed-JSON decoder and its tests, the bitwise no-FMA table on the iOS simulator | 1 |
 | The emitter class (the plan's one emitter per mechanism): the K12 overloads take the lambda; stubs probe; renderers evaluate; the prototype and product groups regenerated | 1 |
@@ -609,22 +642,37 @@ runtime is not the large piece; what the spike showed is that the pieces *around
   gate screens of this PR, MS4-51b records, for the first composition of each: the **number of bound
   lambdas probed**, the **probe count** and the **time** (Mac QuickJS × 13 until the phone runs it). It
   passes only if **release builds add 0 ms to NF5's open measurement** (the probes run after the first
-  frame, section 6) and the probes' total on that screen settles within **100 ms** of the first frame
-  (the user is looking at the value at rest, so one frame of the old form is invisible; more than that
-  is a visible pop). A screen with more bound lambdas than that allows falls back to the per-site
-  budget of section 9.3.
+  frame, section 6) and the probes' total on that screen settles within **100 ms** of the first frame.
+  **100 ms is about six frames, not one**: during it the value at rest is drawn, which is right for a
+  fade or a progress bar at rest and a visible pop for one the user is already dragging; it is a starting
+  number, and the A12 run at the next batched session sets it from the measured time. A screen with more
+  bound lambdas than that allows falls back to the per-site budget of section 9.3.
 
-**Calendar** (section 2.3 of the plan, re-run for this change). MS4-51 is 10.5 days (2 + 8.5), above its
-6–9. MS4-51b ends on day 44.75 instead of 41.75; every later L1 PR moves three days; **L1 ends on day
-82.25** (was 79.25), L2 on 78.5 and Track A on 79, so the candidate opens about **day 82.25** and is
-written up by about day 84.75: **three working days later**, not the one day of the first draft. Day 0's
-credit (L1 started about three days ahead, section 2.3) is not taken here, as the plan keeps it for its
-next full re-run. **If the date matters more than the scope**, the cuts that bring it back, in order:
-`graphicsLayer {}` setters stay error stubs (−0.75), rounded forms stay constants and pass-throughs
-(−0.5, a drag offset then binds as the raw offset only), the per-field metadata is a hand list for 0.5.0
-(−0.25). **Under tagging** (not chosen), MS4-51b would be about +0.5. **Reads only:** MS4-51b about 4.5
-(asserted: no piece is re-derived here). **The plugin:** about 12–18 in place of 8.5. **MS4-51c** (recorded
-draw arguments, its own PR after MS4-51b, section 2.1) is not in these numbers.
+**Calendar** (section 2.3 of the plan, re-run for this change; **the figures the owner is asked to
+accept in section 10.2 and the maintainer edits in the plan**):
+- **MS4-51b 8.5** (was 5.5; provisional range 7–10); **MS4-51 = 2 + 8.5 = 10.5, range 9–12** (the plan's
+  was 6–9). **MS4-38 3.25** (was 2.75: the 0.5 for `getOffsetDistanceInPages` and the pager transform's
+  frame test, section 3.1). Together **+3.5 agent-days on L1.**
+- **Lanes.** MS4-51b ends on day 44.75 (was 41.75); every later L1 PR moves 3 days, and MS4-38's 0.5 adds
+  to it: **L1 ends on day 82.75** (was 79.25). So the candidate opens about **day 82.75** and is written
+  up by about **day 85.25**: **3.5 working days later**, not the first draft's one. **L2** ends about 80.75
+  and **Track A** about 79.75, not "unchanged": MS4-23 on L2 follows MS4-11, and MS4-32 on Track A follows
+  MS4-31, which both slide (the re-review's trace; the maintainer's section 2.3 re-run settles them, and
+  neither sets the date). Day 0's credit (L1 started about three days ahead) is not taken, as the plan
+  keeps it for its next full re-run.
+- **Totals the maintainer edits** (`MS4_PLAN.md` section 2.4's totals): MS4 **183.25 → 186.75**; the
+  provisional **32 → 35** (MS4-51b's +3); before the go **239.25 → 242.75**; before the candidate opens
+  **236.75 → 240.25**. **If the owner funds `ScrollState.value` (section 10.3, 1.5 days on L2): 188.25,
+  244.25 and 241.75**, with L2 at about 82.25, under L1's 82.75: **no date effect**.
+- **MS4-51c** (recorded draw arguments): **1.5 days (1–2), on L1 after MS4-51b, not in 0.5.0's calendar
+  above**: 0.5.0 ships such a value at its target. If the owner pulls it in, L1 moves 1.5 more (the
+  candidate opens about 84.25, written up about 86.75) and the totals gain 1.5.
+- **If the date matters more than the scope**, the cuts, which recover **1.5 of the 3.5 days**, in order:
+  `graphicsLayer {}` setters stay error stubs (−0.75), rounded forms stay constants and pass-throughs
+  (−0.5, a drag offset then binds as the raw offset only), the per-field metadata is a hand list for 0.5.0
+  (−0.25). The other 2 are not cut by any of these.
+- **Under tagging** (not chosen), MS4-51b would be about +0.5. **Reads only:** MS4-51b about 4.5 (asserted:
+  no piece is re-derived here). **The plugin:** about 12–18 in place of 8.5.
 
 ### 9.3 Risks
 
@@ -636,7 +684,7 @@ draw arguments, its own PR after MS4-51b, section 2.1) is not in these numbers.
 | Developers meet errors late (first composition) | Bar 5 asks for compile time | Debug builds and the editor's canvas fail at once; the messages name the alternative | The static pre-check (section 7), about 1.5 days (decision 1) |
 | The remote-object registry breaks G2's "one proxy, one widget" rule | G2 binds a state to the widget it is passed to | The registry only reads; commands still go through the owning widget | — |
 | The two-field pager form, common in app code, is an error | Section 2.3 | Its message names `getOffsetDistanceInPages`, which MS4-38's pager configuration must expose (not recorded there today) | Two-input forms as a later grammar level (additive under MS4-23) (decision 1) |
-| Two inputs MS4-51b needs are funded by nobody | `ScrollState.value` (MS4-15) and `getOffsetDistanceInPages` (MS4-38) | The plan's rows for MS4-15 and MS4-38 gain them as dependencies of this binding | Without them three of section 2.3's app patterns are errors; the binding still serves five |
+| Two inputs have no host object in the plan | `ScrollState.value` (MS4-15's option (d), the owner's) and `getOffsetDistanceInPages` (MS4-38, after MS4-51b) | MS4-38 gains 0.5 day for the second; the first is owner decision 3 | Without them three of section 2.3's app patterns are errors; the binding still serves five |
 
 ## 10. Decisions needed
 
@@ -661,24 +709,38 @@ draw arguments, its own PR after MS4-51b, section 2.1) is not in these numbers.
    - **The scope cuts:** `Color` forms are a pass-through or a constant only (no per-channel colour), and
      the **two-field pager transform** `(currentPage - page) + currentPageOffsetFraction`, which is the
      Compose documentation's own pager example, is an error whose message names
-     `getOffsetDistanceInPages`. **Recommend both**, with `getOffsetDistanceInPages` funded (decision 3).
-2. **The calendar.** MS4-51b at 8.5 days moves the candidate three working days (section 9.2; Q18's
-   acknowledgement), not the one day of the first draft; the cuts that bring it back are listed there.
-   **Recommend accepting the three days** over cutting the layer setters, which the plan's own gate cases
-   use.
+     `getOffsetDistanceInPages`, which MS4-38 exposes (section 3.1). **Recommend both.**
+2. **The calendar: +3.5 working days.** MS4-51b is 8.5 days (was 5.5, range 7–10) and MS4-38 grows
+   0.5 to 3.25 (the pager input, placed there because MS4-38 runs after MS4-51b on L1). **L1 ends on day
+   82.75 (was 79.25); the candidate opens about day 82.75 and is written up about day 85.25**
+   (Q18's acknowledgement). The first draft said one day. Not in the figure: MS4-51c (1.5 days, L1,
+   after MS4-51b), which 0.5.0 does without; pulling it in is +1.5 more (about 84.25 and 86.75). The cuts
+   recover 1.5 of the 3.5 (section 9.2). **Recommend accepting the 3.5 days** over cutting the layer
+   setters, which the plan's own gate cases use.
+3. **Funding `ScrollState.value`: 1.5 days (1–2), on L2, no date effect.** MS4-15 is delivered, and its
+   row reserves `ScrollState`'s host-to-guest fields "unless the owner funds it" (review-350's option
+   (d): a G2-style remote object whose report rides a payload on `modifierEvent`, with a restore on the
+   guest's side). It is the one input behind the parallax and collapsing-header patterns of section 2.3
+   (two of the ten). L2 has about 2 days of slack against L1 (about 80.75 without it and 82.25 with it, against 82.75), so
+   the date does not move; the totals gain 1.5 (section 9.2). **Recommend funding it**: without it those
+   two patterns are errors in 0.5.0 and the binding serves 5 of the 10, not 7 (with the pager
+   transform, 8 at MS4-38).
 
 **For the maintainer** (plan edits; none is the owner's):
 
-3. **Fund the two inputs and the dependency.** `ScrollState.value` as a per-frame field (MS4-15 left it
-   unfunded) and `getOffsetDistanceInPages` (MS4-38's pager configuration) become dependencies of MS4-51b's
-   row, or three of section 2.3's patterns drop out; MS4-20a's row gains the probe-mode getter and its test;
-   the plan gains **MS4-51c** (recorded draw arguments) after MS4-51b.
+4. **MS4-38: 2.75 → 3.25**, the pager's `getOffsetDistanceInPages` and its frame test; **the plan gains
+   MS4-51c** (recorded draw arguments, 1.5 days (1–2), L1 after MS4-51b, outside 0.5.0's calendar unless the
+   owner pulls it in); **the totals** of section 9.2 (183.25 → 186.75 and the rest); **MS4-07 or MS4-13**
+   carries the `inline` classifier refinement below. **No MS4-20a row exists and none is added**: the
+   probe-mode getter is inside MS4-51b's runtime line (section 8).
 
 **Decided (kept for the record):**
 - **Q3: the read log** (owner, 2026-12-04; MS4-20a). Section 8.
 - **The widenings and the narrowing** of section 9.1 (maintainer, 2026-12-04), on the condition that each
-  has its test with measured ULPs: section 11 has them, except Kotlin/JS (MS4-51b's first step, with its
-  stop rule).
+  has its test with measured ULPs. **Met by the spike** for corners, `abs`, rounded forms, the layer
+  setters' inputs and the narrowing; **not yet met for reads with arguments and discrete fields as
+  ordinary reads, and not for Kotlin/JS**: all three are MS4-51b's day-0 step, under its stop rule
+  (section 9.2).
 - **Recorded draw arguments:** their own PR, MS4-51c, after MS4-51b; the value stays at its target in
   0.5.0 until then.
 - **The classifier refinement** of section 2.1 (maintainer, 2026-12-04): an `inline` function's lambda
@@ -756,7 +818,7 @@ this branch, merged with `main` at `6e1a7f410`). **The largest error is 2 ULPs**
   the run. Not adding it, and placing sloped corners where the lines meet, brought the pager to 0.5 ULPs.
 - **Domain (reviews M1 and L5).** `{ require(abs(a) <= 100f); a }`: the full ladder to ±2^24 throws
   (`IllegalArgumentException`, an error); the ladder bounded at 100 recognises a pass-through.
-- **Rounded forms (review H1), from steps.** Four lines over ±1000 with 63–64 calls each; the one with
+- **Rounded forms (review H1), from steps.** Four lines over ±1000 (the fit alone: 63–64 calls each); the one with
   slope 3 and an irrational intercept differs by one at 54 of 6,698 inputs, each within 1.5 ULPs of a half
   (the tolerance); the others at none. **Not covered:** a rounded form with a clamp or corners, and a rounded
   slope beyond the ±2^20 span.
@@ -770,10 +832,24 @@ this branch, merged with `main` at `6e1a7f410`). **The largest error is 2 ULPs**
   from −0.5 to 1.5: **0 differing pixels** in every frame.
 - **Host cost.** 4.6–4.8 ns per evaluation of the clamped form on the JVM, over 20 million evaluations after
   warm-up, on the build Mac. This is a loop without JMH, so read it only as an order of magnitude.
-- **Probe cost.** 213 calls for one line, 240–306 with corners, 63–64 for a rounded form (section 6 carries
-  them). **Time:** not measured here (see below).
+- **Probe cost.** 213 calls for one line, 240–306 with corners (section 6 carries them). **A rounded form's
+  63–64 calls are the fit only** (the rounded tests call the steps fitter, not the full recognition): the
+  product's rounded recognition also runs the ladder, the repeat and the validation, so **count it as about
+  213 or more**, never 63. **Time:** not measured here (see below).
+- **What the tests do not pin** (recorded for MS4-51b's tests; the re-review's L-6 to L-8 and L-14):
+  the exact ULP figures are printed, and only the 4-ULP bound is asserted; the per-probe read check is a
+  superset check (`containsAll`), and **the abort is a catchable throw**, so a lambda with `try` around the
+  second read would swallow it: the product sets an abort flag and compares the read sets for **equality**
+  after the call; the ladder cannot express a one-sided domain (a 0..1 `progress`), which MS4-51b's
+  ladder takes from the field's domain; the repeat runs after the ladder, not last as step 4 says (a
+  change during bisection or validation is left to validation); the two-corners-in-one-gap test accepts a
+  refusal or a correct fit, though the trace refuses it at 0.4386.
 
-**What the spike does not cover**, all MS4-51b's (its first step, section 9.2, takes the first two):
+**What the spike does not cover**, all MS4-51b's (its first step, section 9.2, takes the first three):
+
+- **Reads with arguments and discrete fields read as ordinary reads** (two of decision 4's widenings): no
+  test here (the re-review's M1). They are measured in MS4-51b's day-0 step, with the stop rule, and the
+  wire's `"args"` slot (section 5) is specified, not run;
 
 - **Kotlin/JS and QuickJS.** The runner is a JVM test; the guest's doubles, `fround` inputs and QuickJS
   times are unmeasured, so **the table is JVM `Float` evidence only**, and the stop rule of section 9.2 is
