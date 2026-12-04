@@ -52,6 +52,9 @@ import dev.keliver.compose.core.composeui.samples.guest.FrameClockPanel as Guest
 import dev.keliver.compose.core.composeui.samples.guest.InsertedModifierPanel as GuestInsertedModifierPanel
 import dev.keliver.compose.core.composeui.samples.guest.ItemDetail as GuestItemDetail
 import dev.keliver.compose.core.composeui.samples.guest.LongList as GuestLongList
+import dev.keliver.compose.core.composeui.samples.guest.M3Panel as GuestM3Panel
+import dev.keliver.compose.core.composeui.samples.guest.M3PanelMore as GuestM3PanelMore
+import dev.keliver.compose.core.composeui.samples.guest.M3Progress as GuestM3Progress
 import dev.keliver.compose.core.composeui.samples.guest.SampleCard as GuestSampleCard
 import dev.keliver.compose.core.composeui.samples.guest.SampleOrders as GuestSampleOrders
 import dev.keliver.compose.core.composeui.samples.native.AnimatedPanel as NativeAnimatedPanel
@@ -59,6 +62,9 @@ import dev.keliver.compose.core.composeui.samples.native.FoundationPanel as Nati
 import dev.keliver.compose.core.composeui.samples.native.FrameClockPanel as NativeFrameClockPanel
 import dev.keliver.compose.core.composeui.samples.native.InsertedModifierPanel as NativeInsertedModifierPanel
 import dev.keliver.compose.core.composeui.samples.native.ItemDetail as NativeItemDetail
+import dev.keliver.compose.core.composeui.samples.native.M3Panel as NativeM3Panel
+import dev.keliver.compose.core.composeui.samples.native.M3PanelMore as NativeM3PanelMore
+import dev.keliver.compose.core.composeui.samples.native.M3Progress as NativeM3Progress
 import dev.keliver.compose.core.composeui.samples.native.SampleCard as NativeSampleCard
 import dev.keliver.compose.core.composeui.samples.native.SampleOrders as NativeSampleOrders
 import dev.keliver.compose.foundation.lazy.LazyListState as GuestLazyListState
@@ -78,6 +84,7 @@ import dev.keliver.ui.Cancellable
 import dev.keliver.ui.OnBackPressedCallback
 import dev.keliver.ui.OnBackPressedDispatcher
 import dev.keliver.ui.UiConfiguration
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -103,6 +110,14 @@ import kotlinx.serialization.json.Json
  */
 @OptIn(ExperimentalTestApi::class)
 class SameSourceTest {
+  /** The MS4-16 tests' guests, closed after each test (a leaked guest breaks another class's frame checks). */
+  private val m3Hosts = mutableListOf<GuestOnHost>()
+
+  @AfterTest fun closeM3Guests() {
+    m3Hosts.forEach { it.close() }
+    m3Hosts.clear()
+  }
+
   internal companion object {
     // The iOS simulator app keeps a copy in GateBSampleData; SameSourceFilesTest checks they are equal.
     const val CARD_TITLE = "A long item title that will not fit on one line"
@@ -574,6 +589,135 @@ class SameSourceTest {
     // guest recomposes, so both send the negation of the value it last composed with and the second
     // is lost. Native Compose does the same within one frame. The guest ends where ONE tap leaves it.
     checkAfter(listOf(0, 0), listOf(0), "two toggleable taps before the guest recomposes")
+  }
+
+  /**
+   * MS4-16: Material 3 part 1 (buttons of every kind, icon and toggle buttons, chips, cards,
+   * surfaces, list items, dividers, a badge) draws the same pixels as native Compose, and a tap on
+   * a button and on a chip reaches the guest. Google's material3 samples for these families join
+   * this ratchet with MS4-05's second half.
+   */
+  @Test fun samePixelsForTheMaterial3Part1Sample() = runComposeUiTest {
+    val picked = mutableListOf<String>()
+    val host = guestOnHost { GuestM3Panel(onPick = { picked += it }) }.also { m3Hosts += it }
+    var showGuest by mutableStateOf(false)
+    setContent {
+      Theme {
+        Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
+          if (showGuest) {
+            Box(Modifier.testTag("guest")) { host.root.Render(null) }
+          } else {
+            NativeM3Panel(onPick = {})
+          }
+        }
+      }
+    }
+    waitForIdle()
+    val native = onNodeWithTag("slot").captureToImage()
+    showGuest = true
+    repeat(3) {
+      waitForIdle()
+      host.pump()
+    }
+    waitForIdle()
+    val guest = onNodeWithTag("slot").captureToImage()
+    saveImage("ms4-16/m3-native.png", native)
+    saveImage("ms4-16/m3-guest.png", guest)
+    assertEquals(native.width to native.height, guest.width to guest.height, "sizes")
+    assertEquals(0, differingPixels(native, guest, "ms4-16/m3-diff.png"), "pixels that differ between native Compose and the generated guest")
+
+    onNodeWithText("Tonal").performClick()
+    waitForIdle()
+    host.pump()
+    onNodeWithText("Filter").performClick()
+    waitForIdle()
+    host.pump()
+    assertEquals(listOf("tonal", "filter"), picked)
+  }
+
+  /**
+   * MS4-16 (review round): the Material 3 part 1 widgets the first sample does not draw (the other icon
+   * buttons and toggles, elevated chips and cards, `Surface(selected)` and `Surface(checked)`, the floating
+   * action buttons) and an explicit `elevatedButtonColors(containerColor = …)` draw the same pixels as native
+   * Compose. A tap on an icon toggle button and on a checkable surface reaches the guest as `onCheckedChange(!old)`.
+   */
+  @Test fun samePixelsForTheMaterial3Part1MoreWidgetsAndToggleEvents() = runComposeUiTest {
+    val picked = mutableListOf<String>()
+    val host = guestOnHost { GuestM3PanelMore(onPick = { picked += it }) }.also { m3Hosts += it }
+    var showGuest by mutableStateOf(false)
+    setContent {
+      Theme {
+        Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
+          if (showGuest) {
+            Box(Modifier.testTag("guest")) { host.root.Render(null) }
+          } else {
+            NativeM3PanelMore(onPick = {})
+          }
+        }
+      }
+    }
+    waitForIdle()
+    val native = onNodeWithTag("slot").captureToImage()
+    showGuest = true
+    repeat(3) {
+      waitForIdle()
+      host.pump()
+    }
+    waitForIdle()
+    val guest = onNodeWithTag("slot").captureToImage()
+    saveImage("ms4-16/m3more-native.png", native)
+    saveImage("ms4-16/m3more-guest.png", guest)
+    assertEquals(native.width to native.height, guest.width to guest.height, "sizes")
+    assertEquals(0, differingPixels(native, guest, "ms4-16/m3more-diff.png"), "pixels that differ between native Compose and the generated guest")
+
+    // Toggleable nodes in order: IconToggleButton, FilledTonalIconToggleButton, OutlinedIconToggleButton, Surface(checked).
+    onAllNodes(isToggleable())[0].performClick()
+    waitForIdle()
+    host.pump()
+    onAllNodes(isToggleable())[3].performClick()
+    waitForIdle()
+    host.pump()
+    assertEquals(listOf("icon:true", "surface:true"), picked)
+  }
+
+  /**
+   * MS4-16 (review round): the indeterminate progress indicators draw the same pixels as native Compose
+   * when the clock is paused (both are at the first frame of their infinite transitions).
+   */
+  @Test fun samePixelsForTheMaterial3IndeterminateProgressUnderAPausedClock() = runComposeUiTest {
+    mainClock.autoAdvance = false
+    val host = guestOnHost { GuestM3Progress() }.also { m3Hosts += it }
+    // 0: nothing, 1: native, 2: guest. Each indicator starts its infinite transition when it is first
+    // composed, so the guest's content is delivered while nothing is shown, and both are then shown
+    // for the same number of frames: they are at the same phase when captured.
+    var mode by mutableStateOf(0)
+    setContent {
+      Theme {
+        Box(Modifier.size(360.dp, 320.dp).testTag("slot")) {
+          when (mode) {
+            1 -> NativeM3Progress()
+            2 -> Box(Modifier.testTag("guest")) { host.root.Render(null) }
+          }
+        }
+      }
+    }
+    mainClock.advanceTimeByFrame()
+    repeat(3) {
+      host.pump()
+      mainClock.advanceTimeByFrame()
+    }
+    mode = 1
+    repeat(4) { mainClock.advanceTimeByFrame() }
+    val native = onNodeWithTag("slot").captureToImage()
+    mode = 0
+    mainClock.advanceTimeByFrame()
+    mode = 2
+    repeat(4) { mainClock.advanceTimeByFrame() }
+    val guest = onNodeWithTag("slot").captureToImage()
+    saveImage("ms4-16/m3progress-native.png", native)
+    saveImage("ms4-16/m3progress-guest.png", guest)
+    assertEquals(native.width to native.height, guest.width to guest.height, "sizes")
+    assertEquals(0, differingPixels(native, guest, "ms4-16/m3progress-diff.png"), "pixels that differ between native Compose and the generated guest")
   }
 
   @Composable
