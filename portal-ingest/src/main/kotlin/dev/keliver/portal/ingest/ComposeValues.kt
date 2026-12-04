@@ -101,71 +101,50 @@ internal object ComposeValues {
     data class No(val why: String) : Read
   }
 
-  private fun generatedThemeReference(e: KtExpression, type: String): JsonObject? {
-    if (type != TYPOGRAPHY) return null
-    if (path(e) != listOf("MaterialTheme", "typography")) return null
-    return buildJsonObject { put("ref", JsonPrimitive("typography")) }
-  }
-
-  private fun spellGeneratedThemeReference(type: String, value: JsonElement): Spelled? {
-    if (type != TYPOGRAPHY || value !is JsonObject || value.keys != setOf("ref")) return null
-    if (value["ref"]?.jsonPrimitive?.content != "typography") return null
-    return Spelled("MaterialTheme.typography", setOf("$M3.MaterialTheme"))
-  }
-
-  private fun spellNestedThemeReference(type: String, value: JsonElement): Spelled? {
-    if (value !is JsonObject || "ref" !in value) return null
-    return when (type) {
-      "androidx.compose.ui.graphics.Shape", SHAPE ->
-        spellShape(ShapeCodec.fromJson(value))
-      "androidx.compose.ui.text.TextStyle", TEXT_STYLE ->
-        spellTextStyle(TextStyleCodec.fromJson(value))
-      else -> null
-    }
-  }
-
-  /** Hand codecs, generated call records, and supported theme references. */
-  val TYPES: Set<String> = setOf(
-    DP,
-    TEXT_UNIT,
-    COLOR,
-    ALIGNMENT_H,
-    ALIGNMENT_V,
-    ARRANGEMENT_H,
-    ARRANGEMENT_V,
-    IMAGE_VECTOR,
-  ) + GeneratedComposeValueTable.types
-
   /** Reads [e] as a value of the guest type [type]. */
   fun read(e: KtExpression, type: String): Read {
     handValueAlias(type)?.let { return read(e, it) }
     val x = unparen(e)
     if (x.text == "null") return Read.No("`null` is not a ${type.substringAfterLast('.')}")
-    if (GeneratedComposeValueTable.supports(type)) {
-      val generated = GeneratedComposeValueTable.read(x, type)!!
-      if (generated is Read.Ok) return generated
-      generatedThemeReference(x, type)?.let { return Read.Ok(it.toString()) }
-      themeReference(x, type)?.let { return Read.Ok(encode(type, it)) }
-      return generated
-    }
-    val value: Any? = try {
+    val handValue: Any? = try {
       when (type) {
         DP -> dp(x)
         TEXT_UNIT -> textUnit(x)
         COLOR -> color(x)
-        SHAPE, TEXT_STYLE -> themeReference(x, type)
+        SHAPE -> shape(x)
+        TEXT_STYLE -> textStyle(x)
+        FONT_WEIGHT -> fontWeight(x)
+        FONT_STYLE -> named(x, "FontStyle", FONT_STYLES)
+        FONT_FAMILY -> named(x, "FontFamily", FONT_FAMILIES)
+        TEXT_ALIGN -> named(x, "TextAlign", TEXT_ALIGNS)
+        TEXT_OVERFLOW -> named(x, "TextOverflow", TEXT_OVERFLOWS)
+        TEXT_DECORATION -> named(x, "TextDecoration", TEXT_DECORATIONS)
+        ALIGNMENT -> named(x, "Alignment", ALIGNMENTS)
         ALIGNMENT_H -> named(x, "Alignment", H_ALIGNMENTS)
         ALIGNMENT_V -> named(x, "Alignment", V_ALIGNMENTS)
         ARRANGEMENT_H -> arrangement(x, H_ARRANGEMENTS, H_ALIGNMENTS)
         ARRANGEMENT_V -> arrangement(x, V_ARRANGEMENTS, V_ALIGNMENTS)
+        PADDING_VALUES -> paddingValues(x)
+        CONTENT_SCALE -> named(x, "ContentScale", CONTENT_SCALES)
         IMAGE_VECTOR -> icon(x)
-        else -> return Read.No("a ${type.substringAfterLast('.')} value is not in the ED0 value table")
+        FILTER_QUALITY -> named(x, "FilterQuality", FILTER_QUALITIES)
+        else -> null
       }
     } catch (e: IllegalArgumentException) {
       return Read.No("`${x.text.oneLine()}`: ${e.message}")
     }
-    value ?: return Read.No("`${x.text.oneLine()}` is not a ${type.substringAfterLast('.')} the ED0 value table reads")
-    return Read.Ok(encode(type, value))
+    if (handValue != null) return Read.Ok(encode(type, handValue))
+    if (type in HAND_VALUE_TYPES) {
+      return Read.No("`${x.text.oneLine()}` is not a ${type.substringAfterLast('.')} the ED0 value table reads")
+    }
+    if (GeneratedComposeValueTable.supports(type)) {
+      return try {
+        GeneratedComposeValueTable.read(x, type)!!
+      } catch (e: IllegalArgumentException) {
+        Read.No("`${x.text.oneLine()}`: ${e.message}")
+      }
+    }
+    return Read.No("a ${type.substringAfterLast('.')} value is not in the ED0 value table")
   }
 
   /** A Float literal (`1f`, `0.5f`, `1.0F`), or null. */
@@ -183,15 +162,10 @@ internal object ComposeValues {
   fun spell(type: String, json: String): Spelled {
     handValueAlias(type)?.let { return spell(it, json) }
     val j = Json.parseToJsonElement(json)
-    if (GeneratedComposeValueTable.supports(type)) {
-      GeneratedComposeValueTable.spell(type, json)?.let { return it }
-      spellGeneratedThemeReference(type, j)?.let { return it }
-      if (j is JsonNull) return Spelled("null", emptySet())
-      if (type !in setOf(SHAPE, TEXT_STYLE) && !(type in LEGACY_TEXT_STYLE_TYPES && j !is JsonObject)) {
-        error("no spelling for $type")
-      }
-    }
     if (j is JsonNull) return Spelled("null", emptySet())
+    if (GeneratedComposeValueTable.supports(type) && type !in HAND_VALUE_TYPES) {
+      return GeneratedComposeValueTable.spell(type, json) ?: error("no spelling for $type")
+    }
     return when (type) {
       DP -> DpCodec.fromJson(j).value.let { v ->
         if (v.isNaN()) Spelled("Dp.Unspecified", setOf("$UNIT.Dp")) else Spelled("${num(v)}.dp", setOf("$UNIT.dp"))
@@ -206,11 +180,15 @@ internal object ComposeValues {
       TEXT_ALIGN -> spellNamed("TextAlign", STYLE, TEXT_ALIGNS, TextAlignCodec.fromJson(j))
       TEXT_OVERFLOW -> spellNamed("TextOverflow", STYLE, TEXT_OVERFLOWS, TextOverflowCodec.fromJson(j))
       TEXT_DECORATION -> spellNamed("TextDecoration", STYLE, TEXT_DECORATIONS, TextDecorationCodec.fromJson(j))
+      ALIGNMENT -> spellNamed("Alignment", "dev.keliver.compose.ui", ALIGNMENTS, AlignmentCodec.fromJson(j))
       ALIGNMENT_H -> spellNamed("Alignment", "dev.keliver.compose.ui", H_ALIGNMENTS, HorizontalAlignmentCodec.fromJson(j))
       ALIGNMENT_V -> spellNamed("Alignment", "dev.keliver.compose.ui", V_ALIGNMENTS, VerticalAlignmentCodec.fromJson(j))
       ARRANGEMENT_H -> spellArrangement(j, H_ARRANGEMENTS, H_ALIGNMENTS)
       ARRANGEMENT_V -> spellArrangement(j, V_ARRANGEMENTS, V_ALIGNMENTS)
+      PADDING_VALUES -> spellPadding(j)
+      CONTENT_SCALE -> spellNamed("ContentScale", "dev.keliver.compose.ui.layout", CONTENT_SCALES, ContentScaleCodec.fromJson(j))
       IMAGE_VECTOR -> spellIcon(ImageVectorCodec.fromJson(j).name)
+      FILTER_QUALITY -> spellNamed("FilterQuality", GRAPHICS, FILTER_QUALITIES, FilterQualityCodec.fromJson(j))
       else -> error("no spelling for $type")
     }
   }
@@ -283,7 +261,8 @@ internal object ComposeValues {
   private fun ownerNames(owner: String): List<String> {
     val type = owner.removeSuffix(".Companion")
     val parts = type.split('.')
-    val first = parts.indexOfFirst { it.firstOrNull()?.isUpperCase() == true }.coerceAtLeast(parts.lastIndex)
+    val found = parts.indexOfFirst { it.firstOrNull()?.isUpperCase() == true }
+    val first = if (found < 0) parts.lastIndex else found
     return parts.drop(first)
   }
 
@@ -501,15 +480,15 @@ internal object ComposeValues {
       "kotlin.Boolean" -> expression.text.toBooleanStrictOrNull()?.let { JsonPrimitive(it) }
       "kotlin.Int" -> intLit(expression)?.let(::JsonPrimitive)
       "kotlin.Long" -> expression.text.trim().removeSuffix("L").toLongOrNull()?.let(::JsonPrimitive)
-      "kotlin.Float" -> number(expression)?.let(::floatWire)
-      "kotlin.Double" -> expression.text.trim().removeSuffix("d").removeSuffix("D").toDoubleOrNull()?.let(::JsonPrimitive)
+      "kotlin.Float" -> floatArgument(expression)?.let(::floatWire)
+      "kotlin.Double" -> doubleLiteral(expression)?.let(::JsonPrimitive)
       "kotlin.String" -> stringLiteral(expression)
       "androidx.compose.ui.unit.Dp" -> dp(expression)?.let { DpCodec.toJson(it) }
       "androidx.compose.ui.unit.TextUnit" -> textUnit(expression)?.let { TextUnitCodec.toJson(it) }
       "androidx.compose.ui.graphics.Color" -> color(expression)?.let { ColorCodec.toJson(it) }
-      "androidx.compose.ui.geometry.Offset" -> geometryArray(expression, 2)
-      "androidx.compose.ui.geometry.Size" -> geometryArray(expression, 2)
-      "androidx.compose.ui.geometry.Rect" -> geometryArray(expression, 4)
+      "androidx.compose.ui.geometry.Offset" -> geometryArray(expression, "Offset", 2)
+      "androidx.compose.ui.geometry.Size" -> geometryArray(expression, "Size", 2)
+      "androidx.compose.ui.geometry.Rect" -> geometryArray(expression, "Rect", 4)
       else -> {
         val result = read(expression, generic) as? Read.Ok ?: return null
         Json.parseToJsonElement(result.json)
@@ -546,7 +525,10 @@ internal object ComposeValues {
 
   private fun stringLiteral(e: KtExpression): JsonElement? {
     val text = e.text
-    if (text.startsWith("\"\"\"") && text.endsWith("\"\"\"")) return JsonPrimitive(text.substring(3, text.length - 3))
+    if (text.startsWith("\"\"\"") && text.endsWith("\"\"\"")) {
+      val value = text.substring(3, text.length - 3)
+      return value.takeUnless { '$' in it }?.let(::JsonPrimitive)
+    }
     if (!text.startsWith('"') || !text.endsWith('"') || '$' in text) return null
     return runCatching { Json.parseToJsonElement(text) as? JsonPrimitive }.getOrNull()?.takeIf { it.isString }
   }
@@ -558,9 +540,9 @@ internal object ComposeValues {
     else -> JsonPrimitive(value)
   }
 
-  private fun geometryArray(e: KtExpression, size: Int): JsonElement? {
+  private fun geometryArray(e: KtExpression, name: String, size: Int): JsonElement? {
     val c = parsedCall(e) ?: return null
-    if (c.receiver != null || c.name !in setOf("Offset", "Size", "Rect") || c.args.size != size) return null
+    if (c.receiver != null || c.name != name || c.args.size != size) return null
     val values = c.args.map { arg ->
       val expression = arg.getArgumentExpression() ?: return null
       if (expression.text == "Float.NaN") JsonNull else number(expression)?.let(::floatWire) ?: return null
@@ -596,47 +578,50 @@ internal object ComposeValues {
     val onText = wire["on"]?.let { on ->
       val owner = producer.owner ?: return null
       val spelled = spellCallRecord(owner, on.toString(), byTag)
-        ?: spellGeneratedThemeReference(owner, on)
-        ?: spellNestedThemeReference(owner, on)
         ?: return null
       imports += spelled.imports
       spelled.text
     }
     val presentIndices = spelledArguments.map { it.first }
     val contiguous = presentIndices == (0..(presentIndices.maxOrNull() ?: -1)).toList()
-    val singleDefaultTail = spelledArguments.size == 1 &&
-      presentIndices.singleOrNull() == 0 &&
-      producer.params.size == 2 &&
-      !producer.params[0].optional &&
-      producer.params[1].optional
-    val useNamed = !contiguous ||
-      (producer.params.size > 2 && spelledArguments.size < producer.params.size && !singleDefaultTail) ||
-      spelledArguments.any { (index, _) ->
-        producer.params[index].vararg && spelledArguments.any { (otherIndex, _) -> otherIndex > index }
-      } ||
-      spelledArguments.any { (index, _) ->
-        producer.params[index].name in setOf("percent", "horizontal", "vertical", "start", "top", "end", "bottom", "topStart", "topEnd", "bottomEnd", "bottomStart")
-      }
-    val arguments = buildList {
+    fun renderArguments(named: Boolean): String = buildList {
       for ((index, value) in spelledArguments) {
         val parameter = producer.params[index]
         if (value.startsWith("@vararg:")) {
           val parts = value.removePrefix("@vararg:").split('\u0000').filter { it.isNotEmpty() }
-          if (useNamed) add("${parameter.name} = *arrayOf(${parts.joinToString(", ")})") else addAll(parts)
+          if (named) add("${parameter.name} = *arrayOf(${parts.joinToString(", ")})") else addAll(parts)
         } else {
-          add(if (useNamed) "${parameter.name} = $value" else value)
+          add(if (named) "${parameter.name} = $value" else value)
         }
       }
     }.joinToString(", ")
-    val call = when (producer.kind) {
-      "ctor", "package_fn" -> producer.name
-      "static" -> "${producer.namePath()}.${producer.name}"
-      "member" -> "${onText ?: return null}.${producer.name}"
-      "static_prop" -> "${producer.namePath()}.${producer.name}"
-      "package_prop" -> producer.name
-      else -> return null
+    fun callText(arguments: String): String {
+      val call = when (producer.kind) {
+        "ctor", "package_fn" -> producer.name
+        "static" -> "${producer.namePath()}.${producer.name}"
+        "member" -> "${onText ?: return ""}.${producer.name}"
+        "static_prop" -> "${producer.namePath()}.${producer.name}"
+        "package_prop" -> producer.name
+        else -> return ""
+      }
+      return if (producer.kind == "static_prop" || producer.kind == "package_prop") call else "$call($arguments)"
     }
-    val text = if (producer.kind == "static_prop" || producer.kind == "package_prop") call else "$call($arguments)"
+    val positional = contiguous && spelledArguments.none { (index, _) ->
+      producer.params[index].vararg && spelledArguments.any { (otherIndex, _) -> otherIndex > index }
+    }
+    val positionalText = callText(renderArguments(named = false))
+    val positionalRead = if (positional && positionalText.isNotEmpty()) {
+      readCallRecord(
+        PsiEnv.factory.createExpression(positionalText),
+        type,
+        GeneratedComposeValueTable.producersFor(type),
+      ) as? Read.Ok
+    } else {
+      null
+    }
+    val useNamed = positionalRead?.let { Json.parseToJsonElement(it.json) == wire } != true
+    val text = if (useNamed) callText(renderArguments(named = true)) else positionalText
+    if (text.isEmpty()) return null
     imports += producerImport(producer)
     return Spelled(text, imports)
   }
@@ -646,7 +631,8 @@ internal object ComposeValues {
 
   private fun simpleTypePath(fq: String): String {
     val parts = fq.split('.')
-    val first = parts.indexOfFirst { it.firstOrNull()?.isUpperCase() == true }.coerceAtLeast(parts.lastIndex)
+    val found = parts.indexOfFirst { it.firstOrNull()?.isUpperCase() == true }
+    val first = if (found < 0) parts.lastIndex else found
     return parts.drop(first).joinToString(".")
   }
 
@@ -654,7 +640,7 @@ internal object ComposeValues {
     val source = when (producer.kind) {
       "ctor" -> producer.returns
       "static", "static_prop", "member" -> producer.owner?.removeSuffix(".Companion") ?: producer.returns
-      "package_fn", "package_prop" -> producer.key.substringBefore('(').substringBeforeLast('.')
+      "package_fn", "package_prop" -> producer.key.substringBefore('(')
       else -> producer.returns
     }
     return "dev.keliver.calls." + source.removePrefix("androidx.")
@@ -687,7 +673,7 @@ internal object ComposeValues {
           "-inf" -> "Float.NEGATIVE_INFINITY"
           else -> "${value.jsonPrimitive.content}f"
         }
-        Spelled(float, if (float.startsWith("Float.")) setOf("kotlin.Float") else emptySet())
+        Spelled(float, emptySet())
       }
       "kotlin.String" -> value.jsonPrimitive.content.let { Spelled(kotlinString(it), emptySet()) }
       "androidx.compose.ui.unit.Dp" -> {
@@ -748,7 +734,23 @@ internal object ComposeValues {
     return Regex("""\d+(\.\d+)?[fF]?""").matchEntire(t)?.let { t.trimEnd('f', 'F').toFloat() }
   }
 
-  private fun intLit(e: KtExpression): Int? = unparen(e).text.trim().takeIf { Regex("""-?\d+""").matches(it) }?.toInt()
+  private fun floatArgument(e: KtExpression): Float? {
+    floatLiteral(e)?.let { return it }
+    return when (path(e)) {
+      listOf("Float", "NaN") -> Float.NaN
+      listOf("Float", "POSITIVE_INFINITY") -> Float.POSITIVE_INFINITY
+      listOf("Float", "NEGATIVE_INFINITY") -> Float.NEGATIVE_INFINITY
+      else -> null
+    }
+  }
+
+  private fun doubleLiteral(e: KtExpression): Double? {
+    val text = unparen(e).text.trim()
+    if (!Regex("""-?(?:(?:\d+\.\d*|\.\d+)(?:[eE][+-]?\d+)?|\d+[eE][+-]?\d+)[dD]?""").matches(text)) return null
+    return text.removeSuffix("d").removeSuffix("D").toDoubleOrNull()
+  }
+
+  private fun intLit(e: KtExpression): Int? = unparen(e).text.trim().takeIf { Regex("""-?\d+""").matches(it) }?.toIntOrNull()
 
   /** `16.dp`, `16.5.dp`, `Dp(16f)`. */
   private fun dp(e: KtExpression): Dp? {
@@ -1079,17 +1081,21 @@ internal object ComposeValues {
   const val IMAGE_VECTOR = "dev.keliver.compose.ui.graphics.vector.ImageVector"
   const val FILTER_QUALITY = "dev.keliver.compose.ui.graphics.FilterQuality"
 
+  private val HAND_VALUE_TYPES = setOf(
+    DP, TEXT_UNIT, COLOR, SHAPE, TEXT_STYLE, FONT_WEIGHT, FONT_STYLE, FONT_FAMILY, TEXT_ALIGN, TEXT_OVERFLOW,
+    TEXT_DECORATION, ALIGNMENT, ALIGNMENT_H, ALIGNMENT_V, ARRANGEMENT_H, ARRANGEMENT_V, PADDING_VALUES,
+    CONTENT_SCALE, IMAGE_VECTOR, FILTER_QUALITY,
+  )
+
   private const val UNIT = "dev.keliver.compose.ui.unit"
   private const val GRAPHICS = "dev.keliver.compose.ui.graphics"
   private const val FONT = "dev.keliver.compose.ui.text.font"
   private const val STYLE = "dev.keliver.compose.ui.text.style"
   private const val M3 = "dev.keliver.compose.material3"
-  private const val TYPOGRAPHY = "androidx.compose.material3.Typography"
   private const val SHAPE_PKG = "dev.keliver.compose.foundation.shape"
 
   private val CORNERS = listOf("topStart", "topEnd", "bottomEnd", "bottomStart")
   private val THEME_SHAPES = setOf("extraSmall", "small", "medium", "large", "extraLarge")
-  private val LEGACY_TEXT_STYLE_TYPES = setOf(FONT_WEIGHT, FONT_STYLE, FONT_FAMILY, TEXT_DECORATION, TEXT_ALIGN)
   private val TYPE_SCALE = setOf(
     "displayLarge", "displayMedium", "displaySmall", "headlineLarge", "headlineMedium", "headlineSmall",
     "titleLarge", "titleMedium", "titleSmall", "bodyLarge", "bodyMedium", "bodySmall", "labelLarge", "labelMedium", "labelSmall",
