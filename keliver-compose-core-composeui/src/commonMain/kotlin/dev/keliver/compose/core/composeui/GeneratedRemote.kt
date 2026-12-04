@@ -428,7 +428,32 @@ internal object GeneratedRemoteObjects {
   /** The real state for [wire], or null for a class this host does not know (a newer guest). */
   @Composable
   fun host(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): Any? = when (wire.type) {
-    1 -> key(wire.id) {
+    1 -> hostPagerState(wire, report)
+    2 -> hostLazyGridState(wire, report)
+    3 -> hostLazyStaggeredGridState(wire, report)
+    4 -> hostSheetState(wire, report)
+    5 -> hostDatePickerState(wire, report)
+    6 -> hostDateRangePickerState(wire, report)
+    7 -> hostTimePickerState(wire, report)
+    8 -> hostTooltipState(wire, report)
+    9 -> hostSwipeToDismissBoxState(wire, report)
+    10 -> hostSliderState(wire, report)
+    11 -> hostRangeSliderState(wire, report)
+    12 -> hostTopAppBarState(wire, report)
+    13 -> hostDrawerState(wire, report)
+    14 -> hostSnackbarHostState(wire, report)
+    15 -> hostPullToRefreshState(wire, report)
+    else -> null
+  }
+
+  // One creator per state class (type-directed, SIZE_OPTIONS step 2): a renderer whose parameter has a static class
+  // calls that class's creator, so an app links only the state classes its widgets can take. A wire of another class
+  // gives null here, which the renderer's cast refuses, as `host`'s answer of another class did.
+  /** The real `androidx.compose.foundation.pager.PagerState` for [wire] (class tag 1), or null when [wire] is another class. */
+  @Composable
+  fun hostPagerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.foundation.pager.PagerState? {
+    if (wire.type != 1) return null
+    return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.foundation.pager.rememberPagerState(
             initialPage = (wire.init["initialPage"] as? JsonPrimitive)?.intOrNull ?: 0,
@@ -438,7 +463,13 @@ internal object GeneratedRemoteObjects {
       RemoteHost(wire, state, PagerStateRemote, report)
       state
     }
-    2 -> key(wire.id) {
+  }
+
+  /** The real `androidx.compose.foundation.lazy.grid.LazyGridState` for [wire] (class tag 2), or null when [wire] is another class. */
+  @Composable
+  fun hostLazyGridState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.foundation.lazy.grid.LazyGridState? {
+    if (wire.type != 2) return null
+    return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.foundation.lazy.grid.rememberLazyGridState(
             initialFirstVisibleItemIndex = (wire.init["initialFirstVisibleItemIndex"] as? JsonPrimitive)?.intOrNull ?: 0,
@@ -447,7 +478,13 @@ internal object GeneratedRemoteObjects {
       RemoteHost(wire, state, LazyGridStateRemote, report)
       state
     }
-    3 -> key(wire.id) {
+  }
+
+  /** The real `androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState` for [wire] (class tag 3), or null when [wire] is another class. */
+  @Composable
+  fun hostLazyStaggeredGridState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState? {
+    if (wire.type != 3) return null
+    return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState(
             initialFirstVisibleItemIndex = (wire.init["initialFirstVisibleItemIndex"] as? JsonPrimitive)?.intOrNull ?: 0,
@@ -456,7 +493,13 @@ internal object GeneratedRemoteObjects {
       RemoteHost(wire, state, LazyStaggeredGridStateRemote, report)
       state
     }
-    4 -> key(wire.id) {
+  }
+
+  /** The real `androidx.compose.material3.SheetState` for [wire] (class tag 4), or null when [wire] is another class. */
+  @Composable
+  fun hostSheetState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.SheetState? {
+    if (wire.type != 4) return null
+    return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberModalBottomSheetState(
             skipPartiallyExpanded = (wire.init["skipPartiallyExpanded"] as? JsonPrimitive)?.booleanOrNull ?: false
@@ -464,7 +507,13 @@ internal object GeneratedRemoteObjects {
       RemoteHost(wire, state, SheetStateRemote, report)
       state
     }
-    5 -> key(wire.id) {
+  }
+
+  /** The real `androidx.compose.material3.DatePickerState` for [wire] (class tag 5), or null when [wire] is another class. */
+  @Composable
+  fun hostDatePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.DatePickerState? {
+    if (wire.type != 5) return null
+    return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberDatePickerState(
             initialSelectedDateMillis = (wire.init["initialSelectedDateMillis"] as? JsonPrimitive)?.longOrNull
@@ -472,7 +521,13 @@ internal object GeneratedRemoteObjects {
       RemoteHost(wire, state, DatePickerStateRemote, report)
       state
     }
-    6 -> key(wire.id) {
+  }
+
+  /** The real `androidx.compose.material3.DateRangePickerState` for [wire] (class tag 6), or null when [wire] is another class. */
+  @Composable
+  fun hostDateRangePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.DateRangePickerState? {
+    if (wire.type != 6) return null
+    return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberDateRangePickerState(
             initialSelectedStartDateMillis = (wire.init["initialSelectedStartDateMillis"] as? JsonPrimitive)?.longOrNull,
@@ -481,7 +536,13 @@ internal object GeneratedRemoteObjects {
       RemoteHost(wire, state, DateRangePickerStateRemote, report)
       state
     }
-    7 -> key(wire.id) {
+  }
+
+  /** The real `androidx.compose.material3.TimePickerState` for [wire] (class tag 7), or null when [wire] is another class. */
+  @Composable
+  fun hostTimePickerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.TimePickerState? {
+    if (wire.type != 7) return null
+    return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberTimePickerState(
             initialHour = (wire.init["initialHour"] as? JsonPrimitive)?.intOrNull ?: 0,
@@ -490,7 +551,13 @@ internal object GeneratedRemoteObjects {
       RemoteHost(wire, state, TimePickerStateRemote, report)
       state
     }
-    8 -> key(wire.id) {
+  }
+
+  /** The real `androidx.compose.material3.TooltipState` for [wire] (class tag 8), or null when [wire] is another class. */
+  @Composable
+  fun hostTooltipState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.TooltipState? {
+    if (wire.type != 8) return null
+    return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberTooltipState(
             initialIsVisible = (wire.init["initialIsVisible"] as? JsonPrimitive)?.booleanOrNull ?: false,
@@ -499,7 +566,13 @@ internal object GeneratedRemoteObjects {
       RemoteHost(wire, state, TooltipStateRemote, report)
       state
     }
-    9 -> key(wire.id) {
+  }
+
+  /** The real `androidx.compose.material3.SwipeToDismissBoxState` for [wire] (class tag 9), or null when [wire] is another class. */
+  @Composable
+  fun hostSwipeToDismissBoxState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.SwipeToDismissBoxState? {
+    if (wire.type != 9) return null
+    return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberSwipeToDismissBoxState(
             
@@ -507,7 +580,13 @@ internal object GeneratedRemoteObjects {
       RemoteHost(wire, state, SwipeToDismissBoxStateRemote, report)
       state
     }
-    10 -> key(wire.id) {
+  }
+
+  /** The real `androidx.compose.material3.SliderState` for [wire] (class tag 10), or null when [wire] is another class. */
+  @Composable
+  fun hostSliderState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.SliderState? {
+    if (wire.type != 10) return null
+    return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberSliderState(
             value = (wire.init["value"] as? JsonPrimitive)?.floatOrNull ?: 0f,
@@ -516,7 +595,13 @@ internal object GeneratedRemoteObjects {
       RemoteHost(wire, state, SliderStateRemote, report)
       state
     }
-    11 -> key(wire.id) {
+  }
+
+  /** The real `androidx.compose.material3.RangeSliderState` for [wire] (class tag 11), or null when [wire] is another class. */
+  @Composable
+  fun hostRangeSliderState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.RangeSliderState? {
+    if (wire.type != 11) return null
+    return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberRangeSliderState(
             activeRangeStart = (wire.init["activeRangeStart"] as? JsonPrimitive)?.floatOrNull ?: 0f,
@@ -526,7 +611,13 @@ internal object GeneratedRemoteObjects {
       RemoteHost(wire, state, RangeSliderStateRemote, report)
       state
     }
-    12 -> key(wire.id) {
+  }
+
+  /** The real `androidx.compose.material3.TopAppBarState` for [wire] (class tag 12), or null when [wire] is another class. */
+  @Composable
+  fun hostTopAppBarState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.TopAppBarState? {
+    if (wire.type != 12) return null
+    return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberTopAppBarState(
             initialHeightOffset = (wire.init["initialHeightOffset"] as? JsonPrimitive)?.floatOrNull ?: 0f,
@@ -535,7 +626,13 @@ internal object GeneratedRemoteObjects {
       RemoteHost(wire, state, TopAppBarStateRemote, report)
       state
     }
-    13 -> key(wire.id) {
+  }
+
+  /** The real `androidx.compose.material3.DrawerState` for [wire] (class tag 13), or null when [wire] is another class. */
+  @Composable
+  fun hostDrawerState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.DrawerState? {
+    if (wire.type != 13) return null
+    return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberDrawerState(
             initialValue = (wire.init["initialValue"] as? JsonPrimitive)?.contentOrNull?.let { n -> androidx.compose.material3.DrawerValue.entries.firstOrNull { it.name == n } } ?: androidx.compose.material3.DrawerValue.entries.first()
@@ -543,12 +640,24 @@ internal object GeneratedRemoteObjects {
       RemoteHost(wire, state, DrawerStateRemote, report)
       state
     }
-    14 -> key(wire.id) {
+  }
+
+  /** The real `androidx.compose.material3.SnackbarHostState` for [wire] (class tag 14), or null when [wire] is another class. */
+  @Composable
+  fun hostSnackbarHostState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.SnackbarHostState? {
+    if (wire.type != 14) return null
+    return key(wire.id) {
       val state = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
       RemoteHost(wire, state, SnackbarHostStateRemote, report)
       state
     }
-    15 -> key(wire.id) {
+  }
+
+  /** The real `androidx.compose.material3.pulltorefresh.PullToRefreshState` for [wire] (class tag 15), or null when [wire] is another class. */
+  @Composable
+  fun hostPullToRefreshState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.pulltorefresh.PullToRefreshState? {
+    if (wire.type != 15) return null
+    return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState(
             
@@ -556,6 +665,6 @@ internal object GeneratedRemoteObjects {
       RemoteHost(wire, state, PullToRefreshStateRemote, report)
       state
     }
-    else -> null
   }
+
 }

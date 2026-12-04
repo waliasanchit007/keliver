@@ -335,6 +335,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     val classes = mutableListOf<ClassReport>()
     val hostBodies = mutableListOf<String>()
     val registry = mutableListOf<String>()
+    val creatorBranches = mutableListOf<String>()
     val simpleNames = mutableSetOf<String>()
     for (spec in specs) {
       val head = spec.substringBefore('|')
@@ -368,6 +369,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       }
       guestFactory(g, fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), restoreTags)
       hostBodies += hostDispatcher(fq, sn, members, tag, commands)
+      creatorBranches += "    ${entry.tag} -> ${creatorName(sn)}(wire, report)\n"
       registry += hostFactory(fq, sn, entry.tag, factoryFunction, factoryParams(pkg, factory), ctor, pkg)
     }
     // The enums the proxies name (a state's value, a command's result, a factory's argument), written once each, last: a
@@ -387,8 +389,13 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     host.append("internal object GeneratedRemoteObjects {\n")
     host.append("  /** The real state for [wire], or null for a class this host does not know (a newer guest). */\n")
     host.append("  @Composable\n  fun host(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): Any? = when (wire.type) {\n")
+    creatorBranches.forEach { host.append(it) }
+    host.append("    else -> null\n  }\n\n")
+    host.append("  // One creator per state class (type-directed, SIZE_OPTIONS step 2): a renderer whose parameter has a static class\n")
+    host.append("  // calls that class's creator, so an app links only the state classes its widgets can take. A wire of another class\n")
+    host.append("  // gives null here, which the renderer's cast refuses, as `host`'s answer of another class did.\n")
     registry.forEach { host.append(it) }
-    host.append("    else -> null\n  }\n}\n")
+    host.append("}\n")
     val hostFiles = if (specs.isEmpty()) emptyMap() else mapOf(hostPkg.replace('.', '/') + "/GeneratedRemote.kt" to host.toString())
     return Result(if (specs.isEmpty()) emptyMap() else guestFiles, hostFiles, classes)
   }
@@ -584,9 +591,14 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     return if (t.isNullable) read else "$read ?: ${default?.takeIf { it != "null" } ?: p.zero}"
   }
 
+  /** The creator's name inside `GeneratedRemoteObjects`: `host` + the class's simple name (unique: see [generate]); Emit.hostLocal builds the same name. */
+  private fun creatorName(sn: String) = "host$sn"
+
   private fun hostFactory(fq: String, sn: String, typeTag: Int, factoryName: String, ps: Params, ctor: Boolean, pkg: String): String {
+    val head = "  /** The real `$fq` for [wire] (class tag $typeTag), or null when [wire] is another class. */\n" +
+      "  @Composable\n  fun ${creatorName(sn)}(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): $fq? {\n    if (wire.type != $typeTag) return null\n    return "
     if (ctor) {
-      return "    $typeTag -> key(wire.id) {\n      val state = androidx.compose.runtime.remember { $fq() }\n      RemoteHost(wire, state, ${sn}Remote, report)\n      state\n    }\n"
+      return head + "key(wire.id) {\n      val state = androidx.compose.runtime.remember { $fq() }\n      RemoteHost(wire, state, ${sn}Remote, report)\n      state\n    }\n  }\n\n"
     }
     val args = ps.sent.joinToString(",\n            ") { p ->
       if (isSupplier(p.type)) {
@@ -597,7 +609,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       }
     }
     // Keyed by the guest's id: a binding that receives another proxy of the same class gets its own state (and its own commands).
-    return "    $typeTag -> key(wire.id) {\n      val init = rememberUpdatedState(wire.init)\n      val state = $pkg.$factoryName(\n            $args\n      )\n" +
-      "      RemoteHost(wire, state, ${sn}Remote, report)\n      state\n    }\n"
+    return head + "key(wire.id) {\n      val init = rememberUpdatedState(wire.init)\n      val state = $pkg.$factoryName(\n            $args\n      )\n" +
+      "      RemoteHost(wire, state, ${sn}Remote, report)\n      state\n    }\n  }\n\n"
   }
 }

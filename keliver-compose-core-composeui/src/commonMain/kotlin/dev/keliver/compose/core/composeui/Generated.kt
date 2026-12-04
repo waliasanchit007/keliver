@@ -825,7 +825,7 @@ internal class ComposeUiGenLazyVerticalGrid1 : GenLazyVerticalGrid1<@Composable 
     version
     if (p_columns !== Unset) {
       val columns = (p_columns as dev.keliver.compose.foundation.lazy.grid.GridCells).toCompose()
-      val state = GeneratedRemoteObjects.host(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.lazy.grid.LazyGridState
+      val state = GeneratedRemoteObjects.hostLazyGridState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.lazy.grid.LazyGridState
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
       val reverseLayout = (p_reverseLayout as kotlin.Boolean?) ?: false
       val verticalArrangement = (p_verticalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Vertical?)?.toCompose() ?: if (!reverseLayout) Arrangement.Top else Arrangement.Bottom
@@ -887,7 +887,7 @@ internal class ComposeUiGenLazyHorizontalGrid1 : GenLazyHorizontalGrid1<@Composa
     version
     if (p_rows !== Unset) {
       val rows = (p_rows as dev.keliver.compose.foundation.lazy.grid.GridCells).toCompose()
-      val state = GeneratedRemoteObjects.host(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.lazy.grid.LazyGridState
+      val state = GeneratedRemoteObjects.hostLazyGridState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.lazy.grid.LazyGridState
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
       val reverseLayout = (p_reverseLayout as kotlin.Boolean?) ?: false
       val horizontalArrangement = (p_horizontalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Horizontal?)?.toCompose() ?: if (!reverseLayout) Arrangement.Start else Arrangement.End
@@ -949,7 +949,7 @@ internal class ComposeUiGenLazyVerticalStaggeredGrid1 : GenLazyVerticalStaggered
     version
     if (p_columns !== Unset) {
       val columns = (p_columns as dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells).toCompose()
-      val state = GeneratedRemoteObjects.host(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+      val state = GeneratedRemoteObjects.hostLazyStaggeredGridState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
       val reverseLayout = (p_reverseLayout as kotlin.Boolean?) ?: false
       val verticalItemSpacing = (p_verticalItemSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
@@ -1011,7 +1011,7 @@ internal class ComposeUiGenLazyHorizontalStaggeredGrid1 : GenLazyHorizontalStagg
     version
     if (p_rows !== Unset) {
       val rows = (p_rows as dev.keliver.compose.foundation.lazy.staggeredgrid.StaggeredGridCells).toCompose()
-      val state = GeneratedRemoteObjects.host(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+      val state = GeneratedRemoteObjects.hostLazyStaggeredGridState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
       val reverseLayout = (p_reverseLayout as kotlin.Boolean?) ?: false
       val verticalArrangement = (p_verticalArrangement as dev.keliver.compose.foundation.layout.Arrangement.Vertical?)?.toCompose() ?: Arrangement.spacedBy(0.dp)
@@ -1072,7 +1072,7 @@ internal class ComposeUiGenHorizontalPager1 : GenHorizontalPager1<@Composable (M
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     if (p_state !== Unset) {
-      val state = GeneratedRemoteObjects.host(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.pager.PagerState
+      val state = GeneratedRemoteObjects.hostPagerState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.pager.PagerState
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
       val pageSize = (p_pageSize as dev.keliver.compose.foundation.pager.PageSize?)?.toCompose() ?: PageSize.Fill
       val pageSpacing = (p_pageSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
@@ -1133,7 +1133,7 @@ internal class ComposeUiGenVerticalPager1 : GenVerticalPager1<@Composable (Modif
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     if (p_state !== Unset) {
-      val state = GeneratedRemoteObjects.host(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.pager.PagerState
+      val state = GeneratedRemoteObjects.hostPagerState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.foundation.pager.PagerState
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
       val pageSize = (p_pageSize as dev.keliver.compose.foundation.pager.PageSize?)?.toCompose() ?: PageSize.Fill
       val pageSpacing = (p_pageSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
@@ -1588,7 +1588,7 @@ internal class ComposeUiGenTimeInput1 : GenTimeInput1<@Composable (Modifier) -> 
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     if (p_state !== Unset) {
-      val state = GeneratedRemoteObjects.host(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.TimePickerState
+      val state = GeneratedRemoteObjects.hostTimePickerState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.TimePickerState
       val colors = (p_colors as dev.keliver.compose.material3.TimePickerColors?)?.toCompose() ?: TimePickerDefaults.colors()
       androidx.compose.material3.TimeInput(
         state = state,
