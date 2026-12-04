@@ -949,11 +949,14 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   outlined forms, and `Surface(checked)`, send `!old` from the value the guest last composed with: two
   taps before the guest recomposes send the negation twice, and the second is lost (as in
   `toggleable`, MS4-12).
-- **Lock:** `core.lock.json` reaches level 10, appended (no tag changed).
+- **Lock:** `core.lock.json` reaches level 11, appended (no tag changed).
 - **Samples:** `M3Panel` and `M3PanelMore` (same-source pairs, 0 differing pixels) draw every generated
   widget of this PR except the determinate indicators; `M3PanelMore` includes an explicit
   `ButtonDefaults.elevatedButtonColors(containerColor = …)` call, the three other floating action
   buttons, and taps that reach the guest as `onCheckedChange(true)` for an icon toggle button and for
   `Surface(checked)`. `M3Progress` draws the indeterminate indicators with the clock paused. Google's
-  material3 samples for these families join the ratchet with MS4-05b, and the corpus (PR #373)
-  covers every entry once it merges and regenerates. This row's Google-samples gate completes with MS4-05b.
+  material3 samples for these families join the ratchet with MS4-05b, and the corpus (§24)
+  covers every entry of these families (core: 212 full, 10 partial, 1 none; 372 samples, 367 equal). The
+  five known differences: the four indeterminate progress indicator samples (an infinite animation, drawn
+  in different clock phases by the native and the guest copy, which `M3Progress` pins equal with the clock
+  paused) and #373's own `SwipeToDismissBoxState`. This row's Google-samples gate completes with MS4-05b.
