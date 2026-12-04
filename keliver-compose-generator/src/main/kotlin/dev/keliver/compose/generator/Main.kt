@@ -67,6 +67,9 @@ fun loadConfig(file: File): Config {
       )
     }.orEmpty(),
     remoteObjects = strings("remoteObjects"),
+    handWrittenRemoteObjects = strings("handWrittenRemoteObjects"),
+    dropParams = strings("dropParams"),
+    reconcileStringValue = strings("reconcileStringValue"),
     moved = o["moved"]?.jsonArray?.map {
       val m = it.jsonObject
       val to = m.getValue("to").jsonPrimitive.content
@@ -83,6 +86,30 @@ fun loadConfig(file: File): Config {
       it.jsonObject.getValue("spec").jsonPrimitive.content to it.jsonObject.getValue("reason").jsonPrimitive.content
     }.orEmpty(),
   ).also { c ->
+    // MS4-17 (L3): keys that name something must name something that exists, or the entry is silently ignored.
+    for (e in c.dropParams) {
+      val spec = e.substringBeforeLast('#')
+      val param = e.substringAfterLast('#')
+      // A widget entry names its declaration (with the parameter list); a `*Defaults` factory entry is `pkg.Owner.name`.
+      if (spec.endsWith(")")) {
+        require(spec in c.declarations) { "dropParams: not in declarations: $e" }
+        val names = spec.substringAfter('(').removeSuffix(")").split(',').map { it.substringBefore(':') }
+        require(param in names) { "dropParams: '$param' is not a parameter of $spec" }
+      }
+    }
+    val reconcileUnknown = c.reconcileStringValue.filter { it !in c.declarations }
+    require(reconcileUnknown.isEmpty()) { "reconcileStringValue: not in declarations: $reconcileUnknown" }
+    for (spec in c.reconcileStringValue) {
+      val names = spec.substringAfter('(').removeSuffix(")").split(',').map { it.substringBefore(':') }
+      require("value" in names && "onValueChange" in names) { "reconcileStringValue: $spec needs value and onValueChange" }
+    }
+    val unknownHandWritten = c.handWrittenRemoteObjects.filter { it !in KNOWN_HAND_WRITTEN_REMOTE }
+    require(unknownHandWritten.isEmpty()) {
+      "handWrittenRemoteObjects: no handWrittenRemoteHost branch for $unknownHandWritten (known: $KNOWN_HAND_WRITTEN_REMOTE)"
+    }
+    require(c.base == null || c.handWrittenRemoteObjects.isEmpty()) {
+      "${c.group}: a group with a base has widgets only; it may not have handWrittenRemoteObjects"
+    }
     // A based group's remote objects (SIZE_OPTIONS step 3) get their own registry in the group's own host
     // package, on the base's RemoteHost; only the group's own widgets may take them.
     require(c.moved.none { it.to == c.group }) { "${c.group}: moved to itself" }
@@ -150,6 +177,13 @@ fun corpusFile(config: Config) = "GeneratedCorpus${config.guestFileSuffix}.kt"
 /** The file a group's remote objects are generated into, in its guest and host modules (MS4-43, G2). */
 const val REMOTE_FILE = "GeneratedRemote.kt"
 
+/**
+ * The classes `handWrittenRemoteHost` (core-composeui's FoundationRemote.kt) has a branch for. A config entry
+ * outside this set would make the renderer cast a null to the class and crash the host at render (MS4-17, L3):
+ * add the branch and the name together.
+ */
+val KNOWN_HAND_WRITTEN_REMOTE: Set<String> = setOf("androidx.compose.foundation.text.input.TextFieldState")
+
 /** The package of the editor canvas's generated interpreter (ED0, docs/ED0_SPIKE.md). */
 const val EDITOR_RENDER_PACKAGE = "dev.keliver.portal.compose.render"
 
@@ -170,6 +204,13 @@ fun generate(
   // A widget parameter of a remote object's class is bound to its widget (MS4-43).
   TypeMap.remoteState.clear()
   TypeMap.remoteState += config.remoteObjects.map { it.substringBefore('|').substringBefore('#') }
+  TypeMap.droppedParams.clear()
+  TypeMap.droppedParams += config.dropParams
+  TypeMap.reconciled.clear()
+  TypeMap.reconciled += config.reconcileStringValue
+  TypeMap.handWrittenRemote.clear()
+  TypeMap.handWrittenRemote += config.handWrittenRemoteObjects
+  TypeMap.remoteState += config.handWrittenRemoteObjects
   val decls = config.declarations.map { api.find(it).also(src::complete) }
   val errorDecls = config.errors.map { (spec, message) -> api.find(spec).also(src::complete) to message }
   val defaults = DefaultsMirror(api, src, classpath, config.typeMessages)

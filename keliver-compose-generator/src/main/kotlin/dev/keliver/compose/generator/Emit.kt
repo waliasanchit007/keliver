@@ -200,6 +200,10 @@ class Emitter(
             ParamKind.EVENT -> append("  @Property($tag) val ${c.param.name}: ((${t.functionParams.joinToString(", ") { TypeMap.eventWireType(it) }}) -> Unit)?,\n")
             else -> {
               append("  @Property($tag) ${frameRules.valueAnnotation(w, c)}val ${c.param.name}: ${TypeMap.wireType(t, t.nullable || c.defaultCase == DefaultCase.EXPRESSION)},\n")
+              // MS4-17 (review N1): the guest's count of handled value-change events, sent with `value`.
+              if (c.param.name == "value" && w.decl.spec in TypeMap.reconciled) {
+                append("  @Property(${w.entry.params.getValue("value.answered")}) ${frameRules.bookkeepingAnnotation()}val valueAnswered: kotlin.Int,\n")
+              }
               // A remote object's state (MS4-43): the host's report comes back as this widget's event.
               if (t.fq in TypeMap.remoteState) {
                 append("  @Property(${w.entry.params.getValue("${c.param.name}.report")}) ${frameRules.reportAnnotation()}val ${c.param.name}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)?,\n")
@@ -430,6 +434,10 @@ class Emitter(
     for (c in p.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }) {
       append("  val ${c.param.name}Wire = ${c.param.name}.remote.bind()\n")
     }
+    // MS4-17 (review N1): the count of value-change events this field's handler has run, sent with `value`: the guest
+    // redraws (and the host learns it answered) even when the handler left the state as it was (a filter, a cap).
+    val acknowledges = d.spec in TypeMap.reconciled
+    if (acknowledges) append("  val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }\n")
     for (c in p.params.filter { it.kind == ParamKind.LAZY }) {
       val scope = lazyScopeOf(c.param.type)!!
       val state = p.lazyState ?: error("${d.spec}: a lazy layout's content needs a ${scope.state} parameter")
@@ -504,8 +512,10 @@ class Emitter(
           }
           else -> append("    $n = ${TypeMap.sendExpr(c.param.type, n)},\n")
         }
+        ParamKind.EVENT -> append(if (acknowledges && n == "onValueChange") "    $n = { v -> valueAnswered.intValue++; $n(v) },\n" else "    $n = $n,\n")
         else -> append("    $n = $n,\n")
       }
+      if (acknowledges && c.kind == ParamKind.VALUE && n == "value") append("    valueAnswered = valueAnswered.intValue,\n")
     }
     if (hasModifier) append("    modifierEvent = split.events,\n    modifier = split.modifier${animated.joinToString("") { ".then(animated_${it.param.name})" }},\n")
     append("  )\n}\n\n")
@@ -724,6 +734,10 @@ class Emitter(
             // parameter travelled never sends it, and the renderer then uses Compose's default.
             body.append("  private var p_$n: Any? = ${if (c.param.hasDefault) "null" else "Unset"}\n")
             body.append("  override fun $n($n: ${TypeMap.wireType(c.param.type, c.param.type.nullable || c.defaultCase == DefaultCase.EXPRESSION)}) { if (p_$n != $n) { p_$n = $n; version++ } }\n")
+            if (n == "value" && d.spec in TypeMap.reconciled) {
+              body.append("  private var p_valueAnswered: Int = 0\n")
+              body.append("  override fun valueAnswered(valueAnswered: kotlin.Int) { if (p_valueAnswered != valueAnswered) { p_valueAnswered = valueAnswered; version++ } }\n")
+            }
             if (c.param.type.fq in TypeMap.remoteState) {
               body.append("  private var p_${n}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)? = null\n")
               body.append("  override fun ${n}Report(${n}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)?) { p_${n}Report = ${n}Report }\n")
@@ -786,9 +800,18 @@ class Emitter(
         imports += "androidx.compose.runtime.DisposableEffect"
         body.append("      if (frameListening != null) DisposableEffect(frameListening) { onDispose { this@$cls.frameHooks?.dispose() } }\n")
       }
+      // MS4-17 (H1): a `String` field whose text the host keeps and reconciles with the guest's (TextValueReconciler.kt).
+      val reconcile = d.spec in config.reconcileStringValue
+      if (reconcile) {
+        body.append("      val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)\n")
+      }
       body.append("      ${d.pkg}.${d.name}(\n")
       for (c in w.called) {
         val n = c.param.name
+        if (reconcile && (n == "value" || n == "onValueChange")) {
+          body.append("        $n = reconciled.$n,\n")
+          continue
+        }
         when (c.kind) {
           ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
           ParamKind.SLOT -> body.append("        $n = ${hostSlot(cls, c)},\n")
@@ -1030,7 +1053,9 @@ class Emitter(
     // guest's commands run on, from the first frame, and reports back through this widget's event.
     if (c.kind == ParamKind.VALUE && t.fq in TypeMap.remoteState) {
       // The creator of the parameter's own class (static type): only that state class is linked by this renderer.
-      return "val $n = GeneratedRemoteObjects.host${t.fq.substringAfterLast('.')}(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq}"
+      // A hand-written class (MS4-17: TextFieldState) comes from handWrittenRemoteHost instead.
+      val factory = if (t.fq in TypeMap.handWrittenRemote) "handWrittenRemoteHost" else "GeneratedRemoteObjects.host${t.fq.substringAfterLast('.')}"
+      return "val $n = $factory(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq}"
     }
     return when (c.kind) {
       ParamKind.VALUE -> {
@@ -1227,8 +1252,17 @@ class Emitter(
     if (d.isComposable) append("@androidx.compose.runtime.Composable\n")
     append("public fun ${d.name}(\n")
     for (c in f.params) {
-      val default = f.guestDefaults[c.param.name]?.also { imports += expressionImports(it, d, mirror = true) }
-      append("  ${c.param.name}: ${guestType(c.param.type)}${default?.let { " = $it" } ?: ""},\n")
+      // An ERROR stub (MS4-17) keeps a default for every parameter Compose defaults, as the widget stubs do
+      // (`= TODO("unreachable")`: the call is a compile error with the curated message, so it never runs). Without
+      // it `TextFieldDefaults.colors(focusedContainerColor = …)` would fail on 42 missing arguments, not with the message.
+      val default = if (f.error != null) {
+        "TODO(\"unreachable\")".takeIf { c.param.hasDefault }
+      } else {
+        f.guestDefaults[c.param.name]?.also { imports += expressionImports(it, d, mirror = true) }
+      }
+      // A stub's parameter that cannot cross has no guest type (`TextSelectionColors`): it is `Any?` (MS4-17).
+      val type = if (f.error != null && c.kind != ParamKind.VALUE) "Any?" else guestType(c.param.type)
+      append("  ${c.param.name}: $type${default?.let { " = $it" } ?: ""},\n")
     }
     val ret = guestType(d.returns)
     if (f.error != null) {

@@ -180,6 +180,15 @@ object TypeMap {
    * real state the guest's commands run on. Reset by every run of the generator.
    */
   val remoteState: MutableSet<String> = sortedSetOf()
+
+  /** The members of [remoteState] whose host side is hand-written (MS4-17: `TextFieldState`). Reset by every run. */
+  val handWrittenRemote: MutableSet<String> = sortedSetOf()
+
+  /** `<declaration spec>#<parameter>` the config leaves out of the guest's function (Plan.kt's `dropParams`). Reset by every run. */
+  val droppedParams: MutableSet<String> = sortedSetOf()
+
+  /** The declarations of the config's `reconcileStringValue`: they carry `value.answered` (the guest's acknowledgement). Reset by every run. */
+  val reconciled: MutableSet<String> = sortedSetOf()
   const val REMOTE_WIRE = "dev.keliver.compose.remote.RemoteObjectWire"
   const val REMOTE_REPORT = "dev.keliver.compose.remote.RemoteReport"
 
@@ -329,6 +338,8 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
     // Redwood's modifier serializers cannot take a nullable property (KotlinPoet writes `T?::class`).
     TypeMap.isMapped(t) && t.nullable && decl.kind != DeclKind.WIDGET && p.hasDefault -> ParamKind.DROP
     defaultProblem != null -> ParamKind.DROP
+    // MS4-17: a parameter the config leaves out (its default depends on other parameters: `contentPadding`).
+    p.hasDefault && "${decl.spec}#${p.name}" in TypeMap.droppedParams -> ParamKind.DROP
     // A nullable parameter whose default is not null needs an explicit-null marker on the wire.
     TypeMap.isMapped(t) && t.nullable && p.hasDefault && p.defaultText != "null" && !TypeMap.hasExplicitNull(t) -> ParamKind.DROP
     TypeMap.isMapped(t) -> ParamKind.VALUE
@@ -343,12 +354,16 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
   }
   val reason = when {
     kind == ParamKind.DROP && defaultProblem != null -> "default: $defaultProblem"
+    kind == ParamKind.DROP && "${decl.spec}#${p.name}" in TypeMap.droppedParams -> CONFIG_DROPPED
     kind == ParamKind.DROP && TypeMap.isMapped(t) && t.nullable && decl.kind == DeclKind.WIDGET -> "nullable with a non-null default"
     kind == ParamKind.DROP || kind == ParamKind.BLOCK -> t.canonical()
     else -> null
   }
   Classified(p, kind, case, reason, explicitNull = kind == ParamKind.VALUE && t.nullable && case == DefaultCase.EXPRESSION)
 }
+
+/** The [Classified.reason] of a parameter the config leaves out (`dropParams`): Compose's own default applies on the host. */
+const val CONFIG_DROPPED = "left to the host's default (dropParams)"
 
 /** Types an error stub's signature names that have no mirror: placeholder classes are generated. */
 fun unmappedTypes(t: TypeRef): List<String> = buildList {
