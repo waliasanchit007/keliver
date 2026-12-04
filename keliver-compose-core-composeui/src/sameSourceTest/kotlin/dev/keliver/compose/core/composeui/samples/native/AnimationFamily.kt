@@ -72,6 +72,24 @@ fun ThreeStatePanel(step: Int) {
   }
 }
 
+/** The same three states on `animateFloatAsState` (native only: what the host's animation does, to compare with [ThreeStatePanel]'s transition). */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun ThreeStateAsStatePanel(step: Int) {
+  val alpha by animateFloatAsState(
+    when (step) {
+      0 -> 0.2f
+      1 -> 0.6f
+      else -> 1f
+    },
+    tween(400, easing = LinearEasing),
+    label = "alpha",
+  )
+  Column(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
+    Box(Modifier.size(96.dp).alpha(alpha).background(Color(0xFF6750A4), RoundedCornerShape(12.dp)))
+  }
+}
+
 /** A keyframes spec with a per-entry easing, on `animateFloatAsState`. */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable

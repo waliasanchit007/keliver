@@ -42,6 +42,7 @@ import dev.keliver.compose.core.composeui.samples.guest.TransitionPanel as Guest
 import dev.keliver.compose.core.composeui.samples.native.InfinitePanel as NativeInfinitePanel
 import dev.keliver.compose.core.composeui.samples.native.KeyframesPanel as NativeKeyframesPanel
 import dev.keliver.compose.core.composeui.samples.native.RepeatablePanel as NativeRepeatablePanel
+import dev.keliver.compose.core.composeui.samples.native.ThreeStateAsStatePanel as NativeThreeStateAsStatePanel
 import dev.keliver.compose.core.composeui.samples.native.ThreeStatePanel as NativeThreeStatePanel
 import dev.keliver.compose.core.composeui.samples.native.TransitionPanel as NativeTransitionPanel
 import kotlin.test.AfterTest
@@ -140,8 +141,12 @@ class AnimationFamilyTest {
     assertAllEqual(frames)
   }
 
-  /** A target changed again, to a third state, while the animation runs: the host retargets from the current value, as native does. */
-  @Test fun aTargetChangedToAThirdStateMidAnimationRetargetsLikeNative() = runComposeUiTest {
+  /**
+   * The SAME known divergence for a change to a third state (see the next test and design §26): native Compose's
+   * transition retargets differently from `animateFloatAsState`, which the host runs. Frames before the change and
+   * the end frame agree; the middle of the second animation differs (about 9,100 pixels at 96 to 400 ms).
+   */
+  @Test fun aTargetChangedToAThirdStateMidAnimationDiffersFromNativeInTheMiddleOnly() = runComposeUiTest {
     mainClock.autoAdvance = false
     var native by mutableStateOf(0)
     val guest = mutableStateOf(0)
@@ -153,14 +158,75 @@ class AnimationFamilyTest {
     Snapshot.sendApplyNotifications()
     pumpAt(host)
     steps(host, listOf(16L, 160L), frames, "third-a")
+    assertAllEqual(frames)
     native = 2
     guest.value = 2
     Snapshot.sendApplyNotifications()
     pumpAt(host)
     val wireAtSecond = host.wire.size
-    steps(host, listOf(16L, 96L, 192L, 400L, 2_000L), frames, "third-b")
-    assertAllEqual(frames)
+    val after = mutableListOf<Pair<String, Int>>()
+    steps(host, listOf(16L, 96L, 192L, 400L), after, "third-b")
+    assertTrue(after.any { it.second > 0 }, "the divergence this test pins is gone: $after; make it a plain equality test")
+    steps(host, listOf(2_000L), after, "third-end")
+    assertEquals(0, after.last().second, "the end frames agree")
     assertEquals(0, host.wire.size - wireAtSecond, "change batches while the host retargeted")
+  }
+
+  /**
+   * Where the divergence below comes from: native Compose against itself. The same three-state schedule on a
+   * native `updateTransition` and on a native `animateFloatAsState` (what the host runs) differs mid-flight.
+   */
+  @Test fun nativeTransitionAndNativeAnimateAsStateDifferOnAMidFlightRetarget() = runComposeUiTest {
+    mainClock.autoAdvance = false
+    var step by mutableStateOf(0)
+    setContent {
+      MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4))) {
+        Row {
+          Box(Modifier.size(200.dp, 240.dp).testTag("native")) { NativeThreeStatePanel(step) }
+          Box(Modifier.size(200.dp, 240.dp).testTag("guest")) { NativeThreeStateAsStatePanel(step) }
+        }
+      }
+    }
+    repeat(3) { mainClock.advanceTimeByFrame() }
+    val frames = mutableListOf<Pair<String, Int>>()
+    step = 1
+    mainClock.advanceTimeByFrame()
+    var elapsed = 16L
+    for (at in listOf(160L)) {
+      mainClock.advanceTimeBy(at - elapsed)
+      elapsed = at
+    }
+    step = 2
+    elapsed = 0L
+    for (at in listOf(16L, 96L, 192L, 400L, 2_000L)) {
+      mainClock.advanceTimeBy(at - elapsed)
+      elapsed = at
+      compare("native-self-${at}ms", frames)
+    }
+    println("native transition vs native animateFloatAsState after a mid-flight retarget: $frames")
+    assertTrue(frames.any { it.second > 0 }, "no difference: the divergence is the guest's, not native's: $frames")
+    assertEquals(0, frames.last().second)
+  }
+
+  /** A to B, settled, then back to A: the ordinary round trip agrees with native frame by frame. */
+  @Test fun aTargetChangedBackAfterTheAnimationSettledMatchesNative() = runComposeUiTest {
+    mainClock.autoAdvance = false
+    var native by mutableStateOf(false)
+    val guest = mutableStateOf(false)
+    val host = guestOnHost { GuestTransitionPanel(guest.value) }.also(guests::add)
+    mount(host) { NativeTransitionPanel(native) }
+    val frames = mutableListOf<Pair<String, Int>>()
+    native = true
+    guest.value = true
+    Snapshot.sendApplyNotifications()
+    pumpAt(host)
+    steps(host, listOf(2_000L), frames, "settled-a")
+    native = false
+    guest.value = false
+    Snapshot.sendApplyNotifications()
+    pumpAt(host)
+    steps(host, listOf(16L, 96L, 192L, 400L, 2_000L), frames, "settled-b")
+    assertAllEqual(frames)
   }
 
   /**

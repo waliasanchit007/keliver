@@ -1,5 +1,5 @@
 public final class dev/keliver/compose/core/composeui/AnimationKt {
-	public static final fun composeSpec (Ldev/keliver/compose/animation/core/AnimationSpecWire;Lkotlin/jvm/functions/Function1;)Landroidx/compose/animation/core/FiniteAnimationSpec;
+	public static final fun composeSpec (Ldev/keliver/compose/animation/core/AnimationSpecWire;Lkotlin/jvm/functions/Function1;)Landroidx/compose/animation/core/AnimationSpec;
 }
 
 public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCoreWidgetFactory : dev/keliver/compose/core/widget/KeliverComposeCoreWidgetFactory {
