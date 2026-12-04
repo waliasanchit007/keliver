@@ -29,4 +29,8 @@ class RecordingProtocolMismatchHandler : ProtocolMismatchHandler {
   override fun onUnknownEventNode(id: Id, tag: EventTag) {
     events += "Unknown ID ${id.value} for event tag ${tag.value}"
   }
+
+  override fun onStaleEventNode(id: Id, tag: EventTag) {
+    events += "Stale ID ${id.value} for event tag ${tag.value}"
+  }
 }

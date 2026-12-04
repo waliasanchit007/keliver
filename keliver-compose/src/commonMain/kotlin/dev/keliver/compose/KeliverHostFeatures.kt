@@ -86,10 +86,11 @@ public object KeliverHostFeatures {
   public const val FOCUS_1: String = "keliver.focus@1"
 
   /**
-   * The untracked animated-value audit (MS4-21), a diagnostic for DEBUG builds: a frame after each new
-   * target of an `animate*AsState` call, the guest checks that every read of its value reached a
-   * parameter the host animates, and reports a use that did not (arithmetic such as `1f - alpha`, a
-   * comparison, a parameter that does not animate) once per call site, through
+   * The untracked animated-value audit (MS4-21), a diagnostic for DEBUG builds: when a composition pass
+   * ends (and a frame after each new target of an `animate*AsState` call), the guest checks that every
+   * read of its value in the pass reached a parameter the host animates (its read log, MS4-20a), and
+   * reports a use that did not (arithmetic such as `1f - alpha`, a comparison, a parameter that does
+   * not animate, a value read in one pass and kept for another) once per call site, through
    * `dev.keliver.compose.animation.core.AnimationMismatches` (a composeui host points it at its
    * mismatch channel). A host declares it in its debug builds only: each audit asks the host for one
    * more guest frame. A host that does not declare it gets no audit, no extra frame and no report.
