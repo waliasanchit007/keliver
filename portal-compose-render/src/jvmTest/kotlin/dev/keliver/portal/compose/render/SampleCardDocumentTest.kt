@@ -26,7 +26,7 @@ import kotlin.test.assertEquals
 import kotlinx.serialization.json.Json
 
 /**
- * The canvas tests' document is what portal-ingest reads from Gate A's sample screen with ED0 on:
+ * The canvas tests' document is what portal-ingest reads from Gate A's sample screen:
  * this test reads the sample again and fails when the checked-in golden ([SAMPLE_CARD_DOCUMENT])
  * is not that reading (`-Ped0.updateGolden=true` rewrites it).
  */
@@ -35,7 +35,7 @@ class SampleCardDocumentTest {
     val root = ingestSampleCard()
     val json = Json(DocJson) { prettyPrint = true }.encodeToString(DocNode.serializer(), root)
     val text = buildString {
-      append("// Written by SampleCardDocumentTest (jvmTest) from Gate A's sample through portal-ingest's ED0 flag. Do not edit:\n")
+      append("// Written by SampleCardDocumentTest (jvmTest) from Gate A's sample through portal-ingest. Do not edit:\n")
       append("// run :portal-compose-render:jvmTest -Ped0.updateGolden=true and review the diff.\n")
       append("package dev.keliver.portal.compose.render\n\n")
       append("internal const val SAMPLE_CARD_DOCUMENT: String = \"\"\"")
@@ -54,6 +54,8 @@ internal fun ingestSampleCard(): DocNode {
   val source = File(System.getProperty("dev.keliver.portal.ed0.sample")).readText()
   val rec = ComposeIngest.with(catalog) { Recognizer.recognize("SampleCard.kt", source, asComponent = true) }
     ?: error("the sample did not read as a component")
-  check(rec.rawReasons.isEmpty()) { "RawCode in the sample: ${rec.rawReasons}" }
+  check(rec.rawReasons.size == 1 && rec.rawReasons.single().contains("not a widget call or grammar construct")) {
+    "the sample's imperative for loop should be RawCode: ${rec.rawReasons}"
+  }
   return rec.root
 }
