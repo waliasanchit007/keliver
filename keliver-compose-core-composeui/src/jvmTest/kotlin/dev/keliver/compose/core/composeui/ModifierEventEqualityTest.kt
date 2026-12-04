@@ -33,10 +33,10 @@ import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.extras.PRESS_HOST_FEATURE as GUEST_PRESS_FEATURE
 import dev.keliver.compose.extras.pressSignal
 import dev.keliver.compose.foundation.clickable as guestClickable
+import dev.keliver.compose.foundation.layout.width
 import dev.keliver.compose.internal.ModifierEventElement
 import dev.keliver.compose.internal.ModifierEventPairElement
 import dev.keliver.compose.material3.Text as GuestText
-import dev.keliver.compose.foundation.layout.width
 import dev.keliver.compose.ui.Modifier as GuestModifier
 import dev.keliver.compose.ui.unit.dp
 import dev.keliver.protocol.Change
@@ -92,7 +92,10 @@ class ModifierEventEqualityTest {
   @Test
   fun aChangedClickLambdaReachesTheNextTapWithoutResendingTheModifier() = runComposeUiTest {
     val (guest, setId) = start { id -> GuestText("Pay", GuestModifier.guestClickable { log += "pay $id" }) }
-    onNodeWithText("Pay").performTouchInput { down(center); up() }
+    onNodeWithText("Pay").performTouchInput {
+      down(center)
+      up()
+    }
     sync(guest)
     assertEquals(listOf("pay null"), log)
 
@@ -101,7 +104,10 @@ class ModifierEventEqualityTest {
     sync(guest)
     assertEquals(0, modifierChangesAfter(guest, batches), "a lambda-only change resends no modifier")
 
-    onNodeWithText("Pay").performTouchInput { down(center); up() }
+    onNodeWithText("Pay").performTouchInput {
+      down(center)
+      up()
+    }
     sync(guest)
     assertEquals(listOf("pay null", "pay 42"), log, "the tap reaches the new lambda")
   }
@@ -132,7 +138,10 @@ class ModifierEventEqualityTest {
     sync(guest)
     assertEquals(0, modifierChangesAfter(guest, batches), "a lambda-only change resends no modifier")
 
-    onNodeWithText("Row").performTouchInput { down(center); up() }
+    onNodeWithText("Row").performTouchInput {
+      down(center)
+      up()
+    }
     sync(guest)
     assertTrue("press 7" in log && "cancel 7" in log, "press and cancel reach the new lambdas: $log")
     assertTrue(log.none { it.endsWith("null") }, "no stale lambda: $log")
