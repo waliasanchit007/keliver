@@ -1,0 +1,6 @@
+public final class dev/keliver/compose/material3pickers/composeui/ComposeUiKeliverComposeMaterial3PickersWidgetFactory : dev/keliver/compose/material3pickers/widget/KeliverComposeMaterial3PickersWidgetFactory {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun GenTimeInput1 ()Ldev/keliver/compose/material3pickers/widget/GenTimeInput1;
+}
+

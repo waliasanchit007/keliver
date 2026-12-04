@@ -35,6 +35,17 @@ class ThreewayStartupBenchmark {
   @Test fun web() = start("web")
 
   /**
+   * NF5 A6 (docs/nf5-a6/README.md): the guest with the cached first frame, `x=cachedframe` added to
+   * the run's own experiments (`-e x parallel` gives the `parallel` arm). The series' unmeasured
+   * first launch records the frame; every measured launch then starts with it. Under `cache-first`
+   * the frame is composed in the activity's first frame, so `timeToInitialDisplayMs` is about the
+   * frame's first draw, and `timeToFullDisplayMs` (the guest's list data drawn) is about the guest
+   * taking over. The in-app marks (`frameDrawn`, `tookOver`) are the gates' readings; this is the
+   * system's view of the same launches.
+   */
+  @Test fun cachedFrame() = start("guest", extra = "cachedframe")
+
+  /**
    * Instrumentation argument `localApi=true`: the app serves the fixture itself (LocalFixture; no
    * Mac and no `adb reverse`), as the in-app series do since the second session (NF0's cold start).
    */
@@ -49,9 +60,13 @@ class ThreewayStartupBenchmark {
    * own series asks for it (a native or as-shipped series after a prestart one no longer starts a
    * guest code load in its first process).
    */
-  private val experiments: String = InstrumentationRegistry.getArguments().getString("x").orEmpty()
+  private val runExperiments: String = InstrumentationRegistry.getArguments().getString("x").orEmpty()
 
-  private fun start(form: String) {
+  /** This series' experiments: the run's, with [extra] (a test's own) added. */
+  private var experiments: String = runExperiments
+
+  private fun start(form: String, extra: String = "") {
+    experiments = listOf(runExperiments, extra).filter { it.isNotEmpty() }.joinToString(",")
     GatebPhone.recordAndCheck("threeway startup $form localApi=$localApi x=$experiments")
     var primed = false
     rule.measureRepeated(

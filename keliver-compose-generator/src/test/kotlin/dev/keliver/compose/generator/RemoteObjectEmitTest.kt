@@ -217,7 +217,7 @@ class RemoteObjectEmitTest {
   }
 
   @Test fun theDateRangePickerRestoresItsSelection() {
-    val specs = loadConfig(File("core.json")).remoteObjects
+    val specs = loadConfig(File("material3-pickers.json")).remoteObjects
     val spec = specs.single { it.startsWith("androidx.compose.material3.DateRangePickerState") }
     val (result, _) = emit(listOf(spec))
     val guest = result.guest.getValue("dev/keliver/compose/material3/GeneratedRemote.kt")
@@ -256,7 +256,8 @@ class RemoteObjectEmitTest {
     }
     report.append("| **classified, 19 classes** | ${totals.joinToString(" | ")} |\n\n")
     // The classes `core.json` generates today: the ones with a factory whose arguments cross (the rest wait for G1).
-    val specs = loadConfig(File("core.json")).remoteObjects
+    // SIZE_OPTIONS step 3: the same fifteen, in three groups (core keeps ten; the pickers and the overlays hold the rest).
+    val specs = listOf("core.json", "material3-pickers.json", "material3-overlays.json").flatMap { loadConfig(File(it)).remoteObjects }
     val generated = RemoteObjectEmitter(index, src, config(), LockBuilder(Lock("t"))).generate(specs).classes
     val generatedTotals = IntArray(5)
     for (c in generated) counts(c.members).forEachIndexed { i, n -> generatedTotals[i] += n }
