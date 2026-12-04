@@ -85,6 +85,26 @@ in `screens/main.kt` (surgically — comments preserved).
   adb shell am start -n dev.keliver.portaldevice/dev.keliver.portaldevice.host.MainActivity
   ```
 
+### Generated Compose ingest (MS4-29)
+
+Screens and components that import generated Keliver Compose declarations are
+read against the product catalog by default. Import routing is by generated
+name; files that use only the legacy `dev.keliver.layout.compose` and
+`dev.keliver.material.compose` APIs keep the legacy grammar. A generated call
+outside the supported subset remains visible as RawCode with a reason; the
+editor does not reinterpret or discard it.
+
+The current subset includes generated widgets and modifiers, named arguments,
+Compose palette values, and supported lambda slots. Imperative `for` loops
+remain RawCode; `forEach` over a supported list is a Repeat. Slot lambdas whose
+parameter is used (for example `Scaffold { innerPadding -> … }`) remain
+RawCode until a dedicated slot-parameter representation is specified. An
+empty event lambda such as `onClick = {}` is also RawCode.
+
+The relay serves the generated catalog at `GET /compose-catalog`, alongside the
+other gated relay routes. The endpoint is not consumed by the editor yet; MS4-30
+must wire it into the editor before the editor can use this catalog itself.
+
 ## Events, lists & input (P2)
 
 Events accept exactly three shapes — anything else becomes `RawCode` on purpose:

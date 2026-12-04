@@ -14,18 +14,21 @@
  * limitations under the License.
  */
 import com.sun.net.httpserver.HttpServer
+import com.sun.net.httpserver.HttpExchange
 import java.nio.charset.StandardCharsets
 
 internal object GeneratedComposeCatalogRelay {
-  fun register(server: HttpServer) {
+  fun register(server: HttpServer, handle: (HttpExchange, () -> Unit) -> Unit) {
     server.createContext("/compose-catalog") { exchange ->
-      if (exchange.requestMethod != "GET") {
-        exchange.sendResponseHeaders(405, -1)
-      } else {
-        val body = catalogJson().toByteArray(StandardCharsets.UTF_8)
-        exchange.responseHeaders.add("Content-Type", "application/json")
-        exchange.sendResponseHeaders(200, body.size.toLong())
-        exchange.responseBody.use { it.write(body) }
+      handle(exchange) {
+        if (exchange.requestMethod != "GET") {
+          exchange.sendResponseHeaders(405, -1)
+        } else {
+          val body = catalogJson().toByteArray(StandardCharsets.UTF_8)
+          exchange.responseHeaders.add("Content-Type", "application/json")
+          exchange.sendResponseHeaders(200, body.size.toLong())
+          exchange.responseBody.use { it.write(body) }
+        }
       }
     }
   }

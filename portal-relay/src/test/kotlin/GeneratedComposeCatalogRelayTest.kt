@@ -27,7 +27,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class GeneratedComposeCatalogRelayTest {
   @Test fun endpointServesEveryGroupDeclaredByTheGeneratedRoot() {
     val server = RelayAccess.gate(HttpServer.create(InetSocketAddress(RelayAccess.LOOPBACK, 0), 0))
-    GeneratedComposeCatalogRelay.register(server)
+    GeneratedComposeCatalogRelay.register(server) { _, block -> block() }
     server.start()
     try {
       val response = URI("http://127.0.0.1:${server.address.port}/compose-catalog").toURL()

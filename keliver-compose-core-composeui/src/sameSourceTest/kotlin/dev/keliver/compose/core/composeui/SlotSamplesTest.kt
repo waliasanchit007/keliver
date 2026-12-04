@@ -110,13 +110,7 @@ class SlotSamplesTest {
    */
   @Test fun scaffoldWithTopBarAndFabInOneFrame() = runComposeUiTest {
     val tap = EventTap()
-    val host = samePixels(
-      "scaffold",
-      pumps = 0,
-      native = { NativeScaffoldScreen(onOpen = {}) },
-      guest = { GuestScaffoldScreen(onOpen = {}) },
-      tap = tap,
-    )
+    val host = samePixels("scaffold", pumps = 0, native = { NativeScaffoldScreen() }, guest = { GuestScaffoldScreen() }, tap = tap)
     assertEquals(1, host.wire.size, "the guest's first batch was the only one the host needed")
     assertEquals(emptyList(), tap.sent, "the host sent the guest nothing before its content: no round trip for padding(innerPadding)")
     waitForIdle()

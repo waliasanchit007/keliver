@@ -89,9 +89,6 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
     /** The parameter's KDoc (`@param`), first sentence, or null. */
     val doc: String? = null,
   ) {
-    /** Metadata name for a value supplied to a parameterized slot. */
-    internal var slotArg: String? = null
-
     /** A call must pass it (Kotlin requires an argument for a parameter without a default, nullable or not). */
     val required: Boolean get() = when (kind) {
       "slot" -> !optional
@@ -205,7 +202,7 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
             scope = s(po, "scope"),
             optional = po["optional"]?.jsonPrimitive?.booleanOrNull == true,
             doc = s(po, "doc"),
-          ).also { it.slotArg = s(po, "slotArg") }
+          )
         },
       ).also { it.receiverScope = s(o, "receiverScope") }
     }

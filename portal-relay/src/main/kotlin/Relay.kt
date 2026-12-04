@@ -1198,7 +1198,7 @@ fun main(args: Array<String>) {
   // GET /reports and /reports/view (HostReports.kt). Kept under the store.
   HostReports.register(server, HostReports(File(root, "reports"))) { ex, block -> handle(ex, block) }
 
-  GeneratedComposeCatalogRelay.register(server)
+  GeneratedComposeCatalogRelay.register(server) { ex, block -> handle(ex, block) }
 
   server.createContext("/projects") { ex ->
     handle(ex) {

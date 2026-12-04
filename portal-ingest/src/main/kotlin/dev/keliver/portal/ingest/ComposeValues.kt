@@ -1086,6 +1086,7 @@ internal object ComposeValues {
     TEXT_DECORATION, ALIGNMENT, ALIGNMENT_H, ALIGNMENT_V, ARRANGEMENT_H, ARRANGEMENT_V, PADDING_VALUES,
     CONTENT_SCALE, IMAGE_VECTOR, FILTER_QUALITY,
   )
+  internal val paletteTypes: Set<String> get() = HAND_VALUE_TYPES
 
   private const val UNIT = "dev.keliver.compose.ui.unit"
   private const val GRAPHICS = "dev.keliver.compose.ui.graphics"

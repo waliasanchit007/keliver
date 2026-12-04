@@ -23,6 +23,7 @@ import dev.keliver.portal.ingest.ComposeFixtures.recognize
 import dev.keliver.portal.ingest.ComposeFixtures.widgets
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -86,21 +87,67 @@ class ComposeIngestTest {
     assertEquals(PropValue.Lit("c", s = """{"ref":"colorScheme.surfaceVariant"}"""), widgets(rec.root)[1].modifiers["1:background#18.color"])
   }
 
+  @Test fun aLegacyListComponentKeepsItsOpaqueForEachBody() {
+    val source = """
+      package app.screens
+      import androidx.compose.runtime.Composable
+      import dev.keliver.layout.compose.Column
+      import dev.keliver.material.compose.StyledText
+      @Composable
+      fun TagList(tags: List<String>) {
+        Column {
+          tags.forEach { t -> StyledText(text = t) }
+        }
+      }
+    """.trimIndent()
+
+    val file = PsiEnv.parse("TagList.kt", source)
+    assertFalse(ComposeContext.mayImportGenerated(file))
+    val recognized = Recognizer.recognize("TagList.kt", source, asComponent = true)!!
+    val component = Recognizer.recognizeComponent("TagList.kt", source)!!
+    assertEquals("TagList", recognized.screenName)
+    assertEquals(1, raws(recognized.root).size)
+    assertTrue(raws(recognized.root).single().text.contains("tags.forEach"))
+    assertFalse(component.spec.transparent)
+    assertEquals(null, component.spec.body)
+  }
+
+  @Test fun theRuntimeComposeRootWildcardDoesNotRouteLegacyCallsAsGuest() {
+    val source = """
+      package app.screens
+      import androidx.compose.runtime.Composable
+      import dev.keliver.compose.*
+      import dev.keliver.material.compose.*
+      @Composable
+      fun Legacy(b: LegacyBindings) {
+        Column {
+          StyledText(text = b.title)
+        }
+      }
+      interface LegacyBindings { val title: String }
+    """.trimIndent()
+
+    val file = PsiEnv.parse("Legacy.kt", source)
+    assertFalse(ComposeContext.mayImportGenerated(file))
+    val rec = recognize(source)
+    assertEquals(emptyList(), rec.rawReasons)
+    assertEquals(listOf("Column", "StyledText"), widgets(rec.root).map { it.type })
+  }
+
   @Test fun forEachIsStillARepeat() {
     val src = """
       package app.screens
       import androidx.compose.runtime.Composable
-      import $layout.Column
-      import $m3.Text
+      import dev.keliver.compose.foundation.layout.Column
+      import dev.keliver.compose.material3.Text
       @Composable
-      fun Tags(b: TagsBindings) {
+      fun Tags(tags: List<String>) {
         Column {
-          b.tags.forEach { tag -> Text(tag) }
+          tags.forEach { tag -> Text(tag) }
         }
       }
-      interface TagsBindings { val tags: List<String> }
     """.trimIndent()
-    val rec = recognize(src)
+    val rec = Recognizer.recognize("Tags.kt", src, asComponent = true)!!
     assertEquals(emptyList(), raws(rec.root))
     val repeat = widgets(rec.root).single { it.type == "Repeat" }
     assertEquals(PropValue.Lit("s", s = "tags"), repeat.props["items"])
@@ -111,20 +158,20 @@ class ComposeIngestTest {
     val src = """
       package app.screens
       import androidx.compose.runtime.Composable
-      import $layout.Column
-      import $m3.Text
+      import dev.keliver.compose.foundation.layout.Column
+      import dev.keliver.compose.material3.Text
       @Composable
-      fun Tags(b: TagsBindings) {
+      fun Tags(tags: List<String>) {
         Column {
-          for (tag in b.tags) {
+          for (tag in tags) {
             Text(tag)
           }
         }
       }
-      interface TagsBindings { val tags: List<String> }
     """.trimIndent()
-    val rec = recognize(src)
-    assertEquals(1, raws(rec.root).size)
+    val rec = Recognizer.recognize("Tags.kt", src, asComponent = true)!!
+    val raw = raws(rec.root).single()
+    assertEquals("for (tag in tags) {\n      Text(tag)\n    }", raw.text)
     assertTrue(widgets(rec.root).none { it.type == "Repeat" })
   }
 
@@ -265,6 +312,42 @@ class ComposeIngestTest {
     assertEquals(PropValue.Lit("c", s = "[0.0,0.0]"), widgets(inBox.root)[2].modifiers["0:align#16.alignment"])
     val outside = recognize(box("Box { Text(\"a\", Modifier.weight(1f)) }"))
     assertTrue("RowScope/ColumnScope, not of this content's scope (BoxScope)" in outside.rawReasons.single(), outside.rawReasons.single())
+  }
+
+  @Test fun aScopedReceiverOverloadDoesNotFallBackToATopLevelOverload() {
+    val catalog = ComposeCatalog.parse(
+      """
+        {"group":"scope-choice","widgets":[
+          {"name":"Parent","guest":"dev.keliver.compose.scope.Parent","tag":1,"params":[
+            {"name":"content","kind":"slot","scope":"dev.keliver.compose.scope.RowScope"}
+          ]},
+          {"name":"Target","guest":"dev.keliver.compose.scope.Target","tag":2,"params":[
+            {"name":"value","kind":"string","type":"kotlin.String"}
+          ]},
+          {"name":"Target","guest":"dev.keliver.compose.scope.Target","tag":3,"receiverScope":"dev.keliver.compose.scope.RowScope","params":[
+            {"name":"required","kind":"string","type":"kotlin.String"},
+            {"name":"value","kind":"string","type":"kotlin.String"}
+          ]}
+        ],"modifiers":[]}
+      """.trimIndent(),
+    )
+    val source = """
+      package app.screens
+      import androidx.compose.runtime.Composable
+      import dev.keliver.compose.scope.Parent
+      import dev.keliver.compose.scope.Target
+      @Composable
+      fun Scoped() {
+        Parent {
+          Target(value = "accepted only by the top-level overload")
+        }
+      }
+    """.trimIndent()
+
+    val rec = ComposeIngest.with(catalog) { Recognizer.recognize("Scoped.kt", source)!! }
+    assertEquals(1, raws(rec.root).size)
+    assertTrue("needs `required`" in rec.rawReasons.single(), rec.rawReasons.single())
+    assertTrue(widgets(rec.root).none { it.type == "dev.keliver.compose.scope.Target#2" })
   }
 
   @Test fun optionalAndMultipleSlots() {

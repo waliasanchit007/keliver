@@ -56,11 +56,11 @@ import androidx.compose.ui.unit.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
-fun ScaffoldScreen(onOpen: () -> Unit) {
+fun ScaffoldScreen() {
   Scaffold(
     topBar = { TopAppBar(title = { Text("Inbox") }) },
     floatingActionButton = {
-      FloatingActionButton(onClick = onOpen) { Icon(Icons.Filled.Search, contentDescription = "Search") }
+      FloatingActionButton(onClick = {}) { Icon(Icons.Filled.Search, contentDescription = "Search") }
     },
   ) { innerPadding ->
     Column(Modifier.padding(innerPadding).fillMaxSize().background(Color(0xFFF3EDF7))) {

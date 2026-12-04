@@ -17,6 +17,7 @@ package dev.keliver.portal.ingest
 
 import dev.keliver.portal.document.DocNode
 import dev.keliver.portal.document.DocOp
+import dev.keliver.portal.document.PropValue
 import dev.keliver.portal.document.UiDocument
 import dev.keliver.portal.document.lit
 import java.io.File
@@ -52,7 +53,7 @@ class ShippedClasspathTest {
   }
 }
 
-/** Runs in [ShippedClasspathTest]'s class loader: portal-ingest's public API only, the ED0 flag off. */
+/** Runs in [ShippedClasspathTest]'s class loader: portal-ingest's public API only. */
 object ShippedProbe {
   private val legacy = """
     import androidx.compose.runtime.Composable
@@ -81,8 +82,20 @@ object ShippedProbe {
     val merged = WriteBack.merge(legacy, doc.apply(DocOp.SetProp(text, "fontSize", lit(30))).doc)
     check(merged == legacy.replace("fontSize = 22", "fontSize = 30")) { "write-back: $merged" }
     // Product-group imports route Compose calls through generated metadata by default.
-    val sample = Recognizer.recognize("SampleCard.kt", composeShaped, asComponent = true)!!
-    check(sample.rawReasons.isNotEmpty()) { "the sample's unsupported for loop is RawCode" }
+    val sample = Recognizer.recognize("InboxScreen.kt", ComposeFixtures.INBOX_SCREEN)!!
+    val generated = ComposeFixtures.widgets(sample.root).filter { '#' in it.type }
+    check(generated.isNotEmpty()) { "Compose nodes were not produced" }
+    val composeText = generated.first { it.type.startsWith("dev.keliver.compose.material3.Text#") }
+    val base = UiDocument("inbox", sample.root, sample.contract, version = 0, nextHandle = 0)
+    val target = base.apply(DocOp.SetProp(composeText.handle, "text", PropValue.Lit("s", s = "Shipped edit"))).doc
+    val composeWrite = WriteBack.attempt(ComposeFixtures.INBOX_SCREEN, target, fileName = "InboxScreen.kt", base = base)
+    check(
+      composeWrite is WriteBack.Outcome.Merged &&
+        composeWrite.text == ComposeFixtures.INBOX_SCREEN.replace("Text(b.title", "Text(\"Shipped edit\""),
+    ) { "Compose write-back failed in shipped classloader: $composeWrite" }
+
+    val forLoop = Recognizer.recognize("SampleCard.kt", composeShaped, asComponent = true)!!
+    check(ComposeFixtures.raws(forLoop.root).any { it.text.startsWith("for (") }) { "the sample's for loop is not RawCode" }
     return "ok"
   }
 }

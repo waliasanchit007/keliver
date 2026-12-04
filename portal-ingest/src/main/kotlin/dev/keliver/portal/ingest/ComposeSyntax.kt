@@ -62,8 +62,13 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
     }
   }
 
-  /** Whether the file imports any guest name (`dev.keliver.compose.*`): only such a file is read the Compose way. */
-  private val importsGuest: Boolean = explicit.values.any(::isGuest) || stars.any { it == GUEST_ROOT || isGuest(it) }
+  private val generatedNames = catalog.widgets.mapTo(HashSet()) { it.guest } +
+    catalog.modifiers.map { it.guest } + ComposeValues.paletteTypes
+  private val generatedPackages = generatedNames.mapTo(HashSet()) { it.substringBeforeLast('.') }
+
+  /** Whether an import names a generated declaration or palette type. */
+  private val importsGuest: Boolean =
+    explicit.values.any { it in generatedNames } || stars.any { it in generatedPackages }
 
   /** Whether the file declares a top-level [name]. */
   fun declares(name: String): Boolean = name in declared
@@ -96,7 +101,7 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
     explicit[simple]?.let { fq ->
       return when {
         catalog.widgetOverloads(fq).isNotEmpty() -> if (declares(simple)) Callee.Raw(shadowed) else Callee.Widget(fq)
-        isGuest(fq) -> Callee.Raw("`$simple(…)` is `$fq`, which the generated catalog does not include")
+        isGeneratedPackage(fq) -> Callee.Raw("`$simple(…)` is `$fq`, which the generated catalog does not include")
         isComposeOwn(fq) -> Callee.Raw("`$simple(…)` is `$fq`, Compose's own API: neither a generated nor a legacy widget")
         else -> null
       }
@@ -107,7 +112,7 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
     }
     generated.singleOrNull()?.let { return if (declares(simple)) Callee.Raw(shadowed) else Callee.Widget(it) }
     if (declares(simple) || simple in components) return null
-    val guestStars = stars.filter { it == GUEST_ROOT || isGuest(it) }
+    val guestStars = stars.filter { it in generatedPackages }
     if (guestStars.isNotEmpty()) {
       return Callee.Raw(
         "`$simple(…)` is not imported by name, and ${guestStars.joinToString { "`$it.*`" }} may give a guest declaration the generated catalog does not include",
@@ -116,13 +121,19 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
     return null
   }
 
-  private fun isGuest(fq: String): Boolean = fq.startsWith("$GUEST_ROOT.")
+  private fun isGeneratedPackage(fq: String): Boolean = fq.substringBeforeLast('.', "") in generatedPackages
 
   private fun isComposeOwn(fq: String): Boolean =
     (fq.startsWith("androidx.compose.") && !fq.startsWith("androidx.compose.runtime.")) || fq.startsWith("org.jetbrains.compose.")
 
-  private companion object {
+  companion object {
     const val GUEST_ROOT = "dev.keliver.compose"
+
+    /** Avoid loading product resources for legacy/runtime-only imports. */
+    fun mayImportGenerated(file: KtFile): Boolean = file.importDirectives.any { directive ->
+      val fq = directive.importedFqName?.asString() ?: return@any false
+      fq.startsWith("$GUEST_ROOT.") && fq.split('.').size >= 4
+    }
   }
 
   /** What [simple] names in this file among [known] fully qualified names (explicit imports first). */

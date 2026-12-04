@@ -18,79 +18,78 @@ package dev.keliver.portal.ingest
 import dev.keliver.portal.document.DocOp
 import dev.keliver.portal.document.PropValue
 import dev.keliver.portal.document.UiDocument
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import kotlin.test.assertNotNull
 
-/** MS4-29: generated-group reads and surgical write-back against the real same-source corpus. */
+/** MS4-29: every top-level composable in the same-source corpus is checked against the D6 subset. */
 class GeneratedCorpusIngestTest {
-  private val corpus = File(System.getProperty("dev.keliver.portal.ms429.corpus"))
-  private val samples = listOf(
-    "SampleCard.kt",
-    "SampleOrders.kt",
-    "ItemDetail.kt",
-    "AnimatedPanel.kt",
-    "FoundationPanel.kt",
-    "SlotSamples.kt",
+  private val corpus = java.io.File(System.getProperty("dev.keliver.portal.ms429.corpus"))
+  private val functions = linkedMapOf(
+    "SampleCard.kt" to listOf("SampleCard"),
+    "SampleOrders.kt" to listOf("SampleOrders"),
+    "ItemDetail.kt" to listOf("ItemDetail", "StatCard"),
+    "AnimatedPanel.kt" to listOf("AnimatedPanel", "FrameClockPanel", "InsertedModifierPanel"),
+    "FoundationPanel.kt" to listOf("FoundationPanel"),
+    "SlotSamples.kt" to listOf("ScaffoldScreen", "ConstraintsPanel", "ListItems", "DecoratedField", "ScaffoldList", "ScaffoldArithmetic"),
+    "LongList.kt" to listOf("LongList", "LongRow"),
+    "SizeCallbackSamples.kt" to listOf("SizeReadout", "PositionReadout", "PlacedReadout", "VisibilityReadout"),
   )
 
-  private fun read(name: String): String = File(corpus, name).readText()
+  private data class RawExpectation(val file: String, val function: String, val text: String, val reason: String)
 
-  private fun component(name: String, source: String = read(name)): Recognized =
-    Recognizer.recognize(name, source, asComponent = true) ?: error("no composable in $name")
+  private val outsideSubsetSha256 = "b7a12de4ac0c0c100ca5062c56d0f42219468d3261c3e08952f9d2b1821f590e"
 
-  @Test fun theCoreSameSourceCorpusHasNoRawCodeInsideTheD6Subset() {
-    val recognized = samples.associateWith { component(it) }
-    assertTrue(recognized.values.all { ComposeFixtures.widgets(it.root).any { node -> '#' in node.type } })
+  private data class ReadComponent(val file: String, val component: RecognizedComponent)
 
-    val unsupported = recognized.flatMap { (name, screen) ->
-      ComposeFixtures.raws(screen.root).mapIndexed { index, node ->
-        Triple(name, node.text.trim(), screen.rawReasons.getOrNull(index))
-      }
+  private fun readCorpus(): List<ReadComponent> = functions.flatMap { (name, expectedNames) ->
+    val source = java.io.File(corpus, name).readText()
+    val declarations = PsiEnv.parse(name, source).declarations.filterIsInstance<org.jetbrains.kotlin.psi.KtNamedFunction>()
+      .filter { function -> function.annotationEntries.any { it.shortName?.asString() == "Composable" } }
+      .mapNotNull { it.name }
+    assertEquals(expectedNames, declarations, "$name top-level composables")
+    expectedNames.map { function ->
+      ReadComponent(
+        name,
+        Recognizer.recognizeComponentNamed(name, source, function) ?: error("could not recognize $name::$function"),
+      )
     }
-    val outsideD6 = unsupported.filterNot { (_, text, _) ->
-      text.startsWith("for (") ||
-        text.startsWith("for(") ||
-        text.startsWith("val ") ||
-        text.startsWith("var ") ||
-        text.startsWith("LazyColumn(") ||
-        text.startsWith("items(") ||
-        text.startsWith("itemsIndexed(") ||
-        text.startsWith("item(") ||
-        text.startsWith("LaunchedEffect(") ||
-        text.startsWith("TopAppBar(") ||
-        text.startsWith("Box(Modifier.size(size)") ||
-        text.startsWith("Text(if (expanded)") ||
-        text.startsWith("Box(\n") &&
-        ("if (agreed)" in text || "when (tri)" in text)
-    }
-    assertTrue(outsideD6.isEmpty(), "RawCode not explained by constructs outside D6: $outsideD6")
-
-    val scaffold = component("SlotSamples.kt")
-    assertEquals(emptyList(), ComposeFixtures.raws(scaffold.root), "ScaffoldScreen is inside the supported subset")
   }
 
-  @Test fun scaffoldScreenValueEditWritesBackOnlyThatValue() {
-    val file = "SlotSamples.kt"
-    val source = read(file)
-    val recognized = component(file, source)
-    assertEquals(emptyList(), ComposeFixtures.raws(recognized.root), "ScaffoldScreen ingests with 0 RawCode")
-
-    val original = PropValue.Lit("s", s = "First line under the bar")
-    val node = ComposeFixtures.widgets(recognized.root).single {
-      it.type.startsWith("dev.keliver.compose.material3.Text#") && it.props["text"] == original
+  @Test fun everyTopLevelComposableHasOnlyTheExactKnownRawCodeGaps() {
+    val reads = readCorpus()
+    val actual = reads.flatMap { (file, component) ->
+      ComposeFixtures.raws(component.root ?: error("$file::${component.functionName} has no body")).map { raw ->
+        RawExpectation(
+          file,
+          component.functionName,
+          raw.text,
+          component.rawReasonByHandle[raw.handle.v] ?: error("missing RawCode reason for ${raw.text}"),
+        )
+      }
     }
-    val base = UiDocument("slot-samples", recognized.root, recognized.contract, version = 0, nextHandle = 1000)
-    val target = base.apply(DocOp.SetProp(node.handle, "text", PropValue.Lit("s", s = "Edited first line"))).doc
+    val actualSha256 = java.security.MessageDigest.getInstance("SHA-256")
+      .digest(actual.joinToString("\n") { "${it.file}\u0000${it.function}\u0000${it.text}\u0000${it.reason}" }.toByteArray())
+      .joinToString("") { "%02x".format(it) }
+    assertEquals(outsideSubsetSha256, actualSha256, "exact RawCode (file, function, text, reason) inventory changed")
+  }
 
-    val outcome = WriteBack.attempt(source, target, fileName = file, base = base, asComponent = true)
-    val merged = (outcome as? WriteBack.Outcome.Merged)?.text
-      ?: error("portal write-back refused the single value edit: $outcome")
-    assertEquals(
-      source.replace("Text(\"First line under the bar\"", "Text(\"Edited first line\""),
-      merged,
-    )
-    assertEquals(1, source.split("First line under the bar").size - merged.split("First line under the bar").size)
+  @Test fun composeValueEditWritesBackAndUndoRestoresTheOriginalBytes() {
+    val file = "InboxScreen.kt"
+    val source = ComposeFixtures.INBOX_SCREEN
+    val recognized = assertNotNull(Recognizer.recognize(file, source))
+    val original = UiDocument("inbox", recognized.root, recognized.contract, version = 0, nextHandle = 1000)
+    val text = ComposeFixtures.widgets(recognized.root).single {
+      it.type.startsWith("dev.keliver.compose.material3.Text#") && it.props["fontSize"] == PropValue.Lit("c", s = "\"16sp\"")
+    }
+    val edited = original.apply(DocOp.SetProp(text.handle, "fontSize", PropValue.Lit("c", s = "\"20sp\""))).doc
+
+    val outcome = WriteBack.attempt(source, edited, fileName = file, base = original)
+    val merged = (outcome as? WriteBack.Outcome.Merged)?.text ?: error("Compose value write-back refused: $outcome")
+    assertEquals(source.replace("fontSize = 16.sp", "fontSize = 20.sp"), merged)
+
+    val undo = WriteBack.attempt(merged, original, fileName = file, base = edited)
+    val restored = (undo as? WriteBack.Outcome.Merged)?.text ?: error("Compose value undo refused: $undo")
+    assertEquals(source, restored)
   }
 }
