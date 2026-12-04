@@ -86,7 +86,12 @@ class RepeatSpecCodecTest {
     assertEquals(50, d.offsetMillis)
     assertIs<DecodedSpec.Tween>(d.animation)
 
-    val i = infiniteRepeatable(keyframes<Float> { 0f at 0; 1f at 300 })
+    val i = infiniteRepeatable(
+      keyframes<Float> {
+        0f at 0
+        1f at 300
+      },
+    )
     assertEquals("""{"infinite":[{"keyframes":[300,0,[[0,0,0],[0,300,1]]]},0,0,0]}""", i.wire.toString())
     val di = assertIs<DecodedSpec.Infinite>(i.wire.decode())
     assertEquals(false, di.reverse)
@@ -98,8 +103,26 @@ class RepeatSpecCodecTest {
   }
 
   @Test fun specsCompareByValue() {
-    assertEquals(keyframes<Float> { 0f at 0; 1f at 100 }, keyframes<Float> { 0f at 0; 1f at 100 })
-    assertNotEquals(keyframes<Float> { 0f at 0; 1f at 100 }, keyframes<Float> { 0f at 0; 1f at 200 })
+    assertEquals(
+      keyframes<Float> {
+        0f at 0
+        1f at 100
+      },
+      keyframes<Float> {
+        0f at 0
+        1f at 100
+      },
+    )
+    assertNotEquals(
+      keyframes<Float> {
+        0f at 0
+        1f at 100
+      },
+      keyframes<Float> {
+        0f at 0
+        1f at 200
+      },
+    )
     assertEquals(infiniteRepeatable(tween<Float>(100)), infiniteRepeatable(tween<Float>(100)))
     assertNotEquals(infiniteRepeatable(tween<Float>(100)), infiniteRepeatable(tween<Float>(100), RepeatMode.Reverse))
     assertEquals(repeatable(2, tween<Float>(100)), repeatable(2, tween<Float>(100)))

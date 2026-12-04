@@ -262,8 +262,10 @@ public class RepeatableSpec<T>(
   }
 
   override fun equals(other: Any?): Boolean = other is RepeatableSpec<*> &&
-    other.iterations == iterations && other.animation == animation &&
-    other.repeatMode == repeatMode && other.initialStartOffset == initialStartOffset
+    other.iterations == iterations &&
+    other.animation == animation &&
+    other.repeatMode == repeatMode &&
+    other.initialStartOffset == initialStartOffset
   override fun hashCode(): Int = ((iterations * 31 + animation.hashCode()) * 31 + repeatMode.hashCode()) * 31 + initialStartOffset.hashCode()
 }
 
@@ -275,7 +277,9 @@ public class InfiniteRepeatableSpec<T>(
   public val initialStartOffset: StartOffset = StartOffset(0),
 ) : AnimationSpec<T> {
   override fun equals(other: Any?): Boolean = other is InfiniteRepeatableSpec<*> &&
-    other.animation == animation && other.repeatMode == repeatMode && other.initialStartOffset == initialStartOffset
+    other.animation == animation &&
+    other.repeatMode == repeatMode &&
+    other.initialStartOffset == initialStartOffset
   override fun hashCode(): Int = (animation.hashCode() * 31 + repeatMode.hashCode()) * 31 + initialStartOffset.hashCode()
 }
 
