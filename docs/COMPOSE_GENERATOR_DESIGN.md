@@ -910,3 +910,56 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   the group's `corpus.exempt` (its spec and the reason).
 - **Icons** (`icons-core`): one sample per allowlisted icon, drawn through a resolver the corpus writes
   from the same allowlist; the real `IconsCore` is the icon module's own tests.
+
+## 25. MS4-20b: the animation family
+
+What MS4-20b generates, what is an error stub and why, and who owns each value (MS4-20a, §22, built
+the read log; this is the rest of MS4-20's row that does not need a new host mechanism).
+
+- **Specs, as data (built).** `keyframes { durationMillis; delayMillis; v at t [using easing];
+  v atFraction f }`, `repeatable`, `infiniteRepeatable`, `RepeatMode`, `StartOffset` and
+  `StartOffsetType` are hand-written mirrors like `tween` (AnimationSpec.kt). They travel inside
+  `AnimationSpecWire` as `{"keyframes":[duration,delay,[[0|1,pos,value,easing?]…]]}`,
+  `{"repeat":[n,inner,mode,offset,type]}` and `{"infinite":[inner,mode,offset,type]}`, and the host
+  rebuilds the real spec (`composeSpec`). A keyframe value travels by its type (a number for `Float`
+  and `Dp`, `[x,y]` for `IntSize` and `IntOffset`, the bits as a string for `Color`; a theme colour
+  is an error at the call). `InfiniteRepeatableSpec` is an `AnimationSpec`, not a finite one, so a
+  `fadeIn(animationSpec = infiniteRepeatable(…))` does not compile, as in Compose. `Animatable` on the
+  guest's clock still runs only tween, spring and snap (its error names them). The wire only adds
+  keys to a JSON value that already travels as a whole: no tag, no lock entry.
+- **`updateTransition` (built).** A guest `Transition<S>` holds the target the guest passed and the one
+  before it. `animateFloat`, `animateDp` and `animateColor` return the State an `animate*AsState` returns:
+  the exact value for the target, through the read log, with a reference carrying the spec `transitionSpec`
+  gave for the segment. The host runs `animate*AsState` where the value is used. So a transition's values
+  are read, matched, audited and kept across a child's own recomposition exactly as §22's.
+- **`rememberInfiniteTransition` (built, Float and Color).** `animateFloat(initial, target, infiniteRepeatable(…))`
+  returns `initial` (what Compose's value is at time zero) through the log, and the reference carries
+  `infiniteTo` (the other end); the host runs the real infinite transition. `animateValue` (Dp, IntOffset…)
+  stays an error stub.
+- **Error stubs (curated, not silent).** `Transition.currentState`, `isRunning`, `playTimeNanos`,
+  `createChildTransition`: DeprecationLevel.ERROR with a message (the host owns them; nothing reports them).
+  `AnimatedContent` and `Crossfade`: the generator's K5 error stub, whose message now says what is missing
+  (a host mechanism that keeps the outgoing content alive and reports its end) and names the alternatives
+  (`AnimatedVisibility` per state, an alpha per state). **They are NOT built in this PR**; see the PR body's
+  decisions. `animateItem`'s spec overload stays dropped (a nullable spec with a non-null default needs a wire
+  marker the generator lacks, §5).
+
+### Who owns each value (the round-trip check)
+
+| Value | Compose | Keliver | Pinned by |
+|---|---|---|---|
+| `transition.targetState` | what the composition passed | the same: the guest's own, exact | `AnimationFamilyTest` (the guest's lambda sees the target) |
+| `transition.currentState`, `isRunning`, `playTimeNanos` | the settled state, running flag, play time: they change as the animation runs | host-owned and not reported: **error stubs** | the stubs' deprecation |
+| `segment.initialState` | `currentState` when the target changed (the settled state) | the previous target. **Differs** when the target changes again before the animation settles (Compose A→C, Keliver B→C) | stated here; a `transitionSpec` that tests `initialState` only matters for such a change |
+| two target changes within one guest round trip | the composition sees the last | the guest is not pumped between the two: it sends only the last target | `twoTargetChangesInOneGuestRoundTripCollapseLikeNative` |
+| target changed again mid-animation, to a third state | the animation retargets from its current value | the host's `animate*AsState` does the same, on its own clock; 0 batches | `aTargetChangedToAThirdStateMidAnimationRetargetsLikeNative` |
+| target changed back to the starting state mid-animation (A to B to A) | the transition returns to its `currentState` | **differs in the middle** of the second animation (measured: about 9,100 differing pixels at 96 to 400 ms; the frames before the change and the end frame agree). Keliver's host retargets as `animate*AsState` does. A fix needs the host's `currentState` (a transition on the host) | `aTargetChangedBackMidAnimationDiffersFromNativeInTheMiddleOnly` pins it; it fails when the divergence goes |
+| a transition value read, kept, used in a later pass | the live animated value | a missing animation (read log); reported when read in a composition pass | `aTransitionValueReadInASideEffectAndKeptDoesNotAnimate` |
+| a transition value in arithmetic | animates | plain target; reported by the audit | `aTransitionValueInArithmeticIsReported` |
+| an infinite transition's value read by the guest | the live value | `initial` for ever (host-owned, does not cross); arithmetic on it is reported | `anInfiniteTransitionValueInArithmeticIsReported` |
+| an infinite transition across a guest restart | restarts when its composition does | the host's group is new with the guest's widgets, so it restarts from `initial` | `anInfiniteTransitionStartsAgainWhenTheGuestRestarts` |
+| `AnimatedContent`'s content keyed by a state that changes again before the host finishes | Compose keeps both outgoing contents | not built (error stub) | none yet |
+
+The pixel gates run native and guest side by side with the test's clock stopped, frame by frame
+(`AnimationFamilyTest`: transition, retarget, collapse, keyframes, repeatable, infinite), each with 0 differing
+pixels and 0 change batches while the host animates.

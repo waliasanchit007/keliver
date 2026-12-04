@@ -142,7 +142,7 @@ internal object AnimatedVisibilityScopeInstance : AnimatedVisibilityScope
 @dev.keliver.compose.KeliverErrorStub
 public fun Animatable(initialValue: Any?): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'content': `@Composable androidx.compose.animation.AnimatedContentScope.(T0)->kotlin.Unit` is a slot that takes guest data and keeps the old content for a transition (K5); it comes with AnimatedContent and Crossfade (MS4-20) (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'content': `@Composable androidx.compose.animation.AnimatedContentScope.(T0)->kotlin.Unit` is a slot that takes guest data and keeps the old content for a transition (K5); it needs a host mechanism that keeps the outgoing content alive, which is not built yet (AnimatedContent and Crossfade; MS4-20b, docs/COMPOSE_GENERATOR_DESIGN.md §10). Until then show each state with AnimatedVisibility (enter = fadeIn(), exit = fadeOut()), or animate an alpha per state with animateFloatAsState.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun AnimatedContent(targetState: Any?, modifier: Any? = null, transitionSpec: Any? = null, contentAlignment: Any? = null, label: Any? = null, contentKey: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
@@ -158,7 +158,7 @@ public fun dev.keliver.compose.foundation.layout.RowScope.AnimatedVisibility(vis
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.foundation.layout.ColumnScope.AnimatedVisibility(visibleState: Any?, modifier: Any? = null, enter: Any? = null, exit: Any? = null, label: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: 'content': `@Composable (T0)->kotlin.Unit` is a slot that takes guest data and keeps the old content for a transition (K5); it comes with AnimatedContent and Crossfade (MS4-20) (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'content': `@Composable (T0)->kotlin.Unit` is a slot that takes guest data and keeps the old content for a transition (K5); it needs a host mechanism that keeps the outgoing content alive, which is not built yet (AnimatedContent and Crossfade; MS4-20b, docs/COMPOSE_GENERATOR_DESIGN.md §10). Until then show each state with AnimatedVisibility (enter = fadeIn(), exit = fadeOut()), or animate an alpha per state with animateFloatAsState.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Crossfade(targetState: Any?, modifier: Any? = null, animationSpec: Any? = null, label: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 

@@ -443,7 +443,7 @@ private fun startOffsetJson(o: StartOffset): List<JsonElement> = listOf(JsonPrim
  * `[x, y]`, a `Color` as its bits (a string: they do not fit a JSON number). The host reads it back as the
  * animated parameter's own type. A theme colour is the host's to resolve and cannot be a keyframe.
  */
-private fun keyframeValueJson(value: Any?): JsonElement = when (value) {
+internal fun keyframeValueJson(value: Any?): JsonElement = when (value) {
   is Float -> JsonPrimitive(value.toCompact())
   is Dp -> JsonPrimitive(value.value.toCompact())
   is Int -> JsonPrimitive(value)

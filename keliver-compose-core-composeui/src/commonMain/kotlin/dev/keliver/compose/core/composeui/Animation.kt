@@ -19,6 +19,7 @@ package dev.keliver.compose.core.composeui
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColor
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
@@ -26,11 +27,14 @@ import androidx.compose.animation.core.DurationBasedAnimationSpec
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.InfiniteRepeatableSpec
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.StartOffsetType
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
@@ -194,6 +198,11 @@ internal fun Float.animated(refs: List<ExtraAnimated>, name: String): Float {
   // The default is what Compose's own animateFloatAsState uses (spring with the threshold).
   val spec = remember(ref.spec, threshold) { ref.spec?.toAnimationSpec<Float>() ?: spring(visibilityThreshold = threshold) }
   val label = ref.label ?: "FloatAnimation"
+  // MS4-20b: an infinite transition's value (the guest sent the initial one; the reference carries the other end).
+  ref.infiniteTo?.let { to ->
+    val infinite = remember(ref.spec) { ref.spec!!.toAnimationSpec<Float>() as InfiniteRepeatableSpec<Float> }
+    return rememberInfiniteTransition().animateFloat(target, to.jsonPrimitive.float, infinite, label).value
+  }
   return animateFloatAsState(target, spec, threshold, label).value
 }
 
@@ -218,6 +227,10 @@ internal fun Color.animated(refs: List<ExtraAnimated>, name: String): Color {
   // The default is Compose's colorDefaultSpring: spring().
   val spec = remember(ref.spec) { ref.spec?.toAnimationSpec<Color>() ?: spring() }
   val label = ref.label ?: "ColorAnimation"
+  ref.infiniteTo?.let { to ->
+    val infinite = remember(ref.spec) { ref.spec!!.toAnimationSpec<Color>() as InfiniteRepeatableSpec<Color> }
+    return rememberInfiniteTransition().animateColor(target, Color(to.jsonPrimitive.content.toULong()), infinite, label).value
+  }
   return animateColorAsState(target, spec, label).value
 }
 
