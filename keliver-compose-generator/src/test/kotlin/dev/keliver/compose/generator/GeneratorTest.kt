@@ -244,7 +244,8 @@ class GeneratorTest {
     val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
     val api = ApiReader(classpath.split(File.pathSeparator).map(::File))
     val src = SourceReader(sources.split(File.pathSeparator).map(::File))
-    val decls = loadConfig(File("core.json")).declarations.map { api.find(it).also(src::complete) }
+    // TimeInput (the one @ExperimentalMaterial3Api widget Material 3 1.9 has) is the pickers group's since SIZE_OPTIONS step 3.
+    val decls = (loadConfig(File("core.json")).declarations + loadConfig(File("material3-pickers.json")).declarations).map { api.find(it).also(src::complete) }
     val documented = decls.flatMap { it.params }.count { it.kdoc != null }
     assertTrue(documented > 0, "some parameter has KDoc")
     assertTrue(decls.any { "ExperimentalMaterial3Api" in it.optIns.joinToString() }, "an opt-in marker is read")
@@ -329,7 +330,7 @@ class GeneratorTest {
     // What :keliver-compose-generator:checkComposeApiRoot runs.
     val run = runRoot(File("root.json"), File("root.lock.json"), File("../keliver-compose-root-schema/src/main/kotlin"), check = true)
     assertEquals(emptyList(), run.problems)
-    assertTrue("level 1, KeliverComposeCore@10, KeliverComposeCoil@17" in run.summary, run.summary)
+    assertTrue("KeliverComposeCore@10, KeliverComposeCoil@17, KeliverComposeMaterial3Pickers@18, KeliverComposeMaterial3Overlays@19" in run.summary, run.summary)
   }
 
   private val scratch = mutableListOf<File>()

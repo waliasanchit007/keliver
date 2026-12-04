@@ -15,12 +15,24 @@ afterEvaluate {
 def productRootSchema = rootProject.file('keliver-compose-generator/root.json')
 def productRoot = new groovy.json.JsonSlurper().parse(productRootSchema)
 def groupPrefix = 'dev.keliver.compose.'
+// A group is a `keliver-compose-<group>-schema` directory; its name may carry hyphens
+// (`material3-pickers`) that its package segment drops (`material3pickers`). A root dependency
+// `dev.keliver.compose.<segment>.<Class>` names the ONE group whose name, hyphens removed, is
+// <segment>; anything else fails the build (ComposeCatalog.declaredProductGroups applies the same rule).
+def schemaGroups = rootProject.projectDir.listFiles({ f ->
+  f.isDirectory() && f.name.startsWith('keliver-compose-') && f.name.endsWith('-schema')
+} as FileFilter).collect { it.name.substring('keliver-compose-'.length(), it.name.length() - '-schema'.length()) }
 def productGroups = productRoot.dependencies.collect { dependency ->
   def type = dependency.type
   if (!(type instanceof String) || !type.startsWith(groupPrefix)) {
     throw new GradleException("Unexpected generated root dependency type: ${type}")
   }
-  type.substring(groupPrefix.length()).tokenize('.').first()
+  def segment = type.substring(groupPrefix.length()).tokenize('.').first()
+  def matches = schemaGroups.findAll { it.replace('-', '') == segment }
+  if (matches.size() != 1) {
+    throw new GradleException("Root dependency ${type} names package segment '${segment}', which matches ${matches.size()} schema groups ${matches} among ${schemaGroups.sort()}")
+  }
+  matches.first()
 }
 if (productGroups.size() != productGroups.toSet().size()) {
   throw new GradleException('The generated root schema declares a product group more than once')
@@ -101,7 +113,10 @@ tasks.named('test').configure {
   )
   // MS4-10: every group's editor metadata (the catalog snapshot test reads them all).
   systemProperty('dev.keliver.portal.ms410.schemaRoot', rootProject.projectDir.absolutePath)
+  // Every product group's editor file (derived from the root, so the optional groups are inputs too)
+  // plus the prototype group the ED0 fixtures read.
   inputs.files(productEditorFiles)
+  inputs.file(rootProject.file('keliver-compose-gatea-schema/gatea.editor.json'))
   inputs.dir(rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/guest'))
   inputs.file(rootProject.file('keliver-compose-gatea-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/gatea/composeui/samples/guest/SampleCard.kt'))
   inputs.file(rootProject.file('keliver-compose-generator/values.editor.json'))

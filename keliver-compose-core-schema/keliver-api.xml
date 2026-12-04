@@ -224,12 +224,6 @@
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="6" name="content" />
   </widget>
-  <widget tag="27" type="dev.keliver.compose.core.GenTimeInput1">
-    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
-    <property tag="3" name="colors" type="dev.keliver.compose.material3.TimePickerColors?" />
-    <event tag="4" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
-    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
-  </widget>
   <widget tag="28" type="dev.keliver.compose.core.GenFlowColumn1">
     <property tag="2" name="verticalArrangement" type="dev.keliver.compose.foundation.layout.Arrangement.Vertical" />
     <property tag="3" name="horizontalArrangement" type="dev.keliver.compose.foundation.layout.Arrangement.Horizontal" />

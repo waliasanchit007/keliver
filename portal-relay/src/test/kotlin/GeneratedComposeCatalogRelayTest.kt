@@ -37,9 +37,11 @@ class GeneratedComposeCatalogRelayTest {
       val expected = root.jsonObject["dependencies"]!!.jsonArray.map {
         it.jsonObject["type"]!!.jsonPrimitive.content.substringAfter("dev.keliver.compose.").substringBefore('.')
       }.toSet()
-      val actual = catalog.map { it.jsonObject["group"]!!.jsonPrimitive.content }.toSet()
-
-      assertEquals(expected, actual)
+      // A group name may carry hyphens its package segment drops (material3-pickers / material3pickers),
+      // the optional pickers and overlays groups included.
+      val actualGroups = catalog.map { it.jsonObject["group"]!!.jsonPrimitive.content }
+      assertEquals(expected, actualGroups.map { it.replace("-", "") }.toSet())
+      assertEquals(setOf("core", "coil", "material3-pickers", "material3-overlays"), actualGroups.toSet())
     } finally {
       server.stop(0)
     }

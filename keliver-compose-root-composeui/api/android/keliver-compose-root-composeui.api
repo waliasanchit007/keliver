@@ -5,7 +5,7 @@ public final class dev/keliver/compose/root/composeui/ComposableSingletons$Widge
 }
 
 public final class dev/keliver/compose/root/composeui/WidgetSystemKt {
-	public static final fun keliverComposeWidgetSystem (Ldev/keliver/compose/coil/widget/KeliverComposeCoilWidgetFactory;Ldev/keliver/compose/core/composeui/IconResolver;)Ldev/keliver/compose/root/widget/KeliverComposeWidgetSystem;
-	public static synthetic fun keliverComposeWidgetSystem$default (Ldev/keliver/compose/coil/widget/KeliverComposeCoilWidgetFactory;Ldev/keliver/compose/core/composeui/IconResolver;ILjava/lang/Object;)Ldev/keliver/compose/root/widget/KeliverComposeWidgetSystem;
+	public static final fun keliverComposeWidgetSystem (Ldev/keliver/compose/coil/widget/KeliverComposeCoilWidgetFactory;Ldev/keliver/compose/core/composeui/IconResolver;Ldev/keliver/compose/material3pickers/widget/KeliverComposeMaterial3PickersWidgetFactory;Ldev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetFactory;)Ldev/keliver/compose/root/widget/KeliverComposeWidgetSystem;
+	public static synthetic fun keliverComposeWidgetSystem$default (Ldev/keliver/compose/coil/widget/KeliverComposeCoilWidgetFactory;Ldev/keliver/compose/core/composeui/IconResolver;Ldev/keliver/compose/material3pickers/widget/KeliverComposeMaterial3PickersWidgetFactory;Ldev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetFactory;ILjava/lang/Object;)Ldev/keliver/compose/root/widget/KeliverComposeWidgetSystem;
 }
 

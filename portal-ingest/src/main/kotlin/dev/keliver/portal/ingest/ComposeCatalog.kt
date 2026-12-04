@@ -157,18 +157,27 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
       return load(groupFiles(root).filter { it.name.removeSuffix(".editor.json") in selected })
     }
 
-    private fun declaredProductGroups(root: File): Set<String> {
+    /**
+     * The groups the generated root declares. A group's name may carry hyphens (`material3-pickers`)
+     * that its package segment drops (`material3pickers`): a root dependency
+     * `dev.keliver.compose.<segment>.<Class>` names the ONE group whose name, hyphens removed, is
+     * `<segment>`. No match, or several, fails loudly. (portal-ingest/build.gradle applies the same rule.)
+     */
+    internal fun declaredProductGroups(root: File): Set<String> {
       val rootJson = File(root, "keliver-compose-generator/root.json").readText()
       val dependencies = Json.parseToJsonElement(rootJson).jsonObject["dependencies"]?.jsonArray
         ?: error("generated root schema has no dependencies")
+      val available = groupFiles(root).map { it.name.removeSuffix(".editor.json") }
       return dependencies.map { dependency ->
         val type = dependency.jsonObject["type"]?.jsonPrimitive?.content
           ?: error("generated root schema dependency has no type")
         val prefix = "dev.keliver.compose."
         require(type.startsWith(prefix)) { "unexpected generated root dependency: $type" }
-        type.removePrefix(prefix).substringBefore('.').also {
-          require(it.isNotBlank()) { "generated root dependency has no group: $type" }
-        }
+        val segment = type.removePrefix(prefix).substringBefore('.')
+        require(segment.isNotBlank()) { "generated root dependency has no group: $type" }
+        val matches = available.filter { it.replace("-", "") == segment }
+        check(matches.size == 1) { "root dependency $type names package segment '$segment', which matches $matches among groups $available" }
+        matches.single()
       }.toSet()
     }
 

@@ -45,7 +45,7 @@ class ValuesTest {
 
   @Test fun noRemoteObjectOfAnyGroupGetsAProducer() {
     // G2's classification (`remoteObjects` in each group's config): the host owns these, so no call record builds one.
-    val remote = listOf("core.json", "coil.json", "gatea.json").flatMap { loadConfig(File(it)).remoteObjects }
+    val remote = listOf("core.json", "coil.json", "material3-pickers.json", "material3-overlays.json", "gatea.json").flatMap { loadConfig(File(it)).remoteObjects }
       .map { it.substringBefore('|').substringBefore('#') }.toSet()
     assertTrue(remote.size >= 12, "the groups' remoteObjects were read: $remote")
     for (fq in remote) {

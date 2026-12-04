@@ -48,18 +48,32 @@ class GeneratedCorpusIngestTest {
 
   private val generatedTotals = mapOf(
     "GeneratedCorpus.kt" to Totals(
-      functions = 324,
-      widgets = 543,
+      functions = 316,
+      widgets = 535,
       raws = mapOf(
         "has no value type" to 2,
-        "is not a String literal, template or binding" to 10,
-        "is not a derived local" to 10,
+        "is not a String literal, template or binding" to 6,
+        "is not a derived local" to 6,
         "is not an action" to 48,
-        "is not in the ED0 value table" to 80,
+        "is not in the ED0 value table" to 76,
         "is outside the Compose ingest subset" to 2,
         "matches no generated overload" to 68,
         "takes no trailing lambda" to 7,
       ),
+    ),
+    "GeneratedCorpusPickers.kt" to Totals(
+      functions = 6,
+      widgets = 6,
+      raws = mapOf(
+        "is not a String literal, template or binding" to 2,
+        "is not a derived local" to 2,
+        "is not in the ED0 value table" to 4,
+      ),
+    ),
+    "GeneratedCorpusOverlays.kt" to Totals(
+      functions = 2,
+      widgets = 2,
+      raws = mapOf("is not a String literal, template or binding" to 2, "is not a derived local" to 2),
     ),
     "GeneratedIconCorpus.kt" to Totals(functions = 48, widgets = 48, raws = emptyMap()),
   )

@@ -35,7 +35,8 @@ class ComposeIngestTest {
 
   @Test fun theGeneratedProductCatalogIsOnByDefault() {
     val catalog = ComposeIngest.catalog()
-    assertEquals(setOf("core", "coil"), (catalog.widgets + catalog.modifiers).map { it.group }.toSet())
+    // The groups with entries: the overlays group is declared by the root but has no widget yet.
+    assertEquals(setOf("core", "coil", "material3-pickers"), (catalog.widgets + catalog.modifiers).map { it.group }.toSet())
   }
 
   @Test fun theGateASampleLeavesItsImperativeLoopAsRawCode() {

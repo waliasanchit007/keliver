@@ -349,10 +349,6 @@ public final class dev/keliver/compose/core/compose/GenTextButton1Kt {
 	public static final fun GenTextButton1 (Lkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ButtonColors;Ldev/keliver/compose/material3/ButtonElevation;Ldev/keliver/compose/foundation/BorderStroke;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
-public final class dev/keliver/compose/core/compose/GenTimeInput1Kt {
-	public static final fun GenTimeInput1 (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/material3/TimePickerColors;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
-}
-
 public final class dev/keliver/compose/core/compose/GenTopAppBar1Kt {
 	public static final fun GenTopAppBar1-iZIEvcI (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/TopAppBarColors;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
@@ -1106,39 +1102,6 @@ public final class dev/keliver/compose/material3/ComposableSingletons$GeneratedK
 	public final fun getLambda$829740228$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 }
 
-public final class dev/keliver/compose/material3/DatePickerState {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
-	public final fun getDisplayMode ()Ljava/lang/Void;
-	public final fun getDisplayedMonthMillis ()J
-	public final fun getLocale ()Ljava/lang/Void;
-	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
-	public final fun getSelectableDates ()Ljava/lang/Void;
-	public final fun getSelectedDateMillis ()Ljava/lang/Long;
-	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun getYearRange ()Ljava/lang/Void;
-	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
-	public final fun setDisplayedMonthMillis (J)V
-	public final fun setSelectedDateMillis (Ljava/lang/Long;)V
-}
-
-public final class dev/keliver/compose/material3/DateRangePickerState {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
-	public final fun getDisplayMode ()Ljava/lang/Void;
-	public final fun getDisplayedMonthMillis ()J
-	public final fun getLocale ()Ljava/lang/Void;
-	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
-	public final fun getSelectableDates ()Ljava/lang/Void;
-	public final fun getSelectedEndDateMillis ()Ljava/lang/Long;
-	public final fun getSelectedStartDateMillis ()Ljava/lang/Long;
-	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun getYearRange ()Ljava/lang/Void;
-	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
-	public final fun setDisplayedMonthMillis (J)V
-	public final fun setSelection (Ljava/lang/Long;Ljava/lang/Long;)V
-}
-
 public final class dev/keliver/compose/material3/DrawerState {
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
@@ -1252,7 +1215,6 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 	public static final fun Text-tdy3QH0 (Ljava/lang/String;Ldev/keliver/Modifier;JLdev/keliver/compose/foundation/text/TextAutoSize;JLdev/keliver/compose/ui/text/font/FontStyle;Ldev/keliver/compose/ui/text/font/FontWeight;Ldev/keliver/compose/ui/text/font/FontFamily;JLdev/keliver/compose/ui/text/style/TextDecoration;Ldev/keliver/compose/ui/text/style/TextAlign;JIZIILkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/text/TextStyle;Landroidx/compose/runtime/Composer;III)V
 	public static final fun TextButton (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ButtonColors;Ldev/keliver/compose/material3/ButtonElevation;Ldev/keliver/compose/foundation/BorderStroke;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun TextButton (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ButtonColors;Ldev/keliver/compose/material3/ButtonElevation;Ldev/keliver/compose/foundation/BorderStroke;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun TimeInput (Ldev/keliver/compose/material3/TimePickerState;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/TimePickerColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun TopAppBar-fdD0nnI (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;FLdev/keliver/compose/foundation/layout/WindowInsets;Ldev/keliver/compose/material3/TopAppBarColors;Ldev/keliver/compose/material3/TopAppBarScrollBehavior;Landroidx/compose/runtime/Composer;II)V
 	public static final fun TopAppBar-v__mVKk (Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;FLdev/keliver/compose/material3/TopAppBarColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun VerticalDivider-RVyi8y0 (Ldev/keliver/Modifier;FJLandroidx/compose/runtime/Composer;II)V
@@ -1261,16 +1223,11 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 }
 
 public final class dev/keliver/compose/material3/GeneratedRemoteKt {
-	public static final fun rememberDatePickerState (Ljava/lang/Long;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/DatePickerState;
-	public static final fun rememberDateRangePickerState (Ljava/lang/Long;Ljava/lang/Long;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/DateRangePickerState;
 	public static final fun rememberDrawerState (Ldev/keliver/compose/material3/DrawerValue;Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/DrawerState;
-	public static final fun rememberModalBottomSheetState (ZLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SheetState;
 	public static final fun rememberRangeSliderState (FFILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/RangeSliderState;
 	public static final fun rememberSliderState (FILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SliderState;
 	public static final fun rememberSnackbarHostState (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SnackbarHostState;
 	public static final fun rememberSwipeToDismissBoxState (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SwipeToDismissBoxState;
-	public static final fun rememberTimePickerState (IILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TimePickerState;
-	public static final fun rememberTooltipState (ZZLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TooltipState;
 	public static final fun rememberTopAppBarState (FFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TopAppBarState;
 }
 
@@ -1287,35 +1244,6 @@ public final class dev/keliver/compose/material3/RangeSliderState {
 	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
 	public final fun setActiveRangeEnd (F)V
 	public final fun setActiveRangeStart (F)V
-}
-
-public final class dev/keliver/compose/material3/SheetState {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
-	public final fun expand (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun getCurrentValue ()Ldev/keliver/compose/material3/SheetValue;
-	public final fun getHasExpandedState ()Z
-	public final fun getHasPartiallyExpandedState ()Z
-	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
-	public final fun getTargetValue ()Ldev/keliver/compose/material3/SheetValue;
-	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun hide (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun isAnimationRunning ()Z
-	public final fun isVisible ()Z
-	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
-	public final fun partialExpand (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public final fun requireOffset ([Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
-	public static synthetic fun requireOffset$default (Ldev/keliver/compose/material3/SheetState;[Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
-	public final fun show (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-}
-
-public final class dev/keliver/compose/material3/SheetValue : java/lang/Enum {
-	public static final field Expanded Ldev/keliver/compose/material3/SheetValue;
-	public static final field Hidden Ldev/keliver/compose/material3/SheetValue;
-	public static final field PartiallyExpanded Ldev/keliver/compose/material3/SheetValue;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/material3/SheetValue;
-	public static fun values ()[Ldev/keliver/compose/material3/SheetValue;
 }
 
 public final class dev/keliver/compose/material3/SliderState {
@@ -1385,35 +1313,6 @@ public final class dev/keliver/compose/material3/SwipeToDismissBoxValue : java/l
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/material3/SwipeToDismissBoxValue;
 	public static fun values ()[Ldev/keliver/compose/material3/SwipeToDismissBoxValue;
-}
-
-public final class dev/keliver/compose/material3/TimePickerState {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
-	public final fun getHour ()I
-	public final fun getMinute ()I
-	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
-	public final fun getSelection ()Ljava/lang/Void;
-	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun is24hour ()Z
-	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
-	public final fun set24hour (Z)V
-	public final fun setHour (I)V
-	public final fun setMinute (I)V
-}
-
-public final class dev/keliver/compose/material3/TooltipState {
-	public static final field $stable I
-	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
-	public final fun dismiss ()V
-	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
-	public final fun getTransition ()Ljava/lang/Void;
-	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun isPersistent ()Z
-	public final fun isVisible ()Z
-	public final fun onDispose ()V
-	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
-	public final fun show (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class dev/keliver/compose/material3/TopAppBarScrollBehavior {
