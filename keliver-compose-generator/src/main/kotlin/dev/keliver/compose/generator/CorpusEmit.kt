@@ -215,7 +215,7 @@ class CorpusEmitter(
         },
         "androidx.compose.ui.unit.sp",
       )
-      "androidx.compose.ui.graphics.Color" -> arg("Color(${colorFor(name, decl)})","androidx.compose.ui.graphics.Color")
+      "androidx.compose.ui.graphics.Color" -> arg("Color(${colorFor(name, decl)})", "androidx.compose.ui.graphics.Color")
       "androidx.compose.ui.graphics.Shape" -> arg("RoundedCornerShape(8.dp)", "androidx.compose.foundation.shape.RoundedCornerShape", "androidx.compose.ui.unit.dp")
       "androidx.compose.ui.graphics.FilterQuality" -> arg("FilterQuality.Low", "androidx.compose.ui.graphics.FilterQuality")
       "androidx.compose.ui.text.TextStyle" -> arg("MaterialTheme.typography.titleMedium", "androidx.compose.material3.MaterialTheme")

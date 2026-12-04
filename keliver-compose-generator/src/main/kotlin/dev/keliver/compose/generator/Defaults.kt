@@ -188,7 +188,9 @@ class DefaultsMirror(
     // methods in no fixed order, and when it came first the value read as null, so a generation was not repeatable.
     return (cls.methods.asSequence() + cls.declaredMethods.asSequence())
       .firstOrNull {
-        it.parameterCount == 0 && it.returnType != Void.TYPE && !it.name.endsWith("\$annotations") &&
+        it.parameterCount == 0 &&
+          it.returnType != Void.TYPE &&
+          !it.name.endsWith("\$annotations") &&
           (it.name == base || it.name.startsWith("$base-") || it.name.startsWith("$base$"))
       }
       ?.also { it.isAccessible = true }

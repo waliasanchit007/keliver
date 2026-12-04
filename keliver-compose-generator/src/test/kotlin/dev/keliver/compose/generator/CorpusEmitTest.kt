@@ -137,7 +137,11 @@ class CorpusEmitTest {
       var depth = 0
       var i = m.range.last
       while (i < line.length) {
-        if (line[i] == '(') depth++ else if (line[i] == ')' && --depth == 0) break
+        if (line[i] == '(') {
+          depth++
+        } else if (line[i] == ')' && --depth == 0) {
+          break
+        }
         i++
       }
       calls += line.substring(m.range.first, minOf(i + 1, line.length))
