@@ -299,6 +299,7 @@
     <property tag="9" name="singleLine" type="kotlin.Boolean" />
     <property tag="10" name="maxLines" type="kotlin.Int?" />
     <property tag="11" name="minLines" type="kotlin.Int" />
+    <property tag="17" name="valueAnswered" type="kotlin.Int" />
     <event tag="2" name="onValueChange" params="kotlin.String" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="16" name="decorationBox" />
@@ -808,6 +809,7 @@
     <property tag="28" name="prefixPresent" type="kotlin.Boolean" />
     <property tag="29" name="suffixPresent" type="kotlin.Boolean" />
     <property tag="30" name="supportingTextPresent" type="kotlin.Boolean" />
+    <property tag="31" name="valueAnswered" type="kotlin.Int" />
     <event tag="2" name="onValueChange" params="kotlin.String" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="7" name="label" />
@@ -836,6 +838,7 @@
     <property tag="28" name="prefixPresent" type="kotlin.Boolean" />
     <property tag="29" name="suffixPresent" type="kotlin.Boolean" />
     <property tag="30" name="supportingTextPresent" type="kotlin.Boolean" />
+    <property tag="31" name="valueAnswered" type="kotlin.Int" />
     <event tag="2" name="onValueChange" params="kotlin.String" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
     <children tag="7" name="label" />

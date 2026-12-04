@@ -64,7 +64,7 @@ public final class dev/keliver/compose/core/compose/GenBasicText1Kt {
 }
 
 public final class dev/keliver/compose/core/compose/GenBasicTextField1Kt {
-	public static final fun GenBasicTextField1 (Ljava/lang/String;Lkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;ZLjava/lang/Integer;ILkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+	public static final fun GenBasicTextField1 (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;ZLjava/lang/Integer;ILkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/core/compose/GenBasicTextField2Kt {
@@ -308,7 +308,7 @@ public final class dev/keliver/compose/core/compose/GenOutlinedTextField1Kt {
 }
 
 public final class dev/keliver/compose/core/compose/GenOutlinedTextField2Kt {
-	public static final fun GenOutlinedTextField2 (Ljava/lang/String;Lkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZZZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;IIII)V
+	public static final fun GenOutlinedTextField2 (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZZZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;IIII)V
 }
 
 public final class dev/keliver/compose/core/compose/GenRadioButton1Kt {
@@ -382,7 +382,7 @@ public final class dev/keliver/compose/core/compose/GenTextField1Kt {
 }
 
 public final class dev/keliver/compose/core/compose/GenTextField2Kt {
-	public static final fun GenTextField2 (Ljava/lang/String;Lkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZZZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;IIII)V
+	public static final fun GenTextField2 (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZZZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;IIII)V
 }
 
 public abstract interface class dev/keliver/compose/core/compose/GenTextFieldLabelScope {
@@ -996,8 +996,8 @@ public final class dev/keliver/compose/foundation/selection/GeneratedKt {
 public final class dev/keliver/compose/foundation/text/ComposableSingletons$GeneratedKt {
 	public static final field INSTANCE Ldev/keliver/compose/foundation/text/ComposableSingletons$GeneratedKt;
 	public fun <init> ()V
-	public final fun getLambda$-1960507752$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$-301955454$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function3;
+	public final fun getLambda$-953585063$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function2;
 	public final fun getLambda$235555958$dev_keliver_keliver_compose_core_compose ()Lkotlin/jvm/functions/Function3;
 }
 

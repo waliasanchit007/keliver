@@ -109,6 +109,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenBasicText
     abstract fun singleLine(kotlin/Boolean) // dev.keliver.compose.core.widget/GenBasicTextField1.singleLine|singleLine(kotlin.Boolean){}[0]
     abstract fun textStyle(dev.keliver.compose.ui.text/TextStyle?) // dev.keliver.compose.core.widget/GenBasicTextField1.textStyle|textStyle(dev.keliver.compose.ui.text.TextStyle?){}[0]
     abstract fun value(kotlin/String) // dev.keliver.compose.core.widget/GenBasicTextField1.value|value(kotlin.String){}[0]
+    abstract fun valueAnswered(kotlin/Int) // dev.keliver.compose.core.widget/GenBasicTextField1.valueAnswered|valueAnswered(kotlin.Int){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenBasicTextField2 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenBasicTextField2|null[0]
@@ -831,6 +832,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenOutlinedT
     abstract fun textStyle(dev.keliver.compose.ui.text/TextStyle?) // dev.keliver.compose.core.widget/GenOutlinedTextField2.textStyle|textStyle(dev.keliver.compose.ui.text.TextStyle?){}[0]
     abstract fun trailingIconPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenOutlinedTextField2.trailingIconPresent|trailingIconPresent(kotlin.Boolean){}[0]
     abstract fun value(kotlin/String) // dev.keliver.compose.core.widget/GenOutlinedTextField2.value|value(kotlin.String){}[0]
+    abstract fun valueAnswered(kotlin/Int) // dev.keliver.compose.core.widget/GenOutlinedTextField2.valueAnswered|valueAnswered(kotlin.Int){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenRadioButton1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenRadioButton1|null[0]
@@ -1096,6 +1098,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenTextField
     abstract fun textStyle(dev.keliver.compose.ui.text/TextStyle?) // dev.keliver.compose.core.widget/GenTextField2.textStyle|textStyle(dev.keliver.compose.ui.text.TextStyle?){}[0]
     abstract fun trailingIconPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenTextField2.trailingIconPresent|trailingIconPresent(kotlin.Boolean){}[0]
     abstract fun value(kotlin/String) // dev.keliver.compose.core.widget/GenTextField2.value|value(kotlin.String){}[0]
+    abstract fun valueAnswered(kotlin/Int) // dev.keliver.compose.core.widget/GenTextField2.valueAnswered|valueAnswered(kotlin.Int){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenTimeInput1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenTimeInput1|null[0]
