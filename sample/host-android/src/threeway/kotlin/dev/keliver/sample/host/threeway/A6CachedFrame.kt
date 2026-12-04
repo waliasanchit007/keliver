@@ -332,6 +332,9 @@ internal class A6CachedFrame(
     val loaded = tagged(raw)
     loadedRelease = loaded
     main.post {
+      // Under `ioread` frameRelease is set by `land`; a load that finished BEFORE the read landed would
+      // skip this check. No arm can reach that (there is no `prestart,ioread`, and a cold code load
+      // takes far longer than the read), so it is left unhandled on purpose.
       val expected = frameRelease ?: return@post
       if (loaded != expected) {
         ColdStart.note("codeLoad", "releaseMismatch")
@@ -577,7 +580,9 @@ internal class A6CachedFrame(
       val result = A6Keys.pixelDiff(a, b, lastImage.width) +
         ";frames=${hashes.size};post=$post;bad=$bad;firstBad=$firstBadIndex;ink=$ink;of=${lastImage.width}x${lastImage.height}"
       // The fault launch's images have their own prefix: they never mix with cf-a5's.
-      val name = "${if (fault) "a5f" else "a5"}-${SystemClock.uptimeMillis()}"
+      // A6b's a5b stage passes `--es a6arm <arm>`: its images are named per arm (a5-<arm>-<uptime>).
+      val armTag = intent.getStringExtra("a6arm")?.let { "-$it" }.orEmpty()
+      val name = "${if (fault) "a5f" else "a5"}$armTag-${SystemClock.uptimeMillis()}"
       val dir = activity.getExternalFilesDir(null)
       val frameImage = first
       val badImage = firstBad

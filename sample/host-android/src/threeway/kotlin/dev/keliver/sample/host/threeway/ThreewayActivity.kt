@@ -240,10 +240,13 @@ class ThreewayActivity : ComponentActivity() {
     A6Config.remember(this, intent.getStringExtra("a6cfg"))
     // On every arm's cold line (analyse.sh drops a measured launch outside A-7 that carries one).
     ColdStart.note("cfgOverride", A6Config.current ?: "-")
-    // NF5 A6b `cachedframe,loadfirst`: the guest app is created and its code load started BEFORE the
-    // frame's store work below; the frame's composition then waits for `codeLoadStart` (A6CachedFrame).
+    // NF5 A6b `loadfirst`: the guest app is created and its code load started in onCreate, before
+    // setContent. With `cachedframe` that is also BEFORE the frame's store work below, and the frame's
+    // composition waits for `codeLoadStart` (A6CachedFrame). WITHOUT `cachedframe` it is the plain guest
+    // started the same way: the reference (guest-cl, guest-dl) of the `cf-loadfirst*` arms, so that
+    // their comparison measures the frame's cost and not the earlier load start itself.
     var preparedApp: TreehouseApp<ThreewayAppService>? = null
-    if (form == "guest" && "cachedframe" in experimentSet && "loadfirst" in experimentSet) {
+    if (form == "guest" && "loadfirst" in experimentSet) {
       preparedApp = prepareGuest().also { it.start() }
     }
     // NF5 A6 (`cachedframe`, guest only): the store opened and the frame read here, on the main thread

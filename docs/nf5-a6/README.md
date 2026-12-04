@@ -144,26 +144,47 @@ starts the load in a `LaunchedEffect`), so these arms test the claim in the benc
 
 | Arm (`x=`) | What it does | Code |
 |---|---|---|
-| `cachedframe,prestart` | NF4's prestart: the code load starts in `bindApplication` (the provider acts on the PREVIOUS launch's wish, so the arm runs in a block, against `guest-prestart`); `takePrestarted` already accepts it (same `x`) | `ThreewayPrestart.kt` |
-| `cachedframe,loadfirst` | the activity creates the guest app and starts its code load BEFORE `A6CachedFrame` is built; the frame's composition waits for `codeLoadStart` (`frameAllowed`, as `parallel` waits for the lookup) | `ThreewayActivity.kt` `prepareGuest`, `onCreate`; `A6CachedFrame.start` |
+| `cachedframe,prestart` | NF4's prestart: the code load starts in `bindApplication` (the provider acts on the PREVIOUS launch's wish: stageP puts a primer launch before every measured one); `takePrestarted` already accepts it (same `x`) and marks `prestartUsed` | `ThreewayPrestart.kt` |
+| `cachedframe,loadfirst` | the activity creates the guest app and starts its code load BEFORE `A6CachedFrame` is built; the frame's composition waits for `codeLoadStart` (`frameAllowed`, as `parallel` waits for the lookup). **`loadfirst` also applies to the plain guest** (`-e x loadfirst`: guest-cl, guest-dl): the plain guest otherwise starts its load after the first composition, so the arm would be compared with a later load start, not just a different frame order | `ThreewayActivity.kt` `prepareGuest`, `onCreate`; `A6CachedFrame.start` |
 | `cachedframe,ioread` | the store's open and read run on `a6-io`; the frame composes when the read lands (`land`). The hand-off structure is in the first composition (the live tree is not rebuilt), and a miss ends it at once (`discarded`) | `A6CachedFrame.start`, `openAndRead`, `land`, `Host` |
 | `cachedframe,loadfirst,ioread` | both | |
 
-Each has a hit arm and a no-frame arm (a new session every launch): run.sh `stageC` (guest-c,
-cf-loadfirst, cf-ioread, cf-loadfirst-ioread; interleaved), `stageD` (guest-d and the `-nf` arms;
-interleaved), `stageP` (guest-prestart, cf-prestart, cf-prestart-nf; blocks). `analyse.sh` reports each
-arm's `codeLoadStart`, `contentSet`, main-thread `a6Total`/`a6Start` and took-over against its guest, and
-adds verdict lines **`A-3[<arm>]`** (took over ≤ the arm's guest's data frame + 0) and **`A-4[<arm>]`**
-(no frame ≤ the arm's guest + 10): the SAME pre-registered bars, no bar changed. Each is judged against
-the guest that ran interleaved with it (or, for prestart, in the same prestarted conditions), and also
-REPORTED against stageA's plain guest and stageB's guest-nf. A prestart arm's launches must carry the
-`prestart` mark (otherwise INVALID, "not prestarted").
+Each has a hit arm and a no-frame arm (a new session every launch): run.sh `stageC` (guest-c, guest-cl,
+cf-loadfirst, cf-ioread, cf-loadfirst-ioread; interleaved), `stageD` (guest-d, guest-dl and the `-nf`
+arms; interleaved), `a5b` (below), `stageP` (guest-prestart, cf-prestart, cf-prestart-nf; interleaved
+with primers). `analyse.sh` reports each arm's `codeLoadStart`, `contentSet`, main-thread
+`a6Total`/`a6Start` and took-over against its guest, and adds verdict lines **`A-1[<arm>]`** (first
+content ≤ stageA's native + 400; NO DATA without it), **`A-3[<arm>]`** (took over ≤ the arm's guest's
+data frame + 0) and **`A-4[<arm>]`** (no frame ≤ the arm's guest + 10): the SAME pre-registered bars, no
+bar changed. Each is judged against the guest that ran INTERLEAVED with it: guest-c/guest-d for the
+ioread arms, **guest-cl/guest-dl for the loadfirst arms** (the same early load start), guest-prestart
+for prestart (the same prestarted conditions); stageA's plain guest and stageB's guest-nf are only
+REPORTED. **A-3[arm] is INVALID** when the frame drew in fewer than 80% of the launches (a gated frame
+that never shows makes the arm the plain guest, which would pass); every line prints "the frame drew in
+k of n launches". A prestart arm's launches must carry the `prestartUsed` mark (THIS launch took the
+prestarted app; otherwise INVALID, "not prestarted").
+
+**stageP is interleaved, with primers.** The provider prestarts from the PREVIOUS launch's wish and
+`takePrestarted` uses it only when this launch's `x` is the same, so each measured launch is preceded by
+a primer launch (not recorded) with its own `x`; the three arms then alternate round after round (33
+more launches), as the others do, instead of running in blocks minutes apart (A-4's bar is 10 ms). The
+primer of cf-prestart-nf has the default session, so the measured launch really changes the session.
+
+**`a5b`: A-5's pixels on the new arms** whose frame lands in a LATER composition (`loadfirst`, `ioread`,
+both): `cf-a5-loadfirst`, `cf-a5-ioread`, `cf-a5-loadfirst-ioread`, five measured launches each, images
+named per arm (`a5-<arm>-<uptime>-frame|live|bad.png`), and `A-5[<arm>]` lines with cf-a5's rule. Prestart
+is not run (its swap is not new).
 
 **Marks (A-6).** The main thread's work that A6 did not account for is now marked: `n_a6TotalMs` (the
 whole block in `onCreate`), `n_a6StartMs`, `n_a6ConfigMs` (`configurationOf`), `n_a6RecorderMs`
 (`FrameRecorder` construction), `n_a6PrefsMs` (the first read of SharedPreferences). The key diff of a
 miss (A-7's bench-only diagnostic) now runs on `a6-io` after the read, off the critical path; under
-`ioread` the open and read are `n_frameOpenIoMs`/`n_frameReadIoMs`.
+`ioread` the open and read are `n_frameOpenIoMs`/`n_frameReadIoMs`. Because of that move, **stageB's
+cf-noframe no longer pays the main-thread key diff** (a prefs read, decoding, the `hostBuild` lazy): A-4
+from this session is a corrected measurement, not identical to A6's, and matters only if the two
+sessions' A-4 are compared. `analysis.txt` prints the new marks (cf-cachefirst and cf-noframe).
+**A-7's verdict precedence:** a FAIL makes A-7 NOT MET even after an INVALID or missing case (earlier an
+INVALID/NO DATA stayed); INVALID alone is INVALID.
 
 ## The bar, fixed before the run
 
@@ -335,25 +356,30 @@ A-3's difference; A-6's read and open times; the A-7 recordings; the A-5 image p
 
 ## The next phone checkpoint: A6b's run sheet (batched with NF5 B1's shells)
 
-Steps 0–3 and 5–7 are the run sheet above, from the A6b head. The run, in one detached call (N=10, NA5=5):
+Steps 0–3 and 5–7 are the run sheet above, from the A6b head. **One APK:** NF5 B1's stage is STACKED on
+A6b's head (B1's branch is based on it), so the phone gets one build and one install, and B1's own
+stage runs as one more `run.sh <its stage>` call after this one (a B1 branch that is not based on A6b
+needs a second install and its own reference stage). The run, in one detached call (N=10, NA5=5):
 
 ```
-adb -s SERIAL shell '(nohup sh /data/local/tmp/nf5a6/run.sh stageA stageB stageC stageD stageP a7 < /dev/null > /data/local/tmp/nf5a6/log.txt 2>&1 &)'
+adb -s SERIAL shell '(nohup sh /data/local/tmp/nf5a6/run.sh stageA stageB stageC stageD a5b stageP a7 < /dev/null > /data/local/tmp/nf5a6/log.txt 2>&1 &)'
 ```
 
 | Stage | Arms | Launches | Why |
 |---|---|---|---|
-| `stageA`, `stageB` | A6's references (plain guest, guest-nf, native, the cf arms) | 66 + 22 | **the same-day references**: A6b's arms are judged against their own interleaved guests, and REPORTED against these; skip them only if the reference numbers of the A6 session are accepted as today's |
-| `stageC` | guest-c, cf-loadfirst, cf-ioread, cf-loadfirst-ioread | 44 | A-3 per arm |
-| `stageD` | guest-d, cf-loadfirst-nf, cf-ioread-nf, cf-loadfirst-ioread-nf | 44 | A-4 per arm |
-| `stageP` | guest-prestart, cf-prestart, cf-prestart-nf | 33 | A-3 and A-4 under NF4's prestart |
+| `stageA`, `stageB` | A6's references (plain guest, guest-nf, native, the cf arms) | 66 + 22 | **the same-day references** (maintainer's ruling 2026-12-05): A6b's arms are judged against their own interleaved guests and REPORTED against these |
+| `stageC` | guest-c, guest-cl, cf-loadfirst, cf-ioread, cf-loadfirst-ioread | 55 | A-1/A-3 per arm |
+| `stageD` | guest-d, guest-dl, cf-loadfirst-nf, cf-ioread-nf, cf-loadfirst-ioread-nf | 55 | A-4 per arm |
+| `a5b` | cf-a5-loadfirst, cf-a5-ioread, cf-a5-loadfirst-ioread | 18 | A-5 per arm (NA5=5) |
+| `stageP` | guest-prestart, cf-prestart, cf-prestart-nf, with a primer before each | 66 | A-1/A-3/A-4 under NF4's prestart |
 | `a7` | A-7 alone, with `night=flip` | 23 | A-7's dark case, valid on any phone |
 
-232 launches of 11–12 s (about 45 minutes, a7's recordings included): **about 50 minutes of phone
-time** with stageA/B (about 35 without them: 144 launches). `analysis.txt` ends with the nine A6
-verdict lines and then `A-3[<arm>]` / `A-4[<arm>]` lines. NF5 B1's writer adds its own stage after
-these (`run.sh <its stage>`); every stage appends to `out/` and `analyse.sh` re-reads all of it.
-`run.sh a7` alone re-runs A-7 (an `a7-*.mp4` per case, to be looked at: the owner's screenshot half).
+**305 launches** (282 of 10–12 s, about 52 minutes, plus a7's 23 at about 20 s with recordings, about 8
+minutes): **about 60–65 minutes of phone time** (without stageA/B: 217 launches, about 45 minutes; the
+A6 session's references are then only as same-day as that session). `analysis.txt` ends with the nine A6
+verdict lines and then `A-1[<arm>]` / `A-3[<arm>]` / `A-4[<arm>]` / `A-5[<arm>]` lines. Every stage
+appends to `out/` and `analyse.sh` re-reads all of it. `run.sh a7` alone re-runs A-7 (an `a7-*.mp4` per
+case, to be looked at: the owner's screenshot half).
 
 **The iOS A-8 rerun** (the simulator, in parallel on the Mac, about 20 minutes): `bash
 scripts/keliver-nf5-a6-ios-sim.sh --out N/a6-ios` as before. **A-8 needs no change**: its arms are

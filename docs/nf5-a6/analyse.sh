@@ -34,9 +34,9 @@ need() { awk -v n="$1" 'BEGIN { x = n * 0.8; i = int(x); if (i < x) i++; print i
 #  1 dataDrawn  2 frameDrawn  3 tookOver  4 frame  5 handOff  6 rec  7 draws  8 a5px  9 keyDiff
 #  10 case  11 n_frameReadMs  12 n_frameOpenMs  13 lookup  14 lookupDone  15 startMode
 #  16 lookupStart  17 n_frameStoreInitMs  18 n_frameComposeMs  19 cfgOverride  20 lookupDelayMs
-#  21 prestart (mark)  22 codeLoadStart  23 contentSet  24 n_a6TotalMs  25 n_a6StartMs  26 n_a6ConfigMs
+#  21 prestartUsed (mark: this launch took the prestarted app)  22 codeLoadStart  23 contentSet  24 n_a6TotalMs  25 n_a6StartMs  26 n_a6ConfigMs
 #  27 n_a6RecorderMs  28 n_a6PrefsMs  29 a6_cfg
-COLS="dataDrawn frameDrawn tookOver a6_frame a6_handOff a6_rec a6_draws a6_a5px a6_keyDiff a6_case n_frameReadMs n_frameOpenMs a6_lookup lookupDone a6_startMode lookupStart n_frameStoreInitMs n_frameComposeMs a6_cfgOverride a6_lookupDelayMs prestart codeLoadStart contentSet n_a6TotalMs n_a6StartMs n_a6ConfigMs n_a6RecorderMs n_a6PrefsMs a6_cfg"
+COLS="dataDrawn frameDrawn tookOver a6_frame a6_handOff a6_rec a6_draws a6_a5px a6_keyDiff a6_case n_frameReadMs n_frameOpenMs a6_lookup lookupDone a6_startMode lookupStart n_frameStoreInitMs n_frameComposeMs a6_cfgOverride a6_lookupDelayMs prestartUsed codeLoadStart contentSet n_a6TotalMs n_a6StartMs n_a6ConfigMs n_a6RecorderMs n_a6PrefsMs a6_cfg"
 table() {
   grep '"cold"' "$1" 2>/dev/null | sed 's/^[0-9]* //' | awk -v skip="$2" -v cols="$COLS" '
     function val(k,   m) {
@@ -75,7 +75,7 @@ lost0() { grep -c "^TIMEOUT [0-9:]* $1 .*a6cfg -" timeouts.latest; }
 # The arms' tables (<arm>.rows), measured launches only, and the count of cold lines.
 ARMS="native guest guest-nf cf-cachefirst cf-parallel cf-throttle cf-throttle-items cf-noframe cf-shell cf-a5"
 # A6b's ordering arms (run.sh stageC, stageD, stageP): optional, reported below.
-BARMS="guest-c cf-loadfirst cf-ioread cf-loadfirst-ioread guest-d cf-loadfirst-nf cf-ioread-nf cf-loadfirst-ioread-nf guest-prestart cf-prestart cf-prestart-nf"
+BARMS="guest-c guest-cl cf-loadfirst cf-ioread cf-loadfirst-ioread guest-d guest-dl cf-loadfirst-nf cf-ioread-nf cf-loadfirst-ioread-nf cf-a5-loadfirst cf-a5-ioread cf-a5-loadfirst-ioread guest-prestart cf-prestart cf-prestart-nf"
 for a in $ARMS $BARMS; do
   rm -f $a.rows
   if [ -f $a.txt ]; then
@@ -104,7 +104,7 @@ rowcheck() { # arm kind mode
       kind = K; pre = 0
       # A kind with "+pre" is a prestart arm (A6b): its measured launches must carry the prestart mark.
       if (kind ~ /\+pre$/) { pre = 1; kind = substr(kind, 1, length(kind) - 4) }
-      if (pre && $21 == "-") r = r " not prestarted (no prestart mark);"
+      if (pre && $21 == "-") r = r " not prestarted (this launch did not use the prestart: no prestartUsed mark);"
       if ($19 != "-") r = r " configuration override " $19 " on;"
       if (kind == "plain") { if ($1 == "-") r = r " no dataDrawn;" }
       else if (kind == "hit") {
@@ -290,6 +290,10 @@ echo "A-6 (reported): frame read, hit (n_frameReadMs, cf-cachefirst): $(valid cf
 echo "A-6 (reported): store open (n_frameOpenMs, cf-cachefirst): $(valid cf-cachefirst hit | awk '$12 != "-" { print $12 }' | st)"
 echo "A-6 (reported): the frame's prepare and first composition (n_frameComposeMs, cf-cachefirst): $(valid cf-cachefirst hit | awk '$18 != "-" { print $18 }' | st)"
 echo "A-6 (reported): store open after a session change, every frame deleted (n_frameOpenMs, cf-noframe): $(valid cf-noframe noframe | awk '$12 != "-" { print $12 }' | st)"
+# The main-thread work A6 missed (A6b's marks): the whole block in onCreate and its parts.
+echo "A-6 (reported): main-thread a6 block (n_a6TotalMs, cf-cachefirst): $(valid cf-cachefirst hit | awk '$24 != "-" { print $24 }' | st); cf-noframe: $(valid cf-noframe noframe | awk '$24 != "-" { print $24 }' | st)"
+echo "A-6 (reported): a6 start (n_a6StartMs) $(valid cf-cachefirst hit | awk '$25 != "-" { print $25 }' | st); configuration (n_a6ConfigMs) $(valid cf-cachefirst hit | awk '$26 != "-" { print $26 }' | st); recorder (n_a6RecorderMs) $(valid cf-cachefirst hit | awk '$27 != "-" { print $27 }' | st); prefs (n_a6PrefsMs) $(valid cf-cachefirst hit | awk '$28 != "-" { print $28 }' | st)"
+echo "A-6 (reported, cf-noframe): a6 start $(valid cf-noframe noframe | awk '$25 != "-" { print $25 }' | st); configuration $(valid cf-noframe noframe | awk '$26 != "-" { print $26 }' | st); recorder $(valid cf-noframe noframe | awk '$27 != "-" { print $27 }' | st); prefs $(valid cf-noframe noframe | awk '$28 != "-" { print $28 }' | st)"
 if [ -f cf-cachefirst.rows ]; then V6="REPORTED"; else V6="NO DATA"; fi
 if [ -f cf-shell.rows ]; then
   validity cf-shell hit $N; echo "cf-shell: $VAL"
@@ -416,12 +420,24 @@ bhit() {
   echo "$a vs $g (reported): codeLoadStart $CLA vs $CLG (difference $(awk -v x="$CLA" -v y="$CLG" 'BEGIN { if (x != "" && y != "") printf "%.15g", x - y; else print "-" }') ms);" \
     "contentSet $(valid $a $k | awk '$23 != "-" { print $23 }' | med) vs $(valid $g $gk | awk '$23 != "-" { print $23 }' | med);" \
     "main-thread a6Total $(valid $a $k | awk '$24 != "-" { print $24 }' | med) ms, a6Start $(valid $a $k | awk '$25 != "-" { print $25 }' | med) ms"
-  echo "$a A-1 (reported): first content $FCB <= native's $ND + 400: $(within "$FCB" "$ND" 400)"
+  # The frame must have DRAWN in enough launches (the 80% rule): a gated frame that never shows turns the
+  # arm into the plain guest, which would pass A-3 without showing anything.
+  NFD=$(valid $a $k | awk '$2 != "-"' | wc -l | tr -d ' '); WN=$(need $N)
+  echo "$a: the frame drew in $NFD of $N launches (need $WN)"
+  # A-1[arm]: the same bar as A-1 (first content <= native's list-data frame + 400), stageA's native.
+  c1=$(within "$FCB" "$ND" 400)
+  ok1=0; [ "$AOK" = 1 ] && [ "$NOK" = 1 ] && ok1=1
+  [ -f native.txt ] || ok1=nodata
+  if [ $ok1 = nodata ]; then V1B="NO DATA"; else V1B=$(verdict A-1 $ok1 "$c1"); fi
+  echo "A-1[$a]: $V1B: first content (median) $FCB <= native's list-data frame (median dataDrawn) $ND + 400: $c1; the frame drew in $NFD of $N launches"
+  echo "A-1[$a] $V1B" >> verdicts.extra
   c=$(within "$CTB" "$GDB" 0)
   ok=0; [ "$AOK" = 1 ] && [ "$GKB" = 1 ] && ok=1
   [ -f $g.txt ] || ok=nodata
-  if [ $ok = nodata ]; then VB="NO DATA"; else VB=$(verdict A-3 $ok "$c"); fi
-  echo "A-3[$a]: $VB: took over (median tookOver) $CTB <= $g's data frame (median dataDrawn) $GDB: $c; difference $(awk -v x="$CTB" -v y="$GDB" 'BEGIN { if (x != "" && y != "") printf "%.15g", x - y; else print "-" }') ms;" \
+  if [ $ok = nodata ]; then VB="NO DATA"
+  elif [ $ok = 1 ] && [ "$NFD" -lt "$WN" ]; then VB="INVALID (the frame drew in $NFD of $N launches, need $WN)"
+  else VB=$(verdict A-3 $ok "$c"); fi
+  echo "A-3[$a]: $VB: took over (median tookOver) $CTB <= $g's data frame (median dataDrawn) $GDB: $c; the frame drew in $NFD of $N launches; difference $(awk -v x="$CTB" -v y="$GDB" 'BEGIN { if (x != "" && y != "") printf "%.15g", x - y; else print "-" }') ms;" \
     "against the plain guest (reported): $(within "$CTB" "$GD" 0), difference $(awk -v x="$CTB" -v y="$GD" 'BEGIN { if (x != "" && y != "") printf "%.15g", x - y; else print "-" }') ms"
   echo "A-3[$a] $VB" >> verdicts.extra
 }
@@ -449,18 +465,38 @@ bnf() {
 }
 for b in $BARMS; do
   if [ -f $b.rows ]; then
-    echo "== A6b arms present: each is JUDGED (A-3[arm], A-4[arm]) against the guest that ran INTERLEAVED with it (guest-c, guest-d; guest-prestart for prestart); the plain guest and guest-nf are only REPORTED (maintainer's ruling 2026-12-05)"
+    echo "== A6b arms present: each is JUDGED (A-1[arm], A-3[arm], A-4[arm], A-5[arm]) against the guest that ran INTERLEAVED with it (guest-c/guest-d; guest-cl/guest-dl for the loadfirst arms, a plain guest started with loadfirst; guest-prestart for prestart); the plain guest and guest-nf are only REPORTED (maintainer's ruling 2026-12-05)"
     break
   fi
 done
-bhit cf-loadfirst hit guest-c plain
+# `loadfirst` applies to the plain guest too (guest-cl, guest-dl: `-e x loadfirst`): the loadfirst arms are
+# judged against a guest that starts its load as early as they do, so the comparison is the frame's cost.
+bhit cf-loadfirst hit guest-cl plain
 bhit cf-ioread hit guest-c plain
-bhit cf-loadfirst-ioread hit guest-c plain
-bnf cf-loadfirst-nf noframe guest-d plain
+bhit cf-loadfirst-ioread hit guest-cl plain
+bnf cf-loadfirst-nf noframe guest-dl plain
 bnf cf-ioread-nf noframe guest-d plain
-bnf cf-loadfirst-ioread-nf noframe guest-d plain
+bnf cf-loadfirst-ioread-nf noframe guest-dl plain
 bhit cf-prestart hit+pre guest-prestart plain+pre
 bnf cf-prestart-nf noframe+pre guest-prestart plain+pre
+# A-5[arm]: the pixel rule of A-5 (every frame is the settled screen, differing=0) on the a5b arms.
+ba5() { # arm
+  a=$1
+  [ -f $a.rows ] || return 0
+  validity $a a5 $NA5; AOK=$OK; a=$1; echo "$a: $VAL"
+  PXA=$(valid $a a5 | awk '{ print $8 }')
+  PXNA=$(valid $a a5 | wc -l | tr -d ' ')
+  PXBA=$(echo "$PXA" | awk '{ n = split($1, x, ";"); d = 1; b = 1; for (i = 1; i <= n; i++) { if (x[i] == "differing=0") d = 0; if (x[i] == "bad=0") b = 0 } if (NF && (d || b)) c++ } END { print c + 0 }')
+  echo "A-5 pixels [$a]: $(echo $PXA)"
+  if [ "$AOK" != 1 ]; then VA5="INVALID"
+  elif [ "$PXBA" != 0 ]; then VA5="NOT MET (pixels: $PXBA of $PXNA launches have a frame that is not the settled screen)"
+  else VA5="MET"; fi
+  echo "A-5[$a]: $VA5: $PXBA of $PXNA launches differ"
+  echo "A-5[$a] $VA5" >> verdicts.extra
+}
+ba5 cf-a5-loadfirst
+ba5 cf-a5-ioread
+ba5 cf-a5-loadfirst-ioread
 
 echo "== verdicts"
 echo "A-1 $V1"

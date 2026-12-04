@@ -44,8 +44,10 @@ defaults() {
   A5BADN=0; A5DIFFN=0                    # cf-a5: measured launches with a bad frame / a differing pixel
   A7BAD=""                               # an A-7 case to break
   A7NOOP=""                              # a configuration case whose override changed nothing (its a6_cfg = the default's)
-  BARMS=0; BPRE=1                        # A6b's arms generated; BPRE=0: the prestart arms' launches carry no prestart mark
-  GC=1500; GDN=1500; GP=1400             # A6b guests: guest-c, guest-d, guest-prestart dataDrawn
+  BARMS=0; BPRE=1                        # A6b's arms generated; BPRE=0: the prestart arms' launches carry no prestartUsed mark
+  B5=0; B5BADN=0; NONATIVE=0             # the a5b arms; ioread's first B5BADN launches with a bad frame; stageA's native absent
+  BFD=300; BNODRAWN=0                    # the hit arms' frameDrawn; cf-loadfirst's first launches whose frame never drew
+  GC=1500; GCL=1500; GDN=1500; GDL=1500; GP=1400   # A6b guests: guest-c, guest-cl (loadfirst), guest-d, guest-dl, guest-prestart dataDrawn
   BT=1500; BNFD=1510; BPT=1400; BPNF=1410   # A6b arms: hit arms' tookOver, no-frame dataDrawn, prestart's tookOver / no-frame
   INM=300; IGU=640; IGN=640; ICF=255; ICT=645; INF=645; IPXBADN=0; IPXFEWN=0   # iOS
   CFMISSN=0                              # cf-cachefirst: measured launches that are a miss (dropped)
@@ -91,7 +93,7 @@ gen() { # dir
     ff=$CFF; [ "$k" -le "$CFNODRAWN" ] && ff=""
     tt=$CFT; [ "$k" -gt $((5 - CFNOTOOKN)) ] && tt=""
     fr=hit; [ "$k" -le "$CFMISSN" ] && fr="miss:Absent"
-    cf_row "$d/cf-cachefirst.txt" "$ff" "$tt" Ready "$fr" "" ""
+    cf_row "$d/cf-cachefirst.txt" "$ff" "$tt" Ready "$fr" ",\"n_a6TotalMs\":19.5,\"n_a6StartMs\":14.9,\"n_a6ConfigMs\":0.3,\"n_a6RecorderMs\":1.6,\"n_a6PrefsMs\":0.2" ""
     cf_row "$d/cf-shell.txt" 300 1500 Ready hit "" ""
   done
   # cf-parallel: the local lookup (330 ms), the first PFAIL launches' lookup failed.
@@ -119,7 +121,7 @@ gen() { # dir
   # cf-noframe.
   emit "$d/cf-noframe.txt" "{\"cold\":\"guest\",\"dataDrawn\":9999,\"a6_frame\":\"miss:Absent\",\"a6_cfgOverride\":\"-\"}"
   for _ in 1 2 3 4 5; do
-    emit "$d/cf-noframe.txt" "{\"cold\":\"guest\",\"dataDrawn\":$NFD,\"n_frameOpenMs\":3.9,\"a6_frame\":\"$NFFRAME\",\"a6_cfgOverride\":\"-\"}"
+    emit "$d/cf-noframe.txt" "{\"cold\":\"guest\",\"dataDrawn\":$NFD,\"n_frameOpenMs\":3.9,\"n_a6TotalMs\":4.2,\"n_a6StartMs\":3.1,\"n_a6ConfigMs\":0.4,\"n_a6RecorderMs\":0.6,\"n_a6PrefsMs\":0.1,\"a6_frame\":\"$NFFRAME\",\"a6_cfgOverride\":\"-\"}"
   done
   # cf-a5: NA5=3 measured launches after the unmeasured one.
   cf_row "$d/cf-a5.txt" 400 1500 Ready hit "" "differing=0;frames=40;post=30;bad=0;firstBad=-1;ink=100/100;of=1080x2400;png=a5-0"
@@ -142,15 +144,32 @@ gen() { # dir
   emit "$d/a7.txt" "{\"cold\":\"guest\",\"frameDrawn\":434,\"tookOver\":1514,\"dataDrawn\":1519,\"a6_case\":\"control\",\"a6_cfg\":\"$dflt\",\"a6_frame\":\"hit\",\"a6_handOff\":\"Ready\"}"
   # A6b's ordering arms (BARMS=1): the codeLoadStart column, the prestart mark, the hit and no-frame arms.
   if [ "$BARMS" = 1 ]; then
-    local pre=",\"prestart\":5"; [ "$BPRE" = 0 ] && pre=""
+    local pre=",\"prestartUsed\":5"; [ "$BPRE" = 0 ] && pre=""
     plain "$d/guest-c.txt" guest "$GC" "-" "" ",\"codeLoadStart\":430,\"contentSet\":240"
+    plain "$d/guest-cl.txt" guest "$GCL" "-" "" ",\"codeLoadStart\":50,\"contentSet\":240"
     plain "$d/guest-d.txt" guest "$GDN" "-" "" ",\"codeLoadStart\":430"
-    plain "$d/guest-prestart.txt" guest "$GP" "-" "" ",\"prestart\":5,\"codeLoadStart\":60"
-    local arm
+    plain "$d/guest-dl.txt" guest "$GDL" "-" "" ",\"codeLoadStart\":50"
+    plain "$d/guest-prestart.txt" guest "$GP" "-" "" ",\"prestartUsed\":5,\"codeLoadStart\":60"
+    local arm ff
     for arm in cf-loadfirst cf-ioread cf-loadfirst-ioread; do
       cf_row "$d/$arm.txt" "" 9999 Ready "miss:Absent" ",\"codeLoadStart\":440" ""
-      for k in 1 2 3 4 5; do cf_row "$d/$arm.txt" 300 "$BT" Ready hit ",\"codeLoadStart\":440,\"contentSet\":250,\"n_a6TotalMs\":3.1,\"n_a6StartMs\":2.5" ""; done
+      for k in 1 2 3 4 5; do
+        # BNODRAWN: the first launches of cf-loadfirst whose frame never drew (the arm became the plain guest)
+        ff=$BFD; [ "$arm" = cf-loadfirst ] && [ "$k" -le "$BNODRAWN" ] && ff=""
+        cf_row "$d/$arm.txt" "$ff" "$BT" Ready hit ",\"codeLoadStart\":440,\"contentSet\":250,\"n_a6TotalMs\":3.1,\"n_a6StartMs\":2.5" ""
+      done
     done
+    # A5B (a5b stage): the pixel arms, NA5=3 measured launches after the unmeasured one.
+    if [ "$B5" = 1 ]; then
+      for arm in cf-a5-loadfirst cf-a5-ioread cf-a5-loadfirst-ioread; do
+        cf_row "$d/$arm.txt" 400 1500 Ready hit "" "differing=0;frames=40;post=30;bad=0;firstBad=-1;ink=100/100;of=1080x2400;png=a5-$arm-0"
+        for k in 1 2 3; do
+          local b5bad=0; [ "$arm" = cf-a5-ioread ] && [ "$k" -le "$B5BADN" ] && b5bad=2
+          cf_row "$d/$arm.txt" 410 1500 Ready hit "" "differing=0;frames=40;post=30;bad=$b5bad;firstBad=-1;ink=100/100;of=1080x2400;png=a5-$arm-$k"
+        done
+      done
+    fi
+    [ "$NONATIVE" = 1 ] && rm -f "$d/native.txt"
     cf_row "$d/cf-prestart.txt" "" 9999 Ready "miss:Absent" "" ""
     for k in 1 2 3 4 5; do cf_row "$d/cf-prestart.txt" 300 "$BPT" Ready hit "$pre,\"codeLoadStart\":60" ""; done
     for arm in cf-loadfirst-nf cf-ioread-nf cf-loadfirst-ioread-nf cf-prestart-nf; do
@@ -280,13 +299,34 @@ case_ a5-draws-line -- "T:A-5 draws (cf-a5's rows; reported only; from the hand-
 # A6b: the same bars per ordering arm, against the arm's own guest; every bar at its bar and 1 ms over.
 case_ b-met BARMS=1 -- "V:A-3[cf-loadfirst] MET" "V:A-3[cf-ioread] MET" "V:A-3[cf-loadfirst-ioread] MET" "V:A-3[cf-prestart] MET" \
   "V:A-4[cf-loadfirst-nf] MET" "V:A-4[cf-ioread-nf] MET" "V:A-4[cf-loadfirst-ioread-nf] MET" "V:A-4[cf-prestart-nf] MET" \
-  "T:cf-loadfirst vs guest-c (reported): codeLoadStart 440 vs 430 (difference 10 ms)" "T:contentSet 250 vs 240" "T:a6Total 3.1 ms" \
+  "T:cf-loadfirst vs guest-cl (reported): codeLoadStart 440 vs 50 (difference 390 ms)" "T:cf-ioread vs guest-c (reported): codeLoadStart 440 vs 430 (difference 10 ms)" \
+  "T:contentSet 250 vs 240" "T:a6Total 3.1 ms" "V:A-1[cf-loadfirst] MET" "V:A-1[cf-prestart] MET" \
   "V:A-3 MET"
 case_ b-a3-over BARMS=1 BT=1501 -- "V:A-3[cf-loadfirst] NOT MET" "V:A-3[cf-ioread] NOT MET" "T:difference 1 ms"
 case_ b-a4-over BARMS=1 BNFD=1511 -- "V:A-4[cf-loadfirst-nf] NOT MET" "V:A-4[cf-ioread-nf] NOT MET" "V:A-4[cf-prestart-nf] MET"
 case_ b-prestart-over BARMS=1 BPT=1401 BPNF=1411 -- "V:A-3[cf-prestart] NOT MET" "V:A-4[cf-prestart-nf] NOT MET" "V:A-3[cf-loadfirst] MET"
-case_ b-not-prestarted BARMS=1 BPRE=0 -- "V:A-3[cf-prestart] INVALID" "V:A-4[cf-prestart-nf] INVALID" "T:not prestarted (no prestart mark);"
+case_ b-not-prestarted BARMS=1 BPRE=0 -- "V:A-3[cf-prestart] INVALID" "V:A-4[cf-prestart-nf] INVALID" "T:not prestarted (this launch did not use the prestart: no prestartUsed mark);"
 case_ b-absent -- "N:A6b arms present"
+# I1: loadfirst applies to the plain guest too: the loadfirst arms are judged against guest-cl/guest-dl,
+# the ioread arms against guest-c/guest-d.
+case_ b-pairing-hit BARMS=1 GC=1000 GCL=1500 BT=1500 -- "V:A-3[cf-loadfirst] MET" "V:A-3[cf-loadfirst-ioread] MET" "V:A-3[cf-ioread] NOT MET" \
+  "T:A-3[cf-loadfirst]: MET: took over (median tookOver) 1500 <= guest-cl's data frame (median dataDrawn) 1500"
+case_ b-pairing-nf BARMS=1 GDN=1000 GDL=1500 BNFD=1510 -- "V:A-4[cf-loadfirst-nf] MET" "V:A-4[cf-loadfirst-ioread-nf] MET" "V:A-4[cf-ioread-nf] NOT MET" \
+  "T:A-4[cf-loadfirst-nf]: MET: no frame (median dataDrawn) 1510 <= guest-dl's (median dataDrawn) 1500 + 10"
+case_ b-pairing-over BARMS=1 GCL=1499 -- "V:A-3[cf-loadfirst] NOT MET" "V:A-3[cf-ioread] MET"
+# M1: A-3[arm] is INVALID when the frame drew in too few launches; A-1[arm] is judged on first content.
+case_ b-nodraw-3 BARMS=1 BNODRAWN=3 -- "V:A-3[cf-loadfirst] INVALID (the frame drew in 2 of 5 launches, need 4)" "V:A-3[cf-ioread] MET" \
+  "T:cf-loadfirst: the frame drew in 2 of 5 launches (need 4)"
+case_ b-nodraw-1 BARMS=1 BNODRAWN=1 -- "V:A-3[cf-loadfirst] MET" "T:the frame drew in 4 of 5 launches"
+case_ b-a1-at BARMS=1 BFD=1520 -- "V:A-1[cf-loadfirst] MET" "V:A-1[cf-ioread] MET" "V:A-1[cf-prestart] MET" \
+  "T:A-1[cf-loadfirst]: MET: first content (median) 1520 <= native's list-data frame (median dataDrawn) 1120 + 400: yes"
+case_ b-a1-over BARMS=1 BFD=1521 -- "V:A-1[cf-loadfirst] NOT MET" "V:A-1[cf-loadfirst-ioread] NOT MET" "V:A-3[cf-loadfirst] MET"
+case_ b-a1-nodata BARMS=1 NONATIVE=1 -- "V:A-1[cf-loadfirst] NO DATA" "V:A-3[cf-loadfirst] MET"
+# M3: A-5[arm] on the a5b arms, with the A-5 rule.
+case_ b5-met BARMS=1 B5=1 -- "V:A-5[cf-a5-loadfirst] MET" "V:A-5[cf-a5-ioread] MET" "V:A-5[cf-a5-loadfirst-ioread] MET"
+case_ b5-bad BARMS=1 B5=1 B5BADN=1 -- "V:A-5[cf-a5-ioread] NOT MET (pixels: 1 of 3 launches have a frame that is not the settled screen)" "V:A-5[cf-a5-loadfirst] MET"
+# L1: the new A-6 marks are printed (cf-cachefirst and cf-noframe).
+case_ l1-a6-marks -- "T:A-6 (reported): main-thread a6 block (n_a6TotalMs, cf-cachefirst): 19.5 /" "T:cf-noframe: 4.2 /" "T:configuration (n_a6ConfigMs) 0.3 /" "T:(reported, cf-noframe): a6 start 3.1 /"
 # L3: spread values whose median (1500, 120) differs from the mean (1650, 346), min and max.
 case_ l3-spread GUELIST="1400 1450 1500 1900 2000" NATLIST="100 110 120 500 900" CFT=1500 -- \
   "V:A-3 MET" "T:(median guest dataDrawn) 1500:" "T:(median dataDrawn) 120 + 400" "T:guest dataDrawn (today, alternating with cf-cachefirst): 1500 / p90 2000 / 1400-2000"

@@ -132,6 +132,8 @@ internal object ThreewayGuest {
       Log.w("Threeway", "prestart: started with x=${p.second}, this launch has x=$experiments; not used")
       return null
     }
+    // NF5 A6b: THIS launch used the prestart (the `prestart` mark only says one started in this process).
+    ColdStart.mark("prestartUsed")
     return p.first
   }
 
