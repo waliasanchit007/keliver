@@ -546,7 +546,9 @@ class Emitter(
       // the `value` it was composed with, so the guest says so.
       //
       // Stale-value window: the lambda captures the `value` of the guest's last composition, and
-      // each recomposition sends a fresh lambda. Compose does the same, but only within one frame.
+      // a recomposition in which `value` or the callback changed sends a fresh lambda (the element's
+      // equality compares the callback and the wire element, which holds `value`). Compose does the
+      // same, but only within one frame.
       // If the guest is busy (garbage collection, first load, a long frame) and two taps arrive
       // before it recomposes, both call `onValueChange(!old)` and the second tap is lost. A caller
       // written `{ x = !x }` is immune. Sending the host's Boolean instead would be worse: the host
@@ -559,8 +561,9 @@ class Emitter(
         // payload words before the handle; the element decodes them, and skips words it cannot read.
         val decode = "dev.keliver.compose.internal.HostWords.${TypeMap.hostWords.getValue(arg.fq)}(w)"
         val lambda = "{ w -> $decode?.let { ${event.param.name}(it) } }"
-        // No host feature (null: every host renders it); equal to another element of the same modifier only.
-        append("  return ${before}then(dev.keliver.compose.internal.ModifierWordsEventElement(null, \"Modifier.${d.name}\", $lambda) { handle -> $construct })\n}\n")
+        // No host feature (null: every host renders it); equal to another element of the same modifier
+        // with the same callback (identity) and the same wire element.
+        append("  return ${before}then(dev.keliver.compose.internal.ModifierWordsEventElement(null, \"Modifier.${d.name}\", $lambda, identity = ${event.param.name}) { handle -> $construct })\n}\n")
         return@buildString
       }
       val lambda = when (arg) {
@@ -572,7 +575,9 @@ class Emitter(
           "{ ${event.param.name}(!value) }"
         }
       }
-      append("  return ${before}then(dev.keliver.compose.internal.ModifierEventElement($lambda) { handle -> $construct })\n}\n")
+      // The adapter above is a new lambda on each call: the user's callback is the element's identity.
+      val identity = if (arg == null) "" else ", identity = ${event.param.name}"
+      append("  return ${before}then(dev.keliver.compose.internal.ModifierEventElement($lambda$identity) { handle -> $construct })\n}\n")
     } else {
       append("  return ${before}then($construct)\n}\n")
     }

@@ -43,28 +43,54 @@ import kotlinx.serialization.json.JsonNull
  * A lambda modifier (`Modifier.clickable { … }`) before it reaches the protocol: the lambda stays
  * in the guest, and [factory] builds the wire element from the handle the widget assigns
  * (docs/COMPOSE_GENERATOR_DESIGN.md §8). Never sent: [splitModifierEvents] replaces it.
+ *
+ * Equal when the lambda is the same instance (as Compose's own `ClickableElement` compares its
+ * `onClick`) AND the wire element is equal: a generated stub takes the modifier as a parameter, so a
+ * modifier equal to the old one skips the stub, and then neither a new lambda (a tap would act on stale
+ * captures) nor a changed value the factory captures (`clickable(enabled)`, `selectable(selected)`)
+ * would reach the widget. A new lambda recomposes the stub, which replaces the lambda in its table;
+ * the wire modifier (the [factory]'s element, the handle by position) is unchanged, so nothing is
+ * resent. A changed value changes the wire element, and that is sent.
+ *
+ * The wire element is compared as `factory(0)`: two small allocations, made only when the lambdas
+ * are already the same instance (the skip case), and the generated wire elements have value
+ * equality. (An explicit key from the emitter would avoid the allocations but could be forgotten at
+ * a hand-written site; this cannot.) The hash is the lambda's, which equal elements share.
+ *
+ * [identity]: what stands for the user's callback when [lambda] is an adapter built on each call
+ * (`toggleable`'s `{ onValueChange(!value) }`), so the adapter does not make every call unequal.
+ * Cost: with strong skipping the compiler memoizes a lambda by its captures (stable captures are
+ * compared with `==`, unstable ones by instance identity), so a new instance appears only when a
+ * capture changes. A modifier built outside composition
+ * (a plain helper function) is a new lambda on each call, which recomposes the stub (no wire change).
  */
 public class ModifierEventElement(
   public val lambda: () -> Unit,
+  public val identity: Any? = null,
   public val factory: (handle: Int) -> Modifier.Element,
 ) : Modifier.UnscopedElement {
-  // Equal to any other event element: what goes on the wire is the factory's element, and the
-  // lambda may change on every recomposition without resending the chain.
-  override fun equals(other: Any?): Boolean = other is ModifierEventElement
-  override fun hashCode(): Int = 1
+  override fun equals(other: Any?): Boolean =
+    other is ModifierEventElement && other.key === key && other.factory(0) == factory(0)
+
+  override fun hashCode(): Int = key.hashCode()
+
+  private val key: Any get() = identity ?: lambda
 }
 
 /**
  * A lambda modifier with two lambdas (the press signal's press and cancel): as
- * [ModifierEventElement], with [factory] given both handles.
+ * [ModifierEventElement], with [factory] given both handles; equal when both lambdas are the same
+ * instances and the wire element (`factory(0, 1)`) is equal.
  */
 public class ModifierEventPairElement(
   public val first: () -> Unit,
   public val second: () -> Unit,
   public val factory: (first: Int, second: Int) -> Modifier.Element,
 ) : Modifier.UnscopedElement {
-  override fun equals(other: Any?): Boolean = other is ModifierEventPairElement
-  override fun hashCode(): Int = 2
+  override fun equals(other: Any?): Boolean =
+    other is ModifierEventPairElement && other.first === first && other.second === second && other.factory(0, 1) == factory(0, 1)
+
+  override fun hashCode(): Int = 31 * first.hashCode() + second.hashCode()
 }
 
 /** One recording of a guest block: the wire's JSON text, and whether the block read `size` while it ran. */
@@ -153,18 +179,26 @@ public interface ModifierNeedsFeature {
  * sends them as payload words (`-1 - word`, never a handle; the same channel as the size report of a
  * [ModifierRecordedElement]) and then the handle, and [lambda] is given the words, in order. The host sends
  * a value's words and its handle in one burst, so no guest frame comes between them. Equal to another of
- * the same [what] (the modifier's name): the lambda may change on every recomposition without resending
- * the chain, and two different modifiers are never equal. [feature] null (the size callbacks): every host.
+ * the same [what] (the modifier's name) with the same callback ([identity], else [lambda]) instance and an
+ * equal wire element (`factory(0)`), as [ModifierEventElement]: a changed callback recomposes the stub so
+ * the split's table calls the new one, and the wire chain is not resent; a changed value the factory
+ * captures (`onVisibilityChanged`'s thresholds) is sent. Two different modifiers are never equal. [feature] null (the size callbacks): every host.
  */
 public class ModifierWordsEventElement(
   override val feature: String?,
   override val what: String,
   public val lambda: (IntArray) -> Unit,
+  /** The user's callback, when [lambda] is an adapter built on each call: compared in its place. */
+  public val identity: Any? = null,
   public val factory: (handle: Int) -> Modifier.Element,
 ) : Modifier.UnscopedElement,
   ModifierNeedsFeature {
-  override fun equals(other: Any?): Boolean = other is ModifierWordsEventElement && other.what == what
-  override fun hashCode(): Int = what.hashCode()
+  override fun equals(other: Any?): Boolean =
+    other is ModifierWordsEventElement && other.what == what && other.key === key && other.factory(0) == factory(0)
+
+  override fun hashCode(): Int = 31 * what.hashCode() + key.hashCode()
+
+  private val key: Any get() = identity ?: lambda
 }
 
 /**

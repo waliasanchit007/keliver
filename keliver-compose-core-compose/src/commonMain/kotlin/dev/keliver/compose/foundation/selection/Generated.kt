@@ -40,7 +40,7 @@ public fun dev.keliver.compose.ui.Modifier.toggleable(
   enabled: kotlin.Boolean = true,
   onValueChange: (kotlin.Boolean) -> kotlin.Unit,
 ): dev.keliver.compose.ui.Modifier {
-  return then(dev.keliver.compose.internal.ModifierEventElement({ onValueChange(!value) }) { handle -> GenToggleable1Impl(value = value, enabled = enabled, onValueChange = handle) })
+  return then(dev.keliver.compose.internal.ModifierEventElement({ onValueChange(!value) }, identity = onValueChange) { handle -> GenToggleable1Impl(value = value, enabled = enabled, onValueChange = handle) })
 }
 @Deprecated("Keliver: 'role': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DESIGN.md §8). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.compose.ui.Modifier.toggleable(
