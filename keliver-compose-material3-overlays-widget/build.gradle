@@ -1,0 +1,27 @@
+// SIZE_OPTIONS step 3: the optional group material3-overlays: the host widget interfaces, from the schema by
+// keliver-tooling-codegen. The group has no modifiers, so it has no -modifiers module.
+import dev.keliver.buildsupport.WasmJs
+import static dev.keliver.buildsupport.TargetGroup.Common
+
+redwoodBuild {
+  targets(Common + WasmJs.Browser) // wasmJs: the editor canvas (ED0)
+  publishing()
+}
+
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'dev.keliver.generator.widget'
+
+kotlin {
+  sourceSets {
+    commonMain {
+      dependencies {
+        api projects.keliverComposeValues
+      }
+    }
+  }
+}
+
+redwoodSchema {
+  source = projects.keliverComposeMaterial3OverlaysSchema
+  type = 'dev.keliver.compose.material3overlays.KeliverComposeMaterial3Overlays'
+}

@@ -2098,22 +2098,6 @@
         "value.answered": 14
       }
     },
-    "androidx.compose.material3/TimeInput(state:androidx.compose.material3.TimePickerState,modifier:androidx.compose.ui.Modifier,colors:androidx.compose.material3.TimePickerColors)": {
-      "tag": 27,
-      "name": "GenTimeInput1",
-      "params": {
-        "state": 1,
-        "modifier": 2,
-        "colors": 3,
-        "state.report": 4
-      },
-      "since": 2,
-      "wire": {
-        "state": 2,
-        "colors": 2,
-        "state.report": 2
-      }
-    },
     "androidx.compose.material3/TopAppBar(title:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,navigationIcon:@Composable ()->kotlin.Unit,actions:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit,expandedHeight:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,colors:androidx.compose.material3.TopAppBarColors,scrollBehavior:androidx.compose.material3.TopAppBarScrollBehavior?)": {
       "tag": 23,
       "name": "GenTopAppBar1",
@@ -4532,58 +4516,6 @@
         "@init.pageCount": "()->kotlin.Int"
       }
     },
-    "androidx.compose.material3.DatePickerState": {
-      "tag": 5,
-      "name": "DatePickerState",
-      "params": {
-        "selectedDateMillis": 1,
-        "selectedDateMillis=": 2,
-        "displayedMonthMillis": 3,
-        "displayedMonthMillis=": 4
-      },
-      "since": 2,
-      "wire": {
-        "selectedDateMillis": 2,
-        "selectedDateMillis=": 2,
-        "displayedMonthMillis": 2,
-        "displayedMonthMillis=": 2
-      },
-      "types": {
-        "selectedDateMillis": "kotlin.Long?",
-        "selectedDateMillis=": "kotlin.Long?",
-        "displayedMonthMillis": "kotlin.Long",
-        "displayedMonthMillis=": "kotlin.Long",
-        "@init.initialSelectedDateMillis": "kotlin.Long?"
-      }
-    },
-    "androidx.compose.material3.DateRangePickerState": {
-      "tag": 6,
-      "name": "DateRangePickerState",
-      "params": {
-        "selectedStartDateMillis": 1,
-        "selectedEndDateMillis": 2,
-        "displayedMonthMillis": 3,
-        "displayedMonthMillis=": 4,
-        "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": 5
-      },
-      "since": 2,
-      "wire": {
-        "selectedStartDateMillis": 2,
-        "selectedEndDateMillis": 2,
-        "displayedMonthMillis": 2,
-        "displayedMonthMillis=": 2,
-        "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": 2
-      },
-      "types": {
-        "selectedStartDateMillis": "kotlin.Long?",
-        "selectedEndDateMillis": "kotlin.Long?",
-        "displayedMonthMillis": "kotlin.Long",
-        "displayedMonthMillis=": "kotlin.Long",
-        "setSelection(startDateMillis:kotlin.Long?,endDateMillis:kotlin.Long?)": "kotlin.Unit",
-        "@init.initialSelectedStartDateMillis": "kotlin.Long?",
-        "@init.initialSelectedEndDateMillis": "kotlin.Long?"
-      }
-    },
     "androidx.compose.material3.DrawerState": {
       "tag": 13,
       "name": "DrawerState",
@@ -4650,48 +4582,6 @@
         "@init.activeRangeStart": "kotlin.Float",
         "@init.activeRangeEnd": "kotlin.Float",
         "@init.steps": "kotlin.Int"
-      }
-    },
-    "androidx.compose.material3.SheetState": {
-      "tag": 4,
-      "name": "SheetState",
-      "params": {
-        "isVisible": 1,
-        "isAnimationRunning": 2,
-        "hasExpandedState": 3,
-        "hasPartiallyExpandedState": 4,
-        "expand()": 5,
-        "partialExpand()": 6,
-        "show()": 7,
-        "hide()": 8,
-        "currentValue": 9,
-        "targetValue": 10
-      },
-      "since": 2,
-      "wire": {
-        "currentValue": 8,
-        "targetValue": 8,
-        "isVisible": 2,
-        "isAnimationRunning": 2,
-        "hasExpandedState": 2,
-        "hasPartiallyExpandedState": 2,
-        "expand()": 2,
-        "partialExpand()": 2,
-        "show()": 2,
-        "hide()": 2
-      },
-      "types": {
-        "currentValue": "androidx.compose.material3.SheetValue",
-        "targetValue": "androidx.compose.material3.SheetValue",
-        "isVisible": "kotlin.Boolean",
-        "isAnimationRunning": "kotlin.Boolean",
-        "hasExpandedState": "kotlin.Boolean",
-        "hasPartiallyExpandedState": "kotlin.Boolean",
-        "expand()": "kotlin.Unit",
-        "partialExpand()": "kotlin.Unit",
-        "show()": "kotlin.Unit",
-        "hide()": "kotlin.Unit",
-        "@init.skipPartiallyExpanded": "kotlin.Boolean"
       }
     },
     "androidx.compose.material3.SliderState": {
@@ -4780,65 +4670,6 @@
         "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": "kotlin.Unit"
       }
     },
-    "androidx.compose.material3.TimePickerState": {
-      "tag": 7,
-      "name": "TimePickerState",
-      "params": {
-        "minute": 1,
-        "minute=": 2,
-        "hour": 3,
-        "hour=": 4,
-        "is24hour": 5,
-        "is24hour=": 6
-      },
-      "since": 2,
-      "wire": {
-        "minute": 2,
-        "minute=": 2,
-        "hour": 2,
-        "hour=": 2,
-        "is24hour": 2,
-        "is24hour=": 2
-      },
-      "types": {
-        "minute": "kotlin.Int",
-        "minute=": "kotlin.Int",
-        "hour": "kotlin.Int",
-        "hour=": "kotlin.Int",
-        "is24hour": "kotlin.Boolean",
-        "is24hour=": "kotlin.Boolean",
-        "@init.initialHour": "kotlin.Int",
-        "@init.initialMinute": "kotlin.Int"
-      }
-    },
-    "androidx.compose.material3.TooltipState": {
-      "tag": 8,
-      "name": "TooltipState",
-      "params": {
-        "isVisible": 1,
-        "isPersistent": 2,
-        "show(mutatePriority:androidx.compose.foundation.MutatePriority)": 3,
-        "dismiss()": 4,
-        "onDispose()": 5
-      },
-      "since": 2,
-      "wire": {
-        "isVisible": 2,
-        "isPersistent": 2,
-        "show(mutatePriority:androidx.compose.foundation.MutatePriority)": 2,
-        "dismiss()": 2,
-        "onDispose()": 2
-      },
-      "types": {
-        "isVisible": "kotlin.Boolean",
-        "isPersistent": "kotlin.Boolean",
-        "show(mutatePriority:androidx.compose.foundation.MutatePriority)": "kotlin.Unit",
-        "dismiss()": "kotlin.Unit",
-        "onDispose()": "kotlin.Unit",
-        "@init.initialIsVisible": "kotlin.Boolean",
-        "@init.isPersistent": "kotlin.Boolean"
-      }
-    },
     "androidx.compose.material3.TopAppBarState": {
       "tag": 12,
       "name": "TopAppBarState",
@@ -4902,5 +4733,13 @@
         "snapTo(targetValue:kotlin.Float)": "kotlin.Unit"
       }
     }
+  },
+  "moved": {
+    "remote object androidx.compose.material3.DatePickerState": "material3-pickers",
+    "remote object androidx.compose.material3.DateRangePickerState": "material3-pickers",
+    "remote object androidx.compose.material3.SheetState": "material3-overlays",
+    "remote object androidx.compose.material3.TimePickerState": "material3-pickers",
+    "remote object androidx.compose.material3.TooltipState": "material3-overlays",
+    "widget androidx.compose.material3/TimeInput(state:androidx.compose.material3.TimePickerState,modifier:androidx.compose.ui.Modifier,colors:androidx.compose.material3.TimePickerColors)": "material3-pickers"
   }
 }

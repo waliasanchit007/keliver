@@ -70,6 +70,17 @@ fun loadConfig(file: File): Config {
     handWrittenRemoteObjects = strings("handWrittenRemoteObjects"),
     dropParams = strings("dropParams"),
     reconcileStringValue = strings("reconcileStringValue"),
+    moved = o["moved"]?.jsonArray?.map {
+      val m = it.jsonObject
+      val to = m.getValue("to").jsonPrimitive.content
+      when {
+        "widget" in m -> MovedDecl("widget", m.getValue("widget").jsonPrimitive.content, to)
+        "remote" in m -> MovedDecl("remote object", m.getValue("remote").jsonPrimitive.content, to)
+        else -> error("moved: an entry names a widget or a remote object: $m")
+      }
+    }.orEmpty(),
+    guestFileSuffix = o["guestFileSuffix"]?.jsonPrimitive?.content.orEmpty(),
+    publicConverters = strings("publicConverters"),
     corpus = o["corpus"] != null,
     corpusExempt = o["corpus"]?.jsonObject?.get("exempt")?.jsonArray?.map {
       it.jsonObject.getValue("spec").jsonPrimitive.content to it.jsonObject.getValue("reason").jsonPrimitive.content
@@ -99,7 +110,14 @@ fun loadConfig(file: File): Config {
     require(c.base == null || c.handWrittenRemoteObjects.isEmpty()) {
       "${c.group}: a group with a base has widgets only; it may not have handWrittenRemoteObjects"
     }
-    require(c.base == null || c.remoteObjects.isEmpty()) { "${c.group}: a group with a base has widgets only; it may not have remoteObjects" }
+    // A based group's remote objects (SIZE_OPTIONS step 3) get their own registry in the group's own host
+    // package, on the base's RemoteHost; only the group's own widgets may take them.
+    require(c.moved.none { it.to == c.group }) { "${c.group}: moved to itself" }
+    // A declaration that moved is no longer this group's: listing it still would give it a fresh tag here and have two groups declare it.
+    val stillHere = c.moved.filter { m ->
+      if (m.kind == "widget") m.id in c.declarations else c.remoteObjects.any { it.substringBefore('|').substringBefore('#') == m.id }
+    }
+    require(stillHere.isEmpty()) { "${c.group}: moved but still listed in declarations or remoteObjects: ${stillHere.map { it.id }}" }
     val unknown = c.animated.filter { it !in c.declarations }
     require(unknown.isEmpty()) { "animated: not in declarations: $unknown" }
     val unknownScroll = c.scrollContainers.filter { it !in c.declarations }
@@ -145,6 +163,17 @@ class Output(
 /** The corpus's file, in the guest and native sample folders (MS4-05a). */
 const val CORPUS_FILE = "GeneratedCorpus.kt"
 
+/**
+ * The folders of `--sibling-guest` (separated by the path separator). Every one must exist: a missing folder would be skipped
+ * by the scan and silently bring back the duplicate stubs the option exists to prevent.
+ */
+fun siblingRoots(value: String): List<File> = value.split(File.pathSeparator).filter { it.isNotEmpty() }.map(::File).onEach {
+  require(it.isDirectory) { "--sibling-guest: $it is not a directory (a group that writes into this guest package must have its guest module)" }
+}
+
+/** A group's corpus file: core's is [CORPUS_FILE]; a group that shares core's sample folders has its own (`GeneratedCorpusPickers.kt`, from its `guestFileSuffix`). */
+fun corpusFile(config: Config) = "GeneratedCorpus${config.guestFileSuffix}.kt"
+
 /** The file a group's remote objects are generated into, in its guest and host modules (MS4-43, G2). */
 const val REMOTE_FILE = "GeneratedRemote.kt"
 
@@ -166,6 +195,8 @@ fun generate(
   factoryOwner: Lock? = null,
   /** MS4-07: the guest module's source roots (for names it declares by hand), and the values module's. */
   guestRoots: List<File> = emptyList(),
+  /** The guest source roots of the other groups that write into this group's guest packages (`--sibling-guest`). */
+  siblingGuestRoots: List<File> = emptyList(),
   valuesRoots: List<File> = emptyList(),
 ): Output {
   val api = ApiReader(classpath)
@@ -186,6 +217,12 @@ fun generate(
   // Every *Defaults member a configured default names (this also registers the factory-made types),
   // then what those factories' own defaults name.
   for (d in decls) for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }
+  // A widget this group gave to another still has its `*Defaults` factories generated here: the group that owns the
+  // values (core) writes every factory's guest stub and host replay, and the other group only names them.
+  for (m in config.moved.filter { it.kind == "widget" }) {
+    val d = api.find(m.id).also(src::complete)
+    for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }
+  }
   repeat(2) {
     for (f in defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().toList()) {
       for (o in f.overloads) for (p in o.params) p.defaultText?.let { defaults.resolve(it, o.imports, o.pkg) }
@@ -201,6 +238,7 @@ fun generate(
   }
   if (orphans.isNotEmpty()) error(orphans.joinToString("\n"))
   val lock = LockBuilder(oldLock, factoryOwner)
+  for (m in config.moved) lock.move(m.kind, if (m.kind == "widget") api.find(m.id).key else m.id, m.to)
   val plans = plan(config, decls, lock, defaults) + errorDecls.map { (d, message) -> Plan.ErrorStub(d, classify(d), "Keliver: $message") }
   val factories = planFactories(config, defaults, lock)
   if (config.base != null) {
@@ -208,8 +246,11 @@ fun generate(
     // factories would need the base to dispatch to this group (Q1's cross-group dispatch), so not yet.
     val modifiers = plans.filterIsInstance<Plan.Generated>().filter { it.decl.kind != DeclKind.WIDGET }.map { it.decl.spec }
     require(modifiers.isEmpty()) { "${config.group}: a group with a base has widgets only; it declares modifiers $modifiers" }
-    val made = factories.filter { it.error == null }.map { "${it.decl.owner}.${it.decl.name}" }.distinct()
-    require(made.isEmpty()) { "${config.group}: a group with a base cannot name *Defaults factories yet: $made" }
+    // Factories the values owner's lock already has (`--factories-lock`) are only named: their stubs and replay are
+    // the owner's (SIZE_OPTIONS step 3: TimeInput's `TimePickerDefaults.colors`). One it does not have would need a group of its own.
+    val made = factories.filter { it.error == null && (factoryOwner == null || it.decl.key !in factoryOwner.factories) }
+      .map { "${it.decl.owner}.${it.decl.name}" }.distinct()
+    require(made.isEmpty()) { "${config.group}: a group with a base cannot name *Defaults factories the values owner's lock lacks: $made" }
   }
   FrameRuleEmitter(config, plans.filterIsInstance<Plan.Generated>()).checkExceptions()
   // MS4-07: the generic error stubs read the whole Compose index, and skip names the guest already declares
@@ -226,7 +267,13 @@ fun generate(
     for (text in remote?.guest.orEmpty().values) declaredNames(text, names)
     // The values module's other files (hand-written) are on disk beside it.
     for ((pkg, n) in scanDeclaredNames(valuesRoots, setOf(GENERATED_DEFAULTS))) names.getOrPut(pkg) { mutableSetOf() }.addAll(n)
+    // The guest modules of the groups that write into this group's guest packages (core and the optional material3
+    // groups share `dev.keliver.compose.material3`): what they declare, generated files included, is not stubbed here.
+    // Their files are on disk: a group is generated after core, and a name it takes over stays taken.
+    val siblingNames = scanDeclaredNames(siblingGuestRoots, emptySet())
+    for ((pkg, n) in siblingNames) names.getOrPut(pkg) { mutableSetOf() }.addAll(n)
     e.declaredElsewhere = names
+    e.siblingNames = siblingNames
   }
   val guest = e.guest()
   val built = lock.build()
@@ -296,6 +343,7 @@ fun runGroup(args: List<String>): List<String> {
     sources,
     factoryOwner,
     guestRoots = listOf(File(arg("--out-guest"))),
+    siblingGuestRoots = if ("--sibling-guest" in args) siblingRoots(arg("--sibling-guest")) else emptyList(),
     valuesRoots = if ("--out-values" in args) listOf(File(arg("--out-values"))) else emptyList(),
   )
 
@@ -308,7 +356,7 @@ fun runGroup(args: List<String>): List<String> {
   class GroupRoot(val root: File, val files: Map<String, String>, val ownFileNames: Set<String>)
   val roots = listOf(
     GroupRoot(File(arg("--out-schema")), out.schema, setOf("Generated.kt")),
-    GroupRoot(File(arg("--out-guest")), out.guest + out.remoteGuest, setOf("Generated.kt", REMOTE_FILE)),
+    GroupRoot(File(arg("--out-guest")), out.guest + out.remoteGuest, setOf("Generated${config.guestFileSuffix}.kt", "GeneratedRemote${config.guestFileSuffix}.kt")),
     GroupRoot(File(arg("--out-host")), out.host + out.remoteHost, setOf("Generated.kt", REMOTE_FILE)),
   ) + (if ("--out-values" in args) listOf(GroupRoot(File(arg("--out-values")), out.values, setOf(GENERATED_DEFAULTS))) else emptyList()) +
     (if ("--out-editor-render" in args) listOf(GroupRoot(File(arg("--out-editor-render")), out.editorRender, setOf(editorRenderFile(config.group)))) else emptyList())
@@ -318,8 +366,8 @@ fun runGroup(args: List<String>): List<String> {
     // MS4-05a: the corpus's two copies (written beside the hand-written samples) and its coverage report.
     out.corpus?.let { c ->
       if ("--out-samples" in args) {
-        put(File(arg("--out-samples"), "guest/$CORPUS_FILE"), c.guest)
-        put(File(arg("--out-samples"), "native/$CORPUS_FILE"), c.native)
+        put(File(arg("--out-samples"), "guest/${corpusFile(config)}"), c.guest)
+        put(File(arg("--out-samples"), "native/${corpusFile(config)}"), c.native)
       }
       if ("--out-corpus-report" in args) put(File(arg("--out-corpus-report")), c.report)
     }

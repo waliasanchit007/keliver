@@ -1,0 +1,51 @@
+// SIZE_OPTIONS step 3: the optional group material3-pickers: the host renderers on Compose UI.
+// src/commonMain/…/Generated.kt and GeneratedRemote.kt are generated: each renderer calls Material 3's real
+// `TimeInput` with the real `TimePickerState` (the dispatchers and the creators of the picker states), with
+// core's applier, converters and remote-object runtime (material3-pickers.json's `base`). A host that ships
+// pickers depends on this module and passes ComposeUiKeliverComposeMaterial3PickersWidgetFactory() to
+// keliverComposeWidgetSystem(material3Pickers = …); one that does not links none of the time-picker code,
+// nor Material 3's strings, and the group's widgets report as unknown there (once per tag) and draw nothing.
+import dev.keliver.buildsupport.WasmJs
+import static dev.keliver.buildsupport.TargetGroup.ToolkitComposeUi
+
+redwoodBuild {
+  // wasmJs: the editor canvas draws with these renderers in the browser (ED0).
+  targets(ToolkitComposeUi + WasmJs.Browser)
+  publishing()
+}
+
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+kotlin {
+  sourceSets {
+    commonMain {
+      dependencies {
+        api projects.keliverComposeMaterial3PickersWidget
+        // Core's host runtime: the applier, the converters, the generated widget's base and RemoteHost.
+        implementation projects.keliverComposeCoreComposeui
+        // The host's replay of recorded `*Defaults` calls (TimePickerDefaults.colors).
+        implementation projects.keliverComposeCallsComposeui
+        implementation projects.keliverWidgetComposeui
+        implementation libs.jetbrains.compose.foundation
+        implementation libs.jetbrains.compose.material3
+        implementation libs.jetbrains.compose.ui
+      }
+    }
+    configureEach {
+      languageSettings.optIn('dev.keliver.RedwoodCodegenApi')
+    }
+  }
+}
+
+android {
+  namespace 'dev.keliver.compose.material3pickers.composeui'
+}
+
+// The generator writes Generated.kt and the staleness guard compares it byte for byte: no spotless.
+afterEvaluate {
+  spotless {
+    kotlin {
+      targetExclude("src/**/Generated*.kt")
+    }
+  }
+}

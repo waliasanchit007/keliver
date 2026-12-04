@@ -1,6 +1,6 @@
 {
   "group": "root",
-  "level": 1,
+  "level": 2,
   "dependencies": {
     "dev.keliver.compose.coil.KeliverComposeCoil": {
       "tag": 17,
@@ -9,6 +9,14 @@
     "dev.keliver.compose.core.KeliverComposeCore": {
       "tag": 10,
       "since": 1
+    },
+    "dev.keliver.compose.material3overlays.KeliverComposeMaterial3Overlays": {
+      "tag": 19,
+      "since": 2
+    },
+    "dev.keliver.compose.material3pickers.KeliverComposeMaterial3Pickers": {
+      "tag": 18,
+      "since": 2
     }
   }
 }

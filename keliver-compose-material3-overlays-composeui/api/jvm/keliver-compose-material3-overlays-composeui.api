@@ -1,0 +1,5 @@
+public final class dev/keliver/compose/material3overlays/composeui/ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory : dev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetFactory {
+	public static final field $stable I
+	public fun <init> ()V
+}
+

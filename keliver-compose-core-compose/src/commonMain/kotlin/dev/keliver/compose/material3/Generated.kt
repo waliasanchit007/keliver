@@ -11,7 +11,6 @@ import dev.keliver.compose.core.compose.GenBadgedBox1
 import dev.keliver.compose.core.compose.GenButton1
 import dev.keliver.compose.core.compose.GenCard1
 import dev.keliver.compose.core.compose.GenCard2
-import dev.keliver.compose.core.compose.GenCheckbox1
 import dev.keliver.compose.core.compose.GenCircularProgressIndicator1
 import dev.keliver.compose.core.compose.GenElevatedAssistChip1
 import dev.keliver.compose.core.compose.GenElevatedButton1
@@ -42,30 +41,20 @@ import dev.keliver.compose.core.compose.GenOutlinedCard1
 import dev.keliver.compose.core.compose.GenOutlinedCard2
 import dev.keliver.compose.core.compose.GenOutlinedIconButton1
 import dev.keliver.compose.core.compose.GenOutlinedIconToggleButton1
-import dev.keliver.compose.core.compose.GenOutlinedTextField1
-import dev.keliver.compose.core.compose.GenOutlinedTextField2
-import dev.keliver.compose.core.compose.GenRadioButton1
 import dev.keliver.compose.core.compose.GenScaffold1
-import dev.keliver.compose.core.compose.GenSlider1
 import dev.keliver.compose.core.compose.GenSmallFloatingActionButton1
 import dev.keliver.compose.core.compose.GenSuggestionChip1
 import dev.keliver.compose.core.compose.GenSurface1
 import dev.keliver.compose.core.compose.GenSurface2
 import dev.keliver.compose.core.compose.GenSurface3
 import dev.keliver.compose.core.compose.GenSurface4
-import dev.keliver.compose.core.compose.GenSwitch1
 import dev.keliver.compose.core.compose.GenText1
 import dev.keliver.compose.core.compose.GenTextButton1
-import dev.keliver.compose.core.compose.GenTextField1
-import dev.keliver.compose.core.compose.GenTextField2
-import dev.keliver.compose.core.compose.GenTimeInput1
 import dev.keliver.compose.core.compose.GenTopAppBar1
-import dev.keliver.compose.core.compose.GenTriStateCheckbox1
 import dev.keliver.compose.core.compose.GenVerticalDivider1
 import dev.keliver.compose.foundation.layout.BoxScopeInstance
 import dev.keliver.compose.foundation.layout.ColumnScopeInstance
 import dev.keliver.compose.foundation.layout.RowScopeInstance
-import dev.keliver.compose.foundation.rememberScrollState
 import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.graphics.RectangleShape
 import dev.keliver.compose.ui.text.style.TextOverflow
@@ -509,25 +498,6 @@ public fun HorizontalDivider(
   GenHorizontalDivider1(
     thickness = if (thickness == default_thickness) null else thickness,
     color = if (color == default_color) null else color,
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-/** Time pickers help users select and set a specific time. */
-@androidx.compose.runtime.Composable
-public fun TimeInput(
-  state: dev.keliver.compose.material3.TimePickerState,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  colors: dev.keliver.compose.material3.TimePickerColors = TimePickerDefaults.colors(),
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_colors = TimePickerDefaults.colors()
-  val stateWire = state.remote.bind()
-  GenTimeInput1(
-    state = stateWire,
-    stateReport = state::onHostReport,
-    colors = if (colors == default_colors) null else colors,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
@@ -1766,523 +1736,6 @@ public fun LinearProgressIndicator(
   gapSize: dev.keliver.compose.ui.unit.Dp = ProgressIndicatorDefaults.LinearIndicatorTrackGapSize,
 ): Unit = throw UnsupportedOperationException("Keliver: 'strokeCap': its default: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
-/** [Material Design checkbox](https://m3.material.io/components/checkbox/overview) Checkboxes allow users to select one or more items from a set. */
-@androidx.compose.runtime.Composable
-public fun Checkbox(
-  checked: kotlin.Boolean,
-  onCheckedChange: ((kotlin.Boolean) -> kotlin.Unit)?,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  colors: dev.keliver.compose.material3.CheckboxColors = CheckboxDefaults.colors(),
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_colors = CheckboxDefaults.colors()
-  GenCheckbox1(
-    checked = checked,
-    onCheckedChange = onCheckedChange,
-    enabled = enabled,
-    colors = if (colors == default_colors) null else colors,
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun Checkbox(
-  checked: kotlin.Boolean,
-  onCheckedChange: ((kotlin.Boolean) -> kotlin.Unit)?,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  colors: dev.keliver.compose.material3.CheckboxColors = CheckboxDefaults.colors(),
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
-
-/** [Material Design checkbox](https://m3.material.io/components/checkbox/guidelines) Checkboxes can have a parent-child relationship with other checkboxes. */
-@androidx.compose.runtime.Composable
-public fun TriStateCheckbox(
-  state: dev.keliver.compose.ui.state.ToggleableState,
-  onClick: (() -> kotlin.Unit)?,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  colors: dev.keliver.compose.material3.CheckboxColors = CheckboxDefaults.colors(),
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_colors = CheckboxDefaults.colors()
-  GenTriStateCheckbox1(
-    state = state,
-    onClick = onClick,
-    enabled = enabled,
-    colors = if (colors == default_colors) null else colors,
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun TriStateCheckbox(
-  state: dev.keliver.compose.ui.state.ToggleableState,
-  onClick: (() -> kotlin.Unit)?,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  colors: dev.keliver.compose.material3.CheckboxColors = CheckboxDefaults.colors(),
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
-
-/** [Material Design switch](https://m3.material.io/components/switch) Switches toggle the state of a single item on or off. */
-@androidx.compose.runtime.Composable
-public fun Switch(
-  checked: kotlin.Boolean,
-  onCheckedChange: ((kotlin.Boolean) -> kotlin.Unit)?,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  thumbContent: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  enabled: kotlin.Boolean = true,
-  colors: dev.keliver.compose.material3.SwitchColors = SwitchDefaults.colors(),
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_colors = SwitchDefaults.colors()
-  GenSwitch1(
-    checked = checked,
-    onCheckedChange = onCheckedChange,
-    thumbContent = { thumbContent?.let { f -> f() } },
-    thumbContentPresent = thumbContent != null,
-    enabled = enabled,
-    colors = if (colors == default_colors) null else colors,
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun Switch(
-  checked: kotlin.Boolean,
-  onCheckedChange: ((kotlin.Boolean) -> kotlin.Unit)?,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  thumbContent: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  enabled: kotlin.Boolean = true,
-  colors: dev.keliver.compose.material3.SwitchColors = SwitchDefaults.colors(),
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
-
-/** [Material Design radio button](https://m3.material.io/components/radio-button/overview) Radio buttons allow users to select one option from a set. */
-@androidx.compose.runtime.Composable
-public fun RadioButton(
-  selected: kotlin.Boolean,
-  onClick: (() -> kotlin.Unit)?,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  colors: dev.keliver.compose.material3.RadioButtonColors = RadioButtonDefaults.colors(),
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_colors = RadioButtonDefaults.colors()
-  GenRadioButton1(
-    selected = selected,
-    onClick = onClick,
-    enabled = enabled,
-    colors = if (colors == default_colors) null else colors,
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun RadioButton(
-  selected: kotlin.Boolean,
-  onClick: (() -> kotlin.Unit)?,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  colors: dev.keliver.compose.material3.RadioButtonColors = RadioButtonDefaults.colors(),
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
-
-/** [Material Design slider](https://m3.material.io/components/sliders/overview) Sliders allow users to make selections from a range of values. */
-@androidx.compose.runtime.Composable
-public fun Slider(
-  value: kotlin.Float,
-  onValueChange: (kotlin.Float) -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  steps: kotlin.Int = 0,
-  onValueChangeFinished: (() -> kotlin.Unit)? = null,
-  colors: dev.keliver.compose.material3.SliderColors = SliderDefaults.colors(),
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_colors = SliderDefaults.colors()
-  GenSlider1(
-    value = value,
-    onValueChange = onValueChange,
-    enabled = enabled,
-    steps = steps,
-    onValueChangeFinished = onValueChangeFinished,
-    colors = if (colors == default_colors) null else colors,
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-@Deprecated("Keliver: 'valueRange': a kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun Slider(
-  value: kotlin.Float,
-  onValueChange: (kotlin.Float) -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  valueRange: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> = TODO("unreachable"),
-  steps: kotlin.Int = 0,
-  onValueChangeFinished: (() -> kotlin.Unit)? = null,
-  colors: dev.keliver.compose.material3.SliderColors = SliderDefaults.colors(),
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource = TODO("unreachable"),
-): Unit = throw UnsupportedOperationException("Keliver: 'valueRange': a kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
-
-/** [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
-@androidx.compose.runtime.Composable
-public fun TextField(
-  state: dev.keliver.compose.foundation.text.input.TextFieldState,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  readOnly: kotlin.Boolean = false,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
-  label: (@androidx.compose.runtime.Composable dev.keliver.compose.material3.TextFieldLabelScope.() -> kotlin.Unit)? = null,
-  placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  prefix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  suffix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  supportingText: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  isError: kotlin.Boolean = false,
-  scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
-  shape: dev.keliver.compose.ui.graphics.Shape = TextFieldDefaults.shape,
-  colors: dev.keliver.compose.material3.TextFieldColors = TextFieldDefaults.colors(),
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_textStyle = LocalTextStyle.current
-  val default_shape = TextFieldDefaults.shape
-  val default_colors = TextFieldDefaults.colors()
-  val stateWire = state.remote.bind()
-  GenTextField1(
-    state = stateWire,
-    stateReport = state::onHostReport,
-    enabled = enabled,
-    readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle,
-    label = { label?.let { f -> f(TextFieldLabelScopeInstance) } },
-    labelPresent = label != null,
-    placeholder = { placeholder?.let { f -> f() } },
-    placeholderPresent = placeholder != null,
-    leadingIcon = { leadingIcon?.let { f -> f() } },
-    leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> f() } },
-    trailingIconPresent = trailingIcon != null,
-    prefix = { prefix?.let { f -> f() } },
-    prefixPresent = prefix != null,
-    suffix = { suffix?.let { f -> f() } },
-    suffixPresent = suffix != null,
-    supportingText = { supportingText?.let { f -> f() } },
-    supportingTextPresent = supportingText != null,
-    isError = isError,
-    scrollState = scrollState.wire,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-@Deprecated("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': a androidx.compose.foundation.text.input.InputTransformation? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'outputTransformation': a androidx.compose.foundation.text.input.OutputTransformation? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardOptions': a androidx.compose.foundation.text.KeyboardOptions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onKeyboardAction': a androidx.compose.foundation.text.input.KeyboardActionHandler? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'lineLimits': a androidx.compose.foundation.text.input.TextFieldLineLimits cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentPadding': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun TextField(
-  state: dev.keliver.compose.foundation.text.input.TextFieldState,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  readOnly: kotlin.Boolean = false,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
-  labelPosition: dev.keliver.compose.material3.TextFieldLabelPosition = TODO("unreachable"),
-  label: (@androidx.compose.runtime.Composable dev.keliver.compose.material3.TextFieldLabelScope.() -> kotlin.Unit)? = null,
-  placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  prefix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  suffix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  supportingText: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  isError: kotlin.Boolean = false,
-  inputTransformation: dev.keliver.compose.foundation.text.input.InputTransformation? = null,
-  outputTransformation: dev.keliver.compose.foundation.text.input.OutputTransformation? = null,
-  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = TODO("unreachable"),
-  onKeyboardAction: dev.keliver.compose.foundation.text.input.KeyboardActionHandler? = null,
-  lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits = TODO("unreachable"),
-  onTextLayout: (dev.keliver.compose.ui.unit.Density.(() -> dev.keliver.compose.ui.text.TextLayoutResult?) -> kotlin.Unit)? = null,
-  scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
-  shape: dev.keliver.compose.ui.graphics.Shape = TextFieldDefaults.shape,
-  colors: dev.keliver.compose.material3.TextFieldColors = TextFieldDefaults.colors(),
-  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = TODO("unreachable"),
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': a androidx.compose.foundation.text.input.InputTransformation? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'outputTransformation': a androidx.compose.foundation.text.input.OutputTransformation? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardOptions': a androidx.compose.foundation.text.KeyboardOptions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onKeyboardAction': a androidx.compose.foundation.text.input.KeyboardActionHandler? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'lineLimits': a androidx.compose.foundation.text.input.TextFieldLineLimits cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentPadding': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
-
-/** [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
-@androidx.compose.runtime.Composable
-public fun OutlinedTextField(
-  state: dev.keliver.compose.foundation.text.input.TextFieldState,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  readOnly: kotlin.Boolean = false,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
-  label: (@androidx.compose.runtime.Composable dev.keliver.compose.material3.TextFieldLabelScope.() -> kotlin.Unit)? = null,
-  placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  prefix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  suffix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  supportingText: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  isError: kotlin.Boolean = false,
-  scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
-  shape: dev.keliver.compose.ui.graphics.Shape = OutlinedTextFieldDefaults.shape,
-  colors: dev.keliver.compose.material3.TextFieldColors = OutlinedTextFieldDefaults.colors(),
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_textStyle = LocalTextStyle.current
-  val default_shape = OutlinedTextFieldDefaults.shape
-  val default_colors = OutlinedTextFieldDefaults.colors()
-  val stateWire = state.remote.bind()
-  GenOutlinedTextField1(
-    state = stateWire,
-    stateReport = state::onHostReport,
-    enabled = enabled,
-    readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle,
-    label = { label?.let { f -> f(TextFieldLabelScopeInstance) } },
-    labelPresent = label != null,
-    placeholder = { placeholder?.let { f -> f() } },
-    placeholderPresent = placeholder != null,
-    leadingIcon = { leadingIcon?.let { f -> f() } },
-    leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> f() } },
-    trailingIconPresent = trailingIcon != null,
-    prefix = { prefix?.let { f -> f() } },
-    prefixPresent = prefix != null,
-    suffix = { suffix?.let { f -> f() } },
-    suffixPresent = suffix != null,
-    supportingText = { supportingText?.let { f -> f() } },
-    supportingTextPresent = supportingText != null,
-    isError = isError,
-    scrollState = scrollState.wire,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-@Deprecated("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': a androidx.compose.foundation.text.input.InputTransformation? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'outputTransformation': a androidx.compose.foundation.text.input.OutputTransformation? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardOptions': a androidx.compose.foundation.text.KeyboardOptions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onKeyboardAction': a androidx.compose.foundation.text.input.KeyboardActionHandler? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'lineLimits': a androidx.compose.foundation.text.input.TextFieldLineLimits cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentPadding': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun OutlinedTextField(
-  state: dev.keliver.compose.foundation.text.input.TextFieldState,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  readOnly: kotlin.Boolean = false,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
-  labelPosition: dev.keliver.compose.material3.TextFieldLabelPosition = TODO("unreachable"),
-  label: (@androidx.compose.runtime.Composable dev.keliver.compose.material3.TextFieldLabelScope.() -> kotlin.Unit)? = null,
-  placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  prefix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  suffix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  supportingText: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  isError: kotlin.Boolean = false,
-  inputTransformation: dev.keliver.compose.foundation.text.input.InputTransformation? = null,
-  outputTransformation: dev.keliver.compose.foundation.text.input.OutputTransformation? = null,
-  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = TODO("unreachable"),
-  onKeyboardAction: dev.keliver.compose.foundation.text.input.KeyboardActionHandler? = null,
-  lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits = TODO("unreachable"),
-  onTextLayout: (dev.keliver.compose.ui.unit.Density.(() -> dev.keliver.compose.ui.text.TextLayoutResult?) -> kotlin.Unit)? = null,
-  scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
-  shape: dev.keliver.compose.ui.graphics.Shape = OutlinedTextFieldDefaults.shape,
-  colors: dev.keliver.compose.material3.TextFieldColors = OutlinedTextFieldDefaults.colors(),
-  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = TODO("unreachable"),
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'labelPosition': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'inputTransformation': a androidx.compose.foundation.text.input.InputTransformation? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'outputTransformation': a androidx.compose.foundation.text.input.OutputTransformation? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardOptions': a androidx.compose.foundation.text.KeyboardOptions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onKeyboardAction': a androidx.compose.foundation.text.input.KeyboardActionHandler? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'lineLimits': a androidx.compose.foundation.text.input.TextFieldLineLimits cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentPadding': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
-
-/** [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
-@androidx.compose.runtime.Composable
-public fun TextField(
-  value: kotlin.String,
-  onValueChange: (kotlin.String) -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  readOnly: kotlin.Boolean = false,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
-  label: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  prefix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  suffix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  supportingText: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  isError: kotlin.Boolean = false,
-  singleLine: kotlin.Boolean = false,
-  maxLines: kotlin.Int = if (singleLine) 1 else Int.MAX_VALUE,
-  minLines: kotlin.Int = 1,
-  shape: dev.keliver.compose.ui.graphics.Shape = TextFieldDefaults.shape,
-  colors: dev.keliver.compose.material3.TextFieldColors = TextFieldDefaults.colors(),
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_textStyle = LocalTextStyle.current
-  val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
-  val default_shape = TextFieldDefaults.shape
-  val default_colors = TextFieldDefaults.colors()
-  val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-  GenTextField2(
-    value = value,
-    valueAnswered = valueAnswered.intValue,
-    onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
-    enabled = enabled,
-    readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle,
-    label = { label?.let { f -> f() } },
-    labelPresent = label != null,
-    placeholder = { placeholder?.let { f -> f() } },
-    placeholderPresent = placeholder != null,
-    leadingIcon = { leadingIcon?.let { f -> f() } },
-    leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> f() } },
-    trailingIconPresent = trailingIcon != null,
-    prefix = { prefix?.let { f -> f() } },
-    prefixPresent = prefix != null,
-    suffix = { suffix?.let { f -> f() } },
-    suffixPresent = suffix != null,
-    supportingText = { supportingText?.let { f -> f() } },
-    supportingTextPresent = supportingText != null,
-    isError = isError,
-    singleLine = singleLine,
-    maxLines = if (maxLines == default_maxLines) null else maxLines,
-    minLines = minLines,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-@Deprecated("Keliver: 'visualTransformation': a androidx.compose.ui.text.input.VisualTransformation cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardOptions': a androidx.compose.foundation.text.KeyboardOptions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardActions': a androidx.compose.foundation.text.KeyboardActions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun TextField(
-  value: kotlin.String,
-  onValueChange: (kotlin.String) -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  readOnly: kotlin.Boolean = false,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
-  label: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  prefix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  suffix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  supportingText: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  isError: kotlin.Boolean = false,
-  visualTransformation: dev.keliver.compose.ui.text.input.VisualTransformation = TODO("unreachable"),
-  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = TODO("unreachable"),
-  keyboardActions: dev.keliver.compose.foundation.text.KeyboardActions = TODO("unreachable"),
-  singleLine: kotlin.Boolean = false,
-  maxLines: kotlin.Int = if (singleLine) 1 else Int.MAX_VALUE,
-  minLines: kotlin.Int = 1,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = TextFieldDefaults.shape,
-  colors: dev.keliver.compose.material3.TextFieldColors = TextFieldDefaults.colors(),
-): Unit = throw UnsupportedOperationException("Keliver: 'visualTransformation': a androidx.compose.ui.text.input.VisualTransformation cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardOptions': a androidx.compose.foundation.text.KeyboardOptions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardActions': a androidx.compose.foundation.text.KeyboardActions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
-
-/** [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
-@androidx.compose.runtime.Composable
-public fun OutlinedTextField(
-  value: kotlin.String,
-  onValueChange: (kotlin.String) -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  readOnly: kotlin.Boolean = false,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
-  label: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  prefix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  suffix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  supportingText: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  isError: kotlin.Boolean = false,
-  singleLine: kotlin.Boolean = false,
-  maxLines: kotlin.Int = if (singleLine) 1 else Int.MAX_VALUE,
-  minLines: kotlin.Int = 1,
-  shape: dev.keliver.compose.ui.graphics.Shape = OutlinedTextFieldDefaults.shape,
-  colors: dev.keliver.compose.material3.TextFieldColors = OutlinedTextFieldDefaults.colors(),
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_textStyle = LocalTextStyle.current
-  val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
-  val default_shape = OutlinedTextFieldDefaults.shape
-  val default_colors = OutlinedTextFieldDefaults.colors()
-  val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-  GenOutlinedTextField2(
-    value = value,
-    valueAnswered = valueAnswered.intValue,
-    onValueChange = { v -> valueAnswered.intValue++; onValueChange(v) },
-    enabled = enabled,
-    readOnly = readOnly,
-    textStyle = if (textStyle == default_textStyle) null else textStyle,
-    label = { label?.let { f -> f() } },
-    labelPresent = label != null,
-    placeholder = { placeholder?.let { f -> f() } },
-    placeholderPresent = placeholder != null,
-    leadingIcon = { leadingIcon?.let { f -> f() } },
-    leadingIconPresent = leadingIcon != null,
-    trailingIcon = { trailingIcon?.let { f -> f() } },
-    trailingIconPresent = trailingIcon != null,
-    prefix = { prefix?.let { f -> f() } },
-    prefixPresent = prefix != null,
-    suffix = { suffix?.let { f -> f() } },
-    suffixPresent = suffix != null,
-    supportingText = { supportingText?.let { f -> f() } },
-    supportingTextPresent = supportingText != null,
-    isError = isError,
-    singleLine = singleLine,
-    maxLines = if (maxLines == default_maxLines) null else maxLines,
-    minLines = minLines,
-    shape = if (shape == default_shape) null else shape,
-    colors = if (colors == default_colors) null else colors,
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-@Deprecated("Keliver: 'visualTransformation': a androidx.compose.ui.text.input.VisualTransformation cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardOptions': a androidx.compose.foundation.text.KeyboardOptions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardActions': a androidx.compose.foundation.text.KeyboardActions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun OutlinedTextField(
-  value: kotlin.String,
-  onValueChange: (kotlin.String) -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enabled: kotlin.Boolean = true,
-  readOnly: kotlin.Boolean = false,
-  textStyle: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
-  label: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  placeholder: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  leadingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  trailingIcon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  prefix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  suffix: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  supportingText: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  isError: kotlin.Boolean = false,
-  visualTransformation: dev.keliver.compose.ui.text.input.VisualTransformation = TODO("unreachable"),
-  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = TODO("unreachable"),
-  keyboardActions: dev.keliver.compose.foundation.text.KeyboardActions = TODO("unreachable"),
-  singleLine: kotlin.Boolean = false,
-  maxLines: kotlin.Int = if (singleLine) 1 else Int.MAX_VALUE,
-  minLines: kotlin.Int = 1,
-  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = OutlinedTextFieldDefaults.shape,
-  colors: dev.keliver.compose.material3.TextFieldColors = OutlinedTextFieldDefaults.colors(),
-): Unit = throw UnsupportedOperationException("Keliver: 'visualTransformation': a androidx.compose.ui.text.input.VisualTransformation cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardOptions': a androidx.compose.foundation.text.KeyboardOptions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardActions': a androidx.compose.foundation.text.KeyboardActions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
-
 /** [Material Design small floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
 @androidx.compose.runtime.Composable
 public fun SmallFloatingActionButton(
@@ -2453,24 +1906,8 @@ public fun ExtendedFloatingActionButton(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
-/** The guest's `androidx.compose.material3.TextFieldLabelScope`. */
-@androidx.compose.runtime.Immutable
-public interface TextFieldLabelScope {
-  @Deprecated("Keliver: `labelMinimizedProgress` (property in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-  @dev.keliver.compose.KeliverErrorStub
-  public val labelMinimizedProgress: Any?
-    get() = throw UnsupportedOperationException()
-
-}
-
-@PublishedApi
-internal object TextFieldLabelScopeInstance : TextFieldLabelScope
-
 /** Placeholder: Compose's `FabPosition` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class FabPosition private constructor()
-
-/** Placeholder: Compose's `TextFieldLabelPosition` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class TextFieldLabelPosition private constructor()
 
 /** Placeholder: Compose's `TopAppBarScrollBehavior` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class TopAppBarScrollBehavior private constructor()
@@ -2521,6 +1958,10 @@ public fun CenterAlignedTopAppBar(title: Any?, modifier: Any? = null, navigation
 
 @Deprecated("Keliver: `Checkbox` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
+public fun Checkbox(checked: Any?, onCheckedChange: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `Checkbox` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
 public fun Checkbox(checked: Any?, onCheckedChange: Any?, checkmarkStroke: Any?, outlineStroke: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator().", level = DeprecationLevel.ERROR)
@@ -2539,17 +1980,9 @@ public fun DatePicker(state: Any?, modifier: Any? = null, dateFormatter: Any? = 
 @dev.keliver.compose.KeliverErrorStub
 public fun DatePickerDialog(onDismissRequest: Any?, confirmButton: Any?, modifier: Any? = null, dismissButton: Any? = null, shape: Any? = null, tonalElevation: Any? = null, colors: Any? = null, properties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `DatePickerState` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun DatePickerState(locale: Any?, initialSelectedDateMillis: Any? = null, initialDisplayedMonthMillis: Any? = null, yearRange: Any? = null, initialDisplayMode: Any? = null, selectableDates: Any? = null): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `DateRangePicker` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun DateRangePicker(state: Any?, modifier: Any? = null, dateFormatter: Any? = null, colors: Any? = null, title: Any? = null, headline: Any? = null, showModeToggle: Any? = null, focusRequester: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DateRangePickerState` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun DateRangePickerState(locale: Any?, initialSelectedStartDate: Any?, initialSelectedEndDate: Any?, initialDisplayedMonth: Any? = null, yearRange: Any? = null, initialDisplayMode: Any? = null, selectableDates: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `DismissibleDrawerSheet` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -2647,7 +2080,7 @@ public fun ModalNavigationDrawer(drawerContent: Any?, modifier: Any? = null, dra
 @dev.keliver.compose.KeliverErrorStub
 public fun ModalWideNavigationRail(modifier: Any? = null, state: Any? = null, hideOnCollapse: Any? = null, collapsedShape: Any? = null, expandedShape: Any? = null, colors: Any? = null, header: Any? = null, expandedHeaderTopPadding: Any? = null, windowInsets: Any? = null, arrangement: Any? = null, expandedProperties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x, MS4-17b): a segmented button is an extension of its row's scope (SingleChoiceSegmentedButtonRowScope), and the generator does not yet pass a scope receiver into an extension widget. Until then, use a Row of OutlinedButton or FilterChip.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `MultiChoiceSegmentedButtonRow` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun MultiChoiceSegmentedButtonRow(modifier: Any? = null, space: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
@@ -2675,6 +2108,14 @@ public fun NavigationRailItem(selected: Any?, onClick: Any?, icon: Any?, modifie
 @dev.keliver.compose.KeliverErrorStub
 public fun OutlinedSecureTextField(state: Any?, modifier: Any? = null, enabled: Any? = null, textStyle: Any? = null, labelPosition: Any? = null, label: Any? = null, placeholder: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, prefix: Any? = null, suffix: Any? = null, supportingText: Any? = null, isError: Any? = null, inputTransformation: Any? = null, textObfuscationMode: Any? = null, textObfuscationCharacter: Any? = null, keyboardOptions: Any? = null, onKeyboardAction: Any? = null, onTextLayout: Any? = null, shape: Any? = null, colors: Any? = null, contentPadding: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
+@Deprecated("Keliver: `OutlinedTextField` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun OutlinedTextField(state: Any?, modifier: Any? = null, enabled: Any? = null, readOnly: Any? = null, textStyle: Any? = null, labelPosition: Any? = null, label: Any? = null, placeholder: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, prefix: Any? = null, suffix: Any? = null, supportingText: Any? = null, isError: Any? = null, inputTransformation: Any? = null, outputTransformation: Any? = null, keyboardOptions: Any? = null, onKeyboardAction: Any? = null, lineLimits: Any? = null, onTextLayout: Any? = null, scrollState: Any? = null, shape: Any? = null, colors: Any? = null, contentPadding: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `OutlinedTextField` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun OutlinedTextField(value: Any?, onValueChange: Any?, modifier: Any? = null, enabled: Any? = null, readOnly: Any? = null, textStyle: Any? = null, label: Any? = null, placeholder: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, prefix: Any? = null, suffix: Any? = null, supportingText: Any? = null, isError: Any? = null, visualTransformation: Any? = null, keyboardOptions: Any? = null, keyboardActions: Any? = null, singleLine: Any? = null, maxLines: Any? = null, minLines: Any? = null, interactionSource: Any? = null, shape: Any? = null, colors: Any? = null): Unit = throw UnsupportedOperationException()
+
 @Deprecated("Keliver: `PermanentDrawerSheet` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun PermanentDrawerSheet(modifier: Any? = null, drawerShape: Any? = null, drawerContainerColor: Any? = null, drawerContentColor: Any? = null, drawerTonalElevation: Any? = null, windowInsets: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
@@ -2695,15 +2136,19 @@ public fun PrimaryTabRow(selectedTabIndex: Any?, modifier: Any? = null, containe
 @dev.keliver.compose.KeliverErrorStub
 public fun ProvideTextStyle(value: Any?, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `RadioButton` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun RadioButton(selected: Any?, onClick: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `RangeSlider` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun RangeSlider(value: Any?, onValueChange: Any?, modifier: Any? = null, enabled: Any? = null, valueRange: Any? = null, steps: Any? = null, onValueChangeFinished: Any? = null, colors: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `RangeSlider` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'startThumb': `@Composable (androidx.compose.material3.RangeSliderState)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun RangeSlider(value: Any?, onValueChange: Any?, modifier: Any? = null, enabled: Any? = null, valueRange: Any? = null, onValueChangeFinished: Any? = null, colors: Any? = null, startInteractionSource: Any? = null, endInteractionSource: Any? = null, startThumb: Any? = null, endThumb: Any? = null, track: Any? = null, steps: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `RangeSlider` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'startThumb': `@Composable (androidx.compose.material3.RangeSliderState)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun RangeSlider(state: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, startInteractionSource: Any? = null, endInteractionSource: Any? = null, startThumb: Any? = null, endThumb: Any? = null, track: Any? = null): Unit = throw UnsupportedOperationException()
 
@@ -2743,15 +2188,19 @@ public fun ShortNavigationBar(modifier: Any? = null, containerColor: Any? = null
 @dev.keliver.compose.KeliverErrorStub
 public fun ShortNavigationBarItem(selected: Any?, onClick: Any?, icon: Any?, label: Any?, modifier: Any? = null, enabled: Any? = null, iconPosition: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x, MS4-17b): a segmented button is an extension of its row's scope (SingleChoiceSegmentedButtonRowScope), and the generator does not yet pass a scope receiver into an extension widget. Until then, use a Row of OutlinedButton or FilterChip.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `SingleChoiceSegmentedButtonRow` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun SingleChoiceSegmentedButtonRow(modifier: Any? = null, space: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `Slider` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun Slider(value: Any?, onValueChange: Any?, modifier: Any? = null, enabled: Any? = null, valueRange: Any? = null, steps: Any? = null, onValueChangeFinished: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `Slider` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'thumb': `@Composable (androidx.compose.material3.SliderState)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Slider(value: Any?, onValueChange: Any?, modifier: Any? = null, enabled: Any? = null, onValueChangeFinished: Any? = null, colors: Any? = null, interactionSource: Any? = null, steps: Any? = null, thumb: Any? = null, track: Any? = null, valueRange: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `Slider` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'thumb': `@Composable (androidx.compose.material3.SliderState)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Slider(state: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null, thumb: Any? = null, track: Any? = null): Unit = throw UnsupportedOperationException()
 
@@ -2771,6 +2220,10 @@ public fun SnackbarHost(hostState: Any?, modifier: Any? = null, snackbar: Any? =
 @dev.keliver.compose.KeliverErrorStub
 public fun SwipeToDismissBox(state: Any?, backgroundContent: Any?, modifier: Any? = null, enableDismissFromStartToEnd: Any? = null, enableDismissFromEndToStart: Any? = null, gesturesEnabled: Any? = null, onDismiss: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
+@Deprecated("Keliver: `Switch` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun Switch(checked: Any?, onCheckedChange: Any?, modifier: Any? = null, thumbContent: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
+
 @Deprecated("Keliver: `Tab` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Tab(selected: Any?, onClick: Any?, modifier: Any? = null, enabled: Any? = null, text: Any? = null, icon: Any? = null, selectedContentColor: Any? = null, unselectedContentColor: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
@@ -2787,6 +2240,14 @@ public fun TabRow(selectedTabIndex: Any?, modifier: Any? = null, containerColor:
 @dev.keliver.compose.KeliverErrorStub
 public fun Text(text: Any?, modifier: Any? = null, color: Any? = null, autoSize: Any? = null, fontSize: Any? = null, fontStyle: Any? = null, fontWeight: Any? = null, fontFamily: Any? = null, letterSpacing: Any? = null, textDecoration: Any? = null, textAlign: Any? = null, lineHeight: Any? = null, overflow: Any? = null, softWrap: Any? = null, maxLines: Any? = null, minLines: Any? = null, inlineContent: Any? = null, onTextLayout: Any? = null, style: Any? = null): Unit = throw UnsupportedOperationException()
 
+@Deprecated("Keliver: `TextField` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun TextField(state: Any?, modifier: Any? = null, enabled: Any? = null, readOnly: Any? = null, textStyle: Any? = null, labelPosition: Any? = null, label: Any? = null, placeholder: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, prefix: Any? = null, suffix: Any? = null, supportingText: Any? = null, isError: Any? = null, inputTransformation: Any? = null, outputTransformation: Any? = null, keyboardOptions: Any? = null, onKeyboardAction: Any? = null, lineLimits: Any? = null, onTextLayout: Any? = null, scrollState: Any? = null, shape: Any? = null, colors: Any? = null, contentPadding: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `TextField` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun TextField(value: Any?, onValueChange: Any?, modifier: Any? = null, enabled: Any? = null, readOnly: Any? = null, textStyle: Any? = null, label: Any? = null, placeholder: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, prefix: Any? = null, suffix: Any? = null, supportingText: Any? = null, isError: Any? = null, visualTransformation: Any? = null, keyboardOptions: Any? = null, keyboardActions: Any? = null, singleLine: Any? = null, maxLines: Any? = null, minLines: Any? = null, interactionSource: Any? = null, shape: Any? = null, colors: Any? = null): Unit = throw UnsupportedOperationException()
+
 @Deprecated("Keliver: `TimePicker` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun TimePicker(state: Any?, modifier: Any? = null, colors: Any? = null, layoutType: Any? = null): Unit = throw UnsupportedOperationException()
@@ -2795,21 +2256,17 @@ public fun TimePicker(state: Any?, modifier: Any? = null, colors: Any? = null, l
 @dev.keliver.compose.KeliverErrorStub
 public fun TimePickerDialog(onDismissRequest: Any?, confirmButton: Any?, title: Any?, modifier: Any? = null, properties: Any? = null, modeToggleButton: Any? = null, dismissButton: Any? = null, shape: Any? = null, containerColor: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `TimePickerState` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun TimePickerState(initialHour: Any?, initialMinute: Any?, is24Hour: Any?): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `TooltipBox` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun TooltipBox(positionProvider: Any?, tooltip: Any?, state: Any?, modifier: Any? = null, onDismissRequest: Any? = null, focusable: Any? = null, enableUserInput: Any? = null, hasAction: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `TooltipState` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun TooltipState(initialIsVisible: Any?, isPersistent: Any? = null, mutatorMutex: Any? = null): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `TopSearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun TopSearchBar(state: Any?, inputField: Any?, modifier: Any? = null, shape: Any? = null, colors: Any? = null, tonalElevation: Any? = null, shadowElevation: Any? = null, windowInsets: Any? = null, scrollBehavior: Any? = null): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `TriStateCheckbox` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun TriStateCheckbox(state: Any?, onClick: Any?, modifier: Any? = null, enabled: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `TriStateCheckbox` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -2835,26 +2292,6 @@ public fun contentColorFor(backgroundColor: Any?): Nothing = throw UnsupportedOp
 @dev.keliver.compose.KeliverErrorStub
 public fun darkColorScheme(primary: Any? = null, onPrimary: Any? = null, primaryContainer: Any? = null, onPrimaryContainer: Any? = null, inversePrimary: Any? = null, secondary: Any? = null, onSecondary: Any? = null, secondaryContainer: Any? = null, onSecondaryContainer: Any? = null, tertiary: Any? = null, onTertiary: Any? = null, tertiaryContainer: Any? = null, onTertiaryContainer: Any? = null, background: Any? = null, onBackground: Any? = null, surface: Any? = null, onSurface: Any? = null, surfaceVariant: Any? = null, onSurfaceVariant: Any? = null, surfaceTint: Any? = null, inverseSurface: Any? = null, inverseOnSurface: Any? = null, error: Any? = null, onError: Any? = null, errorContainer: Any? = null, onErrorContainer: Any? = null, outline: Any? = null, outlineVariant: Any? = null, scrim: Any? = null, surfaceBright: Any? = null, surfaceContainer: Any? = null, surfaceContainerHigh: Any? = null, surfaceContainerHighest: Any? = null, surfaceContainerLow: Any? = null, surfaceContainerLowest: Any? = null, surfaceDim: Any? = null, primaryFixed: Any? = null, primaryFixedDim: Any? = null, onPrimaryFixed: Any? = null, onPrimaryFixedVariant: Any? = null, secondaryFixed: Any? = null, secondaryFixedDim: Any? = null, onSecondaryFixed: Any? = null, onSecondaryFixedVariant: Any? = null, tertiaryFixed: Any? = null, tertiaryFixedDim: Any? = null, onTertiaryFixed: Any? = null, onTertiaryFixedVariant: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `getDisplayedMonth` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DatePickerState.getDisplayedMonth(): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `getDisplayedMonth` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DateRangePickerState.getDisplayedMonth(): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `getSelectedDate` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DatePickerState.getSelectedDate(): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `getSelectedEndDate` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DateRangePickerState.getSelectedEndDate(): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `getSelectedStartDate` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DateRangePickerState.getSelectedStartDate(): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `lightColorScheme` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun lightColorScheme(primary: Any? = null, onPrimary: Any? = null, primaryContainer: Any? = null, onPrimaryContainer: Any? = null, inversePrimary: Any? = null, secondary: Any? = null, onSecondary: Any? = null, secondaryContainer: Any? = null, onSecondaryContainer: Any? = null, tertiary: Any? = null, onTertiary: Any? = null, tertiaryContainer: Any? = null, onTertiaryContainer: Any? = null, background: Any? = null, onBackground: Any? = null, surface: Any? = null, onSurface: Any? = null, surfaceVariant: Any? = null, onSurfaceVariant: Any? = null, surfaceTint: Any? = null, inverseSurface: Any? = null, inverseOnSurface: Any? = null, error: Any? = null, onError: Any? = null, errorContainer: Any? = null, onErrorContainer: Any? = null, outline: Any? = null, outlineVariant: Any? = null, scrim: Any? = null, surfaceBright: Any? = null, surfaceContainer: Any? = null, surfaceContainerHigh: Any? = null, surfaceContainerHighest: Any? = null, surfaceContainerLow: Any? = null, surfaceContainerLowest: Any? = null, surfaceDim: Any? = null, primaryFixed: Any? = null, primaryFixedDim: Any? = null, onPrimaryFixed: Any? = null, onPrimaryFixedVariant: Any? = null, secondaryFixed: Any? = null, secondaryFixedDim: Any? = null, onSecondaryFixed: Any? = null, onSecondaryFixedVariant: Any? = null, tertiaryFixed: Any? = null, tertiaryFixedDim: Any? = null, onTertiaryFixed: Any? = null, onTertiaryFixedVariant: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -2871,21 +2308,9 @@ public fun rememberBottomAppBarState(initialHeightOffsetLimit: Any? = null, init
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberBottomSheetScaffoldState(bottomSheetState: Any? = null, snackbarHostState: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `rememberDatePickerState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberDatePickerState(initialSelectedDateMillis: Any?, initialDisplayedMonthMillis: Any? = null, yearRange: Any? = null, initialDisplayMode: Any? = null, selectableDates: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `rememberDateRangePickerState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberDateRangePickerState(initialSelectedStartDate: Any?, initialSelectedEndDate: Any?, initialDisplayedMonth: Any? = null, yearRange: Any? = null, initialDisplayMode: Any? = null, selectableDates: Any? = null): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `rememberDrawerState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'confirmStateChange': `(androidx.compose.material3.DrawerValue)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberDrawerState(initialValue: Any?, confirmStateChange: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `rememberModalBottomSheetState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'confirmValueChange': `(androidx.compose.material3.SheetValue)->kotlin.Boolean` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberModalBottomSheetState(skipPartiallyExpanded: Any?, confirmValueChange: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `rememberRangeSliderState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -2911,14 +2336,6 @@ public fun rememberSwipeToDismissBoxState(initialValue: Any?, positionalThreshol
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberSwipeToDismissBoxState(initialValue: Any?, confirmValueChange: Any? = null, positionalThreshold: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `rememberTimePickerState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberTimePickerState(initialHour: Any?, initialMinute: Any? = null, is24Hour: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `rememberTooltipState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberTooltipState(initialIsVisible: Any?, isPersistent: Any? = null, mutatorMutex: Any? = null): Nothing = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `rememberTopAppBarState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberTopAppBarState(initialHeightOffsetLimit: Any?, initialHeightOffset: Any? = null, initialContentOffset: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -2930,22 +2347,6 @@ public fun rememberWideNavigationRailState(initialValue: Any? = null): Nothing =
 @Deprecated("Keliver: `ripple` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ripple(bounded: Any? = null, radius: Any? = null, color: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `setDisplayedMonth` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DatePickerState.setDisplayedMonth(yearMonth: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `setDisplayedMonth` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DateRangePickerState.setDisplayedMonth(yearMonth: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `setSelectedDate` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DatePickerState.setSelectedDate(date: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `setSelection` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.material3.DateRangePickerState.setSelection(startDate: Any?, endDate: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `surfaceColorAtElevation` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -2974,11 +2375,6 @@ public val LocalRippleConfiguration: Any?
 @Deprecated("Keliver: `LocalTonalElevationEnabled` (property in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public val LocalTonalElevationEnabled: Any?
-  get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `isPm` (property in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public val dev.keliver.compose.material3.TimePickerState.isPm: Any?
   get() = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `AlertDialogDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
@@ -3020,6 +2416,14 @@ public object BottomSheetDefaults
 @Deprecated("Keliver: `BottomSheetScaffoldState` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class BottomSheetScaffoldState private constructor()
+
+@Deprecated("Keliver: `CheckboxColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class CheckboxColors private constructor()
+
+@Deprecated("Keliver: `CheckboxDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public object CheckboxDefaults
 
 @Deprecated("Keliver: `ChipBorder` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -3141,6 +2545,18 @@ public class NavigationRailItemColors private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public object NavigationRailItemDefaults
 
+@Deprecated("Keliver: `OutlinedTextFieldDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public object OutlinedTextFieldDefaults
+
+@Deprecated("Keliver: `RadioButtonColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class RadioButtonColors private constructor()
+
+@Deprecated("Keliver: `RadioButtonDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public object RadioButtonDefaults
+
 @Deprecated("Keliver: `RichTooltipColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class RichTooltipColors private constructor()
@@ -3205,6 +2621,14 @@ public object ShortNavigationBarItemDefaults
 @dev.keliver.compose.KeliverErrorStub
 public interface SingleChoiceSegmentedButtonRowScope
 
+@Deprecated("Keliver: `SliderColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class SliderColors private constructor()
+
+@Deprecated("Keliver: `SliderDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public object SliderDefaults
+
 @Deprecated("Keliver: `SliderPositions` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class SliderPositions private constructor()
@@ -3229,6 +2653,14 @@ public interface SnackbarVisuals
 @dev.keliver.compose.KeliverErrorStub
 public object SwipeToDismissBoxDefaults
 
+@Deprecated("Keliver: `SwitchColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class SwitchColors private constructor()
+
+@Deprecated("Keliver: `SwitchDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public object SwitchDefaults
+
 @Deprecated("Keliver: `TabIndicatorScope` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface TabIndicatorScope
@@ -3240,6 +2672,22 @@ public class TabPosition private constructor()
 @Deprecated("Keliver: `TabRowDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object TabRowDefaults
+
+@Deprecated("Keliver: `TextFieldColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class TextFieldColors private constructor()
+
+@Deprecated("Keliver: `TextFieldDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public object TextFieldDefaults
+
+@Deprecated("Keliver: `TextFieldLabelPosition` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public class TextFieldLabelPosition private constructor()
+
+@Deprecated("Keliver: `TextFieldLabelScope` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public interface TextFieldLabelScope
 
 @Deprecated("Keliver: `TimePickerDialogDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
