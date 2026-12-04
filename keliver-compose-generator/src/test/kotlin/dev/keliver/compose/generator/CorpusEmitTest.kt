@@ -159,8 +159,9 @@ class CorpusEmitTest {
       }
     }
     assertTrue(checked > 5, "the check looked at $checked factory calls with several colours")
-    // The cases the review named: TopAppBar, ListItem, TimeInput.
-    assertTrue(core.native(CORPUS_FILE).lines().any { "TimeInputDefaults.colors(" in it }, "a TimeInput colours factory call is in the corpus")
+    // The cases the review named: TopAppBar, ListItem, TimePicker's colours.
+    val text = core.native(CORPUS_FILE)
+    for (f in listOf("TopAppBarDefaults.topAppBarColors(", "ListItemDefaults.colors(", "TimePickerDefaults.colors(")) assertTrue(f in text, "$f is in the corpus")
   }
 
   @Test fun aSampleWithALineLimitKeepsSoftWrapOn() {

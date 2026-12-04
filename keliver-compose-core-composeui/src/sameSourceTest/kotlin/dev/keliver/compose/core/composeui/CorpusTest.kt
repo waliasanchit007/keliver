@@ -122,16 +122,18 @@ class CorpusTest {
     if (!corpusEnabled()) return
     val native = nativeCorpus
     val guest = guestCorpus
+    val problems = mutableListOf<String>()
     for ((fault, widget, setsIt) in FAULTS) {
       val indices = native.indices.filter { i -> native[i].id.startsWith("$widget(") || native[i].id.startsWith("Box(") || native[i].id.startsWith("Spacer(") }
       val differing = indices.filter { i -> differences(i, native[i], guest[i], fault).pixels != 0 }.map { native[it].id }
       val seen = differing.filter { it.startsWith("$widget(") }
       // EVERY sample of the widget the fault targets must show it (not any one of them).
       val targeted = indices.map { native[it].id }.filter { id -> id.startsWith("$widget(") && setsIt.any { it in id } }
-      assertTrue(targeted.isNotEmpty(), "$fault: $widget has samples for $setsIt")
-      assertEquals(emptyList(), targeted - seen.toSet(), "$fault: the corpus must see the fault in every sample of $widget that sets the property ($setsIt), saw $seen")
-      assertEquals(emptyList(), differing.filter { !it.startsWith("$widget(") }, "$fault: the controls (a Box and a Spacer) are not affected by it")
+      if (targeted.isEmpty()) problems += "$fault: $widget has no samples for $setsIt"
+      (targeted - seen.toSet()).takeIf { it.isNotEmpty() }?.let { problems += "$fault: the corpus must see the fault in every sample of $widget that sets the property ($setsIt); missed $it, saw $seen" }
+      differing.filter { !it.startsWith("$widget(") }.takeIf { it.isNotEmpty() }?.let { problems += "$fault: the controls (a Box and a Spacer) are not affected by it, but $it differ" }
     }
+    assertEquals(emptyList(), problems)
   }
 
   private fun differences(index: Int, native: CorpusEntry, guest: CorpusEntry, fault: HostFault? = null): Outcome {
@@ -254,7 +256,8 @@ class CorpusTest {
     /** The canary's faults: the fault, the widget it is in, and the explicit-sample parts that set the property. */
     val FAULTS: List<Triple<HostFault, String, List<String>>> = listOf(
       Triple(HostFault.TextIgnoresColor, "Text", listOf("#explicit")),
-      Triple(HostFault.SurfaceIgnoresContentColor, "Surface", listOf("#explicit")),
+      // The fault wraps the plain Surface's renderer only (the clickable, selectable and toggleable ones are other widgets).
+      Triple(HostFault.SurfaceIgnoresContentColor, "Surface", listOf("(modifier,shape,color,contentColor,tonalElevation,shadowElevation,border,content)#explicit")),
       Triple(HostFault.IconIgnoresTint, "Icon", listOf("#explicit")),
       Triple(HostFault.DividerIgnoresColor, "HorizontalDivider", listOf("#explicit")),
       Triple(HostFault.RowIgnoresArrangement, "Row", listOf("#explicit")),
