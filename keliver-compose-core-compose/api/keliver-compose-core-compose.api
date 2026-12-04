@@ -773,6 +773,7 @@ public abstract interface class dev/keliver/compose/foundation/lazy/grid/LazyGri
 
 public final class dev/keliver/compose/foundation/lazy/grid/LazyGridState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun animateScrollToItem (IILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun animateScrollToItem$default (Ldev/keliver/compose/foundation/lazy/grid/LazyGridState;IILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -846,6 +847,7 @@ public abstract interface class dev/keliver/compose/foundation/lazy/staggeredgri
 
 public final class dev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun animateScrollToItem (IILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun animateScrollToItem$default (Ldev/keliver/compose/foundation/lazy/staggeredgrid/LazyStaggeredGridState;IILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -897,6 +899,7 @@ public final class dev/keliver/compose/foundation/pager/PagerScopeInstance : dev
 
 public final class dev/keliver/compose/foundation/pager/PagerState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun animateScrollToPage (IFLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun animateScrollToPage$default (Ldev/keliver/compose/foundation/pager/PagerState;IFLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -1108,6 +1111,7 @@ public final class dev/keliver/compose/material3/ComposableSingletons$GeneratedK
 
 public final class dev/keliver/compose/material3/DatePickerState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun getDisplayMode ()Ljava/lang/Void;
 	public final fun getDisplayedMonthMillis ()J
@@ -1124,6 +1128,7 @@ public final class dev/keliver/compose/material3/DatePickerState {
 
 public final class dev/keliver/compose/material3/DateRangePickerState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun getDisplayMode ()Ljava/lang/Void;
 	public final fun getDisplayedMonthMillis ()J
@@ -1141,6 +1146,7 @@ public final class dev/keliver/compose/material3/DateRangePickerState {
 
 public final class dev/keliver/compose/material3/DrawerState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun animateTo ([Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
 	public static synthetic fun animateTo$default (Ldev/keliver/compose/material3/DrawerState;[Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
@@ -1276,6 +1282,7 @@ public final class dev/keliver/compose/material3/GeneratedRemoteKt {
 
 public final class dev/keliver/compose/material3/RangeSliderState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun getActiveRangeEnd ()F
 	public final fun getActiveRangeStart ()F
@@ -1291,6 +1298,7 @@ public final class dev/keliver/compose/material3/RangeSliderState {
 
 public final class dev/keliver/compose/material3/SheetState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun expand (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getCurrentValue ()Ldev/keliver/compose/material3/SheetValue;
@@ -1320,6 +1328,7 @@ public final class dev/keliver/compose/material3/SheetValue : java/lang/Enum {
 
 public final class dev/keliver/compose/material3/SliderState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun dispatchRawDelta (F)V
 	public final fun drag ([Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
@@ -1341,6 +1350,7 @@ public final class dev/keliver/compose/material3/SliderState {
 
 public final class dev/keliver/compose/material3/SnackbarHostState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun getCurrentSnackbarData ()Ljava/lang/Void;
 	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
@@ -1362,6 +1372,7 @@ public final class dev/keliver/compose/material3/SnackbarResult : java/lang/Enum
 
 public final class dev/keliver/compose/material3/SwipeToDismissBoxState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun dismiss (Ldev/keliver/compose/material3/SwipeToDismissBoxValue;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getCurrentValue ()Ldev/keliver/compose/material3/SwipeToDismissBoxValue;
@@ -1389,6 +1400,7 @@ public final class dev/keliver/compose/material3/SwipeToDismissBoxValue : java/l
 
 public final class dev/keliver/compose/material3/TimePickerState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun getHour ()I
 	public final fun getMinute ()I
@@ -1404,6 +1416,7 @@ public final class dev/keliver/compose/material3/TimePickerState {
 
 public final class dev/keliver/compose/material3/TooltipState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun dismiss ()V
 	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
@@ -1422,6 +1435,7 @@ public final class dev/keliver/compose/material3/TopAppBarScrollBehavior {
 
 public final class dev/keliver/compose/material3/TopAppBarState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun getCollapsedFraction ()F
 	public final fun getContentOffset ()F
@@ -1442,6 +1456,7 @@ public final class dev/keliver/compose/material3/pulltorefresh/GeneratedRemoteKt
 
 public final class dev/keliver/compose/material3/pulltorefresh/PullToRefreshState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun animateToHidden (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun animateToThreshold (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
