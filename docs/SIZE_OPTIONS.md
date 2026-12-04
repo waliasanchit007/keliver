@@ -288,7 +288,7 @@ identity only for export, not for a phone).
    state before the move (+152 bytes): the groups cost what they cost before, and an app without them no longer pays.
    The saving is **less than this note's estimate** (−3.8 to −4.0 MB): why was not investigated (not
    measured: core still links the call-record replay of `TimePickerDefaults`, and the registry of core's remaining
-   ten states). Android: see the PR's table.
+   ten states). **Android** (arm64 APK, stripped libs, Δ over nativeOnly): product +2,841,651 (step 2's record: +2,855,069, so −13 KB), productGroups +2,858,025: as estimated, a few tens of KB, and **not** back under +2.5 MB.
 4. **(c) Android `localeFilters`** as a documented adopter knob in the production-host template (0.25 day). No iOS
    fork of Material 3.
 5. **(d) QuickJS flags in the next Zipline fork release**

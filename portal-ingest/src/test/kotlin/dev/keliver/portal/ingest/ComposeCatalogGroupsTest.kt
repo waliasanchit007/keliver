@@ -37,7 +37,7 @@ class ComposeCatalogGroupsTest {
     )
     // The prototype group mirrors core and coil under other tags, so it is left out by default. The overlays group has
     // no widget yet (SIZE_OPTIONS step 3), and TimeInput is the pickers group's.
-    assertEquals(setOf("coil", "core", "material3-pickers"),(catalog.widgets + catalog.modifiers).map { it.group }.toSet())
+    assertEquals(setOf("coil", "core", "material3-pickers"), (catalog.widgets + catalog.modifiers).map { it.group }.toSet())
   }
 
   @Test fun combiningThePrototypeGroupWithCoreIsRefused() {
