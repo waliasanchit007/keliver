@@ -27,6 +27,9 @@ internal actual fun writeArtifact(path: String, bytes: ByteArray) {
   file.writeBytes(bytes)
 }
 
+/** The generated corpus (CorpusTest) runs on the JVM on every pull request. */
+internal actual fun corpusEnabled(): Boolean = true
+
 internal actual fun writePng(path: String, width: Int, height: Int, pixels: IntArray) {
   val image = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
   image.setRGB(0, 0, width, height, pixels, 0, width)

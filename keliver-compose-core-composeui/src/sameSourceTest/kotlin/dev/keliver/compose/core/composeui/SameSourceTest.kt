@@ -866,6 +866,8 @@ internal fun guestOnHost(
   backDispatcher: OnBackPressedDispatcher? = null,
   /** The guest's saved state (what the host app persists across process death); RemoteObjectTest saves and restores it. */
   saveableStateRegistry: androidx.compose.runtime.saveable.SaveableStateRegistry? = null,
+  /** A deliberate host bug (CorpusTest's canary); null for the real renderers. */
+  fault: HostFault? = null,
   content: @Composable () -> Unit,
 ): GuestOnHost {
   // Each guest starts with no measured viewports, as a new Zipline guest does: in one JVM every
@@ -893,7 +895,7 @@ internal fun guestOnHost(
     container = root,
     protocol = protocol,
     // The generated root alone: no legacy keliver-material system (MS4-01), core's renderers only.
-    widgetSystem = coreWidgetSystem(),
+    widgetSystem = coreWidgetSystem(fault),
     eventSink = { event -> tap?.send(event.toProtocol()) ?: guestAdapter.sendEvent(event.toProtocol()) },
     leakDetector = LeakDetector.none(),
   )

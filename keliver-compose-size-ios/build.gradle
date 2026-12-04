@@ -46,6 +46,10 @@ kotlin {
         entryPoint = "dev.keliver.compose.size.ios.$entry"
         binaryOption('bundleId', 'dev.keliver.compose.size')
         linkerOpts.add('-lsqlite3') // Zipline's bundle cache
+        // The link's map (SIZE_OPTIONS step 1): scripts/keliver-size-linkmap.sh attributes its bytes.
+        def mapDir = layout.buildDirectory.dir('linkmap').get().asFile
+        mapDir.mkdirs()
+        linkerOpts.add("-Wl,-map,${new File(mapDir, "${name}-${target.name}.map").absolutePath}".toString())
       }
     }
   }
