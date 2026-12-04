@@ -87,14 +87,22 @@ internal class B1Guest(
   /** Events the host sent, in order (each a task on the guest's queue). */
   val events = mutableListOf<dev.keliver.protocol.Event>()
 
+  /** Where the host's widgets' events go first (the B1 host's dispatch); by default straight to the guest. */
+  var sink: (dev.keliver.protocol.Event) -> Unit = ::post
+
   val hostAdapter = HostProtocolAdapter(
     guestVersion = guestRedwoodVersion,
     container = root,
     protocol = protocol,
     widgetSystem = widgetSystem,
-    eventSink = { event -> post(event.toProtocol()) },
+    eventSink = { event -> sink(event.toProtocol()) },
     leakDetector = LeakDetector.none(),
   )
+
+  /** The host widget with protocol id [id], if any. */
+  @OptIn(dev.keliver.protocol.KeliverFrameMarksApi::class)
+  fun widgetOf(id: dev.keliver.protocol.Id): dev.keliver.widget.Widget<*>? =
+    hostAdapter.widgetsUnder(dev.keliver.protocol.Id.Root).firstOrNull { it.id == id }?.widget
 
   /** The wire's batches, as JSON. */
   val wire = mutableListOf<String>()
@@ -112,6 +120,11 @@ internal class B1Guest(
   fun post(event: dev.keliver.protocol.Event) {
     events += event
     tasks.dispatch(kotlin.coroutines.EmptyCoroutineContext, Runnable { guestAdapter.sendEvent(event) })
+  }
+
+  /** Guest work as one task on its thread (a back the host passed to a guest callback, a test's action). */
+  fun postTask(block: () -> Unit) {
+    tasks.dispatch(kotlin.coroutines.EmptyCoroutineContext, Runnable { block() })
   }
 
   /** Several host events in ONE task (`UiEventSink.sendEvents`, 3.2): nothing on the guest's thread runs between them. */
