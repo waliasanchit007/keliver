@@ -21,6 +21,9 @@ import dev.keliver.portal.document.UiDocument
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 
 /** MS4-29: every top-level composable in the same-source corpus is checked against the D6 subset. */
 class GeneratedCorpusIngestTest {
@@ -37,8 +40,6 @@ class GeneratedCorpusIngestTest {
   )
 
   private data class RawExpectation(val file: String, val function: String, val text: String, val reason: String)
-
-  private val outsideSubsetSha256 = "b7a12de4ac0c0c100ca5062c56d0f42219468d3261c3e08952f9d2b1821f590e"
 
   private data class ReadComponent(val file: String, val component: RecognizedComponent)
 
@@ -68,10 +69,10 @@ class GeneratedCorpusIngestTest {
         )
       }
     }
-    val actualSha256 = java.security.MessageDigest.getInstance("SHA-256")
-      .digest(actual.joinToString("\n") { "${it.file}\u0000${it.function}\u0000${it.text}\u0000${it.reason}" }.toByteArray())
-      .joinToString("") { "%02x".format(it) }
-    assertEquals(outsideSubsetSha256, actualSha256, "exact RawCode (file, function, text, reason) inventory changed")
+    val expected = javaClass.getResourceAsStream("/dev/keliver/portal/ingest/generated-compose-raw-expectations.json")!!
+      .bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonArray }
+      .map { row -> row.jsonArray.map { it.jsonPrimitive.content }.let { RawExpectation(it[0], it[1], it[2], it[3]) } }
+    assertEquals(expected, actual, "exact RawCode (file, function, text, reason) inventory changed")
   }
 
   @Test fun composeValueEditWritesBackAndUndoRestoresTheOriginalBytes() {
