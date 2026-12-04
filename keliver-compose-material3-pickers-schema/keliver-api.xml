@@ -1,0 +1,8 @@
+<schema version="1" type="dev.keliver.compose.material3pickers.KeliverComposeMaterial3Pickers">
+  <widget tag="1" type="dev.keliver.compose.material3pickers.GenTimeInput1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="3" name="colors" type="dev.keliver.compose.material3.TimePickerColors?" />
+    <event tag="4" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+</schema>

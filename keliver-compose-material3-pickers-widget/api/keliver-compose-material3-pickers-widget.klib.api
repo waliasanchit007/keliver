@@ -1,0 +1,31 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.keliver:keliver-compose-material3-pickers-widget>
+abstract interface <#A: kotlin/Any> dev.keliver.compose.material3pickers.widget/GenTimeInput1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.material3pickers.widget/GenTimeInput1|null[0]
+    abstract fun colors(dev.keliver.compose.material3/TimePickerColors?) // dev.keliver.compose.material3pickers.widget/GenTimeInput1.colors|colors(dev.keliver.compose.material3.TimePickerColors?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenTimeInput1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun state(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.material3pickers.widget/GenTimeInput1.state|state(dev.keliver.compose.remote.RemoteObjectWire){}[0]
+    abstract fun stateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.material3pickers.widget/GenTimeInput1.stateReport|stateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetFactory { // dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetFactory|null[0]
+    abstract fun GenTimeInput1(): dev.keliver.compose.material3pickers.widget/GenTimeInput1<#A> // dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetFactory.GenTimeInput1|GenTimeInput1(){}[0]
+}
+
+final class <#A: kotlin/Any> dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetSystem : dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetFactoryOwner<#A>, dev.keliver.widget/WidgetSystem<#A> { // dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetSystem|null[0]
+    constructor <init>(dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetFactory<#A>) // dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetSystem.<init>|<init>(dev.keliver.compose.material3pickers.widget.KeliverComposeMaterial3PickersWidgetFactory<1:0>){}[0]
+
+    final val KeliverComposeMaterial3Pickers // dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetSystem.KeliverComposeMaterial3Pickers|{}KeliverComposeMaterial3Pickers[0]
+        final fun <get-KeliverComposeMaterial3Pickers>(): dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetFactory<#A> // dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetSystem.KeliverComposeMaterial3Pickers.<get-KeliverComposeMaterial3Pickers>|<get-KeliverComposeMaterial3Pickers>(){}[0]
+
+    final fun apply(#A, dev.keliver/Modifier.UnscopedElement) // dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetSystem.apply|apply(1:0;dev.keliver.Modifier.UnscopedElement){}[0]
+
+    final object Companion { // dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetSystem.Companion|null[0]
+        final fun <#A2: kotlin/Any> allChildren(dev.keliver.widget/Widget<#A2>): kotlin.collections/List<dev.keliver.widget/Widget<#A2>> // dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetSystem.Companion.allChildren|allChildren(dev.keliver.widget.Widget<0:0>){0§<kotlin.Any>}[0]
+    }
+}

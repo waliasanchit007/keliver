@@ -1,0 +1,83 @@
+{
+  "group": "material3-overlays",
+  "level": 1,
+  "nextWidgetTag": 1,
+  "nextModifierTag": 1,
+  "widgets": {},
+  "modifiers": {},
+  "nextFactoryTag": 1,
+  "factories": {},
+  "nextRemoteTag": 3,
+  "remotes": {
+    "androidx.compose.material3.SheetState": {
+      "tag": 1,
+      "name": "SheetState",
+      "params": {
+        "currentValue": 1,
+        "targetValue": 2,
+        "isVisible": 3,
+        "isAnimationRunning": 4,
+        "hasExpandedState": 5,
+        "hasPartiallyExpandedState": 6,
+        "expand()": 7,
+        "partialExpand()": 8,
+        "show()": 9,
+        "hide()": 10
+      },
+      "since": 1,
+      "wire": {
+        "currentValue": 1,
+        "targetValue": 1,
+        "isVisible": 1,
+        "isAnimationRunning": 1,
+        "hasExpandedState": 1,
+        "hasPartiallyExpandedState": 1,
+        "expand()": 1,
+        "partialExpand()": 1,
+        "show()": 1,
+        "hide()": 1
+      },
+      "types": {
+        "currentValue": "androidx.compose.material3.SheetValue",
+        "targetValue": "androidx.compose.material3.SheetValue",
+        "isVisible": "kotlin.Boolean",
+        "isAnimationRunning": "kotlin.Boolean",
+        "hasExpandedState": "kotlin.Boolean",
+        "hasPartiallyExpandedState": "kotlin.Boolean",
+        "expand()": "kotlin.Unit",
+        "partialExpand()": "kotlin.Unit",
+        "show()": "kotlin.Unit",
+        "hide()": "kotlin.Unit",
+        "@init.skipPartiallyExpanded": "kotlin.Boolean"
+      }
+    },
+    "androidx.compose.material3.TooltipState": {
+      "tag": 2,
+      "name": "TooltipState",
+      "params": {
+        "isVisible": 1,
+        "isPersistent": 2,
+        "show(mutatePriority:androidx.compose.foundation.MutatePriority)": 3,
+        "dismiss()": 4,
+        "onDispose()": 5
+      },
+      "since": 1,
+      "wire": {
+        "isVisible": 1,
+        "isPersistent": 1,
+        "show(mutatePriority:androidx.compose.foundation.MutatePriority)": 1,
+        "dismiss()": 1,
+        "onDispose()": 1
+      },
+      "types": {
+        "isVisible": "kotlin.Boolean",
+        "isPersistent": "kotlin.Boolean",
+        "show(mutatePriority:androidx.compose.foundation.MutatePriority)": "kotlin.Unit",
+        "dismiss()": "kotlin.Unit",
+        "onDispose()": "kotlin.Unit",
+        "@init.initialIsVisible": "kotlin.Boolean",
+        "@init.isPersistent": "kotlin.Boolean"
+      }
+    }
+  }
+}

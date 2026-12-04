@@ -1,0 +1,19 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.keliver:keliver-compose-material3-pickers-composeui>
+final class dev.keliver.compose.material3pickers.composeui/ComposeUiKeliverComposeMaterial3PickersWidgetFactory : dev.keliver.compose.material3pickers.widget/KeliverComposeMaterial3PickersWidgetFactory<kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>> { // dev.keliver.compose.material3pickers.composeui/ComposeUiKeliverComposeMaterial3PickersWidgetFactory|null[0]
+    constructor <init>() // dev.keliver.compose.material3pickers.composeui/ComposeUiKeliverComposeMaterial3PickersWidgetFactory.<init>|<init>(){}[0]
+
+    final fun GenTimeInput1(): dev.keliver.compose.material3pickers.widget/GenTimeInput1<kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>> // dev.keliver.compose.material3pickers.composeui/ComposeUiKeliverComposeMaterial3PickersWidgetFactory.GenTimeInput1|GenTimeInput1(){}[0]
+}
+
+final val dev.keliver.compose.material3pickers.composeui/dev_keliver_compose_material3pickers_composeui_ComposeUiKeliverComposeMaterial3PickersWidgetFactory$stableprop // dev.keliver.compose.material3pickers.composeui/dev_keliver_compose_material3pickers_composeui_ComposeUiKeliverComposeMaterial3PickersWidgetFactory$stableprop|#static{}dev_keliver_compose_material3pickers_composeui_ComposeUiKeliverComposeMaterial3PickersWidgetFactory$stableprop[0]
+final val dev.keliver.compose.material3pickers.composeui/dev_keliver_compose_material3pickers_composeui_GeneratedRemoteObjects$stableprop // dev.keliver.compose.material3pickers.composeui/dev_keliver_compose_material3pickers_composeui_GeneratedRemoteObjects$stableprop|#static{}dev_keliver_compose_material3pickers_composeui_GeneratedRemoteObjects$stableprop[0]
+
+final fun dev.keliver.compose.material3pickers.composeui/dev_keliver_compose_material3pickers_composeui_ComposeUiKeliverComposeMaterial3PickersWidgetFactory$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3pickers.composeui/dev_keliver_compose_material3pickers_composeui_ComposeUiKeliverComposeMaterial3PickersWidgetFactory$stableprop_getter|dev_keliver_compose_material3pickers_composeui_ComposeUiKeliverComposeMaterial3PickersWidgetFactory$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3pickers.composeui/dev_keliver_compose_material3pickers_composeui_GeneratedRemoteObjects$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3pickers.composeui/dev_keliver_compose_material3pickers_composeui_GeneratedRemoteObjects$stableprop_getter|dev_keliver_compose_material3pickers_composeui_GeneratedRemoteObjects$stableprop_getter(){}[0]

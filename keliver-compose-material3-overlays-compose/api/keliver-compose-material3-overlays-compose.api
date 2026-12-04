@@ -1,0 +1,50 @@
+public final class dev/keliver/compose/material3/GeneratedRemoteOverlaysKt {
+	public static final fun rememberModalBottomSheetState (ZLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SheetState;
+	public static final fun rememberTooltipState (ZZLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TooltipState;
+}
+
+public final class dev/keliver/compose/material3/SheetState {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
+	public final fun expand (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getCurrentValue ()Ldev/keliver/compose/material3/SheetValue;
+	public final fun getHasExpandedState ()Z
+	public final fun getHasPartiallyExpandedState ()Z
+	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
+	public final fun getTargetValue ()Ldev/keliver/compose/material3/SheetValue;
+	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun hide (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun isAnimationRunning ()Z
+	public final fun isVisible ()Z
+	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
+	public final fun partialExpand (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun requireOffset ([Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Void;
+	public static synthetic fun requireOffset$default (Ldev/keliver/compose/material3/SheetState;[Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)Ljava/lang/Void;
+	public final fun show (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/keliver/compose/material3/SheetValue : java/lang/Enum {
+	public static final field Expanded Ldev/keliver/compose/material3/SheetValue;
+	public static final field Hidden Ldev/keliver/compose/material3/SheetValue;
+	public static final field PartiallyExpanded Ldev/keliver/compose/material3/SheetValue;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/material3/SheetValue;
+	public static fun values ()[Ldev/keliver/compose/material3/SheetValue;
+}
+
+public final class dev/keliver/compose/material3/TooltipState {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
+	public final fun dismiss ()V
+	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
+	public final fun getTransition ()Ljava/lang/Void;
+	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun isPersistent ()Z
+	public final fun isVisible ()Z
+	public final fun onDispose ()V
+	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
+	public final fun show (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+

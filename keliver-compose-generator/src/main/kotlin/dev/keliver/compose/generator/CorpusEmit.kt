@@ -159,6 +159,11 @@ class CorpusEmitter(
       return arg("${lambdaHead(t.functionParams.size)}}")
     }
     remotes[t.fq]?.let { return rememberRemote(t.fq) }
+    // MS4-17: `TextFieldState` is a hand-written remote object: the guest has the same-named `rememberTextFieldState()`.
+    if (t.fq == "androidx.compose.foundation.text.input.TextFieldState") {
+      // "Sample", as the String samples' text: an empty field draws nothing, so its text colours would never show.
+      return arg("rememberTextFieldState(\"Sample\")", "androidx.compose.foundation.text.input.rememberTextFieldState")
+    }
     // The factory with the most parameters: its call has arguments, so it is not the parameter's own default.
     factoryByReturn[t.fq]?.maxByOrNull { f -> f.params.count { it.kind == ParamKind.VALUE } }?.let { f -> return factoryCall(f) }
     return when (t.fq) {
@@ -437,7 +442,10 @@ class CorpusEmitter(
         p.params.firstOrNull { it.param.type.fq == f.decl.returns.fq && it.kind != ParamKind.DROP }?.let { p to it }
       }
       if (consumer == null) {
-        rows += Row(api, "factory", Support.NONE, emptyList(), "no generated widget takes a ${f.decl.returns.simpleName}")
+        // A factory whose only consumer moved to another group (SIZE_OPTIONS step 3: TimePickerDefaults.colors) is exempted in the config.
+        // Keyed by `<package>.<owner>.<name>`, every overload of it.
+        val reason = exempt["${f.decl.pkg}.${f.decl.owner}.${f.decl.name}"]
+        rows += Row(api, "factory", Support.NONE, emptyList(), reason ?: "no generated widget takes a ${f.decl.returns.simpleName}", exempt = reason != null)
         continue
       }
       val (p, param) = consumer
@@ -517,7 +525,7 @@ class CorpusEmitter(
         for ((fn, s) in functions) {
           append("@Composable\nprivate fun $fn() {\n  ${s.body}\n}\n\n")
         }
-        append("internal val generatedCorpus: List<CorpusEntry> = listOf(\n")
+        append("internal val generatedCorpus${config.guestFileSuffix}: List<CorpusEntry> = listOf(\n")
         for ((fn, s) in functions) append("  CorpusEntry(\"${s.id}\") { $fn() },\n")
         append(")\n")
       }
@@ -560,7 +568,14 @@ class CorpusEmitter(
     }
 
     /** Parameter types whose only representative argument IS the default (a state made by its remember function). */
-    private val SAME_AS_DEFAULT_OK = setOf("androidx.compose.foundation.lazy.LazyListState", "androidx.compose.foundation.ScrollState")
+    private val SAME_AS_DEFAULT_OK = setOf(
+      "androidx.compose.foundation.lazy.LazyListState",
+      "androidx.compose.foundation.ScrollState",
+      // MS4-17: `SwitchDefaults.colors(...)` with any argument is an error stub (its defaults name token values that
+      // cannot be read), so the only factory the guest has is the no-argument `colors()`, which IS the default.
+      // The Switch sample still draws every other parameter explicitly.
+      "androidx.compose.material3.SwitchColors",
+    )
 
     /** Colours fixed by parameter name (the palettes below never contain one of them). */
     internal val FIXED_COLORS = mapOf(
@@ -572,9 +587,33 @@ class CorpusEmitter(
       "scrolledContainerColor" to "0xFFC5CAE9",
     )
 
-    // At least as long as the most Color parameters of one class any declaration has (the generator test asserts distinctness).
-    internal val PALETTE_DARK = listOf("0xFF1B5E20", "0xFF0D47A1", "0xFF4A148C", "0xFF880E4F", "0xFF3E2723", "0xFF006064", "0xFFBF360C", "0xFF263238", "0xFF33691E", "0xFF311B92")
-    internal val PALETTE_PALE = listOf("0xFFFFF9C4", "0xFFE1F5FE", "0xFFF3E5F5", "0xFFFCE4EC", "0xFFE0F2F1", "0xFFFBE9E7", "0xFFF1F8E9", "0xFFEDE7F6", "0xFFFFF3E0", "0xFFE8EAF6")
+    // At least as long as the most Color parameters of one class any declaration has; colorFor fails on an overflow (the generator test asserts distinctness).
+    // (TextFieldDefaults.colors has some 30 Color parameters), so the first ten are written out and the rest are generated: the hue
+    // steps by the golden ratio, so neighbours differ; every value is distinct (asserted by the generator test).
+    private fun hsv(h: Double, s: Double, v: Double): String {
+      val i = (h * 6).toInt()
+      val f = h * 6 - i
+      val p = v * (1 - s)
+      val q = v * (1 - f * s)
+      val t = v * (1 - (1 - f) * s)
+      val (r, g, b) = when (i % 6) {
+        0 -> Triple(v, t, p)
+        1 -> Triple(q, v, p)
+        2 -> Triple(p, v, t)
+        3 -> Triple(p, q, v)
+        4 -> Triple(t, p, v)
+        else -> Triple(v, p, q)
+      }
+      fun hex(x: Double) = "%02X".format((x * 255).toInt())
+      return "0xFF${hex(r)}${hex(g)}${hex(b)}"
+    }
+
+    private fun generated(count: Int, s: Double, v: Double): List<String> = (0 until count).map { i -> hsv((i * 0.61803398875) % 1.0, s, v - 0.05 * (i % 3)) }
+
+    internal val PALETTE_DARK = listOf("0xFF1B5E20", "0xFF0D47A1", "0xFF4A148C", "0xFF880E4F", "0xFF3E2723", "0xFF006064", "0xFFBF360C", "0xFF263238", "0xFF33691E", "0xFF311B92") +
+      generated(50, 0.85, 0.42)
+    internal val PALETTE_PALE = listOf("0xFFFFF9C4", "0xFFE1F5FE", "0xFFF3E5F5", "0xFFFCE4EC", "0xFFE0F2F1", "0xFFFBE9E7", "0xFFF1F8E9", "0xFFEDE7F6", "0xFFFFF3E0", "0xFFE8EAF6") +
+      generated(50, 0.14, 0.98)
 
     /** The member each created-only state sample draws (a read the guest's proxy and Compose's own class both have). */
     private val STATE_MEMBER = mapOf(

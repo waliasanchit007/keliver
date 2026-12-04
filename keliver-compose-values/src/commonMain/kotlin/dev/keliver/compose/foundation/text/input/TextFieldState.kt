@@ -130,13 +130,13 @@ public class TextFieldState(public val remote: RemoteObject) {
 
   /** Empties the text. */
   public fun clearText() {
-    remote.send(TextFieldStateMembers.ClearText, buildJsonObject {})
+    sendIfBound(TextFieldStateMembers.ClearText, buildJsonObject {})
     readBack("", 0, 0)
   }
 
   /** Selects [start] until [end] (clamped by the host to the text). */
   public fun selectCharsIn(start: Int, end: Int) {
-    remote.send(
+    sendIfBound(
       TextFieldStateMembers.SelectCharsIn,
       buildJsonObject {
         put("start", start)
@@ -149,8 +149,25 @@ public class TextFieldState(public val remote: RemoteObject) {
   }
 
   private fun set(command: Int, text: String, start: Int, end: Int) {
-    remote.send(command, buildJsonObject { put("text", text) })
+    sendIfBound(command, buildJsonObject { put("text", text) })
     readBack(text, start, end)
+  }
+
+  /**
+   * Sends [command] to the host's state. While no field is composed for this state (`if (editing) TextField(s)
+   * else Text(s.text)`, a draft restored into a collapsed field) there is no host state to command: the guest's own
+   * copy is updated ([readBack]) and the wire's `init` carries it into the host state the field makes when it
+   * is shown again (MS4-17, M2).
+   */
+  private fun sendIfBound(command: Int, args: kotlinx.serialization.json.JsonObject) {
+    if (remote.isBound) {
+      remote.send(command, args)
+    } else {
+      // A command queued while the field was composed and not yet run would replay over this edit when the field
+      // is shown again (the new host state is made from `init`, then runs every queued command). All four commands
+      // set the whole state, nothing awaits them, and `init` carries the result: drop them (review N2).
+      remote.cancelPending()
+    }
   }
 
   private fun readBack(text: String, start: Int, end: Int) {

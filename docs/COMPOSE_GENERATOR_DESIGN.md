@@ -367,6 +367,24 @@ one naming its category. First entries:
     and widget runtime, which core shares (`sharedRuntime`: public behind `@RedwoodCodegenApi`).
     A group with a base has widgets only; its own modifiers, extras or `*Defaults` factories would
     need the base to dispatch to it (Q1's cross-group dispatch), and the generator refuses them.
+  - **The optional Material 3 groups** (dependency tags 18 and 19, SIZE_OPTIONS step 3).
+    `material3-pickers` (`TimeInput`, the picker states) and `material3-overlays` (the sheet and tooltip
+    states; their widgets come with MS4-18) are based on core as coil is, and may also hold remote objects: each has its own
+    `GeneratedRemoteObjects` (public behind `@RedwoodCodegenApi`) on core's public `RemoteHost`. A based group may name
+    `*Defaults` factories the values owner's lock already has (core's), whose stubs and replay stay core's
+    (`TimePickerColors.toCompose` is public for it: config `publicConverters`). Their guest files carry a suffix
+    (`GeneratedPickers.kt`, config `guestFileSuffix`) because they write into core's guest package.
+    **A host built without such a group** reports its widgets once and draws nothing, but the guest still binds the
+    group's state (`TimePickerState`): its setters queue commands that no host acknowledges (the queue grows, and the
+    property is re-sent on each change), and a suspend command (`SheetState.show()`) waits until its caller is
+    cancelled. MS4-23 fixes this at the gate (an absent group is level 0, and a bundle that needs it is refused with
+    `compose-missing`); until it lands the behaviour is documented, and `AbsentGroupTest` pins that nothing throws and the
+    tree keeps rendering.
+    **Moving a declaration out of core is recorded, not removed**: core's config lists it under `moved` (`widget` or
+    `remote`, and the target group); the lock drops the entry and records `moved` (its tags stay reserved by the
+    counters), and `checkAppendOnly` accepts that one removal only while the lock's `frozen` flag is false. The
+    release step that tags `v0.5.0` sets `"frozen": true` in every product lock; after it, a move is refused by the
+    generator and by the check, and a frozen lock never unfreezes.
   - **Fresh product locks** (MS4-06, Q2). `core.lock.json` and `coil.lock.json` started over at
     level 1, with none of the prototype's history: tags from 1 with no gap, every entry at level 1.
     The product's configs therefore list no overload Compose hides (a hidden overload keeps only an
@@ -964,7 +982,125 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   buttons, and taps that reach the guest as `onCheckedChange(true)` for an icon toggle button and for
   `Surface(checked)`. `M3Progress` draws the indeterminate indicators with the clock paused. Google's
   material3 samples for these families join the ratchet with MS4-05b, and the corpus (§24)
-  covers every entry of these families (core: 212 full, 10 partial, 1 none; 372 samples, 367 equal). The
+  covers every entry of these families (core: 233 full, 10 partial, 1 none, after MS4-17's inputs; 403 samples with the icons, 398 equal). The
   five known differences: the four indeterminate progress indicator samples (an infinite animation, drawn
   in different clock phases by the native and the guest copy, which `M3Progress` pins equal with the clock
   paused) and #373's own `SwipeToDismissBoxState`. This row's Google-samples gate completes with MS4-05b.
+
+## 26. MS4-17: Material 3, part 2 (inputs)
+
+- **Generated:** `Checkbox`, `TriStateCheckbox`, `Switch`, `RadioButton`, `Slider(value, onValueChange, …)`,
+  `TextField(state)` and `OutlinedTextField(state)` (on `TextFieldState`), the `String`-valued
+  `TextField`/`OutlinedTextField` overloads, and `BasicTextField(state)` (the MS4-15 carry: it was an error stub).
+  `onCheckedChange`, `onClick` and `onValueChange` are K11 events with one argument (no per-frame lambda, MS4-51).
+  **A `Slider` draws the guest's `value`**, so on a device the thumb trails the finger by one guest round trip:
+  Compose's `SliderState` fires `onValueChange` on every pointer move whose value differs from the (stale) one
+  it is given, so nothing is coalesced and each move that changes the value is one event. The events stay in order, and
+  `onValueChangeFinished` arrives after the last value. (A host that kept the thumb local, as the text fields
+  below do, is MS4-17c's choice to make with the `valueRange` mirror.) `valueRange` is an error stub until MS4-17c
+  (a `ClosedFloatingPointRange` does not cross), so the supported slider runs over `0f..1f`; scale in `onValueChange`.
+- **The `String` text fields keep their text on the host (review H1).** Compose's `String` overload draws `value`
+  and applies the next keystroke to what it draws, so a value that comes back a message later loses keystrokes
+  (type `a` then `b` before the guest answers) and resets the IME's composing region. The new config key
+  `reconcileStringValue` lists `TextField(value: String)`, `OutlinedTextField(value: String)` and
+  `BasicTextField(value: String)`: their renderers call the `TextFieldValue` overload with `ReconciledText`
+  (core-composeui's `TextValueReconciler.kt`, written once). The user's typing updates a local `TextFieldValue`
+  (text, selection, composition) at once and each text change goes to the guest (`sent` counts them).
+  **The guest acknowledges (review N1).** These three widgets carry one more property than Compose's parameters:
+  `value.answered`, an `Int` (the schema's `valueAnswered`, lock tag appended at level 14, sent with `value`). The
+  guest's generated wrapper counts the value-change events its handler has run in a state and passes the count, so
+  the guest redraws, and the host learns the handler ran, even when it left the state as it was (a digits filter, a
+  `take(5)` at the cap, `onValueChange = {}`). While `answered < sent` the guest has not handled the last keystroke:
+  the local value is kept whatever the guest's `value` is (typing faster than a round trip loses nothing, an answer
+  to an older keystroke does not undo a newer one; an uppercasing guest's text stays as typed, lowercase, until it has
+  answered the last keystroke: no lost keystroke, but one round trip of the user's own case). Once `answered >= sent`
+  the guest's `value` is its answer to the last keystroke: if it differs from the local text it is adopted (the
+  filter's, the cap's, the uppercase, a reset), the composition dropped and the selection clamped, a caret at the end
+  staying at the end; if it is equal the local value stays, composition included. There is no pending list. Compared
+  with Compose, whose `String` field keeps the caret index when the value changes under it, a caret at the end moves
+  to the end of the adopted text (review N9). **A field that leaves the host's composition and comes back** (a lazy
+  list item scrolled out and in, a pager page) while the guest's widget stays starts counting `sent` from what the
+  guest had already answered (review R1; `ReconciledTextTest` pins it, and `M3InputsTest` drops and restores the field in the host's composition
+  over a live guest and checks the first keystroke after it is not reverted).
+  **Limit (review L1):** a change the guest starts itself (a timer, a network result) while a keystroke is in flight
+  is ignored by the host until the guest has answered it, and the handler's answer to that keystroke, built on the old
+  value, overwrites the guest's change on both sides; Compose would apply the change and then the keystroke on top.
+  A change started by a host event (a button) is ordered after the keystrokes in flight and is not lost. A
+  `TextFieldState` field needs none of this: the state lives on the host. **Wire change of this round:** the three `String` text fields' widgets (`TextField`, `OutlinedTextField`,
+  `BasicTextField`, the `value: String` overloads) gain the property `valueAnswered: Int` (new tag, appended to their
+  lock entries); nothing else on any wire changed. A guest built before it never sent it, which is why this is
+  pre-freeze work (those guests are this branch's).
+- **`TextFieldState` binds through the hand-written remote host.** The new config key
+  `handWrittenRemoteObjects` makes a widget parameter of that class bind as a generated remote object does (the
+  wire and a report event), and the renderer takes the real state from `handWrittenRemoteHost`
+  (core-composeui's `FoundationRemote.kt`, MS4-15) instead of `GeneratedRemoteObjects.host`. So
+  `TextFieldState` is not added to the shared `when` that links every generated state class (SIZE_OPTIONS);
+  no class is generated.
+- **`dropParams`** (new config key, `<declaration spec>#<parameter>`) leaves a defaulted parameter out of the
+  guest's function: the renderer does not pass it, so Compose's default applies on the host. `TextField(state)`
+  and `OutlinedTextField(state)` drop `labelPosition` (a type that is not mirrored) and `contentPadding`
+  (its default reads `label` and `labelPosition` and calls two `PaddingValues` factories the guest cannot mirror).
+  The guest's function does not have the parameter, so a call that passes one resolves to the full-signature error
+  stub, whose message for it says the generated API leaves it to the host's default. A `dropParams` entry
+  `<pkg>.<Owner>.<factory>#<parameter>` does the same for a `*Defaults` factory: `TextFieldDefaults.colors` and
+  `OutlinedTextFieldDefaults.colors` drop `selectionColors` (a type with no mirror), so a text field's colours can be
+  set; the text-selection colours cannot. A `dropParams`, `reconcileStringValue` or `handWrittenRemoteObjects`
+  entry that matches nothing, or a class `handWrittenRemoteHost` has no branch for, or a hand-written class in a
+  group with a base, fails the generation (`require`).
+- **Error stubs type a parameter that cannot cross as `Any?`, and keep a default for every parameter Compose
+  defaults** (`= TODO("unreachable")`, as the widget stubs). The default's text named an internal constant and a
+  type with no mirror, which did not compile in the guest module, but with no default at all
+  `TextFieldDefaults.colors(focusedContainerColor = …)` failed on 42 missing arguments instead of with the curated
+  message (the chip-border stubs had lost the defaults they had). The unreleased 0.5.0 stubs' JVM and klib
+  signatures changed with it.
+- **Segmented buttons, `Slider(state)` and `RangeSlider` stay curated error stubs** (kind `notYet`, naming the
+  follow-up). `SegmentedButton` is an extension of its row's scope (`SingleChoiceSegmentedButtonRowScope`), and the
+  generator does not pass a scope receiver into an extension widget (the scoped-row widgets of §22 are called
+  without a receiver): MS4-17b. `Slider(valueRange)` and `RangeSlider(value)` need a `ClosedFloatingPointRange<Float>`
+  mirror: MS4-17c. `Slider(state)` and its `thumb`/`track` slots read a `SliderState` every drag frame (K7) and stay
+  an error by design. The stub's message is matched by name, so it covers every `Slider` overload that is not
+  generated and says which part is missing.
+- **Text-field input options are not generated yet (review M4; MS4-17d, before the freeze).** `keyboardOptions`,
+  `lineLimits`, `onKeyboardAction` (`TextField(state)`, `OutlinedTextField(state)`, `BasicTextField(state)`) and
+  `keyboardOptions`, `keyboardActions`, `visualTransformation` (the `String` overloads) do not cross. `KeyboardOptions`
+  and `KeyboardActions` DO have G1 call records (`keliver-compose-calls`, `foundation/text/GeneratedCalls.kt`, which
+  core-compose already depends on); `TextFieldLineLimits` has none, and `KeyboardActionHandler` is not carried as an
+  event. What the generator lacks is **a call-record type as a widget parameter** (a record crosses today only as a
+  `*Defaults` factory's result and as a value in a factory call), so a call that passes one of them is the
+  full-signature error stub. MS4-17d starts from those records. **Without them a
+  login form (a single line, an email keyboard, a password, an IME "Done") cannot be written**: a `TextField` left
+  at the defaults is multi-line. `inputTransformation` and `outputTransformation` run synchronously on every
+  keystroke, so they cannot cross (the guest answers a message later): the guest's own filter in `onValueChange`
+  is the alternative, and they stay curated stubs.
+- **The text fields stay in core (maintainer decision, 2026-12-04).** Almost every app needs text input, and the
+  owner's size plan moves the pickers, dialogs and sheets to optional groups, not the text fields. Their tags are
+  at core lock level 12, which `checkAppendOnly` refuses to remove, so a later move to a group would be an API
+  break. **Size** (`scripts/keliver-compose-size.sh`, this part's whole addition against #377's `3e4670d14`: the
+  inputs, the text stack, the hand-written host and the reconciler together, not the text fields alone): the Product
+  route's arm64-v8a APK +131,237 B (dex +273,844 B), iOS Product executable stripped +1,394,920 B (as linked
+  +2,046,232 B). Q11's budgets are measured against the whole product; the pickers, dialogs and sheets are where
+  the size plan looks for its optional groups.
+- **Checkbox and Switch double tap (review M6).** The host calls `onCheckedChange(!checked)` with the value the guest
+  last composed with, so two taps before the guest recomposes send the same value twice (`true`, `true`) where
+  Compose, whose state changes at once, ends `false`; with `toggleable` the caller form `{ x = !x }` is safe (§23),
+  here the canonical `{ checked = it }` is not. The same limit as §23's and §25's toggle buttons;
+  `M3InputsTest.twoTapsBeforeTheGuestRecomposesSendTheSameValueTwice` pins it.
+- **A `Switch` cannot be styled yet (review N7).** `SwitchDefaults.colors(...)` with any argument is still an error
+  stub: its defaults (`SwitchTokens.SelectedHandleColor.value` and the like) name token values that could not be
+  read. `Switch(colors = …)` therefore takes only the default; the colours gap is MS4-17d's list.
+- **One state, two fields (review L4).** Each renderer makes its own host state for a `TextFieldState` wire, so
+  passing one state to two fields shows typing in neither of the other (remote objects have one host state per
+  widget, `RemoteObject.kt`); nothing detects it.
+- **A `TextFieldState` edited while its field is hidden (review M2)** updates the guest's copy only (the
+  command is not sent when no field is bound, `RemoteObject.isBound`), and the wire's `init` carries the text and
+  selection into the host state of the field when it is shown again. The commands still queued from when the field
+  was composed are dropped too (`cancelPending`, review N2): the new host state runs every queued command after it is
+  made from `init`, and a stale `clearText` would overwrite the hidden edit.
+- **Lock:** `core.lock.json` reaches level 14, appended (12 the inputs, 13 the `TextFieldDefaults.colors` and
+  `OutlinedTextFieldDefaults.colors` factories, 14 the `valueAnswered` property of the three `String` fields; no tag
+  changed).
+- **Samples:** `M3InputsPanel` (a same-source pair, 0 differing pixels). `M3InputsTest` types into the real field
+  on the JVM host: the edit reaches the guest's `TextFieldState` and comes back once, a second edit lands after the
+  first, and a tap on a checkbox and a switch reaches the guest once. The emulator check is
+  `scripts/keliver-typing-roundtrip-emulator.sh`; it cannot run until a host app draws the generated API (the
+  reference app does after MS4-32), so it is **unverified** here.
