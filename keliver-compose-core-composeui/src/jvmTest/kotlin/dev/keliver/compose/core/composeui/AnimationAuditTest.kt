@@ -30,7 +30,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ComposeUiTest
@@ -454,7 +453,8 @@ private fun EffectPanel(expanded: Boolean) {
   // No frame wait: it runs at once after the apply, inside the watch window (the audit's own effect
   // waits a frame and closes the window).
   LaunchedEffect(expanded) {
-    @Suppress("UNUSED_VARIABLE") val seen = fade
+    @Suppress("UNUSED_VARIABLE")
+    val seen = fade
   }
   GuestBox(GuestModifier.guestSize(48.guestDp).guestAlpha(fade).guestBackground(Color(0xFF6750A4)))
 }
