@@ -20,6 +20,7 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
@@ -130,21 +131,37 @@ class CorpusEmitTest {
     assertEquals(emptyList(), explicit)
   }
 
-  /** The text of each `Owner.factory(...)` call in [line], by balanced parentheses. */
-  private fun factoryCalls(line: String): List<String> {
-    val calls = mutableListOf<String>()
-    for (m in Regex("""\b[A-Z]\w*Defaults\.\w+\(""").findAll(line)) {
+  /**
+   * Every call in [line] (a factory, a widget or a modifier, nested ones too): its own named `Color(0x…)` arguments, by
+   * balanced parentheses, as (call text, parameter to value).
+   */
+  private fun colorArguments(line: String): List<Pair<String, List<Pair<String, String>>>> {
+    val calls = mutableListOf<Pair<String, List<Pair<String, String>>>>()
+    for (m in Regex("""\b\w+\(""").findAll(line)) {
       var depth = 0
       var i = m.range.last
+      val args = mutableListOf<String>()
+      var start = i + 1
+      var braces = 0
       while (i < line.length) {
-        if (line[i] == '(') {
+        val c = line[i]
+        if (c == '(' || c == '[') {
           depth++
-        } else if (line[i] == ')' && --depth == 0) {
+        } else if (c == '{') {
+          braces++
+        } else if (c == '}') {
+          braces--
+        } else if (c == ')' && --depth == 0) {
+          args += line.substring(start, i)
           break
+        } else if (c == ',' && depth == 1 && braces == 0) {
+          args += line.substring(start, i)
+          start = i + 1
         }
         i++
       }
-      calls += line.substring(m.range.first, minOf(i + 1, line.length))
+      val colors = args.mapNotNull { Regex("""^\s*(\w+) = Color\((0x[0-9A-Fa-f]+)\)\s*$""").find(it)?.let { r -> r.groupValues[1] to r.groupValues[2] } }
+      if (colors.isNotEmpty()) calls += line.substring(m.range.first, minOf(i + 1, line.length)) to colors
     }
     return calls
   }
@@ -152,26 +169,83 @@ class CorpusEmitTest {
   @Test fun noTwoColorParametersOfOneDeclarationShareAValue() {
     val all = CorpusEmitter.PALETTE_DARK + CorpusEmitter.PALETTE_PALE + CorpusEmitter.FIXED_COLORS.values
     assertEquals(all.size, all.toSet().size, "the palettes and the fixed colours are disjoint")
-    var checked = 0
+    var several = 0
     for (line in core.native(CORPUS_FILE).lines()) {
-      for (call in factoryCalls(line)) {
-        val colors = Regex("""(\w+) = Color\((0x[0-9A-Fa-f]+)\)""").findAll(call).map { it.groupValues[1] to it.groupValues[2] }.toList()
+      for ((call, colors) in colorArguments(line)) {
         if (colors.size < 2) continue
-        checked++
+        several++
         val dup = colors.groupBy { it.second }.filter { it.value.size > 1 }
         assertEquals(emptyMap(), dup, "two Color parameters share a value in: $call")
       }
     }
-    assertTrue(checked > 5, "the check looked at $checked factory calls with several colours")
-    // The cases the review named: TopAppBar, ListItem, TimePicker's colours.
+    assertTrue(several > 5, "the check looked at $several calls with several colours")
+    // The cases the review named (TopAppBar, ListItem, TimePicker's colours) and direct widget and modifier arguments are scanned.
     val text = core.native(CORPUS_FILE)
-    for (f in listOf("TopAppBarDefaults.topAppBarColors(", "ListItemDefaults.colors(", "TimePickerDefaults.colors(")) assertTrue(f in text, "$f is in the corpus")
+    for (f in listOf("TopAppBarDefaults.topAppBarColors(", "ListItemDefaults.colors(", "TimePickerDefaults.colors(", "trackColor = Color(")) assertTrue(f in text, "$f is in the corpus")
+  }
+
+  /** The synthetic widget the same-as-default, colour and softWrap tests generate a corpus for. */
+  private fun synthetic(vararg params: Pair<String, Pair<String, String?>>): CorpusEmitter.Result {
+    val infos = params.map { (n, td) -> ParamInfo(n, TypeRef(td.first), td.second != null, td.second) }
+    val decl = DeclInfo(spec = "x.Fake(${infos.joinToString(",") { it.name }})", pkg = "x", name = "Fake", owner = null, receiver = null, params = infos, returns = TypeRef("kotlin.Unit"), isInline = false)
+    val classified = infos.map { Classified(it, ParamKind.VALUE, if (it.hasDefault) DefaultCase.LITERAL else DefaultCase.NONE) }
+    val plan = Plan.Generated(decl, LockEntry(tag = 1, name = "GenFake1", params = infos.withIndex().associate { (i, p) -> p.name to i + 1 }, since = 1), classified)
+    val config = Config(
+      group = "t", schemaPackage = "x", schemaName = "X", dependencies = emptyList(), declarations = emptyList(), errors = emptyList(),
+      typeMessages = emptyMap(), icons = emptyList(), extras = emptyList(),
+    )
+    return CorpusEmitter(config, listOf(plan), emptyList(), Lock(group = "t", widgets = mapOf(decl.key to plan.entry))).emit()
+  }
+
+  /** End to end (review of #388, L4): a re-spelt numeric default makes the generator refuse, a different one does not. */
+  @Test fun theSameAsDefaultCheckFiresOnAReSpeltDefault() {
+    val sp = "androidx.compose.ui.unit.TextUnit"
+    val failure = assertFailsWith<IllegalStateException> { synthetic("other" to (sp to "14.0.sp")) }
+    assertTrue("equal to the parameter's default" in failure.message!!, failure.message)
+    assertTrue("other" in failure.message!!, failure.message)
+    // Another default: no complaint, and the explicit sample says 14.sp.
+    assertTrue("other = 14.sp" in synthetic("other" to (sp to "15.sp")).native)
+  }
+
+  /** L2: a declaration with more Color parameters of one class than the palette has fails, not wraps. */
+  @Test fun aPaletteOverflowFailsInsteadOfWrapping() {
+    val color = "androidx.compose.ui.graphics.Color"
+    val names = (1..CorpusEmitter.PALETTE_DARK.size + 1).map { "tint$it" }
+    val failure = assertFailsWith<IllegalStateException> { synthetic(*names.map { it to (color to "Color.Unspecified") }.toTypedArray()) }
+    assertTrue("lengthen the palette" in failure.message!!, failure.message)
+    // Exactly the palette's size is fine, and every value is distinct.
+    val ok = synthetic(*names.dropLast(1).map { it to (color to "Color.Unspecified") }.toTypedArray()).native
+    val used = Regex("""tint\d+ = Color\((0x\w+)\)""").findAll(ok).map { it.groupValues[1] }.toList()
+    assertEquals(CorpusEmitter.PALETTE_DARK.size, used.toSet().size)
+  }
+
+  /** L3: a content colour is drawn ON a container, so it is dark, even for the clock dial's. */
+  @Test fun aClockDialContentColorIsDarkAndItsContainerPale() {
+    val color = "androidx.compose.ui.graphics.Color"
+    val text = synthetic("clockDialColor" to (color to "Color.Unspecified"), "clockDialSelectedContentColor" to (color to "Color.Unspecified")).native
+    fun value(n: String) = Regex("$n = Color\\((0x\\w+)\\)").find(text)!!.groupValues[1]
+    assertTrue(value("clockDialColor") in CorpusEmitter.PALETTE_PALE)
+    assertTrue(value("clockDialSelectedContentColor") in CorpusEmitter.PALETTE_DARK)
   }
 
   @Test fun aSampleWithALineLimitKeepsSoftWrapOn() {
     val limited = core.native(CORPUS_FILE).lines().filter { "maxLines = 2" in it }
     assertTrue(limited.isNotEmpty())
     for (l in limited) assertTrue("softWrap = false" !in l, l)
+  }
+
+  /** M1: the corpus still sees `softWrap`: a text declaration has a no-wrap sample (line limits at their defaults), counted in its report row. */
+  @Test fun aTextDeclarationHasANoWrapSampleCountedInItsRow() {
+    val noWrap = core.native(CORPUS_FILE).lines().filter { "softWrap = false" in it }
+    assertTrue(noWrap.size >= 2, "Text and BasicText each have one: ${noWrap.size}")
+    for (l in noWrap) assertTrue("maxLines" !in l && "minLines" !in l, "line limits stay at their defaults: $l")
+    val ids = Regex("CorpusEntry\\(\"([^\"]+#nowrap)\"").findAll(core.native(CORPUS_FILE)).map { it.groupValues[1] }.toList()
+    assertEquals(noWrap.size, ids.size)
+    val rows = rows(core.report("core"))
+    for (id in ids) {
+      val row = rows.single { r -> r[0] == id.removeSuffix("#nowrap") }
+      assertEquals("3", row[3], "the report row counts the no-wrap sample: ${row[0]}")
+    }
   }
 
   @Test fun theSameAsDefaultCheckComparesNumbersByValue() {
@@ -218,8 +292,38 @@ class CorpusEmitTest {
   @Test fun aMissingBooleanFactoryArgumentStillRunsComposesFactory() {
     val host = generatedText(core, "host", "Generated.kt")
     val line = host.lines().first { "outlinedIconButtonBorder(" in it && " -> run {" in it }
-    assertTrue("val enabled = call.arg<kotlin.Boolean>(1) ?: true;" in line, line)
-    assertTrue("reportMismatchOnce(\"IconButtonDefaults.outlinedIconButtonBorder" !in line, line)
+    // The stand-in is `true` AND the mismatch is still reported (a version-skewed guest).
+    assertTrue("val enabled = call.arg<kotlin.Boolean>(1) ?: run { reportMismatchOnce(\"IconButtonDefaults.outlinedIconButtonBorder: 'enabled' not sent; true instead\"); true };" in line, line)
+    assertTrue("return@run" !in line, line)
+    // Only a Boolean named `enabled` gets a stand-in (another Boolean, `selected`, has no safe one).
+    val standIns = Regex("'(\\w+)' not sent; true instead").findAll(host).map { it.groupValues[1] }.toSet()
+    assertEquals(setOf("enabled"), standIns)
+  }
+
+  /** L1/L5: DrawerState's other same-type field is seeded from the RESTORED value, like the restored field, and the argument otherwise. */
+  @Test fun aSeededEnumFieldFollowsTheRestoredValue() {
+    val remote = generatedText(core, "guest", "GeneratedRemote.kt")
+    val drawer = remote.substringAfter("public fun rememberDrawerState(").substringBefore("return remember(remote)")
+    val seeds = Regex("r\\.seed\\((\\d+), (.*)\\)").findAll(drawer).map { it.groupValues[1] to it.groupValues[2] }.toList()
+    assertEquals(2, seeds.size, drawer)
+    for ((_, expr) in seeds) assertTrue("restore.saved?.get(\"initialValue\") ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name)" == expr, "$expr: every DrawerValue field reads the saved value first")
+    // The state with no restore keeps the plain argument seed.
+    val swipe = remote.substringAfter("public fun rememberSwipeToDismissBoxState(").substringBefore("return remember(remote)")
+    assertTrue("restore" !in swipe, swipe)
+  }
+
+  /** L5 (item 12): a deprecated overload is dropped only when a non-deprecated one returns another type. */
+  @Test fun aDeprecatedOverloadIsDroppedOnlyWhenAModernOneReturnsAnotherType() {
+    class O(val name: String, val ret: String, val deprecated: Boolean = false, val hidden: Boolean = false)
+    fun visible(vararg o: O) = DefaultsMirror.visibleOverloads(o.toList(), { it.hidden }, { it.deprecated }, { it.ret }).map { it.name }
+    // ChipBorder (deprecated) beside BorderStroke (modern): dropped.
+    assertEquals(listOf("new"), visible(O("old", "ChipBorder", deprecated = true), O("new", "BorderStroke")))
+    // A deprecated overload of the same type stays.
+    assertEquals(listOf("old", "new"), visible(O("old", "BorderStroke", deprecated = true), O("new", "BorderStroke")))
+    // Only deprecated overloads: all stay (there is nothing to prefer).
+    assertEquals(listOf("a", "b"), visible(O("a", "X", deprecated = true), O("b", "Y", deprecated = true)))
+    // Hidden ones never.
+    assertEquals(listOf("new"), visible(O("h", "BorderStroke", hidden = true), O("new", "BorderStroke")))
   }
 
   @Test fun coilHasARowForEveryLockEntryAndNoneIsUncovered() {

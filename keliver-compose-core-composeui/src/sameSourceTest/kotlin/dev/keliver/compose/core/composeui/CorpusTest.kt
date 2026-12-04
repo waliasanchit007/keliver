@@ -55,7 +55,7 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class CorpusTest {
-  private class Outcome(val pixels: Int, val drew: Boolean, val nativeHash: Int)
+  private class Outcome(val pixels: Int, val drew: Boolean, val nativeHash: Int, val guestHash: Int = 0)
 
   @Test fun everySampleRendersTheSamePixelsAsNativeCompose() {
     if (!corpusEnabled()) return println("corpus: skipped on this platform (the nightly runs it; KELIVER_IOS_CORPUS=1)")
@@ -115,7 +115,8 @@ class CorpusTest {
    * MS4-05a's host-fault canary: a host whose renderer drops one property must make the corpus FAIL on
    * exactly the samples that set it. Each fault runs the samples of its widget (plus a Box and a Spacer
    * as controls, which the fault does not touch): EVERY sample that sets the property differs, the rest
-   * stay equal. One fault per widget family: text, surface, icon, divider, and the row and column layouts.
+   * stay equal. One fault per widget family: text, surface, icon, divider, the row and column layouts, and Material 3's
+   * button, chip, card and list item colours and a progress track colour.
    * If a fault went unseen, the samples could not see a host bug.
    */
   @Test fun aHostThatDropsAPropertyMakesTheCorpusFail() {
@@ -123,9 +124,19 @@ class CorpusTest {
     val native = nativeCorpus
     val guest = guestCorpus
     val problems = mutableListOf<String>()
+    // The guest's picture without any fault, per sample: a sample that is a known difference from native anyway (an infinite
+    // animation drawn in another clock phase) shows a fault by changing from this one, not by differing from native.
+    val baseline = mutableMapOf<Int, Int>()
     for ((fault, widget, setsIt) in FAULTS) {
       val indices = native.indices.filter { i -> native[i].id.startsWith("$widget(") || native[i].id.startsWith("Box(") || native[i].id.startsWith("Spacer(") }
-      val differing = indices.filter { i -> differences(i, native[i], guest[i], fault).pixels != 0 }.map { native[it].id }
+      val differing = indices.filter { i ->
+        val faulty = differences(i, native[i], guest[i], fault)
+        if (native[i].id in KNOWN_DIFFERENCES) {
+          faulty.guestHash != baseline.getOrPut(i) { differences(i, native[i], guest[i]).guestHash }
+        } else {
+          faulty.pixels != 0
+        }
+      }.map { native[it].id }
       val seen = differing.filter { it.startsWith("$widget(") }
       // EVERY sample of the widget the fault targets must show it (not any one of them).
       val targeted = indices.map { native[it].id }.filter { id -> id.startsWith("$widget(") && setsIt.any { it in id } }
@@ -169,7 +180,7 @@ class CorpusTest {
         } else {
           differingPixels(nativeImage, guestImage, "corpus/$index-diff.png")
         }
-        outcome = Outcome(pixels, drewSomething(nativeImage), nativeImage.toPixelMap().buffer.contentHashCode())
+        outcome = Outcome(pixels, drewSomething(nativeImage), nativeImage.toPixelMap().buffer.contentHashCode(), guestImage.toPixelMap().buffer.contentHashCode())
         if (pixels != 0) {
           saveImage("corpus/$index-native.png", nativeImage)
           saveImage("corpus/$index-guest.png", guestImage)
@@ -263,6 +274,12 @@ class CorpusTest {
       Triple(HostFault.DividerIgnoresColor, "HorizontalDivider", listOf("#explicit")),
       Triple(HostFault.RowIgnoresArrangement, "Row", listOf("#explicit")),
       Triple(HostFault.ColumnIgnoresArrangement, "Column", listOf("#explicit")),
+      // Material 3 (M3 of the review of #388): the colour arguments of buttons, chips, cards, list items and a progress track.
+      Triple(HostFault.ButtonIgnoresColors, "Button", listOf("#explicit")),
+      Triple(HostFault.AssistChipIgnoresColors, "AssistChip", listOf("#explicit")),
+      Triple(HostFault.CardIgnoresColors, "Card", listOf("(modifier,shape,colors,elevation,border,content)#explicit")),
+      Triple(HostFault.ListItemIgnoresColors, "ListItem", listOf("#explicit")),
+      Triple(HostFault.LinearProgressIgnoresTrackColor, "LinearProgressIndicator", listOf("#explicit")),
     )
   }
 }

@@ -99,12 +99,16 @@ class CorpusEmitter(
     // entry, so two parameters of one declaration never share a value (and the choice is deterministic).
     val pale = isPaleColor(name)
     val position = decl.params.filter { it.type.fq == "androidx.compose.ui.graphics.Color" && it.name !in FIXED_COLORS && isPaleColor(it.name) == pale }
-      .indexOfFirst { it.name == name }.coerceAtLeast(0)
+      .indexOfFirst { it.name == name }
+    check(position >= 0) { "corpus colour: `$name` is not a Color parameter of ${decl.spec}" }
     val palette = if (pale) PALETTE_PALE else PALETTE_DARK
-    return palette[position % palette.size]
+    // A wrap-around would hand two parameters one value: lengthen the palette instead.
+    check(position < palette.size) { "corpus colour: ${decl.spec} has more than ${palette.size} ${if (pale) "pale" else "dark"} Color parameters: lengthen the palette in CorpusEmit" }
+    return palette[position]
   }
 
-  private fun isPaleColor(name: String) = name.endsWith("ContainerColor") || name.endsWith("Color") && name.startsWith("clockDial")
+  /** A container (pale); a content colour is drawn ON one, so it is dark whatever else the name says (`clockDialSelectedContentColor`). */
+  private fun isPaleColor(name: String) = !name.endsWith("ContentColor") && (name.endsWith("ContainerColor") || name.endsWith("Color") && name.startsWith("clockDial"))
 
   /** A representative argument for [c] (an explicit call), or null when this generator has none. */
   private fun represent(c: Classified, decl: DeclInfo, explicit: Boolean = true): Arg? {
@@ -406,12 +410,17 @@ class CorpusEmitter(
         rows += Row(api, kind, Support.DEFAULTS_ONLY, listOf(defaults.id), omitted)
       } else {
         sampleList += explicit
+        // The explicit sample keeps softWrap on so its line limits show; softWrap = false (line limits at their defaults)
+        // is a sample of its own, or the corpus could not see a host that drops `softWrap`.
+        val softWrap = crossing.firstOrNull { it.param.name == "softWrap" && it.param.type.fq == "kotlin.Boolean" && keepsSoftWrap(decl, "softWrap") }
+        val noWrap = softWrap?.let { sw -> write(decl, "nowrap", listOf(sw) + required, override = mapOf("softWrap" to arg("false"))).first }
+        noWrap?.let { sampleList += it }
         val dropped = p.dropped.map { "${it.param.name}: ${it.param.type.canonical()}" }
         val notes = listOfNotNull(
           omitted.takeIf { it.isNotEmpty() }?.let { "no argument for: $it" },
           dropped.takeIf { it.isNotEmpty() }?.let { "not crossing (an error stub): ${it.joinToString("; ")}" },
         ).joinToString("; ")
-        rows += Row(api, kind, if (omitted.isEmpty()) Support.FULL else Support.PARTIAL, listOf(defaults.id, explicit.id), notes)
+        rows += Row(api, kind, if (omitted.isEmpty()) Support.FULL else Support.PARTIAL, listOfNotNull(defaults.id, explicit.id, noWrap?.id), notes)
       }
     }
     // A lock entry no generated plan carries (an error stub now, or an overload Compose hides).

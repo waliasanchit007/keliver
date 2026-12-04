@@ -25,14 +25,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.composeui.samples.native.generatedIconResolver
+import dev.keliver.compose.core.widget.GenAssistChip1
+import dev.keliver.compose.core.widget.GenButton1
+import dev.keliver.compose.core.widget.GenCard1
 import dev.keliver.compose.core.widget.GenColumn1
 import dev.keliver.compose.core.widget.GenHorizontalDivider1
 import dev.keliver.compose.core.widget.GenIcon1
+import dev.keliver.compose.core.widget.GenLinearProgressIndicator1
+import dev.keliver.compose.core.widget.GenListItem1
 import dev.keliver.compose.core.widget.GenRow1
 import dev.keliver.compose.core.widget.GenSurface1
 import dev.keliver.compose.core.widget.GenText1
 import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactory
 import dev.keliver.compose.foundation.layout.Arrangement
+import dev.keliver.compose.material3.ButtonColors
+import dev.keliver.compose.material3.CardColors
+import dev.keliver.compose.material3.ChipColors
+import dev.keliver.compose.material3.ListItemColors
 import dev.keliver.compose.root.widget.KeliverComposeWidgetFactory
 import dev.keliver.compose.root.widget.KeliverComposeWidgetSystem
 import dev.keliver.compose.ui.graphics.Color
@@ -55,7 +64,19 @@ internal fun coreWidgetSystem(fault: HostFault? = null): KeliverComposeWidgetSys
  * the samples that set that property as different from native Compose; if it did not, its samples
  * could not see a host bug.
  */
-internal enum class HostFault { TextIgnoresColor, SurfaceIgnoresContentColor, IconIgnoresTint, DividerIgnoresColor, RowIgnoresArrangement, ColumnIgnoresArrangement }
+internal enum class HostFault {
+  TextIgnoresColor,
+  SurfaceIgnoresContentColor,
+  IconIgnoresTint,
+  DividerIgnoresColor,
+  RowIgnoresArrangement,
+  ColumnIgnoresArrangement,
+  ButtonIgnoresColors,
+  AssistChipIgnoresColors,
+  CardIgnoresColors,
+  ListItemIgnoresColors,
+  LinearProgressIgnoresTrackColor,
+}
 
 private class FaultyCoreFactory(
   private val inner: KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit>,
@@ -110,6 +131,61 @@ private class FaultyCoreFactory(
     return if (fault == HostFault.RowIgnoresArrangement) {
       object : GenRow1<@Composable (Modifier) -> Unit> by real {
         override fun horizontalArrangement(horizontalArrangement: Arrangement.Horizontal) = Unit
+      }
+    } else {
+      real
+    }
+  }
+
+  override fun GenButton1(): GenButton1<@Composable (Modifier) -> Unit> {
+    val real = inner.GenButton1()
+    return if (fault == HostFault.ButtonIgnoresColors) {
+      object : GenButton1<@Composable (Modifier) -> Unit> by real {
+        override fun colors(colors: ButtonColors?) = Unit
+      }
+    } else {
+      real
+    }
+  }
+
+  override fun GenAssistChip1(): GenAssistChip1<@Composable (Modifier) -> Unit> {
+    val real = inner.GenAssistChip1()
+    return if (fault == HostFault.AssistChipIgnoresColors) {
+      object : GenAssistChip1<@Composable (Modifier) -> Unit> by real {
+        override fun colors(colors: ChipColors?) = Unit
+      }
+    } else {
+      real
+    }
+  }
+
+  override fun GenCard1(): GenCard1<@Composable (Modifier) -> Unit> {
+    val real = inner.GenCard1()
+    return if (fault == HostFault.CardIgnoresColors) {
+      object : GenCard1<@Composable (Modifier) -> Unit> by real {
+        override fun colors(colors: CardColors?) = Unit
+      }
+    } else {
+      real
+    }
+  }
+
+  override fun GenListItem1(): GenListItem1<@Composable (Modifier) -> Unit> {
+    val real = inner.GenListItem1()
+    return if (fault == HostFault.ListItemIgnoresColors) {
+      object : GenListItem1<@Composable (Modifier) -> Unit> by real {
+        override fun colors(colors: ListItemColors?) = Unit
+      }
+    } else {
+      real
+    }
+  }
+
+  override fun GenLinearProgressIndicator1(): GenLinearProgressIndicator1<@Composable (Modifier) -> Unit> {
+    val real = inner.GenLinearProgressIndicator1()
+    return if (fault == HostFault.LinearProgressIgnoresTrackColor) {
+      object : GenLinearProgressIndicator1<@Composable (Modifier) -> Unit> by real {
+        override fun trackColor(trackColor: Color?) = Unit
       }
     } else {
       real

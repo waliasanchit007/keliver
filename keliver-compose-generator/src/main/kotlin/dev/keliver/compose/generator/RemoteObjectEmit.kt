@@ -513,7 +513,13 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       g.append(if (p.name in restore) "        put(\"${p.name}\", peek(${restore.getValue(p.name)}) ?: $value)\n" else "        put(\"${p.name}\", $value)\n")
     }
     g.append("      }\n    }")
-    val onlySeeds = seeds.filterKeys { it !in restore.values }
+    // A field seeded from an `initial*` argument that is itself restored reads the restored value, as the restored field does
+    // (else a DrawerState's targetValue would read the argument while its currentValue read the saved one).
+    val onlySeeds = seeds.filterKeys { it !in restore.values }.mapValues { (_, param) ->
+      val prm = ps.sent.first { it.name == param }
+      val value = encodeGuest(prm.type, param)
+      if (param in restore) "restore.saved?.get(\"$param\") ?: $value" else value
+    }
     if (restore.isEmpty() && onlySeeds.isNotEmpty()) {
       g.append(".also { r ->\n")
       for ((tag, value) in onlySeeds) g.append("      r.seed($tag, $value)\n")
@@ -546,7 +552,7 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       val t = propertyType(fq, m.name)
       if (enumOf(t) == null || t.isNullable) continue
       val p = ps.sent.firstOrNull { it.name.startsWith("initial") && !it.type.isNullable && typeKey(it.type) == typeKey(t) } ?: continue
-      seeds[tag(m)] = encodeGuest(p.type, p.name)
+      seeds[tag(m)] = p.name
     }
     return seeds
   }

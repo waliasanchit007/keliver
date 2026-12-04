@@ -836,7 +836,7 @@ public fun rememberDrawerState(initialValue: dev.keliver.compose.material3.Drawe
         put("initialValue", peek(3) ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
       }
     }.also { r ->
-      r.seed(5, kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      r.seed(5, restore.saved?.get("initialValue") ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
       r.seed(3, restore.saved?.get("initialValue") ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
       restore.saved = null
       restore.live = {
