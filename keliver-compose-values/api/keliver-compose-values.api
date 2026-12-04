@@ -941,7 +941,7 @@ public final class dev/keliver/compose/material/icons/Icons$Rounded {
 public final class dev/keliver/compose/material3/AssistChipDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/AssistChipDefaults;
-	public final fun assistChipBorder-ol5ljBs (ZJJFLandroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/BorderStroke;
+	public final fun assistChipBorder-2trkw0I (ZJJFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/BorderStroke;
 	public final fun assistChipColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/ChipColors;
 	public final fun assistChipColors-_lY0cjM (JJJJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipColors;
 	public final fun assistChipElevation-EVUnJrg (FFFFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipElevation;
@@ -1177,7 +1177,7 @@ public final class dev/keliver/compose/material3/FilterChipDefaults {
 	public final fun elevatedFilterChipColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SelectableChipColors;
 	public final fun elevatedFilterChipColors-TwZBYaI (JJJJJJJJJJJJLandroidx/compose/runtime/Composer;III)Ldev/keliver/compose/material3/SelectableChipColors;
 	public final fun elevatedFilterChipElevation-EVUnJrg (FFFFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SelectableChipElevation;
-	public final fun filterChipBorder-rki7Iu4 (ZZJJJJFFLandroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/BorderStroke;
+	public final fun filterChipBorder-SR0rRP0 (ZZJJJJFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/BorderStroke;
 	public final fun filterChipColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SelectableChipColors;
 	public final fun filterChipColors-TwZBYaI (JJJJJJJJJJJJLandroidx/compose/runtime/Composer;III)Ldev/keliver/compose/material3/SelectableChipColors;
 	public final fun filterChipElevation-EVUnJrg (FFFFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SelectableChipElevation;
@@ -1273,7 +1273,7 @@ public final class dev/keliver/compose/material3/InputChipDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/InputChipDefaults;
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun inputChipBorder-rki7Iu4 (ZZJJJJFFLandroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/BorderStroke;
+	public final fun inputChipBorder-SR0rRP0 (ZZJJJJFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/BorderStroke;
 	public final fun inputChipColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SelectableChipColors;
 	public final fun inputChipColors-nen5jiM (JJJJJJJJJJJJJLandroidx/compose/runtime/Composer;III)Ldev/keliver/compose/material3/SelectableChipColors;
 	public final fun inputChipElevation-EVUnJrg (FFFFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SelectableChipElevation;
@@ -1331,8 +1331,9 @@ public final class dev/keliver/compose/material3/OutlinedTextFieldDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/OutlinedTextFieldDefaults;
 	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/TextFieldColors;
-	public final fun colors-NMqD0B8 (JJJJJJJJJJLjava/lang/Object;JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLandroidx/compose/runtime/Composer;IIIII)Ldev/keliver/compose/material3/TextFieldColors;
+	public final fun colors-q7J6Qy8 (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLandroidx/compose/runtime/Composer;IIIIIII)Ldev/keliver/compose/material3/TextFieldColors;
 	public final fun contentPadding-xzAeQ4s (FFFF)Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public static synthetic fun contentPadding-xzAeQ4s$default (Ldev/keliver/compose/material3/OutlinedTextFieldDefaults;FFFFILjava/lang/Object;)Ldev/keliver/compose/foundation/layout/PaddingValues;
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 }
 
@@ -1451,7 +1452,7 @@ public final class dev/keliver/compose/material3/SuggestionChipDefaults {
 	public final fun elevatedSuggestionChipColors-gkGVqsI (JJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipColors;
 	public final fun elevatedSuggestionChipElevation-EVUnJrg (FFFFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipElevation;
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun suggestionChipBorder-ol5ljBs (ZJJFLandroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/BorderStroke;
+	public final fun suggestionChipBorder-2trkw0I (ZJJFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/BorderStroke;
 	public final fun suggestionChipColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/ChipColors;
 	public final fun suggestionChipColors-gkGVqsI (JJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipColors;
 	public final fun suggestionChipElevation-EVUnJrg (FFFFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipElevation;
@@ -1477,7 +1478,7 @@ public final class dev/keliver/compose/material3/SwitchDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/SwitchDefaults;
 	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SwitchColors;
-	public final fun colors-gm5M54M (JJJJJJJJJJJJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SwitchColors;
+	public final fun colors-AmImNEA (JJJJJJJJJJJJJJJJLandroidx/compose/runtime/Composer;III)Ldev/keliver/compose/material3/SwitchColors;
 }
 
 public final class dev/keliver/compose/material3/TextFieldColors : dev/keliver/compose/wire/DefaultsValue {
@@ -1500,9 +1501,11 @@ public final class dev/keliver/compose/material3/TextFieldDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/TextFieldDefaults;
 	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/TextFieldColors;
-	public final fun colors-NMqD0B8 (JJJJJJJJJJLjava/lang/Object;JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLandroidx/compose/runtime/Composer;IIIII)Ldev/keliver/compose/material3/TextFieldColors;
+	public final fun colors-q7J6Qy8 (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLandroidx/compose/runtime/Composer;IIIIIII)Ldev/keliver/compose/material3/TextFieldColors;
 	public final fun contentPaddingWithLabel-xzAeQ4s (FFFF)Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public static synthetic fun contentPaddingWithLabel-xzAeQ4s$default (Ldev/keliver/compose/material3/TextFieldDefaults;FFFFILjava/lang/Object;)Ldev/keliver/compose/foundation/layout/PaddingValues;
 	public final fun contentPaddingWithoutLabel-xzAeQ4s (FFFF)Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public static synthetic fun contentPaddingWithoutLabel-xzAeQ4s$default (Ldev/keliver/compose/material3/TextFieldDefaults;FFFFILjava/lang/Object;)Ldev/keliver/compose/foundation/layout/PaddingValues;
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 }
 
@@ -1632,6 +1635,7 @@ public final class dev/keliver/compose/remote/RemoteObject {
 	public final fun getName ()Ljava/lang/String;
 	public final fun getType ()I
 	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun isBound ()Z
 	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
 	public final fun peek (I)Lkotlinx/serialization/json/JsonElement;
 	public final fun preset (ILkotlinx/serialization/json/JsonElement;)V
