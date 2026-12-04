@@ -606,9 +606,10 @@ internal object ComposeValues {
       }
       return if (producer.kind == "static_prop" || producer.kind == "package_prop") call else "$call($arguments)"
     }
-    val positional = contiguous && spelledArguments.none { (index, _) ->
-      producer.params[index].vararg && spelledArguments.any { (otherIndex, _) -> otherIndex > index }
-    }
+    val positional = contiguous &&
+      spelledArguments.none { (index, _) ->
+        producer.params[index].vararg && spelledArguments.any { (otherIndex, _) -> otherIndex > index }
+      }
     val positionalText = callText(renderArguments(named = false))
     val positionalRead = if (positional && positionalText.isNotEmpty()) {
       readCallRecord(
