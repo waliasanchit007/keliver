@@ -162,6 +162,25 @@ public final class dev/keliver/compose/core/ExtraPress {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/ExtraProgressSemantics {
+	public fun <init> (FFFIZ)V
+	public final fun component1 ()F
+	public final fun component2 ()F
+	public final fun component3 ()F
+	public final fun component4 ()I
+	public final fun component5 ()Z
+	public final fun copy (FFFIZ)Ldev/keliver/compose/core/ExtraProgressSemantics;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraProgressSemantics;FFFIZILjava/lang/Object;)Ldev/keliver/compose/core/ExtraProgressSemantics;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getIndeterminate ()Z
+	public final fun getRangeEnd ()F
+	public final fun getRangeStart ()F
+	public final fun getSteps ()I
+	public final fun getValue ()F
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/ExtraRetained {
 	public fun <init> (ILkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)V
 	public final fun component1 ()I
@@ -188,6 +207,21 @@ public final class dev/keliver/compose/core/ExtraRetainedEntry {
 	public final fun getContent ()Lkotlin/jvm/functions/Function1;
 	public final fun getHostBack ()Z
 	public final fun getKey ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/ExtraSemantics {
+	public fun <init> (Ljava/lang/String;ZZ)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun copy (Ljava/lang/String;ZZ)Ldev/keliver/compose/core/ExtraSemantics;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/ExtraSemantics;Ljava/lang/String;ZZILjava/lang/Object;)Ldev/keliver/compose/core/ExtraSemantics;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlock ()Ljava/lang/String;
+	public final fun getClear ()Z
+	public final fun getMergeDescendants ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

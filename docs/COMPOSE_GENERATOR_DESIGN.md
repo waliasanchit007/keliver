@@ -1651,6 +1651,57 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   `*Defaults` object (`DatePickerDefaults.YearMonthSkeleton`) is `Owner.member` in the host's replay (so a Compose that
   changes the skeleton is followed), and the value snapshotted when generated in the guest's mirror, which has no such member.
 
+## 33. MS4-45: semantics (`Modifier.semantics {}`, `clearAndSetSemantics {}`)
+
+(§32 is MS4-18 slice 2; §31 follows it in this file.)
+
+- **A recorded scope, G3's mechanism.** `SemanticsPropertyReceiver` is a configured scope (`values.json`'s `scopes`): the guest
+  mirror records every call and the host replays it on the real receiver inside Compose's own `Modifier.semantics {}`. The block
+  runs once per recomposition in the guest (no size: unlike `drawBehind`, a semantics block never reads layout), is sent as the
+  recorded commands, and the host replays it from `semantics { … }`, so the host's semantics tree is built by Compose's own
+  code from the guest's values. `clearAndSetSemantics {}` is the same element with the "clear" flag.
+- **What is new in the emitter: extension properties.** Every semantics property is an extension `var` on the receiver
+  (`var SemanticsPropertyReceiver.contentDescription: String`), declared in a package-level file, not a member, so the scope
+  emitter (members and extension *functions* only) saw none of them. It now also reads the public extension properties on a
+  configured scope in the scope's own package. A `var` whose type crosses is a recorded setter (`contentDescription = "…"` is one
+  command, as `GraphicsLayerScope.alpha = …`); a read is the same deprecated-error getter. Its guest declaration is a top-level
+  extension property in the guest mirror's package, so same-source `import androidx.compose.ui.semantics.contentDescription`
+  resolves after the usual import rewrite. A `val` or a property whose type does not cross is an error stub with the reason.
+- **K13, custom actions (decided): answer `true` and send the action as an event.** Compose's callers of a semantics action
+  (`CustomAccessibilityAction(label) { Boolean }`, `onClick(label) { Boolean }`, `onFillData`, …) are the accessibility
+  services' `performAction`: they call the lambda *synchronously* and hand its Boolean back to the service as "the action was
+  performed" (TalkBack announces a failure for `false`, and may also hide an action whose handler throws). The guest runs in
+  another thread behind a bridge, so the host cannot ask it, and an error would make every custom action a failing one, which is
+  worse for a screen-reader user than an action that sometimes does nothing visible. So the host's handler sends an event and
+  returns `true`; the guest's own Boolean result is dropped (documented on the guest's declaration). A guest that cannot perform an
+  action *now* must not offer it (state-driven: build the list from state), exactly as on a native screen where `false` is a
+  rarely-used refusal. What an accessibility service sees is therefore always success, never a stale tree. The same rule serves
+  every Boolean-returning semantics callback. The event path is the modifier-event path (MS4-44's, `ModifierEventElement`).
+- **Built in the first slice.** Property setters (String, Int, Float, Boolean, call-record values such as `ContentType`,
+  `LiveRegionMode`, `ImeAction`, `AnnotatedString`) and Unit functions with crossing parameters (`heading()`, `error(text)`,
+  `disabled()`, …) are generated from Compose (about 40 members, lock tags in the shared `values` lock at level 2); the
+  two modifiers, `testTag` (Compose's own definition, `semantics { testTag = … }`) and `Modifier.contentType`.
+- **Where the guest's names live (`apiPackage`).** The same-source rewrite turns `import androidx.compose.ui.semantics.contentDescription`
+  into `dev.keliver.compose.ui.semantics.contentDescription`, while a recorded scope's mirror sits under the calls root
+  (`dev.keliver.calls.compose.…`). A scope configured with `apiPackage` keeps the interface and its recorder in the calls
+  root and writes its extension properties and functions, plus a typealias of the interface, in the widget API's package.
+  A getter's failure is `kotlin.error(…)`: the same package has the recorded `SemanticsPropertyReceiver.error(text)`, which an
+  unqualified `error(…)` inside an extension property would call.
+- **`Role` is the hand mirror.** `dev.keliver.compose.ui.semantics.Role` (an int on the wire, what `clickable(role = …)` takes)
+  is the guest's one `Role`; the call-record emitter excludes `androidx.compose.ui.semantics.Role` so a second class does not
+  shadow it, and the scope's `Hand` table decodes the int on the host (`decodeRole`). The five other Role constants Compose has
+  (`ValuePicker`, `Carousel`) are not in the hand mirror: adding them is a values-module change of its own.
+- **`progressSemantics` is its own wire element** (`ExtraProgressSemantics`, tag 512): Compose sets `progressBarRangeInfo` from a
+  `ProgressBarRangeInfo` whose range is not a call record, so the guest sends the numbers and the host calls Compose's
+  `progressSemantics`. The two overloads are the two Google samples' gate.
+- **No host-feature flag.** Unlike the draw modifiers (`keliver.recordedDraw@1`), an old host that does not know tag 511 or 512
+  skips the modifier, reports it as any unknown modifier, and draws the rest: a missing semantics node is not a wrong picture.
+- **Not built (second slice, costed in the PR).** The callback members (`onClick`, `onLongClick`, `customActions`, `onFillData`,
+  `setText`, the scroll and page actions: every `(…) -> Boolean` the K13 rule above decides) and `FillableData`, which needs a
+  string-carrying event (the modifier-event words are ints). They stay error stubs with the reason; Google's
+  `AutofillableTextFieldWithFillableDataSemantics` waits for them. A semantics block is recorded where the modifier is
+  written, so a state it reads recomposes that writer (not the widget's stub, as `drawBehind`'s `RecordedBlock` does).
+
 ## 31. MS4-17b: scope receivers for extension widgets
 
 Some widgets are extensions of their parent's scope and have no receiver-less overload: `SegmentedButton` on

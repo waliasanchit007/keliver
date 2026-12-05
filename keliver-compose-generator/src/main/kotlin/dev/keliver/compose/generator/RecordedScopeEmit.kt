@@ -65,6 +65,13 @@ class ScopeConfig(
   val restarts: Set<String> = emptySet(),
   /** Recorded setters (by property name) whose last value survives a restart (`fillType`, which a reset keeps). */
   val keepOnRestart: Set<String> = emptySet(),
+  /**
+   * MS4-45: the scope's extension properties and functions (`contentDescription`, `heading()`) are written in the
+   * widget API's package (`dev.keliver.compose.ui.semantics`, where the same-source rewrite of
+   * `import androidx.compose.ui.semantics.contentDescription` looks), not under the calls root, and the scope's
+   * interface gets a typealias there. The interface and its recorder stay in the calls root.
+   */
+  val apiPackage: Boolean = false,
 )
 
 class ScopeOutput(
@@ -126,6 +133,8 @@ class RecordedScopeEmitter(
     "androidx.compose.ui.graphics.Color" to Hand("dev.keliver.compose.ui.graphics.Color", { "dev.keliver.compose.ui.graphics.ColorCodec.toJson($it)" }, { "decodeColor($it)" }),
     "androidx.compose.ui.unit.Dp" to Hand("dev.keliver.compose.ui.unit.Dp", { "dev.keliver.compose.ui.unit.DpCodec.toJson($it)" }, { "decodeDp($it)" }),
     "androidx.compose.ui.unit.TextUnit" to Hand("dev.keliver.compose.ui.unit.TextUnit", { "dev.keliver.compose.ui.unit.TextUnitCodec.toJson($it)" }, { "decodeTextUnit($it)" }),
+    // MS4-45: `role = Role.Button` is the widget API's hand-mirrored Role (the one `clickable(role)` takes), its wire an int.
+    "androidx.compose.ui.semantics.Role" to Hand("dev.keliver.compose.ui.semantics.Role", { "dev.keliver.compose.ui.semantics.RoleCodec.toJson($it)" }, { "decodeRole($it)" }),
   ) + GEOMETRY.associateWith { fq ->
     // MS4-13 (C1-lite): Compose's own geometry types in the guest, with the call records' wire codecs.
     val simple = fq.substringAfterLast('.')
@@ -422,7 +431,7 @@ class RecordedScopeEmitter(
         val ret = if (fqOf(f.returnType) == "kotlin.Unit") "kotlin.Unit" else "kotlin.Nothing"
         val recv = if (isExt) "${guestFq(s.type)}." else ""
         if (isExt) {
-          stubs.ext += pkg to "${deprecated(stubMessage(s, name, why))}\npublic fun $recv$name($ps): $ret = error(\"not recorded\")"
+          stubs.ext += pkg to "${deprecated(stubMessage(s, name, why))}\npublic fun $recv$name($ps): $ret = kotlin.error(\"not recorded\")"
         } else {
           stubs.member += "  ${deprecated(stubMessage(s, name, why))}\n  public fun $name($ps): $ret = error(\"not recorded\")"
         }
@@ -546,6 +555,42 @@ class RecordedScopeEmitter(
       }
     }
 
+    // MS4-45: public extension properties on the scope in its own package (`SemanticsPropertyReceiver.contentDescription`).
+    // A `var` whose type crosses is a recorded setter, declared as an extension property in the guest's package; any other
+    // is an error stub. They are Compose's own top-level declarations, so the host imports them for the replay.
+    for (p in index.packageProperties[pkg].orEmpty().filter { it.receiverParameterType?.let(::fqOf) == fq }.sortedBy { it.name }) {
+      if (!seenProps.add(p.name)) continue
+      val recv = guestFq(fq)
+      if (p.isVar && supported(p.returnType)) {
+        val key = "$fq#${p.name}="
+        val tag = lockEntry(key, listOf(p.name)).tag
+        recordedCount++
+        val t = p.returnType
+        val gt = guestType(t)
+        val msg = "Keliver: `$name.${p.name}` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.${hint(s, p.name)}"
+        val encoded = if (t.isNullable) "value?.let { ${enc(t, "it")} } ?: kotlinx.serialization.json.JsonNull" else enc(t, "value")
+        exts.appendLine("/** `$key`, recorded (lock tag $tag) and replayed on the host's real scope. */")
+        exts.appendLine("public var $recv.${p.name}: $gt")
+        exts.appendLine("  ${deprecated(msg)} get() = kotlin.error(\"not readable\")")
+        exts.appendLine("  set(value) {")
+        exts.appendLine("    recordCommand($tag, kotlinx.serialization.json.buildJsonObject { put(\"${p.name}\", $encoded) }, null)")
+        exts.appendLine("  }")
+        exts.appendLine()
+        hostImports += "$pkg.${p.name}"
+        hostCases.appendLine("      $tag -> ${p.name} = ${dec(t, "a.getValue(\"${p.name}\")")} // $key")
+      } else {
+        val why = if (!p.isVar) "it is read-only" else "its type (${typeText(p.returnType)}) does not cross"
+        val msg = "Keliver: `$name.${p.name}` is not recorded: $why.${hint(s, p.name)}"
+        exts.appendLine(deprecated(msg))
+        exts.appendLine("public var $recv.${p.name}: kotlin.Any?")
+        exts.appendLine("  get() = kotlin.error(\"not recorded\")")
+        exts.appendLine("  set(value) = kotlin.error(\"not recorded\")")
+        exts.appendLine()
+        stubCount++
+        reject("an extension property that does not cross, so an error stub: $why", "$fq#${p.name}")
+      }
+    }
+
     // Functions: the scope's own members, then extensions on it.
     val ownFns = km.functions.filter { it.visibility == Visibility.PUBLIC && !index.isHidden(jvm, it) && it.name !in setOf("equals", "hashCode", "toString") }
     val commands = mutableListOf<Command>()
@@ -572,7 +617,7 @@ class RecordedScopeEmitter(
     for ((k, msg) in s.errors.filter { '.' in it.key }) {
       val epkg = packageOf(k)
       val en = k.substringAfterLast('.')
-      val body = "${deprecated("Keliver: `$en` is not recorded: $msg")}\npublic fun ${guestFq(fq)}.$en(vararg args: kotlin.Any?): kotlin.Nothing = error(\"not recorded\")\n"
+      val body = "${deprecated("Keliver: `$en` is not recorded: $msg")}\npublic fun ${guestFq(fq)}.$en(vararg args: kotlin.Any?): kotlin.Nothing = kotlin.error(\"not recorded\")\n"
       guest.getOrPut(guestPkg(epkg)) { StringBuilder() }.appendLine(body)
       stubCount++
     }
@@ -599,10 +644,17 @@ class RecordedScopeEmitter(
       g.appendLine("public fun ${simpleOf(s.factory)}(): $name = ${recordingClass(s)}()")
       g.appendLine()
     }
-    g.append(exts)
+    // MS4-45 (apiPackage): the extensions and a typealias of the scope go where the same-source rewrite looks.
+    val extTarget = if (s.apiPackage) guest.getOrPut("dev.keliver.compose." + pkg.removePrefix("androidx.compose.")) { StringBuilder() } else g
+    if (s.apiPackage) {
+      extTarget.appendLine("/** `$fq` as the widget API names it: the guest's recorded scope. */")
+      extTarget.appendLine("public typealias $name = ${guestFq(fq)}")
+      extTarget.appendLine()
+    }
+    extTarget.append(exts)
     // The standalone stubs (extension functions that do not cross).
     stubs.ext.forEach { (p, text) ->
-      (if (p == pkg) g else guest.getOrPut(guestPkg(p)) { StringBuilder() }).also {
+      (if (p == pkg) extTarget else guest.getOrPut(guestPkg(p)) { StringBuilder() }).also {
         it.appendLine(text)
         it.appendLine()
       }

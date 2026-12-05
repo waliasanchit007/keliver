@@ -146,6 +146,30 @@ class RecordedScopeEmitTest {
     assertTrue("internal fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.replayContentDrawScopeOwn(" in host)
   }
 
+  /**
+   * MS4-45: the semantics receiver's properties are extension properties in Compose; each `var` that crosses is a
+   * recorded setter, written in the widget API's package (where the same-source rewrite looks), whose own `error`
+   * recorder must not capture the getter's `error(...)`.
+   */
+  @Test fun semanticsPropertiesAreExtensionSetters() {
+    val recv = "androidx.compose.ui.semantics.SemanticsPropertyReceiver"
+    val api = first.guest.getValue("dev/keliver/compose/ui/semantics/GeneratedRecording.kt")
+    for (name in listOf("contentDescription", "stateDescription", "testTag", "traversalIndex", "isTraversalGroup", "role", "maxTextLength", "contentType")) {
+      assertTrue("$recv#$name=" in first.lock.scopes, "$name is a recorded setter in the lock")
+      assertTrue("public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.$name:" in api, "$name is an extension property in the API package")
+    }
+    assertTrue("public typealias SemanticsPropertyReceiver = dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver" in api)
+    // `error(text)` is a recorded function of the same package, so a getter's own failure names kotlin.error.
+    assertTrue("get() = kotlin.error(\"not readable\")" in api && "get() = error(" !in api, "no getter resolves error() to the recorded one")
+    // The role is the widget API's hand-mirrored Role (an int on the wire), not a second Role class.
+    val role = function(api, "public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.role:")
+    assertTrue("dev.keliver.compose.ui.semantics.Role" in role && "RoleCodec.toJson(value)" in role, role)
+    assertTrue("decodeRole(a.getValue(\"role\"))" in host, "the host decodes the int to Compose's Role")
+    // A property whose type does not cross is a stub with the reason; so is a callback function (K13: its own PR).
+    assertTrue("`SemanticsPropertyReceiver.customActions` is not recorded: its type (List<CustomAccessibilityAction>) does not cross" in api)
+    assertTrue("`SemanticsPropertyReceiver.onClick` is not recorded: a parameter's type does not cross" in api)
+  }
+
   @Test fun theHostValueIsTheOnlyOneTheRecorderCarries() {
     val bad = ScopeConfig(type = config.scopes.first { it.type == DRAW_SCOPE }.type, hostValues = setOf("center"))
     val broken = ValuesConfig(

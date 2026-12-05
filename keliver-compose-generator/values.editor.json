@@ -7099,6 +7099,279 @@
         }
       ]
     },
+    "androidx.compose.ui.autofill.ContentDataType": {
+      "kind": "call-record",
+      "guest": "dev.keliver.calls.compose.ui.autofill.ContentDataType",
+      "interface": true,
+      "producers": [
+        {
+          "tag": 869,
+          "key": "androidx.compose.ui.autofill.ContentDataType.Companion#Date",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 870,
+          "key": "androidx.compose.ui.autofill.ContentDataType.Companion#List",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 871,
+          "key": "androidx.compose.ui.autofill.ContentDataType.Companion#None",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 872,
+          "key": "androidx.compose.ui.autofill.ContentDataType.Companion#Text",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 873,
+          "key": "androidx.compose.ui.autofill.ContentDataType.Companion#Toggle",
+          "call": "static_prop",
+          "params": []
+        }
+      ]
+    },
+    "androidx.compose.ui.autofill.ContentType": {
+      "kind": "call-record",
+      "guest": "dev.keliver.calls.compose.ui.autofill.ContentType",
+      "interface": true,
+      "producers": [
+        {
+          "tag": 874,
+          "key": "androidx.compose.ui.autofill.ContentType#plus(other:ContentType)",
+          "call": "member",
+          "params": [
+            {
+              "name": "other",
+              "type": "ContentType",
+              "optional": false,
+              "vararg": false
+            }
+          ]
+        },
+        {
+          "tag": 875,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#AddressAuxiliaryDetails",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 876,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#AddressCountry",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 877,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#AddressLocality",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 878,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#AddressRegion",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 879,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#AddressStreet",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 880,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#BirthDateDay",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 881,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#BirthDateFull",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 882,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#BirthDateMonth",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 883,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#BirthDateYear",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 884,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#CreditCardExpirationDate",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 885,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#CreditCardExpirationDay",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 886,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#CreditCardExpirationMonth",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 887,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#CreditCardExpirationYear",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 888,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#CreditCardNumber",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 889,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#CreditCardSecurityCode",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 890,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#EmailAddress",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 891,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#Gender",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 892,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#NewPassword",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 893,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#NewUsername",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 894,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#Password",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 895,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#PersonFirstName",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 896,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#PersonFullName",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 897,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#PersonLastName",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 898,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#PersonMiddleInitial",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 899,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#PersonMiddleName",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 900,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#PersonNamePrefix",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 901,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#PersonNameSuffix",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 902,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#PhoneCountryCode",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 903,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#PhoneNumber",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 904,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#PhoneNumberDevice",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 905,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#PhoneNumberNational",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 906,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#PostalAddress",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 907,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#PostalCode",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 908,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#PostalCodeExtended",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 909,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#SmsOtpCode",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 910,
+          "key": "androidx.compose.ui.autofill.ContentType.Companion#Username",
+          "call": "static_prop",
+          "params": []
+        }
+      ]
+    },
     "androidx.compose.ui.geometry.CornerRadius": {
       "kind": "call-record",
       "guest": "dev.keliver.calls.compose.ui.geometry.CornerRadius",
@@ -9486,6 +9759,128 @@
               "vararg": true
             }
           ]
+        }
+      ]
+    },
+    "androidx.compose.ui.semantics.CollectionInfo": {
+      "kind": "call-record",
+      "guest": "dev.keliver.calls.compose.ui.semantics.CollectionInfo",
+      "interface": false,
+      "producers": [
+        {
+          "tag": 911,
+          "key": "androidx.compose.ui.semantics.CollectionInfo#<init>(rowCount:Int,columnCount:Int)",
+          "call": "ctor",
+          "params": [
+            {
+              "name": "rowCount",
+              "type": "Int",
+              "optional": false,
+              "vararg": false
+            },
+            {
+              "name": "columnCount",
+              "type": "Int",
+              "optional": false,
+              "vararg": false
+            }
+          ]
+        }
+      ]
+    },
+    "androidx.compose.ui.semantics.CollectionItemInfo": {
+      "kind": "call-record",
+      "guest": "dev.keliver.calls.compose.ui.semantics.CollectionItemInfo",
+      "interface": false,
+      "producers": [
+        {
+          "tag": 912,
+          "key": "androidx.compose.ui.semantics.CollectionItemInfo#<init>(rowIndex:Int,rowSpan:Int,columnIndex:Int,columnSpan:Int)",
+          "call": "ctor",
+          "params": [
+            {
+              "name": "rowIndex",
+              "type": "Int",
+              "optional": false,
+              "vararg": false
+            },
+            {
+              "name": "rowSpan",
+              "type": "Int",
+              "optional": false,
+              "vararg": false
+            },
+            {
+              "name": "columnIndex",
+              "type": "Int",
+              "optional": false,
+              "vararg": false
+            },
+            {
+              "name": "columnSpan",
+              "type": "Int",
+              "optional": false,
+              "vararg": false
+            }
+          ]
+        }
+      ]
+    },
+    "androidx.compose.ui.semantics.InputTextSuggestionState": {
+      "kind": "call-record",
+      "guest": "dev.keliver.calls.compose.ui.semantics.InputTextSuggestionState",
+      "interface": false,
+      "producers": [
+        {
+          "tag": 913,
+          "key": "androidx.compose.ui.semantics.InputTextSuggestionState#<init>(isCommittedByInputMethodEditor:Boolean,isTransliterationSuggestionSelected:Boolean)",
+          "call": "ctor",
+          "params": [
+            {
+              "name": "isCommittedByInputMethodEditor",
+              "type": "Boolean",
+              "optional": true,
+              "vararg": false
+            },
+            {
+              "name": "isTransliterationSuggestionSelected",
+              "type": "Boolean",
+              "optional": true,
+              "vararg": false
+            }
+          ]
+        }
+      ]
+    },
+    "androidx.compose.ui.semantics.LiveRegionMode": {
+      "kind": "call-record",
+      "guest": "dev.keliver.calls.compose.ui.semantics.LiveRegionMode",
+      "interface": false,
+      "producers": [
+        {
+          "tag": 914,
+          "key": "androidx.compose.ui.semantics.LiveRegionMode.Companion#Assertive",
+          "call": "static_prop",
+          "params": []
+        },
+        {
+          "tag": 915,
+          "key": "androidx.compose.ui.semantics.LiveRegionMode.Companion#Polite",
+          "call": "static_prop",
+          "params": []
+        }
+      ]
+    },
+    "androidx.compose.ui.semantics.ProgressBarRangeInfo": {
+      "kind": "call-record",
+      "guest": "dev.keliver.calls.compose.ui.semantics.ProgressBarRangeInfo",
+      "interface": false,
+      "producers": [
+        {
+          "tag": 916,
+          "key": "androidx.compose.ui.semantics.ProgressBarRangeInfo.Companion#Indeterminate",
+          "call": "static_prop",
+          "params": []
         }
       ]
     },
