@@ -54,6 +54,7 @@
   ],
   "widgetAliases": [
     "androidx.compose.foundation.text.KeyboardOptions",
+    "androidx.compose.material3.FabPosition",
     "androidx.compose.ui.text.input.ImeAction",
     "androidx.compose.ui.text.input.KeyboardCapitalization",
     "androidx.compose.ui.text.input.KeyboardType",

@@ -112,11 +112,17 @@ class CorpusEmitTest {
       // The overlays group's DropdownMenuItem adds the two MenuDefaults.itemColors overloads, exempt the same way (none): 9.
       // Then core's navigation family: 13 widgets (12 full; NavigationRailItem partial, its colours have no explicit overload)
       // and NavigationRailItemDefaults.colors() (full): 241 full, 8 partial.
+      // MS4-18 slice 2: nine drawer widgets and the two states they drive (DrawerState, SwipeToDismissBoxState, PullToRefreshState
+      // become full with their widgets), Snackbar, SwipeToDismissBox, PullToRefreshBox: 256 full, 5 partial. SnackbarHost is
+      // exempt (its required SnackbarHostState has no native twin to build in a generated sample): 10 none.
+      // (Counts after both: set from the regenerated report, below.)
       // MS4-17b (design §31): the scope-receiving widgets, all full: the two segmented rows, the two SegmentedButtons and
       // NavigationBarItem (5), SegmentedButtonDefaults.colors (2), .borderStroke (1) and NavigationBarItemDefaults.colors (2): 251.
       // The factories core writes for the overlays' tooltips are exempt here (sampled in that group's report): the two
       // TooltipDefaults.richTooltipColors overloads and the three position providers (extraFactories): 14 none.
-      listOf(251, 8, 0, 14),
+      // Both slices together (#401's 251/8/14 and this slice's containers, whose three states become full and Scaffold's FAB position
+      // makes it full): 266 full, 5 partial, 15 none (SnackbarHost is the new exempt).
+      listOf(266, 5, 0, 15),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
@@ -136,7 +142,8 @@ class CorpusEmitTest {
     assertEquals(2, forOverlays.size, none.toString())
     assertTrue(forOverlays.all { "factoriesOf" in it[4] && "material3-overlays" in it[4] }, forOverlays.toString())
     // Every created-only state draws a member read from the state, not a bare box.
-    for (state in listOf("DrawerState", "SliderState")) {
+    // (DrawerState, SwipeToDismissBoxState and PullToRefreshState are taken by their widgets since MS4-18 slice 2: "as the state of …".)
+    for (state in listOf("SliderState")) {
       assertTrue(core.native(CORPUS_FILE).lines().any { "Text(\"$state \${state." in it }, "$state#created draws a member of the state")
     }
   }

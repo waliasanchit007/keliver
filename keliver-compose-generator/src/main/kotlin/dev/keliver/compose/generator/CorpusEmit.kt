@@ -289,6 +289,8 @@ class CorpusEmitter(
         "androidx.compose.ui.text.input.KeyboardType",
         "androidx.compose.ui.text.input.ImeAction",
       )
+      // MS4-18 slice 2: Scaffold's floating action button position (a call record of the values lock).
+      "androidx.compose.material3.FabPosition" -> arg("FabPosition.Center", "androidx.compose.material3.FabPosition")
       "androidx.compose.ui.text.input.VisualTransformation" -> arg("PasswordVisualTransformation()", "androidx.compose.ui.text.input.PasswordVisualTransformation")
       "androidx.compose.foundation.text.input.TextFieldLineLimits" ->
         arg("TextFieldLineLimits.SingleLine", "androidx.compose.foundation.text.input.TextFieldLineLimits")
