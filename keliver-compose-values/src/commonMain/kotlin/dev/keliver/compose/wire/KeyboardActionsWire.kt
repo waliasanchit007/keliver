@@ -17,6 +17,12 @@ package dev.keliver.compose.wire
 
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * MS4-17d (docs/COMPOSE_GENERATOR_DESIGN.md §30): a text field's IME-action handlers, as they cross. The guest's
@@ -24,15 +30,36 @@ import kotlinx.serialization.Serializable
  * the wire says which actions have one ([handled], a bit per [ImeActionCode]), and the widget's event
  * (`<parameter>Event`) carries the action the host's field ran. A handler that asks for Compose's own behaviour
  * (`defaultKeyboardAction(ImeAction.Next)`, `performDefaultAction()`) increments [defaultRequests] and names the
- * action in [defaultAction]; the host runs it on the field once per increment, a message after the event.
+ * action in [defaultAction]; the host runs it on the field once per unseen request, a message after the event.
+ *
+ * Wire: `[handled, defaultRequests, defaultAction]`, an array, and not a data class, so a field can be appended
+ * after the freeze without a binary-API break (an older host reads the first three and ignores the rest).
  */
 @Immutable
-@Serializable
-public data class KeyboardActionsWire(
-  val handled: Int = 0,
-  val defaultRequests: Int = 0,
-  val defaultAction: Int = ImeActionCode.NONE,
-)
+@Serializable(with = KeyboardActionsWire.Codec::class)
+public class KeyboardActionsWire(
+  public val handled: Int = 0,
+  public val defaultRequests: Int = 0,
+  public val defaultAction: Int = ImeActionCode.NONE,
+) {
+  override fun equals(other: Any?): Boolean = other is KeyboardActionsWire &&
+    other.handled == handled &&
+    other.defaultRequests == defaultRequests &&
+    other.defaultAction == defaultAction
+
+  override fun hashCode(): Int = 31 * (31 * handled + defaultRequests) + defaultAction
+  override fun toString(): String = "KeyboardActionsWire($handled, $defaultRequests, $defaultAction)"
+
+  public object Codec : JsonCodec<KeyboardActionsWire>("dev.keliver.compose.wire.KeyboardActionsWire") {
+    override fun toJson(value: KeyboardActionsWire): JsonElement =
+      JsonArray(listOf(JsonPrimitive(value.handled), JsonPrimitive(value.defaultRequests), JsonPrimitive(value.defaultAction)))
+
+    override fun fromJson(json: JsonElement): KeyboardActionsWire {
+      val a = json.jsonArray
+      return KeyboardActionsWire(a[0].jsonPrimitive.int, a[1].jsonPrimitive.int, a[2].jsonPrimitive.int)
+    }
+  }
+}
 
 /** The IME actions a handler can be for, as the wire numbers them (a bit each in [KeyboardActionsWire.handled]). */
 public object ImeActionCode {

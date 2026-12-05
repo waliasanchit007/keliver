@@ -110,7 +110,9 @@ private fun RunDefaultRequests(wire: KeyboardActionsWire?, last: LastScope, run:
     val before = last.seen
     last.seen = requests
     if (before < 0 || requests <= before) return@SideEffect
-    run(action)
+    // One run per unseen request. The wire names the last requested action only, so requests of one guest frame
+    // for different actions all run that one (design §30).
+    repeat(requests - before) { run(action) }
   }
 }
 

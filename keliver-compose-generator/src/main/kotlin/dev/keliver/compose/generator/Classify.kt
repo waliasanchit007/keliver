@@ -355,6 +355,10 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
   val defaultProblem = p.defaultText?.takeIf { p.hasDefault && !isLiteralDefault(it) }?.let(unsupportedDefault)
   val kind = when {
     p.name == "modifier" && t.fq == MODIFIER -> ParamKind.MODIFIER
+    // MS4-18: a slot whose default the guest cannot write (`DatePicker`'s `title`, whose default lambda calls a composable the
+    // guest has not got, with values it cannot read), or one the config leaves out: Compose's default applies on the host. A
+    // presence split (MS4-08) would let a guest pass its own.
+    slotArg(t) != null && p.hasDefault && (defaultProblem != null || "${decl.spec}#${p.name}" in TypeMap.droppedParams) -> ParamKind.DROP
     slotArg(t) != null -> ParamKind.SLOT
     decl.kind == DeclKind.WIDGET && lazyScopeOf(t) != null -> ParamKind.LAZY
     t.isFunction &&

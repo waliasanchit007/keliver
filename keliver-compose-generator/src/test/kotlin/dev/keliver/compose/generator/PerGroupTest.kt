@@ -27,6 +27,10 @@ import kotlin.test.assertTrue
  * MS4-41 (G0): per-group outputs. Each test generates into its own temporary tree (copies of the
  * checked-in configs and locks), through the same entry point the Gradle tasks use ([runGroup]).
  */
+/** The checked-in base guest (core's guest module and keliver-compose-values), as build.gradle passes `--base-guest` (design §29). */
+internal val BASE_GUEST = listOf("../keliver-compose-core-compose/src/commonMain/kotlin", "../keliver-compose-values/src/commonMain/kotlin")
+  .joinToString(File.pathSeparator) { File(it).absolutePath }
+
 class PerGroupTest {
   private val classpath = System.getProperty("keliver.composeApi") ?: error("the test task passes keliver.composeApi")
   private val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
@@ -46,7 +50,7 @@ class PerGroupTest {
       val own = when (group) {
         "core" -> listOf("--out-values", file("values").path, "--calls-guest", File("../keliver-compose-calls/src/commonMain/kotlin").path)
         else -> listOf("--factories-lock", file("core.lock.json").path)
-      } + (if (group == "gatea") listOf("--out-editor-render", file("render").path) else emptyList())
+      } + (if (group == "coil") listOf("--base-guest", BASE_GUEST) else emptyList()) + (if (group == "gatea") listOf("--out-editor-render", file("render").path) else emptyList())
       return listOf(
         "--config", File("$group.json").absolutePath,
         "--lock", file("$group.lock.json").path,

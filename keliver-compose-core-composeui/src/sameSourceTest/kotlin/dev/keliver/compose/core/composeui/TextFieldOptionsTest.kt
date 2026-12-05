@@ -230,6 +230,84 @@ class TextFieldOptionsTest {
     assertEquals(androidx.compose.ui.text.input.VisualTransformation.None, replay(dev.keliver.compose.ui.text.input.VisualTransformation.None))
   }
 
+  /** Two guest fields; [actions] is the first one's `keyboardActions`, its IME action Next, the second field is plain. */
+  @Composable
+  private fun TwoFields(actions: dev.keliver.compose.foundation.text.KeyboardActions) {
+    var a by mutableStateOf("a")
+    var b by mutableStateOf("b")
+    dev.keliver.compose.material3.TextField(
+      value = a,
+      onValueChange = { a = it },
+      keyboardOptions = dev.keliver.compose.foundation.text.KeyboardOptions(imeAction = dev.keliver.compose.ui.text.input.ImeAction.Next),
+      keyboardActions = actions,
+      singleLine = true,
+    )
+    dev.keliver.compose.material3.TextField(value = b, onValueChange = { b = it }, singleLine = true)
+  }
+
+  private fun ComposeUiTest.twoFields(actions: dev.keliver.compose.foundation.text.KeyboardActions): SemanticsNodeInteractionCollection {
+    val host = guestOnHost { TwoFields(actions) }.also { hosts += it }
+    setContent { Theme { Box(Modifier.size(360.dp, 300.dp).testTag("guest")) { host.root.Render(null) } } }
+    pump(host, 5)
+    val fields = fields("guest")
+    fields.assertCountEquals(2)
+    fields[0].requestFocus()
+    pump(host, 3)
+    fields[0].assertIsFocused()
+    fields[0].performImeAction()
+    pump(host, 5)
+    return fields
+  }
+
+  /** An action the guest does not handle runs Compose's own (Next moves the focus) and sends the guest nothing. */
+  @Test fun anUnhandledActionRunsComposesDefaultWithNoGuestEvent() = runComposeUiTest {
+    val events = mutableListOf<String>()
+    val fields = twoFields(dev.keliver.compose.foundation.text.KeyboardActions(onDone = { events += "done" }))
+    fields[1].assertIsFocused()
+    assertEquals(emptyList(), events)
+  }
+
+  /** A handled action that does not ask for the default leaves the focus where it is. */
+  @Test fun aHandledActionThatSkipsTheDefaultLeavesTheFocus() = runComposeUiTest {
+    val events = mutableListOf<String>()
+    val fields = twoFields(dev.keliver.compose.foundation.text.KeyboardActions(onNext = { events += "next" }))
+    assertEquals(listOf("next"), events)
+    fields[0].assertIsFocused()
+  }
+
+  /**
+   * A record the host cannot make renders Compose's default and is reported exactly once, across recompositions:
+   * a producer tag no lock has, and a record that makes another type.
+   */
+  @Test fun anUnknownOrWrongTypeRecordRendersComposesDefaultAndReportsOnce() = runComposeUiTest {
+    val reports = mutableListOf<String>()
+    val before = GeneratedMismatches.sink
+    GeneratedMismatches.sink = { reports += it }
+    GeneratedMismatches.reset()
+    try {
+      val unknown = dev.keliver.compose.wire.CallRecordWire(Json.parseToJsonElement("""{"call":99999,"args":{}}"""))
+      val wrongType = callRecordWire(dev.keliver.compose.ui.text.input.VisualTransformation.None)
+      var tick by mutableStateOf(0)
+      val made = mutableListOf<Any?>()
+      setContent {
+        tick
+        made += unknown.replayAs<androidx.compose.foundation.text.KeyboardOptions>()
+        made += wrongType.replayAs<androidx.compose.foundation.text.KeyboardOptions>()
+      }
+      waitForIdle()
+      repeat(3) {
+        tick++
+        waitForIdle()
+      }
+      // Never a value, so the renderer's `?: KeyboardOptions.Default` applies; two distinct records, two reports.
+      assertEquals(true, made.isNotEmpty() && made.all { it == null }, "made: $made")
+      assertEquals(2, reports.size, "reports: $reports")
+      assertEquals(true, reports.any { "99999" in it } && reports.any { "not a KeyboardOptions" in it }, "reports: $reports")
+    } finally {
+      GeneratedMismatches.sink = before
+    }
+  }
+
   @Composable
   private fun Theme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4), secondaryContainer = Color(0xFFE8DEF8)), content = content)
