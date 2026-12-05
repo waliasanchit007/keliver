@@ -408,6 +408,42 @@ Tools bundle (its own release line; in the next tools release, not in 0.5.0):
   bundle and `/reports/view` shows them (#330).
 - `keliver-new-editor.sh` no longer lists the shut-down JetBrains Space repository, which made a new
   editor's plugin resolution fail (#335).
+- Material 3 part 1 generated from Compose: ElevatedButton, FilledTonalButton, filled/tonal/outlined icon
+  buttons and toggle buttons, ElevatedCard, OutlinedCard, selectable/toggleable Surface, assist/filter/input/
+  suggestion chips (and elevated forms), VerticalDivider, Badge, BadgedBox, Small/Large/Extended FABs,
+  indeterminate Linear/CircularProgressIndicator; determinate progress comes with MS4-51b (#377).
+- Material 3 inputs in the generated API: `Checkbox`, `TriStateCheckbox`, `Switch`, `RadioButton`,
+  `Slider(value, onValueChange)`, `TextField`/`OutlinedTextField` (on `TextFieldState` and `String`),
+  `BasicTextField(state)` and the text-field `*Defaults.colors`. Segmented buttons, `Slider(valueRange)`/
+  `Slider(state)` and `RangeSlider` stay "not yet" stubs; keyboard options and line limits are not generated
+  yet (#383).
+- `TimeInput` and the picker, sheet and tooltip states moved from core into the optional groups
+  `material3-pickers` and `material3-overlays` (`keliverComposeWidgetSystem(material3Pickers = …,
+  material3Overlays = …)`); apps that need them pass the factories. iOS Product −2.6 MB without them (#385).
+- Changed: a guest's `animateFloatAsState`, `animateDpAsState` and `animateColorAsState` now read as the exact
+  target (`if (alpha == 0f)` and `== target` behave as in Compose). A read is matched to the parameter it is
+  passed to through a per-frame read log (Q3). A value read in one frame and passed in another no longer
+  animates, and a debug host that declares `keliver.animationAudit@1` reports it (#380).
+- Removed: `AnimatedReferences` (`keliver-compose-values`) and `untag` (`keliver-compose-core-compose`), both
+  generated-code API, replaced by `AnimatedReadLog` (#380).
+- `ProtocolMismatchHandler.onStaleEventNode(id, tag)`: a host event for a node the guest has removed (default:
+  ignored; the default adapter logs the first one) (#376).
+- Guest proxies of host state classes (`SnackbarHostState()`, `DrawerState()` and 13 more) now fail to compile
+  with a message naming their `remember*` function; a proxy's enum field reads Compose's default before the
+  host's first report (#388).
+- Fixed: a lambda modifier (`Modifier.clickable { … }`, press signal, size and focus callbacks, `toggleable`)
+  whose captured value changed kept calling the old lambda; the new one now reaches the widget with no extra
+  protocol traffic. A changed `enabled`/`selected`/`state` on a click modifier now reaches the host (#389).
+- Editor: the Compose call-record value reader and speller are generated from G1 (#381); Compose ingest is on
+  by default for screens on the generated API, and the relay serves the generated catalog (#382).
+- Size: `scripts/keliver-size-linkmap.sh` attributes an iOS link map by package; the generated host creates
+  remote-object state per class (`hostPagerState`, …), so a renderer links only the state classes its
+  parameter can take (iOS −0.25 MB, Android −33 KB measured). No API or wire change (#379).
+- Same-source corpus generated per lock entry (core, icons-core) with a pixel oracle on the JVM and the iOS
+  simulator (nightly, and on PRs that touch what it checks), a host-fault canary and a per-API coverage
+  report (#373).
+- Build: Spotless names ktlint's code style (`intellij_idea`), so a pull request's check is as strict as
+  main's (#391); Tooling test modules fork a fresh JVM every four test classes (#376).
 
 In the repository, not the bundle: `scripts/keliver-nf4-ios-sim.sh` measures NF4's cold start on an iOS
   simulator with a running guest (start at the first screen or in `init()`, each with and without a prefetch)
