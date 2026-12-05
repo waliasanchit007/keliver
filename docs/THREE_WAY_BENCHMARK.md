@@ -5089,6 +5089,19 @@ my reading and it is not established for the other 11. **So A-5[arm] stays NOT M
 defines it, with the cause read as a window/inset change unrelated to the frame (one pair read).**
 The owner decides whether A-5 should compare the overlapping rows only; the kit does not do so.
 
+**Maintainer ruling and check (2026-12-05, after the run; a definition fix, not a new bar).** A-5
+asks whether the swap from the stored frame to the live content is pixel-identical. A window that
+is 28 px taller for its first one or two frames, before the bottom inset applies and before any
+swap, is not a property of the frame, so A-5 compares the **overlapping rows** when the window's
+height changes before the swap; any differing pixel in the overlap, or a size change after the
+swap, stays BAD. Every saved pair was then compared byte for byte over its overlapping 1,527 rows
+([`a5-overlap.txt`](nf5-a6/results-a12-c/a5-overlap.txt)): all 16 first-image pairs and all 13
+saved "bad" images are **identical to the settled screen in every overlapping row**. Under this
+reading **A-5[arm] is MET for all three arms** (15 of 15 measured launches: no differing pixel; the
+only change is the window's height, 1,555 to 1,527, in the first one or two captured frames). The
+kit (PR #392) carries the ruling in its README; implementing the overlap in `FrameCapture` is a
+follow-up for whichever kit measures A-5 next.
+
 **A-2's comparability** (`stageA`, N=10 each; frame drawn minus lookup done, medians, ms):
 
 | Run | native | guest | cf-parallel first content | lookupDone | frame minus lookupDone |
