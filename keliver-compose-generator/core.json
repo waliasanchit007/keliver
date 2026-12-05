@@ -348,7 +348,8 @@
   ],
   "callRecordTypes": [
     "androidx.compose.foundation.text.KeyboardOptions",
-    "androidx.compose.ui.text.input.VisualTransformation"
+    "androidx.compose.ui.text.input.VisualTransformation",
+    "androidx.compose.material3.FabPosition"
   ],
   "publicConverters": ["androidx.compose.material3.TimePickerColors"],
   "moved": [

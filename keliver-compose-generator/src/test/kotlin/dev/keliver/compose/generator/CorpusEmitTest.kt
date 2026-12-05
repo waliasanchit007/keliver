@@ -112,7 +112,10 @@ class CorpusEmitTest {
       // The overlays group's DropdownMenuItem adds the two MenuDefaults.itemColors overloads, exempt the same way (none): 9.
       // Then core's navigation family: 13 widgets (12 full; NavigationRailItem partial, its colours have no explicit overload)
       // and NavigationRailItemDefaults.colors() (full): 241 full, 8 partial.
-      listOf(241, 8, 0, 9),
+      // MS4-18 slice 2: nine drawer widgets and the two states they drive (DrawerState, SwipeToDismissBoxState, PullToRefreshState
+      // become full with their widgets), Snackbar, SwipeToDismissBox, PullToRefreshBox: 256 full, 5 partial. SnackbarHost is
+      // exempt (its required SnackbarHostState has no native twin to build in a generated sample): 10 none.
+      listOf(256, 5, 0, 10),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
@@ -132,7 +135,8 @@ class CorpusEmitTest {
     assertEquals(2, forOverlays.size, none.toString())
     assertTrue(forOverlays.all { "factoriesOf" in it[4] && "material3-overlays" in it[4] }, forOverlays.toString())
     // Every created-only state draws a member read from the state, not a bare box.
-    for (state in listOf("DrawerState", "SliderState")) {
+    // (DrawerState, SwipeToDismissBoxState and PullToRefreshState are taken by their widgets since MS4-18 slice 2: "as the state of …".)
+    for (state in listOf("SliderState")) {
       assertTrue(core.native(CORPUS_FILE).lines().any { "Text(\"$state \${state." in it }, "$state#created draws a member of the state")
     }
   }

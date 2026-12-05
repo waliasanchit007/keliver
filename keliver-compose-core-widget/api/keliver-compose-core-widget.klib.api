@@ -265,6 +265,42 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenColumnSco
     abstract fun visible(kotlin/Boolean) // dev.keliver.compose.core.widget/GenColumnScopeAnimatedVisibility1.visible|visible(kotlin.Boolean){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenDismissibleDrawerSheet1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet1|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet1.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun drawerContainerColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet1.drawerContainerColor|drawerContainerColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun drawerContentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet1.drawerContentColor|drawerContentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun drawerShape(dev.keliver.compose.ui.graphics/Shape) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet1.drawerShape|drawerShape(dev.keliver.compose.ui.graphics.Shape){}[0]
+    abstract fun drawerTonalElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet1.drawerTonalElevation|drawerTonalElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun drawerContainerColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2.drawerContainerColor|drawerContainerColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun drawerContentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2.drawerContentColor|drawerContentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun drawerShape(dev.keliver.compose.ui.graphics/Shape) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2.drawerShape|drawerShape(dev.keliver.compose.ui.graphics.Shape){}[0]
+    abstract fun drawerState(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2.drawerState|drawerState(dev.keliver.compose.remote.RemoteObjectWire){}[0]
+    abstract fun drawerStateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2.drawerStateReport|drawerStateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
+    abstract fun drawerTonalElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2.drawerTonalElevation|drawerTonalElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenDismissibleNavigationDrawer1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenDismissibleNavigationDrawer1|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenDismissibleNavigationDrawer1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenDismissibleNavigationDrawer1.content.<get-content>|<get-content>(){}[0]
+    abstract val drawerContent // dev.keliver.compose.core.widget/GenDismissibleNavigationDrawer1.drawerContent|{}drawerContent[0]
+        abstract fun <get-drawerContent>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenDismissibleNavigationDrawer1.drawerContent.<get-drawerContent>|<get-drawerContent>(){}[0]
+
+    abstract fun drawerState(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.core.widget/GenDismissibleNavigationDrawer1.drawerState|drawerState(dev.keliver.compose.remote.RemoteObjectWire){}[0]
+    abstract fun drawerStateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenDismissibleNavigationDrawer1.drawerStateReport|drawerStateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
+    abstract fun gesturesEnabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenDismissibleNavigationDrawer1.gesturesEnabled|gesturesEnabled(kotlin.Boolean){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenDismissibleNavigationDrawer1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenElevatedAssistChip1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenElevatedAssistChip1|null[0]
     abstract val label // dev.keliver.compose.core.widget/GenElevatedAssistChip1.label|{}label[0]
         abstract fun <get-label>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenElevatedAssistChip1.label.<get-label>|<get-label>(){}[0]
@@ -788,6 +824,43 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenMediumTop
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenMediumTopAppBar1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenModalDrawerSheet1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenModalDrawerSheet1|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenModalDrawerSheet1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenModalDrawerSheet1.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun drawerContainerColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenModalDrawerSheet1.drawerContainerColor|drawerContainerColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun drawerContentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenModalDrawerSheet1.drawerContentColor|drawerContentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun drawerShape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.core.widget/GenModalDrawerSheet1.drawerShape|drawerShape(dev.keliver.compose.ui.graphics.Shape?){}[0]
+    abstract fun drawerTonalElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenModalDrawerSheet1.drawerTonalElevation|drawerTonalElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenModalDrawerSheet1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenModalDrawerSheet2 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenModalDrawerSheet2|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenModalDrawerSheet2.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenModalDrawerSheet2.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun drawerContainerColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenModalDrawerSheet2.drawerContainerColor|drawerContainerColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun drawerContentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenModalDrawerSheet2.drawerContentColor|drawerContentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun drawerShape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.core.widget/GenModalDrawerSheet2.drawerShape|drawerShape(dev.keliver.compose.ui.graphics.Shape?){}[0]
+    abstract fun drawerState(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.core.widget/GenModalDrawerSheet2.drawerState|drawerState(dev.keliver.compose.remote.RemoteObjectWire){}[0]
+    abstract fun drawerStateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenModalDrawerSheet2.drawerStateReport|drawerStateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
+    abstract fun drawerTonalElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenModalDrawerSheet2.drawerTonalElevation|drawerTonalElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenModalDrawerSheet2.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenModalNavigationDrawer1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenModalNavigationDrawer1|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenModalNavigationDrawer1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenModalNavigationDrawer1.content.<get-content>|<get-content>(){}[0]
+    abstract val drawerContent // dev.keliver.compose.core.widget/GenModalNavigationDrawer1.drawerContent|{}drawerContent[0]
+        abstract fun <get-drawerContent>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenModalNavigationDrawer1.drawerContent.<get-drawerContent>|<get-drawerContent>(){}[0]
+
+    abstract fun drawerState(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.core.widget/GenModalNavigationDrawer1.drawerState|drawerState(dev.keliver.compose.remote.RemoteObjectWire){}[0]
+    abstract fun drawerStateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenModalNavigationDrawer1.drawerStateReport|drawerStateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
+    abstract fun gesturesEnabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenModalNavigationDrawer1.gesturesEnabled|gesturesEnabled(kotlin.Boolean){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenModalNavigationDrawer1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun scrimColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenModalNavigationDrawer1.scrimColor|scrimColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenNavigationBar1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenNavigationBar1|null[0]
     abstract val content // dev.keliver.compose.core.widget/GenNavigationBar1.content|{}content[0]
         abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenNavigationBar1.content.<get-content>|<get-content>(){}[0]
@@ -796,6 +869,21 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenNavigatio
     abstract fun contentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenNavigationBar1.contentColor|contentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenNavigationBar1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun tonalElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenNavigationBar1.tonalElevation|tonalElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenNavigationDrawerItem1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenNavigationDrawerItem1|null[0]
+    abstract val badge // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.badge|{}badge[0]
+        abstract fun <get-badge>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.badge.<get-badge>|<get-badge>(){}[0]
+    abstract val icon // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.icon|{}icon[0]
+        abstract fun <get-icon>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.icon.<get-icon>|<get-icon>(){}[0]
+    abstract val label // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.label|{}label[0]
+        abstract fun <get-label>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.label.<get-label>|<get-label>(){}[0]
+
+    abstract fun badgePresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.badgePresent|badgePresent(kotlin.Boolean){}[0]
+    abstract fun iconPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.iconPresent|iconPresent(kotlin.Boolean){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun onClick(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.onClick|onClick(kotlin.Function0<kotlin.Unit>?){}[0]
+    abstract fun selected(kotlin/Boolean) // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.selected|selected(kotlin.Boolean){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenNavigationRail1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenNavigationRail1|null[0]
@@ -968,6 +1056,26 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenOutlinedT
     abstract fun visualTransformation(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenOutlinedTextField2.visualTransformation|visualTransformation(dev.keliver.compose.wire.CallRecordWire?){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenPermanentDrawerSheet1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenPermanentDrawerSheet1|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenPermanentDrawerSheet1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenPermanentDrawerSheet1.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun drawerContainerColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenPermanentDrawerSheet1.drawerContainerColor|drawerContainerColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun drawerContentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenPermanentDrawerSheet1.drawerContentColor|drawerContentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun drawerShape(dev.keliver.compose.ui.graphics/Shape) // dev.keliver.compose.core.widget/GenPermanentDrawerSheet1.drawerShape|drawerShape(dev.keliver.compose.ui.graphics.Shape){}[0]
+    abstract fun drawerTonalElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenPermanentDrawerSheet1.drawerTonalElevation|drawerTonalElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenPermanentDrawerSheet1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenPermanentNavigationDrawer1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenPermanentNavigationDrawer1|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenPermanentNavigationDrawer1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenPermanentNavigationDrawer1.content.<get-content>|<get-content>(){}[0]
+    abstract val drawerContent // dev.keliver.compose.core.widget/GenPermanentNavigationDrawer1.drawerContent|{}drawerContent[0]
+        abstract fun <get-drawerContent>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenPermanentNavigationDrawer1.drawerContent.<get-drawerContent>|<get-drawerContent>(){}[0]
+
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenPermanentNavigationDrawer1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenPrimaryTabRow1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenPrimaryTabRow1|null[0]
     abstract val divider // dev.keliver.compose.core.widget/GenPrimaryTabRow1.divider|{}divider[0]
         abstract fun <get-divider>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenPrimaryTabRow1.divider.<get-divider>|<get-divider>(){}[0]
@@ -978,6 +1086,18 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenPrimaryTa
     abstract fun contentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenPrimaryTabRow1.contentColor|contentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenPrimaryTabRow1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun selectedTabIndex(kotlin/Int) // dev.keliver.compose.core.widget/GenPrimaryTabRow1.selectedTabIndex|selectedTabIndex(kotlin.Int){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenPullToRefreshBox1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenPullToRefreshBox1|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenPullToRefreshBox1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenPullToRefreshBox1.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun contentAlignment(dev.keliver.compose.ui/Alignment) // dev.keliver.compose.core.widget/GenPullToRefreshBox1.contentAlignment|contentAlignment(dev.keliver.compose.ui.Alignment){}[0]
+    abstract fun isRefreshing(kotlin/Boolean) // dev.keliver.compose.core.widget/GenPullToRefreshBox1.isRefreshing|isRefreshing(kotlin.Boolean){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenPullToRefreshBox1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun onRefresh(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.core.widget/GenPullToRefreshBox1.onRefresh|onRefresh(kotlin.Function0<kotlin.Unit>?){}[0]
+    abstract fun state(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.core.widget/GenPullToRefreshBox1.state|state(dev.keliver.compose.remote.RemoteObjectWire){}[0]
+    abstract fun stateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenPullToRefreshBox1.stateReport|stateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenRadioButton1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenRadioButton1|null[0]
@@ -1061,6 +1181,31 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenSmallFloa
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.core.widget/GenSmallFloatingActionButton1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenSnackbar1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenSnackbar1|null[0]
+    abstract val action // dev.keliver.compose.core.widget/GenSnackbar1.action|{}action[0]
+        abstract fun <get-action>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenSnackbar1.action.<get-action>|<get-action>(){}[0]
+    abstract val content // dev.keliver.compose.core.widget/GenSnackbar1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenSnackbar1.content.<get-content>|<get-content>(){}[0]
+    abstract val dismissAction // dev.keliver.compose.core.widget/GenSnackbar1.dismissAction|{}dismissAction[0]
+        abstract fun <get-dismissAction>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenSnackbar1.dismissAction.<get-dismissAction>|<get-dismissAction>(){}[0]
+
+    abstract fun actionContentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenSnackbar1.actionContentColor|actionContentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun actionOnNewLine(kotlin/Boolean) // dev.keliver.compose.core.widget/GenSnackbar1.actionOnNewLine|actionOnNewLine(kotlin.Boolean){}[0]
+    abstract fun actionPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenSnackbar1.actionPresent|actionPresent(kotlin.Boolean){}[0]
+    abstract fun containerColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenSnackbar1.containerColor|containerColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun contentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenSnackbar1.contentColor|contentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun dismissActionContentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenSnackbar1.dismissActionContentColor|dismissActionContentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun dismissActionPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenSnackbar1.dismissActionPresent|dismissActionPresent(kotlin.Boolean){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenSnackbar1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.core.widget/GenSnackbar1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenSnackbarHost1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenSnackbarHost1|null[0]
+    abstract fun hostState(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.core.widget/GenSnackbarHost1.hostState|hostState(dev.keliver.compose.remote.RemoteObjectWire){}[0]
+    abstract fun hostStateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenSnackbarHost1.hostStateReport|hostStateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenSnackbarHost1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenSpacer1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenSpacer1|null[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenSpacer1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
 }
@@ -1138,6 +1283,20 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenSurface4 
     abstract fun shadowElevation(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.core.widget/GenSurface4.shadowElevation|shadowElevation(dev.keliver.compose.ui.unit.Dp){}[0]
     abstract fun shape(dev.keliver.compose.ui.graphics/Shape) // dev.keliver.compose.core.widget/GenSurface4.shape|shape(dev.keliver.compose.ui.graphics.Shape){}[0]
     abstract fun tonalElevation(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.core.widget/GenSurface4.tonalElevation|tonalElevation(dev.keliver.compose.ui.unit.Dp){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenSwipeToDismissBox1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenSwipeToDismissBox1|null[0]
+    abstract val backgroundContent // dev.keliver.compose.core.widget/GenSwipeToDismissBox1.backgroundContent|{}backgroundContent[0]
+        abstract fun <get-backgroundContent>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenSwipeToDismissBox1.backgroundContent.<get-backgroundContent>|<get-backgroundContent>(){}[0]
+    abstract val content // dev.keliver.compose.core.widget/GenSwipeToDismissBox1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenSwipeToDismissBox1.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun enableDismissFromEndToStart(kotlin/Boolean) // dev.keliver.compose.core.widget/GenSwipeToDismissBox1.enableDismissFromEndToStart|enableDismissFromEndToStart(kotlin.Boolean){}[0]
+    abstract fun enableDismissFromStartToEnd(kotlin/Boolean) // dev.keliver.compose.core.widget/GenSwipeToDismissBox1.enableDismissFromStartToEnd|enableDismissFromStartToEnd(kotlin.Boolean){}[0]
+    abstract fun gesturesEnabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenSwipeToDismissBox1.gesturesEnabled|gesturesEnabled(kotlin.Boolean){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenSwipeToDismissBox1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun state(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.core.widget/GenSwipeToDismissBox1.state|state(dev.keliver.compose.remote.RemoteObjectWire){}[0]
+    abstract fun stateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenSwipeToDismissBox1.stateReport|stateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenSwitch1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenSwitch1|null[0]
@@ -1386,6 +1545,9 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun GenColumn1(): dev.keliver.compose.core.widget/GenColumn1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenColumn1|GenColumn1(){}[0]
     abstract fun GenColumnScopeAnimatedVisibility1(): dev.keliver.compose.core.widget/GenColumnScopeAnimatedVisibility1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenColumnScopeAnimatedVisibility1|GenColumnScopeAnimatedVisibility1(){}[0]
     abstract fun GenDefaultMinSize1(#A, dev.keliver.compose.core.modifier/GenDefaultMinSize1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenDefaultMinSize1|GenDefaultMinSize1(1:0;dev.keliver.compose.core.modifier.GenDefaultMinSize1){}[0]
+    abstract fun GenDismissibleDrawerSheet1(): dev.keliver.compose.core.widget/GenDismissibleDrawerSheet1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenDismissibleDrawerSheet1|GenDismissibleDrawerSheet1(){}[0]
+    abstract fun GenDismissibleDrawerSheet2(): dev.keliver.compose.core.widget/GenDismissibleDrawerSheet2<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenDismissibleDrawerSheet2|GenDismissibleDrawerSheet2(){}[0]
+    abstract fun GenDismissibleNavigationDrawer1(): dev.keliver.compose.core.widget/GenDismissibleNavigationDrawer1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenDismissibleNavigationDrawer1|GenDismissibleNavigationDrawer1(){}[0]
     abstract fun GenElevatedAssistChip1(): dev.keliver.compose.core.widget/GenElevatedAssistChip1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenElevatedAssistChip1|GenElevatedAssistChip1(){}[0]
     abstract fun GenElevatedButton1(): dev.keliver.compose.core.widget/GenElevatedButton1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenElevatedButton1|GenElevatedButton1(){}[0]
     abstract fun GenElevatedCard1(): dev.keliver.compose.core.widget/GenElevatedCard1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenElevatedCard1|GenElevatedCard1(){}[0]
@@ -1434,7 +1596,11 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun GenLinearProgressIndicator1(): dev.keliver.compose.core.widget/GenLinearProgressIndicator1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenLinearProgressIndicator1|GenLinearProgressIndicator1(){}[0]
     abstract fun GenListItem1(): dev.keliver.compose.core.widget/GenListItem1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenListItem1|GenListItem1(){}[0]
     abstract fun GenMediumTopAppBar1(): dev.keliver.compose.core.widget/GenMediumTopAppBar1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenMediumTopAppBar1|GenMediumTopAppBar1(){}[0]
+    abstract fun GenModalDrawerSheet1(): dev.keliver.compose.core.widget/GenModalDrawerSheet1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenModalDrawerSheet1|GenModalDrawerSheet1(){}[0]
+    abstract fun GenModalDrawerSheet2(): dev.keliver.compose.core.widget/GenModalDrawerSheet2<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenModalDrawerSheet2|GenModalDrawerSheet2(){}[0]
+    abstract fun GenModalNavigationDrawer1(): dev.keliver.compose.core.widget/GenModalNavigationDrawer1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenModalNavigationDrawer1|GenModalNavigationDrawer1(){}[0]
     abstract fun GenNavigationBar1(): dev.keliver.compose.core.widget/GenNavigationBar1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenNavigationBar1|GenNavigationBar1(){}[0]
+    abstract fun GenNavigationDrawerItem1(): dev.keliver.compose.core.widget/GenNavigationDrawerItem1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenNavigationDrawerItem1|GenNavigationDrawerItem1(){}[0]
     abstract fun GenNavigationRail1(): dev.keliver.compose.core.widget/GenNavigationRail1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenNavigationRail1|GenNavigationRail1(){}[0]
     abstract fun GenNavigationRailItem1(): dev.keliver.compose.core.widget/GenNavigationRailItem1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenNavigationRailItem1|GenNavigationRailItem1(){}[0]
     abstract fun GenOffset1(#A, dev.keliver.compose.core.modifier/GenOffset1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenOffset1|GenOffset1(1:0;dev.keliver.compose.core.modifier.GenOffset1){}[0]
@@ -1454,7 +1620,10 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun GenPadding2(#A, dev.keliver.compose.core.modifier/GenPadding2) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenPadding2|GenPadding2(1:0;dev.keliver.compose.core.modifier.GenPadding2){}[0]
     abstract fun GenPadding3(#A, dev.keliver.compose.core.modifier/GenPadding3) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenPadding3|GenPadding3(1:0;dev.keliver.compose.core.modifier.GenPadding3){}[0]
     abstract fun GenPadding4(#A, dev.keliver.compose.core.modifier/GenPadding4) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenPadding4|GenPadding4(1:0;dev.keliver.compose.core.modifier.GenPadding4){}[0]
+    abstract fun GenPermanentDrawerSheet1(): dev.keliver.compose.core.widget/GenPermanentDrawerSheet1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenPermanentDrawerSheet1|GenPermanentDrawerSheet1(){}[0]
+    abstract fun GenPermanentNavigationDrawer1(): dev.keliver.compose.core.widget/GenPermanentNavigationDrawer1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenPermanentNavigationDrawer1|GenPermanentNavigationDrawer1(){}[0]
     abstract fun GenPrimaryTabRow1(): dev.keliver.compose.core.widget/GenPrimaryTabRow1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenPrimaryTabRow1|GenPrimaryTabRow1(){}[0]
+    abstract fun GenPullToRefreshBox1(): dev.keliver.compose.core.widget/GenPullToRefreshBox1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenPullToRefreshBox1|GenPullToRefreshBox1(){}[0]
     abstract fun GenRadioButton1(): dev.keliver.compose.core.widget/GenRadioButton1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenRadioButton1|GenRadioButton1(){}[0]
     abstract fun GenRequiredHeight1(#A, dev.keliver.compose.core.modifier/GenRequiredHeight1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenRequiredHeight1|GenRequiredHeight1(1:0;dev.keliver.compose.core.modifier.GenRequiredHeight1){}[0]
     abstract fun GenRequiredHeight2(#A, dev.keliver.compose.core.modifier/GenRequiredHeight2) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenRequiredHeight2|GenRequiredHeight2(1:0;dev.keliver.compose.core.modifier.GenRequiredHeight2){}[0]
@@ -1479,12 +1648,15 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun GenSizeIn1(#A, dev.keliver.compose.core.modifier/GenSizeIn1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSizeIn1|GenSizeIn1(1:0;dev.keliver.compose.core.modifier.GenSizeIn1){}[0]
     abstract fun GenSlider1(): dev.keliver.compose.core.widget/GenSlider1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSlider1|GenSlider1(){}[0]
     abstract fun GenSmallFloatingActionButton1(): dev.keliver.compose.core.widget/GenSmallFloatingActionButton1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSmallFloatingActionButton1|GenSmallFloatingActionButton1(){}[0]
+    abstract fun GenSnackbar1(): dev.keliver.compose.core.widget/GenSnackbar1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSnackbar1|GenSnackbar1(){}[0]
+    abstract fun GenSnackbarHost1(): dev.keliver.compose.core.widget/GenSnackbarHost1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSnackbarHost1|GenSnackbarHost1(){}[0]
     abstract fun GenSpacer1(): dev.keliver.compose.core.widget/GenSpacer1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSpacer1|GenSpacer1(){}[0]
     abstract fun GenSuggestionChip1(): dev.keliver.compose.core.widget/GenSuggestionChip1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSuggestionChip1|GenSuggestionChip1(){}[0]
     abstract fun GenSurface1(): dev.keliver.compose.core.widget/GenSurface1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSurface1|GenSurface1(){}[0]
     abstract fun GenSurface2(): dev.keliver.compose.core.widget/GenSurface2<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSurface2|GenSurface2(){}[0]
     abstract fun GenSurface3(): dev.keliver.compose.core.widget/GenSurface3<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSurface3|GenSurface3(){}[0]
     abstract fun GenSurface4(): dev.keliver.compose.core.widget/GenSurface4<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSurface4|GenSurface4(){}[0]
+    abstract fun GenSwipeToDismissBox1(): dev.keliver.compose.core.widget/GenSwipeToDismissBox1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSwipeToDismissBox1|GenSwipeToDismissBox1(){}[0]
     abstract fun GenSwitch1(): dev.keliver.compose.core.widget/GenSwitch1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSwitch1|GenSwitch1(){}[0]
     abstract fun GenTab1(): dev.keliver.compose.core.widget/GenTab1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenTab1|GenTab1(){}[0]
     abstract fun GenTab2(): dev.keliver.compose.core.widget/GenTab2<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenTab2|GenTab2(){}[0]

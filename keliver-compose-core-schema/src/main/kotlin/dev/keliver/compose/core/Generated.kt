@@ -653,6 +653,7 @@ public data class GenScaffold1(
   @Children(3) val bottomBar: () -> Unit,
   @Children(4) val snackbarHost: () -> Unit,
   @Children(5) val floatingActionButton: () -> Unit,
+  @Property(6) val floatingActionButtonPosition: dev.keliver.compose.wire.CallRecordWire?,
   @Property(7) val containerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(8) val contentColor: dev.keliver.compose.ui.graphics.Color?,
   @Children(10) val content: () -> Unit,

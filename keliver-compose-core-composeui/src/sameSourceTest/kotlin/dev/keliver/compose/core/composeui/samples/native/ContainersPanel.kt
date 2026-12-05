@@ -16,13 +16,19 @@
 package dev.keliver.compose.core.composeui.samples.native
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FabPosition
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Text
@@ -36,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 
 /**
@@ -113,5 +120,28 @@ fun M3PullToRefresh() {
         items(20) { index -> Text("Row $index") }
       }
     }
+  }
+}
+
+/**
+ * MS4-18: `Scaffold` with every slot and its FAB position: a top bar, a bottom bar, a centred FAB and a snackbar host.
+ * The FAB sends `showSnackbar` (with an action, so it stays) through the state; the host draws it above the bottom bar.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3ScaffoldComplete() {
+  val host = rememberSnackbarHostState()
+  val scope = rememberCoroutineScope()
+  Scaffold(
+    topBar = { CenterAlignedTopAppBar(title = { Text("Inbox") }) },
+    bottomBar = { BottomAppBar { Text("Bottom bar") } },
+    snackbarHost = { SnackbarHost(hostState = host) },
+    floatingActionButton = {
+      FloatingActionButton(onClick = { scope.launch { host.showSnackbar("Added", actionLabel = "Undo") } }) { Text("+") }
+    },
+    floatingActionButtonPosition = FabPosition.Center,
+  ) { padding ->
+    Text("Content", Modifier.padding(padding))
   }
 }

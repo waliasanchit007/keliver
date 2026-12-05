@@ -104,6 +104,7 @@ import dev.keliver.compose.material3.ElevatedFilterChip
 import dev.keliver.compose.material3.ElevatedSuggestionChip
 import dev.keliver.compose.material3.ExperimentalMaterial3Api
 import dev.keliver.compose.material3.ExtendedFloatingActionButton
+import dev.keliver.compose.material3.FabPosition
 import dev.keliver.compose.material3.FilledIconButton
 import dev.keliver.compose.material3.FilledIconToggleButton
 import dev.keliver.compose.material3.FilledTonalButton
@@ -1502,7 +1503,7 @@ private fun S259() {
 
 @Composable
 private fun S260() {
-  Scaffold(modifier = Modifier.padding(4.dp), topBar = { Text("topBar") }, bottomBar = { Text("bottomBar") }, snackbarHost = { Text("snackbarHost") }, floatingActionButton = { Text("floatingActionButton") }, containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), content = { padding -> Column(Modifier.padding(padding)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") } })
+  Scaffold(modifier = Modifier.padding(4.dp), topBar = { Text("topBar") }, bottomBar = { Text("bottomBar") }, snackbarHost = { Text("snackbarHost") }, floatingActionButton = { Text("floatingActionButton") }, floatingActionButtonPosition = FabPosition.Center, containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), content = { padding -> Column(Modifier.padding(padding)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") } })
 }
 
 @Composable

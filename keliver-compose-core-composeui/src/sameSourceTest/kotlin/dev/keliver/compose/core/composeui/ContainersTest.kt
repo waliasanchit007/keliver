@@ -38,6 +38,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.test.swipeDown
@@ -45,6 +47,8 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefresh as GuestM3PullToRefresh
+import dev.keliver.compose.core.composeui.samples.guest.M3ScaffoldComplete as GuestM3ScaffoldComplete
+import dev.keliver.compose.core.composeui.samples.native.M3ScaffoldComplete as NativeM3ScaffoldComplete
 import dev.keliver.compose.core.composeui.samples.native.M3PullToRefresh as NativeM3PullToRefresh
 import dev.keliver.compose.core.composeui.samples.guest.M3DrawerCommands as GuestM3DrawerCommands
 import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarCommands as GuestM3SnackbarCommands
@@ -254,6 +258,37 @@ class ContainersTest {
     for ((i, name) in listOf("start", "mid-pull", "end").withIndex()) {
       assertEquals(0, differingPixels(native.frames[i], guest.frames[i], "ms4-18/pull-$name-diff.png"), "$name: pixels that differ between native Compose and the guest")
     }
+  }
+
+  /** [M3ScaffoldComplete] before and after a tap on the FAB, on one side. */
+  private fun ComposeUiTest.scaffoldPictures(host: GuestOnHost?): Pair<ImageBitmap, ImageBitmap> {
+    setContent {
+      Theme {
+        Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
+          if (host != null) host.root.Render(null) else NativeM3ScaffoldComplete()
+        }
+      }
+    }
+    settle(host)
+    onAllNodesWithText("Added").assertCountEquals(0)
+    val before = onNodeWithTag("slot").captureToImage()
+    onNodeWithText("+").performSemanticsAction(SemanticsActions.OnClick)
+    settle(host)
+    onAllNodesWithText("Added").assertCountEquals(1)
+    return before to onNodeWithTag("slot").captureToImage()
+  }
+
+  @Test fun aCompleteScaffoldDrawsTheSamePixelsBeforeAndAfterTheFabShowsASnackbar() {
+    var native: Pair<ImageBitmap, ImageBitmap>? = null
+    runComposeUiTest { native = scaffoldPictures(null) }
+    var guest: Pair<ImageBitmap, ImageBitmap>? = null
+    runComposeUiTest { guest = scaffoldPictures(guestOnHost { GuestM3ScaffoldComplete() }.also { hosts += it }) }
+    for ((step, images) in listOf("before" to (native!!.first to guest!!.first), "after" to (native!!.second to guest!!.second))) {
+      saveImage("ms4-18/scaffold-$step-native.png", images.first)
+      saveImage("ms4-18/scaffold-$step-guest.png", images.second)
+      assertEquals(0, differingPixels(images.first, images.second, "ms4-18/scaffold-$step-diff.png"), "$step the FAB tap: pixels that differ between native Compose and the guest")
+    }
+    assertTrue(differingPixels(native!!.first, native!!.second, "ms4-18/scaffold-moved-diff.png") > 0, "the snackbar changed the native picture")
   }
 
   private fun ComposeUiTest.observeDrawer(): String {

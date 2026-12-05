@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 20,
+  "level": 21,
   "nextWidgetTag": 108,
   "nextModifierTag": 69,
   "widgets": {
@@ -2151,7 +2151,8 @@
         "contentColor": 5,
         "content": 5,
         "content.padding": 5,
-        "content.paddingReport": 5
+        "content.paddingReport": 5,
+        "floatingActionButtonPosition": 21
       }
     },
     "androidx.compose.material3/SecondaryTabRow(selectedTabIndex:kotlin.Int,modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,indicator:@Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit,divider:@Composable ()->kotlin.Unit,tabs:@Composable ()->kotlin.Unit)": {

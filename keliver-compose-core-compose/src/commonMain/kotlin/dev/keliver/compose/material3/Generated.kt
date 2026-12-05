@@ -588,11 +588,13 @@ public fun Scaffold(
   bottomBar: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
   snackbarHost: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
   floatingActionButton: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
+  floatingActionButtonPosition: dev.keliver.compose.material3.FabPosition = FabPosition.End,
   containerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.background,
   contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
   content: @androidx.compose.runtime.Composable (dev.keliver.compose.foundation.layout.PaddingValues) -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_floatingActionButtonPosition = FabPosition.End
   val default_containerColor = MaterialTheme.colorScheme.background
   val default_contentColor = contentColorFor(containerColor)
   val contentValues = androidx.compose.runtime.remember { dev.keliver.compose.foundation.layout.HostPaddingValues(dev.keliver.compose.foundation.layout.HostPaddingValues.newHandle()) }
@@ -602,6 +604,7 @@ public fun Scaffold(
     bottomBar = { bottomBar() },
     snackbarHost = { snackbarHost() },
     floatingActionButton = { floatingActionButton() },
+    floatingActionButtonPosition = if (floatingActionButtonPosition == default_floatingActionButtonPosition) null else dev.keliver.compose.internal.callRecordWire(floatingActionButtonPosition),
     containerColor = if (containerColor == default_containerColor) null else containerColor,
     contentColor = if (contentColor == default_contentColor) null else contentColor,
     content = { content(contentValues) },
@@ -612,7 +615,7 @@ public fun Scaffold(
   )
 }
 
-@Deprecated("Keliver: 'floatingActionButtonPosition': a androidx.compose.material3.FabPosition cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentWindowInsets': its default: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'contentWindowInsets': its default: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun Scaffold(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
@@ -620,12 +623,12 @@ public fun Scaffold(
   bottomBar: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
   snackbarHost: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
   floatingActionButton: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
-  floatingActionButtonPosition: dev.keliver.compose.material3.FabPosition = TODO("unreachable"),
+  floatingActionButtonPosition: dev.keliver.compose.material3.FabPosition = FabPosition.End,
   containerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.background,
   contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
   contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
   content: @androidx.compose.runtime.Composable (dev.keliver.compose.foundation.layout.PaddingValues) -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'floatingActionButtonPosition': a androidx.compose.material3.FabPosition cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentWindowInsets': its default: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'contentWindowInsets': its default: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
 @androidx.compose.runtime.Composable
@@ -3419,9 +3422,6 @@ public interface TextFieldLabelScope {
 
 @PublishedApi
 internal object TextFieldLabelScopeInstance : TextFieldLabelScope
-
-/** Placeholder: Compose's `FabPosition` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class FabPosition private constructor()
 
 /** Placeholder: Compose's `SnackbarData` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class SnackbarData private constructor()

@@ -1446,6 +1446,19 @@ public final class dev/keliver/compose/material3/DividerDefaults {
 	public final fun getThickness-2cwfqtY ()F
 }
 
+public final class dev/keliver/compose/material3/DrawerDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/DrawerDefaults;
+	public final fun getDismissibleDrawerElevation-2cwfqtY ()F
+	public final fun getModalContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getModalDrawerElevation-2cwfqtY ()F
+	public final fun getPermanentDrawerElevation-2cwfqtY ()F
+	public final fun getScrimColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getStandardContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getWindowInsets ()Ljava/lang/Void;
+}
+
 public abstract interface annotation class dev/keliver/compose/material3/ExperimentalMaterial3Api : java/lang/annotation/Annotation {
 }
 
@@ -1642,6 +1655,28 @@ public final class dev/keliver/compose/material3/NavigationBarDefaults {
 	public final fun getWindowInsets ()Ljava/lang/Void;
 }
 
+public final class dev/keliver/compose/material3/NavigationDrawerItemColors : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/NavigationDrawerItemColors$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/material3/NavigationDrawerItemColors$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationDrawerItemColors$Codec;
+}
+
+public final class dev/keliver/compose/material3/NavigationDrawerItemColors$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/material3/NavigationDrawerItemColors;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/material3/NavigationDrawerItemDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationDrawerItemDefaults;
+	public final fun colors-_lY0cjM (JJJJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/NavigationDrawerItemColors;
+}
+
 public final class dev/keliver/compose/material3/NavigationRailDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationRailDefaults;
@@ -1817,6 +1852,16 @@ public final class dev/keliver/compose/material3/SliderDefaults {
 	public final fun colors-EZrg3h4 (JJJJJJJJJJLandroidx/compose/runtime/Composer;III)Ldev/keliver/compose/material3/SliderColors;
 }
 
+public final class dev/keliver/compose/material3/SnackbarDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/SnackbarDefaults;
+	public final fun getActionContentColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getContentColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getDismissActionContentColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+}
+
 public final class dev/keliver/compose/material3/SuggestionChipDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/SuggestionChipDefaults;
@@ -1986,6 +2031,12 @@ public final class dev/keliver/compose/material3/Typography {
 	public final fun getTitleLarge ()Ldev/keliver/compose/ui/text/TextStyle;
 	public final fun getTitleMedium ()Ldev/keliver/compose/ui/text/TextStyle;
 	public final fun getTitleSmall ()Ldev/keliver/compose/ui/text/TextStyle;
+}
+
+public final class dev/keliver/compose/material3/pulltorefresh/PullToRefreshDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/pulltorefresh/PullToRefreshDefaults;
+	public final fun Indicator ([Ljava/lang/Object;)Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/remote/CommandLedger {

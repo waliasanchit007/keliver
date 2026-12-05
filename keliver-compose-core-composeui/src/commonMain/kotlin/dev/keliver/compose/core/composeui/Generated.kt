@@ -66,6 +66,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.DrawerDefaults
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
@@ -1702,6 +1703,8 @@ internal class ComposeUiGenScaffold1 : GenScaffold1<@Composable (Modifier) -> Un
   override val bottomBar: ScopedChildren = ScopedChildren()
   override val snackbarHost: ScopedChildren = ScopedChildren()
   override val floatingActionButton: ScopedChildren = ScopedChildren()
+  private var p_floatingActionButtonPosition: Any? = null
+  override fun floatingActionButtonPosition(floatingActionButtonPosition: dev.keliver.compose.wire.CallRecordWire?) { if (p_floatingActionButtonPosition != floatingActionButtonPosition) { p_floatingActionButtonPosition = floatingActionButtonPosition; version++ } }
   private var p_containerColor: Any? = null
   override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
   private var p_contentColor: Any? = null
@@ -1715,6 +1718,7 @@ internal class ComposeUiGenScaffold1 : GenScaffold1<@Composable (Modifier) -> Un
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     run {
+      val floatingActionButtonPosition = (p_floatingActionButtonPosition as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.material3.FabPosition>() ?: FabPosition.End
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MaterialTheme.colorScheme.background
       val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: contentColorFor(containerColor)
       androidx.compose.material3.Scaffold(
@@ -1723,6 +1727,7 @@ internal class ComposeUiGenScaffold1 : GenScaffold1<@Composable (Modifier) -> Un
         bottomBar = { this@ComposeUiGenScaffold1.bottomBar.Render(null) },
         snackbarHost = { this@ComposeUiGenScaffold1.snackbarHost.Render(null) },
         floatingActionButton = { this@ComposeUiGenScaffold1.floatingActionButton.Render(null) },
+        floatingActionButtonPosition = floatingActionButtonPosition,
         containerColor = containerColor,
         contentColor = contentColor,
         content = { padding -> ReportHostPadding(padding, p_contentPaddingReport != null) { s, t, e, b -> p_contentPaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_contentPadding, padding) { this@ComposeUiGenScaffold1.content.Render(null) } },
