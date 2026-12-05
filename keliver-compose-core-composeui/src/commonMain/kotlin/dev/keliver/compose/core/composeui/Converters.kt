@@ -284,6 +284,7 @@ public fun K_TextDecoration.toCompose(): TextDecoration = TextDecoration.combine
 // The converters a based group's renderers call (coil's, MS4-03) are public for generated code only.
 @RedwoodCodegenApi
 public fun K_Alignment.toCompose(): Alignment = BiasAlignment(horizontalBias, verticalBias)
+
 @RedwoodCodegenApi
 public fun K_Alignment.Horizontal.toCompose(): Alignment.Horizontal = BiasAlignment.Horizontal(bias)
 

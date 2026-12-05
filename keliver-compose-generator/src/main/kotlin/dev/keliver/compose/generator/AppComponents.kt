@@ -465,7 +465,8 @@ fun runAppComponents(args: AppArgs): AppRun {
 }
 
 /** A `Generated.kt` this entry wrote (its header names the app's components or the app's root), not another generator's. */
-private fun isOwnGenerated(f: File): Boolean = f.isFile && f.name == "Generated.kt" &&
+private fun isOwnGenerated(f: File): Boolean = f.isFile &&
+  f.name == "Generated.kt" &&
   f.useLines { lines -> lines.take(2).joinToString("\n") }.let { "@KeliverAppComponent functions" in it || "the app's root. Do not edit" in it }
 
 private class AppRootRun(val problems: List<String>, val files: Map<File, String>, val summary: String)
