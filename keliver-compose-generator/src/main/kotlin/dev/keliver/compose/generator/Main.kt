@@ -79,6 +79,7 @@ fun loadConfig(file: File): Config {
         else -> error("moved: an entry names a widget or a remote object: $m")
       }
     }.orEmpty(),
+    factoriesOf = strings("factoriesOf"),
     guestFileSuffix = o["guestFileSuffix"]?.jsonPrimitive?.content.orEmpty(),
     publicConverters = strings("publicConverters"),
     corpus = o["corpus"] != null,
@@ -118,6 +119,15 @@ fun loadConfig(file: File): Config {
       if (m.kind == "widget") m.id in c.declarations else c.remoteObjects.any { it.substringBefore('|').substringBefore('#') == m.id }
     }
     require(stillHere.isEmpty()) { "${c.group}: moved but still listed in declarations or remoteObjects: ${stillHere.map { it.id }}" }
+    // MS4-18 (design §29): `factoriesOf` names another group's widgets; one of this group's own, or a moved one (whose
+    // defaults are already resolved), listed there too is a mistake, and only the values owner (no base) writes factories.
+    require(c.base == null || c.factoriesOf.isEmpty()) {
+      "${c.group}: factoriesOf is the values owner's (a group without a base); a group with a base names the owner's factories"
+    }
+    val ownOrMoved = c.factoriesOf.filter { s -> s in c.declarations || c.moved.any { it.kind == "widget" && it.id == s } }
+    require(ownOrMoved.isEmpty()) { "${c.group}: factoriesOf lists its own or a moved widget: $ownOrMoved" }
+    val twice = c.factoriesOf.groupBy { it }.filter { it.value.size > 1 }.keys
+    require(twice.isEmpty()) { "${c.group}: factoriesOf lists a widget twice: $twice" }
     val unknown = c.animated.filter { it !in c.declarations }
     require(unknown.isEmpty()) { "animated: not in declarations: $unknown" }
     val unknownScroll = c.scrollContainers.filter { it !in c.declarations }
@@ -217,17 +227,19 @@ fun generate(
   // Every *Defaults member a configured default names (this also registers the factory-made types),
   // then what those factories' own defaults name.
   for (d in decls) for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }
-  // A widget this group gave to another still has its `*Defaults` factories generated here: the group that owns the
-  // values (core) writes every factory's guest stub and host replay, and the other group only names them.
-  for (m in config.moved.filter { it.kind == "widget" }) {
-    val d = api.find(m.id).also(src::complete)
-    for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }
-  }
+  // A widget this group gave to another (`moved`), or another group's widget it writes the factories of (`factoriesOf`,
+  // design §29), still has its `*Defaults` factories generated here: the group that owns the values (core) writes every
+  // factory's guest stub and host replay, and the other group only names them.
+  val othersWidgets = (config.moved.filter { it.kind == "widget" }.map { it.id } + config.factoriesOf).map { api.find(it).also(src::complete) }
+  for (d in othersWidgets) for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }
   repeat(2) {
     for (f in defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().toList()) {
       for (o in f.overloads) for (p in o.params) p.defaultText?.let { defaults.resolve(it, o.imports, o.pkg) }
     }
   }
+  // Their factory-made types are taken by the other group's renderers, so those types' converters are public.
+  val madeTypes = defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().flatMap { f -> f.overloads.map { it.returns.fq } }.toSet()
+  config.publicConverterTypes = othersWidgets.flatMap { d -> d.params.map { it.type.fq } }.filter { it in madeTypes }.toSet()
   // A hidden overload needs its visible successor configured: say which overloads Compose has now.
   val orphans = decls.filter { it.isHidden && successorOf(it, decls) == null }.map { d ->
     val visible = api.overloadSpecs(d.pkg, d.owner, d.name).filter { spec ->
@@ -250,7 +262,10 @@ fun generate(
     // the owner's (SIZE_OPTIONS step 3: TimeInput's `TimePickerDefaults.colors`). One it does not have would need a group of its own.
     val made = factories.filter { it.error == null && (factoryOwner == null || it.decl.key !in factoryOwner.factories) }
       .map { "${it.decl.owner}.${it.decl.name}" }.distinct()
-    require(made.isEmpty()) { "${config.group}: a group with a base cannot name *Defaults factories the values owner's lock lacks: $made" }
+    require(made.isEmpty()) {
+      "${config.group}: a group with a base cannot name *Defaults factories the values owner's lock lacks: $made. List the widget " +
+        "in the owner's `factoriesOf` (core.json) and generate the owner first (design §29)"
+    }
   }
   FrameRuleEmitter(config, plans.filterIsInstance<Plan.Generated>()).checkExceptions()
   // MS4-07: the generic error stubs read the whole Compose index, and skip names the guest already declares

@@ -137,6 +137,15 @@ class Config(
    */
   val moved: List<MovedDecl> = emptyList(),
   /**
+   * MS4-18 (design §29): widgets of an optional group based on this one (`DatePicker(…)` in material3-pickers), by
+   * their spec as the group lists them. This group (the values owner, core) resolves their parameters' defaults as it
+   * does a [moved] widget's, so it writes the `*Defaults` factories they name (the guest stubs in keliver-compose-values,
+   * the host replay, the lock entries) and the group only names them (`--factories-lock`). Every factory-made type such a
+   * widget takes gets a public converter (as [publicConverters] lists by hand). A factory that no widget of this group takes
+   * must then have a [corpusExempt] entry with its reason: its samples are the group's.
+   */
+  val factoriesOf: List<String> = emptyList(),
+  /**
    * A suffix for the guest's file names (`Generated<suffix>.kt`, `GeneratedRemote<suffix>.kt`) when the
    * group writes into a guest package another group's module also writes (the optional material3 groups
    * and core, both in `dev.keliver.compose.material3`): two modules with the same file name in one
@@ -158,6 +167,13 @@ class Config(
 ) {
   /** The Compose versions read (for the schema's header), or null. */
   var input: String? = null
+
+  /**
+   * The factory-made types whose host converter is public: [publicConverters], and every such type a [factoriesOf] or
+   * [moved] widget takes (set by [generate] once the defaults are resolved).
+   */
+  var publicConverterTypes: Set<String> = emptySet()
+    get() = field + publicConverters
 }
 
 /** A declaration this group gave to group [to] (see [Config.moved]): a widget by its spec, or a remote object by its class. */

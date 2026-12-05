@@ -1116,3 +1116,36 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   first, and a tap on a checkbox and a switch reaches the guest once. The emulator check is
   `scripts/keliver-typing-roundtrip-emulator.sh`; it cannot run until a host app draws the generated API (the
   reference app does after MS4-32), so it is **unverified** here.
+
+## 29. MS4-18: Material 3, part 3 (containers, navigation; the pickers and overlays groups)
+
+(§27 and §28 are MS4-11's and MS4-20b's.)
+
+- **How an optional group's widget reaches its `*Defaults` members (`factoriesOf`).** A group with a base
+  (`material3-pickers`, `material3-overlays`; SIZE_OPTIONS step 3) has widgets only: the `*Defaults` factories its
+  widgets' defaults name are the values owner's (core's) — one guest stub in keliver-compose-values, one host replay
+  in core-composeui, one tag in `core.lock.json` — and the group names them through `--factories-lock`. Core used to
+  derive factories only from the widgets it lists in `declarations` and `moved`, so `DatePicker`
+  (`DatePickerDefaults.colors`, `dateFormatter`), `ModalBottomSheet` (`BottomSheetDefaults`) and `AlertDialog`
+  (`AlertDialogDefaults`) were refused in their groups. The core config list **`factoriesOf`** names those widgets by
+  their spec, exactly as the group lists them. Core resolves their parameters' defaults as it does a moved widget's (the
+  `moved` loop in `Main.kt`, generalised), so it writes:
+  - the factories they name and the factories' own defaults (guest stubs, host replay, lock entries appended to core's
+    lock; the group's lock gets none);
+  - the references they name (`AlertDialogDefaults.containerColor`: the guest's member, and the host's by-name
+    `defaultsColor`/`defaultsShape` branch that the group's renderer reaches through core's converters);
+  - a **public** converter (`@RedwoodCodegenApi`) for every factory-made type such a widget (or a moved one) takes,
+    since the group's renderer calls it. `publicConverters` stays for a type listed by hand; the derived set is
+    `Config.publicConverterTypes`.
+  The widget itself is not core's: no schema entry, no lock entry.
+- **Core's corpus exempts each such factory, with its reason.** A factory no core widget takes is sampled in the
+  group's corpus (`GeneratedCorpus<Suffix>.kt`, as `TimePickerDefaults.colors` is with `TimeInput`). Core's generation
+  fails when a factory whose type only a `factoriesOf` or moved widget takes has no `corpus.exempt` entry: the report's
+  `none` row must say where it is sampled, never "no generated widget takes it" by default.
+- **Checks.** `factoriesOf` is the values owner's (a config with a base is refused), never lists core's own or a moved
+  widget, nor one twice; a group that names a factory core's lock lacks is refused with a message naming `factoriesOf`;
+  and the checked-in configs are cross-checked: each `factoriesOf` entry is declared by exactly one optional group
+  (`FactoriesOfTest`). A reference the owner did not write is not refused by the group's generation, but the group's
+  guest module then fails to compile on the unresolved `XDefaults.member` (the guest object is the owner's).
+- **Order.** Core is generated before its groups (`generateComposeApi` already runs them in that order), so a new
+  `factoriesOf` entry and the group's widget land in one regeneration.

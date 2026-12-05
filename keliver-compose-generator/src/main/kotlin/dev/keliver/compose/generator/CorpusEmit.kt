@@ -428,6 +428,12 @@ class CorpusEmitter(
         // A factory whose only consumer moved to another group (SIZE_OPTIONS step 3: TimePickerDefaults.colors) is exempted in the config.
         // Keyed by `<package>.<owner>.<name>`, every overload of it.
         val reason = exempt["${f.decl.pkg}.${f.decl.owner}.${f.decl.name}"]
+        // Design §29: a factory written here for another group's widget (`factoriesOf`, `moved`) is sampled in that group's
+        // corpus; this group's report says so in an exempt entry, which the config must carry (no silent `none` row).
+        require(reason != null || f.decl.returns.fq !in config.publicConverterTypes) {
+          "${config.group}: ${f.decl.pkg}.${f.decl.owner}.${f.decl.name} makes a ${f.decl.returns.simpleName} only another group's widget " +
+            "takes (factoriesOf or moved): add a corpus.exempt entry for it with its reason (where it is sampled; design §29)"
+        }
         rows += Row(api, "factory", Support.NONE, emptyList(), reason ?: "no generated widget takes a ${f.decl.returns.simpleName}", exempt = reason != null)
         continue
       }
