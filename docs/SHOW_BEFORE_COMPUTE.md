@@ -98,6 +98,33 @@ Every arm was valid, 10 of 10 launches. The owner reads these before (A) is on b
   bench re-run (arms `prestart`, `loadfirst`, `ioread`) is being built in a separate PR and runs
   at the next A12 checkpoint with A-3, A-4, A-7 and A-8.
 
+**A6b on the A12 (2026-12-05; the ordering arms of the kit in [PR #392](nf5-a6/README.md) at
+`62be74234`; [`THREE_WAY_BENCHMARK.md`, "NF5 A6b"](THREE_WAY_BENCHMARK.md#nf5-a6b-the-ordering-arms-a12-2026-12-05)).**
+Each arm is judged against its own interleaved guest (medians of 10; every arm valid, the frame drew
+in 10 of 10; the primed prestart arms are compared within their stage).
+
+| Arm | A-1[arm] | A-3[arm] (took over vs reference guest) | A-4[arm] (no frame vs guest + 10) |
+|---|---|---|---|
+| `loadfirst` | **MET** 667.5 | **NOT MET** +36 ms (1,733.5 vs 1,697.5; guest spread 51) | **NOT MET** +17.5 ms (1,718 vs 1,700.5 + 10; spread 31) |
+| `ioread` | **MET** 599.5 | **NOT MET** +15 ms (1,823.5 vs 1,808.5; spread 54) | **NOT MET** +29 ms (1,834 vs 1,805 + 10; spread 91) |
+| `loadfirst` + `ioread` | **MET** 624 | **NOT MET** +26 ms (1,723.5 vs 1,697.5) | **NOT MET** +12 ms (1,712.5 vs 1,700.5 + 10) |
+| `prestart` | **MET** 701 | **NOT MET** +39.5 ms (1,705.5 vs 1,666; spread 196, one 1,841 outlier) | **NOT MET** +23 ms (1,689 vs 1,666 + 10) |
+| A-5 (the three `a5` arms) | | | **INVALID** (0 to 2 of 5 launches gave a pixel result, in the run and in the rerun) |
+| A-7 (`night=flip`) | | | **MET** (7 of 7; the dark case flipped for real) |
+
+- **No ordering closes A-3 or A-4 at the bars as written.** The closest are `loadfirst` + `ioread`
+  (A-4 +12 ms, A-3 +26 ms) and `ioread` alone (A-3 +15 ms). `ioread` removes about 47 ms of main-thread
+  a6 work (75.6 to 28 ms) but leaves A-3 at +15; `loadfirst` pulls the guest's code load earlier
+  (about 290 ms against 449) yet leaves A-3 at +36 (its contentSet is 312 ms against the guest's 260.5; the cause is not
+  separated). The remaining gap is 12 to 40 ms, as large as the
+  references' own spreads (31 to 196 ms).
+- **For the proposed timing requirement:** it holds in direction (the load starts earlier, the read
+  leaves the main thread) but not as "A-3 ≤ guest, A-4 ≤ guest + 10". The owner decides whether
+  the requirement carries a tolerance (the best arm's numbers are +12 to +26 ms) or whether a
+  further step is needed; this run does not decide it.
+- **A-5 for the ordering arms is not established** (INVALID after the rerun); the kit's pixel check
+  needs a look first (THREE_WAY_BENCHMARK has the rows).
+
 **(B) Pre-composed destinations: three steps before any (B) PR.** Changing a hidden detail's
 arguments is 2.6–7.5× cheaper than composing it fresh on the Mac. But on the A12 every guest step
 pays a large fixed cost. Even a detail that is already composed with the right item took 80–85 ms
