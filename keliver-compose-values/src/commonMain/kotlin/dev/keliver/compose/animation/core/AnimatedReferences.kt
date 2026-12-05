@@ -102,6 +102,13 @@ public class AnimatedRef(
    * one transition apart from another's; the host does not use it yet (design §28, the sibling-running case).
    */
   public val transition: Int = 0,
+  /**
+   * MS4-20e (M1 of #402's review): with [transition], how many times that transition's target STATE has changed on the
+   * guest (wire `"seg":<n>`, written only when non-zero). Compose re-creates every value of a transition on a state
+   * change, even one whose own target is unchanged (design §28, KNOWN_BUGS U47); the host sees only its value's target,
+   * so this is what a later host-only fix keys on. The host decodes it and does not act on it yet.
+   */
+  public val segment: Int = 0,
 ) {
   override fun equals(other: Any?): Boolean = other is AnimatedRef &&
     other.id == id &&
@@ -109,7 +116,8 @@ public class AnimatedRef(
     other.visibilityThreshold == visibilityThreshold &&
     other.label == label &&
     other.infiniteTo == infiniteTo &&
-    other.transition == transition
+    other.transition == transition &&
+    other.segment == segment
   override fun hashCode(): Int = id * 31 + (spec?.hashCode() ?: 0)
   override fun toString(): String = "AnimatedRef(id=$id, spec=$spec, label=$label${if (transition != 0) ", transition=$transition" else ""})"
 }
@@ -122,6 +130,7 @@ public object AnimatedRefCodec : JsonCodec<AnimatedRef>("dev.keliver.compose.Ani
     value.label?.let { put("label", it) }
     value.infiniteTo?.let { put("to", it) }
     if (value.transition != 0) put("tr", value.transition)
+    if (value.segment != 0) put("seg", value.segment)
   }
 
   override fun fromJson(json: JsonElement): AnimatedRef {
@@ -133,6 +142,7 @@ public object AnimatedRefCodec : JsonCodec<AnimatedRef>("dev.keliver.compose.Ani
       label = o["label"]?.jsonPrimitive?.content,
       infiniteTo = o["to"],
       transition = o["tr"]?.jsonPrimitive?.int ?: 0,
+      segment = o["seg"]?.jsonPrimitive?.int ?: 0,
     )
   }
 }
@@ -492,7 +502,7 @@ public fun animateFloatAsState(
 
 /** [animateFloatAsState], or with a [transition] id a transition's `animateFloat` (the reference carries `"tr":<id>`). */
 @Composable
-internal fun floatReference(targetValue: Float, animationSpec: AnimationSpec<Float>, visibilityThreshold: Float, label: String, transition: Int): State<Float> {
+internal fun floatReference(targetValue: Float, animationSpec: AnimationSpec<Float>, visibilityThreshold: Float, label: String, transition: Int, segment: Int = 0): State<Float> {
   val state = remember { LoggedState(targetValue, FloatReadHandle()) }
   return animatedReference(state, targetValue) { id ->
     AnimatedRef(
@@ -501,6 +511,7 @@ internal fun floatReference(targetValue: Float, animationSpec: AnimationSpec<Flo
       visibilityThreshold.takeIf { it != 0.01f },
       label.takeIf { it != "FloatAnimation" },
       transition = transition,
+      segment = segment,
     )
   }
 }
@@ -515,7 +526,7 @@ public fun animateDpAsState(
 
 /** [animateDpAsState], or with a [transition] id a transition's `animateDp`. */
 @Composable
-internal fun dpReference(targetValue: Dp, animationSpec: AnimationSpec<Dp>, label: String, transition: Int): State<Dp> {
+internal fun dpReference(targetValue: Dp, animationSpec: AnimationSpec<Dp>, label: String, transition: Int, segment: Int = 0): State<Dp> {
   val state = remember { LoggedState(targetValue, DpReadHandle()) }
   return animatedReference(state, targetValue) { id ->
     AnimatedRef(
@@ -524,6 +535,7 @@ internal fun dpReference(targetValue: Dp, animationSpec: AnimationSpec<Dp>, labe
       null,
       label.takeIf { it != "DpAnimation" },
       transition = transition,
+      segment = segment,
     )
   }
 }
@@ -565,9 +577,9 @@ public fun animatedColorReference(targetValue: Color, animationSpec: AnimationSp
 
 /** [animatedColorReference], or with a [transition] id a transition's `animateColor`. */
 @Composable
-internal fun colorReference(targetValue: Color, animationSpec: AnimationSpec<Color>, isDefault: Boolean, label: String, transition: Int): State<Color> {
+internal fun colorReference(targetValue: Color, animationSpec: AnimationSpec<Color>, isDefault: Boolean, label: String, transition: Int, segment: Int = 0): State<Color> {
   val state = remember { LoggedState(targetValue, ColorReadHandle()) }
   return animatedReference(state, targetValue) { id ->
-    AnimatedRef(id, if (isDefault) null else animationSpec.wire, null, label.takeIf { it != "ColorAnimation" }, transition = transition)
+    AnimatedRef(id, if (isDefault) null else animationSpec.wire, null, label.takeIf { it != "ColorAnimation" }, transition = transition, segment = segment)
   }
 }

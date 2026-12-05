@@ -64,6 +64,10 @@ public class Transition<S> internal constructor(
   internal val id: Int = nextTransitionId++
   private var last: S = initialState
 
+  /** M1 of #402's review: how many times the target state has changed (`AnimatedRef.segment`, wire `"seg"`); 0 until the first change. */
+  internal var segments: Int = 0
+    private set
+
   /** The state the transition is going to: the one the guest passed, exactly. */
   public val targetState: S get() = target.value
 
@@ -101,6 +105,7 @@ public class Transition<S> internal constructor(
     if (newTarget != last) {
       previous = last
       last = newTarget
+      segments++
     }
     target.value = newTarget
   }
@@ -137,7 +142,7 @@ public fun <S> Transition<S>.animateFloat(
   targetValueByState: @Composable (state: S) -> Float,
 ): State<Float> {
   val spec = segment.transitionSpec()
-  return floatReference(targetValueByState(targetState), spec, 0.01f, label, transition = id)
+  return floatReference(targetValueByState(targetState), spec, 0.01f, label, transition = id, segment = segments)
 }
 
 /** As `androidx.compose.animation.core.animateDp` on a transition. */
@@ -148,7 +153,7 @@ public fun <S> Transition<S>.animateDp(
   targetValueByState: @Composable (state: S) -> Dp,
 ): State<Dp> {
   val spec = segment.transitionSpec()
-  return dpReference(targetValueByState(targetState), spec, label, transition = id)
+  return dpReference(targetValueByState(targetState), spec, label, transition = id, segment = segments)
 }
 
 /** Shared with `dev.keliver.compose.animation.animateColor` on a transition. */
@@ -161,7 +166,7 @@ public fun <S> transitionColorReference(
   targetValueByState: @Composable (state: S) -> Color,
 ): State<Color> {
   val spec = transition.segment.transitionSpec()
-  return colorReference(targetValueByState(transition.targetState), spec, false, label, transition = transition.id)
+  return colorReference(targetValueByState(transition.targetState), spec, false, label, transition = transition.id, segment = transition.segments)
 }
 
 /** As `androidx.compose.animation.core.InfiniteTransition`. Built by [rememberInfiniteTransition]; it holds nothing on the guest. */

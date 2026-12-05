@@ -42,6 +42,7 @@ import dev.keliver.compose.core.composeui.samples.guest.KeyframesPanel as GuestK
 import dev.keliver.compose.core.composeui.samples.guest.KeyframesParametersPanel as GuestKeyframesParametersPanel
 import dev.keliver.compose.core.composeui.samples.guest.RepeatablePanel as GuestRepeatablePanel
 import dev.keliver.compose.core.composeui.samples.guest.RepeatableParametersPanel as GuestRepeatableParametersPanel
+import dev.keliver.compose.core.composeui.samples.guest.SameInBAndCPanel as GuestSameInBAndCPanel
 import dev.keliver.compose.core.composeui.samples.guest.SegmentSpecPanel as GuestSegmentSpecPanel
 import dev.keliver.compose.core.composeui.samples.guest.StaticRoundedBoxPanel as GuestStaticRoundedBoxPanel
 import dev.keliver.compose.core.composeui.samples.guest.ThreeStateAsStatePanel as GuestThreeStateAsStatePanel
@@ -60,6 +61,7 @@ import dev.keliver.compose.core.composeui.samples.native.KeyframesPanel as Nativ
 import dev.keliver.compose.core.composeui.samples.native.KeyframesParametersPanel as NativeKeyframesParametersPanel
 import dev.keliver.compose.core.composeui.samples.native.RepeatablePanel as NativeRepeatablePanel
 import dev.keliver.compose.core.composeui.samples.native.RepeatableParametersPanel as NativeRepeatableParametersPanel
+import dev.keliver.compose.core.composeui.samples.native.SameInBAndCPanel as NativeSameInBAndCPanel
 import dev.keliver.compose.core.composeui.samples.native.SegmentSpecPanel as NativeSegmentSpecPanel
 import dev.keliver.compose.core.composeui.samples.native.StaticRoundedBoxPanel as NativeStaticRoundedBoxPanel
 import dev.keliver.compose.core.composeui.samples.native.ThreeStateAsStatePanel as NativeThreeStateAsStatePanel
@@ -314,7 +316,7 @@ class AnimationFamilyTest {
     assertEquals(listOf(0, 0, 0), frames.take(3).map { it.second }, "the frames before the change and at its first frame: $frames")
     assertTrue(frames[3].second > 0, "the LaunchedEffect start no longer differs at 96 ms: $frames")
     val largest = maxChannel.entries.single { it.key == "restarted-3-96ms" }.value
-    assertTrue(largest in 1..60, "the residual's largest channel difference is $largest of 255 (expected a small, visible one)")
+    assertTrue(largest in 15..24, "the residual's largest channel difference is $largest of 255 (measured 19)")
     assertEquals(listOf(0, 0, 0), frames.drop(4).map { it.second }, "192 ms, 400 ms and 2 s: $frames")
   }
 
@@ -342,6 +344,61 @@ class AnimationFamilyTest {
     println("TWEEN mid-flight retarget, guest vs native: $frames; largest channel difference $maxChannel")
     assertAllEqual(frames)
     assertEquals(0, crossed, "change batches while the host retargeted")
+  }
+
+  /**
+   * L1 of #402's review: a SECOND interruption while the interruption spring (from the first) is still running:
+   * A to B, to C at 160 ms, back to B 64 ms later. The state is still running, so the interruption spring is used again.
+   */
+  @Test fun aSecondInterruptionWhileTheInterruptionSpringRunsMatchesNative() = runComposeUiTest {
+    val (frames, crossed) = retargetSchedule(
+      { NativeThreeStatePanel(it) },
+      { GuestThreeStatePanel(it) },
+      listOf(
+        Event.Set(1), Event.At(16), Event.At(160), Event.Set(2), Event.At(16), Event.At(64),
+        Event.Set(1), Event.At(16), Event.At(96), Event.At(192), Event.At(400), Event.At(2_000),
+      ),
+      "second-interruption",
+    )
+    println("SECOND INTERRUPTION A->B->C->B, guest vs native: $frames")
+    assertAllEqual(frames)
+    assertEquals(0, crossed, "change batches while the host retargeted")
+  }
+
+  /**
+   * M1 of #402's review, NATIVE AGAINST NATIVE (animation-core 1.12.2, Transition.kt: `updateTarget` calls
+   * `_animations.fastForEach { it.resetAnimation() }` on every target-state change (line 1335), which sets `resetSnapValue`
+   * to `ResetNoSnap` (1636-1637); `updateTargetValue` returns early only when `resetSnapValue == NoReset` (1710-1716), so
+   * even a value whose own target is unchanged is re-created, with `isInterrupted = !isFinished` (1728)). Alpha is the same
+   * in states B and C; A to B, then to C while it is mid-tween. Native's transition re-creates the alpha as the interruption
+   * spring toward the same target; a value that runs on its own (what the host does) keeps its tween. They differ in the middle.
+   */
+  @Test fun aNativeTransitionRecreatesAValueWhoseTargetIsUnchanged() = runComposeUiTest {
+    val frames = nativeAgainstNative({ NativeSameInBAndCPanel(it) }, { SameInBAndCAlphaOnItsOwnPanel(it) }, "recreate")
+    println("RECREATE native transition vs native alpha on its own, A->B->C, alpha equal in B and C: $frames; largest channel difference $maxChannel")
+    assertEquals(listOf(0, 0, 0), frames.take(3).map { it.second }, "before the change and at its first frame: $frames")
+    assertTrue(frames.drop(3).dropLast(1).any { it.second > 0 }, "native no longer re-creates an unchanged target: $frames")
+    assertEquals(0, frames.last().second, "the end frames agree")
+  }
+
+  /**
+   * PINNED KNOWN DIFFERENCE (KNOWN_BUGS U47, design §28), the host's side of the test above: the same panel, guest on the
+   * host against native's transition. The host runs the alpha on its own and never sees the state change (its target is
+   * unchanged), so it keeps the tween where native switches to the interruption spring. The reference carries the
+   * transition's target-state counter (`"seg"`) for the later host-only fix. Fails when it is fixed.
+   */
+  @Test fun aRunningValueWhoseTargetIsUnchangedKeepsItsTweenOnTheHost() = runComposeUiTest {
+    val (frames, _) = retargetSchedule(
+      { NativeSameInBAndCPanel(it) },
+      { GuestSameInBAndCPanel(it) },
+      midFlight,
+      "unchanged-target",
+      wire = { w -> assertTrue(w.any { Regex("\"seg\":[1-9]").containsMatchIn(it) }, "the reference carries the state counter: $w") },
+    )
+    println("UNCHANGED TARGET A->B->C, guest vs native: $frames; largest channel difference $maxChannel")
+    assertEquals(listOf(0, 0, 0), frames.take(3).map { it.second }, "before the change and at its first frame: $frames")
+    assertTrue(frames.drop(3).dropLast(1).any { it.second > 0 }, "the U47 difference is gone: $frames; make this an equality test")
+    assertEquals(0, frames.last().second, "the end frames agree")
   }
 
   /** The same for a change back to the starting state (A to B to A). */
@@ -391,7 +448,7 @@ class AnimationFamilyTest {
   }
 
   /**
-   * PINNED KNOWN DIFFERENCE (MS4-20e, design §28): a value that has SETTLED (alpha, `tween(100)`) while another value
+   * PINNED KNOWN DIFFERENCE (KNOWN_BUGS U46, MS4-20e, design §28): a value that has SETTLED (alpha, `tween(100)`) while another value
    * of its transition still runs (colour, `tween(400)`), then retargeted. Compose's transition is still running, so
    * it starts the settled value's new animation `delayed` by its play time (`TransitionAnimationState.updateAnimation`),
    * i.e. at the last frame's time; the host runs each value on its own and starts it at the next frame. So the host is

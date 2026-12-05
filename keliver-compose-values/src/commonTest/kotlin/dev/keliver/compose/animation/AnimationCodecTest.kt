@@ -105,6 +105,17 @@ class AnimationCodecTest {
     assertNotEquals(marked, AnimatedRef(2, tween<Float>(400).wire, label = "alpha"))
   }
 
+  /** M1 of #402's review: the transition's target-state counter is one more optional key, beside `"tr"`, written only when non-zero. */
+  @Test fun theSegmentCounterIsAnOptionalKeyBesideTheTransitionMark() {
+    val marked = AnimatedRef(2, null, label = "alpha", transition = 5, segment = 3)
+    val json = Json.encodeToString(AnimatedRefCodec, marked)
+    assertEquals("""{"id":2,"label":"alpha","tr":5,"seg":3}""", json)
+    assertEquals(marked, Json.decodeFromString(AnimatedRefCodec, json))
+    assertEquals("""{"id":2,"tr":5}""", Json.encodeToString(AnimatedRefCodec, AnimatedRef(2, null, transition = 5)))
+    assertEquals(0, Json.decodeFromString(AnimatedRefCodec, """{"id":2,"tr":5}""").segment)
+    assertNotEquals(marked, AnimatedRef(2, null, label = "alpha", transition = 5, segment = 4))
+  }
+
   @Test fun cubicBezierEndsAndMidpoint() {
     assertEquals(0f, FastOutSlowInEasing.transform(0f))
     assertEquals(1f, FastOutSlowInEasing.transform(1f))

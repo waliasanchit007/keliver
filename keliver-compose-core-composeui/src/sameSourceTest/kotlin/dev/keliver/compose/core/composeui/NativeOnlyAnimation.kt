@@ -16,6 +16,7 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -28,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -89,5 +91,31 @@ fun ThreeStateInterruptionSpringRestartedPanel(step: Int) {
   }
   Column(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
     Box(Modifier.size(96.dp).alpha(anim.value).background(Color(0xFF6750A4), RoundedCornerShape(12.dp)))
+  }
+}
+
+/**
+ * What the host does for [dev.keliver.compose.core.composeui.samples.native.SameInBAndCPanel]'s alpha (U47): its own value
+ * runs on its own, so a state change that leaves the alpha's target unchanged does nothing to it, as `animateFloatAsState`
+ * does nothing for an unchanged target. The colour is the transition's.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun SameInBAndCAlphaOnItsOwnPanel(step: Int) {
+  val transition = androidx.compose.animation.core.updateTransition(step, label = "same-in-b-and-c")
+  val alpha by androidx.compose.animation.core.animateFloatAsState(
+    if (step == 0) 0.2f else 0.6f,
+    tween(400, easing = LinearEasing),
+    label = "alpha",
+  )
+  val color by transition.animateColor(transitionSpec = { tween(400, easing = LinearEasing) }, label = "color") {
+    when (it) {
+      0 -> Color(0xFF7D5260)
+      1 -> Color(0xFF2E7D32)
+      else -> Color(0xFF6750A4)
+    }
+  }
+  Column(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
+    Box(Modifier.size(96.dp).alpha(alpha).background(color, RoundedCornerShape(12.dp)))
   }
 }

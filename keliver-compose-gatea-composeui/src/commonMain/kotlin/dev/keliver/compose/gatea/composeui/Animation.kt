@@ -211,12 +211,12 @@ private fun <T, V : AnimationVector> animateTransitionValue(
   LaunchedEffect(channel) {
     var target = targetValue
     var run: Job? = null
-    for (received in channel) {
-      val newTarget = channel.tryReceive().getOrNull() ?: received
+    for (newTarget in channel) {
       if (newTarget == target) continue
       target = newTarget
       val interrupted = state.isRunning
       val next = if (interrupted && spec !is SpringSpec<*>) interruptionSpec else spec
+      // Depends on first-in-first-out dispatch (see the core host).
       run?.cancel()
       run = launch { state.animateTo(newTarget, next, sequentialAnimation = interrupted) }
     }

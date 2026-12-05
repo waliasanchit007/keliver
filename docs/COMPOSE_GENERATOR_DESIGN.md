@@ -1353,7 +1353,23 @@ tween-to-spring one keeps its spring. Only `tween` is tested; `keyframes`, `repe
 follow from the same rule (they are not `SpringSpec`s). No corpus sample covers it, so the corpus known-differences
 list is unchanged.
 
-**What still differs: a settled value retargeted while ANOTHER value of its transition still runs.** Compose's
+**What still differs, two cases, both for one host-only fix** (a per-GUEST registry of transitions keyed by the
+reference's `"tr"` id, one per guest because two guests both count ids from 1, ROADMAP item 25).
+
+**U47: a running value whose OWN target is unchanged is not re-created on a state change** (the review of #402's M1).
+Compose's `Transition.updateTarget` calls `_animations.fastForEach { it.resetAnimation() }` on every target-STATE change
+(Transition.kt 1335 in animation-core 1.12.2), which sets `resetSnapValue = ResetNoSnap` (1636-1637); `updateTargetValue`
+returns early only when `resetSnapValue == NoReset` (1710-1716), so a value whose own target is unchanged is re-created,
+with `isInterrupted = !isFinished` (1728): while it runs and its spec is not a spring, it becomes the interruption spring
+toward the same target (and a settled value keeps its end velocity into a spring). The host runs each value on its own and
+sees only its value's target. A transition where alpha is the same in B and C (a common button pattern), A to B and then
+to C mid-tween: `aNativeTransitionRecreatesAValueWhoseTargetIsUnchanged` (native against native, alpha on its own) differs
+at 96 and 192 ms (the largest channel difference 34 and 28 of 255), and `aRunningValueWhoseTargetIsUnchangedKeepsItsTweenOnTheHost`
+pins the host's side (the guest against native: the same frames, 9,124 px at 96 and 192 ms; 0 at 16 ms, 400 ms and rest).
+The guest now sends the transition's target-state counter on each value's reference (`AnimatedRef.segment`, wire `"seg":<n>`,
+only when non-zero; the host decodes it and ignores it), so the fix needs no wire change. KNOWN_BUGS U47.
+
+**U46: a settled value retargeted while ANOTHER value of its transition still runs.** Compose's
 transition is still running, so it starts the settled value's new animation `delayed` by its play time (at the last
 frame's time); the host runs each value on its own and starts a settled one at the next frame. The host is one frame
 late for that value's new animation: `aSettledValueRetargetedWhileItsTransitionStillRunsIsOneFrameLateOnTheHost`
@@ -1361,7 +1377,8 @@ late for that value's new animation: `aSettledValueRetargetedWhileItsTransitionS
 17 of 255, which is one 16 ms frame of the 100 ms tween over 0.4 of alpha (0.4 × 16 / 100 × 255 ≈ 16); every other
 frame agrees. Fixing it needs the values of one transition to share a running state on the host; the reference already
 carries the transition's id for that, so a fix is host-only. Not built (owner's call; it needs values in different
-host widgets to share state).
+host widgets to share state). KNOWN_BUGS U46. A second interruption while the interruption spring runs (A to B to C to B)
+matches: `aSecondInterruptionWhileTheInterruptionSpringRunsMatchesNative`.
 
 ### Who owns each value (the round-trip check)
 
@@ -1375,7 +1392,8 @@ host widgets to share state).
 | target changed mid-animation (or during its delay), non-spring spec (A to B to A, or a third state) | the new segment's non-spring spec becomes `interruptionSpec`, started at the last frame with the velocity vector | **matches native** (MS4-20e): the host, seeing `"tr"`, does the same; 0 px at every frame, Float, Dp and Color | `aTweenRetargetedMidFlightMatchesNative`, `aTargetChangedBackMidFlightMatchesNative`, `aDpAndColorTweenRetargetedMidFlightMatchesNative`; the mechanism tests |
 | target changed after the animation settled | animates | animates | `aTargetChangedBackAfterTheAnimationSettledMatchesNative` |
 | a spring segment after a settled tween | starts with the tween's last velocity | the same (MS4-20e; the host's `animate*AsState` started from rest before) | `aSpringAfterASettledTweenMatchesNative` |
-| a settled value retargeted while another value of its transition still runs | starts at the last frame (`delayed` by the play time) | **known difference**: starts at the next frame, one frame late; the 96 ms frame differs, 17 of 255 | `aSettledValueRetargetedWhileItsTransitionStillRunsIsOneFrameLateOnTheHost` |
+| a running value whose own target is unchanged, when the transition's state changes | re-created (the interruption spring, toward the same target) | **known difference (U47)**: keeps its tween; the host never sees the state change (it sends `"seg"` for the later fix) | `aNativeTransitionRecreatesAValueWhoseTargetIsUnchanged`, `aRunningValueWhoseTargetIsUnchangedKeepsItsTweenOnTheHost` |
+| a settled value retargeted while another value of its transition still runs | starts at the last frame (`delayed` by the play time) | **known difference (U46)**: starts at the next frame, one frame late; the 96 ms frame differs, 17 of 255 | `aSettledValueRetargetedWhileItsTransitionStillRunsIsOneFrameLateOnTheHost` |
 | `animate*AsState` (not a transition) retargeted mid-animation | keeps its spec | the same: no `"tr"`, the real `animate*AsState` | `anAnimateAsStateRetargetedMidFlightKeepsItsSpecLikeNative` |
 | a transition value read, kept, used in a later pass | the live animated value | a missing animation (read log); reported when read in a composition pass | `aTransitionValueReadInASideEffectAndKeptDoesNotAnimate` |
 | a transition value in arithmetic | animates | plain target; reported by the audit | `aTransitionValueInArithmeticIsReported` |

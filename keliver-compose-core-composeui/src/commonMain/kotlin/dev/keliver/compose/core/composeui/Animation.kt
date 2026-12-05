@@ -243,13 +243,14 @@ private fun <T, V : AnimationVector> animateTransitionValue(
   LaunchedEffect(channel) {
     var target = targetValue
     var run: Job? = null
-    for (received in channel) {
-      val newTarget = channel.tryReceive().getOrNull() ?: received
+    for (newTarget in channel) {
       if (newTarget == target) continue
       target = newTarget
       // Running = the transition's `!isFinished` (the state stops running on its last frame).
       val interrupted = state.isRunning
       val next = if (interrupted && spec !is SpringSpec<*>) interruptionSpec else spec
+      // Depends on first-in-first-out dispatch: the cancelled run's handler (which clears `isRunning` unless another
+      // animation started) must run before the new run's first frame, as it does on today's dispatchers.
       run?.cancel()
       run = launch { state.animateTo(newTarget, next, sequentialAnimation = interrupted) }
     }

@@ -618,7 +618,7 @@ final class <#A: kotlin/Any?> dev.keliver.compose.animation.core/TweenSpec : dev
 }
 
 final class dev.keliver.compose.animation.core/AnimatedRef { // dev.keliver.compose.animation.core/AnimatedRef|null[0]
-    constructor <init>(kotlin/Int, dev.keliver.compose.animation.core/AnimationSpecWire?, kotlin/Float? = ..., kotlin/String? = ..., kotlinx.serialization.json/JsonElement? = ..., kotlin/Int = ...) // dev.keliver.compose.animation.core/AnimatedRef.<init>|<init>(kotlin.Int;dev.keliver.compose.animation.core.AnimationSpecWire?;kotlin.Float?;kotlin.String?;kotlinx.serialization.json.JsonElement?;kotlin.Int){}[0]
+    constructor <init>(kotlin/Int, dev.keliver.compose.animation.core/AnimationSpecWire?, kotlin/Float? = ..., kotlin/String? = ..., kotlinx.serialization.json/JsonElement? = ..., kotlin/Int = ..., kotlin/Int = ...) // dev.keliver.compose.animation.core/AnimatedRef.<init>|<init>(kotlin.Int;dev.keliver.compose.animation.core.AnimationSpecWire?;kotlin.Float?;kotlin.String?;kotlinx.serialization.json.JsonElement?;kotlin.Int;kotlin.Int){}[0]
 
     final val id // dev.keliver.compose.animation.core/AnimatedRef.id|{}id[0]
         final fun <get-id>(): kotlin/Int // dev.keliver.compose.animation.core/AnimatedRef.id.<get-id>|<get-id>(){}[0]
@@ -626,6 +626,8 @@ final class dev.keliver.compose.animation.core/AnimatedRef { // dev.keliver.comp
         final fun <get-infiniteTo>(): kotlinx.serialization.json/JsonElement? // dev.keliver.compose.animation.core/AnimatedRef.infiniteTo.<get-infiniteTo>|<get-infiniteTo>(){}[0]
     final val label // dev.keliver.compose.animation.core/AnimatedRef.label|{}label[0]
         final fun <get-label>(): kotlin/String? // dev.keliver.compose.animation.core/AnimatedRef.label.<get-label>|<get-label>(){}[0]
+    final val segment // dev.keliver.compose.animation.core/AnimatedRef.segment|{}segment[0]
+        final fun <get-segment>(): kotlin/Int // dev.keliver.compose.animation.core/AnimatedRef.segment.<get-segment>|<get-segment>(){}[0]
     final val spec // dev.keliver.compose.animation.core/AnimatedRef.spec|{}spec[0]
         final fun <get-spec>(): dev.keliver.compose.animation.core/AnimationSpecWire? // dev.keliver.compose.animation.core/AnimatedRef.spec.<get-spec>|<get-spec>(){}[0]
     final val transition // dev.keliver.compose.animation.core/AnimatedRef.transition|{}transition[0]

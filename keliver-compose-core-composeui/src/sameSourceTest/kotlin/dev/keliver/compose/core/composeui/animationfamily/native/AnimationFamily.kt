@@ -182,6 +182,29 @@ fun TwoSpeedPanel(step: Int) {
   }
 }
 
+/** M1 of #402's review: alpha is the SAME in states 1 and 2 (a common button pattern), a linear tween; only the colour differs. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun SameInBAndCPanel(step: Int) {
+  val transition = updateTransition(step, label = "same-in-b-and-c")
+  val alpha by transition.animateFloat(transitionSpec = { tween(400, easing = LinearEasing) }, label = "alpha") {
+    when (it) {
+      0 -> 0.2f
+      else -> 0.6f
+    }
+  }
+  val color by transition.animateColor(transitionSpec = { tween(400, easing = LinearEasing) }, label = "color") {
+    when (it) {
+      0 -> Color(0xFF7D5260)
+      1 -> Color(0xFF2E7D32)
+      else -> Color(0xFF6750A4)
+    }
+  }
+  Column(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
+    Box(Modifier.size(96.dp).alpha(alpha).background(color, RoundedCornerShape(12.dp)))
+  }
+}
+
 /** MS4-20e: a linear tween out of state 0 and a slow spring back: the spring starts after the tween settled. */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
