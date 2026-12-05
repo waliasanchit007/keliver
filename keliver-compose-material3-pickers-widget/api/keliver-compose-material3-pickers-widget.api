@@ -1,0 +1,22 @@
+public abstract interface class dev/keliver/compose/material3pickers/widget/GenTimeInput1 : dev/keliver/widget/Widget {
+	public abstract fun colors (Ldev/keliver/compose/material3/TimePickerColors;)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+}
+
+public abstract interface class dev/keliver/compose/material3pickers/widget/KeliverComposeMaterial3PickersWidgetFactory {
+	public abstract fun GenTimeInput1 ()Ldev/keliver/compose/material3pickers/widget/GenTimeInput1;
+}
+
+public final class dev/keliver/compose/material3pickers/widget/KeliverComposeMaterial3PickersWidgetSystem : dev/keliver/compose/material3pickers/widget/KeliverComposeMaterial3PickersWidgetFactoryOwner, dev/keliver/widget/WidgetSystem {
+	public static final field Companion Ldev/keliver/compose/material3pickers/widget/KeliverComposeMaterial3PickersWidgetSystem$Companion;
+	public fun <init> (Ldev/keliver/compose/material3pickers/widget/KeliverComposeMaterial3PickersWidgetFactory;)V
+	public fun apply (Ljava/lang/Object;Ldev/keliver/Modifier$UnscopedElement;)V
+	public fun getKeliverComposeMaterial3Pickers ()Ldev/keliver/compose/material3pickers/widget/KeliverComposeMaterial3PickersWidgetFactory;
+}
+
+public final class dev/keliver/compose/material3pickers/widget/KeliverComposeMaterial3PickersWidgetSystem$Companion {
+	public final fun allChildren (Ldev/keliver/widget/Widget;)Ljava/util/List;
+}
+

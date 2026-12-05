@@ -55,12 +55,12 @@ class SlotStubMessageTest {
       """
       import dev.keliver.compose.foundation.layout.offset
       import dev.keliver.compose.material3.LinearProgressIndicator
-      import dev.keliver.compose.material3.Slider
+      import dev.keliver.compose.material3.TabRow
       import dev.keliver.compose.ui.Modifier
       fun bad() {
         LinearProgressIndicator(progress = { 0.4f })
         Modifier.offset { error("") }
-        Slider(value = 0f, onValueChange = {}, thumb = {})
+        TabRow(selectedTabIndex = 0, indicator = {}) {}
       }
       """.trimIndent(),
     )
@@ -73,7 +73,32 @@ class SlotStubMessageTest {
     assertTrue("Keliver: 'offset'" in offsetLine && "(K12)" in offsetLine && "Modifier.offset(x = 8.dp, y = 4.dp)" in offsetLine && "0.4f" !in offsetLine, offsetLine)
     assertTrue("reads host measurements synchronously" !in offsetLine, "MS4-07's text for a per-frame value was wrong: $offsetLine")
     // K7: a composable the host chooses.
-    assertTrue(Regex("""Snippet\.kt:8:.*If you pass 'thumb':.*\(K7\).*cannot choose a composable""").containsMatchIn(text), text)
+    assertTrue(Regex("""Snippet\.kt:8:.*If you pass 'indicator':.*\(K7\).*cannot choose a composable""").containsMatchIn(text), text)
+  }
+
+  /**
+   * MS4-17 (review of #383, M1): a `*Defaults` factory ERROR stub keeps a default for every defaulted parameter, so a
+   * call that passes one colour gets the curated message, not "No value passed" for 40 others; and
+   * `TextFieldDefaults.colors` (its `selectionColors` dropped) is generated, so a field can be styled.
+   */
+  @Test fun aFactoryStubAnswersWithItsMessageAndTextFieldColorsAreGenerated() {
+    val (code, text) = compile(
+      """
+      import dev.keliver.compose.material3.OutlinedTextFieldDefaults
+      import dev.keliver.compose.material3.SwitchDefaults
+      import dev.keliver.compose.material3.TextFieldDefaults
+      import dev.keliver.compose.ui.graphics.Color
+      fun styled() {
+        TextFieldDefaults.colors(focusedContainerColor = Color.Red)
+        OutlinedTextFieldDefaults.colors(focusedBorderColor = Color.Red)
+        SwitchDefaults.colors(checkedTrackColor = Color.Red)
+      }
+      """.trimIndent(),
+    )
+    assertEquals(ExitCode.COMPILATION_ERROR, code, text)
+    assertTrue(text.lines().none { "Snippet.kt:6:" in it || "Snippet.kt:7:" in it }, "the text-field colours compile: $text")
+    val switchLine = text.lines().first { "Snippet.kt:8:" in it }
+    assertTrue("Keliver:" in switchLine && "No value passed" !in switchLine, switchLine)
   }
 
   /**

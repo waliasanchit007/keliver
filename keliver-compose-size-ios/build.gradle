@@ -5,7 +5,9 @@
 //  - Product (mainProduct): the same, plus the guest route on the generated root (TreehouseApp,
 //    the root's host protocol, keliverComposeWidgetSystem() with core's renderers). No legacy
 //    keliver-material, no Coil;
-//  - ProductCoil (mainProductCoil): the product route with the optional coil group.
+//  - ProductCoil (mainProductCoil): the product route with the optional coil group;
+//  - ProductGroups (mainProductGroups): the product route with the optional material3-pickers and
+//    material3-overlays groups (SIZE_OPTIONS step 3).
 // Product − Native is what the product route adds to an app's binary (Q11's iOS budget); the guest
 // bundle (keliver-compose-size-guest) is measured on its own. scripts/keliver-compose-size.sh links
 // them for a phone (iosArm64, unsigned: no profile needed to link) and reports.
@@ -16,7 +18,7 @@ apply plugin: 'app.cash.zipline' // rewrites the host's zipline.take
 
 def samples = rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/native')
 
-def entryPoints = [Native: 'mainNative', Product: 'mainProduct', ProductCoil: 'mainProductCoil']
+def entryPoints = [Native: 'mainNative', Product: 'mainProduct', ProductCoil: 'mainProductCoil', ProductGroups: 'mainProductGroups']
 
 // The guest's scratch public key as a Kotlin constant (the product routes verify the bundle with it).
 def keySource = layout.buildDirectory.dir('generated/sizeKey/kotlin')
@@ -57,6 +59,8 @@ kotlin {
   sourceSets {
     iosMain {
       kotlin.srcDir(samples)
+      // MS4-05a's generated corpus names CorpusEntry, a test class outside this folder: not a size sample.
+      kotlin.exclude('**/Generated*Corpus*.kt')
       kotlin.srcDir(keySource)
       dependencies {
         implementation projects.keliverComposeSizeGuest
@@ -65,6 +69,8 @@ kotlin {
         implementation projects.keliverComposeRootComposeui
         implementation projects.keliverComposeRootProtocolHost
         implementation projects.keliverComposeCoilComposeui
+        implementation projects.keliverComposeMaterial3PickersComposeui
+        implementation projects.keliverComposeMaterial3OverlaysComposeui
         implementation projects.keliverLeakDetector
         implementation libs.zipline
         implementation libs.zipline.loader

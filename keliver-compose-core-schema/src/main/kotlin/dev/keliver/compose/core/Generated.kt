@@ -45,7 +45,6 @@ import dev.keliver.schema.Widget
     GenOutlinedButton1::class,
     GenIconButton1::class,
     GenHorizontalDivider1::class,
-    GenTimeInput1::class,
     GenTopAppBar1::class,
     GenScaffold1::class,
     GenFloatingActionButton1::class,
@@ -77,6 +76,16 @@ import dev.keliver.schema.Widget
     GenBadgedBox1::class,
     GenCircularProgressIndicator1::class,
     GenLinearProgressIndicator1::class,
+    GenCheckbox1::class,
+    GenTriStateCheckbox1::class,
+    GenSwitch1::class,
+    GenRadioButton1::class,
+    GenSlider1::class,
+    GenTextField1::class,
+    GenOutlinedTextField1::class,
+    GenTextField2::class,
+    GenOutlinedTextField2::class,
+    GenBasicTextField2::class,
     GenSmallFloatingActionButton1::class,
     GenLargeFloatingActionButton1::class,
     GenExtendedFloatingActionButton1::class,
@@ -205,6 +214,9 @@ public object GenLazyGridItemScope
 
 /** The schema's marker for `androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope`. */
 public object GenLazyStaggeredGridItemScope
+
+/** The schema's marker for `androidx.compose.material3.TextFieldLabelScope`. */
+public object GenTextFieldLabelScope
 
 /** `androidx.compose.foundation.layout.Box`: A layout composable with [content]. */
 @Widget(1)
@@ -594,15 +606,6 @@ public data class GenIconButton1(
 public data class GenHorizontalDivider1(
   @Property(2) val thickness: dev.keliver.compose.ui.unit.Dp?,
   @Property(3) val color: dev.keliver.compose.ui.graphics.Color?,
-  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
-)
-
-/** `androidx.compose.material3.TimeInput`: Time pickers help users select and set a specific time. */
-@Widget(27)
-public data class GenTimeInput1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(4) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(3) val colors: dev.keliver.compose.material3.TimePickerColors?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1011,6 +1014,194 @@ public data class GenLinearProgressIndicator1(
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
+/** `androidx.compose.material3.Checkbox`: [Material Design checkbox](https://m3.material.io/components/checkbox/overview) Checkboxes allow users to select one or more items from a set. */
+@Widget(72)
+public data class GenCheckbox1(
+  @Property(1) val checked: kotlin.Boolean,
+  @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val colors: dev.keliver.compose.material3.CheckboxColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.TriStateCheckbox`: [Material Design checkbox](https://m3.material.io/components/checkbox/guidelines) Checkboxes can have a parent-child relationship with other checkboxes. */
+@Widget(73)
+public data class GenTriStateCheckbox1(
+  @Property(1) val state: dev.keliver.compose.ui.state.ToggleableState,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val colors: dev.keliver.compose.material3.CheckboxColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.Switch`: [Material Design switch](https://m3.material.io/components/switch) Switches toggle the state of a single item on or off. */
+@Widget(74)
+public data class GenSwitch1(
+  @Property(1) val checked: kotlin.Boolean,
+  @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
+  @Children(4) val thumbContent: () -> Unit,
+  @Property(8) val thumbContentPresent: kotlin.Boolean,
+  @Property(5) val enabled: kotlin.Boolean,
+  @Property(6) val colors: dev.keliver.compose.material3.SwitchColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.RadioButton`: [Material Design radio button](https://m3.material.io/components/radio-button/overview) Radio buttons allow users to select one option from a set. */
+@Widget(75)
+public data class GenRadioButton1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val colors: dev.keliver.compose.material3.RadioButtonColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.Slider`: [Material Design slider](https://m3.material.io/components/sliders/overview) Sliders allow users to make selections from a range of values. */
+@Widget(76)
+public data class GenSlider1(
+  @Property(1) val value: kotlin.Float,
+  @Property(2) val onValueChange: ((kotlin.Float) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(6) val steps: kotlin.Int,
+  @Property(7) val onValueChangeFinished: (() -> Unit)?,
+  @Property(8) val colors: dev.keliver.compose.material3.SliderColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.TextField`: [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Widget(77)
+public data class GenTextField1(
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(26) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) val readOnly: kotlin.Boolean,
+  @Property(5) val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Children(7) val label: GenTextFieldLabelScope.() -> Unit,
+  @Property(27) val labelPresent: kotlin.Boolean,
+  @Children(8) val placeholder: () -> Unit,
+  @Property(28) val placeholderPresent: kotlin.Boolean,
+  @Children(9) val leadingIcon: () -> Unit,
+  @Property(29) val leadingIconPresent: kotlin.Boolean,
+  @Children(10) val trailingIcon: () -> Unit,
+  @Property(30) val trailingIconPresent: kotlin.Boolean,
+  @Children(11) val prefix: () -> Unit,
+  @Property(31) val prefixPresent: kotlin.Boolean,
+  @Children(12) val suffix: () -> Unit,
+  @Property(32) val suffixPresent: kotlin.Boolean,
+  @Children(13) val supportingText: () -> Unit,
+  @Property(33) val supportingTextPresent: kotlin.Boolean,
+  @Property(14) val isError: kotlin.Boolean,
+  @Property(21) val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
+  @Property(22) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(23) val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.OutlinedTextField`: [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Widget(78)
+public data class GenOutlinedTextField1(
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(26) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) val readOnly: kotlin.Boolean,
+  @Property(5) val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Children(7) val label: GenTextFieldLabelScope.() -> Unit,
+  @Property(27) val labelPresent: kotlin.Boolean,
+  @Children(8) val placeholder: () -> Unit,
+  @Property(28) val placeholderPresent: kotlin.Boolean,
+  @Children(9) val leadingIcon: () -> Unit,
+  @Property(29) val leadingIconPresent: kotlin.Boolean,
+  @Children(10) val trailingIcon: () -> Unit,
+  @Property(30) val trailingIconPresent: kotlin.Boolean,
+  @Children(11) val prefix: () -> Unit,
+  @Property(31) val prefixPresent: kotlin.Boolean,
+  @Children(12) val suffix: () -> Unit,
+  @Property(32) val suffixPresent: kotlin.Boolean,
+  @Children(13) val supportingText: () -> Unit,
+  @Property(33) val supportingTextPresent: kotlin.Boolean,
+  @Property(14) val isError: kotlin.Boolean,
+  @Property(21) val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
+  @Property(22) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(23) val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.TextField`: [Material Design filled text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Widget(79)
+public data class GenTextField2(
+  @Property(1) val value: kotlin.String,
+  @Property(31) val valueAnswered: kotlin.Int,
+  @Property(2) val onValueChange: ((kotlin.String) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val readOnly: kotlin.Boolean,
+  @Property(6) val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Children(7) val label: () -> Unit,
+  @Property(24) val labelPresent: kotlin.Boolean,
+  @Children(8) val placeholder: () -> Unit,
+  @Property(25) val placeholderPresent: kotlin.Boolean,
+  @Children(9) val leadingIcon: () -> Unit,
+  @Property(26) val leadingIconPresent: kotlin.Boolean,
+  @Children(10) val trailingIcon: () -> Unit,
+  @Property(27) val trailingIconPresent: kotlin.Boolean,
+  @Children(11) val prefix: () -> Unit,
+  @Property(28) val prefixPresent: kotlin.Boolean,
+  @Children(12) val suffix: () -> Unit,
+  @Property(29) val suffixPresent: kotlin.Boolean,
+  @Children(13) val supportingText: () -> Unit,
+  @Property(30) val supportingTextPresent: kotlin.Boolean,
+  @Property(14) val isError: kotlin.Boolean,
+  @Property(18) val singleLine: kotlin.Boolean,
+  @Property(19) val maxLines: kotlin.Int?,
+  @Property(20) val minLines: kotlin.Int,
+  @Property(22) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(23) val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.OutlinedTextField`: [Material Design outlined text field](https://m3.material.io/components/text-fields/overview) Text fields allow users to enter text into a UI. */
+@Widget(80)
+public data class GenOutlinedTextField2(
+  @Property(1) val value: kotlin.String,
+  @Property(31) val valueAnswered: kotlin.Int,
+  @Property(2) val onValueChange: ((kotlin.String) -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val readOnly: kotlin.Boolean,
+  @Property(6) val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Children(7) val label: () -> Unit,
+  @Property(24) val labelPresent: kotlin.Boolean,
+  @Children(8) val placeholder: () -> Unit,
+  @Property(25) val placeholderPresent: kotlin.Boolean,
+  @Children(9) val leadingIcon: () -> Unit,
+  @Property(26) val leadingIconPresent: kotlin.Boolean,
+  @Children(10) val trailingIcon: () -> Unit,
+  @Property(27) val trailingIconPresent: kotlin.Boolean,
+  @Children(11) val prefix: () -> Unit,
+  @Property(28) val prefixPresent: kotlin.Boolean,
+  @Children(12) val suffix: () -> Unit,
+  @Property(29) val suffixPresent: kotlin.Boolean,
+  @Children(13) val supportingText: () -> Unit,
+  @Property(30) val supportingTextPresent: kotlin.Boolean,
+  @Property(14) val isError: kotlin.Boolean,
+  @Property(18) val singleLine: kotlin.Boolean,
+  @Property(19) val maxLines: kotlin.Int?,
+  @Property(20) val minLines: kotlin.Int,
+  @Property(22) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(23) val colors: dev.keliver.compose.material3.TextFieldColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.foundation.text.BasicTextField`: Basic text composable that provides an interactive box that accepts text input through software or hardware keyboard, but provides no decorations like hint or placeholder. */
+@Widget(81)
+public data class GenBasicTextField2(
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(16) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val enabled: kotlin.Boolean,
+  @Property(4) val readOnly: kotlin.Boolean,
+  @Property(6) val textStyle: dev.keliver.compose.ui.text.TextStyle?,
+  @Property(15) val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
 /** `androidx.compose.material3.SmallFloatingActionButton`: [Material Design small floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
 @Widget(68)
 public data class GenSmallFloatingActionButton1(
@@ -1075,6 +1266,7 @@ public data class GenBoxWithConstraints1(
 @Widget(34)
 public data class GenBasicTextField1(
   @Property(1) val value: kotlin.String,
+  @Property(17) val valueAnswered: kotlin.Int,
   @Property(2) val onValueChange: ((kotlin.String) -> Unit)?,
   @Property(4) val enabled: kotlin.Boolean,
   @Property(5) val readOnly: kotlin.Boolean,

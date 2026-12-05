@@ -18,6 +18,8 @@
 package dev.keliver.compose.size.ios
 
 import dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory
+import dev.keliver.compose.material3overlays.composeui.ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory
+import dev.keliver.compose.material3pickers.composeui.ComposeUiKeliverComposeMaterial3PickersWidgetFactory
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.cstr
@@ -49,10 +51,22 @@ private var makeController: (LaunchArguments) -> UIViewController = { UIViewCont
 fun mainNative(args: Array<String>) = run(args) { nativeViewController(it.sample) }
 
 /** The product route without Coil (the coil group absent). */
-fun mainProduct(args: Array<String>) = run(args) { productViewController(it) { null } }
+fun mainProduct(args: Array<String>) = run(args) { productViewController(it) { OptionalGroups() } }
 
 /** The product route with the optional coil group (only this entry point reaches Coil). */
-fun mainProductCoil(args: Array<String>) = run(args) { productViewController(it) { ComposeUiKeliverComposeCoilWidgetFactory() } }
+fun mainProductCoil(args: Array<String>) = run(args) {
+  productViewController(it) { OptionalGroups(coil = ComposeUiKeliverComposeCoilWidgetFactory()) }
+}
+
+/** The product route with the optional material3-pickers and material3-overlays groups (SIZE_OPTIONS step 3). */
+fun mainProductGroups(args: Array<String>) = run(args) {
+  productViewController(it) {
+    OptionalGroups(
+      pickers = ComposeUiKeliverComposeMaterial3PickersWidgetFactory(),
+      overlays = ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory(),
+    )
+  }
+}
 
 private fun run(args: Array<String>, controller: (LaunchArguments) -> UIViewController) {
   makeController = controller

@@ -1,0 +1,48 @@
+// SIZE_OPTIONS step 3: the optional group material3-overlays: the host side on Compose UI. Today
+// src/commonMain/…/GeneratedRemote.kt is the dispatchers and creators of the sheet and tooltip states, on core's
+// remote-object runtime (material3-overlays.json's `base`); its widgets (ModalBottomSheet, dialogs, menus,
+// tooltips, SearchBar) come with MS4-18. A host that ships overlays depends on this module and passes
+// ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory() to keliverComposeWidgetSystem(material3Overlays = …).
+import dev.keliver.buildsupport.WasmJs
+import static dev.keliver.buildsupport.TargetGroup.ToolkitComposeUi
+
+redwoodBuild {
+  // wasmJs: the editor canvas draws with these renderers in the browser (ED0).
+  targets(ToolkitComposeUi + WasmJs.Browser)
+  publishing()
+}
+
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+kotlin {
+  sourceSets {
+    commonMain {
+      dependencies {
+        api projects.keliverComposeMaterial3OverlaysWidget
+        // Core's host runtime: the applier, the converters, the generated widget's base and RemoteHost.
+        implementation projects.keliverComposeCoreComposeui
+        implementation projects.keliverComposeCallsComposeui
+        implementation projects.keliverWidgetComposeui
+        implementation libs.jetbrains.compose.foundation
+        implementation libs.jetbrains.compose.material3
+        implementation libs.jetbrains.compose.ui
+      }
+    }
+    configureEach {
+      languageSettings.optIn('dev.keliver.RedwoodCodegenApi')
+    }
+  }
+}
+
+android {
+  namespace 'dev.keliver.compose.material3overlays.composeui'
+}
+
+// The generator writes Generated.kt and the staleness guard compares it byte for byte: no spotless.
+afterEvaluate {
+  spotless {
+    kotlin {
+      targetExclude("src/**/Generated*.kt")
+    }
+  }
+}
