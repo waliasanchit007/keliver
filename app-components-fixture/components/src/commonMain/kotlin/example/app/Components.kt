@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -58,5 +59,25 @@ fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composab
       Spacer(Modifier.height(8.dp))
       content()
     }
+  }
+}
+
+/**
+ * A product row: an event (`onAdd`), a nullable parameter with a literal default (`subtitle`) and a
+ * parameter whose default is an expression the host evaluates under its theme (`tint`).
+ */
+@KeliverAppComponent
+@Composable
+fun ProductRow(
+  title: String,
+  onAdd: () -> Unit,
+  modifier: Modifier = Modifier,
+  subtitle: String? = null,
+  tint: Color = MaterialTheme.colorScheme.primary,
+) {
+  Column(modifier) {
+    Text(title, color = tint, style = MaterialTheme.typography.titleSmall)
+    if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall)
+    TextButton(onClick = onAdd) { Text("Add") }
   }
 }

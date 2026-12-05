@@ -92,7 +92,7 @@ public class KeliverAppComponentsPlugin : Plugin<Project> {
     project.plugins.withId("org.jetbrains.kotlin.multiplatform") {
       hasMpp = true
       val kotlin = project.extensions.getByType(KotlinMultiplatformExtension::class.java)
-      val buildDir = project.layout.buildDirectory.get().asFile
+      val buildDir = project.layout.buildDirectory.asFile
       fun configure(task: KeliverAppComponentsTask, check: Boolean) {
         task.group = if (check) LifecycleBasePlugin.VERIFICATION_GROUP else "build"
         task.check.set(check)
@@ -114,12 +114,13 @@ public class KeliverAppComponentsPlugin : Plugin<Project> {
         // Every main source set, so one declared outside commonMain is found (and refused with its reason).
         task.sourceSets.set(
           project.provider {
-            kotlin.sourceSets.filter { !it.name.endsWith("Test") }.associate { s ->
-              s.name to s.kotlin.srcDirs.filter { !it.startsWith(buildDir) }.map { it.absolutePath }
+            val build = buildDir.get()
+            kotlin.sourceSets.filter(::isMainSourceSet).associate { s ->
+              s.name to s.kotlin.srcDirs.filter { !it.startsWith(build) }.map { it.absolutePath }
             }
           },
         )
-        task.sourceFiles.from(project.provider { kotlin.sourceSets.filter { !it.name.endsWith("Test") }.map { it.kotlin.sourceDirectories } })
+        task.sourceFiles.from(project.provider { kotlin.sourceSets.filter(::isMainSourceSet).map { it.kotlin.sourceDirectories } })
         // The signatures: the module's JVM jar, with the classpath it compiled against (Compose's own jars).
         val jvm = kotlin.targets.firstOrNull { it.platformType == KotlinPlatformType.jvm }
         if (jvm == null) {
@@ -152,6 +153,11 @@ public class KeliverAppComponentsPlugin : Plugin<Project> {
   }
 }
 
+/** A source set the generator scans: not a test one, including AGP's legacy variants (`androidUnitTestDebug`). */
+internal fun isMainSourceSet(s: org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet): Boolean = "Test" !in s.name
+
+/** Experimental until app components are stable (Q10): the DSL may change. */
+@org.gradle.api.Incubating
 public abstract class KeliverAppComponentsExtension {
   /** The group's name (the lock's `group`; a short word, such as `shop`). */
   public abstract val group: Property<String>
@@ -186,6 +192,7 @@ public abstract class KeliverAppComponentsExtension {
 }
 
 /** The app's root (§27): Keliver's groups at Keliver's tags, and the app's group at 100. */
+@org.gradle.api.Incubating
 public abstract class KeliverAppRootExtension {
   public abstract val packageName: Property<String>
   public abstract val name: Property<String>
@@ -196,7 +203,7 @@ public abstract class KeliverAppRootExtension {
   /** The source root of the root's schema module. */
   public abstract val schemaDir: DirectoryProperty
 
-  /** Keliver's groups the root lists: `core` (always), and `coil` when the app ships Coil. */
+  /** Keliver's groups the root lists: `core` (always), and `coil`, `material3pickers` or `material3overlays` when the app ships them. */
   public abstract val keliverGroups: ListProperty<String>
 }
 

@@ -4,7 +4,9 @@
 
 package dev.keliver.example.app
 
+import dev.keliver.compose.material3.MaterialTheme
 import example.app.schema.compose.GenPriceTag1
+import example.app.schema.compose.GenProductRow1
 import example.app.schema.compose.GenSectionCard1
 
 /** A price label, on a tinted chip when highlighted. */
@@ -34,6 +36,27 @@ public fun SectionCard(
   GenSectionCard1(
     title = title,
     content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+/** A product row: an event (`onAdd`), a nullable parameter with a literal default (`subtitle`) and a parameter whose default is an expression the host evaluates under its theme (`tint`). */
+@androidx.compose.runtime.Composable
+public fun ProductRow(
+  title: kotlin.String,
+  onAdd: () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  subtitle: kotlin.String? = null,
+  tint: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_tint = MaterialTheme.colorScheme.primary
+  GenProductRow1(
+    title = title,
+    onAdd = onAdd,
+    subtitle = subtitle,
+    tint = if (tint == default_tint) null else tint,
     modifierEvent = split.events,
     modifier = split.modifier,
   )

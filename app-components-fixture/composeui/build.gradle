@@ -18,6 +18,9 @@ kotlin {
         implementation projects.keliverComposeCoreComposeui
         implementation projects.keliverWidgetComposeui
         implementation libs.jetbrains.compose.ui
+        // A renderer evaluates a default expression such as MaterialTheme.colorScheme.primary where it renders,
+        // so the host module depends on what the app's defaults name (here Material 3).
+        implementation libs.jetbrains.compose.material3
       }
     }
     configureEach {

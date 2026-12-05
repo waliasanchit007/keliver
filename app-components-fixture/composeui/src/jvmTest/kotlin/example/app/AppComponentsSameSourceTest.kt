@@ -32,6 +32,8 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -93,12 +95,13 @@ class AppComponentsSameSourceTest {
 
   @Test fun samePixelsForAScreenUsingTheAppsComponents() = runComposeUiTest {
     var totals = 0
-    val guest = guest { GuestBasket(items, onTotal = { totals++ }) }
+    var adds = 0
+    val guest = guest { GuestBasket(items, onTotal = { totals++ }, onAdd = { adds++ }) }
     var showGuest by mutableStateOf(false)
     setContent {
       MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4))) {
-        Box(Modifier.size(360.dp, 420.dp).testTag("slot")) {
-          if (showGuest) guest.root.Render(null) else NativeBasket(items, onTotal = {})
+        Box(Modifier.size(360.dp, 760.dp).testTag("slot")) {
+          if (showGuest) guest.root.Render(null) else NativeBasket(items, onTotal = {}, onAdd = {})
         }
       }
     }
@@ -117,7 +120,8 @@ class AppComponentsSameSourceTest {
 
     // The app group's widgets travel at dependency tag 100: PriceTag (lock tag 1) four times, SectionCard (2) twice.
     assertEquals(4, guest.created[APP_WIRE_OFFSET + 1], "PriceTag widgets created")
-    assertEquals(2, guest.created[APP_WIRE_OFFSET + 2], "SectionCard widgets created")
+    assertEquals(3, guest.created[APP_WIRE_OFFSET + 2], "SectionCard widgets created")
+    assertEquals(2, guest.created[APP_WIRE_OFFSET + 3], "ProductRow widgets created (appended at level 2, tag 3)")
     assertTrue(guest.created.keys.any { it in CORE_WIRE_OFFSET until CORE_WIRE_OFFSET + 1_000_000 }, "core's widgets travel at tag 10")
 
     assertEquals(native.width to native.height, drawn.width to drawn.height, "sizes")
@@ -128,6 +132,16 @@ class AppComponentsSameSourceTest {
     waitForIdle()
     guest.pump()
     assertEquals(1, totals)
+
+    // An app component's own event parameter (`onAdd`) reaches the guest: the first row's button, then the second's.
+    onAllNodesWithText("Add").onFirst().performClick()
+    waitForIdle()
+    guest.pump()
+    assertEquals(1, adds)
+    onAllNodesWithText("Add")[1].performClick()
+    waitForIdle()
+    guest.pump()
+    assertEquals(2, adds)
   }
 
   /** The two copies of the sample differ only in their imports (and package). */

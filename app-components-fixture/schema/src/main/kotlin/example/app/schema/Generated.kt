@@ -17,6 +17,7 @@ import dev.keliver.schema.Widget
   members = [
     GenPriceTag1::class,
     GenSectionCard1::class,
+    GenProductRow1::class,
   ],
   dependencies = [
   ],
@@ -36,6 +37,16 @@ public data class GenPriceTag1(
 public data class GenSectionCard1(
   @Property(1) val title: kotlin.String,
   @Children(3) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `example.app.ProductRow`: A product row: an event (`onAdd`), a nullable parameter with a literal default (`subtitle`) and a parameter whose default is an expression the host evaluates under its theme (`tint`). */
+@Widget(3)
+public data class GenProductRow1(
+  @Property(1) val title: kotlin.String,
+  @Property(2) val onAdd: (() -> Unit)?,
+  @Property(4) val subtitle: kotlin.String?,
+  @Property(5) val tint: dev.keliver.compose.ui.graphics.Color?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

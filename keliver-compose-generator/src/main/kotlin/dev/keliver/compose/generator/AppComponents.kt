@@ -29,6 +29,7 @@ import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtNamedDeclaration
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
@@ -61,6 +62,9 @@ object AppComponents {
   val keliverGroups: Map<String, Pair<Int, String>> = mapOf(
     "core" to (10 to "dev.keliver.compose.core.KeliverComposeCore"),
     "coil" to (17 to "dev.keliver.compose.coil.KeliverComposeCoil"),
+    // The optional Material 3 groups (SIZE_OPTIONS step 3, #385); the product root lists them at these tags.
+    "material3pickers" to (18 to "dev.keliver.compose.material3pickers.KeliverComposeMaterial3Pickers"),
+    "material3overlays" to (19 to "dev.keliver.compose.material3overlays.KeliverComposeMaterial3Overlays"),
   )
 }
 
@@ -73,6 +77,12 @@ data class FoundComponent(
   val path: String,
   val line: Int,
   val paramNames: List<String>,
+  /**
+   * Each parameter's type as a simple class name (`Int`, `Color`; nullability, generics and packages
+   * dropped), or null for a function type: the `name:Type` form of a spec (ApiReader.find), which tells
+   * overloads that differ only in a type apart (M2).
+   */
+  val paramTypes: List<String?>,
   val refusals: List<String>,
 ) {
   val fq: String get() = if (pkg.isEmpty()) name else "$pkg.$name"
@@ -83,7 +93,20 @@ class AppScan(
   val components: List<FoundComponent>,
   /** Every file of commonMain, by package path, for the sources jar [SourceReader] reads. */
   val commonFiles: List<Pair<String, String>>,
+  /**
+   * The app's own top-level declarations in commonMain (fully qualified → its visibility word, `public`
+   * when none is written). A default expression that names one cannot be copied into the guest stub (the
+   * guest has no such name) or, when it is private or internal, into the host module (M4).
+   */
+  val topLevel: Map<String, String> = emptyMap(),
 )
+
+/** `Int` for `Int`, `Int?`, `kotlin.collections.List<Int>`; null for a function type (see [FoundComponent.paramTypes]). */
+internal fun simpleTypeName(text: String?): String? {
+  val t = text?.replace(Regex("@[A-Za-z.]+(\\([^)]*\\))?\\s*"), "")?.trim()?.removeSuffix("?")?.trim() ?: return null
+  if ("->" in t || t.startsWith("(")) return null
+  return t.substringBefore('<').substringAfterLast('.').takeIf { it.isNotEmpty() }
+}
 
 /**
  * Finds every function annotated `@KeliverAppComponent` in [sourceSets] (name → its root directories).
@@ -97,6 +120,7 @@ fun scanAppComponents(sourceSets: Map<String, List<File>>): AppScan {
     val factory = KtPsiFactory(env.project)
     val found = mutableListOf<FoundComponent>()
     val commonFiles = mutableListOf<Pair<String, String>>()
+    val topLevel = linkedMapOf<String, String>()
     for ((set, root) in sourceSets.toSortedMap().flatMap { (set, roots) -> roots.map { set to it } }) {
       if (!root.isDirectory) continue
       for (file in root.walkTopDown().filter { it.isFile && it.name.endsWith(".kt") }.sortedBy { it.path }) {
@@ -104,10 +128,18 @@ fun scanAppComponents(sourceSets: Map<String, List<File>>): AppScan {
         val kt = factory.createFile(file.name, text)
         val pkg = kt.packageFqName.asString()
         val rel = file.relativeTo(root).path
-        if (set == AppComponents.COMMON) commonFiles += "${pkg.replace('.', '/')}/${file.name}".removePrefix("/") to text
+        if (set == AppComponents.COMMON) {
+          // A second file of the same name in the package (another source directory) keeps its own entry.
+          val base = "${pkg.replace('.', '/')}/${file.name}".removePrefix("/")
+          commonFiles += (if (commonFiles.any { it.first == base }) "${base.removeSuffix(".kt")}_${commonFiles.size}.kt" else base) to text
+          for (d in kt.declarations.filterIsInstance<KtNamedDeclaration>()) {
+            val visibility = listOf(KtTokens.PRIVATE_KEYWORD, KtTokens.INTERNAL_KEYWORD).firstOrNull { d.hasModifier(it) }?.value ?: "public"
+            d.name?.let { topLevel[if (pkg.isEmpty()) it else "$pkg.$it"] = visibility }
+          }
+        }
         val names = annotationNames(kt)
         for (fn in kt.collectDescendantsOfType<KtNamedFunction>()) {
-          if (fn.annotationEntries.none { it.shortName?.asString() in names }) continue
+          if (fn.annotationEntries.none { it.shortName?.asString() in names || it.typeReference?.text == AppComponents.ANNOTATION }) continue
           val line = text.substring(0, fn.textOffset).count { it == '\n' } + 1
           found += FoundComponent(
             pkg = pkg,
@@ -116,12 +148,13 @@ fun scanAppComponents(sourceSets: Map<String, List<File>>): AppScan {
             path = rel,
             line = line,
             paramNames = fn.valueParameters.map { it.name ?: "_" },
+            paramTypes = fn.valueParameters.map { simpleTypeName(it.typeReference?.text) },
             refusals = refusals(fn, set, rel),
           )
         }
       }
     }
-    return AppScan(found, commonFiles)
+    return AppScan(found, commonFiles, topLevel)
   } finally {
     Disposer.dispose(disposable)
   }
@@ -132,8 +165,7 @@ private fun annotationNames(file: KtFile): Set<String> {
   val simple = AppComponents.ANNOTATION.substringAfterLast('.')
   val pkg = AppComponents.ANNOTATION.substringBeforeLast('.')
   val names = mutableSetOf<String>()
-  // Written out in full: the entry's short name is still the simple name.
-  if (AppComponents.ANNOTATION in file.text) names += simple
+  // (Written out in full, `@dev.keliver…KeliverAppComponent`: matched by the entry's type text in the scan.)
   if (file.packageFqName.asString() == pkg) names += simple
   for (d in file.importDirectives) {
     val fq = d.importedFqName?.asString() ?: continue
@@ -278,6 +310,23 @@ fun runAppComponents(args: AppArgs): AppRun {
   val schemaFile = File(args.outSchema, "${args.schemaPackage.replace('.', '/')}/Generated.kt")
   problems += crossCheckSchema(oldLock, schemaFile)
   if (problems.isNotEmpty()) return AppRun(problems, "")
+  // L1: a missing lock is a first run only when nothing of the group exists. With the root's lock listing the
+  // group, or a generated file of the group on disk, it was deleted (with the schema, so the cross-check above
+  // could not see it) and regenerating would start again at level 1 with new tags.
+  if (!args.lock.exists()) {
+    val groupType = "${args.schemaPackage}.${args.schemaName}"
+    val rootLists = args.rootLock?.takeIf { it.exists() }?.let { groupType in lockJson.decodeFromString(RootLock.serializer(), it.readText()).dependencies } == true
+    val files = listOfNotNull(args.outSchema, args.outGuest, args.outHost).flatMap { r -> r.walk().filter(::isOwnGenerated).toList() }
+    if (rootLists || files.isNotEmpty()) {
+      return AppRun(
+        listOf(
+          "the lock ${args.lock} is missing, but " + (if (rootLists) "the app's root lock lists $groupType" else "generated files of the group exist (${files.first()})") +
+            ": it was deleted or moved. Restore it from version control; regenerating would start again at level 1 with new tags that old bundles do not know",
+        ),
+        "",
+      )
+    }
+  }
 
   // The commonMain sources, as a sources jar laid out as SourceReader reads Compose's (`commonMain/<pkg path>/<file>`).
   val sourcesJar = Files.createTempFile("keliver-app-sources", ".jar").toFile()
@@ -289,13 +338,20 @@ fun runAppComponents(args: AppArgs): AppRun {
         zip.closeEntry()
       }
     }
-    // Overloads that share a name and parameter names are told apart by their types (`name:Type`).
-    val specs = accepted.map { c ->
-      "${c.fq}(${c.paramNames.joinToString(",")})"
+    // Overloads that share a name and parameter names are told apart by their types (`name:Type`, M2): only
+    // the colliding ones carry types, so a spec that is unique stays as it was.
+    val untyped = accepted.map { c -> "${c.fq}(${c.paramNames.joinToString(",")})" }
+    val colliding = untyped.groupingBy { it }.eachCount().filter { it.value > 1 }.keys
+    val specs = accepted.zip(untyped).map { (c, plain) ->
+      if (plain !in colliding) {
+        plain
+      } else {
+        "${c.fq}(${c.paramNames.zip(c.paramTypes).joinToString(",") { (n, t) -> if (t == null) n else "$n:$t" }})"
+      }
     }
     val ambiguous = specs.groupingBy { it }.eachCount().filter { it.value > 1 }.keys
     if (ambiguous.isNotEmpty()) {
-      return AppRun(ambiguous.map { "refused: $it: two app components share a name and parameter names; rename a parameter of one" }, "")
+      return AppRun(ambiguous.map { "refused: $it: two app components share a name, parameter names and types; rename a parameter of the NEW one (a rename of the old one is a removal)" }, "")
     }
 
     val api = ApiReader(args.classpath)
@@ -303,11 +359,26 @@ fun runAppComponents(args: AppArgs): AppRun {
     val decls = mutableListOf<DeclInfo>()
     for ((c, spec) in accepted.zip(specs)) {
       val d = runCatching { api.find(spec) }.getOrElse {
-        problems += "refused: ${c.fq} is not in the module's compiled JVM classes (${it.message}): the generator reads " +
-          "an app component's signature from them, as it reads Compose's desktop jars; add a jvm() target to the module, and build it"
+        val why = it.message.orEmpty()
+        problems += "refused: ${c.fq} could not be read from the module's compiled JVM classes ($why): the generator reads an app " +
+          "component's signature from them, as it reads Compose's desktop jars" +
+          if ("no classes in package" in why || "0 public declarations" in why) "; if the module has no jvm() target, add one (or use a small components module that has), and build it" else ""
         null
       } ?: continue
       src.complete(d)
+      // M4: a default that names one of the app's own declarations cannot be copied into the stubs.
+      for (p in d.params) {
+        val text = p.defaultText?.takeIf { !isLiteralDefault(it) } ?: continue
+        for (id in Regex("""[A-Za-z_][A-Za-z0-9_]*""").findAll(text).map { it.value }.distinct()) {
+          val fq = d.imports[id] ?: (if (d.pkg.isEmpty()) id else "${d.pkg}.$id")
+          val visibility = scan.topLevel[fq] ?: continue
+          if (id == c.name) continue
+          problems += "refused: ${c.fq}: parameter '${p.name}' defaults to `$text`, which names ${if (visibility == "public") "the app's own" else "the app's $visibility"} `$fq`: " +
+            "the generated stubs copy a default expression, and the guest has no such name" +
+            (if (visibility == "public") "" else " (the host renderer, in another module, cannot see it either)") +
+            ". Use a literal or a Compose value as the default, or take it as a parameter without one"
+        }
+      }
       decls += d
     }
     if (problems.isNotEmpty()) return AppRun(problems, "")
@@ -346,8 +417,10 @@ fun runAppComponents(args: AppArgs): AppRun {
     for ((key, entry) in oldLock.widgets) {
       if (key !in keys) {
         problems += "app component $key (${entry.name}, widget tag ${entry.tag}, since level ${entry.since}) was removed: " +
-          "bundles built since level ${entry.since} still send its tag. Keep it, annotated; to change its signature, keep the " +
-          "old one beside the new one as @Deprecated(level = DeprecationLevel.HIDDEN) (Compose's pattern; its renderer then calls the new one)"
+          "bundles built since level ${entry.since} still send its tag. Keep it, annotated. To change its signature, keep the old one " +
+          "beside the new one: as @Deprecated(level = DeprecationLevel.HIDDEN) when the new one only adds parameters with defaults " +
+          "(Compose's pattern; its renderer then calls the new one), or as a plain annotated overload when a parameter's type changes " +
+          "(both are generated, each with its own tag)"
       }
     }
     problems += checkAppendOnly(oldLock, out.lock)
@@ -367,8 +440,10 @@ fun runAppComponents(args: AppArgs): AppRun {
       expected.putAll(root.files)
       rootSummary = root.summary
     }
+    // M1: only the group's own files can be stale: those whose header says this generator wrote them for an
+    // app. An unrelated Generated.kt in a shared directory (another generator's, Keliver's own) is left alone.
     val stale = (roots + listOfNotNull(args.outRootSchema)).distinct()
-      .flatMap { r -> r.walk().filter { it.name == "Generated.kt" }.toList() }
+      .flatMap { r -> r.walk().filter(::isOwnGenerated).toList() }
       .filter { it !in expected }
 
     if (args.check) {
@@ -388,6 +463,10 @@ fun runAppComponents(args: AppArgs): AppRun {
     sourcesJar.delete()
   }
 }
+
+/** A `Generated.kt` this entry wrote (its header names the app's components or the app's root), not another generator's. */
+private fun isOwnGenerated(f: File): Boolean = f.isFile && f.name == "Generated.kt" &&
+  f.useLines { lines -> lines.take(2).joinToString("\n") }.let { "@KeliverAppComponent functions" in it || "the app's root. Do not edit" in it }
 
 private class AppRootRun(val problems: List<String>, val files: Map<File, String>, val summary: String)
 

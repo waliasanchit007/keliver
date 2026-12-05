@@ -5,6 +5,7 @@
 
 package example.app.schema.composeui
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -14,6 +15,7 @@ import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.composeui.*
 import example.app.schema.widget.FixtureComponentsWidgetFactory
 import example.app.schema.widget.GenPriceTag1
+import example.app.schema.widget.GenProductRow1
 import example.app.schema.widget.GenSectionCard1
 
 /** Calls the real `example.app.PriceTag`. */
@@ -66,8 +68,43 @@ internal class ComposeUiGenSectionCard1 : GenSectionCard1<@Composable (Modifier)
   }
 }
 
+/** Calls the real `example.app.ProductRow`. */
+internal class ComposeUiGenProductRow1 : GenProductRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_title: Any? = Unset
+  override fun title(title: kotlin.String) { if (p_title != title) { p_title = title; version++ } }
+  private var p_onAdd: Any? = null
+  override fun onAdd(onAdd: (() -> Unit)?) { if (p_onAdd != onAdd) { p_onAdd = onAdd; version++ } }
+  private var p_subtitle: Any? = null
+  override fun subtitle(subtitle: kotlin.String?) { if (p_subtitle != subtitle) { p_subtitle = subtitle; version++ } }
+  private var p_tint: Any? = null
+  override fun tint(tint: dev.keliver.compose.ui.graphics.Color?) { if (p_tint != tint) { p_tint = tint; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_title !== Unset) {
+      val title = (p_title as kotlin.String)
+      val onAdd = (p_onAdd as (() -> Unit)?) ?: {}
+      val subtitle = (p_subtitle as kotlin.String?)
+      val tint = (p_tint as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: MaterialTheme.colorScheme.primary
+      example.app.ProductRow(
+        title = title,
+        onAdd = onAdd,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenProductRow1),
+        subtitle = subtitle,
+        tint = tint,
+      )
+    }
+  }
+}
+
 /** The generated widgets' factory; extras (hand-written) are the only hand-written renderers. */
 public class ComposeUiFixtureComponentsWidgetFactory : FixtureComponentsWidgetFactory<@Composable (Modifier) -> Unit> {
   override fun GenPriceTag1(): GenPriceTag1<@Composable (Modifier) -> Unit> = ComposeUiGenPriceTag1()
   override fun GenSectionCard1(): GenSectionCard1<@Composable (Modifier) -> Unit> = ComposeUiGenSectionCard1()
+  override fun GenProductRow1(): GenProductRow1<@Composable (Modifier) -> Unit> = ComposeUiGenProductRow1()
 }
