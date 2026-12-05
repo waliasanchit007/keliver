@@ -65,7 +65,13 @@ class DefaultsMirror(
 
   /** The members [expr] names, resolved (and their factories' defaults, recursively). */
   fun resolve(expr: String, imports: Map<String, String>, pkg: String): List<Member> =
-    DEFAULTS_REF.findAll(expr).map<MatchResult, Member> { m ->
+    // MS4-18 slice 2: a bare call of a member the source imports from a `*Defaults` object (`PullToRefreshBox`'s default
+    // `indicator = { Indicator(...) }` is `PullToRefreshDefaults.Indicator`, imported by name).
+    BARE_CALL.findAll(expr).mapNotNull<MatchResult, Member> { m ->
+      val fq = imports[m.groupValues[1]] ?: return@mapNotNull null
+      val owner = fq.substringBeforeLast('.', "")
+      if (owner.substringAfterLast('.').endsWith("Defaults") && fq.substringAfterLast('.') == m.groupValues[1]) member(owner, m.groupValues[1], isCall = true) else null
+    }.toList() + DEFAULTS_REF.findAll(expr).map<MatchResult, Member> { m ->
       val obj = m.groupValues[1]
       val ownerFq = imports[obj] ?: "$pkg.$obj"
       val resolved = member(ownerFq, m.groupValues[2], isCall = m.groupValues[3].isNotEmpty())
@@ -133,6 +139,11 @@ class DefaultsMirror(
     // `BorderStroke?`) is not mirrored: the host has no converter for it and the guest could not use it.
     // General: a deprecated overload is left out when a non-deprecated one exists and returns another type.
     val visible = visibleOverloads(overloads, { it.isHidden }, { it.deprecation != null }, { it.returns.fq })
+    // MS4-18: a `*Defaults` function that returns Unit draws (`DatePickerDefaults.DatePickerTitle(displayMode)`, the body of
+    // DatePicker's default `title` slot); it makes no value, so it is not a factory (it would mirror `kotlin.Unit` as a class).
+    if (visible.isNotEmpty() && visible.all { it.returns.fq == "kotlin.Unit" }) {
+      return Member.Unsupported(ownerFq, name, "it is a composable that draws, not a value", call = true)
+    }
     visible.map { it.returns.fq }.distinct().singleOrNull()?.let { refused[it] }
       ?.let { return Member.Unsupported(ownerFq, name, it.removeSuffix("."), call = true) }
     return Member.Factory(ownerFq, name, visible)
@@ -145,7 +156,7 @@ class DefaultsMirror(
    * this was generated, written for the guest's mirrors ([mirror]) or for Compose (the host);
    * [expr] itself when it names none; null when one cannot be read.
    */
-  fun snapshotTokens(expr: String, imports: Map<String, String>, pkg: String, mirror: Boolean): String? {
+  fun snapshotTokens(expr: String, imports: Map<String, String>, pkg: String, mirror: Boolean, factoryOwnerFq: String? = null, locals: Set<String> = emptySet()): String? {
     var failed = false
     val out = TOKEN.replace(expr) { m ->
       val (dot, owner, member, call) = m.destructured
@@ -161,6 +172,21 @@ class DefaultsMirror(
       } else {
         // A bare name: a non-public top-level property of the declaration's package.
         if (owner in imports) return@replace m.value
+        // MS4-18: or, in a factory, a member of its own `*Defaults` object (`DatePickerDefaults.dateFormatter`'s
+        // `yearSelectionSkeleton = YearMonthSkeleton`), which neither the guest's mirror object nor the host's call site has.
+        // (A name the factory's own parameters take, `contentColorFor(containerColor)`, is the parameter.)
+        if (factoryOwnerFq != null && owner !in locals) {
+          val type = api.anyProperty(factoryOwnerFq, owner)
+          if (type != null) {
+            // rv-395 L5: the host names a public member (`DatePickerDefaults.YearMonthSkeleton`), so a Compose that changes it is followed;
+            // the guest's mirror object has none, and keeps the value snapshotted when this was generated.
+            if (!mirror && api.property(factoryOwnerFq, owner) != null) return@replace "$factoryOwnerFq.$owner"
+            val literal = runCatching { staticValue(loader.loadClass(binaryName(factoryOwnerFq)), owner)?.let { literal(it, type, mirror) } }.getOrNull()
+              ?: snapshot(factoryOwnerFq, owner, type, mirror)
+            if (literal == null) failed = true
+            return@replace literal ?: m.value
+          }
+        }
         val (facade, type, public) = api.topLevelProperty(pkg, owner) ?: return@replace m.value
         if (public) return@replace m.value
         val literal = runCatching { literal(staticValue(loader.loadClass(facade), owner)!!, type, mirror) }.getOrNull()
@@ -169,6 +195,17 @@ class DefaultsMirror(
       }
     }
     return if (failed) null else out
+  }
+
+  /**
+   * MS4-18 slice 2: the first `Owner.member` of [expr] whose owner is a non-public class (`NavigationDrawerTokens.ActiveIndicatorShape`),
+   * or null. A widget's parameter whose default names one has no text the guest can write (the token's `.value` is a composable
+   * the guest has no mirror for), so the parameter is left to the host like `windowInsets`.
+   */
+  fun privateTokenIn(expr: String, imports: Map<String, String>, pkg: String): String? = TOKEN.findAll(expr).firstNotNullOfOrNull { m ->
+    val (dot, owner, member, _) = m.destructured
+    if (dot.isNotEmpty() || member.isEmpty()) return@firstNotNullOfOrNull null
+    if (api.isPublicClass(imports[owner] ?: "$pkg.$owner") == false) "$owner.$member" else null
   }
 
   private fun snapshot(ownerFq: String, name: String, type: TypeRef, mirror: Boolean = true): String? {
@@ -222,6 +259,7 @@ class DefaultsMirror(
       "kotlin.Float" -> "${fmt(value as Float)}f"
       "kotlin.Int" -> "$value"
       "kotlin.Boolean" -> "$value"
+      "kotlin.String" -> "\"" + (value as String).replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$").replace("\n", "\\n") + "\""
       "androidx.compose.ui.graphics.Color" -> (value as Long).let { packed ->
         if ((packed and 0x3FL) != 0L) null else "dev.keliver.compose.ui.graphics.Color(0x${((packed ushr 32) and 0xFFFFFFFFL).toString(16).uppercase().padStart(8, '0')})"
       }
@@ -282,6 +320,8 @@ class DefaultsMirror(
       val named = args.mapNotNull { Regex("""^([A-Za-z_][A-Za-z0-9_]*)\s*=[^=]""").find(it)?.groupValues?.get(1) }.toSet()
       return (args.size - named.size) to named
     }
+
+    private val BARE_CALL = Regex("""(?<![.\w])([A-Z][A-Za-z0-9_]*)\s*\(""")
 
     val DEFAULTS_REF = Regex("""\b([A-Z][A-Za-z0-9]*Defaults)\.([A-Za-z_][A-Za-z0-9_]*)(\s*\()?""")
 

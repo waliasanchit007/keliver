@@ -5,11 +5,20 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 
 | API | Kind | Support | Samples | Notes |
 | --- | --- | --- | --- | --- |
+| `DatePickerDefaults.colors()` | factory | full | 1 | as `colors` of DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester) |
+| `DatePickerDefaults.colors(containerColor,titleContentColor,headlineContentColor,weekdayContentColor,subheadContentColor,navigationContentColor,yearContentColor,disabledYearContentColor,currentYearContentColor,selectedYearContentColor,disabledSelectedYearContentColor,selectedYearContainerColor,disabledSelectedYearContainerColor,dayContentColor,disabledDayContentColor,selectedDayContentColor,disabledSelectedDayContentColor,selectedDayContainerColor,disabledSelectedDayContainerColor,todayContentColor,todayDateBorderColor,dayInSelectionRangeContentColor,dayInSelectionRangeContainerColor,dividerColor,dateTextFieldColors)` | factory | full | 1 | as `colors` of DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester) |
+| `DatePickerDefaults.dateFormatter(yearSelectionSkeleton,selectedDateSkeleton,selectedDateDescriptionSkeleton)` | factory | full | 1 | as `dateFormatter` of DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester) |
 | `TimePickerDefaults.colors()` | factory | full | 1 | as `colors` of TimeInput(state,modifier,colors) |
 | `TimePickerDefaults.colors(clockDialColor,clockDialSelectedContentColor,clockDialUnselectedContentColor,selectorColor,containerColor,periodSelectorBorderColor,periodSelectorSelectedContainerColor,periodSelectorUnselectedContainerColor,periodSelectorSelectedContentColor,periodSelectorUnselectedContentColor,timeSelectorSelectedContainerColor,timeSelectorUnselectedContainerColor,timeSelectorSelectedContentColor,timeSelectorUnselectedContentColor)` | factory | full | 1 | as `colors` of TimeInput(state,modifier,colors) |
-| `DatePickerState` | remote object | partial | 1 | created and read, not driven: it draws `state.selectedDateMillis`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members |
-| `DateRangePickerState` | remote object | partial | 1 | created and read, not driven: it draws `state.selectedStartDateMillis`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members |
+| `TimePickerDefaults.layoutType()` | factory | full | 1 | as `layoutType` of TimePicker(state,modifier,colors,layoutType) |
+| `DatePickerState` | remote object | full | 2 | as the state of DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester) |
+| `DateRangePickerState` | remote object | full | 2 | as the state of DateRangePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester) |
 | `TimePickerState` | remote object | full | 2 | as the state of TimeInput(state,modifier,colors) |
+| `DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)` | widget | full | 2 | not crossing (an error stub): title: (@Composable ()->kotlin.Unit)?; headline: (@Composable ()->kotlin.Unit)?; focusRequester: androidx.compose.ui.focus.FocusRequester? |
+| `DatePickerDialog(onDismissRequest,confirmButton,modifier,dismissButton,shape,tonalElevation,colors,properties,content)` | widget | full | 2 | not crossing (an error stub): properties: androidx.compose.ui.window.DialogProperties |
+| `DateRangePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)` | widget | full | 2 | not crossing (an error stub): title: (@Composable ()->kotlin.Unit)?; headline: (@Composable ()->kotlin.Unit)?; focusRequester: androidx.compose.ui.focus.FocusRequester? |
 | `TimeInput(state,modifier,colors)` | widget | full | 2 |  |
+| `TimePicker(state,modifier,colors,layoutType)` | widget | partial | 2 | no argument for: layoutType: androidx.compose.material3.TimePickerLayoutType |
+| `TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)` | widget | full | 2 | not crossing (an error stub): properties: androidx.compose.ui.window.DialogProperties |
 
-6 entries: 4 full, 2 partial, 0 defaults only, 0 none (each with its reason); 0 uncovered (no sample and no reason).
+15 entries: 14 full, 1 partial, 0 defaults only, 0 none (each with its reason); 0 uncovered (no sample and no reason).

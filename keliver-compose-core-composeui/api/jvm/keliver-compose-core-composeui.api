@@ -53,12 +53,15 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenBorder1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenBorder1;)V
 	public synthetic fun GenBorder2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenBorder2;)V
 	public fun GenBorder2 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenBorder2;)V
+	public fun GenBottomAppBar1 ()Ldev/keliver/compose/core/widget/GenBottomAppBar1;
+	public fun GenBottomAppBar2 ()Ldev/keliver/compose/core/widget/GenBottomAppBar2;
 	public fun GenBox1 ()Ldev/keliver/compose/core/widget/GenBox1;
 	public fun GenBox2 ()Ldev/keliver/compose/core/widget/GenBox2;
 	public fun GenBoxWithConstraints1 ()Ldev/keliver/compose/core/widget/GenBoxWithConstraints1;
 	public fun GenButton1 ()Ldev/keliver/compose/core/widget/GenButton1;
 	public fun GenCard1 ()Ldev/keliver/compose/core/widget/GenCard1;
 	public fun GenCard2 ()Ldev/keliver/compose/core/widget/GenCard2;
+	public fun GenCenterAlignedTopAppBar1 ()Ldev/keliver/compose/core/widget/GenCenterAlignedTopAppBar1;
 	public fun GenCheckbox1 ()Ldev/keliver/compose/core/widget/GenCheckbox1;
 	public fun GenCircularProgressIndicator1 ()Ldev/keliver/compose/core/widget/GenCircularProgressIndicator1;
 	public synthetic fun GenClickable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenClickable1;)V
@@ -69,6 +72,9 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenColumnScopeAnimatedVisibility1 ()Ldev/keliver/compose/core/widget/GenColumnScopeAnimatedVisibility1;
 	public synthetic fun GenDefaultMinSize1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenDefaultMinSize1;)V
 	public fun GenDefaultMinSize1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenDefaultMinSize1;)V
+	public fun GenDismissibleDrawerSheet1 ()Ldev/keliver/compose/core/widget/GenDismissibleDrawerSheet1;
+	public fun GenDismissibleDrawerSheet2 ()Ldev/keliver/compose/core/widget/GenDismissibleDrawerSheet2;
+	public fun GenDismissibleNavigationDrawer1 ()Ldev/keliver/compose/core/widget/GenDismissibleNavigationDrawer1;
 	public fun GenElevatedAssistChip1 ()Ldev/keliver/compose/core/widget/GenElevatedAssistChip1;
 	public fun GenElevatedButton1 ()Ldev/keliver/compose/core/widget/GenElevatedButton1;
 	public fun GenElevatedCard1 ()Ldev/keliver/compose/core/widget/GenElevatedCard1;
@@ -116,14 +122,24 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenImage2 ()Ldev/keliver/compose/core/widget/GenImage2;
 	public fun GenInputChip1 ()Ldev/keliver/compose/core/widget/GenInputChip1;
 	public fun GenLargeFloatingActionButton1 ()Ldev/keliver/compose/core/widget/GenLargeFloatingActionButton1;
+	public fun GenLargeTopAppBar1 ()Ldev/keliver/compose/core/widget/GenLargeTopAppBar1;
 	public fun GenLazyColumn1 ()Ldev/keliver/compose/core/widget/GenLazyColumn1;
 	public fun GenLazyHorizontalGrid1 ()Ldev/keliver/compose/core/widget/GenLazyHorizontalGrid1;
 	public fun GenLazyHorizontalStaggeredGrid1 ()Ldev/keliver/compose/core/widget/GenLazyHorizontalStaggeredGrid1;
 	public fun GenLazyRow1 ()Ldev/keliver/compose/core/widget/GenLazyRow1;
 	public fun GenLazyVerticalGrid1 ()Ldev/keliver/compose/core/widget/GenLazyVerticalGrid1;
 	public fun GenLazyVerticalStaggeredGrid1 ()Ldev/keliver/compose/core/widget/GenLazyVerticalStaggeredGrid1;
+	public fun GenLeadingIconTab1 ()Ldev/keliver/compose/core/widget/GenLeadingIconTab1;
 	public fun GenLinearProgressIndicator1 ()Ldev/keliver/compose/core/widget/GenLinearProgressIndicator1;
 	public fun GenListItem1 ()Ldev/keliver/compose/core/widget/GenListItem1;
+	public fun GenMediumTopAppBar1 ()Ldev/keliver/compose/core/widget/GenMediumTopAppBar1;
+	public fun GenModalDrawerSheet1 ()Ldev/keliver/compose/core/widget/GenModalDrawerSheet1;
+	public fun GenModalDrawerSheet2 ()Ldev/keliver/compose/core/widget/GenModalDrawerSheet2;
+	public fun GenModalNavigationDrawer1 ()Ldev/keliver/compose/core/widget/GenModalNavigationDrawer1;
+	public fun GenNavigationBar1 ()Ldev/keliver/compose/core/widget/GenNavigationBar1;
+	public fun GenNavigationDrawerItem1 ()Ldev/keliver/compose/core/widget/GenNavigationDrawerItem1;
+	public fun GenNavigationRail1 ()Ldev/keliver/compose/core/widget/GenNavigationRail1;
+	public fun GenNavigationRailItem1 ()Ldev/keliver/compose/core/widget/GenNavigationRailItem1;
 	public synthetic fun GenOffset1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOffset1;)V
 	public fun GenOffset1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenOffset1;)V
 	public synthetic fun GenOnFirstVisible1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenOnFirstVisible1;)V
@@ -151,6 +167,10 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenPadding3 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenPadding3;)V
 	public synthetic fun GenPadding4 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenPadding4;)V
 	public fun GenPadding4 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenPadding4;)V
+	public fun GenPermanentDrawerSheet1 ()Ldev/keliver/compose/core/widget/GenPermanentDrawerSheet1;
+	public fun GenPermanentNavigationDrawer1 ()Ldev/keliver/compose/core/widget/GenPermanentNavigationDrawer1;
+	public fun GenPrimaryTabRow1 ()Ldev/keliver/compose/core/widget/GenPrimaryTabRow1;
+	public fun GenPullToRefreshBox1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshBox1;
 	public fun GenRadioButton1 ()Ldev/keliver/compose/core/widget/GenRadioButton1;
 	public synthetic fun GenRequiredHeight1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenRequiredHeight1;)V
 	public fun GenRequiredHeight1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenRequiredHeight1;)V
@@ -177,6 +197,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenScaffold1 ()Ldev/keliver/compose/core/widget/GenScaffold1;
 	public synthetic fun GenScale1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenScale1;)V
 	public fun GenScale1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenScale1;)V
+	public fun GenSecondaryTabRow1 ()Ldev/keliver/compose/core/widget/GenSecondaryTabRow1;
 	public synthetic fun GenSelectable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectable1;)V
 	public fun GenSelectable1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenSelectable1;)V
 	public synthetic fun GenSelectableGroup1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectableGroup1;)V
@@ -191,13 +212,18 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenSizeIn1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenSizeIn1;)V
 	public fun GenSlider1 ()Ldev/keliver/compose/core/widget/GenSlider1;
 	public fun GenSmallFloatingActionButton1 ()Ldev/keliver/compose/core/widget/GenSmallFloatingActionButton1;
+	public fun GenSnackbar1 ()Ldev/keliver/compose/core/widget/GenSnackbar1;
+	public fun GenSnackbarHost1 ()Ldev/keliver/compose/core/widget/GenSnackbarHost1;
 	public fun GenSpacer1 ()Ldev/keliver/compose/core/widget/GenSpacer1;
 	public fun GenSuggestionChip1 ()Ldev/keliver/compose/core/widget/GenSuggestionChip1;
 	public fun GenSurface1 ()Ldev/keliver/compose/core/widget/GenSurface1;
 	public fun GenSurface2 ()Ldev/keliver/compose/core/widget/GenSurface2;
 	public fun GenSurface3 ()Ldev/keliver/compose/core/widget/GenSurface3;
 	public fun GenSurface4 ()Ldev/keliver/compose/core/widget/GenSurface4;
+	public fun GenSwipeToDismissBox1 ()Ldev/keliver/compose/core/widget/GenSwipeToDismissBox1;
 	public fun GenSwitch1 ()Ldev/keliver/compose/core/widget/GenSwitch1;
+	public fun GenTab1 ()Ldev/keliver/compose/core/widget/GenTab1;
+	public fun GenTab2 ()Ldev/keliver/compose/core/widget/GenTab2;
 	public fun GenText1 ()Ldev/keliver/compose/core/widget/GenText1;
 	public fun GenTextButton1 ()Ldev/keliver/compose/core/widget/GenTextButton1;
 	public fun GenTextField1 ()Ldev/keliver/compose/core/widget/GenTextField1;

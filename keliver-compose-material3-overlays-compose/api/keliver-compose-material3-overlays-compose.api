@@ -1,3 +1,22 @@
+public final class dev/keliver/compose/material3/GeneratedOverlaysKt {
+	public static final fun AlertDialog-3h8r_2E (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Shape;JJJJFLjava/lang/Object;Landroidx/compose/runtime/Composer;III)V
+	public static final fun AlertDialog-blbEl-A (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Shape;JJJJFLandroidx/compose/runtime/Composer;III)V
+	public static final fun BasicAlertDialog (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun BasicAlertDialog (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun BottomSheetScaffold-Hzv5ZSE (Lkotlin/jvm/functions/Function3;Ldev/keliver/Modifier;FFLdev/keliver/compose/ui/graphics/Shape;JJFFZLkotlin/jvm/functions/Function2;JJLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun BottomSheetScaffold-yy_M2kE (Lkotlin/jvm/functions/Function3;Ldev/keliver/Modifier;Ljava/lang/Object;FFLdev/keliver/compose/ui/graphics/Shape;JJFFLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function3;JJLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun DockedSearchBar-54LSi_A (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;FFLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun DockedSearchBar-T8UR1L0 (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SearchBarColors;FFLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun DropdownMenu-9kZGxGQ (ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ljava/lang/Object;Ldev/keliver/compose/foundation/ScrollState;Ljava/lang/Object;Ldev/keliver/compose/ui/graphics/Shape;JFFLdev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun DropdownMenu-swLdcUE (ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/foundation/ScrollState;Ldev/keliver/compose/ui/graphics/Shape;JFFLdev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun DropdownMenuItem (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/compose/material3/MenuItemColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Landroidx/compose/runtime/Composer;II)V
+	public static final fun DropdownMenuItem (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/compose/material3/MenuItemColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
+	public static final fun ModalBottomSheet-TZ4DulY (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/SheetState;FZLdev/keliver/compose/ui/graphics/Shape;JJFJLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun ModalBottomSheet-mnK6SnE (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/SheetState;FZLdev/keliver/compose/ui/graphics/Shape;JJFJLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun SearchBar-54LSi_A (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;FFLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun SearchBar-YTNR0Q0 (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SearchBarColors;FFLdev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class dev/keliver/compose/material3/GeneratedRemoteOverlaysKt {
 	public static final fun rememberModalBottomSheetState (ZLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SheetState;
 	public static final fun rememberTooltipState (ZZLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TooltipState;
@@ -46,5 +65,40 @@ public final class dev/keliver/compose/material3/TooltipState {
 	public final fun onDispose ()V
 	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
 	public final fun show (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/keliver/compose/material3overlays/compose/GenAlertDialog1Kt {
+	public static final fun GenAlertDialog1-C0ErNZI (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class dev/keliver/compose/material3overlays/compose/GenBasicAlertDialog1Kt {
+	public static final fun GenBasicAlertDialog1 (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/material3overlays/compose/GenBottomSheetScaffold1Kt {
+	public static final fun GenBottomSheetScaffold1-KP0qEIc (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;FLdev/keliver/compose/ui/unit/Dp;ZLkotlin/jvm/functions/Function2;ZLdev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+}
+
+public abstract interface class dev/keliver/compose/material3overlays/compose/GenColumnScope {
+}
+
+public final class dev/keliver/compose/material3overlays/compose/GenDockedSearchBar1Kt {
+	public static final fun GenDockedSearchBar1-dbnz0-Y (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/material3overlays/compose/GenDropdownMenu1Kt {
+	public static final fun GenDropdownMenu1-64VTqhQ (ZLkotlin/jvm/functions/Function0;Ldev/keliver/compose/foundation/ScrollStateWire;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class dev/keliver/compose/material3overlays/compose/GenDropdownMenuItem1Kt {
+	public static final fun GenDropdownMenuItem1 (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZZLdev/keliver/compose/material3/MenuItemColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class dev/keliver/compose/material3overlays/compose/GenModalBottomSheet1Kt {
+	public static final fun GenModalBottomSheet1-SBlLsnk (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/unit/Dp;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;FLdev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+}
+
+public final class dev/keliver/compose/material3overlays/compose/GenSearchBar1Kt {
+	public static final fun GenSearchBar1-dbnz0-Y (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 

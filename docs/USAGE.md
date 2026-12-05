@@ -456,7 +456,53 @@ keliver-generator-modifiers      = { id = "dev.keliver.generator.modifiers", ver
 # Optional, from 0.5.0, on the Android app module: a baseline profile for the generated host code
 # (off unless applied; docs/DEVICE_HOST.md, "Baseline profiles").
 keliver-generator-host-baseline-profile = { id = "dev.keliver.generator.host-baseline-profile", version.ref = "keliver" }
+# Experimental, 0.5.0: your own composables as app components (below).
+keliver-app-components = { id = "dev.keliver.app-components", version.ref = "keliver" }
 ```
+
+### App components: your own composables in guest screens (0.5.0, experimental)
+
+Annotate a composable in your **commonMain** with `@KeliverAppComponent`. It comes from
+`dev.keliver:keliver-compose-annotations` and needs `@OptIn(ExperimentalKeliverAppComponentsApi::class)`.
+A guest screen can then call that composable by the same name, from `dev.keliver.<your package>`, and
+the host draws your real function. Apply `dev.keliver.app-components` to the module that declares the
+composable. That module needs a `jvm()` target, because the generator reads the signatures from its
+JVM classes. If your shared UI module has none (Android and iOS only), put the exported components in
+a small dedicated components module that has one; that module needs a JVM `actual` only for what it
+declares. Then point `keliverAppComponents { … }` at four modules of yours:
+
+- the group's schema module (`dev.keliver.schema`);
+- its widget module (`dev.keliver.generator.widget`);
+- its guest module (`dev.keliver.generator.compose`, on top of `keliver-compose-core-compose`);
+- its host module (Compose UI, on top of `keliver-compose-core-composeui`, depending on your module).
+
+Name your root as well (`root { packageName; name; schemaDir }`). Keliver's groups keep Keliver's
+tags in it (core at 10), and your group takes **100**.
+
+`generateKeliverAppComponents` writes the group and appends to its lock, `keliver-app.lock.json`,
+which you commit beside the module. `checkKeliverAppComponents` runs as part of `check`. It fails
+when a generated file is stale, when a component was removed or its signature changed (old bundles
+still send its tag), or when the lock was edited by hand.
+
+To change a signature, keep the old function annotated beside the new one. Mark it
+`@Deprecated(level = HIDDEN)` when the new one only adds parameters with defaults, as Compose does.
+Leave it as a plain annotated overload when a parameter's type changes. The plugin refuses, and says
+why, a component that is:
+
+- declared outside commonMain;
+- not public, or not `@Composable`;
+- a member of a class, or has a receiver or type parameters;
+- given a parameter the generated API cannot carry, such as one of your own classes;
+- given a default that names one of your own declarations (use a literal or a Compose value such as
+  `MaterialTheme.colorScheme.primary`; your host module then depends on Material 3).
+
+[`app-components-fixture/`](../app-components-fixture) is a complete example: two components, one
+with a slot and one with an event, a nullable parameter and an expression default, and a same-source
+pixel test. Design:
+[`COMPOSE_GENERATOR_DESIGN.md` §27](COMPOSE_GENERATOR_DESIGN.md).
+**Not on Maven Central yet:** the plugin runs `keliver-compose-generator`, which is not published
+yet. Its publication is [MS4-54](MS4_PLAN.md) (a "tool" publishing mode, gated by the 0.5.0
+candidate's C2 check); until it lands, the plugin works only inside this repository's build.
 
 ---
 

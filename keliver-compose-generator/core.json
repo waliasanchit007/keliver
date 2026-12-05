@@ -159,7 +159,33 @@
     "androidx.compose.ui.layout.onGloballyPositioned(onGloballyPositioned)",
     "androidx.compose.ui.layout.onPlaced(onPlaced)",
     "androidx.compose.ui.layout.onVisibilityChanged(minDurationMs,minFractionVisible,viewportBounds,callback)",
-    "androidx.compose.ui.layout.onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)"
+    "androidx.compose.ui.layout.onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)",
+    "androidx.compose.material3.CenterAlignedTopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)",
+    "androidx.compose.material3.MediumTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)",
+    "androidx.compose.material3.LargeTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)",
+    "androidx.compose.material3.BottomAppBar(actions,modifier,floatingActionButton,containerColor,contentColor,tonalElevation,contentPadding,windowInsets)",
+    "androidx.compose.material3.BottomAppBar(modifier,containerColor,contentColor,tonalElevation,contentPadding,windowInsets,content)",
+    "androidx.compose.material3.NavigationBar(modifier,containerColor,contentColor,tonalElevation,windowInsets,content)",
+    "androidx.compose.material3.NavigationRail(modifier,containerColor,contentColor,header,windowInsets,content)",
+    "androidx.compose.material3.NavigationRailItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)",
+    "androidx.compose.material3.PrimaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)",
+    "androidx.compose.material3.SecondaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)",
+    "androidx.compose.material3.Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)",
+    "androidx.compose.material3.Tab(selected,onClick,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource,content)",
+    "androidx.compose.material3.LeadingIconTab(selected,onClick,text,icon,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource)",
+    "androidx.compose.material3.ModalNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,scrimColor,content)",
+    "androidx.compose.material3.DismissibleNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,content)",
+    "androidx.compose.material3.PermanentNavigationDrawer(drawerContent,modifier,content)",
+    "androidx.compose.material3.ModalDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)",
+    "androidx.compose.material3.ModalDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)",
+    "androidx.compose.material3.DismissibleDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)",
+    "androidx.compose.material3.DismissibleDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)",
+    "androidx.compose.material3.PermanentDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)",
+    "androidx.compose.material3.NavigationDrawerItem(label,selected,onClick,modifier,icon,badge,shape,colors,interactionSource)",
+    "androidx.compose.material3.SnackbarHost(hostState,modifier,snackbar)",
+    "androidx.compose.material3.Snackbar(modifier,action,dismissAction,actionOnNewLine,shape,containerColor,contentColor,actionContentColor,dismissActionContentColor,content)",
+    "androidx.compose.material3.SwipeToDismissBox(state,backgroundContent,modifier,enableDismissFromStartToEnd,enableDismissFromEndToStart,gesturesEnabled,onDismiss,content)",
+    "androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)"
   ],
   "animated": [
     "androidx.compose.ui.draw.alpha(alpha)",
@@ -214,6 +240,8 @@
      "message": "not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator()."},
     {"match": ["androidx.compose.material3.SingleChoiceSegmentedButtonRow", "androidx.compose.material3.MultiChoiceSegmentedButtonRow", "androidx.compose.material3.SegmentedButton"], "kind": "notYet",
      "message": "not yet (0.5.x, MS4-17b): a segmented button is an extension of its row's scope (SingleChoiceSegmentedButtonRowScope), and the generator does not yet pass a scope receiver into an extension widget. Until then, use a Row of OutlinedButton or FilterChip."},
+    {"match": ["androidx.compose.material3.NavigationBarItem"], "kind": "notYet",
+     "message": "not yet (0.5.x, MS4-17b): NavigationBarItem is an extension of NavigationBar's RowScope, and the host does not yet pass a scope receiver into an extension widget (MS4-18). Until then, NavigationBar takes NavigationRailItem or Tab as its items, or an IconButton with a Text."},
     {"match": ["androidx.compose.material3.Slider", "androidx.compose.material3.RangeSlider"], "kind": "notYet",
      "message": "not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range."},
     {"match": ["androidx.compose.material3.Divider"], "kind": "never",
@@ -285,7 +313,9 @@
     "androidx.compose.material3.TopAppBarScrollBehavior": "scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).",
     "androidx.compose.foundation.layout.WindowInsets": "window insets are the host's (Gate B, part b); the default applies.",
     "androidx.compose.ui.unit.IntSize": "sizes are measured on the host, and the end of the host's animation is not reported to the guest yet (Gate B-e). Leave it out.",
-    "androidx.compose.ui.layout.LayoutBoundsHolder": "a LayoutBoundsHolder is a host object another node's visibility is measured against, and not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window."
+    "androidx.compose.ui.layout.LayoutBoundsHolder": "a LayoutBoundsHolder is a host object another node's visibility is measured against, and not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.",
+    "androidx.compose.foundation.text.input.InputTransformation": "an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers).",
+    "androidx.compose.foundation.text.input.OutputTransformation": "an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation)."
   },
   "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry", "SlotPlaceholder"],
   "remoteObjects": [
@@ -316,6 +346,11 @@
   "handWrittenRemoteObjects": [
     "androidx.compose.foundation.text.input.TextFieldState"
   ],
+  "callRecordTypes": [
+    "androidx.compose.foundation.text.KeyboardOptions",
+    "androidx.compose.ui.text.input.VisualTransformation",
+    "androidx.compose.material3.FabPosition"
+  ],
   "publicConverters": ["androidx.compose.material3.TimePickerColors"],
   "moved": [
     {"widget": "androidx.compose.material3.TimeInput(state,modifier,colors)", "to": "material3-pickers"},
@@ -325,6 +360,21 @@
     {"remote": "androidx.compose.material3.SheetState", "to": "material3-overlays"},
     {"remote": "androidx.compose.material3.TooltipState", "to": "material3-overlays"}
   ],
+  "factoriesOf": [
+    "androidx.compose.material3.TimePicker(state,modifier,colors,layoutType)",
+    "androidx.compose.material3.DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)",
+    "androidx.compose.material3.DateRangePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)",
+    "androidx.compose.material3.DatePickerDialog(onDismissRequest,confirmButton,modifier,dismissButton,shape,tonalElevation,colors,properties,content)",
+    "androidx.compose.material3.TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)",
+    "androidx.compose.material3.ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)",
+    "androidx.compose.material3.BottomSheetScaffold(sheetContent,modifier,scaffoldState,sheetPeekHeight,sheetMaxWidth,sheetShape,sheetContainerColor,sheetContentColor,sheetTonalElevation,sheetShadowElevation,sheetDragHandle,sheetSwipeEnabled,topBar,snackbarHost,containerColor,contentColor,content)",
+    "androidx.compose.material3.AlertDialog(onDismissRequest,confirmButton,modifier,dismissButton,icon,title,text,shape,containerColor,iconContentColor,titleContentColor,textContentColor,tonalElevation,properties)",
+    "androidx.compose.material3.BasicAlertDialog(onDismissRequest,modifier,properties,content)",
+    "androidx.compose.material3.DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)",
+    "androidx.compose.material3.DropdownMenuItem(text,onClick,modifier,leadingIcon,trailingIcon,enabled,colors,contentPadding,interactionSource)",
+    "androidx.compose.material3.SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)",
+    "androidx.compose.material3.DockedSearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,content)"
+  ],
   "corpus": {
     "exempt": [
       {
@@ -332,8 +382,28 @@
         "reason": "its only consumer, TimeInput, moved to the optional group material3-pickers (SIZE_OPTIONS step 3), and is sampled there with these factories (corpus.material3-pickers.report.md, written into this module's sameSourceTest as GeneratedCorpusPickers.kt, whose test root installs the group's renderer); the factory stays core's (the values owner's lock and the shared call-record replay)"
       },
       {
+        "spec": "androidx.compose.material3.DatePickerDefaults.colors",
+        "reason": "its consumers (DatePicker, DateRangePicker, DatePickerDialog) are the optional group material3-pickers' (SIZE_OPTIONS step 3; core's factoriesOf, design §29), and are sampled there with this factory (corpus.material3-pickers.report.md); the factory stays core's (the values owner's lock and the shared call-record replay)"
+      },
+      {
+        "spec": "androidx.compose.material3.DatePickerDefaults.dateFormatter",
+        "reason": "its consumers (DatePicker, DateRangePicker) are the optional group material3-pickers' (SIZE_OPTIONS step 3; core's factoriesOf, design §29), and are sampled there with this factory (corpus.material3-pickers.report.md); the factory stays core's (the values owner's lock and the shared call-record replay)"
+      },
+      {
+        "spec": "androidx.compose.material3.TimePickerDefaults.layoutType",
+        "reason": "its consumer, TimePicker, is the optional group material3-pickers' (SIZE_OPTIONS step 3; core's factoriesOf, design §29), and is sampled there with this factory (corpus.material3-pickers.report.md); the host replays the call where the picker renders, so the layout follows the host's window; the factory stays core's (the values owner's lock and the shared call-record replay)"
+      },
+      {
+        "spec": "androidx.compose.material3.MenuDefaults.itemColors",
+        "reason": "its consumer, DropdownMenuItem, is the optional group material3-overlays' (SIZE_OPTIONS step 3; core's factoriesOf, design §29), and is sampled there with this factory (corpus.material3-overlays.report.md); the factory stays core's (the values owner's lock and the shared call-record replay)"
+      },
+      {
         "spec": "androidx.compose.material3.SnackbarHostState",
-        "reason": "no same-source form: Compose builds it with `remember { SnackbarHostState() }`, and the guest's proxy takes a remote object its own `rememberSnackbarHostState()` registers, which a factory called inside `remember {}` has no composition to do. MS4-07 follow-up: a compile error for `SnackbarHostState()` that points to `rememberSnackbarHostState()`; revisit when SnackbarHost joins the lock"
+        "reason": "no same-source form: Compose builds it with `remember { SnackbarHostState() }`, and the guest's proxy takes a remote object its own `rememberSnackbarHostState()` registers, which a factory called inside `remember {}` has no composition to do. MS4-07 follow-up: a compile error for `SnackbarHostState()` that points to `rememberSnackbarHostState()`. SnackbarHost (MS4-18) takes it as a remote object: ContainersTest drives the pair"
+      },
+      {
+        "spec": "androidx.compose.material3.SnackbarHost(hostState,modifier,snackbar)",
+        "reason": "its required `hostState` is a remote object (SnackbarHostState) the guest registers with `rememberSnackbarHostState()`, which a generated sample cannot build as a native twin (`remember { SnackbarHostState() }`, see the exempt entry above); ContainersTest's M3SnackbarCommands is the same-source sample, a guest `showSnackbar` reaching the host's real SnackbarHost"
       }
     ]
   },
