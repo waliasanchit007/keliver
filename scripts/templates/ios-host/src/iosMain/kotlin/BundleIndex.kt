@@ -36,6 +36,15 @@
  * may have one entry per engine, at the same sequence. A host takes only entries for its own
  * engine ([HostFacts.engine]; an entry naming none is for [DEFAULT_ENGINE]), and refuses a manifest
  * for another, on the network, from the cache and from crash rollback's kept copy.
+ *
+ * The generated API (MS4-23, Keliver's docs/COMPOSE_GENERATOR_DESIGN.md §32): a bundle built against
+ * Keliver's generated groups names each one it compiled against, by dependency tag, with the level
+ * of its lock (and the values lock's level) in its SIGNED metadata ("keliver.compose",
+ * `10@19,18@2,values@1`, written by the dev.keliver.compose-manifest plugin), and its index entry
+ * carries the same as the `compose` constraint (which hosts from before MS4-23 skip). A host renders
+ * the levels its HostFeatures.kt declares ([composeLevelsOf]; a group it was built without is level
+ * 0), and skips an entry, and refuses a manifest, that needs a higher one, on the paths a bridge
+ * takes ([composeProblem], reported as `compose-missing`).
  */
 package @@PACKAGE@@
 
@@ -81,7 +90,7 @@ internal const val DEFAULT_CHANNEL = "stable"
  * Constraint keys this host understands (W4.5). An entry carrying any other is
  * skipped, so a constraint added later never reaches a host that can't honour it.
  */
-private val KNOWN_CONSTRAINTS = setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine")
+private val KNOWN_CONSTRAINTS = setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine", "compose")
 
 /**
  * NF2: the engine every bundle published before NF2 was compiled for (Zipline 1.28.0's QuickJS
@@ -182,6 +191,11 @@ internal data class HostFacts(
    * [DEFAULT_ENGINE].
    */
   val engine: String = DEFAULT_ENGINE,
+  /**
+   * MS4-23: the generated-API levels this host renders, from its one declaration (HostFeatures.kt,
+   * [HOST_COMPOSE_LEVELS]). An entry whose `compose` constraint needs more is skipped.
+   */
+  val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,
 )
 
 /** A bridge this host serves: its contract version and shape (a generated `<Name>Bridge`'s VERSION and SHAPE). */
@@ -273,6 +287,84 @@ internal fun manifestBridges(manifestJson: String): String? = runCatching {
   (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: "\u0000"
 }.getOrElse { null }
 
+/** MS4-23: the manifest metadata key naming the generated groups (and levels) a bundle needs, inside the signed part of the manifest. */
+internal const val COMPOSE_METADATA_KEY = "keliver.compose"
+
+/**
+ * The prefix of a host feature that declares a generated-API level: `keliver.compose.<key>@<level>`
+ * (dev.keliver.compose.KeliverHostFeatures.compose(key, level) gives every level up to a group's).
+ */
+internal const val COMPOSE_FEATURE_PREFIX = "keliver.compose."
+
+/** A generated group's dependency tag (1 to 2000, no leading zero) or the values lock's key. */
+private val COMPOSE_KEY = Regex("values|[1-9][0-9]{0,3}")
+private val COMPOSE_ITEM = Regex("(values|[1-9][0-9]{0,3})@([1-9][0-9]{0,8})")
+
+private fun composeKeyOk(key: String) = COMPOSE_KEY.matches(key) && (key == "values" || key.toInt() <= 2000)
+
+/**
+ * The generated-API levels [features] (a host's HostFeatures.implemented) declare: for each key,
+ * the highest level declared with every level below it (H0: a host declares each level it
+ * implements). A key with no level, or without level 1, is level 0, so it is not in the map.
+ */
+internal fun composeLevelsOf(features: Set<String>): Map<String, Int> {
+  val levels = mutableMapOf<String, MutableSet<Int>>()
+  for (f in features) {
+    if (!f.startsWith(COMPOSE_FEATURE_PREFIX)) continue
+    val m = COMPOSE_ITEM.matchEntire(f.removePrefix(COMPOSE_FEATURE_PREFIX)) ?: continue
+    if (!composeKeyOk(m.groupValues[1])) continue
+    levels.getOrPut(m.groupValues[1]) { mutableSetOf() } += m.groupValues[2].toInt()
+  }
+  return levels.mapValues { (_, declared) -> generateSequence(1) { it + 1 }.takeWhile { it in declared }.lastOrNull() ?: 0 }
+    .filterValues { it > 0 }
+}
+
+/** The generated-API levels this host renders: what its one declaration says (HostFeatures.kt). */
+internal val HOST_COMPOSE_LEVELS: Map<String, Int> by lazy { composeLevelsOf(HostFeatures.implemented) }
+
+/**
+ * The levels in a `keliver.compose` value (`10@19,18@2,values@1`), or null when it is malformed (an
+ * unknown form, a key twice, a tag above 2000). An empty value needs none.
+ */
+internal fun parseCompose(value: String): Map<String, Int>? {
+  if (value.isEmpty()) return emptyMap()
+  val needed = linkedMapOf<String, Int>()
+  for (item in value.split(',')) {
+    val m = COMPOSE_ITEM.matchEntire(item) ?: return null
+    if (!composeKeyOk(m.groupValues[1])) return null
+    if (needed.put(m.groupValues[1], m.groupValues[2].toInt()) != null) return null
+  }
+  return needed
+}
+
+/**
+ * Why a bundle needing [needed] must not run on a host rendering [have], or null when it may: every
+ * level it needs must be at most the host's (Q5: the whole level of a group; a group the host was
+ * built without is level 0).
+ */
+internal fun composeProblem(needed: Map<String, Int>, have: Map<String, Int>): String? {
+  for ((key, level) in needed) {
+    val hostLevel = have[key] ?: 0
+    if (hostLevel < level) return "compose refused: the bundle needs $key@$level; this host has level $hostLevel"
+  }
+  return null
+}
+
+/** The same check on a manifest's `keliver.compose` [value] (null: the bundle needs no generated group). */
+internal fun manifestComposeProblem(value: String?, have: Map<String, Int>): String? {
+  if (value == null) return null
+  val needed = parseCompose(value) ?: return "compose refused: malformed $COMPOSE_METADATA_KEY"
+  return composeProblem(needed, have)
+}
+
+/** A manifest's `keliver.compose`, read from its JSON before Zipline has verified it: used only to refuse. */
+internal fun manifestCompose(manifestJson: String): String? = runCatching {
+  val metadata = (Json.parseToJsonElement(manifestJson) as JsonObject)["metadata"] as? JsonObject
+  val value = metadata?.get(COMPOSE_METADATA_KEY) ?: return@runCatching null
+  // Present but not a string: malformed, never "needs none".
+  (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: "\u0000"
+}.getOrElse { null }
+
 /**
  * The install's bucket for a staged rollout of [sequence], 0..99: the first four
  * bytes of sha256("<installId>:<sequence>") as an unsigned number, mod 100. An
@@ -334,6 +426,8 @@ internal data class IndexPick(val sequence: Long, val manifestPath: String, val 
  * - `engine` (NF2): the entry is taken only by a host whose [HostFacts.engine] it names; an entry
  *   without it is for [DEFAULT_ENGINE]. A release with no entry for this host's engine is skipped,
  *   as an unmet constraint is.
+ * - `compose` (MS4-23): each generated group (and the values lock) at a level, all of which this
+ *   host's [HostFacts.compose] must meet ([composeProblem]).
  */
 internal fun pickFromIndex(
   indexJson: String,
@@ -402,7 +496,20 @@ private fun admits(constraints: JsonObject, sequence: Long, facts: HostFacts): B
     val needed = indexBridges(constraints["bridges"]) ?: return false
     if (bridgeProblem(needed, facts.bridges) != null) return false
   }
+  if ("compose" in constraints) {
+    val needed = indexCompose(constraints["compose"]) ?: return false
+    if (composeProblem(needed, facts.compose) != null) return false
+  }
   return true
+}
+
+/** MS4-23: an entry's `compose` constraint (`{"10": 19, "values": 1}`), or null when malformed. */
+private fun indexCompose(element: Any?): Map<String, Int>? {
+  val o = element as? JsonObject ?: return null
+  return o.mapValues { (key, v) ->
+    if (!composeKeyOk(key)) return null
+    (v as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull?.takeIf { it >= 1 } ?: return null
+  }
 }
 
 /** The engine an entry with [constraints] is for: its `engine` constraint, else [DEFAULT_ENGINE]; null when malformed. */
@@ -473,6 +580,8 @@ internal class ManifestPinningHttpClient(
   private val crash: CrashGuard? = null,
   /** NF2: the engine this host links; a manifest for another is refused (engineProblem). */
   private val engine: String = DEFAULT_ENGINE,
+  /** MS4-23: the generated-API levels this host renders; a manifest needing more is refused (composeProblem). */
+  private val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,
   private val bridges: () -> Map<String, HostBridge> = { emptyMap() },
 ) : ZiplineHttpClient() {
   /** Manifest URL -> the sha256 the index holds it to (null: the floor only). Copied on write. */
@@ -524,6 +633,7 @@ internal class ManifestPinningHttpClient(
     local[url]?.let { kept ->
       if (manifestSequence(kept.manifest) != kept.sequence) throw IOException("the kept manifest for $url is not sequence ${kept.sequence}")
       manifestBridgeProblem(manifestBridges(kept.manifest), bridges())?.let { throw IOException(it) }
+      manifestComposeProblem(manifestCompose(kept.manifest), compose)?.let { throw IOException(it) }
       engineProblem(manifestEngine(kept.manifest), engine)?.let { throw IOException(it) }
       return kept.manifest.encodeUtf8().also { served = served + (url to it) }
     }
@@ -540,6 +650,8 @@ internal class ManifestPinningHttpClient(
       rollbackProblem(sequence, floor())?.let { throw IOException(it) }
       crash?.setAsideProblem(sequence)?.let { throw IOException(it) }
       manifestBridgeProblem(manifestBridges(json), bridges())?.let { throw IOException(it) }
+      // MS4-23: before Zipline downloads any module, which this host could not render.
+      manifestComposeProblem(manifestCompose(json), compose)?.let { throw IOException(it) }
       // NF2: before Zipline downloads any module, which this engine could not load.
       engineProblem(manifestEngine(json), engine)?.let { throw IOException(it) }
       served = served + (url to body)
@@ -598,6 +710,8 @@ internal fun reportReason(outcome: String, detail: String): String {
     "bridge bind failed" in d -> "bridge-bind"
     "bridge refused: the bundle was built against another" in d -> "bridge-shape"
     "bridge refused" in d -> "bridge-missing"
+    // MS4-23: a generated group (or level) this host does not render, or a malformed keliver.compose.
+    "compose refused" in d -> "compose-missing"
     "engine refused" in d -> "engine"
     "signature" in d || "verif" in d -> "signature"
     "lookup failed" in d || "nothing is cached" in d -> "lookup-failed"

@@ -84,11 +84,15 @@ final object dev.keliver.compose/KeliverHostFeatures { // dev.keliver.compose/Ke
     final const val SCHEMA_MISMATCH_REPORTS_1 // dev.keliver.compose/KeliverHostFeatures.SCHEMA_MISMATCH_REPORTS_1|{}SCHEMA_MISMATCH_REPORTS_1[0]
         final fun <get-SCHEMA_MISMATCH_REPORTS_1>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.SCHEMA_MISMATCH_REPORTS_1.<get-SCHEMA_MISMATCH_REPORTS_1>|<get-SCHEMA_MISMATCH_REPORTS_1>(){}[0]
 
+    final val COMPOSE_PREFIX // dev.keliver.compose/KeliverHostFeatures.COMPOSE_PREFIX|{}COMPOSE_PREFIX[0]
+        final fun <get-COMPOSE_PREFIX>(): kotlin/String // dev.keliver.compose/KeliverHostFeatures.COMPOSE_PREFIX.<get-COMPOSE_PREFIX>|<get-COMPOSE_PREFIX>(){}[0]
     final val all // dev.keliver.compose/KeliverHostFeatures.all|{}all[0]
         final fun <get-all>(): kotlin.collections/Set<kotlin/String> // dev.keliver.compose/KeliverHostFeatures.all.<get-all>|<get-all>(){}[0]
     final val requirements // dev.keliver.compose/KeliverHostFeatures.requirements|{}requirements[0]
         final fun <get-requirements>(): kotlin.collections/Map<kotlin/String, kotlin.collections/Set<kotlin/String>> // dev.keliver.compose/KeliverHostFeatures.requirements.<get-requirements>|<get-requirements>(){}[0]
 
+    final fun compose(kotlin/String, kotlin/Int): kotlin.collections/Set<kotlin/String> // dev.keliver.compose/KeliverHostFeatures.compose|compose(kotlin.String;kotlin.Int){}[0]
+    final fun isComposeLevel(kotlin/String): kotlin/Boolean // dev.keliver.compose/KeliverHostFeatures.isComposeLevel|isComposeLevel(kotlin.String){}[0]
     final fun missingRequirements(kotlin.collections/Set<kotlin/String>): kotlin.collections/Map<kotlin/String, kotlin.collections/Set<kotlin/String>> // dev.keliver.compose/KeliverHostFeatures.missingRequirements|missingRequirements(kotlin.collections.Set<kotlin.String>){}[0]
 }
 
