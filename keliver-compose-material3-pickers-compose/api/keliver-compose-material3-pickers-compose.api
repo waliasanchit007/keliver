@@ -32,7 +32,16 @@ public final class dev/keliver/compose/material3/DateRangePickerState {
 }
 
 public final class dev/keliver/compose/material3/GeneratedPickersKt {
+	public static final fun DatePicker (Ldev/keliver/compose/material3/DatePickerState;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/DatePickerFormatter;Ldev/keliver/compose/material3/DatePickerColors;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/compose/ui/focus/FocusRequester;Landroidx/compose/runtime/Composer;II)V
+	public static final fun DatePicker (Ldev/keliver/compose/material3/DatePickerState;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/DatePickerFormatter;Ldev/keliver/compose/material3/DatePickerColors;ZLandroidx/compose/runtime/Composer;II)V
+	public static final fun DatePickerDialog-JvoyPQk (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Shape;FLdev/keliver/compose/material3/DatePickerColors;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun DatePickerDialog-yYCjxF0 (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Shape;FLdev/keliver/compose/material3/DatePickerColors;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun DateRangePicker (Ldev/keliver/compose/material3/DateRangePickerState;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/DatePickerFormatter;Ldev/keliver/compose/material3/DatePickerColors;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/compose/ui/focus/FocusRequester;Landroidx/compose/runtime/Composer;II)V
+	public static final fun DateRangePicker (Ldev/keliver/compose/material3/DateRangePickerState;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/DatePickerFormatter;Ldev/keliver/compose/material3/DatePickerColors;ZLandroidx/compose/runtime/Composer;II)V
 	public static final fun TimeInput (Ldev/keliver/compose/material3/TimePickerState;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/TimePickerColors;Landroidx/compose/runtime/Composer;II)V
+	public static final fun TimePicker (Ldev/keliver/compose/material3/TimePickerState;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/TimePickerColors;Ldev/keliver/compose/material3/TimePickerLayoutType;Landroidx/compose/runtime/Composer;II)V
+	public static final fun TimePickerDialog-W6_NZtQ (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Shape;JLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun TimePickerDialog-w6iiNjk (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Shape;JLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/material3/GeneratedRemotePickersKt {
@@ -56,7 +65,30 @@ public final class dev/keliver/compose/material3/TimePickerState {
 	public final fun setMinute (I)V
 }
 
+public abstract interface class dev/keliver/compose/material3pickers/compose/GenColumnScope {
+}
+
+public final class dev/keliver/compose/material3pickers/compose/GenDatePicker1Kt {
+	public static final fun GenDatePicker1 (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/material3/DatePickerFormatter;Ldev/keliver/compose/material3/DatePickerColors;ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/material3pickers/compose/GenDatePickerDialog1Kt {
+	public static final fun GenDatePickerDialog1-gwVovPc (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/material3/DatePickerColors;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/material3pickers/compose/GenDateRangePicker1Kt {
+	public static final fun GenDateRangePicker1 (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/material3/DatePickerFormatter;Ldev/keliver/compose/material3/DatePickerColors;ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
 public final class dev/keliver/compose/material3pickers/compose/GenTimeInput1Kt {
 	public static final fun GenTimeInput1 (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/material3/TimePickerColors;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/material3pickers/compose/GenTimePicker1Kt {
+	public static final fun GenTimePicker1 (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/material3/TimePickerColors;Ldev/keliver/compose/material3/TimePickerLayoutType;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/material3pickers/compose/GenTimePickerDialog1Kt {
+	public static final fun GenTimePickerDialog1-iiCWcZA (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 

@@ -871,6 +871,32 @@ final class dev.keliver.compose.material3/ChipElevation : dev.keliver.compose.wi
     }
 }
 
+final class dev.keliver.compose.material3/DatePickerColors : dev.keliver.compose.wire/DefaultsValue { // dev.keliver.compose.material3/DatePickerColors|null[0]
+    constructor <init>(dev.keliver.compose.wire/DefaultsCall) // dev.keliver.compose.material3/DatePickerColors.<init>|<init>(dev.keliver.compose.wire.DefaultsCall){}[0]
+
+    final object Codec : dev.keliver.compose.wire/DefaultsValueCodec<dev.keliver.compose.material3/DatePickerColors> // dev.keliver.compose.material3/DatePickerColors.Codec|null[0]
+
+    final object Companion { // dev.keliver.compose.material3/DatePickerColors.Companion|null[0]
+        final val ExplicitNull // dev.keliver.compose.material3/DatePickerColors.Companion.ExplicitNull|{}ExplicitNull[0]
+            final fun <get-ExplicitNull>(): dev.keliver.compose.material3/DatePickerColors // dev.keliver.compose.material3/DatePickerColors.Companion.ExplicitNull.<get-ExplicitNull>|<get-ExplicitNull>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.material3/DatePickerColors> // dev.keliver.compose.material3/DatePickerColors.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.keliver.compose.material3/DatePickerFormatter : dev.keliver.compose.wire/DefaultsValue { // dev.keliver.compose.material3/DatePickerFormatter|null[0]
+    constructor <init>(dev.keliver.compose.wire/DefaultsCall) // dev.keliver.compose.material3/DatePickerFormatter.<init>|<init>(dev.keliver.compose.wire.DefaultsCall){}[0]
+
+    final object Codec : dev.keliver.compose.wire/DefaultsValueCodec<dev.keliver.compose.material3/DatePickerFormatter> // dev.keliver.compose.material3/DatePickerFormatter.Codec|null[0]
+
+    final object Companion { // dev.keliver.compose.material3/DatePickerFormatter.Companion|null[0]
+        final val ExplicitNull // dev.keliver.compose.material3/DatePickerFormatter.Companion.ExplicitNull|{}ExplicitNull[0]
+            final fun <get-ExplicitNull>(): dev.keliver.compose.material3/DatePickerFormatter // dev.keliver.compose.material3/DatePickerFormatter.Companion.ExplicitNull.<get-ExplicitNull>|<get-ExplicitNull>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.material3/DatePickerFormatter> // dev.keliver.compose.material3/DatePickerFormatter.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class dev.keliver.compose.material3/FloatingActionButtonElevation : dev.keliver.compose.wire/DefaultsValue { // dev.keliver.compose.material3/FloatingActionButtonElevation|null[0]
     constructor <init>(dev.keliver.compose.wire/DefaultsCall) // dev.keliver.compose.material3/FloatingActionButtonElevation.<init>|<init>(dev.keliver.compose.wire.DefaultsCall){}[0]
 
@@ -1011,6 +1037,19 @@ final class dev.keliver.compose.material3/TimePickerColors : dev.keliver.compose
             final fun <get-ExplicitNull>(): dev.keliver.compose.material3/TimePickerColors // dev.keliver.compose.material3/TimePickerColors.Companion.ExplicitNull.<get-ExplicitNull>|<get-ExplicitNull>(){}[0]
 
         final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.material3/TimePickerColors> // dev.keliver.compose.material3/TimePickerColors.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class dev.keliver.compose.material3/TimePickerLayoutType : dev.keliver.compose.wire/DefaultsValue { // dev.keliver.compose.material3/TimePickerLayoutType|null[0]
+    constructor <init>(dev.keliver.compose.wire/DefaultsCall) // dev.keliver.compose.material3/TimePickerLayoutType.<init>|<init>(dev.keliver.compose.wire.DefaultsCall){}[0]
+
+    final object Codec : dev.keliver.compose.wire/DefaultsValueCodec<dev.keliver.compose.material3/TimePickerLayoutType> // dev.keliver.compose.material3/TimePickerLayoutType.Codec|null[0]
+
+    final object Companion { // dev.keliver.compose.material3/TimePickerLayoutType.Companion|null[0]
+        final val ExplicitNull // dev.keliver.compose.material3/TimePickerLayoutType.Companion.ExplicitNull|{}ExplicitNull[0]
+            final fun <get-ExplicitNull>(): dev.keliver.compose.material3/TimePickerLayoutType // dev.keliver.compose.material3/TimePickerLayoutType.Companion.ExplicitNull.<get-ExplicitNull>|<get-ExplicitNull>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.material3/TimePickerLayoutType> // dev.keliver.compose.material3/TimePickerLayoutType.Companion.serializer|serializer(){}[0]
     }
 }
 
@@ -2285,6 +2324,24 @@ final object dev.keliver.compose.material3/ColorScheme { // dev.keliver.compose.
         final fun <get-tertiaryContainer>(): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.material3/ColorScheme.tertiaryContainer.<get-tertiaryContainer>|<get-tertiaryContainer>(){}[0]
 }
 
+final object dev.keliver.compose.material3/DatePickerDefaults { // dev.keliver.compose.material3/DatePickerDefaults|null[0]
+    final val TonalElevation // dev.keliver.compose.material3/DatePickerDefaults.TonalElevation|{}TonalElevation[0]
+        final fun <get-TonalElevation>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3/DatePickerDefaults.TonalElevation.<get-TonalElevation>|<get-TonalElevation>(){}[0]
+    final val shape // dev.keliver.compose.material3/DatePickerDefaults.shape|{}shape[0]
+        final fun <get-shape>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.material3/DatePickerDefaults.shape.<get-shape>|<get-shape>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+
+    final fun DatePickerHeadline(kotlin/Array<out kotlin/Any?>...): kotlin/Nothing // dev.keliver.compose.material3/DatePickerDefaults.DatePickerHeadline|DatePickerHeadline(kotlin.Array<out|kotlin.Any?>...){}[0]
+    final fun DatePickerTitle(kotlin/Array<out kotlin/Any?>...): kotlin/Nothing // dev.keliver.compose.material3/DatePickerDefaults.DatePickerTitle|DatePickerTitle(kotlin.Array<out|kotlin.Any?>...){}[0]
+    final fun colors(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.material3/DatePickerColors // dev.keliver.compose.material3/DatePickerDefaults.colors|colors(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final fun colors(dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.material3/TextFieldColors?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Int): dev.keliver.compose.material3/DatePickerColors // dev.keliver.compose.material3/DatePickerDefaults.colors|colors(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.material3.TextFieldColors?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    final fun dateFormatter(kotlin/String = ..., kotlin/String = ..., kotlin/String = ...): dev.keliver.compose.material3/DatePickerFormatter // dev.keliver.compose.material3/DatePickerDefaults.dateFormatter|dateFormatter(kotlin.String;kotlin.String;kotlin.String){}[0]
+}
+
+final object dev.keliver.compose.material3/DateRangePickerDefaults { // dev.keliver.compose.material3/DateRangePickerDefaults|null[0]
+    final fun DateRangePickerHeadline(kotlin/Array<out kotlin/Any?>...): kotlin/Nothing // dev.keliver.compose.material3/DateRangePickerDefaults.DateRangePickerHeadline|DateRangePickerHeadline(kotlin.Array<out|kotlin.Any?>...){}[0]
+    final fun DateRangePickerTitle(kotlin/Array<out kotlin/Any?>...): kotlin/Nothing // dev.keliver.compose.material3/DateRangePickerDefaults.DateRangePickerTitle|DateRangePickerTitle(kotlin.Array<out|kotlin.Any?>...){}[0]
+}
+
 final object dev.keliver.compose.material3/DividerDefaults { // dev.keliver.compose.material3/DividerDefaults|null[0]
     final val Thickness // dev.keliver.compose.material3/DividerDefaults.Thickness|{}Thickness[0]
         final fun <get-Thickness>(): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.material3/DividerDefaults.Thickness.<get-Thickness>|<get-Thickness>(){}[0]
@@ -2474,6 +2531,14 @@ final object dev.keliver.compose.material3/TextFieldDefaults { // dev.keliver.co
 final object dev.keliver.compose.material3/TimePickerDefaults { // dev.keliver.compose.material3/TimePickerDefaults|null[0]
     final fun colors(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.material3/TimePickerColors // dev.keliver.compose.material3/TimePickerDefaults.colors|colors(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final fun colors(dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int, kotlin/Int): dev.keliver.compose.material3/TimePickerColors // dev.keliver.compose.material3/TimePickerDefaults.colors|colors(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    final fun layoutType(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.material3/TimePickerLayoutType // dev.keliver.compose.material3/TimePickerDefaults.layoutType|layoutType(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+final object dev.keliver.compose.material3/TimePickerDialogDefaults { // dev.keliver.compose.material3/TimePickerDialogDefaults|null[0]
+    final val containerColor // dev.keliver.compose.material3/TimePickerDialogDefaults.containerColor|{}containerColor[0]
+        final fun <get-containerColor>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.material3/TimePickerDialogDefaults.containerColor.<get-containerColor>|<get-containerColor>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    final val shape // dev.keliver.compose.material3/TimePickerDialogDefaults.shape|{}shape[0]
+        final fun <get-shape>(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.ui.graphics/Shape // dev.keliver.compose.material3/TimePickerDialogDefaults.shape.<get-shape>|<get-shape>(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
 final object dev.keliver.compose.material3/TopAppBarDefaults { // dev.keliver.compose.material3/TopAppBarDefaults|null[0]
@@ -2794,6 +2859,12 @@ final val dev.keliver.compose.material3/dev_keliver_compose_material3_ChipColors
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_ChipElevation$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_ChipElevation$stableprop|#static{}dev_keliver_compose_material3_ChipElevation$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_ChipElevation_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_ChipElevation_Codec$stableprop|#static{}dev_keliver_compose_material3_ChipElevation_Codec$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_ColorScheme$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_ColorScheme$stableprop|#static{}dev_keliver_compose_material3_ColorScheme$stableprop[0]
+final val dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerColors$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerColors$stableprop|#static{}dev_keliver_compose_material3_DatePickerColors$stableprop[0]
+final val dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerColors_Codec$stableprop|#static{}dev_keliver_compose_material3_DatePickerColors_Codec$stableprop[0]
+final val dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerDefaults$stableprop|#static{}dev_keliver_compose_material3_DatePickerDefaults$stableprop[0]
+final val dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerFormatter$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerFormatter$stableprop|#static{}dev_keliver_compose_material3_DatePickerFormatter$stableprop[0]
+final val dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerFormatter_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerFormatter_Codec$stableprop|#static{}dev_keliver_compose_material3_DatePickerFormatter_Codec$stableprop[0]
+final val dev.keliver.compose.material3/dev_keliver_compose_material3_DateRangePickerDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_DateRangePickerDefaults$stableprop|#static{}dev_keliver_compose_material3_DateRangePickerDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_DividerDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_DividerDefaults$stableprop|#static{}dev_keliver_compose_material3_DividerDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_FilterChipDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_FilterChipDefaults$stableprop|#static{}dev_keliver_compose_material3_FilterChipDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_FloatingActionButtonDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_FloatingActionButtonDefaults$stableprop|#static{}dev_keliver_compose_material3_FloatingActionButtonDefaults$stableprop[0]
@@ -2835,6 +2906,9 @@ final val dev.keliver.compose.material3/dev_keliver_compose_material3_TextFieldD
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerColors$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerColors$stableprop|#static{}dev_keliver_compose_material3_TimePickerColors$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerColors_Codec$stableprop|#static{}dev_keliver_compose_material3_TimePickerColors_Codec$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerDefaults$stableprop|#static{}dev_keliver_compose_material3_TimePickerDefaults$stableprop[0]
+final val dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerDialogDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerDialogDefaults$stableprop|#static{}dev_keliver_compose_material3_TimePickerDialogDefaults$stableprop[0]
+final val dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerLayoutType$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerLayoutType$stableprop|#static{}dev_keliver_compose_material3_TimePickerLayoutType$stableprop[0]
+final val dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerLayoutType_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerLayoutType_Codec$stableprop|#static{}dev_keliver_compose_material3_TimePickerLayoutType_Codec$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarColors$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarColors$stableprop|#static{}dev_keliver_compose_material3_TopAppBarColors$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarColors_Codec$stableprop|#static{}dev_keliver_compose_material3_TopAppBarColors_Codec$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarDefaults$stableprop|#static{}dev_keliver_compose_material3_TopAppBarDefaults$stableprop[0]
@@ -3068,6 +3142,12 @@ final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ChipColors
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ChipElevation$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_ChipElevation$stableprop_getter|dev_keliver_compose_material3_ChipElevation$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ChipElevation_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_ChipElevation_Codec$stableprop_getter|dev_keliver_compose_material3_ChipElevation_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_ColorScheme$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_ColorScheme$stableprop_getter|dev_keliver_compose_material3_ColorScheme$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerColors$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerColors$stableprop_getter|dev_keliver_compose_material3_DatePickerColors$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerColors_Codec$stableprop_getter|dev_keliver_compose_material3_DatePickerColors_Codec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerDefaults$stableprop_getter|dev_keliver_compose_material3_DatePickerDefaults$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerFormatter$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerFormatter$stableprop_getter|dev_keliver_compose_material3_DatePickerFormatter$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerFormatter_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_DatePickerFormatter_Codec$stableprop_getter|dev_keliver_compose_material3_DatePickerFormatter_Codec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3/dev_keliver_compose_material3_DateRangePickerDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_DateRangePickerDefaults$stableprop_getter|dev_keliver_compose_material3_DateRangePickerDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_DividerDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_DividerDefaults$stableprop_getter|dev_keliver_compose_material3_DividerDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_FilterChipDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_FilterChipDefaults$stableprop_getter|dev_keliver_compose_material3_FilterChipDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_FloatingActionButtonDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_FloatingActionButtonDefaults$stableprop_getter|dev_keliver_compose_material3_FloatingActionButtonDefaults$stableprop_getter(){}[0]
@@ -3109,6 +3189,9 @@ final fun dev.keliver.compose.material3/dev_keliver_compose_material3_TextFieldD
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerColors$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerColors$stableprop_getter|dev_keliver_compose_material3_TimePickerColors$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerColors_Codec$stableprop_getter|dev_keliver_compose_material3_TimePickerColors_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerDefaults$stableprop_getter|dev_keliver_compose_material3_TimePickerDefaults$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerDialogDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerDialogDefaults$stableprop_getter|dev_keliver_compose_material3_TimePickerDialogDefaults$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerLayoutType$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerLayoutType$stableprop_getter|dev_keliver_compose_material3_TimePickerLayoutType$stableprop_getter(){}[0]
+final fun dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerLayoutType_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_TimePickerLayoutType_Codec$stableprop_getter|dev_keliver_compose_material3_TimePickerLayoutType_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarColors$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarColors$stableprop_getter|dev_keliver_compose_material3_TopAppBarColors$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarColors_Codec$stableprop_getter|dev_keliver_compose_material3_TopAppBarColors_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_TopAppBarDefaults$stableprop_getter|dev_keliver_compose_material3_TopAppBarDefaults$stableprop_getter(){}[0]

@@ -5,4 +5,51 @@
     <event tag="4" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
   </widget>
+  <widget tag="2" type="dev.keliver.compose.material3pickers.GenTimePicker1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="3" name="colors" type="dev.keliver.compose.material3.TimePickerColors?" />
+    <property tag="4" name="layoutType" type="dev.keliver.compose.material3.TimePickerLayoutType?" />
+    <event tag="5" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="3" type="dev.keliver.compose.material3pickers.GenDatePicker1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="3" name="dateFormatter" type="dev.keliver.compose.material3.DatePickerFormatter?" />
+    <property tag="4" name="colors" type="dev.keliver.compose.material3.DatePickerColors?" />
+    <property tag="7" name="showModeToggle" type="kotlin.Boolean" />
+    <event tag="9" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="4" type="dev.keliver.compose.material3pickers.GenDateRangePicker1">
+    <property tag="1" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="3" name="dateFormatter" type="dev.keliver.compose.material3.DatePickerFormatter?" />
+    <property tag="4" name="colors" type="dev.keliver.compose.material3.DatePickerColors?" />
+    <property tag="7" name="showModeToggle" type="kotlin.Boolean" />
+    <event tag="9" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="5" type="dev.keliver.compose.material3pickers.GenDatePickerDialog1">
+    <property tag="5" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="6" name="tonalElevation" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="7" name="colors" type="dev.keliver.compose.material3.DatePickerColors?" />
+    <property tag="10" name="dismissButtonPresent" type="kotlin.Boolean" />
+    <event tag="1" name="onDismissRequest" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="2" name="confirmButton" />
+    <children tag="4" name="dismissButton" />
+    <children tag="9" name="content" />
+  </widget>
+  <widget tag="6" type="dev.keliver.compose.material3pickers.GenTimePickerDialog1">
+    <property tag="8" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="9" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="11" name="modeToggleButtonPresent" type="kotlin.Boolean" />
+    <property tag="12" name="dismissButtonPresent" type="kotlin.Boolean" />
+    <event tag="1" name="onDismissRequest" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="2" name="confirmButton" />
+    <children tag="3" name="title" />
+    <children tag="6" name="modeToggleButton" />
+    <children tag="7" name="dismissButton" />
+    <children tag="10" name="content" />
+  </widget>
 </schema>

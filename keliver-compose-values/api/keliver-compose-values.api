@@ -1160,6 +1160,58 @@ public final class dev/keliver/compose/material3/ColorScheme {
 	public final fun getTertiaryContainer-G4xQfSE ()J
 }
 
+public final class dev/keliver/compose/material3/DatePickerColors : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/DatePickerColors$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/material3/DatePickerColors$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/DatePickerColors$Codec;
+}
+
+public final class dev/keliver/compose/material3/DatePickerColors$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/material3/DatePickerColors;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/material3/DatePickerDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/DatePickerDefaults;
+	public final fun DatePickerHeadline ([Ljava/lang/Object;)Ljava/lang/Void;
+	public final fun DatePickerTitle ([Ljava/lang/Object;)Ljava/lang/Void;
+	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/DatePickerColors;
+	public final fun colors-Tc-IRLo (JJJJJJJJJJJJJJJJJJJJJJJJLdev/keliver/compose/material3/TextFieldColors;Landroidx/compose/runtime/Composer;IIII)Ldev/keliver/compose/material3/DatePickerColors;
+	public final fun dateFormatter (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/keliver/compose/material3/DatePickerFormatter;
+	public static synthetic fun dateFormatter$default (Ldev/keliver/compose/material3/DatePickerDefaults;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/keliver/compose/material3/DatePickerFormatter;
+	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getTonalElevation-2cwfqtY ()F
+}
+
+public final class dev/keliver/compose/material3/DatePickerFormatter : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/DatePickerFormatter$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/material3/DatePickerFormatter$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/DatePickerFormatter$Codec;
+}
+
+public final class dev/keliver/compose/material3/DatePickerFormatter$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/material3/DatePickerFormatter;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/material3/DateRangePickerDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/DateRangePickerDefaults;
+	public final fun DateRangePickerHeadline ([Ljava/lang/Object;)Ljava/lang/Void;
+	public final fun DateRangePickerTitle ([Ljava/lang/Object;)Ljava/lang/Void;
+}
+
 public final class dev/keliver/compose/material3/DividerDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/DividerDefaults;
@@ -1529,6 +1581,30 @@ public final class dev/keliver/compose/material3/TimePickerDefaults {
 	public static final field INSTANCE Ldev/keliver/compose/material3/TimePickerDefaults;
 	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/TimePickerColors;
 	public final fun colors-Nry0lWE (JJJJJJJJJJJJJJLandroidx/compose/runtime/Composer;III)Ldev/keliver/compose/material3/TimePickerColors;
+	public final fun layoutType (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/TimePickerLayoutType;
+}
+
+public final class dev/keliver/compose/material3/TimePickerDialogDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/TimePickerDialogDefaults;
+	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+}
+
+public final class dev/keliver/compose/material3/TimePickerLayoutType : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/TimePickerLayoutType$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/material3/TimePickerLayoutType$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/TimePickerLayoutType$Codec;
+}
+
+public final class dev/keliver/compose/material3/TimePickerLayoutType$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/material3/TimePickerLayoutType;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/keliver/compose/material3/TopAppBarColors : dev/keliver/compose/wire/DefaultsValue {
