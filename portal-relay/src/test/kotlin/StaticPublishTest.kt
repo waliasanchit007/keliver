@@ -69,7 +69,7 @@ class StaticPublishTest {
    * A compile task's output: two modules and a manifest naming them, signed by [by] (or unsigned),
    * with [seq] in the signed metadata as the W4 signing block writes it (none when null).
    */
-  private fun output(name: String, title: String = name, by: Key? = app, seq: Long? = 1, bridges: String? = null): File {
+  private fun output(name: String, title: String = name, by: Key? = app, seq: Long? = 1, bridges: String? = null, compose: String? = null): File {
     val dir = File(tmp, "out-$name").apply { mkdirs() }
     val modules = listOf("lib", "main").associateWith { m ->
       val bytes = "// $m of $title\n".encodeToByteArray()
@@ -78,15 +78,19 @@ class StaticPublishTest {
     }
     val json = """{"unsigned":{"signatures":{},"freshAtEpochMs":null,"baseUrl":null},
       |"modules":{${modules.entries.joinToString(",") { (m, sha) -> "\"./$m.js\":{\"url\":\"$m.zipline\",\"sha256\":\"$sha\",\"dependsOnIds\":[]}" }}},
-      |"mainModuleId":"./main.js","mainFunction":"zipline.ziplineMain"${metadata(seq, bridges)}}
+      |"mainModuleId":"./main.js","mainFunction":"zipline.ziplineMain"${metadata(seq, bridges, compose)}}
     """.trimMargin().replace("\n", "")
     val manifest = ZiplineManifest.decodeJson(json)
     File(dir, "manifest.zipline.json").writeText((by?.signer?.sign(manifest) ?: manifest).encodeJson())
     return dir
   }
 
-  private fun metadata(seq: Long?, bridges: String?): String {
-    val pairs = listOfNotNull(seq?.let { "\"$SEQUENCE_METADATA_KEY\":\"$it\"" }, bridges?.let { "\"$BRIDGES_METADATA_KEY\":\"$it\"" })
+  private fun metadata(seq: Long?, bridges: String?, compose: String? = null): String {
+    val pairs = listOfNotNull(
+      seq?.let { "\"$SEQUENCE_METADATA_KEY\":\"$it\"" },
+      bridges?.let { "\"$BRIDGES_METADATA_KEY\":\"$it\"" },
+      compose?.let { "\"$COMPOSE_METADATA_KEY\":\"$it\"" },
+    )
     return if (pairs.isEmpty()) "" else pairs.joinToString(",", ",\"metadata\":{", "}")
   }
 
@@ -1012,6 +1016,71 @@ class StaticPublishTest {
     )
     val rolled = setRolloutStatic(site, 1, 50, channel = "beta").entry
     assertEquals(Json.parseToJsonElement("""{"ShopActions":{"min":2}}"""), bridgesOf(rolled))
+  }
+
+  // --- MS4-23: the generated groups, from the signed manifest into the entry's constraints ---
+
+  private fun composeOf(e: JsonObject) = e["constraints"]?.jsonObject?.get("compose")
+
+  private fun composeFacts(levels: Map<String, Int>) = HostFacts(installId = "", hostVersion = null, floor = 0, compose = levels)
+
+  @Test
+  fun aPublishCopiesTheSignedComposeLevelsIntoTheEntrysConstraints() {
+    val p = publishStatic(output("one", compose = "10@19,18@2,100@3,values@1"), site, app.publicHex, init = true)
+    assertEquals(Json.parseToJsonElement("""{"10":19,"18":2,"100":3,"values":1}"""), composeOf(p.entry))
+    assertEquals(composeOf(p.entry), composeOf(entries().single()))
+    val indexText = File(bundles, INDEX_FILE).readText()
+    // This checkout's templates render no generated group yet (MS4-32): the default facts skip it.
+    assertTrue(pickFromIndex(indexText, emptyList()).isFailure)
+    assertTrue(pickFromIndex(indexText, emptyList(), facts = composeFacts(mapOf("10" to 19, "100" to 3, "values" to 1))).isFailure, "no pickers group")
+    assertEquals(1L, pickFromIndex(indexText, emptyList(), facts = composeFacts(mapOf("10" to 20, "18" to 2, "100" to 3, "values" to 1))).getOrThrow().sequence)
+    // A legacy bundle (no keliver.compose) carries no compose constraint.
+    assertNull(publishStatic(output("two", seq = 2), site, app.publicHex).entry["constraints"])
+  }
+
+  @Test
+  fun aMalformedComposeValueRefusesThePublish() {
+    for (bad in listOf("core@1", "10@0", "010@1", "10@1,10@2", "2001@1", "10", "10@1,")) {
+      val e = assertFailsWith<PublishRefused>(bad) { publishStatic(output("bad", compose = bad), File(tmp, "site-c-$bad"), app.publicHex, init = true) }
+      assertTrue(COMPOSE_METADATA_KEY in e.message!!, e.message)
+    }
+  }
+
+  @Test
+  fun theManifestNotTheCopiedEntryDecidesTheComposeLevelsOnRepublishAndPromotion() {
+    publishStatic(output("one", compose = "10@19"), site, app.publicHex, init = true)
+    // An entry edited to need less than its manifest says, as a careless hand edit would.
+    val edited = entries().map { JsonObject(it + ("constraints" to Json.parseToJsonElement("""{"minHostVersion":3,"compose":{"10":1}}"""))) }
+    File(bundles, INDEX_FILE).writeText(JsonObject(index() + ("entries" to JsonArray(edited))).toString())
+    val republished = republishStatic(site, 1, app.publicHex, resign = resign()).entry
+    assertEquals(Json.parseToJsonElement("""{"10":19}"""), composeOf(republished))
+    val promoted = promoteStatic(site, 1, "beta", app.publicHex).entry
+    assertEquals(Json.parseToJsonElement("""{"minHostVersion":3,"compose":{"10":19}}"""), promoted["constraints"])
+  }
+
+  @Test
+  fun theRelaysIndexDerivesComposeLevelsAndLeavesOutAMalformedValue() {
+    val store = File(tmp, "store-compose").apply { mkdirs() }
+    for ((v, c) in listOf(1 to null, 2 to "10@19", 3 to "not a level list")) {
+      output("relayc$v", seq = v.toLong(), compose = c).copyRecursively(File(store, "v$v"))
+      File(store, "v$v/meta.json").writeText("""{"version":$v,"widgetVersion":1,"capabilities":[],"createdAt":1759838400000}""")
+    }
+    val e = Json.parseToJsonElement(relayIndexJson(store)).jsonObject["entries"]!!.jsonArray.map { it.jsonObject }
+    assertEquals(listOf(1L, 2L), e.map { it["sequence"]!!.jsonPrimitive.content.toLong() })
+    assertNull(e[0]["constraints"])
+    assertEquals(Json.parseToJsonElement("""{"10":19}"""), composeOf(e[1]))
+    assertEquals(1L, pickFromIndex(relayIndexJson(store), emptyList()).getOrThrow().sequence)
+    assertEquals(2L, pickFromIndex(relayIndexJson(store), emptyList(), facts = composeFacts(mapOf("10" to 19))).getOrThrow().sequence)
+  }
+
+  @Test
+  fun theLegacyLatestNeverAnswersWithABundleThatNamesAGeneratedGroup() {
+    val store = File(tmp, "legacy-compose").apply { mkdirs() }
+    for ((v, c) in listOf(1 to null, 2 to "10@1", 3 to "not a level list")) {
+      output("legacyc$v", seq = v.toLong(), compose = c).copyRecursively(File(store, "v$v"))
+      File(store, "v$v/meta.json").writeText("""{"version":$v,"widgetVersion":1,"capabilities":[],"createdAt":1759838400000}""")
+    }
+    assertEquals("v1", legacyLatest(store, 1, emptySet())?.name)
   }
 
   @Test

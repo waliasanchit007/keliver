@@ -1,0 +1,197 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
+import hosttemplate.HOST_COMPOSE_LEVELS
+import hosttemplate.HostFacts
+import hosttemplate.KeptBundle
+import hosttemplate.ManifestPinningHttpClient
+import hosttemplate.composeLevelsOf
+import hosttemplate.composeProblem
+import hosttemplate.manifestCompose
+import hosttemplate.manifestComposeProblem
+import hosttemplate.parseCompose
+import hosttemplate.pickFromIndex
+import hosttemplate.reportReason
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.runBlocking
+import okio.ByteString
+import okio.ByteString.Companion.encodeUtf8
+import okio.IOException
+
+/**
+ * MS4-23 (docs/COMPOSE_GENERATOR_DESIGN.md §33): the hosts' gate for the generated API, in the
+ * template's BundleIndex.kt: an index entry's `compose` constraint at lookup, and the manifest's
+ * signed `keliver.compose` at load, against the levels the host's one declaration gives
+ * (HostFeatures.kt, through KeliverHostFeatures.compose). Also holds the publisher's reading of the
+ * value (StaticIndex.kt) to the hosts'.
+ */
+@OptIn(ExperimentalKeliverHostFeaturesApi::class)
+class ComposeGateTest {
+  private val sha = "ab".repeat(32)
+
+  private fun entry(sequence: Long, compose: String?) =
+    """{"sequence":$sequence,"version":$sequence,"widgetVersion":1,"capabilities":[],
+      |"manifest":"v$sequence/manifest.zipline.json","manifestSha256":"$sha"
+      |${if (compose != null) ",\"constraints\":{\"compose\":$compose}" else ""}}
+    """.trimMargin()
+
+  private fun index(vararg entries: String) = """{"format":1,"entries":[${entries.joinToString(",")}]}"""
+
+  private fun facts(levels: Map<String, Int>) = HostFacts(installId = "", hostVersion = null, floor = 0, compose = levels)
+
+  private fun pick(levels: Map<String, Int>, vararg entries: String) =
+    pickFromIndex(index(*entries), emptyList(), facts = facts(levels)).getOrNull()?.sequence
+
+  /** A host built with core at 19, material3-pickers at 2, the app's components at 3 and the values at 1; no coil, no overlays. */
+  private val host = composeLevelsOf(
+    KeliverHostFeatures.compose("10", 19) + KeliverHostFeatures.compose("18", 2) +
+      KeliverHostFeatures.compose("100", 3) + KeliverHostFeatures.compose("values", 1) + setOf("keliver.focus@1", "app.own@1"),
+  )
+
+  @Test
+  fun theHostsDeclarationGivesItsLevels() {
+    assertEquals(mapOf("10" to 19, "18" to 2, "100" to 3, "values" to 1), host)
+    // H0: a level counts only with every level below it; a stray or malformed name gives nothing.
+    assertEquals(mapOf("10" to 2), composeLevelsOf(setOf("keliver.compose.10@1", "keliver.compose.10@2", "keliver.compose.10@4")))
+    assertEquals(emptyMap(), composeLevelsOf(setOf("keliver.compose.17@2", "keliver.compose.core@1", "keliver.compose.010@1", "keliver.compose.2001@1", "keliver.compose.10@0")))
+    assertEquals(emptyMap(), composeLevelsOf(emptySet()))
+  }
+
+  @Test
+  fun anEntryIsTakenOnlyByAHostRenderingEveryLevelItNeeds() {
+    val base = entry(1, null)
+    assertEquals(2L, pick(host, base, entry(2, """{"10":19}""")), "equal")
+    assertEquals(2L, pick(host, base, entry(2, """{"10":12,"values":1}""")), "lower")
+    assertEquals(1L, pick(host, base, entry(2, """{"10":20}""")), "higher: the whole group's level (Q5)")
+    assertEquals(1L, pick(host, base, entry(2, """{"10":19,"19":1}""")), "an optional group the host was built without is level 0")
+    assertEquals(1L, pick(host, base, entry(2, """{"17":1}""")), "coil, absent")
+    assertEquals(2L, pick(host, base, entry(2, """{"10":19,"100":3}""")), "the app components' level")
+    assertEquals(1L, pick(host, base, entry(2, """{"10":19,"100":4}""")), "a newer app components level")
+    assertEquals(1L, pick(host, base, entry(2, """{"10":19,"values":2}""")), "a newer values lock")
+    assertEquals(2L, pick(host, base, entry(2, "{}")), "an empty compose constraint needs nothing")
+    assertEquals(1L, pick(emptyMap(), base, entry(2, """{"10":1}""")), "a host declaring no generated group")
+  }
+
+  @Test
+  fun aMalformedComposeConstraintAdmitsNobody() {
+    for (bad in listOf("\"10@19\"", "[]", """{"10":"19"}""", """{"10":0}""", """{"core":1}""", """{"010":1}""", """{"2001":1}""", """{"10":1.5}""", """{"10":{"min":1}}""")) {
+      assertEquals(1L, pick(host, entry(1, null), entry(2, bad)), bad)
+    }
+  }
+
+  @Test
+  fun theSignedValueIsParsedStrictly() {
+    assertEquals(mapOf("10" to 19, "18" to 2, "100" to 3, "values" to 1), parseCompose("10@19,18@2,100@3,values@1"))
+    assertEquals(emptyMap(), parseCompose(""))
+    for (bad in listOf("10", "10@0", "core@1", "010@1", "2001@1", "10@1,10@2", "10@1,", " 10@1", "10@1;18@1", "values@x")) {
+      assertNull(parseCompose(bad), bad)
+    }
+  }
+
+  @Test
+  fun aManifestIsRefusedWithAReasonForEachCase() {
+    assertNull(manifestComposeProblem(null, emptyMap()), "a bundle that names no generated group")
+    assertNull(manifestComposeProblem("10@19,100@3", host))
+    assertEquals("compose refused: the bundle needs 10@20; this host has level 19", manifestComposeProblem("10@20", host))
+    assertEquals("compose refused: the bundle needs 19@1; this host has level 0", manifestComposeProblem("10@1,19@1", host))
+    assertEquals("compose refused: the bundle needs 100@4; this host has level 3", manifestComposeProblem("100@4", host))
+    assertEquals("compose refused: malformed keliver.compose", manifestComposeProblem("10@19,10@19", host))
+    assertNull(composeProblem(emptyMap(), emptyMap()))
+  }
+
+  @Test
+  fun theValueIsReadFromTheManifestBeforeVerification() {
+    assertEquals("10@1", manifestCompose("""{"modules":{},"metadata":{"keliver.compose":"10@1"}}"""))
+    assertNull(manifestCompose("""{"modules":{},"metadata":{"keliver.sequence":"4"}}"""))
+    assertNull(manifestCompose("""{"modules":{}}"""))
+    // Present but not a string (a forged manifest): refused as malformed, never read as "needs none".
+    val notString = manifestCompose("""{"modules":{},"metadata":{"keliver.compose":{"10":1}}}""")
+    assertEquals("compose refused: malformed keliver.compose", manifestComposeProblem(notString, host))
+  }
+
+  private class Fake(private val bodies: Map<String, ByteString>) : app.cash.zipline.loader.ZiplineHttpClient() {
+    override suspend fun download(url: String, requestHeaders: List<Pair<String, String>>) = bodies.getValue(url)
+    override suspend fun openDevelopmentServerWebSocket(url: String, requestHeaders: List<Pair<String, String>>): Flow<String> = error("unused")
+  }
+
+  @Test
+  fun theManifestDownloadIsHeldToTheLevelsTheHostRenders() = runBlocking {
+    val url = "https://cdn.example/bundles/v4/manifest.zipline.json"
+    val m = """{"modules":{},"metadata":{"keliver.sequence":"4","keliver.compose":"10@19,18@2"}}""".encodeUtf8()
+    val fake = Fake(mapOf(url to m))
+    assertEquals(m, ManifestPinningHttpClient(fake, url, m.sha256().hex(), compose = host).download(url, emptyList()))
+    // The index can lie (its hash matches, its constraint left out): the signed requirement still refuses.
+    val e = assertFailsWith<IOException> { ManifestPinningHttpClient(fake, url, m.sha256().hex(), compose = mapOf("10" to 19)).download(url, emptyList()) }
+    assertEquals("compose refused: the bundle needs 18@2; this host has level 0", e.message)
+    // A forged manifest whose keliver.compose is not a string.
+    val forged = """{"modules":{},"metadata":{"keliver.sequence":"4","keliver.compose":7}}""".encodeUtf8()
+    val f = assertFailsWith<IOException> { ManifestPinningHttpClient(Fake(mapOf(url to forged)), url, forged.sha256().hex(), compose = host).download(url, emptyList()) }
+    assertEquals("compose refused: malformed keliver.compose", f.message)
+  }
+
+  @Test
+  fun crashRollbacksKeptCopyIsHeldToTheLevelsToo() = runBlocking {
+    val url = "https://cdn.example/bundles/v3/manifest.zipline.json"
+    val kept = KeptBundle(3, url, """{"modules":{},"metadata":{"keliver.sequence":"3","keliver.compose":"10@20"}}""")
+    val client = ManifestPinningHttpClient(Fake(emptyMap()), url, null, compose = host).apply { pinLocal(kept) }
+    val e = assertFailsWith<IOException> { client.download(url, emptyList()) }
+    assertEquals("compose refused: the bundle needs 10@20; this host has level 19", e.message)
+  }
+
+  /** This checkout's templates render the legacy root (MS4-32 makes the generated root theirs): no generated group, so every compose bundle is refused. */
+  @Test
+  fun todaysTemplatesDeclareNoGeneratedGroupAndRefuseEveryComposeBundle() = runBlocking {
+    assertEquals(emptyMap(), HOST_COMPOSE_LEVELS)
+    assertEquals(emptyMap(), HostFacts(installId = "", hostVersion = null, floor = 0).compose, "the lookup's default is the declaration")
+    assertEquals(1L, pickFromIndex(index(entry(1, null), entry(2, """{"10":1}""")), emptyList()).getOrThrow().sequence)
+    val url = "https://cdn.example/bundles/v2/manifest.zipline.json"
+    val m = """{"modules":{},"metadata":{"keliver.compose":"10@1"}}""".encodeUtf8()
+    val e = assertFailsWith<IOException> { ManifestPinningHttpClient(Fake(mapOf(url to m)), url, m.sha256().hex()).download(url, emptyList()) }
+    assertTrue(e.message!!.startsWith("compose refused:"), e.message)
+  }
+
+  @Test
+  fun refusalsAreReportedAsComposeMissing() {
+    assertEquals("compose-missing", reportReason("not-loaded", "compose refused: the bundle needs 18@2; this host has level 0"))
+    assertEquals("compose-missing", reportReason("fell-back", "compose refused: malformed keliver.compose"))
+  }
+
+  @Test
+  fun thePublisherReadsTheValueAsTheHostsDo() {
+    for (value in listOf("10@19,18@2,values@1", "100@3", "", "10", "10@0", "core@1", "010@1", "2001@1", "10@1,10@2", "values@1,values@1")) {
+      val manifest = """{"modules":{},"metadata":{"keliver.compose":"$value"}}"""
+      val publisher = signedCompose(manifest)
+      val hostReading = parseCompose(value)
+      assertEquals(hostReading == null, publisher.problem != null, value)
+      if (hostReading != null) {
+        // The constraint the publisher writes admits exactly a host rendering what the manifest says, and not one level less.
+        val e = """{"sequence":1,"version":1,"widgetVersion":1,"capabilities":[],"manifest":"v1/manifest.zipline.json",
+          |"manifestSha256":"$sha"${publisher.constraint?.let { ",\"constraints\":$it" } ?: ""}}
+        """.trimMargin()
+        assertEquals(1L, pickFromIndex(index(e), emptyList(), facts = facts(hostReading)).getOrThrow().sequence, value)
+        for ((key, level) in hostReading) {
+          assertTrue(pickFromIndex(index(e), emptyList(), facts = facts(hostReading + (key to level - 1))).isFailure, "$value without $key@$level")
+        }
+      }
+    }
+  }
+}

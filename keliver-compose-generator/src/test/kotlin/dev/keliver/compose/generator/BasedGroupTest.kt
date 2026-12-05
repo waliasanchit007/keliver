@@ -32,7 +32,15 @@ class BasedGroupTest {
   /** The group writes only into `dev.keliver.compose.material3`: no scope interface or placeholder in another package. */
   @Test fun theGroupWritesNoScopeOrPlaceholderOfItsOwnInComposesMirrorSpace() {
     val files = File("../keliver-compose-material3-pickers-compose/src/commonMain/kotlin").walk().filter { it.isFile && it.name.startsWith("Generated") }.map { it.relativeTo(File("../keliver-compose-material3-pickers-compose/src/commonMain/kotlin")).path }.toSet()
-    assertEquals(setOf("dev/keliver/compose/material3/GeneratedPickers.kt", "dev/keliver/compose/material3/GeneratedRemotePickers.kt"), files)
+    assertEquals(
+      setOf(
+        "dev/keliver/compose/material3/GeneratedPickers.kt",
+        "dev/keliver/compose/material3/GeneratedRemotePickers.kt",
+        // MS4-23: the group's own ComposeApi constants, in its own package (not Compose's mirror space).
+        "dev/keliver/compose/material3pickers/api/GeneratedPickers.kt",
+      ),
+      files,
+    )
     assertFalse("public interface" in pickers, "a scope interface is the base's")
     assertFalse("Placeholder: Compose's" in pickers, "a placeholder in Compose's mirror space is the base's (or the parameter is Any?)")
   }
@@ -66,6 +74,25 @@ class BasedGroupTest {
     assertFalse("Text" in stubs["dev.keliver.compose.material3"].orEmpty(), "a generated widget is not an error stub")
   }
 
+  /**
+   * rv-395 M1: core skips every name a sibling guest declares, so an overload of a group's widget that the group does not generate
+   * was an "unresolved reference". The group stubs its own widgets' other overloads (the stub sits beside the widget that owns
+   * the name; core would need the group's overload list). Each is an ERROR-level stub with the Keliver reason, and a Compose
+   * overload the group generates gets none.
+   */
+  @Test fun aGroupStubsTheOverloadsOfItsWidgetsItDoesNotGenerate() {
+    val overlays = File("../keliver-compose-material3-overlays-compose/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedOverlays.kt").readText()
+    val stubs = overlays.split("@Deprecated(").drop(1).map { it.substringBefore("\n\n") }
+    fun stub(signature: String) = stubs.singleOrNull { signature in it } ?: error("no stub $signature in ${stubs.size}")
+    for (sig in listOf("fun SearchBar(state: Any?, inputField: Any?,", "fun SearchBar(query: Any?,", "fun DockedSearchBar(query: Any?,", "fun AlertDialog(onDismissRequest: Any?, modifier: Any? = null, properties: Any? = null, content: Any?)")) {
+      val s = stub(sig)
+      assertTrue("level = DeprecationLevel.ERROR" in s && "@dev.keliver.compose.KeliverErrorStub" in s && "is not in the generated API" in s, s)
+    }
+    // The generated overload (inputField, expanded, onExpandedChange) is a widget, not also a stub.
+    assertEquals(0, stubs.count { "fun SearchBar(inputField:" in it })
+    assertTrue("public fun SearchBar(\n  inputField:" in overlays || "fun SearchBar(\n  inputField" in overlays, "the generated overload stays")
+  }
+
   /** Coil's own library types are not in Compose's mirror space, so coil keeps its placeholders. */
   @Test fun coilKeepsThePlaceholdersOfItsOwnPackage() {
     val coil = File("../keliver-compose-coil-compose/src/commonMain/kotlin/dev/keliver/coil3/compose/Generated.kt").readText()
@@ -82,6 +109,15 @@ class BasedGroupTest {
   @Test fun aFactoryDefaultNamingItsOwnersMemberIsSnapshotted() {
     assertTrue("yearSelectionSkeleton: kotlin.String = \"yMMMM\"," in values, values.substringAfter("fun dateFormatter(").take(400))
     assertFalse("YearMonthSkeleton" in values)
+  }
+
+  /** rv-395 L5: the host's replay names the public constants (so a Compose that changes one is followed), the guest's mirror keeps the snapshot. */
+  @Test fun theHostReplayNamesAPublicOwnerMemberInsteadOfItsValue() {
+    val host = File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt").readText()
+    val replay = host.lines().first { l -> "?: androidx.compose.material3.DatePickerDefaults.YearMonthSkeleton" in l }
+    assertTrue("call.arg<kotlin.String>(1) ?: androidx.compose.material3.DatePickerDefaults.YearMonthSkeleton" in replay, replay)
+    assertFalse("\"yMMMM\"" in host, "no snapshot of the skeleton in the host")
+    assertTrue("yearSelectionSkeleton: kotlin.String = \"yMMMM\"," in values, "the guest's mirror keeps the snapshot")
   }
 
   /**

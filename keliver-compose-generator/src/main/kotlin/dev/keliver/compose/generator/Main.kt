@@ -345,7 +345,8 @@ fun generate(
   FrameRuleEmitter(config, plans.filterIsInstance<Plan.Generated>()).checkExceptions()
   // MS4-07: the generic error stubs read the whole Compose index, and skip names the guest already declares
   // (the hand-written files beside the generated ones, and the values this run writes).
-  val wantsStubs = config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty()
+  // MS4-18 slice 2 (rv-395 M1): a group with a base stubs the other overloads of the widgets it declares (ErrorStubs.overloadsOf).
+  val wantsStubs = config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty() || config.base != null
   val e = Emitter(config, plans, factories, defaults, api::supertypes, if (wantsStubs) GenericIndex(classpath) else null)
   val values = e.values()
   // Remote objects (G2) have their own emitter, which appends its members to the same lock.
@@ -463,11 +464,13 @@ fun runGroup(args: List<String>): List<String> {
   // another group's run); the editor-render root is shared by every group, so a group owns only its
   // `GeneratedEditorRender_<Group>.kt` there (the dispatcher `Generated.kt` is the dispatcher's).
   // A group's remote objects (G2) are `GeneratedRemote.kt` beside `Generated.kt` in its guest and host roots.
+  // MS4-23 (design §33): a group the root lists (`--root-config`) gets its ComposeApi constants, at its tag there.
+  val composeApi = composeApiFiles(config, out.lock.level, if ("--root-config" in args) File(arg("--root-config")) else null)
   class GroupRoot(val root: File, val files: Map<String, String>, val ownFileNames: Set<String>)
   val roots = listOf(
     GroupRoot(File(arg("--out-schema")), out.schema, setOf("Generated.kt")),
-    GroupRoot(File(arg("--out-guest")), out.guest + out.remoteGuest, setOf("Generated${config.guestFileSuffix}.kt", "GeneratedRemote${config.guestFileSuffix}.kt")),
-    GroupRoot(File(arg("--out-host")), out.host + out.remoteHost, setOf("Generated.kt", REMOTE_FILE)),
+    GroupRoot(File(arg("--out-guest")), out.guest + out.remoteGuest + composeApi.guest, setOf("Generated${config.guestFileSuffix}.kt", "GeneratedRemote${config.guestFileSuffix}.kt")),
+    GroupRoot(File(arg("--out-host")), out.host + out.remoteHost + composeApi.host, setOf("Generated.kt", REMOTE_FILE)),
   ) + (if ("--out-values" in args) listOf(GroupRoot(File(arg("--out-values")), out.values, setOf(GENERATED_DEFAULTS))) else emptyList()) +
     (if ("--out-editor-render" in args) listOf(GroupRoot(File(arg("--out-editor-render")), out.editorRender, setOf(editorRenderFile(config.group)))) else emptyList())
   val expected = buildMap {
@@ -502,6 +505,24 @@ fun runGroup(args: List<String>): List<String> {
     if (out.errorStubs.isNotEmpty()) println("  error stubs: ${stubCounts(out.errorStubs)}; ${out.skippedStubs.size} skipped (no guest receiver type, or a standard-library name)")
   }
   return problems
+}
+
+/** A group's ComposeApi files (MS4-23), relative to its guest and host roots; empty for a group the root does not list. */
+class ComposeApiFiles(val guest: Map<String, String>, val host: Map<String, String>)
+
+/**
+ * The ComposeApi constants of [config]'s group at [level] (design §33): keyed by the group's tag in [rootConfig] (the
+ * product's `root.json`). None without a root config, or when the root does not list the group (the prototype).
+ */
+fun composeApiFiles(config: Config, level: Int, rootConfig: File?): ComposeApiFiles {
+  val tag = rootConfig?.let { ComposeApiEmit.tagIn(it, "${config.schemaPackage}.${config.schemaName}") }
+    ?: return ComposeApiFiles(emptyMap(), emptyMap())
+  val what = "group ${config.group} (${config.group}.lock.json)"
+  val pkg = config.schemaPackage
+  return ComposeApiFiles(
+    mapOf(ComposeApiEmit.guest(header(config.group), "${ComposeApiEmit.dir(pkg)}/api/Generated${config.guestFileSuffix}.kt", "$pkg.api", what, "$tag", level)),
+    mapOf(ComposeApiEmit.host(header(config.group), "${ComposeApiEmit.dir(pkg)}/composeui/api/Generated.kt", "$pkg.composeui.api", what, "$tag", level)),
+  )
 }
 
 /** What the dispatcher's check reports: its own text, and any group interpreter in the shared root that no listed group writes. */

@@ -1,7 +1,7 @@
 {
   "group": "core",
-  "level": 19,
-  "nextWidgetTag": 100,
+  "level": 20,
+  "nextWidgetTag": 113,
   "nextModifierTag": 69,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -628,6 +628,29 @@
         "colorFilter": 1
       }
     },
+    "androidx.compose.material3.pulltorefresh/PullToRefreshBox(isRefreshing:kotlin.Boolean,onRefresh:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,state:androidx.compose.material3.pulltorefresh.PullToRefreshState,contentAlignment:androidx.compose.ui.Alignment,indicator:@Composable androidx.compose.foundation.layout.BoxScope.()->kotlin.Unit,content:@Composable androidx.compose.foundation.layout.BoxScope.()->kotlin.Unit)": {
+      "tag": 112,
+      "name": "GenPullToRefreshBox1",
+      "params": {
+        "isRefreshing": 1,
+        "onRefresh": 2,
+        "modifier": 3,
+        "state": 4,
+        "contentAlignment": 5,
+        "indicator": 6,
+        "content": 7,
+        "state.report": 8
+      },
+      "since": 20,
+      "wire": {
+        "isRefreshing": 20,
+        "onRefresh": 20,
+        "state": 20,
+        "contentAlignment": 20,
+        "content": 20,
+        "state.report": 20
+      }
+    },
     "androidx.compose.material3/AssistChip(onClick:()->kotlin.Unit,label:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ChipColors,elevation:androidx.compose.material3.ChipElevation?,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
       "tag": 56,
       "name": "GenAssistChip1",
@@ -656,7 +679,6 @@
         "shape": 10,
         "colors": 10,
         "elevation": 10,
-        "border": 10,
         "leadingIcon.present": 10,
         "trailingIcon.present": 10
       }
@@ -869,6 +891,72 @@
         "strokeWidth": 10,
         "trackColor": 10,
         "gapSize": 10
+      }
+    },
+    "androidx.compose.material3/DismissibleDrawerSheet(drawerState:androidx.compose.material3.DrawerState,modifier:androidx.compose.ui.Modifier,drawerShape:androidx.compose.ui.graphics.Shape,drawerContainerColor:androidx.compose.ui.graphics.Color,drawerContentColor:androidx.compose.ui.graphics.Color,drawerTonalElevation:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
+      "tag": 106,
+      "name": "GenDismissibleDrawerSheet2",
+      "params": {
+        "drawerState": 1,
+        "modifier": 2,
+        "drawerShape": 3,
+        "drawerContainerColor": 4,
+        "drawerContentColor": 5,
+        "drawerTonalElevation": 6,
+        "windowInsets": 7,
+        "content": 8,
+        "drawerState.report": 9
+      },
+      "since": 20,
+      "wire": {
+        "drawerState": 20,
+        "drawerShape": 20,
+        "drawerContainerColor": 20,
+        "drawerContentColor": 20,
+        "drawerTonalElevation": 20,
+        "content": 20,
+        "drawerState.report": 20
+      }
+    },
+    "androidx.compose.material3/DismissibleDrawerSheet(modifier:androidx.compose.ui.Modifier,drawerShape:androidx.compose.ui.graphics.Shape,drawerContainerColor:androidx.compose.ui.graphics.Color,drawerContentColor:androidx.compose.ui.graphics.Color,drawerTonalElevation:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
+      "tag": 105,
+      "name": "GenDismissibleDrawerSheet1",
+      "params": {
+        "modifier": 1,
+        "drawerShape": 2,
+        "drawerContainerColor": 3,
+        "drawerContentColor": 4,
+        "drawerTonalElevation": 5,
+        "windowInsets": 6,
+        "content": 7
+      },
+      "since": 20,
+      "wire": {
+        "drawerShape": 20,
+        "drawerContainerColor": 20,
+        "drawerContentColor": 20,
+        "drawerTonalElevation": 20,
+        "content": 20
+      }
+    },
+    "androidx.compose.material3/DismissibleNavigationDrawer(drawerContent:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,drawerState:androidx.compose.material3.DrawerState,gesturesEnabled:kotlin.Boolean,content:@Composable ()->kotlin.Unit)": {
+      "tag": 101,
+      "name": "GenDismissibleNavigationDrawer1",
+      "params": {
+        "drawerContent": 1,
+        "modifier": 2,
+        "drawerState": 3,
+        "gesturesEnabled": 4,
+        "content": 5,
+        "drawerState.report": 6
+      },
+      "since": 20,
+      "wire": {
+        "drawerContent": 20,
+        "drawerState": 20,
+        "gesturesEnabled": 20,
+        "content": 20,
+        "drawerState.report": 20
       }
     },
     "androidx.compose.material3/ElevatedAssistChip(onClick:()->kotlin.Unit,label:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ChipColors,elevation:androidx.compose.material3.ChipElevation?,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
@@ -1231,7 +1319,6 @@
         "shape": 10,
         "colors": 10,
         "elevation": 10,
-        "border": 10,
         "leadingIcon.present": 10,
         "trailingIcon.present": 10
       }
@@ -1382,7 +1469,6 @@
         "shape": 10,
         "colors": 10,
         "elevation": 10,
-        "border": 10,
         "leadingIcon.present": 10,
         "avatar.present": 10,
         "trailingIcon.present": 10
@@ -1535,6 +1621,74 @@
         "colors": 17
       }
     },
+    "androidx.compose.material3/ModalDrawerSheet(drawerState:androidx.compose.material3.DrawerState,modifier:androidx.compose.ui.Modifier,drawerShape:androidx.compose.ui.graphics.Shape,drawerContainerColor:androidx.compose.ui.graphics.Color,drawerContentColor:androidx.compose.ui.graphics.Color,drawerTonalElevation:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
+      "tag": 104,
+      "name": "GenModalDrawerSheet2",
+      "params": {
+        "drawerState": 1,
+        "modifier": 2,
+        "drawerShape": 3,
+        "drawerContainerColor": 4,
+        "drawerContentColor": 5,
+        "drawerTonalElevation": 6,
+        "windowInsets": 7,
+        "content": 8,
+        "drawerState.report": 9
+      },
+      "since": 20,
+      "wire": {
+        "drawerState": 20,
+        "drawerShape": 20,
+        "drawerContainerColor": 20,
+        "drawerContentColor": 20,
+        "drawerTonalElevation": 20,
+        "content": 20,
+        "drawerState.report": 20
+      }
+    },
+    "androidx.compose.material3/ModalDrawerSheet(modifier:androidx.compose.ui.Modifier,drawerShape:androidx.compose.ui.graphics.Shape,drawerContainerColor:androidx.compose.ui.graphics.Color,drawerContentColor:androidx.compose.ui.graphics.Color,drawerTonalElevation:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
+      "tag": 103,
+      "name": "GenModalDrawerSheet1",
+      "params": {
+        "modifier": 1,
+        "drawerShape": 2,
+        "drawerContainerColor": 3,
+        "drawerContentColor": 4,
+        "drawerTonalElevation": 5,
+        "windowInsets": 6,
+        "content": 7
+      },
+      "since": 20,
+      "wire": {
+        "drawerShape": 20,
+        "drawerContainerColor": 20,
+        "drawerContentColor": 20,
+        "drawerTonalElevation": 20,
+        "content": 20
+      }
+    },
+    "androidx.compose.material3/ModalNavigationDrawer(drawerContent:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,drawerState:androidx.compose.material3.DrawerState,gesturesEnabled:kotlin.Boolean,scrimColor:androidx.compose.ui.graphics.Color,content:@Composable ()->kotlin.Unit)": {
+      "tag": 100,
+      "name": "GenModalNavigationDrawer1",
+      "params": {
+        "drawerContent": 1,
+        "modifier": 2,
+        "drawerState": 3,
+        "gesturesEnabled": 4,
+        "scrimColor": 5,
+        "content": 6,
+        "drawerState.report": 7
+      },
+      "since": 20,
+      "wire": {
+        "drawerContent": 20,
+        "drawerState": 20,
+        "gesturesEnabled": 20,
+        "scrimColor": 20,
+        "content": 20,
+        "drawerState.report": 20
+      }
+    },
     "androidx.compose.material3/MultiChoiceSegmentedButtonRow(modifier:androidx.compose.ui.Modifier,space:androidx.compose.ui.unit.Dp,content:@Composable androidx.compose.material3.MultiChoiceSegmentedButtonRowScope.()->kotlin.Unit)": {
       "tag": 96,
       "name": "GenMultiChoiceSegmentedButtonRow1",
@@ -1593,6 +1747,33 @@
         "contentColor": 17,
         "tonalElevation": 17,
         "content": 17
+      }
+    },
+    "androidx.compose.material3/NavigationDrawerItem(label:@Composable ()->kotlin.Unit,selected:kotlin.Boolean,onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,icon:(@Composable ()->kotlin.Unit)?,badge:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.NavigationDrawerItemColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 108,
+      "name": "GenNavigationDrawerItem1",
+      "params": {
+        "label": 1,
+        "selected": 2,
+        "onClick": 3,
+        "modifier": 4,
+        "icon": 5,
+        "badge": 6,
+        "shape": 7,
+        "colors": 8,
+        "interactionSource": 9,
+        "icon.present": 10,
+        "badge.present": 11
+      },
+      "since": 20,
+      "wire": {
+        "label": 20,
+        "selected": 20,
+        "onClick": 20,
+        "icon": 20,
+        "badge": 20,
+        "icon.present": 20,
+        "badge.present": 20
       }
     },
     "androidx.compose.material3/NavigationRail(modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,header:(@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)?,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
@@ -1759,7 +1940,6 @@
         "enabled": 10,
         "shape": 10,
         "colors": 10,
-        "border": 10,
         "content": 10
       }
     },
@@ -1904,6 +2084,41 @@
         "keyboardActions.event": 18
       }
     },
+    "androidx.compose.material3/PermanentDrawerSheet(modifier:androidx.compose.ui.Modifier,drawerShape:androidx.compose.ui.graphics.Shape,drawerContainerColor:androidx.compose.ui.graphics.Color,drawerContentColor:androidx.compose.ui.graphics.Color,drawerTonalElevation:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
+      "tag": 107,
+      "name": "GenPermanentDrawerSheet1",
+      "params": {
+        "modifier": 1,
+        "drawerShape": 2,
+        "drawerContainerColor": 3,
+        "drawerContentColor": 4,
+        "drawerTonalElevation": 5,
+        "windowInsets": 6,
+        "content": 7
+      },
+      "since": 20,
+      "wire": {
+        "drawerShape": 20,
+        "drawerContainerColor": 20,
+        "drawerContentColor": 20,
+        "drawerTonalElevation": 20,
+        "content": 20
+      }
+    },
+    "androidx.compose.material3/PermanentNavigationDrawer(drawerContent:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)": {
+      "tag": 102,
+      "name": "GenPermanentNavigationDrawer1",
+      "params": {
+        "drawerContent": 1,
+        "modifier": 2,
+        "content": 3
+      },
+      "since": 20,
+      "wire": {
+        "drawerContent": 20,
+        "content": 20
+      }
+    },
     "androidx.compose.material3/PrimaryTabRow(selectedTabIndex:kotlin.Int,modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,indicator:@Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit,divider:@Composable ()->kotlin.Unit,tabs:@Composable ()->kotlin.Unit)": {
       "tag": 90,
       "name": "GenPrimaryTabRow1",
@@ -1998,7 +2213,8 @@
         "contentColor": 5,
         "content": 5,
         "content.padding": 5,
-        "content.paddingReport": 5
+        "content.paddingReport": 5,
+        "floatingActionButtonPosition": 20
       }
     },
     "androidx.compose.material3/SecondaryTabRow(selectedTabIndex:kotlin.Int,modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,indicator:@Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit,divider:@Composable ()->kotlin.Unit,tabs:@Composable ()->kotlin.Unit)": {
@@ -2110,6 +2326,53 @@
         "content": 11
       }
     },
+    "androidx.compose.material3/Snackbar(modifier:androidx.compose.ui.Modifier,action:(@Composable ()->kotlin.Unit)?,dismissAction:(@Composable ()->kotlin.Unit)?,actionOnNewLine:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,actionContentColor:androidx.compose.ui.graphics.Color,dismissActionContentColor:androidx.compose.ui.graphics.Color,content:@Composable ()->kotlin.Unit)": {
+      "tag": 110,
+      "name": "GenSnackbar1",
+      "params": {
+        "modifier": 1,
+        "action": 2,
+        "dismissAction": 3,
+        "actionOnNewLine": 4,
+        "shape": 5,
+        "containerColor": 6,
+        "contentColor": 7,
+        "actionContentColor": 8,
+        "dismissActionContentColor": 9,
+        "content": 10,
+        "action.present": 11,
+        "dismissAction.present": 12
+      },
+      "since": 20,
+      "wire": {
+        "action": 20,
+        "dismissAction": 20,
+        "actionOnNewLine": 20,
+        "shape": 20,
+        "containerColor": 20,
+        "contentColor": 20,
+        "actionContentColor": 20,
+        "dismissActionContentColor": 20,
+        "content": 20,
+        "action.present": 20,
+        "dismissAction.present": 20
+      }
+    },
+    "androidx.compose.material3/SnackbarHost(hostState:androidx.compose.material3.SnackbarHostState,modifier:androidx.compose.ui.Modifier,snackbar:@Composable (androidx.compose.material3.SnackbarData)->kotlin.Unit)": {
+      "tag": 109,
+      "name": "GenSnackbarHost1",
+      "params": {
+        "hostState": 1,
+        "modifier": 2,
+        "snackbar": 3,
+        "hostState.report": 4
+      },
+      "since": 20,
+      "wire": {
+        "hostState": 20,
+        "hostState.report": 20
+      }
+    },
     "androidx.compose.material3/SuggestionChip(onClick:()->kotlin.Unit,label:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,icon:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ChipColors,elevation:androidx.compose.material3.ChipElevation?,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
       "tag": 61,
       "name": "GenSuggestionChip1",
@@ -2135,7 +2398,6 @@
         "shape": 10,
         "colors": 10,
         "elevation": 10,
-        "border": 10,
         "icon.present": 10
       }
     },
@@ -2252,6 +2514,31 @@
         "shadowElevation": 10,
         "border": 10,
         "content": 10
+      }
+    },
+    "androidx.compose.material3/SwipeToDismissBox(state:androidx.compose.material3.SwipeToDismissBoxState,backgroundContent:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enableDismissFromStartToEnd:kotlin.Boolean,enableDismissFromEndToStart:kotlin.Boolean,gesturesEnabled:kotlin.Boolean,onDismiss:(androidx.compose.material3.SwipeToDismissBoxValue)->kotlin.Unit,content:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit)": {
+      "tag": 111,
+      "name": "GenSwipeToDismissBox1",
+      "params": {
+        "state": 1,
+        "backgroundContent": 2,
+        "modifier": 3,
+        "enableDismissFromStartToEnd": 4,
+        "enableDismissFromEndToStart": 5,
+        "gesturesEnabled": 6,
+        "onDismiss": 7,
+        "content": 8,
+        "state.report": 9
+      },
+      "since": 20,
+      "wire": {
+        "state": 20,
+        "backgroundContent": 20,
+        "enableDismissFromStartToEnd": 20,
+        "enableDismissFromEndToStart": 20,
+        "gesturesEnabled": 20,
+        "content": 20,
+        "state.report": 20
       }
     },
     "androidx.compose.material3/Switch(checked:kotlin.Boolean,onCheckedChange:((kotlin.Boolean)->kotlin.Unit)?,modifier:androidx.compose.ui.Modifier,thumbContent:(@Composable ()->kotlin.Unit)?,enabled:kotlin.Boolean,colors:androidx.compose.material3.SwitchColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {

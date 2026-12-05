@@ -6,6 +6,13 @@
 // - Show declarations: true
 
 // Library unique name: <dev.keliver:keliver-compose-calls-composeui>
+final object dev.keliver.calls.composeui.api/ComposeApi { // dev.keliver.calls.composeui.api/ComposeApi|null[0]
+    final const val KEY // dev.keliver.calls.composeui.api/ComposeApi.KEY|{}KEY[0]
+        final fun <get-KEY>(): kotlin/String // dev.keliver.calls.composeui.api/ComposeApi.KEY.<get-KEY>|<get-KEY>(){}[0]
+    final const val LEVEL // dev.keliver.calls.composeui.api/ComposeApi.LEVEL|{}LEVEL[0]
+        final fun <get-LEVEL>(): kotlin/Int // dev.keliver.calls.composeui.api/ComposeApi.LEVEL.<get-LEVEL>|<get-LEVEL>(){}[0]
+}
+
 final object dev.keliver.calls.composeui/GeneratedReplay { // dev.keliver.calls.composeui/GeneratedReplay|null[0]
     final fun replay(kotlinx.serialization.json/JsonElement): kotlin/Any // dev.keliver.calls.composeui/GeneratedReplay.replay|replay(kotlinx.serialization.json.JsonElement){}[0]
 }
@@ -22,6 +29,7 @@ final object dev.keliver.calls.composeui/ScopeReplayMismatches { // dev.keliver.
     final fun unknownCommand(kotlin/String, kotlin/Int) // dev.keliver.calls.composeui/ScopeReplayMismatches.unknownCommand|unknownCommand(kotlin.String;kotlin.Int){}[0]
 }
 
+final val dev.keliver.calls.composeui.api/dev_keliver_calls_composeui_api_ComposeApi$stableprop // dev.keliver.calls.composeui.api/dev_keliver_calls_composeui_api_ComposeApi$stableprop|#static{}dev_keliver_calls_composeui_api_ComposeApi$stableprop[0]
 final val dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop // dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop|#static{}dev_keliver_calls_composeui_GeneratedReplay$stableprop[0]
 final val dev.keliver.calls.composeui/dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop // dev.keliver.calls.composeui/dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop|#static{}dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop[0]
 
@@ -30,5 +38,6 @@ final fun (androidx.compose.ui.graphics.drawscope/DrawScope).dev.keliver.calls.c
 final fun (androidx.compose.ui.graphics.drawscope/DrawTransform).dev.keliver.calls.composeui/replayDrawTransform(kotlinx.serialization.json/JsonArray, androidx.compose.ui.text/TextMeasurer? = ...) // dev.keliver.calls.composeui/replayDrawTransform|replayDrawTransform@androidx.compose.ui.graphics.drawscope.DrawTransform(kotlinx.serialization.json.JsonArray;androidx.compose.ui.text.TextMeasurer?){}[0]
 final fun (androidx.compose.ui.graphics/GraphicsLayerScope).dev.keliver.calls.composeui/replayGraphicsLayerScope(kotlinx.serialization.json/JsonArray, androidx.compose.ui.text/TextMeasurer? = ...) // dev.keliver.calls.composeui/replayGraphicsLayerScope|replayGraphicsLayerScope@androidx.compose.ui.graphics.GraphicsLayerScope(kotlinx.serialization.json.JsonArray;androidx.compose.ui.text.TextMeasurer?){}[0]
 final fun (androidx.compose.ui.graphics/Path).dev.keliver.calls.composeui/replayPath(kotlinx.serialization.json/JsonArray, androidx.compose.ui.text/TextMeasurer? = ...) // dev.keliver.calls.composeui/replayPath|replayPath@androidx.compose.ui.graphics.Path(kotlinx.serialization.json.JsonArray;androidx.compose.ui.text.TextMeasurer?){}[0]
+final fun dev.keliver.calls.composeui.api/dev_keliver_calls_composeui_api_ComposeApi$stableprop_getter(): kotlin/Int // dev.keliver.calls.composeui.api/dev_keliver_calls_composeui_api_ComposeApi$stableprop_getter|dev_keliver_calls_composeui_api_ComposeApi$stableprop_getter(){}[0]
 final fun dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop_getter(): kotlin/Int // dev.keliver.calls.composeui/dev_keliver_calls_composeui_GeneratedReplay$stableprop_getter|dev_keliver_calls_composeui_GeneratedReplay$stableprop_getter(){}[0]
 final fun dev.keliver.calls.composeui/dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop_getter(): kotlin/Int // dev.keliver.calls.composeui/dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop_getter|dev_keliver_calls_composeui_ScopeReplayMismatches$stableprop_getter(){}[0]

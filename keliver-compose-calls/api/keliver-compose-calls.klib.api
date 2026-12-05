@@ -3700,9 +3700,19 @@ final class dev.keliver.calls.runtime/CommandStack { // dev.keliver.calls.runtim
     final fun restart(kotlin/IntArray) // dev.keliver.calls.runtime/CommandStack.restart|restart(kotlin.IntArray){}[0]
 }
 
+final object dev.keliver.calls.api/ComposeApi { // dev.keliver.calls.api/ComposeApi|null[0]
+    final const val KEY // dev.keliver.calls.api/ComposeApi.KEY|{}KEY[0]
+        final fun <get-KEY>(): kotlin/String // dev.keliver.calls.api/ComposeApi.KEY.<get-KEY>|<get-KEY>(){}[0]
+    final const val LEVEL // dev.keliver.calls.api/ComposeApi.LEVEL|{}LEVEL[0]
+        final fun <get-LEVEL>(): kotlin/Int // dev.keliver.calls.api/ComposeApi.LEVEL.<get-LEVEL>|<get-LEVEL>(){}[0]
+    final const val MANIFEST_ITEM // dev.keliver.calls.api/ComposeApi.MANIFEST_ITEM|{}MANIFEST_ITEM[0]
+        final fun <get-MANIFEST_ITEM>(): kotlin/String // dev.keliver.calls.api/ComposeApi.MANIFEST_ITEM.<get-MANIFEST_ITEM>|<get-MANIFEST_ITEM>(){}[0]
+}
+
 final const val dev.keliver.calls.runtime/NOT_PASSED_STRING // dev.keliver.calls.runtime/NOT_PASSED_STRING|{}NOT_PASSED_STRING[0]
     final fun <get-NOT_PASSED_STRING>(): kotlin/String // dev.keliver.calls.runtime/NOT_PASSED_STRING.<get-NOT_PASSED_STRING>|<get-NOT_PASSED_STRING>(){}[0]
 
+final val dev.keliver.calls.api/dev_keliver_calls_api_ComposeApi$stableprop // dev.keliver.calls.api/dev_keliver_calls_api_ComposeApi$stableprop|#static{}dev_keliver_calls_api_ComposeApi$stableprop[0]
 final val dev.keliver.calls.compose.animation.core/Ease // dev.keliver.calls.compose.animation.core/Ease|{}Ease[0]
     final fun <get-Ease>(): dev.keliver.calls.compose.animation.core/Easing // dev.keliver.calls.compose.animation.core/Ease.<get-Ease>|<get-Ease>(){}[0]
 final val dev.keliver.calls.compose.animation.core/EaseIn // dev.keliver.calls.compose.animation.core/EaseIn|{}EaseIn[0]
@@ -4014,6 +4024,7 @@ final fun (dev.keliver.calls.compose.ui.graphics/Path).dev.keliver.calls.compose
 final fun (dev.keliver.calls.compose.ui.graphics/Path).dev.keliver.calls.compose.ui.graphics/reverse(kotlin/Any? = ...): kotlin/Nothing // dev.keliver.calls.compose.ui.graphics/reverse|reverse@dev.keliver.calls.compose.ui.graphics.Path(kotlin.Any?){}[0]
 final fun (dev.keliver.calls.compose.ui.graphics/Path).dev.keliver.calls.compose.ui.graphics/toSvg(kotlin/Any? = ...): kotlin/Nothing // dev.keliver.calls.compose.ui.graphics/toSvg|toSvg@dev.keliver.calls.compose.ui.graphics.Path(kotlin.Any?){}[0]
 final fun (dev.keliver.calls.runtime/CallRecorded).dev.keliver.calls.runtime/readValues(kotlin/String): kotlin.collections/Map<kotlin/String, kotlin/Any?> // dev.keliver.calls.runtime/readValues|readValues@dev.keliver.calls.runtime.CallRecorded(kotlin.String){}[0]
+final fun dev.keliver.calls.api/dev_keliver_calls_api_ComposeApi$stableprop_getter(): kotlin/Int // dev.keliver.calls.api/dev_keliver_calls_api_ComposeApi$stableprop_getter|dev_keliver_calls_api_ComposeApi$stableprop_getter(){}[0]
 final fun dev.keliver.calls.compose.animation.core/CubicBezierEasing(kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float): dev.keliver.calls.compose.animation.core/CubicBezierEasing // dev.keliver.calls.compose.animation.core/CubicBezierEasing|CubicBezierEasing(kotlin.Float;kotlin.Float;kotlin.Float;kotlin.Float){}[0]
 final fun dev.keliver.calls.compose.animation.core/FloatExponentialDecaySpec(kotlin/Float? = ..., kotlin/Float? = ...): dev.keliver.calls.compose.animation.core/FloatExponentialDecaySpec // dev.keliver.calls.compose.animation.core/FloatExponentialDecaySpec|FloatExponentialDecaySpec(kotlin.Float?;kotlin.Float?){}[0]
 final fun dev.keliver.calls.compose.animation.core/FloatSpringSpec(kotlin/Float? = ..., kotlin/Float? = ..., kotlin/Float? = ...): dev.keliver.calls.compose.animation.core/FloatSpringSpec // dev.keliver.calls.compose.animation.core/FloatSpringSpec|FloatSpringSpec(kotlin.Float?;kotlin.Float?;kotlin.Float?){}[0]

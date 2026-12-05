@@ -15,9 +15,11 @@
  */
 package dev.keliver.compose
 
+import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isInstanceOf
 import assertk.assertions.isTrue
 import kotlin.test.Test
 
@@ -50,6 +52,23 @@ class KeliverHostFeaturesTest {
   fun todaysFeaturesRequireNothing() {
     assertThat(KeliverHostFeatures.missingRequirements(KeliverHostFeatures.all)).isEmpty()
     assertThat(KeliverHostFeatures.missingRequirements(setOf(KeliverHostFeatures.PRESS_1))).isEmpty()
+  }
+
+  /** MS4-23: a group's renderers at level 3 declare levels 1 to 3, as H0 asks of every feature. */
+  @Test
+  fun aGeneratedGroupDeclaresEveryLevelUpToItsOwn() {
+    assertThat(KeliverHostFeatures.compose("10", 3)).isEqualTo(setOf("keliver.compose.10@1", "keliver.compose.10@2", "keliver.compose.10@3"))
+    assertThat(KeliverHostFeatures.compose("values", 1)).isEqualTo(setOf("keliver.compose.values@1"))
+    for (name in KeliverHostFeatures.compose("100", 2) + KeliverHostFeatures.compose("values", 4)) {
+      assertThat(KeliverHostFeatures.isComposeLevel(name), name).isTrue()
+    }
+    for (bad in listOf("keliver.compose.core@1", "keliver.compose.10@0", "keliver.compose.010@1", "keliver.compose.2001@1", "keliver.compose.10", "keliver.compose.10@", "keliver.focus@1")) {
+      assertThat(KeliverHostFeatures.isComposeLevel(bad), bad).isEqualTo(false)
+    }
+    // Not a feature Keliver lists: the levels come from each group's generated constants.
+    assertThat(KeliverHostFeatures.all.none { KeliverHostFeatures.isComposeLevel(it) }).isTrue()
+    assertFailure { KeliverHostFeatures.compose("core", 1) }.isInstanceOf<IllegalArgumentException>()
+    assertFailure { KeliverHostFeatures.compose("10", 0) }.isInstanceOf<IllegalArgumentException>()
   }
 
   /** As `keliver.nav.reveal@1` will require `keliver.nav.retainedContainer@2` (design 3.2, I8). */

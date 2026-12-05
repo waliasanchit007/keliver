@@ -120,3 +120,11 @@ public class AsyncImagePainter private constructor() {
   }
 }
 
+@Deprecated("Keliver: `AsyncImage` (composable function in `coil3.compose`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun AsyncImage(model: Any?, contentDescription: Any?, imageLoader: Any?, modifier: Any? = null, placeholder: Any? = null, error: Any? = null, fallback: Any? = null, onLoading: Any? = null, onSuccess: Any? = null, onError: Any? = null, alignment: Any? = null, contentScale: Any? = null, alpha: Any? = null, colorFilter: Any? = null, filterQuality: Any? = null, clipToBounds: Any? = null): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `AsyncImage` (composable function in `coil3.compose`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'transform': `(coil3.compose.AsyncImagePainter.State)->coil3.compose.AsyncImagePainter.State` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun AsyncImage(model: Any?, contentDescription: Any?, imageLoader: Any?, modifier: Any? = null, transform: Any? = null, onState: Any? = null, alignment: Any? = null, contentScale: Any? = null, alpha: Any? = null, colorFilter: Any? = null, filterQuality: Any? = null, clipToBounds: Any? = null): Unit = throw UnsupportedOperationException()
+

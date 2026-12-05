@@ -68,6 +68,14 @@ public final class dev/keliver/compose/material3/TimePickerState {
 	public final fun setMinute (I)V
 }
 
+public final class dev/keliver/compose/material3pickers/api/ComposeApi {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3pickers/api/ComposeApi;
+	public static final field KEY Ljava/lang/String;
+	public static final field LEVEL I
+	public static final field MANIFEST_ITEM Ljava/lang/String;
+}
+
 public abstract interface class dev/keliver/compose/material3pickers/compose/GenColumnScope {
 }
 

@@ -14,3 +14,10 @@ public final class dev/keliver/compose/material3overlays/composeui/ComposeUiKeli
 	public fun GenTooltipScopeRichTooltip1 ()Ldev/keliver/compose/material3overlays/widget/GenTooltipScopeRichTooltip1;
 }
 
+public final class dev/keliver/compose/material3overlays/composeui/api/ComposeApi {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3overlays/composeui/api/ComposeApi;
+	public static final field KEY Ljava/lang/String;
+	public static final field LEVEL I
+}
+
