@@ -82,7 +82,7 @@ class AppComponentsTest {
   """.trimIndent()
 
   /** An app module: [sets] (source set → file name → text) compiled together into a jar, and the run's arguments. */
-  private inner class App(val sets: Map<String, Map<String, String>>) {
+  private inner class App(val sets: Map<String, Map<String, String>>, val external: Map<String, String> = emptyMap()) {
     val dir: File = Files.createTempDirectory("keliver-app").toFile().also { dirs += it }
     val lock = File(dir, "keliver-app.lock.json")
     val rootLock = File(dir, "keliver-app-root.lock.json")
@@ -104,7 +104,9 @@ class AppComponentsTest {
       val out = File(dir, "classes").also { it.deleteRecursively() }
       val err = ByteArrayOutputStream()
       val stdlib = kotlin.Unit::class.java.protectionDomain.codeSource.location.path
-      val files = File(dir, "src").walkTopDown().filter { it.isFile }.map { it.path }.toList() + annotationFile.path
+      // Another module of the app: compiled into the jar, but not a scanned source set.
+      for ((name, text) in external) File(dir, "external/$name").also { it.parentFile.mkdirs() }.writeText(text)
+      val files = (File(dir, "src").walkTopDown() + File(dir, "external").walkTopDown()).filter { it.isFile }.map { it.path }.toList() + annotationFile.path
       val code = K2JVMCompiler().exec(
         PrintStream(err), "-no-stdlib", "-no-reflect", "-nowarn", "-jvm-target", "17",
         "-classpath", (listOf(stdlib) + composeApi.map { it.path }).joinToString(File.pathSeparator),
@@ -353,6 +355,107 @@ class AppComponentsTest {
     // A literal or a Compose value as the default is fine.
     val ok = App(mapOf("commonMain" to mapOf("Tint.kt" to "$header\nimport androidx.compose.ui.graphics.Color\n\n@KeliverAppComponent\n@Composable\nfun Badge(label: String, tint: Color = Color.Red, modifier: Modifier = Modifier) {\n  Text(label, modifier)\n}\n")))
     assertEquals(emptyList(), ok.run().problems)
+  }
+
+  /** F3: a member after a `.` is not a root identifier: `MaterialTheme.shapes.medium` is fine though the app declares a top-level `medium`. */
+  @Test fun aMemberAccessInADefaultIsNotMistakenForTheAppsOwnName() {
+    val src = """
+      package example.app
+
+      import androidx.compose.material3.*
+      import androidx.compose.runtime.Composable
+      import androidx.compose.ui.Modifier
+      import androidx.compose.ui.graphics.Shape
+      import dev.keliver.compose.annotations.ExperimentalKeliverAppComponentsApi
+      import dev.keliver.compose.annotations.KeliverAppComponent
+
+      val medium = 8
+
+      @OptIn(ExperimentalKeliverAppComponentsApi::class)
+      @KeliverAppComponent
+      @Composable
+      fun Chip(label: String, shape: Shape = MaterialTheme.shapes.medium, modifier: Modifier = Modifier) {
+        Text(label, modifier)
+      }
+    """.trimIndent()
+    val app = App(mapOf("commonMain" to mapOf("Chip.kt" to src)))
+    assertEquals(emptyList(), app.run().problems)
+    assertEquals(listOf("MaterialTheme"), rootIdentifiers("MaterialTheme.shapes.medium"))
+    assertEquals(listOf("RoundedCornerShape"), rootIdentifiers("RoundedCornerShape(8.dp, topEnd = 0.dp)"))
+    assertEquals(listOf("Color"), rootIdentifiers("Color(0xFFE082)"))
+  }
+
+  /** F2: a default naming a declaration of another module of the app is refused by name: the guest stub could not compile it. */
+  @Test fun aDefaultFromAnotherModuleOfTheAppIsRefusedByName() {
+    val design = "package com.example.design\n\nobject AppSpacing {\n  val medium = androidx.compose.ui.unit.Dp(8f)\n}\n"
+    fun app(imports: String) = App(
+      mapOf(
+        "commonMain" to mapOf(
+          "Gap.kt" to """
+            package example.app
+
+            import androidx.compose.material3.Text
+            import androidx.compose.runtime.Composable
+            import androidx.compose.ui.Modifier
+            import androidx.compose.ui.unit.Dp
+            import dev.keliver.compose.annotations.ExperimentalKeliverAppComponentsApi
+            import dev.keliver.compose.annotations.KeliverAppComponent
+            $imports
+
+            @OptIn(ExperimentalKeliverAppComponentsApi::class)
+            @KeliverAppComponent
+            @Composable
+            fun Gap(label: String, gap: Dp = AppSpacing.medium, modifier: Modifier = Modifier) {
+              Text(label, modifier)
+            }
+          """.trimIndent(),
+        ),
+      ),
+      external = mapOf("com/example/design/AppSpacing.kt" to design),
+    )
+    val byImport = app("import com.example.design.AppSpacing").run().problems
+    assertEquals(1, byImport.size, byImport.joinToString("\n"))
+    assertTrue(
+      "refused: example.app.Gap: parameter 'gap' defaults to `AppSpacing.medium`, which names `com.example.design.AppSpacing`, which is neither Kotlin nor a Compose declaration" in byImport[0],
+      byImport[0],
+    )
+    // A wildcard import of another module may hold it too: refused, naming the import.
+    val byStar = app("import com.example.design.*").run().problems
+    assertTrue(byStar.single().contains("`AppSpacing`, which resolves to no Kotlin or Compose import") && "com.example.design" in byStar.single(), byStar.joinToString("\n"))
+    // With only Compose wildcard imports a name is taken to be Compose's.
+    val compose = App(mapOf("commonMain" to mapOf("Gap.kt" to "package example.app\n\nimport androidx.compose.material3.*\nimport androidx.compose.runtime.Composable\nimport androidx.compose.ui.Modifier\nimport androidx.compose.ui.graphics.Color\nimport dev.keliver.compose.annotations.ExperimentalKeliverAppComponentsApi\nimport dev.keliver.compose.annotations.KeliverAppComponent\n\n@OptIn(ExperimentalKeliverAppComponentsApi::class)\n@KeliverAppComponent\n@Composable\nfun Tint(label: String, tint: Color = MaterialTheme.colorScheme.primary, modifier: Modifier = Modifier) {\n  Text(label, modifier)\n}\n")))
+    assertEquals(emptyList(), compose.run().problems)
+  }
+
+  /** F1: HIDDEN needs equal types for the parameters the old and the new overload share. */
+  @Test fun aHiddenOverloadWhoseSuccessorChangesATypeIsRefused() {
+    val app = twoComponents()
+    assertEquals(emptyList(), app.run().problems)
+    val hidden = """
+      @Deprecated("Use the Long overload", level = DeprecationLevel.HIDDEN)
+      @KeliverAppComponent
+      @Composable
+      fun PriceTag(amount: String, modifier: Modifier = Modifier, highlighted: Boolean = false) {
+        Text(amount, modifier)
+      }
+
+      @KeliverAppComponent
+      @Composable
+      fun PriceTag(amount: Long, modifier: Modifier = Modifier, highlighted: Boolean = false) {
+        Text(amount.toString(), modifier)
+      }
+    """.trimIndent()
+    val changed = App(mapOf("commonMain" to mapOf("Components.kt" to "$header\n\n$hidden\n\n$sectionCard\n")))
+    app.lock.copyTo(changed.lock)
+    app.rootLock.copyTo(changed.rootLock)
+    app.schema.copyRecursively(changed.schema)
+    val lockBefore = changed.lock.readText()
+    val problems = changed.run().problems
+    assertTrue(
+      problems.single().contains("the HIDDEN overload's 'amount' is kotlin.String and its visible successor's is kotlin.Long") && "plain annotated overload" in problems.single(),
+      problems.joinToString("\n"),
+    )
+    assertEquals(lockBefore, changed.lock.readText(), "a refused generation writes nothing")
   }
 
   /** L1: a missing lock is a first run only when nothing of the group exists. */

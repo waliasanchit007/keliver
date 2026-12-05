@@ -1216,6 +1216,14 @@ fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composab
     (`MaterialTheme.colorScheme.primary`, `Color.Red`) is fine. The host module therefore depends on what
     the app's defaults name (Material 3, here). An app host module also calls core's value converters
     (`Color`, `Dp`, `Shape`, `TextStyle`, …), which are now public behind `@RedwoodCodegenApi`, as coil's are.
+  - **Defaults start from names the guest has** (verify of #393, F2 and F3). Each root identifier of a
+    default expression (not one after a `.`, so `MaterialTheme.shapes.medium` is not confused with an app
+    `medium`) must be an earlier parameter, a Kotlin builtin, or resolve to `kotlin.*` or `androidx.compose.*`
+    by an explicit import, or by wildcard imports that are all Compose or Kotlin. A declaration of another
+    module of the app (a design system's `AppSpacing.medium`) is refused by name. The rule is conservative:
+    a name with no import beside a non-Compose wildcard import is refused too.
+  - **`HIDDEN` needs equal types** (F1): a hidden overload whose visible successor changes the type of a
+    shared parameter is refused (its renderer would pass one type to the other); keep it as a plain overload.
   - **A missing lock is refused when the group exists** (L1): the root lock lists the group, or one of its
     generated files is on disk. Starting again at level 1 would give old bundles' tags to new widgets.
   - The fixture's `ProductRow` covers an event, a nullable parameter and an expression default in the same-source test.
