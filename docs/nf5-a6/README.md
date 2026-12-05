@@ -407,6 +407,13 @@ of it. `run.sh a7` alone re-runs A-7 (an `a7-*.mp4` per case, to be looked at: t
    `a5-<arm>-<uptime>-*.png` pairs (a size change saves its `-bad.png` even before the swap). **A NOT MET
    caused only by size (`NOT MET (size: k of n …)`) does not count until the PNGs are read**: a window or
    inset change unrelated to the frame (keyguard, system bars) would trip it too.
+   **Maintainer ruling (2026-12-05, after the A12 rerun; a definition fix, not a new bar):** when the
+   window's height changes BEFORE the swap, A-5 compares the overlapping rows; any differing pixel in the
+   overlap, or a size change after the swap, stays BAD. On the A12 every changed launch was the window
+   being 28 px taller (1,555 against 1,527) for its first one or two frames, and every saved pair matched
+   the settled screen in all 1,527 overlapping rows (PR #394, `docs/nf5-a6/results-a12-c/a5-overlap.txt`).
+   `FrameCapture` does not compare the overlap yet: the next kit that measures A-5 implements it (crop
+   both images to the smaller height before `pixelDiff`, and keep `sizeChangeAt`/`sizeChangePost`).
 2. **A-2's comparability check** (A6b's references moved on the A12: A-2 796.5 against A6's 622.5, the
    frame drawing about 260 ms after the lookup ended against about 120 before; the diff of A6's kit
    against this head does not touch that path, see the PR).
