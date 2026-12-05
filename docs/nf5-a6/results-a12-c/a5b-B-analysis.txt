@@ -1,0 +1,71 @@
+== NF5 A6 analysis of /data/local/tmp/nf5a6/out (N=10, NA5=5)
+== run.log TIMEOUTs (launches that wrote no cold line), LATEST run of each stage: 1 (run.log holds 1 in all, with the discarded runs')
+TIMEOUT 07:13:07 cf-a5-loadfirst-ioread -e form guest -e x cachedframe,loadfirst,ioread,a5px --es a6arm cf-a5-loadfirst-ioread --es a6cfg -
+-- native: not run
+-- guest: not run
+-- guest-nf: not run
+-- cf-cachefirst: not run
+-- cf-parallel: not run
+-- cf-throttle: not run
+-- cf-throttle-items: not run
+-- cf-noframe: not run
+-- cf-shell: not run
+-- cf-a5: not run
+== the bar (pre-registered; README, "The bar, fixed before the run"). ms from the process start
+native: NO DATA (no native.txt)
+guest: NO DATA (no guest.txt)
+guest-nf: NO DATA (no guest-nf.txt)
+native dataDrawn: -
+guest dataDrawn (today, alternating with cf-cachefirst): -
+guest-nf dataDrawn (today, alternating with cf-noframe): -
+cf-cachefirst: NO DATA (no cf-cachefirst.txt)
+cf-cachefirst first content (frameDrawn, else tookOver, else a miss): -
+cf-cachefirst tookOver (none = a miss): -
+A-1: NO DATA: first content (median of frameDrawn, else tookOver, else a miss)  <= native's list-data frame (median dataDrawn)  + 400: no data
+cf-parallel: NO DATA (no cf-parallel.txt)
+cf-parallel first content: -; frame drawn in 0 launches; lookupDone -
+A-2: NO DATA: first content (median)  <= native's  + 400: no data
+cf-throttle: NO DATA (no cf-throttle.txt)
+cf-throttle lead (tookOver - frameDrawn, 0 without a frame): -; frame drawn in 0 launches; lookupDone -; tookOver -
+A-2b: NO DATA: median lead  >= 300: no data
+A-3: NO DATA: took over (median tookOver, cf-cachefirst)  <= today's data frame (median guest dataDrawn) : no data; difference - ms; guest's own spread  ms, cf-cachefirst's tookOver spread  ms (reported beside it: cf-parallel's tookOver )
+cf-noframe: NO DATA (no cf-noframe.txt)
+cf-noframe dataDrawn: -
+A-4: NO DATA: no frame (median dataDrawn, cf-noframe)  <= today's (median guest-nf dataDrawn)  + 10: no data; difference - ms, guest-nf's own spread  ms
+cf-a5: NO DATA (no cf-a5.txt)
+A-5 pixels (cf-a5, per launch: differing / bad frames of frames): 
+A-5 draws (cf-a5's rows; reported only; from the hand-off's state): 
+A-5: NO DATA: 0 of 0 launches differ (first vs settled: ; bad frames: )
+A-6 (reported): store construction (n_frameStoreInitMs, cf-cachefirst): -
+A-6 (reported): frame read, hit (n_frameReadMs, cf-cachefirst): -
+A-6 (reported): store open (n_frameOpenMs, cf-cachefirst): -
+A-6 (reported): the frame's prepare and first composition (n_frameComposeMs, cf-cachefirst): -
+A-6 (reported): store open after a session change, every frame deleted (n_frameOpenMs, cf-noframe): -
+A-6 (reported): main-thread a6 block (n_a6TotalMs, cf-cachefirst): -; cf-noframe: -
+A-6 (reported): a6 start (n_a6StartMs) -; configuration (n_a6ConfigMs) -; recorder (n_a6RecorderMs) -; prefs (n_a6PrefsMs) -
+A-6 (reported, cf-noframe): a6 start -; configuration -; recorder -; prefs -
+A-7: NO DATA
+A-8: NO DATA (no ios.txt)
+== A6b arms present: each is JUDGED (A-1[arm], A-3[arm], A-4[arm], A-5[arm]) against the guest that ran INTERLEAVED with it (guest-c/guest-d; guest-cl/guest-dl for the loadfirst arms, a plain guest started with loadfirst; guest-prestart for prestart); the plain guest and guest-nf are only REPORTED (maintainer's ruling 2026-12-05)
+cf-a5-loadfirst: valid: cold lines 6 of 6 (the first unmeasured: frame=miss:Absent, rec=written:6265); valid (a5) 5 of 5; handOff: Ready=5 
+A-5 pixels [cf-a5-loadfirst]: differing=0;frames=37;post=19;bad=0;firstBad=-1;ink=224293/224293;of=720x1527;size0=720x1527;state0=F;firstFms=562;sizeChanged=false;sizeChangeAt=-1;sizeChangePost=false;png=a5-cf-a5-loadfirst-416773690 differing=size;frames=38;post=19;bad=2;firstBad=0;ink=229320/224293;of=720x1527;size0=720x1555;state0=F;firstFms=417;sizeChanged=true;sizeChangeAt=2;sizeChangePost=false;png=a5-cf-a5-loadfirst-416785297 differing=size;frames=38;post=19;bad=2;firstBad=0;ink=229320/224293;of=720x1527;size0=720x1555;state0=F;firstFms=428;sizeChanged=true;sizeChangeAt=2;sizeChangePost=false;png=a5-cf-a5-loadfirst-416796891 differing=size;frames=37;post=19;bad=2;firstBad=0;ink=229320/224293;of=720x1527;size0=720x1555;state0=F;firstFms=425;sizeChanged=true;sizeChangeAt=2;sizeChangePost=false;png=a5-cf-a5-loadfirst-416808359 differing=size;frames=39;post=20;bad=2;firstBad=0;ink=229320/224293;of=720x1527;size0=720x1555;state0=F;firstFms=453;sizeChanged=true;sizeChangeAt=2;sizeChangePost=false;png=a5-cf-a5-loadfirst-416820183
+A-5[cf-a5-loadfirst]: NOT MET (size: 4 of 5 launches changed size after the frame's first draw; pixels: 4 of 5 launches differ; a miss caused only by size does not count until the saved PNGs are read): 4 of 5 launches differ
+cf-a5-ioread: valid: cold lines 6 of 6 (the first unmeasured: frame=hit, rec=written:6265); valid (a5) 5 of 5; handOff: Ready=5 
+A-5 pixels [cf-a5-ioread]: differing=size;frames=39;post=19;bad=2;firstBad=0;ink=229320/224293;of=720x1527;size0=720x1555;state0=F;firstFms=375;sizeChanged=true;sizeChangeAt=2;sizeChangePost=false;png=a5-cf-a5-ioread-416848670 differing=size;frames=39;post=19;bad=2;firstBad=0;ink=229320/224293;of=720x1527;size0=720x1555;state0=F;firstFms=365;sizeChanged=true;sizeChangeAt=2;sizeChangePost=false;png=a5-cf-a5-ioread-416860259 differing=size;frames=40;post=19;bad=2;firstBad=0;ink=229320/224293;of=720x1527;size0=720x1555;state0=F;firstFms=368;sizeChanged=true;sizeChangeAt=2;sizeChangePost=false;png=a5-cf-a5-ioread-416871940 differing=size;frames=39;post=19;bad=2;firstBad=0;ink=229320/224293;of=720x1527;size0=720x1555;state0=F;firstFms=357;sizeChanged=true;sizeChangeAt=2;sizeChangePost=false;png=a5-cf-a5-ioread-416883447 differing=size;frames=39;post=19;bad=2;firstBad=0;ink=229320/224293;of=720x1527;size0=720x1555;state0=F;firstFms=363;sizeChanged=true;sizeChangeAt=2;sizeChangePost=false;png=a5-cf-a5-ioread-416895021
+A-5[cf-a5-ioread]: NOT MET (size: 5 of 5 launches changed size after the frame's first draw; pixels: 5 of 5 launches differ; a miss caused only by size does not count until the saved PNGs are read): 5 of 5 launches differ
+cf-a5-loadfirst-ioread: valid: cold lines 5 of 6 (round 0, the unmeasured launch, was lost (run.log); no row skipped); valid (a5) 5 of 5; LOST 1 cold line(s); TIMEOUTs in run.log (latest run): 1; handOff: Ready=5 
+A-5 pixels [cf-a5-loadfirst-ioread]: differing=0;frames=38;post=19;bad=0;firstBad=-1;ink=224293/224293;of=720x1527;size0=720x1527;state0=F;firstFms=564;sizeChanged=false;sizeChangeAt=-1;sizeChangePost=false;png=a5-cf-a5-loadfirst-ioread-416952206 differing=size;frames=37;post=19;bad=2;firstBad=0;ink=229320/224293;of=720x1527;size0=720x1555;state0=F;firstFms=376;sizeChanged=true;sizeChangeAt=2;sizeChangePost=false;png=a5-cf-a5-loadfirst-ioread-416963596 differing=size;frames=37;post=19;bad=2;firstBad=0;ink=229320/224293;of=720x1527;size0=720x1555;state0=F;firstFms=375;sizeChanged=true;sizeChangeAt=2;sizeChangePost=false;png=a5-cf-a5-loadfirst-ioread-416975128 differing=size;frames=36;post=19;bad=1;firstBad=0;ink=229320/224293;of=720x1527;size0=720x1555;state0=F;firstFms=370;sizeChanged=true;sizeChangeAt=1;sizeChangePost=false;png=a5-cf-a5-loadfirst-ioread-416986648 differing=0;frames=38;post=19;bad=0;firstBad=-1;ink=224293/224293;of=720x1527;size0=720x1527;state0=F;firstFms=523;sizeChanged=false;sizeChangeAt=-1;sizeChangePost=false;png=a5-cf-a5-loadfirst-ioread-416998389
+A-5[cf-a5-loadfirst-ioread]: NOT MET (size: 3 of 5 launches changed size after the frame's first draw; pixels: 3 of 5 launches differ; a miss caused only by size does not count until the saved PNGs are read): 3 of 5 launches differ
+== verdicts
+A-1 NO DATA
+A-2 NO DATA
+A-2b NO DATA
+A-3 NO DATA
+A-4 NO DATA
+A-5 NO DATA
+A-6 NO DATA
+A-7 NO DATA
+A-8 NO DATA
+A-5[cf-a5-loadfirst] NOT MET (size: 4 of 5 launches changed size after the frame's first draw; pixels: 4 of 5 launches differ; a miss caused only by size does not count until the saved PNGs are read)
+A-5[cf-a5-ioread] NOT MET (size: 5 of 5 launches changed size after the frame's first draw; pixels: 5 of 5 launches differ; a miss caused only by size does not count until the saved PNGs are read)
+A-5[cf-a5-loadfirst-ioread] NOT MET (size: 3 of 5 launches changed size after the frame's first draw; pixels: 3 of 5 launches differ; a miss caused only by size does not count until the saved PNGs are read)

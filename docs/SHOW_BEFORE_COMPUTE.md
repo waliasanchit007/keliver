@@ -95,8 +95,8 @@ Every arm was valid, 10 of 10 launches. The owner reads these before (A) is on b
   `LaunchedEffect`, after the first composition). **PROPOSED (maintainer, 2026-12-05; owner to
   confirm), a timing requirement for A4b/A5:** the guest's code load starts before the frame's
   store read and composition, and the read does not sit on the main thread's critical path. The
-  bench re-run (arms `prestart`, `loadfirst`, `ioread`) is being built in a separate PR and runs
-  at the next A12 checkpoint with A-3, A-4, A-7 and A-8. **(rv-394, 2026-12-05: adopt as is, bars
+  bench re-run (arms `prestart`, `loadfirst`, `ioread`) ran on 2026-12-05 (PR #392's kit; the
+  A6b rows below) with A-3, A-4, A-7 and A-8. **(rv-394, 2026-12-05: adopt as is, bars
   stay; A4b targets the +19–27 ms between main() end and codeLoadSuccess with a Perfetto pair, and
   re-measures A-4 at N=20) — OWNER TO CONFIRM.** Not adopted.
 
@@ -111,15 +111,17 @@ in 10 of 10; the primed prestart arms are compared within their stage).
 | `ioread` | **MET** 599.5 | **NOT MET** +15 ms over the guest (1,823.5 vs 1,808.5; spread 54) | **NOT MET**, **+19 ms past the bar** (+29 over the guest: 1,834 vs 1,805; spread 91) |
 | `loadfirst` + `ioread` | **MET** 624 | **NOT MET** +26 ms over the guest (1,723.5 vs 1,697.5) | **NOT MET**, **+2 ms past the bar** (+12 over the guest: 1,712.5 vs 1,700.5) |
 | `prestart` | **MET** 701 | **NOT MET** +39.5 ms over the guest (1,705.5 vs 1,666; spread 196, one 1,841 outlier) | **NOT MET**, **+13 ms past the bar** (+23 over the guest: 1,689 vs 1,666) |
-| A-5 (the three `a5` arms) | | | **INVALID** (0 to 2 of 5 launches gave a pixel result, in the run and in the rerun); a kit issue, being fixed on PR #392's branch |
+| A-5 (the three `a5` arms) | | | first run **INVALID** (kit capture bug); **rerun with the fixed kit (`ed4ea7086`): NOT MET by size in all three arms**: 12 of 15 launches had a 720x1555 first image against the settled 720x1527, only in the first 1 or 2 frames and never after the swap; 3 of 15 were clean (`differing=0`, `bad=0`). One saved pair read: the same screen with 28 more pixels at the bottom, read as a window/inset change, not the frame (not established for the other 11) |
 | A-7 (`night=flip`) | | | **MET** (7 of 7; the dark case flipped for real) |
 
 The bar for A-4 is the guest + 10; A6's cache-first reference overshot it by 31.5 ms. A-8 on the
 simulator: **MET on this run** (one run; its A-4 part moved from +21.5 to +4.5; the iPhone is
 pending; the ordering arms were not run on iOS). This phone ran about 45 ms slower than in A6's own
-run (native 690.5 vs 650.5), and A-2 moved +174 ms (796.5 vs 622.5), **UNEXPLAINED** and being
-checked against the kit's changes on
-[PR #392](https://github.com/waliasanchit007/keliver/pull/392).
+run (native 690.5 vs 650.5), and A-2 moved +174 ms (796.5 vs 622.5). **Checked 2026-12-05 (A → B →
+A on the same phone): not the kit and not the libraries.** A6's own build gives 793 today (the
+frame's wait after the lookup: 261.5 ms against 122.5 in A6's run; B's two runs 263 and 265), so
+the shift is the phone's or its state; the mechanism is not found. A6's A-2 number is not
+comparable to today's. See THREE_WAY_BENCHMARK, "A-5 rerun and A-2 check".
 
 - **No ordering closes A-3 or A-4 at the bars as written.** The closest is `loadfirst` + `ioread`
   (A-4 +2 ms past the bar, A-3 +26 ms); `ioread` alone is +15 ms on A-3. Same-setup guest medians
@@ -134,9 +136,11 @@ checked against the kit's changes on
 - **For the proposed timing requirement:** it holds in direction (the load starts earlier, the read
   leaves the main thread) but not as "A-3 ≤ guest, A-4 ≤ guest + 10". See the dated note on the
   PROPOSED row above; it is not adopted.
-- **A-5 for the ordering arms is not established** (INVALID after the rerun): the valid launches
-  drew the frame late and the missed ones early with an empty first draw. It is a kit issue being
-  fixed on PR #392's branch; A-5[arm] is re-run at the next A12 checkpoint.
+- **A-5 for the ordering arms: NOT MET by size on the rerun with the fixed kit** (the first run's
+  INVALID was a kit capture bug, now fixed: every launch gives a result). The size change is in the
+  first 1 or 2 frames, 28 px of window height, read from one pair as an inset, not the frame; the
+  owner decides whether A-5 compares the overlapping rows only (see the row above and
+  THREE_WAY_BENCHMARK).
 
 **(B) Pre-composed destinations: three steps before any (B) PR.** Changing a hidden detail's
 arguments is 2.6–7.5× cheaper than composing it fresh on the Mac. But on the A12 every guest step

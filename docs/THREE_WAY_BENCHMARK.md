@@ -4995,10 +4995,9 @@ missed launches. The split is by when the frame drew. The 4 valid launches drew 
 (758 to 845 ms, 4 `F` draws, about 300 ms after an empty first draw); all 22 missed launches
 drew it early (591 to 677 ms, once 770; 7 to 9 `F` draws, about 170 ms after the first). A6's plain
 `cf-a5` drew early too and passed 5 of 5, but it had no empty first draw (the frame was in the very
-first composition). **This is a KIT issue, being fixed on PR #392's branch** (the pixel capture's
-start; the kit's check also discards the evidence on a miss). A-5[arm] is to be re-run at the next
-A12 checkpoint. A real defect (the frame changing size during its first draws) cannot be ruled
-out from these rows.
+first composition). **This was a KIT issue** (the pixel capture's start; the kit's check also
+discarded the evidence on a miss), fixed on PR #392's branch and re-run below ("A-5 rerun and A-2
+check").
 
 ### A-7 (night=flip)
 
@@ -5044,3 +5043,73 @@ benchmarks APK was not installed), B1's stage.
 
 `dev.keliver.sample`, the build above (kit `62be74234`, sha256 `13df39d6…`), compiled `speed-profile`.
 Removed: Keliver's `/data/local/tmp/nf5a6` folder. The benchmarks APK was never installed.
+
+### A-5 rerun and A-2 check (2026-12-05)
+
+A second short checkpoint on the same A12, with the fixed kit (PR #392 at `ed4ea7086`; its
+`run.sh` and `analyse.sh` for every run). Raw analysis: [`nf5-a6/results-a12-c/`](nf5-a6/results-a12-c/).
+
+**Builds** (each from its own worktree and scratch Maven repository; sizes and sha256 taken on the
+phone after each install; the Mac-side hash was not taken):
+
+| Build | Commit | APK bytes | sha256 on the phone |
+|---|---|---|---|
+| B | kit head `ed4ea7086` | 20,843,415 | `f11448dd4e71bf1fb8beef9039ec95da29e1863298978d1a558809be5d5a4472` (both installs) |
+| A | `01ec823b8e17`, A6's own run build | 20,826,303 | `2ca9903450cc116e59ba07ad49c9155fae58f924ff87c7f9aeabe10cd3b664e5` |
+
+Each install was compiled `speed-profile` afterwards. Order: B (`a5b`), B (`stageA`), A (`stageA`),
+B (`stageA`): the README's B → A → B. **Power and thermal** at every stage start (07:09 to 07:39):
+level 100%, AC, 22.1 to 23.6 °C, thermal status 0. Build C (`d34de2422`) was not built: the A and B
+readings agree (below).
+
+**A-5[arm], build B** (`run.sh a5b`, NA5=5; 15 measured launches, hand-off `Ready` in all; one lost
+unmeasured first launch in `cf-a5-loadfirst-ioread`):
+
+| Arm | Verdict | Launches with a clean pixel result | Launches that changed size |
+|---|---|---|---|
+| cf-a5-loadfirst | **NOT MET (size)** | 1 of 5 (`differing=0`, `bad=0`, 37 frames) | 4 of 5 |
+| cf-a5-ioread | **NOT MET (size)** | 0 of 5 | 5 of 5 |
+| cf-a5-loadfirst-ioread | **NOT MET (size)** | 2 of 5 (`differing=0`, `bad=0`, 38 frames) | 3 of 5 |
+
+The capture bug is fixed: every launch now gives a result (last time 0 to 2 of 5 did). The size
+evidence, the same in all 12 changed launches: `size0=720x1555` (the first captured image) against
+`of=720x1527` (the settled screen), `sizeChangeAt` 1 or 2 (the change comes in the first one or two
+captured frames), `sizeChangePost=false` (never after the swap), `bad` 1 or 2, `firstBad=0`,
+`ink=229320/224293` in all 12. The clean launches are the ones whose capture began late
+(`firstFms` 523 to 564, against 357 to 453 for the changed ones).
+
+**What the saved PNGs show** (one pair read: `cf-a5-ioread`'s first launch; the other 11 changed
+launches have the same numbers, their PNGs were not opened): the first image is the same screen as
+the settled one, the same title, buttons and list rows at the same positions, with 28 more pixels at
+the bottom (the settled image ends in the middle of "Order #10010", the first one shows its second
+line and the next row's top). That reads as the window being 28 px taller for the first one or two
+frames, before an inset (a bottom system bar) is applied, not as the frame drawing differently. The
+kit's rule says such a miss "does not count until the PNGs are read"; having read one pair, this is
+my reading and it is not established for the other 11. **So A-5[arm] stays NOT MET as the check
+defines it, with the cause read as a window/inset change unrelated to the frame (one pair read).**
+The owner decides whether A-5 should compare the overlapping rows only; the kit does not do so.
+
+**A-2's comparability** (`stageA`, N=10 each; frame drawn minus lookup done, medians, ms):
+
+| Run | native | guest | cf-parallel first content | lookupDone | frame minus lookupDone |
+|---|---|---|---|---|---|
+| A6's own run (build A) | 650.5 | 1,765 | 622.5 | 500 | 122.5 |
+| A6b's run (kit `62be74234`) | 690.5 | 1,811.5 | 796.5 | 533 | 263.5 |
+| today, B (first) | 690.5 | 1,810.5 | 798 | 535 | 263 |
+| today, A | 684.5 | 1,803.5 | 793 | 531.5 | 261.5 |
+| today, B (second) | 685.5 | 1,804.5 | 800 | 535 | 265 |
+
+The README's rule (fixed before the run): the shift is the phone's if the two same-build runs sit
+within about 20 ms of the other build on that difference; the kit's or the libraries' if A and B
+differ by more than about 60 ms with the same-build runs agreeing. Here A sits 1.5 ms from the first
+B and 3.5 ms from the second, and B's two runs are 2 ms apart. **Verdict: not the kit and not the
+libraries. A's build, A6's own, does not reproduce its A6 numbers today** (793 against 622.5, a
+gap after the lookup of 261.5 against 122.5), so the shift came from the phone or its state between
+the A6 run and today. **The mechanism is not found**: native and the plain guest moved only about 35 ms,
+while the frame's wait after the lookup more than doubled, and I did not test the phone's state
+(app data, other apps, background load) beyond the load averages of 22 to 25 that run.sh logs. A-2
+stays MET on today's phone (798 against native 690.5 + 400), but A6's A-2 number (622.5) is not
+comparable to today's.
+
+**Left on the phone:** `dev.keliver.sample`, build B (sha256 `f11448dd…`), compiled `speed-profile`,
+force-stopped. Removed: `/data/local/tmp/nf5a6` (the benchmarks APK was not installed).
