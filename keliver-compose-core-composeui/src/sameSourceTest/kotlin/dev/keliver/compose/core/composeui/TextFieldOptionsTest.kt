@@ -22,6 +22,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -233,8 +234,8 @@ class TextFieldOptionsTest {
   /** Two guest fields; [actions] is the first one's `keyboardActions`, its IME action Next, the second field is plain. */
   @Composable
   private fun TwoFields(actions: dev.keliver.compose.foundation.text.KeyboardActions) {
-    var a by mutableStateOf("a")
-    var b by mutableStateOf("b")
+    var a by remember { mutableStateOf("a") }
+    var b by remember { mutableStateOf("b") }
     dev.keliver.compose.material3.TextField(
       value = a,
       onValueChange = { a = it },
