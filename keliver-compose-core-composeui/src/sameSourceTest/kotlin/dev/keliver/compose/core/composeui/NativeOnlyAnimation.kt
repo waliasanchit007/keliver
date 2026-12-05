@@ -15,8 +15,8 @@
  */
 package dev.keliver.compose.core.composeui
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.animateColor
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
