@@ -8,9 +8,6 @@ package dev.keliver.compose.foundation.text.input
 /** Placeholder: Compose's `InputTransformation` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class InputTransformation private constructor()
 
-/** Placeholder: Compose's `KeyboardActionHandler` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class KeyboardActionHandler private constructor()
-
 /** Placeholder: Compose's `OutputTransformation` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class OutputTransformation private constructor()
 

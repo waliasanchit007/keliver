@@ -17,6 +17,7 @@ package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.text.KeyboardActionScope
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -62,27 +63,54 @@ internal fun rememberHostKeyboardActions(wire: KeyboardActionsWire?, send: (Int)
       )
     }
   }
-  RunDefaultRequests(wire, last)
+  RunDefaultRequests(wire, last) { code -> imeActionOf(code)?.let { last.scope?.defaultKeyboardAction(it) } }
   return actions
 }
 
-/** The scope the field passed its last action's handler: Compose's defaults run on it (focus, keyboard). */
+/**
+ * MS4-17d (§30): a `TextFieldState` field's `onKeyboardAction` on the host. With a guest handler (any bit of
+ * [KeyboardActionsWire.handled]), Compose's `KeyboardActionHandler` sends the event (Compose does not tell a handler
+ * which action ran, so neither does this: [ImeActionCode.NONE]) and keeps `performDefaultAction`; each increment of
+ * [KeyboardActionsWire.defaultRequests] (the guest called it) runs it after the frame that carried it. Without one,
+ * or not sent: null, so the field runs its own action.
+ */
+@Composable
+internal fun rememberHostKeyboardActionHandler(wire: KeyboardActionsWire?, send: (Int) -> Unit): KeyboardActionHandler? {
+  val latestSend by rememberUpdatedState(send)
+  val last = remember { LastScope() }
+  val handles = (wire?.handled ?: 0) != 0
+  val handler = remember(handles) {
+    if (!handles) {
+      null
+    } else {
+      KeyboardActionHandler { performDefaultAction ->
+        last.performDefault = performDefaultAction
+        latestSend(ImeActionCode.NONE)
+      }
+    }
+  }
+  RunDefaultRequests(wire, last) { last.performDefault?.invoke() }
+  return handler
+}
+
+/** What the field passed its last action's handler: Compose's defaults run on it (focus, keyboard). */
 private class LastScope {
   var scope: KeyboardActionScope? = null
+  var performDefault: (() -> Unit)? = null
 
   /** The request count already run; the first one seen is never replayed (a guest's count from before this field). */
   var seen: Int = -1
 }
 
 @Composable
-private fun RunDefaultRequests(wire: KeyboardActionsWire?, last: LastScope) {
+private fun RunDefaultRequests(wire: KeyboardActionsWire?, last: LastScope, run: (code: Int) -> Unit) {
   val requests = wire?.defaultRequests ?: 0
   val action = wire?.defaultAction ?: ImeActionCode.NONE
   SideEffect {
     val before = last.seen
     last.seen = requests
     if (before < 0 || requests <= before) return@SideEffect
-    imeActionOf(action)?.let { last.scope?.defaultKeyboardAction(it) }
+    run(action)
   }
 }
 

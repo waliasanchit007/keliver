@@ -85,6 +85,12 @@ class CallRecordParamTest {
     // The event is appended to the lock (the parameter's own tag is Compose's index): a tag and a level for each field.
     val lock = File("core.lock.json").readText()
     assertEquals(6, Regex(""""keyboardActions\.event": \d+""").findAll(lock).count())
+    // `onKeyboardAction` (the three TextFieldState fields, nullable) is bound the same way; the host passes null without a handler.
+    assertEquals(3, Regex("""val onKeyboardAction: dev\.keliver\.compose\.wire\.KeyboardActionsWire\?,""").findAll(schema).count())
+    assertEquals(3, Regex("""val onKeyboardActionEvent: \(\(kotlin\.Int\) -> Unit\)\?,""").findAll(schema).count())
+    assertEquals(3, Regex("""val onKeyboardActionBinding = dev\.keliver\.compose\.internal\.rememberKeyboardActionHandlerBinding\(onKeyboardAction\)""").findAll(guest).count())
+    assertEquals(3, Regex("""val onKeyboardAction = rememberHostKeyboardActionHandler\(p_onKeyboardAction as dev\.keliver\.compose\.wire\.KeyboardActionsWire\?\) \{ code -> p_onKeyboardActionEvent\?\.invoke\(code\) \}""").findAll(host).count())
+    assertEquals(6, Regex(""""onKeyboardAction\.event": \d+""").findAll(lock).count())
     val record = TypeRef("androidx.compose.foundation.text.KeyboardActions")
     val modifier = DeclInfo("x.m(a)", "x", "m", null, null, listOf(ParamInfo("a", record, hasDefault = true, defaultText = "KeyboardActions.Default")), TypeRef(MODIFIER), false)
     assertEquals(ParamKind.DROP, classify(modifier).single().kind)

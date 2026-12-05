@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.keliver.compose.foundation.text.KeyboardActionScope
 import dev.keliver.compose.foundation.text.KeyboardActions
+import dev.keliver.compose.foundation.text.input.KeyboardActionHandler
 import dev.keliver.compose.ui.text.input.ImeAction
 import dev.keliver.compose.wire.ImeActionCode
 import dev.keliver.compose.wire.KeyboardActionsWire
@@ -36,6 +37,7 @@ import dev.keliver.compose.wire.KeyboardActionsWire
 @Stable
 public class KeyboardActionBinding internal constructor() {
   internal var actions: KeyboardActions? = null
+  internal var handler: KeyboardActionHandler? = null
   private var requests by mutableIntStateOf(0)
   private var requested by mutableIntStateOf(ImeActionCode.NONE)
 
@@ -45,6 +47,7 @@ public class KeyboardActionBinding internal constructor() {
       val handled = when {
         a != null -> listOf(a.onDone, a.onGo, a.onNext, a.onPrevious, a.onSearch, a.onSend)
           .withIndex().sumOf { (code, f) -> if (f != null) ImeActionCode.bit(code) else 0 }
+        handler != null -> ImeActionCode.ALL
         else -> 0
       }
       return KeyboardActionsWire(handled, requests, requested)
@@ -74,6 +77,9 @@ public class KeyboardActionBinding internal constructor() {
         },
       )
     }
+    // Compose does not tell a handler which action ran; `performDefaultAction` is the field's own action, which the
+    // host knows and runs (ALL: "whatever the field's action is").
+    handler?.onKeyboardAction { request(ImeActionCode.ALL) }
   }
 
   private fun codeOf(imeAction: ImeAction): Int = when (imeAction) {
@@ -92,3 +98,8 @@ public class KeyboardActionBinding internal constructor() {
 @Composable
 public fun rememberKeyboardActionsBinding(actions: KeyboardActions): KeyboardActionBinding =
   remember { KeyboardActionBinding() }.also { it.actions = actions }
+
+/** The binding of a `TextFieldState` field's `onKeyboardAction` (the generated stubs call this). */
+@Composable
+public fun rememberKeyboardActionHandlerBinding(handler: KeyboardActionHandler?): KeyboardActionBinding =
+  remember { KeyboardActionBinding() }.also { it.handler = handler }

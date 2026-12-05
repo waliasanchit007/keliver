@@ -94,6 +94,8 @@ public abstract interface class dev/keliver/compose/core/widget/GenBasicTextFiel
 	public abstract fun keyboardOptions (Ldev/keliver/compose/wire/CallRecordWire;)V
 	public abstract fun lineLimits (Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits;)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onKeyboardAction (Ldev/keliver/compose/wire/KeyboardActionsWire;)V
+	public abstract fun onKeyboardActionEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun readOnly (Z)V
 	public abstract fun scrollState (Ldev/keliver/compose/foundation/ScrollStateWire;)V
 	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
@@ -660,6 +662,8 @@ public abstract interface class dev/keliver/compose/core/widget/GenOutlinedTextF
 	public abstract fun leadingIconPresent (Z)V
 	public abstract fun lineLimits (Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits;)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onKeyboardAction (Ldev/keliver/compose/wire/KeyboardActionsWire;)V
+	public abstract fun onKeyboardActionEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun placeholderPresent (Z)V
 	public abstract fun prefixPresent (Z)V
 	public abstract fun readOnly (Z)V
@@ -889,6 +893,8 @@ public abstract interface class dev/keliver/compose/core/widget/GenTextField1 : 
 	public abstract fun leadingIconPresent (Z)V
 	public abstract fun lineLimits (Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits;)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onKeyboardAction (Ldev/keliver/compose/wire/KeyboardActionsWire;)V
+	public abstract fun onKeyboardActionEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun placeholderPresent (Z)V
 	public abstract fun prefixPresent (Z)V
 	public abstract fun readOnly (Z)V

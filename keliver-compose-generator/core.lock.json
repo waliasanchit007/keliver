@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 17,
+  "level": 18,
   "nextWidgetTag": 82,
   "nextModifierTag": 69,
   "widgets": {
@@ -526,7 +526,8 @@
         "outputTransformation": 13,
         "decorator": 14,
         "scrollState": 15,
-        "state.report": 16
+        "state.report": 16,
+        "onKeyboardAction.event": 17
       },
       "since": 12,
       "wire": {
@@ -537,7 +538,9 @@
         "scrollState": 12,
         "state.report": 12,
         "keyboardOptions": 15,
-        "lineLimits": 17
+        "lineLimits": 17,
+        "onKeyboardAction": 18,
+        "onKeyboardAction.event": 18
       }
     },
     "androidx.compose.foundation.text/BasicTextField(value:kotlin.String,onValueChange:(kotlin.String)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,keyboardActions:androidx.compose.foundation.text.KeyboardActions,singleLine:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,visualTransformation:androidx.compose.ui.text.input.VisualTransformation,onTextLayout:(androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,cursorBrush:androidx.compose.ui.graphics.Brush,decorationBox:@Composable (@Composable ()->kotlin.Unit)->kotlin.Unit)": {
@@ -1547,7 +1550,8 @@
         "trailingIcon.present": 30,
         "prefix.present": 31,
         "suffix.present": 32,
-        "supportingText.present": 33
+        "supportingText.present": 33,
+        "onKeyboardAction.event": 34
       },
       "since": 12,
       "wire": {
@@ -1575,7 +1579,9 @@
         "suffix.present": 12,
         "supportingText.present": 12,
         "keyboardOptions": 15,
-        "lineLimits": 17
+        "lineLimits": 17,
+        "onKeyboardAction": 18,
+        "onKeyboardAction.event": 18
       }
     },
     "androidx.compose.material3/OutlinedTextField(value:kotlin.String,onValueChange:(kotlin.String)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,label:(@Composable ()->kotlin.Unit)?,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,prefix:(@Composable ()->kotlin.Unit)?,suffix:(@Composable ()->kotlin.Unit)?,supportingText:(@Composable ()->kotlin.Unit)?,isError:kotlin.Boolean,visualTransformation:androidx.compose.ui.text.input.VisualTransformation,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,keyboardActions:androidx.compose.foundation.text.KeyboardActions,singleLine:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.TextFieldColors)": {
@@ -2017,7 +2023,8 @@
         "trailingIcon.present": 30,
         "prefix.present": 31,
         "suffix.present": 32,
-        "supportingText.present": 33
+        "supportingText.present": 33,
+        "onKeyboardAction.event": 34
       },
       "since": 12,
       "wire": {
@@ -2045,7 +2052,9 @@
         "suffix.present": 12,
         "supportingText.present": 12,
         "keyboardOptions": 15,
-        "lineLimits": 17
+        "lineLimits": 17,
+        "onKeyboardAction": 18,
+        "onKeyboardAction.event": 18
       }
     },
     "androidx.compose.material3/TextField(value:kotlin.String,onValueChange:(kotlin.String)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,label:(@Composable ()->kotlin.Unit)?,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,prefix:(@Composable ()->kotlin.Unit)?,suffix:(@Composable ()->kotlin.Unit)?,supportingText:(@Composable ()->kotlin.Unit)?,isError:kotlin.Boolean,visualTransformation:androidx.compose.ui.text.input.VisualTransformation,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,keyboardActions:androidx.compose.foundation.text.KeyboardActions,singleLine:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.TextFieldColors)": {

@@ -1163,6 +1163,13 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   later, after the handler returns (each increment of the count runs Compose's default on the scope of the field's
   last action, in a `SideEffect`), where Compose runs it inside the handler; the focus still moves to the next field
   (`TextFieldOptionsTest.anImeActionRunsTheGuestsHandler`). A modifier's handler parameter is not generated.
+- **`onKeyboardAction` (the `TextFieldState` fields) is the same binding.** The guest's `KeyboardActionHandler` (a
+  hand-written `fun interface`, Compose's name) binds with `rememberKeyboardActionHandlerBinding`: with a handler,
+  every action bit is set; the host (`rememberHostKeyboardActionHandler`) makes Compose's `KeyboardActionHandler`,
+  which sends the event and keeps `performDefaultAction`, and runs it once per default request, a message later.
+  Compose does not tell a handler which action ran, so the event's code is `ImeActionCode.NONE`; the handler runs
+  on any IME action, as natively. Without a handler (`null`, the default) the host passes `null` and the field runs
+  its own action.
 - **`TextFieldLineLimits` is a mirror, not a record.** Its producers are nested (`TextFieldLineLimits.SingleLine`,
   `TextFieldLineLimits.MultiLine(min, max)`), which the values run does not mirror, so it is a hand-written mirror in
   keliver-compose-values (`foundation/text/input/TextFieldLineLimits.kt`, wire `["single"]` or
@@ -1173,12 +1180,15 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   `visualTransformation` on the three `String` ones, at the tags their parameter position already had (no tag
   changed, nothing removed). The values lock is unchanged (the aliases call existing producers). Level 16:
   `keyboardActions` and its synthetic `keyboardActions.event` (appended after the field's last tag) on the three
-  `String` fields. Level 17: `lineLimits` on the three `TextFieldState` fields.
+  `String` fields. Level 17: `lineLimits` on the three `TextFieldState` fields. Level 18: `onKeyboardAction` and
+  `onKeyboardAction.event` on the same three.
 - **Tests.** `CallRecordParamTest` (generator): the aliases, the wire on the six fields, the guest's and host's
   expressions, the drops and the config's checks. `TextFieldOptionsTest` (JVM and iOS-simulator host): a login form
   draws 0 differing pixels from the guest; each composed field's IME action and password flag (its semantics) is what
   native Compose gives the same source; a guest record replays, through JSON text, to the value Compose builds; an
   IME action on the email field runs the guest's `onNext` (which asks for the default: the focus moves to the
-  password field) and "Done" on the password field reaches the guest's `onDone`, the same events as natively; each
+  password field) and "Done" on the password field reaches the guest's `onDone`; on the `TextFieldState` fields, the
+  name field's `onKeyboardAction` calls `performDefaultAction()` (the focus moves to the PIN) and the PIN's reaches
+  the guest: the same events, in the same order, as natively; each
   field's height is native's (the name field on one line, the PIN two to three lines tall); the line-limits mirror
   converts to the values Compose builds.

@@ -188,13 +188,21 @@ class TextFieldOptionsTest {
       fields[1].assertIsFocused()
       fields[1].performImeAction()
       settle()
+      // The TextFieldState fields' onKeyboardAction: the name field's handler asks for the field's own action.
+      fields[2].requestFocus()
+      settle()
+      fields[2].performImeAction()
+      settle()
+      fields[3].assertIsFocused()
+      fields[3].performImeAction()
+      settle()
     }
     waitForIdle()
     press("native") { waitForIdle() }
     showGuest = true
     pump(host, 5)
     press("guest") { pump(host, 5) }
-    assertEquals(listOf("email:next", "password:done"), nativeEvents)
+    assertEquals(listOf("email:next", "password:done", "name:next", "pin:go"), nativeEvents)
     assertEquals(nativeEvents, guestEvents)
   }
 

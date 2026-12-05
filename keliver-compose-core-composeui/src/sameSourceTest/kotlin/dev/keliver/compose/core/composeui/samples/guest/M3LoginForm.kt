@@ -28,6 +28,7 @@ import dev.keliver.compose.foundation.layout.padding
 import dev.keliver.compose.foundation.text.BasicTextField
 import dev.keliver.compose.foundation.text.KeyboardActions
 import dev.keliver.compose.foundation.text.KeyboardOptions
+import dev.keliver.compose.foundation.text.input.KeyboardActionHandler
 import dev.keliver.compose.foundation.text.input.TextFieldLineLimits
 import dev.keliver.compose.foundation.text.input.rememberTextFieldState
 import dev.keliver.compose.material3.OutlinedTextField
@@ -88,12 +89,17 @@ fun M3LoginForm(onEvent: (String) -> Unit) {
       state = name,
       label = { Text("Name") },
       keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Next),
+      onKeyboardAction = KeyboardActionHandler { performDefaultAction ->
+        onEvent("name:next")
+        performDefaultAction()
+      },
       lineLimits = TextFieldLineLimits.SingleLine,
       modifier = Modifier.fillMaxWidth(),
     )
     BasicTextField(
       state = pin,
       keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Go),
+      onKeyboardAction = { onEvent("pin:go") },
       lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 3),
       modifier = Modifier.fillMaxWidth(),
     )

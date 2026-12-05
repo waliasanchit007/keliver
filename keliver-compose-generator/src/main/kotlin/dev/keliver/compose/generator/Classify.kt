@@ -144,6 +144,8 @@ object TypeMap {
   val actionBinding: Map<String, Pair<String, String>> = mapOf(
     "androidx.compose.foundation.text.KeyboardActions" to
       ("dev.keliver.compose.internal.rememberKeyboardActionsBinding" to "rememberHostKeyboardActions"),
+    "androidx.compose.foundation.text.input.KeyboardActionHandler" to
+      ("dev.keliver.compose.internal.rememberKeyboardActionHandlerBinding" to "rememberHostKeyboardActionHandler"),
   )
   const val ACTION_BINDING_WIRE = "dev.keliver.compose.wire.KeyboardActionsWire"
 
