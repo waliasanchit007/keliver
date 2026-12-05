@@ -292,8 +292,183 @@ class WriteBackStatusRelayTest {
     assertEquals(home.replace("\"a\"", "\"A\""), f.file.readText())
   }
 
-  /** E43: a new relay or store starts a screen at the version its stamp holds, so the stamp never goes back. */
-  @Test fun theVersionStartsAtTheStampAndTheStampNeverGoesBack() {
+  private fun setText(f: Fixture, handleIndex: Int, text: String): Long {
+    val ack = f.svc.submit(f.svc.batch(DocOp.SetProp(f.svc.children()[handleIndex].handle, "text", lit(text))))
+    assertTrue(ack.ok, ack.error)
+    awaitStatus(f.svc, ack.version)
+    return ack.version
+  }
+
+  private fun stampOf(dir: File) = File(dir, "Compiled_home.kt")
+
+  /**
+   * MS4-37 gate: the stamp is a digest of the written source — an edit and its undo (the
+   * output the same) leave it byte-identical (content and mtime); an edit that changes the
+   * source changes it once; the same source on another relay/store stamps the same number.
+   */
+  @Test fun theStampChangesOnlyWhenTheWrittenSourceDoes() {
+    val dir = Files.createTempDirectory("ms4-37").toFile().apply { deleteOnExit() }
+    val f = fixture(dir = dir)
+    val a = f.svc.children()[1].handle
+    setText(f, 1, "A")
+    val stamp = stampOf(dir)
+    val afterA = stamp.readText()
+    assertTrue(afterA.contains("= ${DocumentService.sourceDigest(f.file.readText())}\n"), afterA)
+    val mtime = stamp.lastModified()
+    Thread.sleep(1100)
+    // An edit that rewrites the same text, then one to B and back to A: the stamp reads A again, untouched on A -> A.
+    setText(f, 1, "A")
+    assertEquals(afterA, stamp.readText())
+    assertEquals(mtime, stamp.lastModified(), "an unchanged stamp is not rewritten")
+    setText(f, 1, "B")
+    val afterB = stamp.readText()
+    assertTrue(afterB != afterA)
+    setText(f, 1, "A")
+    assertEquals(afterA, stamp.readText(), "the same source stamps the same number")
+    assertEquals(a, f.svc.children()[1].handle)
+    // Line endings do not change the digest.
+    assertEquals(DocumentService.sourceDigest("a\nb\n"), DocumentService.sourceDigest("a\r\nb\r\n"))
+    // Another store, the same source: the same stamp.
+    val dir2 = Files.createTempDirectory("ms4-37b").toFile().apply { deleteOnExit() }
+    val g = fixture(dir = dir2)
+    setText(g, 1, "A")
+    assertEquals(afterA, stampOf(dir2).readText())
+  }
+
+  /** MS4-37 gate, a real screen: portal-app-lib's `main.kt` ingested, edited, edited back — file and stamp byte-identical to the first write. */
+  @Test fun aRealScreenRoundTripsWithOneStampChangePerRealChange() {
+    var root: File? = File("").absoluteFile
+    while (root != null && !File(root, "keliver.portal.json").isFile) root = root.parentFile
+    val real = File(requireNotNull(root) { "repo root not found" }, "portal-app-lib/src/commonMain/kotlin/screens/main.kt").readText()
+    val dir = Files.createTempDirectory("ms4-37d").toFile().apply { deleteOnExit() }
+    val file = File(dir, "main.kt").apply { writeText(real) }
+    val svc = DocumentService.fromFileOrTree(
+      "ms4-37-real-${System.nanoTime()}/main",
+      null,
+      {},
+      file,
+      "MainScreen",
+      "dev.keliver.portalpublished.screens",
+    )
+    fun find(n: DocNode): DocNode.Widget? = (n as? DocNode.Widget)?.let { w -> if (w.type.contains("Button")) w else w.children.firstNotNullOfOrNull(::find) }
+    val button = requireNotNull(find(svc.doc.root)) { "no Button in main.kt" }
+    fun edit(text: String) {
+      val ack = svc.submit(OpBatch(svc.doc.version, OpEnvelope("t", 0L), listOf(DocOp.SetProp(button.handle, "text", lit(text)))))
+      assertTrue(ack.ok, ack.error)
+      awaitStatus(svc, ack.version)
+    }
+    val stamp = File(dir, "Compiled_main.kt")
+    edit("Changed")
+    assertTrue("Changed" in file.readText())
+    val changed = stamp.readText()
+    val mtime = stamp.lastModified()
+    Thread.sleep(1100)
+    edit("Changed") // the same output
+    assertEquals(changed, stamp.readText())
+    assertEquals(mtime, stamp.lastModified())
+    edit("M6 In-Repo Canonical") // back to the original
+    assertEquals(real, file.readText(), "the surgical write-back restores the source exactly")
+    assertEquals(DocumentService.sourceDigest(real), svc.liveDigest)
+    assertTrue(stamp.readText() != changed)
+    assertTrue("= ${DocumentService.sourceDigest(real)}\n" in stamp.readText())
+  }
+
+  /** The stamp is in the digest range, so a legacy doc-version stamp can be told from it. */
+  @Test fun aDigestIsAboveEveryLegacyVersion() {
+    for (t in listOf("", "a", home, "x".repeat(10_000))) {
+      val d = DocumentService.sourceDigest(t)
+      assertTrue(d >= (1 shl 30) && d > 0, "$d")
+    }
+  }
+
+  /** /devstate's digest (liveDigest) equals the stamp after a write, and never equals one while the document is ahead of its file. */
+  @Test fun theLiveDigestEqualsTheStampAfterAWriteAndRestartKeepsIt() {
+    val dir = Files.createTempDirectory("ms4-37c").toFile().apply { deleteOnExit() }
+    val f = fixture(dir = dir)
+    setText(f, 1, "A")
+    val stampDigest = Regex("""= (\d+)""").find(stampOf(dir).readText())!!.groupValues[1].toInt()
+    assertEquals(stampDigest, f.svc.liveDigest)
+    // A relay restart reads the file again: the same digest, the stamp untouched, and the version restarts at 0.
+    val mtime = stampOf(dir).lastModified()
+    val again = fixture(text = f.file.readText(), dir = dir)
+    assertEquals(stampDigest, again.svc.liveDigest)
+    assertEquals(0L, again.svc.doc.version)
+    assertEquals(mtime, stampOf(dir).lastModified())
+  }
+
+  private fun digestOf(stamp: File) = Regex("""= (\d+)""").find(stamp.readText())!!.groupValues[1].toInt()
+
+  /** H1: an edit made in code (IDE) while the relay runs makes an EXISTING digest stamp follow the file; /devstate then agrees with it. */
+  @Test fun anEditMadeInCodeMakesTheStampFollow() {
+    val dir = Files.createTempDirectory("ms4-37e").toFile().apply { deleteOnExit() }
+    val f = fixture(dir = dir)
+    setText(f, 1, "A")
+    val stamp = stampOf(dir)
+    val edited = f.file.readText().replace("\"b\"", "\"IDE\"")
+    f.file.writeText(edited)
+    assertEquals(DocumentService.FileChange.INGESTED, f.svc.fileChanged(edited))
+    assertEquals(DocumentService.sourceDigest(edited), digestOf(stamp))
+    assertEquals(digestOf(stamp), f.svc.liveDigest, "no overlay: the live digest is the stamp")
+    assertTrue("\"digest\":${digestOf(stamp)}," in devStateJson("p", "home", f.svc, 0), devStateJson("p", "home", f.svc, 0))
+  }
+
+  /** H1: never create a missing stamp on a read, and leave a legacy (version) stamp to the write path. */
+  @Test fun aReadNeitherCreatesAStampNorTouchesALegacyOne() {
+    val none = Files.createTempDirectory("ms4-37f").toFile().apply { deleteOnExit() }
+    val f = fixture(dir = none)
+    val edited = f.file.readText().replace("\"b\"", "\"IDE\"")
+    f.file.writeText(edited)
+    f.svc.fileChanged(edited)
+    assertFalse(stampOf(none).exists())
+    val legacyDir = Files.createTempDirectory("ms4-37g").toFile().apply { deleteOnExit() }
+    val legacy = "package app.screens\n\nconst val COMPILED_VERSION_home: Int = 4\n"
+    stampOf(legacyDir).writeText(legacy)
+    val g = fixture(dir = legacyDir)
+    val edited2 = g.file.readText().replace("\"b\"", "\"IDE\"")
+    g.file.writeText(edited2)
+    g.svc.fileChanged(edited2)
+    assertEquals(legacy, stampOf(legacyDir).readText())
+  }
+
+  /** H1: a boot (another machine, or a relay that was not running) on a file edited in code with a stale committed stamp shows no overlay. */
+  @Test fun aBootOnAFileEditedInCodeFollowsTheStaleStamp() {
+    val dir = Files.createTempDirectory("ms4-37h").toFile().apply { deleteOnExit() }
+    stampOf(dir).writeText(DocumentService.stampText("app.screens", "home", DocumentService.sourceDigest(home)))
+    val edited = home.replace("\"b\"", "\"IDE\"")
+    val f = fixture(text = edited, dir = dir)
+    assertEquals(DocumentService.sourceDigest(edited), digestOf(stampOf(dir)))
+    assertEquals(digestOf(stampOf(dir)), f.svc.liveDigest)
+    // An untouched file with its matching stamp is left byte-identical.
+    val mtime = stampOf(dir).lastModified()
+    Thread.sleep(1100)
+    fixture(text = edited, dir = dir)
+    assertEquals(mtime, stampOf(dir).lastModified())
+  }
+
+  /** M1: /devstate's digest is -1 only while the document is ahead of its file (refused, failed); a discard brings the digest back. */
+  @Test fun theLiveDigestIsMinusOneOnlyWhileTheDocumentIsAheadOfTheFile() {
+    val r = fixture(separate)
+    assertEquals(DocumentService.sourceDigest(separate), r.svc.liveDigest)
+    assertEquals("refused", refusedAtWrite(r).second.outcome)
+    assertEquals(-1, r.svc.liveDigest, "refused")
+    assertTrue("\"digest\":-1," in devStateJson("p", "home", r.svc, 0))
+    assertTrue(reingestWhenIdle(r.svc))
+    assertEquals("discarded", r.svc.writeBack?.outcome)
+    assertEquals(DocumentService.sourceDigest(home), r.svc.liveDigest, "discarded: the document is the file again")
+
+    val w = fixture()
+    assertTrue(w.file.setWritable(false))
+    try {
+      val ack = w.svc.submit(w.svc.batch(DocOp.SetProp(w.svc.children()[1].handle, "text", lit("A"))))
+      assertEquals("failed", awaitStatus(w.svc, ack.version).outcome)
+      assertEquals(-1, w.svc.liveDigest, "failed")
+    } finally {
+      w.file.setWritable(true)
+    }
+  }
+
+  /** A legacy `Int` stamp keeps the version continuing, and the first write-back migrates it to a digest. */
+  @Test fun aLegacyStampContinuesTheVersionAndIsMigratedByTheNextWrite() {
     val dir = Files.createTempDirectory("e43").toFile().apply { deleteOnExit() }
     val stamp = File(dir, "Compiled_home.kt").apply { writeText("package app.screens\n\nconst val COMPILED_VERSION_home: Int = 4\n") }
     val f = fixture(dir = dir)
@@ -301,7 +476,7 @@ class WriteBackStatusRelayTest {
     val ack = f.svc.submit(f.svc.batch(DocOp.SetProp(f.svc.children()[1].handle, "text", lit("A"))))
     assertEquals(5L, ack.version)
     awaitStatus(f.svc, ack.version)
-    assertTrue("COMPILED_VERSION_home: Int = 5" in stamp.readText(), stamp.readText())
+    assertTrue("COMPILED_VERSION_home: Int = ${DocumentService.sourceDigest(f.file.readText())}" in stamp.readText(), stamp.readText())
     // Every change event carries the component-registry version (editors redraw instances when it moves).
     assertTrue("\"components\":0" in f.events.toString(), f.events.toString())
   }
