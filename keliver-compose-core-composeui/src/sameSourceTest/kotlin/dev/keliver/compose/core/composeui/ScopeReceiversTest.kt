@@ -40,7 +40,6 @@ import dev.keliver.compose.material3.SegmentedButton as GuestSegmentedButton
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * MS4-17b (docs/COMPOSE_GENERATOR_DESIGN.md §31): widgets that are extensions of their parent's scope (the segmented buttons
@@ -95,9 +94,9 @@ class ScopeReceiversTest {
 
   /**
    * A guest may keep its row's scope and call a segmented button inside another container (Kotlin allows `with(scope)`);
-   * the host's button then gets the inner container's scope, not the row's: it draws nothing and reports once.
+   * the host's button gets the inner container's scope as its direct parent's, and takes the nearest enclosing row scope.
    */
-  @Test fun aScopeReceivingWidgetOutsideItsParentsSlotDrawsNothingAndReportsOnce() = runComposeUiTest {
+  @Test fun aScopeReceivingWidgetInsideAnotherContainerTakesTheNearestEnclosingScope() = runComposeUiTest {
     val reports = mutableListOf<String>()
     val before = GeneratedMismatches.sink
     GeneratedMismatches.sink = { reports += it }
@@ -122,9 +121,9 @@ class ScopeReceiversTest {
       settle(host)
       settle(host)
       onAllNodesWithText("inside").assertCountEquals(1)
-      onAllNodesWithText("Lost").assertCountEquals(0)
-      assertEquals(1, reports.size, "reports: $reports")
-      assertTrue("SegmentedButton" in reports.single() && "SingleChoiceSegmentedButtonRowScope" in reports.single(), "reports: $reports")
+      // The host's button takes the nearest enclosing row scope (the chain, §31), as Kotlin resolves `with(row)`: it draws.
+      onAllNodesWithText("Lost").assertCountEquals(1)
+      assertEquals(emptyList(), reports, "reports: $reports")
     } finally {
       GeneratedMismatches.sink = before
     }

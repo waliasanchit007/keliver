@@ -905,7 +905,7 @@ class Emitter(
         // Compose's extension, imported under an alias (the widget's schema class may share its name), called on the scope.
         val alias = "OnScope${d.name}"
         imports += "${d.pkg}.${d.name} as $alias"
-        body.append("      val receiver = scope as? ${scopeReceiver.fq}\n")
+        body.append("      val receiver = nearestScope(scope, ${scopeReceiver.fq}::class) as? ${scopeReceiver.fq}\n")
         body.append("      if (receiver == null) reportMissingScope(\"${d.pkg}.${d.name}\", \"${scopeReceiver.fq}\", scope) else receiver.$alias(\n")
       } else {
         body.append("      ${d.pkg}.${d.name}(\n")
@@ -934,6 +934,10 @@ class Emitter(
       if (lazyFling) body.append("        flingBehavior = lazyHost_${lazyParams.first().param.name}.fling,\n")
       if (drawsText && w.called.none { it.param.name == "onTextLayout" && it.kind != ParamKind.DROP }) body.append("        onTextLayout = if (frameListening?.isListening == true) this@$cls.hooks().textLayoutListener(frameListening) else null,\n")
       body.append("      )\n")
+      // MS4-17b: a wrapper whose required value is unknown still draws what it wraps (a tooltip's anchor), as Compose never hides it.
+      if (madeRequired.isNotEmpty() && w.called.any { it.kind == ParamKind.SLOT && it.param.name == "content" && childScope(it.param.type) == null }) {
+        body.append("      else this@$cls.content.Render(null)\n")
+      }
       for (c in lazyParams) {
         val n = c.param.name
         body.append("      ReportLazyViewport(lazyHost_$n) { first, last, offset -> p_${n}Viewport?.invoke(first, last, offset) }\n")
@@ -944,6 +948,9 @@ class Emitter(
     body.append("/** The generated widgets' factory; extras (hand-written) are the only hand-written renderers. */\n")
     body.append("public class ComposeUi${config.schemaName}WidgetFactory : ${config.schemaName}WidgetFactory<@Composable (Modifier) -> Unit> {\n")
     imports += "$schemaPkg.widget.${config.schemaName}WidgetFactory"
+    // MS4-17b (§31): the scopes this group's scope-receiving widgets need are provided down the composition by their slots.
+    val needed = widgets.mapNotNull { it.decl.scopeReceiver?.fq }.distinct().sorted()
+    if (needed.isNotEmpty()) body.append("  init {\n    ScopeChain.need(${needed.joinToString(", ") { "$it::class" }})\n  }\n\n")
     for (w in widgets) body.append("  override fun ${w.entry.name}(): ${w.entry.name}<@Composable (Modifier) -> Unit> = ComposeUi${w.entry.name}()\n")
     for (e in config.extras) {
       imports += "$schemaPkg.widget.Extra$e"

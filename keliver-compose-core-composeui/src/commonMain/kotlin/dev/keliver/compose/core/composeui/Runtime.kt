@@ -21,7 +21,10 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -41,6 +44,7 @@ import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
 import dev.keliver.widget.compose.FrameListening
 import dev.keliver.widget.compose.keliverVisualModifierApplier
+import kotlin.reflect.KClass
 
 /** A generated renderer: it applies its own generated modifiers and serves lambda modifiers' events. */
 public interface GeneratedWidget {
@@ -68,9 +72,47 @@ public interface ScopeReceiving {
 @RedwoodCodegenApi
 public fun reportMissingScope(widget: String, scope: String, got: Any?) {
   reportMismatchOnce(
-    "$widget: composed where its parent's slot gives ${got?.let { it::class.simpleName } ?: "no scope"}, not a $scope " +
-      "(a scope-receiving widget is drawn only as a direct child of a slot with that scope, design §31); nothing drawn",
+    "$widget: composed where no enclosing slot gives a $scope (its direct parent's gives ${got?.let { it::class.simpleName } ?: "no scope"}; " +
+      "a scope-receiving widget takes the nearest enclosing one, design §31); nothing drawn",
   )
+}
+
+/** One link of the chain of scopes the slots above a widget gave (nearest first). */
+@PublishedApi
+internal class ScopeNode(val scope: Any, val parent: ScopeNode?)
+
+private val LocalScopeChain = compositionLocalOf<ScopeNode?> { null }
+
+/**
+ * The scope types some scope-receiving renderer needs (each group's widget factory registers its own). Only a slot whose
+ * scope is one of these provides it down the composition ([ScopedChildren.Render]); every other slot adds nothing.
+ */
+@RedwoodCodegenApi
+public object ScopeChain {
+  private var needed: List<KClass<*>> = emptyList()
+
+  public fun need(vararg types: KClass<*>) {
+    needed = (needed + types).distinct()
+  }
+
+  internal fun isNeeded(scope: Any): Boolean = needed.any { it.isInstance(scope) }
+}
+
+/**
+ * The scope a scope-receiving widget is called on: [scope] (its parent's slot's) when it is a [type], else the nearest
+ * enclosing slot's that is one, as Kotlin resolves an implicit receiver (`NavigationBar { AnimatedVisibility(v) {
+ * NavigationBarItem(…) } }` calls the item on the bar's `RowScope`). Null when no enclosing slot gives one.
+ */
+@RedwoodCodegenApi
+@Composable
+public fun nearestScope(scope: Any?, type: KClass<*>): Any? {
+  if (scope != null && type.isInstance(scope)) return scope
+  var node = LocalScopeChain.current
+  while (node != null) {
+    if (type.isInstance(node.scope)) return node.scope
+    node = node.parent
+  }
+  return null
 }
 
 /**
@@ -304,6 +346,18 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
 
   @Composable
   public fun Render(scope: Any?) {
+    // §31: a scope some scope-receiving renderer needs is also given to the widgets nested below this slot's own children.
+    if (scope != null && ScopeChain.isNeeded(scope)) {
+      val parent = LocalScopeChain.current
+      val node = remember(scope, parent) { ScopeNode(scope, parent) }
+      CompositionLocalProvider(LocalScopeChain provides node) { RenderChildren(scope) }
+    } else {
+      RenderChildren(scope)
+    }
+  }
+
+  @Composable
+  private fun RenderChildren(scope: Any?) {
     modifierTick
     for (index in _widgets.indices) {
       val widget = _widgets[index]

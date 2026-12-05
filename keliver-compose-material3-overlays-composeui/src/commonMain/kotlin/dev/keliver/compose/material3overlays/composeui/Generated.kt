@@ -477,6 +477,7 @@ internal class ComposeUiGenTooltipBox1 : GenTooltipBox1<@Composable (Modifier) -
         hasAction = hasAction,
         content = { this@ComposeUiGenTooltipBox1.content.Render(null) },
       )
+      else this@ComposeUiGenTooltipBox1.content.Render(null)
     }
   }
 }
@@ -516,7 +517,7 @@ internal class ComposeUiGenTooltipScopePlainTooltip1 : GenTooltipScopePlainToolt
       val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TooltipDefaults.plainTooltipContainerColor
       val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
       val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
-      val receiver = scope as? androidx.compose.material3.TooltipScope
+      val receiver = nearestScope(scope, androidx.compose.material3.TooltipScope::class) as? androidx.compose.material3.TooltipScope
       if (receiver == null) reportMissingScope("androidx.compose.material3.PlainTooltip", "androidx.compose.material3.TooltipScope", scope) else receiver.OnScopePlainTooltip(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTooltipScopePlainTooltip1),
         caretShape = caretShape,
@@ -564,7 +565,7 @@ internal class ComposeUiGenTooltipScopeRichTooltip1 : GenTooltipScopeRichTooltip
       val maxWidth = (p_maxWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TooltipDefaults.richTooltipMaxWidth
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TooltipDefaults.richTooltipContainerShape
       val colors = (p_colors as dev.keliver.compose.material3.RichTooltipColors?)?.toCompose() ?: TooltipDefaults.richTooltipColors()
-      val receiver = scope as? androidx.compose.material3.TooltipScope
+      val receiver = nearestScope(scope, androidx.compose.material3.TooltipScope::class) as? androidx.compose.material3.TooltipScope
       if (receiver == null) reportMissingScope("androidx.compose.material3.RichTooltip", "androidx.compose.material3.TooltipScope", scope) else receiver.OnScopeRichTooltip(
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTooltipScopeRichTooltip1),
         title = if (p_titlePresent == true) ({ this@ComposeUiGenTooltipScopeRichTooltip1.title.Render(null) }) else null,
@@ -581,6 +582,10 @@ internal class ComposeUiGenTooltipScopeRichTooltip1 : GenTooltipScopeRichTooltip
 
 /** The generated widgets' factory; extras (hand-written) are the only hand-written renderers. */
 public class ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory : KeliverComposeMaterial3OverlaysWidgetFactory<@Composable (Modifier) -> Unit> {
+  init {
+    ScopeChain.need(androidx.compose.material3.TooltipScope::class)
+  }
+
   override fun GenModalBottomSheet1(): GenModalBottomSheet1<@Composable (Modifier) -> Unit> = ComposeUiGenModalBottomSheet1()
   override fun GenBottomSheetScaffold1(): GenBottomSheetScaffold1<@Composable (Modifier) -> Unit> = ComposeUiGenBottomSheetScaffold1()
   override fun GenAlertDialog1(): GenAlertDialog1<@Composable (Modifier) -> Unit> = ComposeUiGenAlertDialog1()

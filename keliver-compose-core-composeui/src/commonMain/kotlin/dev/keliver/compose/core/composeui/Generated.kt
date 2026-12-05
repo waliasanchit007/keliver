@@ -4518,7 +4518,7 @@ internal class ComposeUiGenSingleChoiceSegmentedButtonRowScopeSegmentedButton1 :
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val colors = (p_colors as dev.keliver.compose.material3.SegmentedButtonColors?)?.toCompose() ?: SegmentedButtonDefaults.colors()
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: SegmentedButtonDefaults.ContentPadding
-      val receiver = scope as? androidx.compose.material3.SingleChoiceSegmentedButtonRowScope
+      val receiver = nearestScope(scope, androidx.compose.material3.SingleChoiceSegmentedButtonRowScope::class) as? androidx.compose.material3.SingleChoiceSegmentedButtonRowScope
       if (receiver == null) reportMissingScope("androidx.compose.material3.SegmentedButton", "androidx.compose.material3.SingleChoiceSegmentedButtonRowScope", scope) else receiver.OnScopeSegmentedButton(
         selected = selected,
         onClick = onClick,
@@ -4565,7 +4565,7 @@ internal class ComposeUiGenMultiChoiceSegmentedButtonRowScopeSegmentedButton1 : 
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val colors = (p_colors as dev.keliver.compose.material3.SegmentedButtonColors?)?.toCompose() ?: SegmentedButtonDefaults.colors()
       val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: SegmentedButtonDefaults.ContentPadding
-      val receiver = scope as? androidx.compose.material3.MultiChoiceSegmentedButtonRowScope
+      val receiver = nearestScope(scope, androidx.compose.material3.MultiChoiceSegmentedButtonRowScope::class) as? androidx.compose.material3.MultiChoiceSegmentedButtonRowScope
       if (receiver == null) reportMissingScope("androidx.compose.material3.SegmentedButton", "androidx.compose.material3.MultiChoiceSegmentedButtonRowScope", scope) else receiver.OnScopeSegmentedButton(
         checked = checked,
         onCheckedChange = onCheckedChange,
@@ -4612,7 +4612,7 @@ internal class ComposeUiGenRowScopeNavigationBarItem1 : GenRowScopeNavigationBar
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val alwaysShowLabel = (p_alwaysShowLabel as kotlin.Boolean?) ?: true
       val colors = (p_colors as dev.keliver.compose.material3.NavigationBarItemColors?)?.toCompose() ?: NavigationBarItemDefaults.colors()
-      val receiver = scope as? androidx.compose.foundation.layout.RowScope
+      val receiver = nearestScope(scope, androidx.compose.foundation.layout.RowScope::class) as? androidx.compose.foundation.layout.RowScope
       if (receiver == null) reportMissingScope("androidx.compose.material3.NavigationBarItem", "androidx.compose.foundation.layout.RowScope", scope) else receiver.OnScopeNavigationBarItem(
         selected = selected,
         onClick = onClick,
@@ -4629,6 +4629,10 @@ internal class ComposeUiGenRowScopeNavigationBarItem1 : GenRowScopeNavigationBar
 
 /** The generated widgets' factory; extras (hand-written) are the only hand-written renderers. */
 public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidgetFactory<@Composable (Modifier) -> Unit> {
+  init {
+    ScopeChain.need(androidx.compose.foundation.layout.RowScope::class, androidx.compose.material3.MultiChoiceSegmentedButtonRowScope::class, androidx.compose.material3.SingleChoiceSegmentedButtonRowScope::class)
+  }
+
   override fun GenBox1(): GenBox1<@Composable (Modifier) -> Unit> = ComposeUiGenBox1()
   override fun GenBox2(): GenBox2<@Composable (Modifier) -> Unit> = ComposeUiGenBox2()
   override fun GenRow1(): GenRow1<@Composable (Modifier) -> Unit> = ComposeUiGenRow1()

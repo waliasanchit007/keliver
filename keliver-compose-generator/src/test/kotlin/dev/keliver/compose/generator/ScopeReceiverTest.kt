@@ -70,13 +70,47 @@ class ScopeReceiverTest {
       assertTrue(cls.startsWith("$widget<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting, ScopeReceiving {"), cls.take(200))
       assertTrue("override val value: @Composable (Modifier) -> Unit = { incoming -> RenderIn(null, incoming) }" in cls)
       assertTrue("override fun RenderIn(scope: Any?, incoming: Modifier) {" in cls)
-      assertTrue("val receiver = scope as? $scope\n" in cls, cls)
+      assertTrue("val receiver = nearestScope(scope, $scope::class) as? $scope\n" in cls, cls)
       assertTrue(Regex("""if \(receiver == null\) reportMissingScope\("[\w.]+", "$scope", scope\) else receiver\.OnScope\w+\(""").containsMatchIn(cls), cls)
     }
     assertTrue("import androidx.compose.material3.SegmentedButton as OnScopeSegmentedButton\n" in host)
     assertTrue("import androidx.compose.material3.NavigationBarItem as OnScopeNavigationBarItem\n" in host)
     // AnimatedVisibility's scoped overloads still call the plain one, and nothing else receives a scope.
     assertEquals(3, Regex(""", ScopeReceiving \{""").findAll(host).count())
+    // The factory registers the scopes its widgets need, so their slots provide them to nested widgets.
+    assertTrue(
+      "ScopeChain.need(androidx.compose.foundation.layout.RowScope::class, androidx.compose.material3.MultiChoiceSegmentedButtonRowScope::class, " +
+        "androidx.compose.material3.SingleChoiceSegmentedButtonRowScope::class)" in host,
+    )
+  }
+
+  /** L2: `extraFactories` entries must look like `<package>.<Owner>Defaults.<function>`. */
+  @Test fun extraFactoriesMustNameADefaultsFunction() {
+    fun config(entry: String): File = File.createTempFile("cfg", ".json").also {
+      it.deleteOnExit()
+      it.writeText("""{"group":"g","schemaPackage":"p","schemaName":"S","declarations":[],"extraFactories":["$entry"], "x":0}""")
+    }
+    val bad = assertFailsWith<IllegalArgumentException> { loadConfig(config("androidx.compose.material3.Foo.bar")) }
+    assertTrue("<package>.<Owner>Defaults.<function>" in bad.message.orEmpty(), bad.message)
+    assertEquals(listOf("androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider"), loadConfig(config("androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider")).extraFactories)
+  }
+
+  /** L2: `nonPublicOwner` finds a Compose token class a default names, and only a non-public one. */
+  @Test fun nonPublicOwnerNamesOnlyANonPublicClass() {
+    val defaults = DefaultsMirror(api, SourceReader(sources), classpath)
+    val imports = mapOf("ElevationTokens" to "androidx.compose.material3.tokens.ElevationTokens", "TooltipDefaults" to "androidx.compose.material3.TooltipDefaults")
+    assertEquals("ElevationTokens", defaults.nonPublicOwner("ElevationTokens.Level0", imports, "androidx.compose.material3"))
+    assertEquals(null, defaults.nonPublicOwner("TooltipDefaults.plainTooltipMaxWidth", imports, "androidx.compose.material3"))
+    assertEquals(null, defaults.nonPublicOwner("0.dp", imports, "androidx.compose.material3"))
+  }
+
+  /** L2/L1: core's guest declares `TooltipScope` (a `factoriesOf` widget's slot receiver) and the tooltip box still draws its anchor. */
+  @Test fun theFactoriesOfScopeIsDeclaredInCoreAndTheTooltipBoxKeepsItsAnchor() {
+    assertTrue("public interface TooltipScope {" in guest)
+    assertTrue("internal object TooltipScopeInstance : TooltipScope" in guest)
+    val overlays = File("../keliver-compose-material3-overlays-composeui/src/commonMain/kotlin/dev/keliver/compose/material3overlays/composeui/Generated.kt").readText()
+    val box = overlays.substringAfter("internal class ComposeUiGenTooltipBox1 ").substringBefore("\n}\n")
+    assertTrue("if (positionProvider != null)" in box && "else this@ComposeUiGenTooltipBox1.content.Render(null)" in box, box.takeLast(600))
   }
 
   /** The editor's canvas cannot pass a scope into `renderGenerated`, so a scope-receiving widget is reported there, not guessed. */
