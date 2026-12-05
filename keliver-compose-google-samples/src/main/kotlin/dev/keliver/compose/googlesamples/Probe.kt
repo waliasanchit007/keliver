@@ -56,8 +56,18 @@ fun main(args: Array<String>) {
     Manifest(result).write(File(manifestFile))
     println("probe: wrote $manifestFile")
   }
-  exitProcess(0)
+  // The nightly's verdict (ruling of the review of #397): a regressed or an unmapped sample fails the run; the newly
+  // compiling list above is for the job summary. `write` is the maintainer's promotion, which never fails.
+  val failures = if (write) emptyList() else failures(manifest, result)
+  failures.forEach { System.err.println("probe: FAIL: $it") }
+  exitProcess(if (failures.isEmpty()) 0 else 1)
 }
+
+/** What fails the nightly probe: a sample in the manifest's `compiles` set that fails now, and any sample the classifier could not map. */
+fun failures(manifest: Manifest, result: List<ManifestLine>): List<String> =
+  result.filter { it.sampleClass != SampleClass.Compiles && manifest.byKey[it.key]?.sampleClass == SampleClass.Compiles }
+    .map { "${it.key}: regressed (${it.sampleClass.label}: ${it.reason})" } +
+    result.filter { it.sampleClass == SampleClass.Unmapped }.map { "${it.key}: unmapped (${it.reason})" }
 
 /** The probe's result against the manifest: newly compiling, regressed, and other class changes. */
 fun compare(manifest: Manifest, result: List<ManifestLine>): String = buildString {

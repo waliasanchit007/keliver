@@ -884,6 +884,10 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
+### K-Color. The guest `Color.toString()` prints `Color(0xFFFF0000)` where Compose prints `Color(1.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1)` — KNOWN DIVERGENCE, not to be fixed (maintainer 2026-12-05, PR #397)
+
+A JVM-only debug string (keliver-compose-values `Color.kt`); Kotlin/JS prints `1.0f` as `1`, so matching it on the JVM would not fix a device. Google's `SelectableSample` shows it and is an exact listed difference in `keliver-compose-google-samples/expected-differences.txt`.
+
 ### U42. Tools 0.3.18's `keliver-new-editor` wrote a dead JetBrains Space repository, so a new editor could not resolve its plugins — FIXED ON MAIN (#335), in the next tools release (found 2026-11-28)
 
 `keliver-new-editor.sh` wrote `maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")` twice

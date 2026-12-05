@@ -75,6 +75,26 @@ jobs:
           --continue
           -DRELEASE_SIGNING_ENABLED=false
 
+      # MS4-05b: Google's samples. The probe compiles every vendored sample (about 20 s), exits non-zero on a
+      # regressed or an unmapped sample, and its report (the NEWLY COMPILING list, to promote in
+      # keliver-compose-google-samples/samples.manifest) goes to the job summary. Never per pull request.
+      # Shard 0 only: one run a night is enough.
+      - name: Google samples probe (newly compiling, regressed, unmapped)
+        if: always() && matrix.shard == 0
+        run: |
+          set -o pipefail
+          ./gradlew :keliver-compose-google-samples:probeGoogleSamples -DRELEASE_SIGNING_ENABLED=false | tee probe.txt
+        # The summary is written even when the probe failed.
+      - name: Google samples probe summary
+        if: always() && matrix.shard == 0
+        run: |
+          {
+            echo '### Google samples probe'
+            echo '```'
+            grep -A200 '^== newly compiling' probe.txt || echo 'the probe did not run to its report'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Reports (on failure or timeout)
         if: failure() || cancelled()
         uses: actions/upload-artifact@v4

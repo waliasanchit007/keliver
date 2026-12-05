@@ -62,6 +62,29 @@ class ManifestTest {
     assertEquals(emptyList(), expected - rendered)
   }
 
+  @Test fun theNightlyProbeFailsOnARegressionOrAnUnmappedSampleAndNotOnNewlyCompiling() {
+    val m = Manifest(
+      listOf(
+        ManifestLine("a/One.kt/one", SampleClass.Compiles, ""),
+        ManifestLine("a/Two.kt/two", SampleClass.Ms4, "waits for MS4-13"),
+        ManifestLine("a/Three.kt/three", SampleClass.Ms4, "waits for MS4-14"),
+      ),
+    )
+    val ok = listOf(
+      ManifestLine("a/One.kt/one", SampleClass.Compiles, ""),
+      ManifestLine("a/Two.kt/two", SampleClass.Compiles, ""), // newly compiling: information only
+      ManifestLine("a/Three.kt/three", SampleClass.Ms4, "waits for MS4-14"),
+    )
+    assertEquals(emptyList(), failures(m, ok))
+    val bad = listOf(
+      ManifestLine("a/One.kt/one", SampleClass.Experimental, "now a stub"), // regressed
+      ManifestLine("a/Two.kt/two", SampleClass.Unmapped, "no table names it"), // unmapped
+      ManifestLine("a/Three.kt/three", SampleClass.Ms4, "waits for MS4-14"),
+    )
+    assertEquals(2, failures(m, bad).size)
+    assertTrue(failures(m, bad).any { "regressed" in it } && failures(m, bad).any { "unmapped" in it })
+  }
+
   @Test fun theCompilingSetIsClosed() {
     val roots = samples.samples.filter { it.key in manifest.compiles }
     val reached = samples.closure(roots).filter { it.isSampled }.map { it.key }
