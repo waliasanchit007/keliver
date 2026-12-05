@@ -103,9 +103,9 @@ object Emit {
     appendLine("// call with no arguments, native and guest, in the same order, and their expected differences. Do not edit.")
     appendLine("package $registryPackage")
     appendLine()
-    appendLine("/** expected-differences.txt: `<sample id>#<pixels|semantics>` → cause. */")
+    appendLine("/** expected-differences.txt: `<sample id>#<pixels|semantics>` → the exact expected difference (semantics: the oracle's text; pixels: `<=N`). */")
     appendLine("internal val googleSampleExpectedDifferences: Map<String, String> = mapOf(")
-    for ((key, cause) in expected.toSortedMap()) appendLine("  ${literal(key)} to ${literal(cause)},")
+    for ((key, difference) in expected.toSortedMap()) appendLine("  ${literal(key)} to ${literal(difference)},")
     appendLine(")")
     appendLine()
     for (copy in Copy.entries) {

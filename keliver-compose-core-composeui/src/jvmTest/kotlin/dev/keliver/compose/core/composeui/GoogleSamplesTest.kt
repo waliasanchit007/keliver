@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
  * manifest's `compiles` set that stops compiling fails the build (the probe lists the newly compiling).
  */
 class GoogleSamplesTest {
-  private class Result(val id: String, val pixels: String, val semantics: SemanticsResult?)
+  private class Result(val id: String, val pixels: String, val semantics: SemanticsResult?, val pixelCount: Int? = null)
 
   @Test fun everyCompilingGoogleSampleMatchesNativeCompose() {
     assertEquals(nativeGoogleSamples.map { it.id }, guestGoogleSamples.map { it.id }, "the two copies list the same samples")
@@ -39,7 +39,7 @@ class GoogleSamplesTest {
       val id = nativeGoogleSamples[i].id
       try {
         val o = renderPair(i, nativeGoogleSamples[i], guestGoogleSamples[i], artifacts = "google-samples")
-        Result(id, if (o.pixels == 0) "equal" else "${o.pixels} differing pixels", SemanticsResult(o.nativeSemantics, o.guestSemantics))
+        Result(id, if (o.pixels == 0) "equal" else "${o.pixels} differing pixels", SemanticsResult(o.nativeSemantics, o.guestSemantics), o.pixels)
       } catch (e: Throwable) {
         Result(id, "failed: ${e::class.simpleName}: ${e.message?.lineSequence()?.firstOrNull()?.take(160)}", null)
       }
@@ -53,9 +53,8 @@ class GoogleSamplesTest {
     val problems = mutableListOf<String>()
     // A sample that fails to render is never excused.
     results.filter { it.pixels.startsWith("failed:") }.forEach { problems += "${it.id}: ${it.pixels}" }
-    results.filter { it.pixels != "equal" && !it.pixels.startsWith("failed:") && it.id !in expectedPixels }.forEach { problems += "${it.id}: ${it.pixels}" }
-    results.filter { it.pixels == "equal" && it.id in expectedPixels }.forEach { problems += "${it.id}: pixels now equal, remove it from expected-differences.txt" }
-    expectedPixels.keys.filter { id -> results.none { it.id == id } }.forEach { problems += "$it: an expected pixel difference that names no rendered sample" }
+    // Exact: a listed sample must differ by at most its bound (checkPixels), and its semantics difference must be the listed text.
+    problems += checkPixels(results.filter { it.pixelCount != null }.map { it.id to it.pixelCount!! }, expectedPixels)
     problems += checkSemantics(results.mapNotNull { r -> r.semantics?.let { r.id to it } }, expectedSemantics)
     println(
       "google samples: ${results.size} rendered, ${results.count { it.pixels == "equal" }} pixel-equal, " +

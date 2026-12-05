@@ -5,7 +5,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 
 | API | Kind | Support | Samples | Notes |
 | --- | --- | --- | --- | --- |
-| `AsyncImage(model,contentDescription,modifier,placeholder,error,fallback,onLoading,onSuccess,onError,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)` | widget | full | 2 | hand-written samples AsyncImage(placeholder,error)#defaults, AsyncImage(placeholder,error)#explicit in keliver-compose-coil-composeui's CoilSameSourceTest (a fake image loader; the callbacks and fallback do not cross) |
+| `AsyncImage(model,contentDescription,modifier,placeholder,error,fallback,onLoading,onSuccess,onError,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)` | widget | full | 3 | hand-written samples AsyncImage(placeholder,error)#defaults, AsyncImage(placeholder,error)#explicit, AsyncImage(placeholder,error)#failing in keliver-compose-coil-composeui's CoilSameSourceTest (a fake image loader that answers one model and fails the rest, so the error painter is drawn too; the callbacks and fallback do not cross) |
 | `AsyncImage(model,contentDescription,modifier,transform,onState,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)` | widget | full | 2 | hand-written samples AsyncImage#defaults, AsyncImage#explicit in keliver-compose-coil-composeui's CoilSameSourceTest (a fake image loader; transform and onState do not cross) |
 
 2 entries: 2 full, 0 partial, 0 defaults only, 0 none (each with its reason); 0 uncovered (no sample and no reason).

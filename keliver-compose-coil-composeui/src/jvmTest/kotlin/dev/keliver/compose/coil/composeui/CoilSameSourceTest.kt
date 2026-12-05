@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -41,6 +42,7 @@ import coil3.annotation.DelicateCoilApi
 import coil3.asImage
 import coil3.decode.DataSource
 import coil3.intercept.Interceptor
+import coil3.request.ErrorResult
 import coil3.request.ImageResult
 import coil3.request.SuccessResult
 import dev.keliver.Modifier as KeliverModifier
@@ -48,10 +50,12 @@ import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageDefaults as Gu
 import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageExplicit as GuestExplicit
 import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageWithPainterSlotsDefaults as GuestSlotsDefaults
 import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageWithPainterSlotsExplicit as GuestSlotsExplicit
+import dev.keliver.compose.coil.composeui.samples.guest.AsyncImageWithPainterSlotsFailing as GuestSlotsFailing
 import dev.keliver.compose.coil.composeui.samples.native.AsyncImageDefaults as NativeDefaults
 import dev.keliver.compose.coil.composeui.samples.native.AsyncImageExplicit as NativeExplicit
 import dev.keliver.compose.coil.composeui.samples.native.AsyncImageWithPainterSlotsDefaults as NativeSlotsDefaults
 import dev.keliver.compose.coil.composeui.samples.native.AsyncImageWithPainterSlotsExplicit as NativeSlotsExplicit
+import dev.keliver.compose.coil.composeui.samples.native.AsyncImageWithPainterSlotsFailing as NativeSlotsFailing
 import dev.keliver.compose.core.composeui.ComposeUiKeliverComposeCoreWidgetFactory
 import dev.keliver.compose.core.composeui.ScopedChildren
 import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
@@ -108,7 +112,11 @@ class CoilSameSourceTest {
     Sample("AsyncImage#explicit", { NativeExplicit() }, { GuestExplicit() }),
     Sample("AsyncImage(placeholder,error)#defaults", { NativeSlotsDefaults() }, { GuestSlotsDefaults() }),
     Sample("AsyncImage(placeholder,error)#explicit", { NativeSlotsExplicit() }, { GuestSlotsExplicit() }),
+    // The loader fails this model, so the error painter is drawn (the other samples load the fake image).
+    Sample("AsyncImage(placeholder,error)#failing", { NativeSlotsFailing() }, { GuestSlotsFailing() }),
   )
+
+  private fun expectedModelOf(id: String) = if (id.endsWith("#failing")) MISSING_MODEL else IMAGE_MODEL
 
   @BeforeTest fun installFakeImageLoader() {
     SingletonImageLoader.setUnsafe(
@@ -125,11 +133,33 @@ class CoilSameSourceTest {
     for ((id, native, guest) in samples) {
       val o = renderPair(native, guest)
       if (o.pixels != 0) problems += "$id: ${o.pixels} differing pixels"
-      if (!o.nativeShowsTheImage) problems += "$id: the native picture does not show the fake image (the sample proves nothing)"
       if (o.nativeDescription != o.guestDescription) problems += "$id: content description native ${o.nativeDescription}, guest ${o.guestDescription}"
-      println("coil same-source: $id: ${o.pixels} differing pixels, description ${o.guestDescription}")
+      // The request the loader saw: the same model, once or more, on both sides, and the sample's own (a guest that dropped or
+      // mangled the URL would otherwise still match on a loader that answers anything).
+      if (o.nativeRequests != o.guestRequests) problems += "$id: requests native ${o.nativeRequests}, guest ${o.guestRequests}"
+      if (o.nativeRequests.isEmpty() || o.nativeRequests.toSet() != setOf(expectedModelOf(id))) problems += "$id: the loader should see only ${expectedModelOf(id)}, saw ${o.nativeRequests}"
+      // The picture shows what the sample is about (a sample that draws only the background proves nothing).
+      problems += shows(id, o.nativeColours)
+      println("coil same-source: $id: ${o.pixels} differing pixels, description ${o.guestDescription}, requests ${o.guestRequests.toSet()}")
     }
     assertEquals(emptyList(), problems)
+  }
+
+  /** What the native picture of [id] must contain, in the fake's and the painters' own colours. */
+  private fun shows(id: String, colours: Set<Color>): List<String> = when {
+    id.endsWith("#failing") -> listOfNotNull(
+      "$id: the error painter's colour is not drawn".takeIf { ERROR_COLOUR !in colours },
+      "$id: the fake image is drawn although the load failed".takeIf { RED in colours || GREEN in colours },
+    )
+    id.endsWith("#defaults") -> listOfNotNull(
+      "$id: the fake image's own red and green are not both drawn".takeIf { RED !in colours || GREEN !in colours },
+    )
+    // An explicit sample tints, fades and crops the image, so its colours are not the fake's: it must still draw
+    // its own colours (the background and the two halves, at least) and neither painter's colour.
+    else -> listOfNotNull(
+      "$id: fewer than 3 colours (the background and the image's two halves)".takeIf { (colours - PLACEHOLDER_COLOUR - ERROR_COLOUR).size < 3 },
+      "$id: a painter's colour is drawn although the image loaded".takeIf { PLACEHOLDER_COLOUR in colours || ERROR_COLOUR in colours },
+    )
   }
 
   /** The generator's coverage report counts these samples (coil.json's `corpus.coveredBy`): the ids must be the ones run here. */
@@ -146,9 +176,30 @@ class CoilSameSourceTest {
     val pictures = samples.associate { (id, native, guest) -> id to renderPair(native, guest).nativeHash }
     assertTrue(pictures.getValue("AsyncImage#defaults") != pictures.getValue("AsyncImage#explicit"))
     assertTrue(pictures.getValue("AsyncImage(placeholder,error)#defaults") != pictures.getValue("AsyncImage(placeholder,error)#explicit"))
+    assertTrue(pictures.getValue("AsyncImage(placeholder,error)#defaults") != pictures.getValue("AsyncImage(placeholder,error)#failing"))
   }
 
-  private class Outcome(val pixels: Int, val nativeHash: Int, val nativeShowsTheImage: Boolean, val nativeDescription: List<String>?, val guestDescription: List<String>?)
+  /** The loader answers only the sample's model: any other model is an error result, and every request is recorded. */
+  @Test fun theFakeLoaderAnswersOnlyTheExpectedModelAndRecordsRequests() {
+    val before = FakeImages.requests.size
+    val o = renderPair({ NativeDefaults() }, { GuestDefaults() })
+    assertTrue(FakeImages.requests.size > before, "the loader saw the requests")
+    assertEquals(setOf(IMAGE_MODEL), o.guestRequests.toSet())
+    // A model the loader was not told to answer fails, and the error painter shows (the #failing sample).
+    val failing = renderPair({ NativeSlotsFailing() }, { GuestSlotsFailing() })
+    assertEquals(setOf(MISSING_MODEL), failing.guestRequests.toSet())
+    assertTrue(ERROR_COLOUR in failing.nativeColours)
+  }
+
+  private class Outcome(
+    val pixels: Int,
+    val nativeHash: Int,
+    val nativeColours: Set<Color>,
+    val nativeDescription: List<String>?,
+    val guestDescription: List<String>?,
+    val nativeRequests: List<String>,
+    val guestRequests: List<String>,
+  )
 
   private fun renderPair(native: @Composable () -> Unit, guest: @Composable () -> Unit): Outcome {
     var outcome: Outcome? = null
@@ -157,6 +208,8 @@ class CoilSameSourceTest {
       val host = guestOnHost(guest)
       try {
         var showGuest by mutableStateOf(false)
+        // setContent starts the native request at once, so the record starts before it.
+        FakeImages.requests.clear()
         setContent {
           Box(Modifier.size(200.dp, 200.dp).testTag("slot")) {
             Box(Modifier.testTag("content")) { if (showGuest) host.root.Render(null) else native() }
@@ -168,6 +221,8 @@ class CoilSameSourceTest {
         }
         val nativeImage = onNodeWithTag("slot").captureToImage()
         val nativeDescription = descriptionOf(onNodeWithTag("content", useUnmergedTree = true).fetchSemanticsNode())
+        val nativeRequests = FakeImages.requests.toList()
+        FakeImages.requests.clear()
         showGuest = true
         repeat(SETTLE) {
           mainClock.advanceTimeByFrame()
@@ -176,7 +231,15 @@ class CoilSameSourceTest {
         }
         val guestImage = onNodeWithTag("slot").captureToImage()
         val guestDescription = descriptionOf(onNodeWithTag("content", useUnmergedTree = true).fetchSemanticsNode())
-        outcome = Outcome(differingPixels(nativeImage, guestImage), nativeImage.toPixelMap().buffer.contentHashCode(), showsTheImage(nativeImage), nativeDescription, guestDescription)
+        outcome = Outcome(
+          differingPixels(nativeImage, guestImage),
+          nativeImage.toPixelMap().buffer.contentHashCode(),
+          coloursOf(nativeImage),
+          nativeDescription,
+          guestDescription,
+          nativeRequests,
+          FakeImages.requests.toList(),
+        )
       } finally {
         host.close()
       }
@@ -196,12 +259,12 @@ class CoilSameSourceTest {
     return n
   }
 
-  /** Some pixel is neither the background nor transparent: the fake bitmap was drawn. */
-  private fun showsTheImage(image: ImageBitmap): Boolean {
+  /** The distinct colours of the picture. */
+  private fun coloursOf(image: ImageBitmap): Set<Color> {
     val map = image.toPixelMap()
-    val first = map[0, 0]
-    for (y in 0 until image.height) for (x in 0 until image.width) if (map[x, y] != first) return true
-    return false
+    val colours = mutableSetOf<Color>()
+    for (y in 0 until image.height) for (x in 0 until image.width) colours += map[x, y]
+    return colours
   }
 
   private class GuestOnHost(val root: ScopedChildren, private val guestAdapter: DefaultGuestProtocolAdapter, private val hostAdapter: HostProtocolAdapter<@Composable (Modifier) -> Unit>, private val protocol: KeliverComposeHostProtocol, private val clock: BroadcastFrameClock, private val close: () -> Unit) {
@@ -265,19 +328,40 @@ class CoilSameSourceTest {
 
   private companion object {
     const val SETTLE = 20
+    const val IMAGE_MODEL = "fake://image"
+    const val MISSING_MODEL = "fake://missing"
+    val RED = Color(0xFFE53935)
+    val GREEN = Color(0xFF43A047)
+
+    // The samples' ColorPainters (samples/{guest,native}/CoilSamples.kt).
+    val PLACEHOLDER_COLOUR = Color(0xFF999999)
+    val ERROR_COLOUR = Color(0xFFCC3333)
 
     /**
-     * Answers every request with one 60 x 40 bitmap, its left half red and its right half green (so
-     * alignment, scaling and cropping show), from memory: no network, no disk.
+     * Answers ONLY [IMAGE_MODEL], with one 60 x 40 bitmap, its left half [RED] and its right half [GREEN] (so
+     * alignment, scaling and cropping show), from memory: no network, no disk. Any other model is an error result
+     * (so the error painter is drawn). Every request's model is recorded in [requests], so native and guest can
+     * be compared on what they asked for.
      */
-    val FakeImages = object : Interceptor {
+    val FakeImages = FakeImageInterceptor()
+
+    class FakeImageInterceptor : Interceptor {
+      val requests = mutableListOf<String>()
       private val image = Bitmap().apply {
         allocPixels(ImageInfo.makeS32(60, 40, ColorAlphaType.PREMUL))
         for (y in 0 until 40) for (x in 0 until 60) erase(if (x < 30) 0xFFE53935.toInt() else 0xFF43A047.toInt(), org.jetbrains.skia.IRect.makeXYWH(x, y, 1, 1))
         setImmutable()
       }.asImage()
 
-      override suspend fun intercept(chain: Interceptor.Chain): ImageResult = SuccessResult(image = image, request = chain.request, dataSource = DataSource.MEMORY)
+      override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
+        val data = chain.request.data
+        requests += data.toString()
+        return if (data == IMAGE_MODEL) {
+          SuccessResult(image = image, request = chain.request, dataSource = DataSource.MEMORY)
+        } else {
+          ErrorResult(image = null, request = chain.request, throwable = IllegalStateException("the fake loader answers only $IMAGE_MODEL, not $data"))
+        }
+      }
     }
   }
 }

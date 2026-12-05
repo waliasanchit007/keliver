@@ -36,16 +36,22 @@ fun main(args: Array<String>) {
 
 /**
  * `expected-differences.txt`: the compiling Google samples whose native and guest renderings differ, each
- * with its cause, as `<sample id><TAB><pixels|semantics><TAB><cause>`. A ratchet: the oracles fail on a
- * difference not listed, and on a listed one that is gone.
+ * with the EXACT difference and its cause, as `<sample id><TAB><pixels|semantics><TAB><expected><TAB><cause>`.
+ * A ratchet: the oracles fail on a difference not listed, on a listed one that is gone, and on a listed
+ * sample whose difference is not the listed one (so a new difference inside a listed sample is caught).
+ * `expected` is, for `semantics`, the oracle's own difference text (the first differing line, native and
+ * guest) and, for `pixels`, `<=N`: at most N differing pixels (at least one).
  */
 object ExpectedDifferences {
   val KINDS = setOf("pixels", "semantics")
 
-  /** `<id>#<kind>` → cause. */
+  /** `<id>#<kind>` → the expected difference (the cause is documentation, required to be non-blank). */
   fun read(file: File): Map<String, String> = file.readLines().filter { it.isNotBlank() && !it.startsWith("#") }.associate { line ->
     val parts = line.split('\t')
-    require(parts.size == 3 && parts[1] in KINDS && parts[2].isNotBlank()) { "expected-differences line must be id<TAB>pixels|semantics<TAB>cause: $line" }
+    require(parts.size == 4 && parts[1] in KINDS && parts[2].isNotBlank() && parts[3].isNotBlank()) {
+      "expected-differences line must be id<TAB>pixels|semantics<TAB>expected<TAB>cause: $line"
+    }
+    require(parts[1] != "pixels" || Regex("<=[1-9][0-9]*").matches(parts[2])) { "a pixels entry's expected difference is `<=N` (N >= 1): $line" }
     "${parts[0]}#${parts[1]}" to parts[2]
   }
 }

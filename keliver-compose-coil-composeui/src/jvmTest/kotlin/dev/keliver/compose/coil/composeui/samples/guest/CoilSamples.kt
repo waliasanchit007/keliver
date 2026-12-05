@@ -59,6 +59,19 @@ fun AsyncImageWithPainterSlotsDefaults() {
   AsyncImage(model = "fake://image", contentDescription = "A fake image", placeholder = null, error = null)
 }
 
+// The fake image loader answers only fake://image: this model fails, so the error painter is drawn.
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun AsyncImageWithPainterSlotsFailing() {
+  AsyncImage(
+    model = "fake://missing",
+    contentDescription = "A missing image",
+    modifier = Modifier.size(90.dp, 120.dp),
+    placeholder = ColorPainter(Color(0xFF999999)),
+    error = ColorPainter(Color(0xFFCC3333)),
+  )
+}
+
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun AsyncImageWithPainterSlotsExplicit() {

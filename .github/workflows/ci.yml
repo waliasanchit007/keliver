@@ -253,6 +253,7 @@ jobs:
           :keliver-compose-values:jsTest
           :keliver-compose-core-compose:jvmTest
           :keliver-compose-core-composeui:jvmTest
+          :keliver-compose-coil-composeui:jvmTest
           :keliver-compose-root-composeui:jvmTest
           :keliver-compose-gatea-compose:jvmTest
           :keliver-compose-gatea-composeui:jvmTest

@@ -11,8 +11,8 @@
     "coveredBy": [
       {
         "spec": "coil3.compose.AsyncImage(model,contentDescription,modifier,placeholder,error,fallback,onLoading,onSuccess,onError,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)",
-        "by": "keliver-compose-coil-composeui's CoilSameSourceTest (a fake image loader; the callbacks and fallback do not cross)",
-        "samples": ["AsyncImage(placeholder,error)#defaults", "AsyncImage(placeholder,error)#explicit"]
+        "by": "keliver-compose-coil-composeui's CoilSameSourceTest (a fake image loader that answers one model and fails the rest, so the error painter is drawn too; the callbacks and fallback do not cross)",
+        "samples": ["AsyncImage(placeholder,error)#defaults", "AsyncImage(placeholder,error)#explicit", "AsyncImage(placeholder,error)#failing"]
       },
       {
         "spec": "coil3.compose.AsyncImage(model,contentDescription,modifier,transform,onState,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)",

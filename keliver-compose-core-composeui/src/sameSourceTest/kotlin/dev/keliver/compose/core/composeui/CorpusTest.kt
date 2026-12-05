@@ -51,12 +51,15 @@ class CorpusTest {
     val results = mutableListOf<Pair<String, String>>()
     val blank = mutableListOf<String>()
     val nativeHashes = mutableMapOf<String, Int>()
+    // MS4-05b: the semantics oracle reads the same rendering (one pass, not two): unmerged trees, native vs guest.
+    val semantics = mutableListOf<Pair<String, SemanticsResult>>()
     for (i in native.indices) {
       val id = native[i].id
       val outcome = try {
         val o = differences(i, native[i], guest[i])
         if (!o.drew) blank += id
         nativeHashes[id] = o.nativeHash
+        semantics += id to SemanticsResult(o.nativeSemantics, o.guestSemantics)
         if (o.pixels == 0) "equal" else "${o.pixels} differing pixels"
       } catch (e: Throwable) {
         "failed: ${e::class.simpleName}: ${e.message?.lineSequence()?.firstOrNull()?.take(160)}"
@@ -65,6 +68,7 @@ class CorpusTest {
     }
     writeArtifact("corpus/results.txt", results.joinToString("\n") { "${it.first}: ${it.second}" }.encodeToByteArray())
     writeArtifact("corpus/blank.txt", blank.joinToString("\n").encodeToByteArray())
+    writeArtifact("corpus/semantics.txt", semantics.joinToString("\n") { (id, r) -> "$id: ${r.difference.ifEmpty { "equal" }}" }.encodeToByteArray())
     // A known difference excuses differing pixels only: a sample on the list that fails to render still fails.
     val unexpected = results.filter { it.second != "equal" && (it.first !in KNOWN_DIFFERENCES || it.second.startsWith("failed:")) }
       .map { "${it.first}: ${it.second}" }
@@ -78,6 +82,10 @@ class CorpusTest {
       nativeHashes[defaults] != null && nativeHashes[defaults] == nativeHashes[sample]
     }
     println("corpus: ${results.size} samples, ${results.count { it.second == "equal" }} equal, ${KNOWN_DIFFERENCES.size} known differences, ${blank.size} draw nothing, ${unobserved.size} explicit samples look like their defaults")
+    // The semantics oracle (SemanticsOracle): no expected differences for the generated corpus. A sample that failed to render is reported above.
+    val semanticsProblems = checkSemantics(semantics, EXPECTED_SEMANTICS_DIFFERENCES)
+    println("semantics corpus: ${semantics.size} samples, ${semantics.count { it.second.difference.isEmpty() }} equal, ${EXPECTED_SEMANTICS_DIFFERENCES.size} expected differences")
+    assertEquals(emptyList(), semanticsProblems, "samples whose unmerged semantics trees differ between native Compose and the guest")
     assertEquals(emptyList(), unexpected, "samples that differ between native Compose and the generated guest, and are not in the known-differences list")
     assertEquals(emptyList(), nowEqual, "known differences that now render equal: remove them from the list")
     assertEquals(emptyList(), unknown, "known differences that name no sample")
@@ -169,6 +177,9 @@ class CorpusTest {
      * listed (an infinite animation; pinned equal by SameSourceTest's M3Progress).
      */
     val KNOWN_DIFFERENCES: Map<String, String> = indeterminateProgress()
+
+    /** The generated corpus's semantics differences (sample id → the oracle's exact difference text). None today. */
+    val EXPECTED_SEMANTICS_DIFFERENCES: Map<String, String> = mapOf()
 
     /** The samples whose native image is one colour (nothing drawn), each with why. Asserted exactly. */
     val EXPECTED_BLANK: Map<String, String> = listOf(

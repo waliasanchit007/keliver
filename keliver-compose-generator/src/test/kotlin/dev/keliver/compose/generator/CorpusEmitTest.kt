@@ -149,7 +149,7 @@ class CorpusEmitTest {
     // MS4-05b: no longer exempt; keliver-compose-coil-composeui's CoilSameSourceTest has a defaults and an explicit sample of each.
     val rows = rows(coil.report("coil"))
     assertEquals(listOf("full", "full"), rows.map { it[2] })
-    assertEquals(listOf("2", "2"), rows.map { it[3] })
+    assertEquals(listOf("3", "2"), rows.map { it[3] }, "the painter-slots overload also has a failing-model sample (the error painter)")
     assertTrue(rows.all { "CoilSameSourceTest" in it[4] }, "both rows name the test that holds their samples")
   }
 
