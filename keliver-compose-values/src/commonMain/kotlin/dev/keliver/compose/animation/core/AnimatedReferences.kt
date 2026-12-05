@@ -87,12 +87,19 @@ public class AnimatedRef(
   /** `animateFloatAsState`'s visibility threshold, when it is not the default. */
   public val visibilityThreshold: Float? = null,
   public val label: String? = null,
+  /**
+   * MS4-20b: set for a value of `rememberInfiniteTransition().animate*`: the other end (a number, or a Color's bits
+   * as a string, as a keyframe value travels). The value sent with the reference is the initial one; the host runs
+   * the infinite animation from it to this, with [spec] (an infinite spec).
+   */
+  public val infiniteTo: JsonElement? = null,
 ) {
   override fun equals(other: Any?): Boolean = other is AnimatedRef &&
     other.id == id &&
     other.spec == spec &&
     other.visibilityThreshold == visibilityThreshold &&
-    other.label == label
+    other.label == label &&
+    other.infiniteTo == infiniteTo
   override fun hashCode(): Int = id * 31 + (spec?.hashCode() ?: 0)
   override fun toString(): String = "AnimatedRef(id=$id, spec=$spec, label=$label)"
 }
@@ -103,6 +110,7 @@ public object AnimatedRefCodec : JsonCodec<AnimatedRef>("dev.keliver.compose.Ani
     value.spec?.let { put("spec", it.json) }
     value.visibilityThreshold?.let { put("vt", JsonPrimitive(it.toCompact())) }
     value.label?.let { put("label", it) }
+    value.infiniteTo?.let { put("to", it) }
   }
 
   override fun fromJson(json: JsonElement): AnimatedRef {
@@ -112,6 +120,7 @@ public object AnimatedRefCodec : JsonCodec<AnimatedRef>("dev.keliver.compose.Ani
       spec = o["spec"]?.let { AnimationSpecWire(it) },
       visibilityThreshold = o["vt"]?.jsonPrimitive?.float,
       label = o["label"]?.jsonPrimitive?.content,
+      infiniteTo = o["to"],
     )
   }
 }
@@ -437,7 +446,7 @@ private val dpDefaultSpring: SpringSpec<Dp> = spring(visibilityThreshold = Dp.Vi
 
 @OptIn(ExperimentalKeliverHostFeaturesApi::class)
 @Composable
-private fun <T> animatedReference(state: LoggedState<T>, target: T, ref: (Int) -> AnimatedRef): State<T> {
+internal fun <T> animatedReference(state: LoggedState<T>, target: T, ref: (Int) -> AnimatedRef): State<T> {
   val handle = state.handle
   handle.ref = ref(handle.id)
   // A new target opens the audit's watch window: the reads from here to a frame later.

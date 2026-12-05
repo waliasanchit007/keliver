@@ -347,6 +347,34 @@ internal class ProfileRun(
     return result("first", start)
   }
 
+  /** MS4-20b: the state the read-log rows follow; a flip changes every row's animated target. */
+  private val rowsOn = androidx.compose.runtime.mutableStateOf(false)
+
+  /**
+   * MS4-20b (the read log's cost, L3 of #380's review): [n] rows, each reading one animated value
+   * (`animateFloatAsState`, passed to `Modifier.alpha`), or, as the control, the same rows with a plain
+   * value. The first composition of the rows, as a step.
+   */
+  fun rowsFirst(n: Int, animated: Boolean): StepResult {
+    reset()
+    val start = now()
+    rowsOn.value = false
+    composition.setContent {
+      if (animated) ReadLogRowsAnimated(n, rowsOn.value) else ReadLogRowsPlain(n, rowsOn.value)
+    }
+    settle()
+    return result("rowsFirst", start)
+  }
+
+  /** MS4-20b: every row's target changes: [n] reads and [n] matched stubs in one pass. */
+  fun rowsFlip(): StepResult {
+    reset()
+    val start = now()
+    rowsOn.value = !rowsOn.value
+    settle()
+    return result("rowsFlip", start)
+  }
+
   /**
    * NF3: the host lays out the lists created since the last report and reports their viewports
    * (`0..viewportRows-1`), as `ReportLazyViewport` does on its first layout. Null without
@@ -600,6 +628,9 @@ private fun command(c: String): String {
     "wirecached" -> current!!.cachedWireText()
     "nop" -> "0"
     "first" -> current!!.first().toJson()
+    // MS4-20b: `rowsFirst:200,animated` or `rowsFirst:200,plain`, then `rowsFlip` per iteration.
+    "rowsFirst" -> current!!.rowsFirst(arg.substringBefore(',').toInt(), arg.substringAfter(',') == "animated").toJson()
+    "rowsFlip" -> current!!.rowsFlip().toJson()
     // NF3: "{}" when there is nothing to report (no `viewport=`, or no new list).
     "viewport" -> current!!.viewport()?.toJson() ?: "{}"
     "press" -> current!!.press(arg.toInt()).toJson()

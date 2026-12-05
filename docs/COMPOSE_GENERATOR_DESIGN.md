@@ -342,7 +342,7 @@ one naming its category. First entries:
 | `animation` (16) | `androidx.compose.animation(.core)` | B |
 | `coil` (17) | `coil3.compose` | A: `AsyncImage` (URL model) |
 | `extras` (18) | Keliver-only, imported from `dev.keliver.compose.extras` so a reader sees it is not Compose | A: the shimmer, the one hand-written renderer |
-| app components (100+) | an app's own composables, exported by explicit opt-in | after Gate B |
+| app components (100+) | an app's own composables, exported by explicit opt-in | MS4-11 (§27): generated in the app's build |
 
 - **Groups and app size:** a host ships only the groups it includes. Gate A shipped every group
   it used; Gate B measured app size, and #244's decision 3 asked for absent groups. Built by
@@ -1119,3 +1119,254 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   first, and a tap on a checkbox and a switch reaches the guest once. The emulator check is
   `scripts/keliver-typing-roundtrip-emulator.sh`; it cannot run until a host app draws the generated API (the
   reference app does after MS4-32), so it is **unverified** here.
+
+## 27. MS4-11: app components (100+)
+
+An app exports its own composable to guests by annotating it. The app's build generates a group for
+it, as `keliver-compose-generator` generates `coil`: a Redwood schema, guest stubs, host renderers
+that call the app's real function, editor metadata, and an append-only lock. Q8 and Q15 fix where:
+a task of the existing `keliver-gradle-plugin` (`dev.keliver.app-components`), running the generator
+under its own name (`dev.keliver:keliver-compose-generator`), with the lock in the app's repository.
+
+```kotlin
+@OptIn(ExperimentalKeliverAppComponentsApi::class)
+@KeliverAppComponent
+@Composable
+fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) { … }
+```
+
+- **The annotation** is `dev.keliver.compose.annotations.KeliverAppComponent`, in a new small
+  artifact, `keliver-compose-annotations` (common and wasm targets, no dependencies, as
+  `keliver-bridge-annotations` is). Its retention is SOURCE, so it costs nothing at run time. It is
+  Keliver's own API, so it needs the opt-in `@ExperimentalKeliverAppComponentsApi` (Q10).
+- **How it is found: a source scan, plus the compiled class for the signature.** This follows the
+  generator's input model (§1): binaries for signatures, sources for defaults. The plugin hands the
+  generator every Kotlin source set of the module, by name (`commonMain`, `androidMain`, `jvmMain`,
+  …), and the module's compiled JVM classes (`jvmJar`, with the JVM compile classpath, which already
+  holds the Compose jars the app compiles against). The generator then:
+  - finds every function annotated `@KeliverAppComponent` in any source set, with PSI, as
+    `SourceReader` already reads Compose's sources. The name resolves through the file's imports: a
+    same-named annotation from another package is not ours;
+  - reads each one's parameters and types from the Kotlin metadata of the JVM classes (`ApiReader`,
+    unchanged except that it also reads a directory). That gives types the compiler resolved, where a
+    PSI-only reading would have to guess imports, same-package types and type aliases;
+  - reads the defaults, KDoc and imports from the commonMain source (`SourceReader`, as for Compose).
+  KSP was the third option, and it does not fit: it adds a compiler plugin to the app's build, has no
+  place in the generator's input model, and runs once per target compilation. So it cannot see a
+  declaration in another source set, and the refusal below needs to see those.
+- **What is refused, with the reason printed** (`AppComponents.kt`; a generation writes nothing then):
+
+| Case | Reason text (shortened) |
+|---|---|
+| Declared outside `commonMain` (`androidMain`, `jvmMain`, `iosMain`, …) | `<fq> is declared in <set> (<file>): an app component must be declared in commonMain, because the host renderers are common code that the Android host, the iOS host and the editor's wasm canvas all call` |
+| Not `@Composable`, not public, has a receiver or type parameters, does not return `Unit` | names which rule it breaks, for example `an app component is a public top-level @Composable function returning Unit` |
+| A parameter that cannot cross (an app type such as `User`, a `Painter`, a nullable slot of a kind the generator lacks) | `parameter 'user': a example.User cannot cross to the host …` (the generator's own drop message, §11). An app component may not drop a parameter, because the guest would lose part of the app's API without being told |
+| Not in the JVM classes (the module has no `jvm()` target, or the class is out of date) | `<fq> is not in the module's compiled JVM classes: add a jvm() target …` |
+
+- **The group is a based group** (§14, MS4-03), as `coil` is. Its `base` is core, so its renderers
+  use core's applier, converters and widget runtime. It has widgets only, which is all an app
+  component is. Each component gets one widget, with Compose's slot and event rules (§9; the modifier
+  rides the chain as on every generated widget). Guest stubs follow the package rule (§4): the guest
+  calls `dev.keliver.example.app.SectionCard`, and the native screen calls `example.app.SectionCard`,
+  so one screen file differs only in its imports, as the same-source rule needs. Editor metadata
+  (MS4-10) is written by the same emitter, so an app component reaches the palette with its kinds,
+  defaults and slots.
+- **The lock** (`keliver-app.lock.json` by default, in the app's repository) has the format of the
+  product's locks (§3, MS4-06): widget tags from 1, parameter tags by position, a `since` per entry,
+  and a level that grows by one with each append. It is append-only from its first generation. An
+  app has no freeze tag: the first host built at a level is already its release. Two checks guard it:
+  - a component that leaves the scan (deleted, unannotated, or its signature changed, which makes it
+    a new key) is refused as **removed**, because old bundles still send its tag. To change a
+    signature, the app keeps the old overload `@Deprecated(level = HIDDEN)` and annotated. That is
+    Compose's own pattern, and the generator's hidden-overload rule (§3) keeps the old tag and calls
+    the new function;
+  - the lock is checked against the checked-in schema, which records every tag a second time. A
+    lock edited by hand (a renumbered entry, or a lock deleted and regenerated from level 1) no
+    longer matches, and the generation is refused before it can write sources that agree with the
+    edited lock.
+  `checkKeliverAppComponents` (a dependency of `check`) fails on either one, and on any checked-in
+  file that differs from a fresh generation, as `checkComposeApi` does in this repository.
+- **The app's root.** An app with components has its own root, generated by the same task from
+  `Root.kt`. It lists Keliver's groups at **Keliver's tags** (core 10, and coil 17 if the app lists
+  it), and the app's group at **100**. Tags below 100 stay Keliver's for its future groups (Redwood
+  allows up to 2,000). Keliver's tags are kept so that a bundle built against `KeliverCompose`, with
+  no app components, encodes the same on the app's root, which is its superset. The root's lock
+  (`keliver-app-root.lock.json`) is append-only, as `root.lock.json` is (MS4-06). The generator
+  refuses an app group below 100, and a Keliver group at any tag other than Keliver's. One app group
+  per app for now. A second one would take 101, and the root's lock already allows that.
+- **How the host registers it.** The app's root modules are ordinary Redwood generator modules
+  (`-schema`, `-widget`, `-protocol-guest`, `-protocol-host`). The root has no widgets of its own, so
+  its generated widget system takes each group's factory as nullable (MS4-03):
+  `<AppRoot>WidgetSystem(<AppRoot> = …, KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory(),
+  <AppGroup> = ComposeUi<AppGroup>WidgetFactory(), absentWidget = …)`. The guest composes through
+  the app root's `ProtocolWidgetSystemFactory`. Wiring this into the host templates
+  (`production-host`, `ios-host`) is MS4-32's job.
+- **After the review of #393** (fix round, 2026-12-05):
+  - **Stale files are the group's own** (M1). Only a `Generated.kt` whose header says this entry wrote it
+    for an app (the components' or the root's) is deleted or reported stale, so an adopter may point
+    `guestDir` or `hostDir` at a module that holds other generated files.
+  - **A type-only change keeps both overloads** (M2). Overloads that share a name and parameter names are
+    told apart by typed specs (`name:Type`, only for the colliding ones). `price: Int` becoming
+    `price: Long` keeps the old function annotated beside the new one, each with its own tag. The
+    `@Deprecated(HIDDEN)` route stays for a new overload that only adds defaulted parameters: its renderer
+    passes the old overload's values to the new function, which compiles only when the types are equal.
+  - **A default may not name the app's own declarations** (M4). The stubs copy a default expression into
+    the guest (which has no such name) and the renderer into the host module (which cannot see a private
+    or internal one). Such a default is refused with the reason; a literal or a Compose value
+    (`MaterialTheme.colorScheme.primary`, `Color.Red`) is fine. The host module therefore depends on what
+    the app's defaults name (Material 3, here). An app host module also calls core's value converters
+    (`Color`, `Dp`, `Shape`, `TextStyle`, …), which are now public behind `@RedwoodCodegenApi`, as coil's are.
+  - **Defaults start from names the guest has** (verify of #393, F2 and F3). Each root identifier of a
+    default expression (not one after a `.`, so `MaterialTheme.shapes.medium` is not confused with an app
+    `medium`) must be an earlier parameter, a Kotlin builtin, or resolve to `kotlin.*` or `androidx.compose.*`
+    by an explicit import, or by wildcard imports that are all Compose or Kotlin. A declaration of another
+    module of the app (a design system's `AppSpacing.medium`) is refused by name. The rule is conservative:
+    a name with no import beside a non-Compose wildcard import is refused too.
+  - **`HIDDEN` needs equal types** (F1): a hidden overload whose visible successor changes the type of a
+    shared parameter is refused (its renderer would pass one type to the other); keep it as a plain overload.
+  - **A missing lock is refused when the group exists** (L1): the root lock lists the group, or one of its
+    generated files is on disk. Starting again at level 1 would give old bundles' tags to new widgets.
+  - The fixture's `ProductRow` covers an event, a nullable parameter and an expression default in the same-source test.
+- **Hooks left for later rows.**
+  - MS4-23 writes `keliver.compose` from the guest's generated level constants. The app group's level
+    is the `level` in its lock, but the manifest is built in the guest module, a different project from
+    the one that owns the lock, and reading another project's file is cross-project access. So the
+    generation should also write the level as a constant into the generated guest stubs (the mechanism
+    MS4-23 builds for core), and the manifest step reads that. Not built here (review of #393, L2).
+  - MS4-31 compiles its recipes (`RefreshableLazyColumn`, `StyledText`, …) as app components: a
+    recipe is a commonMain composable with this annotation, in the app or in a module the tool writes.
+  - MS4-34's `llms.txt` reads the editor metadata, which an app group writes in the same format.
+- **Not in this row:**
+  - **Publishing the generator** (MS4-54, gated by C2). Q15 keeps its name, but the build's
+    `publishing()` turns on explicit-API mode and an API dump, and the generator declares almost
+    nothing `internal`. The review's smaller path is a build-support "tool" publishing mode (no
+    explicit API, no dump: the generator is reached only through `javaexec`), about 0.25–0.5 day.
+    Until then the plugin resolves the generator as a project inside this repository
+    (`dev.keliver.internal`), and an adopter's build cannot resolve it.
+  - An app module with no `jvm()` target. Reading Android's compiled classes instead is a follow-up.
+  - More than one app group.
+  - The editor canvas (wasm): the components module and the host module would also need a `wasmJs`
+    target, which neither the plugin nor the fixture has.
+  - A device render of the fixture on Android and iOS. The fixture's same-source test runs on the
+    JVM, as `SameSourceTest` does, and its modules build for the JVM (and JS for the guest's), not
+    for Android or iOS.
+
+## 28. MS4-20b: the animation family
+
+What MS4-20b generates, what is an error stub and why, and who owns each value (MS4-20a, §22, built the read log;
+this is the part of MS4-20's row that needs no new host mechanism. `AnimatedContent`, `Crossfade` and
+`animateItem`'s specs are MS4-20c, MS4_PLAN.md).
+
+- **Specs, as data (built).** `keyframes { durationMillis; delayMillis; v at t [using easing]; v atFraction f }`,
+  `repeatable`, `infiniteRepeatable`, `RepeatMode`, `StartOffset` and `StartOffsetType` are hand-written mirrors like
+  `tween` (AnimationSpec.kt). They travel inside `AnimationSpecWire` as `{"keyframes":[duration,delay,[[0|1,pos,value,easing?]…]]}`,
+  `{"repeat":[n,inner,mode,offset,type]}` and `{"infinite":[inner,mode,offset,type]}`, and the host rebuilds the real
+  spec (`composeSpec`). A keyframe value travels by its type (a number for `Float` and `Dp`, `[x,y]` for `IntSize` and
+  `IntOffset`, the bits as a string for `Color`; a theme colour is an error at the call). `InfiniteRepeatableSpec` is an
+  `AnimationSpec`, not a finite one, so `fadeIn(animationSpec = infiniteRepeatable(…))` does not compile, as in Compose.
+  `Animatable` on the guest's clock still runs only tween, spring and snap (its error names them).
+  **Compatibility (L5):** the new keys are additive inside a JSON value that already travels whole: no tag, no lock
+  entry, and no host feature. A host built before them throws `unknown animation spec` on `keyframes`, `repeat` or
+  `infinite`. No 0.5.0 host exists yet, so this is not gated; a spec kind added AFTER 0.5.0 needs a host feature
+  (D2). **Q10 (L7):** the Keliver-only public additions (`AnimatedRef.infiniteTo`, `DecodedSpec.Keyframe`,
+  `Keyframes`, `Repeatable`, `Infinite`) carry no opt-in, as the types they sit beside; they belong in the Q10 sweep
+  before the freeze.
+- **`updateTransition` (built).** A guest `Transition<S>` holds the target the guest passed and the one before it.
+  `animateFloat`, `animateDp` and `animateColor` return the State an `animate*AsState` returns: the exact value for the
+  target, through the read log, with a reference carrying the spec `transitionSpec` gave for the segment. The host runs
+  `animate*AsState` where the value is used, so a transition's values are read, matched, audited and kept across a
+  child's own recomposition exactly as §22's. The segment is Compose's (previous target to the new target):
+  `aSegmentDependentSpringSpecRetargetedMidFlightMatchesNative` retargets A to B to C with a `transitionSpec` that
+  branches on `initialState` and gets 0 differing pixels.
+- **`rememberInfiniteTransition` (built, Float and Color).** `animateFloat(initial, target, infiniteRepeatable(…))`
+  returns `initial` (what Compose's value is at time zero) through the log, and the reference carries `infiniteTo`
+  (the other end); the host runs the real infinite transition. `animateValue` (Dp, IntOffset…) stays an error stub. The
+  call's `label` does not reach the host (N5).
+- **Error stubs (curated, not silent).** `Transition.currentState`, `isRunning`, `playTimeNanos`,
+  `createChildTransition`: DeprecationLevel.ERROR with a message (the host owns them; nothing reports them).
+  `AnimatedContent` and `Crossfade`: the generator's K5 error stub, whose message names MS4-20c and the alternatives
+  (`AnimatedVisibility` per state, an alpha per state). `animateItem`'s spec overload stays dropped (a nullable spec
+  with a non-null default needs a wire marker the generator lacks, §5): MS4-20c.
+
+### The one divergence: a non-spring spec retargeted while the value is moving
+
+**Mechanism** (found by test, fix round of #387; the first account said "the transition's handling of a return to
+`currentState`", which was wrong). Compose's `Transition` replaces a spec that is not a spring with
+`spring(visibilityThreshold)` (its `interruptionSpec`) when the target changes while the animation is still running.
+The host's `animate*AsState` runs `Animatable.animateTo` and keeps the given spec. Evidence:
+
+A differing-pixel count says how much of the box differs, not how much it differs: the whole 96 dp box is about 9,100
+pixels, so "9,1xx px" means "the box's every pixel is off by something". The size of a difference is its largest
+per-channel difference (0 to 255), which the tests now report next to the count.
+
+- `nativeTransitionAndNativeAnimateAsStateDifferOnAMidFlightRetarget`: native `updateTransition` against native
+  `animateFloatAsState`, same `tween(400)`, same schedule: the whole box differs at 96, 192 and 400 ms after a
+  mid-flight change (0 before it and at 2 s). The tween and the spring it is replaced by travel differently, so the
+  difference is large at 192 ms, where they are furthest apart.
+- `aNativeTransitionIsAnAnimatableThatSwitchesToASpringOnInterruption`: native `updateTransition` against a native
+  `Animatable` that switches to a spring on interruption. The 192 ms and 400 ms frames now agree (0 px). The 96 ms
+  frame still differs: the whole box, with a **largest channel difference of 19 of 255 (about 7.5% alpha)**. So the
+  substitution explains the lasting difference. **The residual is most likely the hand-written model's own start
+  timing (about 1 to 1.5 frames), not a second Compose mechanism: it is unproven, and the host-fix PR, which starts
+  an `Animatable` the same way, has to settle it.** (An earlier variant that kept or zeroed the velocity gave
+  byte-identical pixels, because `LaunchedEffect` cancels the previous `animateTo` and Animatable resets its velocity
+  before the new body reads it; so "the velocity is kept" is NOT shown, and that variant was dropped.) The test pins
+  the residual as measured and says to make it an equality test if it goes.
+
+**Scope.** What decides is the spec of the NEW segment (Compose tests the spec the target change would use): a
+spring-to-tween change diverges, a tween-to-spring one does not. It shows for a non-spring spec whose target changes
+while the animation is running, including during its delay; only `tween` is tested, and `keyframes`, `repeatable` and
+`snap` (with a delay: a `snap` with none ends at once) follow from Compose's rule, not from a test. The target may go
+to the starting state (A to B to A) or to a third state. It does NOT show for a spring spec. The default
+`transitionSpec` is a spring: `theDefaultSpringRetargetedMidFlightMatchesNative` retargets it at 64 ms, where the
+test checks the native value is mid-way, and gets 0 px and 0 batches; but Compose's `interruptionSpec` for a `Float`
+equals that default spring, so this test cannot tell "kept" from "replaced by an equal spring". **The proof for a
+spring is test (c)**: `aSegmentDependentSpringSpecRetargetedMidFlightMatchesNative`, two springs of different
+stiffness chosen by the segment, retargeted while the slower one is still moving, 0 px (it would fail if the segment
+were A to C, or if a spring were swapped on interruption). It does not show for a change after the animation settled
+(`aTargetChangedBackAfterTheAnimationSettledMatchesNative`) or for two changes inside one guest round trip
+(`twoTargetChangesInOneGuestRoundTripCollapseLikeNative`). Accepted for 0.5.0 (maintainer, 2026-12-05); pinned by
+`aTweenRetargetedMidFlightDiffersFromNativeInTheMiddleOnly` and `aTargetChangedBackMidFlightDiffersFromNativeInTheMiddleOnly`,
+which fail when it goes. No corpus sample covers it, so the corpus known-differences list is unchanged.
+
+**The fix, if wanted (not built here).** Host-only, no segment and no `currentState` crossing: one more optional
+`AnimatedRef` key (for example `"tr":1`, like `infiniteTo`) marks a reference as a transition's. For those the host
+runs an `Animatable` instead of `animate*AsState` and, on a new target while it is running, animates with
+`spring(visibilityThreshold)` when the spec is not a spring (`animateTo` carries the velocity itself). About 40 lines
+shared by Float, Dp and Color in the core and gatea hosts, and the two pins flip to equality tests (the 96 ms residual
+above would remain until explained): **0.5 to 1 day**, a separate small PR.
+
+### Who owns each value (the round-trip check)
+
+| Value | Compose | Keliver | Pinned by |
+|---|---|---|---|
+| `transition.targetState` | what the composition passed | the same: the guest's own, exact | `AnimationFamilyTest` (the guest's lambda sees the target) |
+| `transition.currentState`, `isRunning`, `playTimeNanos` | the settled state, running flag, play time: they change as the animation runs | host-owned and not reported: **error stubs** | the stubs' deprecation |
+| `segment.initialState`, `targetState` | previous target to new target | the same | `aSegmentDependentSpringSpecRetargetedMidFlightMatchesNative` (0 px) |
+| two target changes within one guest round trip | the composition sees the last | the guest is not pumped between the two: it sends only the last target | `twoTargetChangesInOneGuestRoundTripCollapseLikeNative` |
+| target changed mid-animation, spring spec | the spring is kept | the same (`animateTo`) | `aSegmentDependentSpringSpecRetargetedMidFlightMatchesNative` (the proof: two different springs, 0 px); `theDefaultSpringRetargetedMidFlightMatchesNative` (the default spring, retargeted at 64 ms while it is mid-way, 0 px; it cannot tell kept from replaced by an equal spring) |
+| target changed mid-animation (or during its delay), non-spring spec (A to B to A, or a third state) | the new segment's non-spring spec becomes `interruptionSpec` | **accepted divergence**: the host keeps the spec; the whole box differs at 96 to 400 ms (the largest per-channel difference is large, about the tween-to-spring gap), equal before the change and at the end | the two pins; the mechanism tests |
+| target changed after the animation settled | animates | animates | `aTargetChangedBackAfterTheAnimationSettledMatchesNative` |
+| a transition value read, kept, used in a later pass | the live animated value | a missing animation (read log); reported when read in a composition pass | `aTransitionValueReadInASideEffectAndKeptDoesNotAnimate` |
+| a transition value in arithmetic | animates | plain target; reported by the audit | `aTransitionValueInArithmeticIsReported` |
+| an infinite transition's value read by the guest | the live value | `initial` for ever (host-owned, does not cross); arithmetic on it is reported | `anInfiniteTransitionValueInArithmeticIsReported` |
+| an infinite transition started late (a guest restart is a new composition on the host) | starts when its composition does | the host's group is new, so it starts from `initial` | `anInfiniteTransitionMountedLateStartsFromItsInitialValues` (L4: it mounts late, it does not restart a guest) |
+| `AnimatedContent`'s content keyed by a state that changes again before the host finishes | Compose keeps both outgoing contents | not built (error stub, MS4-20c) | none yet |
+
+### Pixel coverage (M2)
+
+`AnimationFamilyTest` compares native and guest frame by frame with the test's clock stopped, on JVM and the iOS
+simulator, with 0 differing pixels and 0 change batches while the host animates: `transition` (float and colour),
+`animateDp`, a transition with the default spring, a segment-dependent spring spec, keyframes (plain; with a delay,
+an `atFraction` entry and a FastOutSlowIn entry easing; `Dp` and `Color` values), `repeatable` (Restart; Reverse with
+a tween delay and a FastForward `StartOffset`) and infinite transitions (Reverse; with a Delay `StartOffset`).
+
+**A finding, bisected, not from this PR:** a rounded box drawn with no layer
+(`Modifier.size(48.dp).background(color, RoundedCornerShape(12.dp))`, no `alpha`) differs by 3 pixels (largest channel
+difference 8 of 255) between native and guest. The bisect (`aStaticRoundedBoxWithoutALayerDiffersByThreePixels` and
+`aRoundedBoxSizedByAnAnimatedDpAtRestDiffersByTheSameThreePixels`): a STATIC box with no animation at all differs by
+the same 3 pixels, and so does one sized by an animated `Dp` at rest. So animation is not the cause, and nothing in
+this PR touches background, shape or size; the corpus's static rounded backgrounds pass at other sizes. It is
+recorded in docs/KNOWN_BUGS.md. The two Dp panels keep a constant `alpha(0.9f)` (a layer draws both the same), each
+with a comment saying why, and the two bisect tests fail when the difference is fixed, which is the signal to remove
+the alpha.

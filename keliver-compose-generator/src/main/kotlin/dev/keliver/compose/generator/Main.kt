@@ -299,6 +299,8 @@ fun main(argv: Array<String>) {
     println(run.summary)
     return
   }
+  // MS4-11: an app's own components, from the dev.keliver.app-components plugin (AppComponents.kt).
+  if ("--app-components" in args) exitProcess(appComponentsMain(args))
   if ("--editor-dispatcher" in args) return editorDispatcherMain(arg("--editor-dispatcher").split(',').filter { it.isNotEmpty() }, File(arg("--out-editor-render")), check)
   val problems = when {
     "--values" in args -> runValues(args).problems

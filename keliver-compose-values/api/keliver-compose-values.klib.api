@@ -37,6 +37,17 @@ final enum class dev.keliver.compose.animation.core/AnimationEndReason : kotlin/
     final fun values(): kotlin/Array<dev.keliver.compose.animation.core/AnimationEndReason> // dev.keliver.compose.animation.core/AnimationEndReason.values|values#static(){}[0]
 }
 
+final enum class dev.keliver.compose.animation.core/RepeatMode : kotlin/Enum<dev.keliver.compose.animation.core/RepeatMode> { // dev.keliver.compose.animation.core/RepeatMode|null[0]
+    enum entry Restart // dev.keliver.compose.animation.core/RepeatMode.Restart|null[0]
+    enum entry Reverse // dev.keliver.compose.animation.core/RepeatMode.Reverse|null[0]
+
+    final val entries // dev.keliver.compose.animation.core/RepeatMode.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<dev.keliver.compose.animation.core/RepeatMode> // dev.keliver.compose.animation.core/RepeatMode.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): dev.keliver.compose.animation.core/RepeatMode // dev.keliver.compose.animation.core/RepeatMode.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<dev.keliver.compose.animation.core/RepeatMode> // dev.keliver.compose.animation.core/RepeatMode.values|values#static(){}[0]
+}
+
 final enum class dev.keliver.compose.foundation.layout/IntrinsicSize : kotlin/Enum<dev.keliver.compose.foundation.layout/IntrinsicSize> { // dev.keliver.compose.foundation.layout/IntrinsicSize|null[0]
     enum entry Max // dev.keliver.compose.foundation.layout/IntrinsicSize.Max|null[0]
     enum entry Min // dev.keliver.compose.foundation.layout/IntrinsicSize.Min|null[0]
@@ -169,6 +180,60 @@ abstract interface dev.keliver.compose.ui/Alignment { // dev.keliver.compose.ui/
 }
 
 sealed interface dev.keliver.compose.animation.core/DecodedSpec { // dev.keliver.compose.animation.core/DecodedSpec|null[0]
+    final class Infinite : dev.keliver.compose.animation.core/DecodedSpec { // dev.keliver.compose.animation.core/DecodedSpec.Infinite|null[0]
+        constructor <init>(dev.keliver.compose.animation.core/DecodedSpec, kotlin/Boolean, kotlin/Int, kotlin/Boolean) // dev.keliver.compose.animation.core/DecodedSpec.Infinite.<init>|<init>(dev.keliver.compose.animation.core.DecodedSpec;kotlin.Boolean;kotlin.Int;kotlin.Boolean){}[0]
+
+        final val animation // dev.keliver.compose.animation.core/DecodedSpec.Infinite.animation|{}animation[0]
+            final fun <get-animation>(): dev.keliver.compose.animation.core/DecodedSpec // dev.keliver.compose.animation.core/DecodedSpec.Infinite.animation.<get-animation>|<get-animation>(){}[0]
+        final val fastForward // dev.keliver.compose.animation.core/DecodedSpec.Infinite.fastForward|{}fastForward[0]
+            final fun <get-fastForward>(): kotlin/Boolean // dev.keliver.compose.animation.core/DecodedSpec.Infinite.fastForward.<get-fastForward>|<get-fastForward>(){}[0]
+        final val offsetMillis // dev.keliver.compose.animation.core/DecodedSpec.Infinite.offsetMillis|{}offsetMillis[0]
+            final fun <get-offsetMillis>(): kotlin/Int // dev.keliver.compose.animation.core/DecodedSpec.Infinite.offsetMillis.<get-offsetMillis>|<get-offsetMillis>(){}[0]
+        final val reverse // dev.keliver.compose.animation.core/DecodedSpec.Infinite.reverse|{}reverse[0]
+            final fun <get-reverse>(): kotlin/Boolean // dev.keliver.compose.animation.core/DecodedSpec.Infinite.reverse.<get-reverse>|<get-reverse>(){}[0]
+    }
+
+    final class Keyframe { // dev.keliver.compose.animation.core/DecodedSpec.Keyframe|null[0]
+        constructor <init>(kotlin/Int?, kotlin/Float?, kotlinx.serialization.json/JsonElement, kotlin/Boolean, kotlin.collections/List<kotlin/Float>?) // dev.keliver.compose.animation.core/DecodedSpec.Keyframe.<init>|<init>(kotlin.Int?;kotlin.Float?;kotlinx.serialization.json.JsonElement;kotlin.Boolean;kotlin.collections.List<kotlin.Float>?){}[0]
+
+        final val easing // dev.keliver.compose.animation.core/DecodedSpec.Keyframe.easing|{}easing[0]
+            final fun <get-easing>(): kotlin.collections/List<kotlin/Float>? // dev.keliver.compose.animation.core/DecodedSpec.Keyframe.easing.<get-easing>|<get-easing>(){}[0]
+        final val easingSet // dev.keliver.compose.animation.core/DecodedSpec.Keyframe.easingSet|{}easingSet[0]
+            final fun <get-easingSet>(): kotlin/Boolean // dev.keliver.compose.animation.core/DecodedSpec.Keyframe.easingSet.<get-easingSet>|<get-easingSet>(){}[0]
+        final val fraction // dev.keliver.compose.animation.core/DecodedSpec.Keyframe.fraction|{}fraction[0]
+            final fun <get-fraction>(): kotlin/Float? // dev.keliver.compose.animation.core/DecodedSpec.Keyframe.fraction.<get-fraction>|<get-fraction>(){}[0]
+        final val timestamp // dev.keliver.compose.animation.core/DecodedSpec.Keyframe.timestamp|{}timestamp[0]
+            final fun <get-timestamp>(): kotlin/Int? // dev.keliver.compose.animation.core/DecodedSpec.Keyframe.timestamp.<get-timestamp>|<get-timestamp>(){}[0]
+        final val value // dev.keliver.compose.animation.core/DecodedSpec.Keyframe.value|{}value[0]
+            final fun <get-value>(): kotlinx.serialization.json/JsonElement // dev.keliver.compose.animation.core/DecodedSpec.Keyframe.value.<get-value>|<get-value>(){}[0]
+    }
+
+    final class Keyframes : dev.keliver.compose.animation.core/DecodedSpec { // dev.keliver.compose.animation.core/DecodedSpec.Keyframes|null[0]
+        constructor <init>(kotlin/Int, kotlin/Int, kotlin.collections/List<dev.keliver.compose.animation.core/DecodedSpec.Keyframe>) // dev.keliver.compose.animation.core/DecodedSpec.Keyframes.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.collections.List<dev.keliver.compose.animation.core.DecodedSpec.Keyframe>){}[0]
+
+        final val delay // dev.keliver.compose.animation.core/DecodedSpec.Keyframes.delay|{}delay[0]
+            final fun <get-delay>(): kotlin/Int // dev.keliver.compose.animation.core/DecodedSpec.Keyframes.delay.<get-delay>|<get-delay>(){}[0]
+        final val durationMillis // dev.keliver.compose.animation.core/DecodedSpec.Keyframes.durationMillis|{}durationMillis[0]
+            final fun <get-durationMillis>(): kotlin/Int // dev.keliver.compose.animation.core/DecodedSpec.Keyframes.durationMillis.<get-durationMillis>|<get-durationMillis>(){}[0]
+        final val entries // dev.keliver.compose.animation.core/DecodedSpec.Keyframes.entries|{}entries[0]
+            final fun <get-entries>(): kotlin.collections/List<dev.keliver.compose.animation.core/DecodedSpec.Keyframe> // dev.keliver.compose.animation.core/DecodedSpec.Keyframes.entries.<get-entries>|<get-entries>(){}[0]
+    }
+
+    final class Repeatable : dev.keliver.compose.animation.core/DecodedSpec { // dev.keliver.compose.animation.core/DecodedSpec.Repeatable|null[0]
+        constructor <init>(kotlin/Int, dev.keliver.compose.animation.core/DecodedSpec, kotlin/Boolean, kotlin/Int, kotlin/Boolean) // dev.keliver.compose.animation.core/DecodedSpec.Repeatable.<init>|<init>(kotlin.Int;dev.keliver.compose.animation.core.DecodedSpec;kotlin.Boolean;kotlin.Int;kotlin.Boolean){}[0]
+
+        final val animation // dev.keliver.compose.animation.core/DecodedSpec.Repeatable.animation|{}animation[0]
+            final fun <get-animation>(): dev.keliver.compose.animation.core/DecodedSpec // dev.keliver.compose.animation.core/DecodedSpec.Repeatable.animation.<get-animation>|<get-animation>(){}[0]
+        final val fastForward // dev.keliver.compose.animation.core/DecodedSpec.Repeatable.fastForward|{}fastForward[0]
+            final fun <get-fastForward>(): kotlin/Boolean // dev.keliver.compose.animation.core/DecodedSpec.Repeatable.fastForward.<get-fastForward>|<get-fastForward>(){}[0]
+        final val iterations // dev.keliver.compose.animation.core/DecodedSpec.Repeatable.iterations|{}iterations[0]
+            final fun <get-iterations>(): kotlin/Int // dev.keliver.compose.animation.core/DecodedSpec.Repeatable.iterations.<get-iterations>|<get-iterations>(){}[0]
+        final val offsetMillis // dev.keliver.compose.animation.core/DecodedSpec.Repeatable.offsetMillis|{}offsetMillis[0]
+            final fun <get-offsetMillis>(): kotlin/Int // dev.keliver.compose.animation.core/DecodedSpec.Repeatable.offsetMillis.<get-offsetMillis>|<get-offsetMillis>(){}[0]
+        final val reverse // dev.keliver.compose.animation.core/DecodedSpec.Repeatable.reverse|{}reverse[0]
+            final fun <get-reverse>(): kotlin/Boolean // dev.keliver.compose.animation.core/DecodedSpec.Repeatable.reverse.<get-reverse>|<get-reverse>(){}[0]
+    }
+
     final class Snap : dev.keliver.compose.animation.core/DecodedSpec { // dev.keliver.compose.animation.core/DecodedSpec.Snap|null[0]
         constructor <init>(kotlin/Int) // dev.keliver.compose.animation.core/DecodedSpec.Snap.<init>|<init>(kotlin.Int){}[0]
 
@@ -407,6 +472,60 @@ final class <#A: kotlin/Any?, #B: dev.keliver.compose.animation.core/AnimationVe
     final fun toString(): kotlin/String // dev.keliver.compose.animation.core/AnimationResult.toString|toString(){}[0]
 }
 
+final class <#A: kotlin/Any?> dev.keliver.compose.animation.core/InfiniteRepeatableSpec : dev.keliver.compose.animation.core/AnimationSpec<#A> { // dev.keliver.compose.animation.core/InfiniteRepeatableSpec|null[0]
+    constructor <init>(dev.keliver.compose.animation.core/DurationBasedAnimationSpec<#A>, dev.keliver.compose.animation.core/RepeatMode = ..., dev.keliver.compose.animation.core/StartOffset = ...) // dev.keliver.compose.animation.core/InfiniteRepeatableSpec.<init>|<init>(dev.keliver.compose.animation.core.DurationBasedAnimationSpec<1:0>;dev.keliver.compose.animation.core.RepeatMode;dev.keliver.compose.animation.core.StartOffset){}[0]
+
+    final val animation // dev.keliver.compose.animation.core/InfiniteRepeatableSpec.animation|{}animation[0]
+        final fun <get-animation>(): dev.keliver.compose.animation.core/DurationBasedAnimationSpec<#A> // dev.keliver.compose.animation.core/InfiniteRepeatableSpec.animation.<get-animation>|<get-animation>(){}[0]
+    final val initialStartOffset // dev.keliver.compose.animation.core/InfiniteRepeatableSpec.initialStartOffset|{}initialStartOffset[0]
+        final fun <get-initialStartOffset>(): dev.keliver.compose.animation.core/StartOffset // dev.keliver.compose.animation.core/InfiniteRepeatableSpec.initialStartOffset.<get-initialStartOffset>|<get-initialStartOffset>(){}[0]
+    final val repeatMode // dev.keliver.compose.animation.core/InfiniteRepeatableSpec.repeatMode|{}repeatMode[0]
+        final fun <get-repeatMode>(): dev.keliver.compose.animation.core/RepeatMode // dev.keliver.compose.animation.core/InfiniteRepeatableSpec.repeatMode.<get-repeatMode>|<get-repeatMode>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.animation.core/InfiniteRepeatableSpec.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.animation.core/InfiniteRepeatableSpec.hashCode|hashCode(){}[0]
+}
+
+final class <#A: kotlin/Any?> dev.keliver.compose.animation.core/KeyframeEntity // dev.keliver.compose.animation.core/KeyframeEntity|null[0]
+
+final class <#A: kotlin/Any?> dev.keliver.compose.animation.core/KeyframesSpec : dev.keliver.compose.animation.core/DurationBasedAnimationSpec<#A> { // dev.keliver.compose.animation.core/KeyframesSpec|null[0]
+    constructor <init>(dev.keliver.compose.animation.core/KeyframesSpec.KeyframesSpecConfig<#A>) // dev.keliver.compose.animation.core/KeyframesSpec.<init>|<init>(dev.keliver.compose.animation.core.KeyframesSpec.KeyframesSpecConfig<1:0>){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.animation.core/KeyframesSpec.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.animation.core/KeyframesSpec.hashCode|hashCode(){}[0]
+
+    final class <#A1: kotlin/Any?> KeyframesSpecConfig { // dev.keliver.compose.animation.core/KeyframesSpec.KeyframesSpecConfig|null[0]
+        constructor <init>() // dev.keliver.compose.animation.core/KeyframesSpec.KeyframesSpecConfig.<init>|<init>(){}[0]
+
+        final var delayMillis // dev.keliver.compose.animation.core/KeyframesSpec.KeyframesSpecConfig.delayMillis|{}delayMillis[0]
+            final fun <get-delayMillis>(): kotlin/Int // dev.keliver.compose.animation.core/KeyframesSpec.KeyframesSpecConfig.delayMillis.<get-delayMillis>|<get-delayMillis>(){}[0]
+            final fun <set-delayMillis>(kotlin/Int) // dev.keliver.compose.animation.core/KeyframesSpec.KeyframesSpecConfig.delayMillis.<set-delayMillis>|<set-delayMillis>(kotlin.Int){}[0]
+        final var durationMillis // dev.keliver.compose.animation.core/KeyframesSpec.KeyframesSpecConfig.durationMillis|{}durationMillis[0]
+            final fun <get-durationMillis>(): kotlin/Int // dev.keliver.compose.animation.core/KeyframesSpec.KeyframesSpecConfig.durationMillis.<get-durationMillis>|<get-durationMillis>(){}[0]
+            final fun <set-durationMillis>(kotlin/Int) // dev.keliver.compose.animation.core/KeyframesSpec.KeyframesSpecConfig.durationMillis.<set-durationMillis>|<set-durationMillis>(kotlin.Int){}[0]
+
+        final fun (#A1).at(kotlin/Int): dev.keliver.compose.animation.core/KeyframeEntity<#A1> // dev.keliver.compose.animation.core/KeyframesSpec.KeyframesSpecConfig.at|at@1:0(kotlin.Int){}[0]
+        final fun (#A1).atFraction(kotlin/Float): dev.keliver.compose.animation.core/KeyframeEntity<#A1> // dev.keliver.compose.animation.core/KeyframesSpec.KeyframesSpecConfig.atFraction|atFraction@1:0(kotlin.Float){}[0]
+        final fun (dev.keliver.compose.animation.core/KeyframeEntity<#A1>).using(dev.keliver.compose.animation.core/Easing): dev.keliver.compose.animation.core/KeyframeEntity<#A1> // dev.keliver.compose.animation.core/KeyframesSpec.KeyframesSpecConfig.using|using@dev.keliver.compose.animation.core.KeyframeEntity<1:0>(dev.keliver.compose.animation.core.Easing){}[0]
+    }
+}
+
+final class <#A: kotlin/Any?> dev.keliver.compose.animation.core/RepeatableSpec : dev.keliver.compose.animation.core/FiniteAnimationSpec<#A> { // dev.keliver.compose.animation.core/RepeatableSpec|null[0]
+    constructor <init>(kotlin/Int, dev.keliver.compose.animation.core/DurationBasedAnimationSpec<#A>, dev.keliver.compose.animation.core/RepeatMode = ..., dev.keliver.compose.animation.core/StartOffset = ...) // dev.keliver.compose.animation.core/RepeatableSpec.<init>|<init>(kotlin.Int;dev.keliver.compose.animation.core.DurationBasedAnimationSpec<1:0>;dev.keliver.compose.animation.core.RepeatMode;dev.keliver.compose.animation.core.StartOffset){}[0]
+
+    final val animation // dev.keliver.compose.animation.core/RepeatableSpec.animation|{}animation[0]
+        final fun <get-animation>(): dev.keliver.compose.animation.core/DurationBasedAnimationSpec<#A> // dev.keliver.compose.animation.core/RepeatableSpec.animation.<get-animation>|<get-animation>(){}[0]
+    final val initialStartOffset // dev.keliver.compose.animation.core/RepeatableSpec.initialStartOffset|{}initialStartOffset[0]
+        final fun <get-initialStartOffset>(): dev.keliver.compose.animation.core/StartOffset // dev.keliver.compose.animation.core/RepeatableSpec.initialStartOffset.<get-initialStartOffset>|<get-initialStartOffset>(){}[0]
+    final val iterations // dev.keliver.compose.animation.core/RepeatableSpec.iterations|{}iterations[0]
+        final fun <get-iterations>(): kotlin/Int // dev.keliver.compose.animation.core/RepeatableSpec.iterations.<get-iterations>|<get-iterations>(){}[0]
+    final val repeatMode // dev.keliver.compose.animation.core/RepeatableSpec.repeatMode|{}repeatMode[0]
+        final fun <get-repeatMode>(): dev.keliver.compose.animation.core/RepeatMode // dev.keliver.compose.animation.core/RepeatableSpec.repeatMode.<get-repeatMode>|<get-repeatMode>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.animation.core/RepeatableSpec.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.animation.core/RepeatableSpec.hashCode|hashCode(){}[0]
+}
+
 final class <#A: kotlin/Any?> dev.keliver.compose.animation.core/SnapSpec : dev.keliver.compose.animation.core/DurationBasedAnimationSpec<#A> { // dev.keliver.compose.animation.core/SnapSpec|null[0]
     constructor <init>(kotlin/Int = ...) // dev.keliver.compose.animation.core/SnapSpec.<init>|<init>(kotlin.Int){}[0]
 
@@ -431,6 +550,32 @@ final class <#A: kotlin/Any?> dev.keliver.compose.animation.core/SpringSpec : de
     final fun hashCode(): kotlin/Int // dev.keliver.compose.animation.core/SpringSpec.hashCode|hashCode(){}[0]
 }
 
+final class <#A: kotlin/Any?> dev.keliver.compose.animation.core/Transition { // dev.keliver.compose.animation.core/Transition|null[0]
+    final val currentState // dev.keliver.compose.animation.core/Transition.currentState|{}currentState[0]
+        final fun <get-currentState>(): #A // dev.keliver.compose.animation.core/Transition.currentState.<get-currentState>|<get-currentState>(){}[0]
+    final val isRunning // dev.keliver.compose.animation.core/Transition.isRunning|{}isRunning[0]
+        final fun <get-isRunning>(): kotlin/Boolean // dev.keliver.compose.animation.core/Transition.isRunning.<get-isRunning>|<get-isRunning>(){}[0]
+    final val label // dev.keliver.compose.animation.core/Transition.label|{}label[0]
+        final fun <get-label>(): kotlin/String? // dev.keliver.compose.animation.core/Transition.label.<get-label>|<get-label>(){}[0]
+    final val playTimeNanos // dev.keliver.compose.animation.core/Transition.playTimeNanos|{}playTimeNanos[0]
+        final fun <get-playTimeNanos>(): kotlin/Long // dev.keliver.compose.animation.core/Transition.playTimeNanos.<get-playTimeNanos>|<get-playTimeNanos>(){}[0]
+    final val segment // dev.keliver.compose.animation.core/Transition.segment|{}segment[0]
+        final fun <get-segment>(): dev.keliver.compose.animation.core/Transition.Segment<#A> // dev.keliver.compose.animation.core/Transition.segment.<get-segment>|<get-segment>(){}[0]
+    final val targetState // dev.keliver.compose.animation.core/Transition.targetState|{}targetState[0]
+        final fun <get-targetState>(): #A // dev.keliver.compose.animation.core/Transition.targetState.<get-targetState>|<get-targetState>(){}[0]
+
+    final fun <#A1: kotlin/Any?> createChildTransition(kotlin/String = ..., kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, #A1>): dev.keliver.compose.animation.core/Transition<#A1> // dev.keliver.compose.animation.core/Transition.createChildTransition|createChildTransition(kotlin.String;kotlin.Function3<1:0,androidx.compose.runtime.Composer,kotlin.Int,0:0>){0§<kotlin.Any?>}[0]
+
+    abstract interface <#A1: kotlin/Any?> Segment { // dev.keliver.compose.animation.core/Transition.Segment|null[0]
+        abstract val initialState // dev.keliver.compose.animation.core/Transition.Segment.initialState|{}initialState[0]
+            abstract fun <get-initialState>(): #A1 // dev.keliver.compose.animation.core/Transition.Segment.initialState.<get-initialState>|<get-initialState>(){}[0]
+        abstract val targetState // dev.keliver.compose.animation.core/Transition.Segment.targetState|{}targetState[0]
+            abstract fun <get-targetState>(): #A1 // dev.keliver.compose.animation.core/Transition.Segment.targetState.<get-targetState>|<get-targetState>(){}[0]
+
+        open fun (#A1).isTransitioningTo(#A1): kotlin/Boolean // dev.keliver.compose.animation.core/Transition.Segment.isTransitioningTo|isTransitioningTo@1:0(1:0){}[0]
+    }
+}
+
 final class <#A: kotlin/Any?> dev.keliver.compose.animation.core/TweenSpec : dev.keliver.compose.animation.core/DurationBasedAnimationSpec<#A> { // dev.keliver.compose.animation.core/TweenSpec|null[0]
     constructor <init>(kotlin/Int = ..., kotlin/Int = ..., dev.keliver.compose.animation.core/Easing = ...) // dev.keliver.compose.animation.core/TweenSpec.<init>|<init>(kotlin.Int;kotlin.Int;dev.keliver.compose.animation.core.Easing){}[0]
 
@@ -446,10 +591,12 @@ final class <#A: kotlin/Any?> dev.keliver.compose.animation.core/TweenSpec : dev
 }
 
 final class dev.keliver.compose.animation.core/AnimatedRef { // dev.keliver.compose.animation.core/AnimatedRef|null[0]
-    constructor <init>(kotlin/Int, dev.keliver.compose.animation.core/AnimationSpecWire?, kotlin/Float? = ..., kotlin/String? = ...) // dev.keliver.compose.animation.core/AnimatedRef.<init>|<init>(kotlin.Int;dev.keliver.compose.animation.core.AnimationSpecWire?;kotlin.Float?;kotlin.String?){}[0]
+    constructor <init>(kotlin/Int, dev.keliver.compose.animation.core/AnimationSpecWire?, kotlin/Float? = ..., kotlin/String? = ..., kotlinx.serialization.json/JsonElement? = ...) // dev.keliver.compose.animation.core/AnimatedRef.<init>|<init>(kotlin.Int;dev.keliver.compose.animation.core.AnimationSpecWire?;kotlin.Float?;kotlin.String?;kotlinx.serialization.json.JsonElement?){}[0]
 
     final val id // dev.keliver.compose.animation.core/AnimatedRef.id|{}id[0]
         final fun <get-id>(): kotlin/Int // dev.keliver.compose.animation.core/AnimatedRef.id.<get-id>|<get-id>(){}[0]
+    final val infiniteTo // dev.keliver.compose.animation.core/AnimatedRef.infiniteTo|{}infiniteTo[0]
+        final fun <get-infiniteTo>(): kotlinx.serialization.json/JsonElement? // dev.keliver.compose.animation.core/AnimatedRef.infiniteTo.<get-infiniteTo>|<get-infiniteTo>(){}[0]
     final val label // dev.keliver.compose.animation.core/AnimatedRef.label|{}label[0]
         final fun <get-label>(): kotlin/String? // dev.keliver.compose.animation.core/AnimatedRef.label.<get-label>|<get-label>(){}[0]
     final val spec // dev.keliver.compose.animation.core/AnimatedRef.spec|{}spec[0]
@@ -517,6 +664,37 @@ final class dev.keliver.compose.animation.core/CubicBezierEasing : dev.keliver.c
     final fun hashCode(): kotlin/Int // dev.keliver.compose.animation.core/CubicBezierEasing.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.keliver.compose.animation.core/CubicBezierEasing.toString|toString(){}[0]
     final fun transform(kotlin/Float): kotlin/Float // dev.keliver.compose.animation.core/CubicBezierEasing.transform|transform(kotlin.Float){}[0]
+}
+
+final class dev.keliver.compose.animation.core/InfiniteTransition { // dev.keliver.compose.animation.core/InfiniteTransition|null[0]
+    final val label // dev.keliver.compose.animation.core/InfiniteTransition.label|{}label[0]
+        final fun <get-label>(): kotlin/String? // dev.keliver.compose.animation.core/InfiniteTransition.label.<get-label>|<get-label>(){}[0]
+}
+
+final class dev.keliver.compose.animation.core/StartOffset { // dev.keliver.compose.animation.core/StartOffset|null[0]
+    constructor <init>(kotlin/Int, dev.keliver.compose.animation.core/StartOffsetType = ...) // dev.keliver.compose.animation.core/StartOffset.<init>|<init>(kotlin.Int;dev.keliver.compose.animation.core.StartOffsetType){}[0]
+
+    final val offsetMillis // dev.keliver.compose.animation.core/StartOffset.offsetMillis|{}offsetMillis[0]
+        final fun <get-offsetMillis>(): kotlin/Int // dev.keliver.compose.animation.core/StartOffset.offsetMillis.<get-offsetMillis>|<get-offsetMillis>(){}[0]
+    final val offsetType // dev.keliver.compose.animation.core/StartOffset.offsetType|{}offsetType[0]
+        final fun <get-offsetType>(): dev.keliver.compose.animation.core/StartOffsetType // dev.keliver.compose.animation.core/StartOffset.offsetType.<get-offsetType>|<get-offsetType>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.animation.core/StartOffset.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.animation.core/StartOffset.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.animation.core/StartOffset.toString|toString(){}[0]
+}
+
+final class dev.keliver.compose.animation.core/StartOffsetType { // dev.keliver.compose.animation.core/StartOffsetType|null[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.animation.core/StartOffsetType.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.animation.core/StartOffsetType.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.animation.core/StartOffsetType.toString|toString(){}[0]
+
+    final object Companion { // dev.keliver.compose.animation.core/StartOffsetType.Companion|null[0]
+        final val Delay // dev.keliver.compose.animation.core/StartOffsetType.Companion.Delay|{}Delay[0]
+            final fun <get-Delay>(): dev.keliver.compose.animation.core/StartOffsetType // dev.keliver.compose.animation.core/StartOffsetType.Companion.Delay.<get-Delay>|<get-Delay>(){}[0]
+        final val FastForward // dev.keliver.compose.animation.core/StartOffsetType.Companion.FastForward|{}FastForward[0]
+            final fun <get-FastForward>(): dev.keliver.compose.animation.core/StartOffsetType // dev.keliver.compose.animation.core/StartOffsetType.Companion.FastForward.<get-FastForward>|<get-FastForward>(){}[0]
+    }
 }
 
 final class dev.keliver.compose.animation/EnterTransition { // dev.keliver.compose.animation/EnterTransition|null[0]
@@ -2708,12 +2886,25 @@ final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector2D$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector2D$stableprop|#static{}dev_keliver_compose_animation_core_AnimationVector2D$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector4D$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector4D$stableprop|#static{}dev_keliver_compose_animation_core_AnimationVector4D$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_CubicBezierEasing$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_CubicBezierEasing$stableprop|#static{}dev_keliver_compose_animation_core_CubicBezierEasing$stableprop[0]
+final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Infinite$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Infinite$stableprop|#static{}dev_keliver_compose_animation_core_DecodedSpec_Infinite$stableprop[0]
+final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Keyframe$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Keyframe$stableprop|#static{}dev_keliver_compose_animation_core_DecodedSpec_Keyframe$stableprop[0]
+final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Keyframes$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Keyframes$stableprop|#static{}dev_keliver_compose_animation_core_DecodedSpec_Keyframes$stableprop[0]
+final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Repeatable$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Repeatable$stableprop|#static{}dev_keliver_compose_animation_core_DecodedSpec_Repeatable$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Snap$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Snap$stableprop|#static{}dev_keliver_compose_animation_core_DecodedSpec_Snap$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Spring$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Spring$stableprop|#static{}dev_keliver_compose_animation_core_DecodedSpec_Spring$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Tween$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Tween$stableprop|#static{}dev_keliver_compose_animation_core_DecodedSpec_Tween$stableprop[0]
+final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_InfiniteRepeatableSpec$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_InfiniteRepeatableSpec$stableprop|#static{}dev_keliver_compose_animation_core_InfiniteRepeatableSpec$stableprop[0]
+final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_InfiniteTransition$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_InfiniteTransition$stableprop|#static{}dev_keliver_compose_animation_core_InfiniteTransition$stableprop[0]
+final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_KeyframeEntity$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_KeyframeEntity$stableprop|#static{}dev_keliver_compose_animation_core_KeyframeEntity$stableprop[0]
+final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_KeyframesSpec$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_KeyframesSpec$stableprop|#static{}dev_keliver_compose_animation_core_KeyframesSpec$stableprop[0]
+final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_KeyframesSpec_KeyframesSpecConfig$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_KeyframesSpec_KeyframesSpecConfig$stableprop|#static{}dev_keliver_compose_animation_core_KeyframesSpec_KeyframesSpecConfig$stableprop[0]
+final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_RepeatableSpec$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_RepeatableSpec$stableprop|#static{}dev_keliver_compose_animation_core_RepeatableSpec$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_SnapSpec$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_SnapSpec$stableprop|#static{}dev_keliver_compose_animation_core_SnapSpec$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_Spring$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_Spring$stableprop|#static{}dev_keliver_compose_animation_core_Spring$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_SpringSpec$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_SpringSpec$stableprop|#static{}dev_keliver_compose_animation_core_SpringSpec$stableprop[0]
+final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_StartOffset$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_StartOffset$stableprop|#static{}dev_keliver_compose_animation_core_StartOffset$stableprop[0]
+final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_StartOffsetType$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_StartOffsetType$stableprop|#static{}dev_keliver_compose_animation_core_StartOffsetType$stableprop[0]
+final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_Transition$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_Transition$stableprop|#static{}dev_keliver_compose_animation_core_Transition$stableprop[0]
 final val dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_TweenSpec$stableprop // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_TweenSpec$stableprop|#static{}dev_keliver_compose_animation_core_TweenSpec$stableprop[0]
 final val dev.keliver.compose.animation.core/wire // dev.keliver.compose.animation.core/wire|@dev.keliver.compose.animation.core.AnimationSpec<*>{}wire[0]
     final fun (dev.keliver.compose.animation.core/AnimationSpec<*>).<get-wire>(): dev.keliver.compose.animation.core/AnimationSpecWire // dev.keliver.compose.animation.core/wire.<get-wire>|<get-wire>@dev.keliver.compose.animation.core.AnimationSpec<*>(){}[0]
@@ -2934,12 +3125,22 @@ final val dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$s
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop|#static{}dev_keliver_compose_wire_JsonCodec$stableprop[0]
 
 final fun (dev.keliver.compose.animation.core/AnimationSpecWire).dev.keliver.compose.animation.core/decode(): dev.keliver.compose.animation.core/DecodedSpec // dev.keliver.compose.animation.core/decode|decode@dev.keliver.compose.animation.core.AnimationSpecWire(){}[0]
+final fun (dev.keliver.compose.animation.core/InfiniteTransition).dev.keliver.compose.animation.core/animateFloat(kotlin/Float, kotlin/Float, dev.keliver.compose.animation.core/InfiniteRepeatableSpec<kotlin/Float>, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.runtime/State<kotlin/Float> // dev.keliver.compose.animation.core/animateFloat|animateFloat@dev.keliver.compose.animation.core.InfiniteTransition(kotlin.Float;kotlin.Float;dev.keliver.compose.animation.core.InfiniteRepeatableSpec<kotlin.Float>;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
+final fun (dev.keliver.compose.animation.core/InfiniteTransition).dev.keliver.compose.animation/animateColor(dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.animation.core/InfiniteRepeatableSpec<dev.keliver.compose.ui.graphics/Color>, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.runtime/State<dev.keliver.compose.ui.graphics/Color> // dev.keliver.compose.animation/animateColor|animateColor@dev.keliver.compose.animation.core.InfiniteTransition(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.animation.core.InfiniteRepeatableSpec<dev.keliver.compose.ui.graphics.Color>;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun (kotlin/Float).dev.keliver.compose.ui.unit/times(dev.keliver.compose.ui.unit/Dp): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.ui.unit/times|times@kotlin.Float(dev.keliver.compose.ui.unit.Dp){}[0]
 final fun (kotlin/Int).dev.keliver.compose.ui.unit/times(dev.keliver.compose.ui.unit/Dp): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.ui.unit/times|times@kotlin.Int(dev.keliver.compose.ui.unit.Dp){}[0]
 final fun <#A: kotlin/Any?, #B: dev.keliver.compose.animation.core/AnimationVector> dev.keliver.compose.animation.core/TwoWayConverter(kotlin/Function1<#A, #B>, kotlin/Function1<#B, #A>): dev.keliver.compose.animation.core/TwoWayConverter<#A, #B> // dev.keliver.compose.animation.core/TwoWayConverter|TwoWayConverter(kotlin.Function1<0:0,0:1>;kotlin.Function1<0:1,0:0>){0§<kotlin.Any?>;1§<dev.keliver.compose.animation.core.AnimationVector>}[0]
+final fun <#A: kotlin/Any?> (dev.keliver.compose.animation.core/Transition<#A>).dev.keliver.compose.animation.core/animateDp(kotlin/Function3<dev.keliver.compose.animation.core/Transition.Segment<#A>, androidx.compose.runtime/Composer, kotlin/Int, dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.unit/Dp>>?, kotlin/String?, kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, dev.keliver.compose.ui.unit/Dp>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.runtime/State<dev.keliver.compose.ui.unit/Dp> // dev.keliver.compose.animation.core/animateDp|animateDp@dev.keliver.compose.animation.core.Transition<0:0>(kotlin.Function3<dev.keliver.compose.animation.core.Transition.Segment<0:0>,androidx.compose.runtime.Composer,kotlin.Int,dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.unit.Dp>>?;kotlin.String?;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,dev.keliver.compose.ui.unit.Dp>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> (dev.keliver.compose.animation.core/Transition<#A>).dev.keliver.compose.animation.core/animateFloat(kotlin/Function3<dev.keliver.compose.animation.core/Transition.Segment<#A>, androidx.compose.runtime/Composer, kotlin/Int, dev.keliver.compose.animation.core/FiniteAnimationSpec<kotlin/Float>>?, kotlin/String?, kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Float>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.runtime/State<kotlin/Float> // dev.keliver.compose.animation.core/animateFloat|animateFloat@dev.keliver.compose.animation.core.Transition<0:0>(kotlin.Function3<dev.keliver.compose.animation.core.Transition.Segment<0:0>,androidx.compose.runtime.Composer,kotlin.Int,dev.keliver.compose.animation.core.FiniteAnimationSpec<kotlin.Float>>?;kotlin.String?;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,kotlin.Float>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> (dev.keliver.compose.animation.core/Transition<#A>).dev.keliver.compose.animation/animateColor(kotlin/Function3<dev.keliver.compose.animation.core/Transition.Segment<#A>, androidx.compose.runtime/Composer, kotlin/Int, dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.graphics/Color>>?, kotlin/String?, kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, dev.keliver.compose.ui.graphics/Color>, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.runtime/State<dev.keliver.compose.ui.graphics/Color> // dev.keliver.compose.animation/animateColor|animateColor@dev.keliver.compose.animation.core.Transition<0:0>(kotlin.Function3<dev.keliver.compose.animation.core.Transition.Segment<0:0>,androidx.compose.runtime.Composer,kotlin.Int,dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.graphics.Color>>?;kotlin.String?;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,dev.keliver.compose.ui.graphics.Color>;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> dev.keliver.compose.animation.core/infiniteRepeatable(dev.keliver.compose.animation.core/DurationBasedAnimationSpec<#A>, dev.keliver.compose.animation.core/RepeatMode = ..., dev.keliver.compose.animation.core/StartOffset = ...): dev.keliver.compose.animation.core/InfiniteRepeatableSpec<#A> // dev.keliver.compose.animation.core/infiniteRepeatable|infiniteRepeatable(dev.keliver.compose.animation.core.DurationBasedAnimationSpec<0:0>;dev.keliver.compose.animation.core.RepeatMode;dev.keliver.compose.animation.core.StartOffset){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> dev.keliver.compose.animation.core/keyframes(kotlin/Function1<dev.keliver.compose.animation.core/KeyframesSpec.KeyframesSpecConfig<#A>, kotlin/Unit>): dev.keliver.compose.animation.core/KeyframesSpec<#A> // dev.keliver.compose.animation.core/keyframes|keyframes(kotlin.Function1<dev.keliver.compose.animation.core.KeyframesSpec.KeyframesSpecConfig<0:0>,kotlin.Unit>){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> dev.keliver.compose.animation.core/repeatable(kotlin/Int, dev.keliver.compose.animation.core/DurationBasedAnimationSpec<#A>, dev.keliver.compose.animation.core/RepeatMode = ..., dev.keliver.compose.animation.core/StartOffset = ...): dev.keliver.compose.animation.core/RepeatableSpec<#A> // dev.keliver.compose.animation.core/repeatable|repeatable(kotlin.Int;dev.keliver.compose.animation.core.DurationBasedAnimationSpec<0:0>;dev.keliver.compose.animation.core.RepeatMode;dev.keliver.compose.animation.core.StartOffset){0§<kotlin.Any?>}[0]
 final fun <#A: kotlin/Any?> dev.keliver.compose.animation.core/snap(kotlin/Int = ...): dev.keliver.compose.animation.core/SnapSpec<#A> // dev.keliver.compose.animation.core/snap|snap(kotlin.Int){0§<kotlin.Any?>}[0]
 final fun <#A: kotlin/Any?> dev.keliver.compose.animation.core/spring(kotlin/Float = ..., kotlin/Float = ..., #A? = ...): dev.keliver.compose.animation.core/SpringSpec<#A> // dev.keliver.compose.animation.core/spring|spring(kotlin.Float;kotlin.Float;0:0?){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> dev.keliver.compose.animation.core/transitionColorReference(dev.keliver.compose.animation.core/Transition<#A>, kotlin/Function3<dev.keliver.compose.animation.core/Transition.Segment<#A>, androidx.compose.runtime/Composer, kotlin/Int, dev.keliver.compose.animation.core/FiniteAnimationSpec<dev.keliver.compose.ui.graphics/Color>>, kotlin/String, kotlin/Function3<#A, androidx.compose.runtime/Composer, kotlin/Int, dev.keliver.compose.ui.graphics/Color>, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.runtime/State<dev.keliver.compose.ui.graphics/Color> // dev.keliver.compose.animation.core/transitionColorReference|transitionColorReference(dev.keliver.compose.animation.core.Transition<0:0>;kotlin.Function3<dev.keliver.compose.animation.core.Transition.Segment<0:0>,androidx.compose.runtime.Composer,kotlin.Int,dev.keliver.compose.animation.core.FiniteAnimationSpec<dev.keliver.compose.ui.graphics.Color>>;kotlin.String;kotlin.Function3<0:0,androidx.compose.runtime.Composer,kotlin.Int,dev.keliver.compose.ui.graphics.Color>;androidx.compose.runtime.Composer?;kotlin.Int){0§<kotlin.Any?>}[0]
 final fun <#A: kotlin/Any?> dev.keliver.compose.animation.core/tween(kotlin/Int = ..., kotlin/Int = ..., dev.keliver.compose.animation.core/Easing = ...): dev.keliver.compose.animation.core/TweenSpec<#A> // dev.keliver.compose.animation.core/tween|tween(kotlin.Int;kotlin.Int;dev.keliver.compose.animation.core.Easing){0§<kotlin.Any?>}[0]
+final fun <#A: kotlin/Any?> dev.keliver.compose.animation.core/updateTransition(#A, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.keliver.compose.animation.core/Transition<#A> // dev.keliver.compose.animation.core/updateTransition|updateTransition(0:0;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){0§<kotlin.Any?>}[0]
 final fun dev.keliver.compose.animation.core/Animatable(kotlin/Float, kotlin/Float = ...): dev.keliver.compose.animation.core/Animatable<kotlin/Float, dev.keliver.compose.animation.core/AnimationVector1D> // dev.keliver.compose.animation.core/Animatable|Animatable(kotlin.Float;kotlin.Float){}[0]
 final fun dev.keliver.compose.animation.core/animateDpAsState(dev.keliver.compose.ui.unit/Dp, dev.keliver.compose.animation.core/AnimationSpec<dev.keliver.compose.ui.unit/Dp>?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.runtime/State<dev.keliver.compose.ui.unit/Dp> // dev.keliver.compose.animation.core/animateDpAsState|animateDpAsState(dev.keliver.compose.ui.unit.Dp;dev.keliver.compose.animation.core.AnimationSpec<dev.keliver.compose.ui.unit.Dp>?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.compose.animation.core/animateDpAsState(dev.keliver.compose.ui.unit/Dp, dev.keliver.compose.animation.core/AnimationSpec<dev.keliver.compose.ui.unit/Dp>?, kotlin/String?, kotlin/Function1<dev.keliver.compose.ui.unit/Dp, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.runtime/State<dev.keliver.compose.ui.unit/Dp> // dev.keliver.compose.animation.core/animateDpAsState|animateDpAsState(dev.keliver.compose.ui.unit.Dp;dev.keliver.compose.animation.core.AnimationSpec<dev.keliver.compose.ui.unit.Dp>?;kotlin.String?;kotlin.Function1<dev.keliver.compose.ui.unit.Dp,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
@@ -2960,13 +3161,28 @@ final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector2D$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector2D$stableprop_getter|dev_keliver_compose_animation_core_AnimationVector2D$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector4D$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_AnimationVector4D$stableprop_getter|dev_keliver_compose_animation_core_AnimationVector4D$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_CubicBezierEasing$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_CubicBezierEasing$stableprop_getter|dev_keliver_compose_animation_core_CubicBezierEasing$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Infinite$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Infinite$stableprop_getter|dev_keliver_compose_animation_core_DecodedSpec_Infinite$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Keyframe$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Keyframe$stableprop_getter|dev_keliver_compose_animation_core_DecodedSpec_Keyframe$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Keyframes$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Keyframes$stableprop_getter|dev_keliver_compose_animation_core_DecodedSpec_Keyframes$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Repeatable$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Repeatable$stableprop_getter|dev_keliver_compose_animation_core_DecodedSpec_Repeatable$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Snap$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Snap$stableprop_getter|dev_keliver_compose_animation_core_DecodedSpec_Snap$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Spring$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Spring$stableprop_getter|dev_keliver_compose_animation_core_DecodedSpec_Spring$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Tween$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_DecodedSpec_Tween$stableprop_getter|dev_keliver_compose_animation_core_DecodedSpec_Tween$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_InfiniteRepeatableSpec$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_InfiniteRepeatableSpec$stableprop_getter|dev_keliver_compose_animation_core_InfiniteRepeatableSpec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_InfiniteTransition$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_InfiniteTransition$stableprop_getter|dev_keliver_compose_animation_core_InfiniteTransition$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_KeyframeEntity$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_KeyframeEntity$stableprop_getter|dev_keliver_compose_animation_core_KeyframeEntity$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_KeyframesSpec$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_KeyframesSpec$stableprop_getter|dev_keliver_compose_animation_core_KeyframesSpec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_KeyframesSpec_KeyframesSpecConfig$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_KeyframesSpec_KeyframesSpecConfig$stableprop_getter|dev_keliver_compose_animation_core_KeyframesSpec_KeyframesSpecConfig$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_RepeatableSpec$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_RepeatableSpec$stableprop_getter|dev_keliver_compose_animation_core_RepeatableSpec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_SnapSpec$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_SnapSpec$stableprop_getter|dev_keliver_compose_animation_core_SnapSpec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_Spring$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_Spring$stableprop_getter|dev_keliver_compose_animation_core_Spring$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_SpringSpec$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_SpringSpec$stableprop_getter|dev_keliver_compose_animation_core_SpringSpec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_StartOffset$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_StartOffset$stableprop_getter|dev_keliver_compose_animation_core_StartOffset$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_StartOffsetType$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_StartOffsetType$stableprop_getter|dev_keliver_compose_animation_core_StartOffsetType$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_Transition$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_Transition$stableprop_getter|dev_keliver_compose_animation_core_Transition$stableprop_getter(){}[0]
 final fun dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_TweenSpec$stableprop_getter(): kotlin/Int // dev.keliver.compose.animation.core/dev_keliver_compose_animation_core_TweenSpec$stableprop_getter|dev_keliver_compose_animation_core_TweenSpec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.animation.core/infiniteColorReference(dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.animation.core/InfiniteRepeatableSpec<dev.keliver.compose.ui.graphics/Color>, kotlin/String, androidx.compose.runtime/Composer?, kotlin/Int): androidx.compose.runtime/State<dev.keliver.compose.ui.graphics/Color> // dev.keliver.compose.animation.core/infiniteColorReference|infiniteColorReference(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.animation.core.InfiniteRepeatableSpec<dev.keliver.compose.ui.graphics.Color>;kotlin.String;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+final fun dev.keliver.compose.animation.core/rememberInfiniteTransition(kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.keliver.compose.animation.core/InfiniteTransition // dev.keliver.compose.animation.core/rememberInfiniteTransition|rememberInfiniteTransition(kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.compose.animation/Animatable(dev.keliver.compose.ui.graphics/Color): dev.keliver.compose.animation.core/Animatable<dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.animation.core/AnimationVector4D> // dev.keliver.compose.animation/Animatable|Animatable(dev.keliver.compose.ui.graphics.Color){}[0]
 final fun dev.keliver.compose.animation/animateColorAsState(dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.animation.core/AnimationSpec<dev.keliver.compose.ui.graphics/Color>?, kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.runtime/State<dev.keliver.compose.ui.graphics/Color> // dev.keliver.compose.animation/animateColorAsState|animateColorAsState(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.animation.core.AnimationSpec<dev.keliver.compose.ui.graphics.Color>?;kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
 final fun dev.keliver.compose.animation/animateColorAsState(dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.animation.core/AnimationSpec<dev.keliver.compose.ui.graphics/Color>?, kotlin/String?, kotlin/Function1<dev.keliver.compose.ui.graphics/Color, kotlin/Unit>?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): androidx.compose.runtime/State<dev.keliver.compose.ui.graphics/Color> // dev.keliver.compose.animation/animateColorAsState|animateColorAsState(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.animation.core.AnimationSpec<dev.keliver.compose.ui.graphics.Color>?;kotlin.String?;kotlin.Function1<dev.keliver.compose.ui.graphics.Color,kotlin.Unit>?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]

@@ -24,13 +24,18 @@ import androidx.compose.runtime.State
 import dev.keliver.compose.animation.core.Animatable
 import dev.keliver.compose.animation.core.AnimationSpec
 import dev.keliver.compose.animation.core.FiniteAnimationSpec
+import dev.keliver.compose.animation.core.InfiniteRepeatableSpec
+import dev.keliver.compose.animation.core.InfiniteTransition
 import dev.keliver.compose.animation.core.KeliverGuestClockedAnimation
 import dev.keliver.compose.animation.core.Spring
 import dev.keliver.compose.animation.core.SpringSpec
+import dev.keliver.compose.animation.core.Transition
 import dev.keliver.compose.animation.core.TwoWayConverter
 import dev.keliver.compose.animation.core.VisibilityThreshold
 import dev.keliver.compose.animation.core.animatedColorReference
+import dev.keliver.compose.animation.core.infiniteColorReference
 import dev.keliver.compose.animation.core.spring
+import dev.keliver.compose.animation.core.transitionColorReference
 import dev.keliver.compose.animation.core.wire
 import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.graphics.Color
@@ -58,6 +63,25 @@ public fun animateColorAsState(
   animationSpec: AnimationSpec<Color> = colorDefaultSpring,
   label: String = "ColorAnimation",
 ): State<Color> = animatedColorReference(targetValue, animationSpec, animationSpec === colorDefaultSpring, label)
+
+private val transitionColorDefault: FiniteAnimationSpec<Color> = spring()
+
+/** As `androidx.compose.animation.animateColor` on a transition (MS4-20b). */
+@Composable
+public fun <S> Transition<S>.animateColor(
+  transitionSpec: @Composable Transition.Segment<S>.() -> FiniteAnimationSpec<Color> = { transitionColorDefault },
+  label: String = "ColorAnimation",
+  targetValueByState: @Composable (state: S) -> Color,
+): State<Color> = transitionColorReference(this, transitionSpec, label, targetValueByState)
+
+/** As `androidx.compose.animation.animateColor` on an infinite transition (MS4-20b). */
+@Composable
+public fun InfiniteTransition.animateColor(
+  initialValue: Color,
+  targetValue: Color,
+  animationSpec: InfiniteRepeatableSpec<Color>,
+  label: String = "ColorAnimation",
+): State<Color> = infiniteColorReference(initialValue, targetValue, animationSpec, label)
 
 @Deprecated(
   "Keliver: 'finishedListener' runs when the host's animation ends, which is not reported to the guest yet (Gate B-e). " +

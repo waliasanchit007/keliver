@@ -1,0 +1,39 @@
+// MS4-11's fixture app (docs/COMPOSE_GENERATOR_DESIGN.md §27; not published): the app's own module with
+// two @KeliverAppComponent composables in commonMain (PriceTag; SectionCard, with a content slot). The
+// dev.keliver.app-components plugin generates their group into the sibling modules (schema, widget's
+// schema source, compose = the guest stubs, composeui = the host renderers) and the app's root
+// (root-schema: Keliver's core at 10, this group at 100), with both locks beside this file.
+// `generateKeliverAppComponents` regenerates; `checkKeliverAppComponents` (in `check`, and in ci.yml's
+// generated-code step) fails on a stale file, a removed component or a hand-edited lock.
+// JVM only: the generator reads the signatures from the JVM jar, and the same-source test runs on the JVM.
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply plugin: 'dev.keliver.app-components'
+
+kotlin {
+  jvm()
+  sourceSets {
+    commonMain {
+      dependencies {
+        implementation projects.keliverComposeAnnotations
+        implementation libs.jetbrains.compose.foundation
+        implementation libs.jetbrains.compose.material3
+        implementation libs.jetbrains.compose.ui
+      }
+    }
+  }
+}
+
+keliverAppComponents {
+  group = 'fixture'
+  schemaPackage = 'example.app.schema'
+  schemaName = 'FixtureComponents'
+  schemaDir = file('../schema/src/main/kotlin')
+  guestDir = file('../compose/src/commonMain/kotlin')
+  hostDir = file('../composeui/src/commonMain/kotlin')
+  root {
+    packageName = 'example.app.root'
+    name = 'FixtureRoot'
+    schemaDir = file('../root-schema/src/main/kotlin')
+  }
+}
