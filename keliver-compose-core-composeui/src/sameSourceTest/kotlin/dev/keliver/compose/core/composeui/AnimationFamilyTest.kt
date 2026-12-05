@@ -44,10 +44,14 @@ import dev.keliver.compose.core.composeui.samples.guest.RepeatablePanel as Guest
 import dev.keliver.compose.core.composeui.samples.guest.RepeatableParametersPanel as GuestRepeatableParametersPanel
 import dev.keliver.compose.core.composeui.samples.guest.SegmentSpecPanel as GuestSegmentSpecPanel
 import dev.keliver.compose.core.composeui.samples.guest.StaticRoundedBoxPanel as GuestStaticRoundedBoxPanel
+import dev.keliver.compose.core.composeui.samples.guest.ThreeStateAsStatePanel as GuestThreeStateAsStatePanel
 import dev.keliver.compose.core.composeui.samples.guest.ThreeStateDefaultSpecPanel as GuestThreeStateDefaultSpecPanel
+import dev.keliver.compose.core.composeui.samples.guest.ThreeStateDpColorPanel as GuestThreeStateDpColorPanel
 import dev.keliver.compose.core.composeui.samples.guest.ThreeStatePanel as GuestThreeStatePanel
 import dev.keliver.compose.core.composeui.samples.guest.TransitionDpPanel as GuestTransitionDpPanel
 import dev.keliver.compose.core.composeui.samples.guest.TransitionPanel as GuestTransitionPanel
+import dev.keliver.compose.core.composeui.samples.guest.TweenThenSpringPanel as GuestTweenThenSpringPanel
+import dev.keliver.compose.core.composeui.samples.guest.TwoSpeedPanel as GuestTwoSpeedPanel
 import dev.keliver.compose.core.composeui.samples.native.AnimatedSizeAtRestPanel as NativeAnimatedSizeAtRestPanel
 import dev.keliver.compose.core.composeui.samples.native.InfiniteOffsetPanel as NativeInfiniteOffsetPanel
 import dev.keliver.compose.core.composeui.samples.native.InfinitePanel as NativeInfinitePanel
@@ -58,10 +62,14 @@ import dev.keliver.compose.core.composeui.samples.native.RepeatablePanel as Nati
 import dev.keliver.compose.core.composeui.samples.native.RepeatableParametersPanel as NativeRepeatableParametersPanel
 import dev.keliver.compose.core.composeui.samples.native.SegmentSpecPanel as NativeSegmentSpecPanel
 import dev.keliver.compose.core.composeui.samples.native.StaticRoundedBoxPanel as NativeStaticRoundedBoxPanel
+import dev.keliver.compose.core.composeui.samples.native.ThreeStateAsStatePanel as NativeThreeStateAsStatePanel
 import dev.keliver.compose.core.composeui.samples.native.ThreeStateDefaultSpecPanel as NativeThreeStateDefaultSpecPanel
+import dev.keliver.compose.core.composeui.samples.native.ThreeStateDpColorPanel as NativeThreeStateDpColorPanel
 import dev.keliver.compose.core.composeui.samples.native.ThreeStatePanel as NativeThreeStatePanel
 import dev.keliver.compose.core.composeui.samples.native.TransitionDpPanel as NativeTransitionDpPanel
 import dev.keliver.compose.core.composeui.samples.native.TransitionPanel as NativeTransitionPanel
+import dev.keliver.compose.core.composeui.samples.native.TweenThenSpringPanel as NativeTweenThenSpringPanel
+import dev.keliver.compose.core.composeui.samples.native.TwoSpeedPanel as NativeTwoSpeedPanel
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.AfterTest
@@ -73,8 +81,8 @@ import kotlin.test.assertTrue
  * MS4-20b: the animation family, native Compose and the guest side by side on the test's clock, which the test
  * drives frame by frame (clock stopped). Every captured frame must be identical, and nothing may cross the bridge
  * while the host animates. The round-trip cases (docs/COMPOSE_GENERATOR_DESIGN.md §28, "Who owns each value") change
- * the guest's state twice before the guest is pumped, or mid-animation. The two PINNED DIVERGENCES (a tween or other
- * non-spring spec retargeted mid-flight) assert that some frame differs, so they fail when the divergence is fixed.
+ * the guest's state twice before the guest is pumped, or mid-animation (a non-spring spec retargeted mid-flight
+ * switches to Compose's interruption spring on the host too, MS4-20e).
  */
 @OptIn(ExperimentalTestApi::class)
 class AnimationFamilyTest {
@@ -162,6 +170,7 @@ class AnimationFamilyTest {
     guest: @Composable (Int) -> Unit,
     events: List<Event>,
     prefix: String,
+    wire: (List<String>) -> Unit = {},
   ): Pair<List<Pair<String, Int>>, Int> {
     mainClock.autoAdvance = false
     val nativeStep = mutableStateOf(0)
@@ -190,6 +199,7 @@ class AnimationFamilyTest {
         }
       }
     }
+    wire(host.wire)
     return frames to host.wire.size - wireAfterLastChange
   }
 
@@ -242,128 +252,183 @@ class AnimationFamilyTest {
     Event.At(2_000),
   )
 
+  /** Runs [midFlight] on two NATIVE panels side by side (no guest) and returns the frames compared. */
+  private fun ComposeUiTest.nativeAgainstNative(
+    left: @Composable (Int) -> Unit,
+    right: @Composable (Int) -> Unit,
+    prefix: String,
+  ): List<Pair<String, Int>> {
+    mainClock.autoAdvance = false
+    val step = mutableStateOf(0)
+    setContent {
+      MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4))) {
+        Row {
+          Box(Modifier.size(200.dp, 240.dp).testTag("native")) { left(step.value) }
+          Box(Modifier.size(200.dp, 240.dp).testTag("guest")) { right(step.value) }
+        }
+      }
+    }
+    repeat(3) { mainClock.advanceTimeByFrame() }
+    val frames = mutableListOf<Pair<String, Int>>()
+    var elapsed = 0L
+    for (e in midFlight) {
+      when (e) {
+        is Event.Set -> {
+          step.value = e.step
+          elapsed = 0L
+        }
+        is Event.At -> {
+          mainClock.advanceTimeBy(e.ms - elapsed)
+          elapsed = e.ms
+          compare("$prefix-${frames.size}-${e.ms}ms", frames)
+        }
+      }
+    }
+    return frames
+  }
+
   /**
    * H1 (review of #387), the MECHANISM, native against native: Compose's transition replaces a non-spring spec
-   * with a spring (`interruptionSpec`) when the target changes while the value is moving, keeping the velocity.
-   * An `Animatable` that does the same agrees with the transition at every frame but one (see
-   * [assertInterruptionResidual]).
+   * with a spring (`interruptionSpec`) when the target changes while the value is moving, keeping the velocity and
+   * starting at the last frame's time (`delayed(spec, playTimeNanos)`). An `Animatable` started as
+   * `animateValueAsState` starts one (reading the velocity and the last frame time before it cancels the running
+   * animation) that does the same agrees with the transition at EVERY frame, 96 ms included.
    */
   @Test fun aNativeTransitionIsAnAnimatableThatSwitchesToASpringOnInterruption() = runComposeUiTest {
-    mainClock.autoAdvance = false
-    val step = mutableStateOf(0)
-    setContent {
-      MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4))) {
-        Row {
-          Box(Modifier.size(200.dp, 240.dp).testTag("native")) { NativeThreeStatePanel(step.value) }
-          Box(Modifier.size(200.dp, 240.dp).testTag("guest")) { ThreeStateInterruptionSpringPanel(step.value) }
-        }
-      }
-    }
-    repeat(3) { mainClock.advanceTimeByFrame() }
-    val frames = mutableListOf<Pair<String, Int>>()
-    var elapsed = 0L
-    for (e in midFlight) {
-      when (e) {
-        is Event.Set -> {
-          step.value = e.step
-          elapsed = 0L
-        }
-        is Event.At -> {
-          mainClock.advanceTimeBy(e.ms - elapsed)
-          elapsed = e.ms
-          compare("mechanism-${frames.size}-${e.ms}ms", frames)
-        }
-      }
-    }
+    val frames = nativeAgainstNative({ NativeThreeStatePanel(it) }, { ThreeStateInterruptionSpringPanel(it) }, "mechanism")
     println("MECHANISM native transition vs native interruption-spring Animatable: $frames; largest channel difference $maxChannel")
-    assertInterruptionResidual(frames)
+    assertAllEqual(frames)
   }
 
   /**
-   * What the mechanism test measured: with the interruption spring, every frame equals the transition's EXCEPT the
-   * 96 ms one after the second change (the whole box differs there; the largest per-channel difference is checked to
-   * be a visible but small fraction of the range, about 8% alpha, not a saturated mismatch). The 192 ms and 400 ms
-   * frames, where the tween retarget (the control below) still differs, now agree. So the substitution explains the
-   * lasting difference. The early residual is most likely the hand-written model's own start timing (about 1 to 1.5
-   * frames: a velocity kept or zeroed gave byte-identical pixels, so velocity is NOT what it shows), to be settled
-   * by the host-fix PR, which starts an `Animatable` the same way. Pinned as measured.
+   * The 96 ms residual of #387's mechanism test, SETTLED (MS4-20e): it was that model's start, not a second Compose
+   * mechanism. The same rule started by `LaunchedEffect(step)` (#387's model) cancels the running `animateTo` before
+   * the new body reads anything, and Animatable's cancellation resets the velocity and the last frame time, so its
+   * spring starts from rest a frame later. It differs at 96 ms only (a small visible difference: the whole box, the
+   * largest channel difference measured 19 of 255 in #387), and agrees from 192 ms on, where the start no longer
+   * shows. The model above, which differs from this one only in how it starts, agrees at every frame.
    */
-  private fun assertInterruptionResidual(frames: List<Pair<String, Int>>) {
-    assertEquals(0, frames[0].second)
-    assertEquals(0, frames[1].second)
-    assertEquals(0, frames[2].second)
-    assertTrue(frames[3].second > 0, "the early-frame residual is gone: $frames; the mechanism is then exact (make this an equality test)")
-    val largest = maxChannel.entries.single { it.key.endsWith("-3-96ms") && it.key.startsWith("mechanism") }.value
+  @Test fun theInterruptionSpringStartedByALaunchedEffectDiffersAt96MsOnly() = runComposeUiTest {
+    val frames = nativeAgainstNative({ NativeThreeStatePanel(it) }, { ThreeStateInterruptionSpringRestartedPanel(it) }, "restarted")
+    println("RESTARTED native transition vs LaunchedEffect interruption-spring Animatable: $frames; largest channel difference $maxChannel")
+    assertEquals(listOf(0, 0, 0), frames.take(3).map { it.second }, "the frames before the change and at its first frame: $frames")
+    assertTrue(frames[3].second > 0, "the LaunchedEffect start no longer differs at 96 ms: $frames")
+    val largest = maxChannel.entries.single { it.key == "restarted-3-96ms" }.value
     assertTrue(largest in 1..60, "the residual's largest channel difference is $largest of 255 (expected a small, visible one)")
-    assertEquals(0, frames[4].second)
-    assertEquals(0, frames[5].second)
-    assertEquals(0, frames[6].second)
+    assertEquals(listOf(0, 0, 0), frames.drop(4).map { it.second }, "192 ms, 400 ms and 2 s: $frames")
   }
 
-  /** The control for the test above: the same schedule on `animateFloatAsState` (what the host runs) differs. */
+  /** The control for the mechanism: the same schedule on native `animateFloatAsState` (which keeps the tween) differs. */
   @Test fun nativeTransitionAndNativeAnimateAsStateDifferOnAMidFlightRetarget() = runComposeUiTest {
-    mainClock.autoAdvance = false
-    val step = mutableStateOf(0)
-    setContent {
-      MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4))) {
-        Row {
-          Box(Modifier.size(200.dp, 240.dp).testTag("native")) { NativeThreeStatePanel(step.value) }
-          Box(Modifier.size(200.dp, 240.dp).testTag("guest")) { ThreeStateAsStatePanel(step.value) }
-        }
-      }
-    }
-    repeat(3) { mainClock.advanceTimeByFrame() }
-    val frames = mutableListOf<Pair<String, Int>>()
-    var elapsed = 0L
-    for (e in midFlight) {
-      when (e) {
-        is Event.Set -> {
-          step.value = e.step
-          elapsed = 0L
-        }
-        is Event.At -> {
-          mainClock.advanceTimeBy(e.ms - elapsed)
-          elapsed = e.ms
-          compare("native-self-${frames.size}-${e.ms}ms", frames)
-        }
-      }
-    }
+    val frames = nativeAgainstNative({ NativeThreeStatePanel(it) }, { NativeThreeStateAsStatePanel(it) }, "native-self")
     println("native transition vs native animateFloatAsState after a mid-flight retarget: $frames")
     assertTrue(frames.any { it.second > 0 }, "no difference: the control no longer shows the divergence: $frames")
     assertEquals(0, frames.last().second)
   }
 
   /**
-   * PINNED DIVERGENCE (accepted for 0.5.0; design §28): a non-spring spec (here `tween(400)`) retargeted while the
-   * value is moving. The middle of the second animation differs from native's transition; the frames before the
-   * change and the end frame agree. A target change that is not mid-flight agrees (the next test).
+   * MS4-20e (was #387's pinned divergence): a non-spring spec (here `tween(400)`) retargeted while the value is
+   * moving. The host, seeing the transition mark (`"tr":<id>`), switches to the interruption spring as native does:
+   * every frame agrees (16, 96, 192 and 400 ms after the change, and at rest).
    */
-  @Test fun aTweenRetargetedMidFlightDiffersFromNativeInTheMiddleOnly() = runComposeUiTest {
+  @Test fun aTweenRetargetedMidFlightMatchesNative() = runComposeUiTest {
     val (frames, crossed) = retargetSchedule(
       { NativeThreeStatePanel(it) },
       { GuestThreeStatePanel(it) },
       midFlight,
       "tween-retarget",
+      wire = { w -> assertTrue(w.any { Regex("\"tr\":[1-9]").containsMatchIn(it) }, "the transition's reference carries the mark: $w") },
     )
-    val before = frames.take(2)
-    val after = frames.drop(2)
-    assertAllEqual(before)
-    assertTrue(after.dropLast(1).any { it.second > 0 }, "the divergence this test pins is gone: $after; make it a plain equality test")
-    assertEquals(0, after.last().second, "the end frames agree")
+    println("TWEEN mid-flight retarget, guest vs native: $frames; largest channel difference $maxChannel")
+    assertAllEqual(frames)
     assertEquals(0, crossed, "change batches while the host retargeted")
   }
 
-  /** The same pin for a change back to the starting state (A to B to A). */
-  @Test fun aTargetChangedBackMidFlightDiffersFromNativeInTheMiddleOnly() = runComposeUiTest {
+  /** The same for a change back to the starting state (A to B to A). */
+  @Test fun aTargetChangedBackMidFlightMatchesNative() = runComposeUiTest {
     val (frames, _) = retargetSchedule(
       { NativeThreeStatePanel(it) },
       { GuestThreeStatePanel(it) },
-      listOf(Event.Set(1), Event.At(16), Event.At(160), Event.Set(0), Event.At(96), Event.At(192), Event.At(2_000)),
+      listOf(Event.Set(1), Event.At(16), Event.At(160), Event.Set(0), Event.At(16), Event.At(96), Event.At(192), Event.At(400), Event.At(2_000)),
       "back",
     )
-    assertAllEqual(frames.take(2))
-    assertTrue(frames.drop(2).dropLast(1).any { it.second > 0 }, "the divergence this test pins is gone: $frames")
-    assertEquals(0, frames.last().second, "the end frames agree")
+    println("BACK mid-flight retarget, guest vs native: $frames")
+    assertAllEqual(frames)
+  }
+
+  /** MS4-20e: a transition's `Dp` and `Color` (their own interruption springs: Dp's threshold 0.1, Color's none) retargeted mid-flight. */
+  @Test fun aDpAndColorTweenRetargetedMidFlightMatchesNative() = runComposeUiTest {
+    val (frames, crossed) = retargetSchedule(
+      { NativeThreeStateDpColorPanel(it) },
+      { GuestThreeStateDpColorPanel(it) },
+      midFlight,
+      "dp-color-retarget",
+    )
+    println("DP AND COLOR mid-flight retarget, guest vs native: $frames")
+    assertAllEqual(frames)
+    assertEquals(0, crossed, "change batches while the host retargeted")
+  }
+
+  /**
+   * MS4-20e: `animateFloatAsState` (not a transition) retargeted mid-flight KEEPS its tween, natively and on the host:
+   * its reference carries no transition mark, and the frames agree with native `animateFloatAsState` (which the
+   * control above shows differ from a transition's).
+   */
+  @Test fun anAnimateAsStateRetargetedMidFlightKeepsItsSpecLikeNative() = runComposeUiTest {
+    val (frames, crossed) = retargetSchedule(
+      { NativeThreeStateAsStatePanel(it) },
+      { GuestThreeStateAsStatePanel(it) },
+      midFlight,
+      "as-state-retarget",
+      wire = { w ->
+        assertTrue(w.any { "\"param\":\"alpha\"" in it }, "an animated reference travelled: $w")
+        assertTrue(w.none { "\"tr\"" in it }, "an animate*AsState reference carries no transition mark: $w")
+      },
+    )
+    println("ANIMATE-AS-STATE mid-flight retarget, guest vs native: $frames")
+    assertAllEqual(frames)
+    assertEquals(0, crossed, "change batches while the host retargeted")
+  }
+
+  /**
+   * PINNED KNOWN DIFFERENCE (MS4-20e, design §28): a value that has SETTLED (alpha, `tween(100)`) while another value
+   * of its transition still runs (colour, `tween(400)`), then retargeted. Compose's transition is still running, so
+   * it starts the settled value's new animation `delayed` by its play time (`TransitionAnimationState.updateAnimation`),
+   * i.e. at the last frame's time; the host runs each value on its own and starts it at the next frame. So the host is
+   * one frame behind for the alpha's new tween: the 96 ms frame differs by the whole box with a largest channel
+   * difference of 17 of 255, which is one 16 ms frame of a 100 ms tween over 0.4 of alpha (0.4 × 16 / 100 × 255 ≈ 16).
+   * The colour, interrupted mid-flight, matches; every other frame agrees. Fails when it is fixed (the reference's
+   * transition id is on the wire for that).
+   */
+  @Test fun aSettledValueRetargetedWhileItsTransitionStillRunsIsOneFrameLateOnTheHost() = runComposeUiTest {
+    val (frames, _) = retargetSchedule(
+      { NativeTwoSpeedPanel(it) },
+      { GuestTwoSpeedPanel(it) },
+      midFlight,
+      "two-speed",
+    )
+    println("TWO-SPEED retarget, guest vs native: $frames; largest channel difference $maxChannel")
+    assertEquals(listOf(0, 0, 0), frames.take(3).map { it.second }, "before the change and at its first frame: $frames")
+    assertTrue(frames[3].second > 0, "the sibling-running difference is gone: $frames; make this an equality test")
+    val largest = maxChannel.getValue("two-speed-3-96ms")
+    assertTrue(largest in 10..24, "the largest channel difference at 96 ms is $largest of 255 (one frame of the tween is about 16)")
+    assertEquals(listOf(0, 0, 0), frames.drop(4).map { it.second }, "192 ms, 400 ms and 2 s: $frames")
+  }
+
+  /**
+   * MS4-20e: a change AFTER the value settled, into a spring: native's transition keeps the velocity of the settled
+   * tween's last frame (a linear tween ends at full speed) and starts the spring with it, where `animate*AsState`
+   * starts from rest. The host's transition path keeps it too.
+   */
+  @Test fun aSpringAfterASettledTweenMatchesNative() = runComposeUiTest {
+    val (frames, _) = retargetSchedule(
+      { NativeTweenThenSpringPanel(it) },
+      { GuestTweenThenSpringPanel(it) },
+      listOf(Event.Set(1), Event.At(16), Event.At(2_000), Event.Set(0), Event.At(16), Event.At(96), Event.At(192), Event.At(400), Event.At(3_000)),
+      "tween-then-spring",
+    )
+    println("TWEEN THEN SPRING after settling, guest vs native: $frames; largest channel difference $maxChannel")
+    assertAllEqual(frames)
   }
 
   /** A to B, settled, then back to A: the ordinary round trip agrees with native frame by frame. */

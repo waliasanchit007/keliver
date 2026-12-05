@@ -93,15 +93,25 @@ public class AnimatedRef(
    * the infinite animation from it to this, with [spec] (an infinite spec).
    */
   public val infiniteTo: JsonElement? = null,
+  /**
+   * MS4-20e: for a value of `updateTransition(…).animate*`, the id (1 or more) of its transition (wire `"tr":<id>`);
+   * 0, and absent on the wire, for anything else. The host runs a marked value as Compose's `Transition` runs one: a
+   * new target while the value is still moving animates with `spring(visibilityThreshold)` when the segment's spec is
+   * not a spring (its `interruptionSpec`), from the last frame, with the velocity. Without it (an `animate*AsState`,
+   * or a guest built before the key) the host keeps the spec, as `animate*AsState` does. The id tells the values of
+   * one transition apart from another's; the host does not use it yet (design §28, the sibling-running case).
+   */
+  public val transition: Int = 0,
 ) {
   override fun equals(other: Any?): Boolean = other is AnimatedRef &&
     other.id == id &&
     other.spec == spec &&
     other.visibilityThreshold == visibilityThreshold &&
     other.label == label &&
-    other.infiniteTo == infiniteTo
+    other.infiniteTo == infiniteTo &&
+    other.transition == transition
   override fun hashCode(): Int = id * 31 + (spec?.hashCode() ?: 0)
-  override fun toString(): String = "AnimatedRef(id=$id, spec=$spec, label=$label)"
+  override fun toString(): String = "AnimatedRef(id=$id, spec=$spec, label=$label${if (transition != 0) ", transition=$transition" else ""})"
 }
 
 public object AnimatedRefCodec : JsonCodec<AnimatedRef>("dev.keliver.compose.AnimatedRef") {
@@ -111,6 +121,7 @@ public object AnimatedRefCodec : JsonCodec<AnimatedRef>("dev.keliver.compose.Ani
     value.visibilityThreshold?.let { put("vt", JsonPrimitive(it.toCompact())) }
     value.label?.let { put("label", it) }
     value.infiniteTo?.let { put("to", it) }
+    if (value.transition != 0) put("tr", value.transition)
   }
 
   override fun fromJson(json: JsonElement): AnimatedRef {
@@ -121,6 +132,7 @@ public object AnimatedRefCodec : JsonCodec<AnimatedRef>("dev.keliver.compose.Ani
       visibilityThreshold = o["vt"]?.jsonPrimitive?.float,
       label = o["label"]?.jsonPrimitive?.content,
       infiniteTo = o["to"],
+      transition = o["tr"]?.jsonPrimitive?.int ?: 0,
     )
   }
 }
@@ -476,7 +488,11 @@ public fun animateFloatAsState(
   animationSpec: AnimationSpec<Float> = defaultFloatAnimation,
   visibilityThreshold: Float = 0.01f,
   label: String = "FloatAnimation",
-): State<Float> {
+): State<Float> = floatReference(targetValue, animationSpec, visibilityThreshold, label, transition = 0)
+
+/** [animateFloatAsState], or with a [transition] id a transition's `animateFloat` (the reference carries `"tr":<id>`). */
+@Composable
+internal fun floatReference(targetValue: Float, animationSpec: AnimationSpec<Float>, visibilityThreshold: Float, label: String, transition: Int): State<Float> {
   val state = remember { LoggedState(targetValue, FloatReadHandle()) }
   return animatedReference(state, targetValue) { id ->
     AnimatedRef(
@@ -484,6 +500,7 @@ public fun animateFloatAsState(
       if (animationSpec === defaultFloatAnimation) null else animationSpec.wire,
       visibilityThreshold.takeIf { it != 0.01f },
       label.takeIf { it != "FloatAnimation" },
+      transition = transition,
     )
   }
 }
@@ -494,10 +511,20 @@ public fun animateDpAsState(
   targetValue: Dp,
   animationSpec: AnimationSpec<Dp> = dpDefaultSpring,
   label: String = "DpAnimation",
-): State<Dp> {
+): State<Dp> = dpReference(targetValue, animationSpec, label, transition = 0)
+
+/** [animateDpAsState], or with a [transition] id a transition's `animateDp`. */
+@Composable
+internal fun dpReference(targetValue: Dp, animationSpec: AnimationSpec<Dp>, label: String, transition: Int): State<Dp> {
   val state = remember { LoggedState(targetValue, DpReadHandle()) }
   return animatedReference(state, targetValue) { id ->
-    AnimatedRef(id, if (animationSpec === dpDefaultSpring) null else animationSpec.wire, null, label.takeIf { it != "DpAnimation" })
+    AnimatedRef(
+      id,
+      if (animationSpec === dpDefaultSpring) null else animationSpec.wire,
+      null,
+      label.takeIf { it != "DpAnimation" },
+      transition = transition,
+    )
   }
 }
 
@@ -533,9 +560,14 @@ public fun animateDpAsState(
 /** Shared with `dev.keliver.compose.animation.animateColorAsState`. */
 @KeliverGeneratedApi
 @Composable
-public fun animatedColorReference(targetValue: Color, animationSpec: AnimationSpec<Color>, isDefault: Boolean, label: String): State<Color> {
+public fun animatedColorReference(targetValue: Color, animationSpec: AnimationSpec<Color>, isDefault: Boolean, label: String): State<Color> =
+  colorReference(targetValue, animationSpec, isDefault, label, transition = 0)
+
+/** [animatedColorReference], or with a [transition] id a transition's `animateColor`. */
+@Composable
+internal fun colorReference(targetValue: Color, animationSpec: AnimationSpec<Color>, isDefault: Boolean, label: String, transition: Int): State<Color> {
   val state = remember { LoggedState(targetValue, ColorReadHandle()) }
   return animatedReference(state, targetValue) { id ->
-    AnimatedRef(id, if (isDefault) null else animationSpec.wire, null, label.takeIf { it != "ColorAnimation" })
+    AnimatedRef(id, if (isDefault) null else animationSpec.wire, null, label.takeIf { it != "ColorAnimation" }, transition = transition)
   }
 }

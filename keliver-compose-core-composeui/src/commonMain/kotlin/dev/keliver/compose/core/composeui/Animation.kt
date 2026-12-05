@@ -19,9 +19,12 @@ package dev.keliver.compose.core.composeui
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.VectorConverter
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.AnimationVector
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.DurationBasedAnimationSpec
 import androidx.compose.animation.core.Easing
@@ -30,11 +33,15 @@ import androidx.compose.animation.core.InfiniteRepeatableSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.StartOffsetType
+import androidx.compose.animation.core.TwoWayConverter
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateTo
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -55,7 +62,12 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -70,6 +82,9 @@ import dev.keliver.compose.animation.core.AnimationSpecWire
 import dev.keliver.compose.animation.core.DecodedSpec
 import dev.keliver.compose.animation.core.decode
 import dev.keliver.compose.core.modifier.ExtraAnimated
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
@@ -82,8 +97,9 @@ import kotlinx.serialization.json.jsonPrimitive
 /*
  * Gate B-e (docs/COMPOSE_GENERATOR_DESIGN.md §10), hand-written once: the host's half of animated
  * references and the converters of the animation mirrors. An animated argument is wrapped in the
- * real `animate*AsState`, keyed by the guest's reference id, so the animation runs on the host's
- * frame clock exactly as native Compose runs it.
+ * real `animate*AsState` (a transition's value in `animateTransitionValue`, which runs it as Compose's
+ * `Transition` does, MS4-20e), so the animation runs on the host's frame clock exactly as native
+ * Compose runs it.
  */
 
 /** A spec as it travelled, as the real spec for [T] (its visibility threshold decoded for [T]). */
@@ -193,6 +209,54 @@ private class LastReference {
 // equal-target values whose reads were matched the other way round, or another value passed to it)
 // keeps its animation and takes the new spec, instead of jumping to its target (H2 of #380's review).
 
+// Compose's `Transition` interruption springs (`TransitionAnimationState.interruptionSpec`): `spring` with the
+// type's entry in `VisibilityThresholdMap` (Float 0.01, Dp 0.1); a Color's converter has no entry, so plain `spring()`.
+private val floatInterruption: FiniteAnimationSpec<Float> = spring(visibilityThreshold = 0.01f)
+private val dpInterruption: FiniteAnimationSpec<Dp> = spring(visibilityThreshold = Dp.VisibilityThreshold)
+private val colorInterruption: FiniteAnimationSpec<Color> = spring()
+
+/**
+ * MS4-20e: a value of `updateTransition` (its reference marked `"tr":<id>`), run as Compose's `Transition` runs one
+ * (`TransitionAnimationState`, Compose 1.12), where `animate*AsState` would differ in three ways:
+ * - a new target while the value is still running animates with [interruptionSpec] (`spring(visibilityThreshold)`)
+ *   unless the new spec is a spring (`updateAnimation`'s `isInterrupted`);
+ * - that new animation starts at the LAST frame's time (Transition `delayed`s it by its play time, so at the next frame
+ *   it is a frame in), from that frame's value and velocity;
+ * - the velocity is carried as the raw vector (`Animatable.animateTo` passes it as a `T`, and a Color's converter
+ *   clamps it on the way), and is kept after the value settles, as the transition keeps it.
+ * `AnimationState.animateTo` does all three with Compose's own frame code: it starts the animation from the state's
+ * value and velocity vector, `sequentialAnimation` starts it at the state's last frame time, and cancelling the
+ * previous run leaves both as they were. Targets arrive as `animateValueAsState`'s do (a SideEffect into a conflated
+ * channel), so a target set in a frame is picked up where `animate*AsState` picks it up.
+ */
+@Composable
+private fun <T, V : AnimationVector> animateTransitionValue(
+  targetValue: T,
+  typeConverter: TwoWayConverter<T, V>,
+  animationSpec: AnimationSpec<T>,
+  interruptionSpec: FiniteAnimationSpec<T>,
+): State<T> {
+  val state = remember { AnimationState(typeConverter, targetValue) }
+  val spec by rememberUpdatedState(animationSpec)
+  val channel = remember { Channel<T>(Channel.CONFLATED) }
+  SideEffect { channel.trySend(targetValue) }
+  LaunchedEffect(channel) {
+    var target = targetValue
+    var run: Job? = null
+    for (received in channel) {
+      val newTarget = channel.tryReceive().getOrNull() ?: received
+      if (newTarget == target) continue
+      target = newTarget
+      // Running = the transition's `!isFinished` (the state stops running on its last frame).
+      val interrupted = state.isRunning
+      val next = if (interrupted && spec !is SpringSpec<*>) interruptionSpec else spec
+      run?.cancel()
+      run = launch { state.animateTo(newTarget, next, sequentialAnimation = interrupted) }
+    }
+  }
+  return state
+}
+
 @Composable
 internal fun Float.animated(refs: List<ExtraAnimated>, name: String): Float {
   ReportAnimationMismatchesToTheHost()
@@ -210,6 +274,9 @@ internal fun Float.animated(refs: List<ExtraAnimated>, name: String): Float {
     val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Float>() }
     return rememberInfiniteTransition().animateFloat(target, to.jsonPrimitive.float, infinite, label).value
   }
+  // MS4-20e: a transition's value (a parameter whose reference switches between a transition's and another kind
+  // changes branch, so it starts again at its target, as a parameter switching to an infinite transition does).
+  if (ref.transition != 0)return animateTransitionValue(target, Float.VectorConverter, spec, floatInterruption).value
   return animateFloatAsState(target, spec, threshold, label).value
 }
 
@@ -222,6 +289,7 @@ internal fun Dp.animated(refs: List<ExtraAnimated>, name: String): Dp {
   // The default is Compose's dpDefaultSpring: spring(visibilityThreshold = Dp.VisibilityThreshold).
   val spec = remember(ref.spec) { ref.spec?.toAnimationSpec<Dp>() ?: spring(visibilityThreshold = Dp.VisibilityThreshold) }
   val label = ref.label ?: "DpAnimation"
+  if (ref.transition != 0)return animateTransitionValue(target, Dp.VectorConverter, spec, dpInterruption).value
   return animateDpAsState(target, spec, label).value
 }
 
@@ -237,6 +305,11 @@ internal fun Color.animated(refs: List<ExtraAnimated>, name: String): Color {
   ref.infiniteTo?.let { to ->
     val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Color>() }
     return rememberInfiniteTransition().animateColor(target, Color(to.jsonPrimitive.content.toULong()), infinite, label).value
+  }
+  if (ref.transition != 0){
+    // As Transition.animateColor: the converter of the target's colour space.
+    val converter = remember(target.colorSpace) { Color.VectorConverter(target.colorSpace) }
+    return animateTransitionValue(target, converter, spec, colorInterruption).value
   }
   return animateColorAsState(target, spec, label).value
 }

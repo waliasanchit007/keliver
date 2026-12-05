@@ -17,7 +17,6 @@ package dev.keliver.compose.core.composeui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -28,12 +27,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 
 // Native-only panels of AnimationFamilyTest (MS4-20b, docs/COMPOSE_GENERATOR_DESIGN.md §28): they have no guest copy, so they are not
 // in the same-source samples directory (SameSourceFilesTest compares that directory's pairs).
@@ -44,33 +45,47 @@ private fun threeStates(step: Int): Float = when (step) {
   else -> 1f
 }
 
-/** What the host runs for [dev.keliver.compose.core.composeui.samples.native.ThreeStatePanel]: `animateFloatAsState` with the same tween. */
-@Suppress("ktlint:compose:modifier-missing-check")
-@Composable
-fun ThreeStateAsStatePanel(step: Int) {
-  val alpha by animateFloatAsState(threeStates(step), tween(400, easing = LinearEasing), label = "alpha")
-  Column(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
-    Box(Modifier.size(96.dp).alpha(alpha).background(Color(0xFF6750A4), RoundedCornerShape(12.dp)))
-  }
-}
-
 /**
- * Compose's `interruptionSpec` rule, written out on an `Animatable`: a target that changes while the value is
- * still moving is animated with a spring (keeping the velocity `animateTo` carries), anything else with the tween.
+ * Compose's `interruptionSpec` rule, written out on an `Animatable` started as `animateValueAsState` starts one: each
+ * new target is animated in a `launch` of a loop that is already running, so `animateTo` reads the velocity and the
+ * last frame time BEFORE it cancels the running animation, and the new animation starts at the last frame's time with
+ * the velocity, as the transition's does. A target that changes while the value is still moving is animated with a
+ * spring, anything else with the tween. (For a Float only: `Animatable` passes the velocity as a `T`, which a Color's
+ * converter clamps; the host's transition path uses `AnimationState`, which keeps the vector, MS4-20e.)
  */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun ThreeStateInterruptionSpringPanel(step: Int) {
   val anim = remember { Animatable(threeStates(step)) }
+  val channel = remember { Channel<Float>(Channel.CONFLATED) }
+  SideEffect { channel.trySend(threeStates(step)) }
+  LaunchedEffect(channel) {
+    for (target in channel) {
+      launch {
+        if (target != anim.targetValue) {
+          anim.animateTo(target, if (anim.isRunning) spring(visibilityThreshold = 0.01f) else tween(400, easing = LinearEasing))
+        }
+      }
+    }
+  }
+  Column(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
+    Box(Modifier.size(96.dp).alpha(anim.value).background(Color(0xFF6750A4), RoundedCornerShape(12.dp)))
+  }
+}
+
+/**
+ * The same rule started the way #387's model started it: `LaunchedEffect(step)`. Changing the key cancels the
+ * running `animateTo` BEFORE the new body runs, and Animatable's cancellation (`endAnimation`) resets the velocity
+ * and the last frame time; so the spring starts from rest, a frame later (its play time is 0 at the next frame,
+ * where the transition's is one frame in). This is the 96 ms residual of design §28.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun ThreeStateInterruptionSpringRestartedPanel(step: Int) {
+  val anim = remember { Animatable(threeStates(step)) }
   LaunchedEffect(step) {
     val inFlight = anim.value != anim.targetValue
-    if (inFlight) {
-      // (Whether the velocity is kept makes no difference to the pixels here: LaunchedEffect cancels the previous
-      // animateTo before this body runs, which resets the velocity. See design §28.)
-      anim.animateTo(threeStates(step), spring(visibilityThreshold = 0.01f))
-    } else {
-      anim.animateTo(threeStates(step), tween(400, easing = LinearEasing))
-    }
+    anim.animateTo(threeStates(step), if (inFlight) spring(visibilityThreshold = 0.01f) else tween(400, easing = LinearEasing))
   }
   Column(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
     Box(Modifier.size(96.dp).alpha(anim.value).background(Color(0xFF6750A4), RoundedCornerShape(12.dp)))

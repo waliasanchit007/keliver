@@ -95,6 +95,16 @@ class AnimationCodecTest {
     assertEquals("""{"id":1}""", Json.encodeToString(AnimatedRefCodec, AnimatedRef(1, null)))
   }
 
+  /** MS4-20e: the transition mark is one optional key, absent unless set, so an older reference decodes unmarked. */
+  @Test fun theTransitionMarkIsAnOptionalKey() {
+    val marked = AnimatedRef(2, tween<Float>(400).wire, label = "alpha", transition = 5)
+    val json = Json.encodeToString(AnimatedRefCodec, marked)
+    assertEquals("""{"id":2,"spec":{"tween":[400,0,[0.4,0,0.2,1]]},"label":"alpha","tr":5}""", json)
+    assertEquals(marked, Json.decodeFromString(AnimatedRefCodec, json))
+    assertEquals(0, Json.decodeFromString(AnimatedRefCodec, """{"id":2,"label":"alpha"}""").transition)
+    assertNotEquals(marked, AnimatedRef(2, tween<Float>(400).wire, label = "alpha"))
+  }
+
   @Test fun cubicBezierEndsAndMidpoint() {
     assertEquals(0f, FastOutSlowInEasing.transform(0f))
     assertEquals(1f, FastOutSlowInEasing.transform(1f))
