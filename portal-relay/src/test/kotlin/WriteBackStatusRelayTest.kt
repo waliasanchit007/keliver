@@ -343,7 +343,12 @@ class WriteBackStatusRelayTest {
     val dir = Files.createTempDirectory("ms4-37d").toFile().apply { deleteOnExit() }
     val file = File(dir, "main.kt").apply { writeText(real) }
     val svc = DocumentService.fromFileOrTree(
-      "ms4-37-real-${System.nanoTime()}/main", null, {}, file, "MainScreen", "dev.keliver.portalpublished.screens",
+      "ms4-37-real-${System.nanoTime()}/main",
+      null,
+      {},
+      file,
+      "MainScreen",
+      "dev.keliver.portalpublished.screens",
     )
     fun find(n: DocNode): DocNode.Widget? = (n as? DocNode.Widget)?.let { w -> if (w.type.contains("Button")) w else w.children.firstNotNullOfOrNull(::find) }
     val button = requireNotNull(find(svc.doc.root)) { "no Button in main.kt" }
