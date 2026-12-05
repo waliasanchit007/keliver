@@ -1,0 +1,21 @@
+START shells 06:22:58
+STATE shells 1 06:22:58 up=1138308.75 load=23.53 22.61 22.71 level=100 ac=true usb=false temp=22 thermal=0
+DONE shells 1 06:27:57 after 288s
+STATE shells 2 06:28:00 up=1138610.80 load=22.08 22.27 22.54 level=100 ac=true usb=false temp=23 thermal=0
+DONE shells 2 06:32:53 after 282s
+STATE shells 3 06:32:56 up=1138906.71 load=22.71 22.32 22.48 level=100 ac=true usb=false temp=23.4 thermal=0
+DONE shells 3 06:37:54 after 286s
+START heavy 06:37:57
+STATE heavy 1 06:37:57 up=1139207.71 load=22.14 22.12 22.35 level=100 ac=true usb=false temp=23.7 thermal=0
+DONE heavy 1 06:39:48 after 104s
+STATE heavy 2 06:39:51 up=1139321.69 load=22.08 22.12 22.32 level=100 ac=true usb=false temp=23.7 thermal=0
+DONE heavy 2 06:41:42 after 104s
+STATE heavy 3 06:41:46 up=1139436.12 load=22.05 22.11 22.30 level=100 ac=true usb=false temp=23.7 thermal=0
+DONE heavy 3 06:43:36 after 104s
+START shells 06:44:36
+STATE shells 1 06:44:36 up=1139606.76 load=23.18 22.56 22.43 level=100 ac=true usb=false temp=23.3 thermal=0
+DONE shells 1 06:49:29 after 282s
+STATE shells 2 06:49:32 up=1139902.66 load=22.02 22.18 22.31 level=100 ac=true usb=false temp=23.7 thermal=0
+DONE shells 2 06:54:25 after 282s
+STATE shells 3 06:54:29 up=1140199.10 load=22.02 21.94 22.16 level=100 ac=true usb=false temp=23.8 thermal=0
+DONE shells 3 06:59:23 after 284s

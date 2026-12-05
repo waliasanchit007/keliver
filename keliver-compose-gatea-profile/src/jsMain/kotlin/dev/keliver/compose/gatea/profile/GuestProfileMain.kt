@@ -26,6 +26,7 @@ import dev.keliver.compose.foundation.lazy.LazyWindowSizing
 import dev.keliver.compose.wire.KeliverGeneratedApi
 import dev.keliver.nav.ExperimentalKeliverNavRetentionApi
 import dev.keliver.nav.LocalKeliverNavPress
+import dev.keliver.sample.threeway.B1Shell
 import dev.keliver.sample.threeway.GateAPress
 import dev.keliver.compose.gatea.protocol.guest.KeliverComposeGateAProtocolWidgetSystemFactory
 import dev.keliver.protocol.Event
@@ -175,6 +176,8 @@ internal class ProfileRun(
    * [lastChanges] for the `replay` and `wire` commands.
    */
   private val bridge: String = "none",
+  /** NF5 B1's slice measurement (`b1=1`, B1Slices.kt): the detail composed hidden, in slices. */
+  b1: Boolean = false,
 ) {
   private val preparedStack = if (prepared >= 0) PreparedThreewayStack(prepared) else null
   private val nf5Stack = nf5?.let(::Nf5Stack)
@@ -194,6 +197,7 @@ internal class ProfileRun(
   private var stringifyMs = 0.0
   private var bytes = 0
   private var hash = 0
+  private val b1Stack = if (b1) B1SliceStack(scope, dispatcher) else null
 
   val adapter = ProfileAdapter(
     json = Json,
@@ -328,7 +332,7 @@ internal class ProfileRun(
   fun first(): StepResult {
     reset()
     val start = now()
-    val stack = nf5Stack ?: preparedStack ?: if (retain) RetainedThreewayStack else null
+    val stack = nf5Stack ?: b1Stack ?: preparedStack ?: if (retain) RetainedThreewayStack else null
     // NF3 (`press=1`): a host that declares the press signal, and the app's binding for it.
     val features = if (press) setOf(PRESS_HOST_FEATURE) else emptySet()
     val signal = if (press) GateAPress else null
@@ -406,6 +410,58 @@ internal class ProfileRun(
     stack.prepare(page.items[row])
     settle()
     return result("nf5prepare", start)
+  }
+
+  /**
+   * NF5 B1 (`b1=1`): composes row [row]'s detail hidden in its own sub-composition: at once when not
+   * [sliced] (this step is then the whole composition, applied and sent), else only started, for
+   * [b1Slice] to compose one slice per step. [shell] other than [B1Shell.Full] composes that loading
+   * shell (B1Shells.kt) instead of the detail.
+   */
+  fun b1Prepare(row: Int, sliced: Boolean, shell: B1Shell = B1Shell.Full): StepResult {
+    val stack = checkNotNull(b1Stack) { "b1prep needs b1=1" }
+    reset()
+    val start = now()
+    stack.sliced = sliced
+    stack.shell = shell
+    stack.target = page.items[row]
+    settle()
+    return result("b1prep", start)
+  }
+
+  /**
+   * NF5 B1: one slice of the hidden detail. The slice pauses once [checks] pause checks have passed
+   * (a count, not a clock: QuickJS's clock steps in milliseconds; the JVM harness times the step).
+   * The last slice applies the composition; [b1Emit] sends its batch.
+   */
+  fun b1Slice(checks: Int): String {
+    val entry = checkNotNull(b1Stack?.entry) { "b1slice before b1prep" }
+    var n = 0
+    val done = entry.slice { ++n > checks }
+    return """{"done":$done,"checks":$n}"""
+  }
+
+  /** NF5 B1: the hidden detail's batch, after its last slice applied it. */
+  fun b1Emit(): StepResult {
+    reset()
+    val start = now()
+    settle()
+    return result("b1emit", start)
+  }
+
+  /** NF5 B1: a tap during the slices: the paused composition is cancelled (its work dropped). */
+  fun b1Cancel() {
+    checkNotNull(b1Stack?.entry).cancelSlices()
+  }
+
+  /** NF5 B1: the hidden detail removed (its sub-composition disposed). */
+  fun b1Reset(): StepResult {
+    val stack = checkNotNull(b1Stack)
+    reset()
+    val start = now()
+    stack.target = null
+    settle()
+    return result("b1reset", start)
   }
 
   /** Sends row [row]'s modifier event [handle] (live clickables: Load 20, Load 1,000, the rows). */
@@ -589,9 +645,24 @@ private fun command(c: String): String {
         heavy = a["heavy"] == "1" || a["heavy"] == "2",
         varied = a["heavy"] == "2",
         bridge = a["bridge"] ?: "none",
+        b1 = a["b1"] == "1",
       )
       "{}"
     }
+    // NF5 B1's slices (B1Slices.kt): b1prep:<row>:<0|1 sliced>[:<shell>], b1slice:<checks>, b1emit,
+    // b1cancel, b1reset. <shell>: full (the default, the detail with its data), simple, heavy or list
+    // (B1Shells.kt's loading shells).
+    "b1prep" -> {
+      val parts = arg.split(':')
+      current!!.b1Prepare(parts[0].toInt(), parts[1] == "1", B1Shell.of(parts.getOrElse(2) { "full" })).toJson()
+    }
+    "b1slice" -> current!!.b1Slice(arg.toInt())
+    "b1emit" -> current!!.b1Emit().toJson()
+    "b1cancel" -> {
+      current!!.b1Cancel()
+      "{}"
+    }
+    "b1reset" -> current!!.b1Reset().toJson()
     // Serialization share: the last batch through the bridge n more times; the host's own counters
     // (QuickJsProfile.kt's sink) are read around it.
     "replay" -> current!!.replay(arg.toInt(), empty = false)
