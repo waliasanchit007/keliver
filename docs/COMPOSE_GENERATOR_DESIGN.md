@@ -1198,21 +1198,44 @@ fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composab
   <AppGroup> = ComposeUi<AppGroup>WidgetFactory(), absentWidget = …)`. The guest composes through
   the app root's `ProtocolWidgetSystemFactory`. Wiring this into the host templates
   (`production-host`, `ios-host`) is MS4-32's job.
+- **After the review of #393** (fix round, 2026-12-05):
+  - **Stale files are the group's own** (M1). Only a `Generated.kt` whose header says this entry wrote it
+    for an app (the components' or the root's) is deleted or reported stale, so an adopter may point
+    `guestDir` or `hostDir` at a module that holds other generated files.
+  - **A type-only change keeps both overloads** (M2). Overloads that share a name and parameter names are
+    told apart by typed specs (`name:Type`, only for the colliding ones). `price: Int` becoming
+    `price: Long` keeps the old function annotated beside the new one, each with its own tag. The
+    `@Deprecated(HIDDEN)` route stays for a new overload that only adds defaulted parameters: its renderer
+    passes the old overload's values to the new function, which compiles only when the types are equal.
+  - **A default may not name the app's own declarations** (M4). The stubs copy a default expression into
+    the guest (which has no such name) and the renderer into the host module (which cannot see a private
+    or internal one). Such a default is refused with the reason; a literal or a Compose value
+    (`MaterialTheme.colorScheme.primary`, `Color.Red`) is fine. The host module therefore depends on what
+    the app's defaults name (Material 3, here). An app host module also calls core's value converters
+    (`Color`, `Dp`, `Shape`, `TextStyle`, …), which are now public behind `@RedwoodCodegenApi`, as coil's are.
+  - **A missing lock is refused when the group exists** (L1): the root lock lists the group, or one of its
+    generated files is on disk. Starting again at level 1 would give old bundles' tags to new widgets.
+  - The fixture's `ProductRow` covers an event, a nullable parameter and an expression default in the same-source test.
 - **Hooks left for later rows.**
   - MS4-23 writes `keliver.compose` from the guest's generated level constants. The app group's level
-    is the `level` in the lock that `keliverAppComponents.lock` names. The manifest step lives in the
-    same plugin, so it reads that one file.
+    is the `level` in its lock, but the manifest is built in the guest module, a different project from
+    the one that owns the lock, and reading another project's file is cross-project access. So the
+    generation should also write the level as a constant into the generated guest stubs (the mechanism
+    MS4-23 builds for core), and the manifest step reads that. Not built here (review of #393, L2).
   - MS4-31 compiles its recipes (`RefreshableLazyColumn`, `StyledText`, …) as app components: a
     recipe is a commonMain composable with this annotation, in the app or in a module the tool writes.
   - MS4-34's `llms.txt` reads the editor metadata, which an app group writes in the same format.
 - **Not in this row:**
-  - **Publishing the generator.** Q15 keeps its name, but the build's `publishing()` turns on
-    explicit-API mode and an API dump, and the generator declares almost nothing `internal`. A
-    mechanical pass makes everything but `main` internal; it is best done once the generator stack of
-    2026-12-05 has merged. Until then the plugin resolves the generator as a project inside this
-    repository (`dev.keliver.internal`), and an adopter's build cannot resolve it.
+  - **Publishing the generator** (MS4-54, gated by C2). Q15 keeps its name, but the build's
+    `publishing()` turns on explicit-API mode and an API dump, and the generator declares almost
+    nothing `internal`. The review's smaller path is a build-support "tool" publishing mode (no
+    explicit API, no dump: the generator is reached only through `javaexec`), about 0.25–0.5 day.
+    Until then the plugin resolves the generator as a project inside this repository
+    (`dev.keliver.internal`), and an adopter's build cannot resolve it.
   - An app module with no `jvm()` target. Reading Android's compiled classes instead is a follow-up.
   - More than one app group.
+  - The editor canvas (wasm): the components module and the host module would also need a `wasmJs`
+    target, which neither the plugin nor the fixture has.
   - A device render of the fixture on Android and iOS. The fixture's same-source test runs on the
     JVM, as `SameSourceTest` does, and its modules build for the JVM (and JS for the guest's), not
     for Android or iOS.

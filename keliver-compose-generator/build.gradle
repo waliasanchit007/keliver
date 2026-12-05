@@ -4,8 +4,8 @@
 // dev.keliver.compose.*, the host renderers, the lock file and editor metadata; and the product's
 // root schema, which lists the groups (root.json). It also generates an app's own components in the
 // app's build (MS4-11, --app-components, run by keliver-gradle-plugin's dev.keliver.app-components).
-// Not published yet: Q15 keeps the name dev.keliver:keliver-compose-generator; publishing needs its
-// declarations made internal first (explicit API), design §27.
+// Not published yet: Q15 keeps the name dev.keliver:keliver-compose-generator; MS4-54 publishes it in a
+// build-support "tool" mode (no explicit API, no API dump: it is reached only through javaexec), design §27.
 apply plugin: 'org.jetbrains.kotlin.jvm'
 apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 

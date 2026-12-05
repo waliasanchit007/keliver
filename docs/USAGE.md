@@ -467,7 +467,9 @@ Annotate a composable in your **commonMain** with `@KeliverAppComponent`. It com
 A guest screen can then call that composable by the same name, from `dev.keliver.<your package>`, and
 the host draws your real function. Apply `dev.keliver.app-components` to the module that declares the
 composable. That module needs a `jvm()` target, because the generator reads the signatures from its
-JVM classes. Then point `keliverAppComponents { … }` at four modules of yours:
+JVM classes. If your shared UI module has none (Android and iOS only), put the exported components in
+a small dedicated components module that has one; that module needs a JVM `actual` only for what it
+declares. Then point `keliverAppComponents { … }` at four modules of yours:
 
 - the group's schema module (`dev.keliver.schema`);
 - its widget module (`dev.keliver.generator.widget`);
@@ -482,19 +484,25 @@ which you commit beside the module. `checkKeliverAppComponents` runs as part of 
 when a generated file is stale, when a component was removed or its signature changed (old bundles
 still send its tag), or when the lock was edited by hand.
 
-To change a signature, keep the old function annotated and `@Deprecated(level = HIDDEN)` beside the
-new one, as Compose does. The plugin refuses, and says why, a component that is:
+To change a signature, keep the old function annotated beside the new one. Mark it
+`@Deprecated(level = HIDDEN)` when the new one only adds parameters with defaults, as Compose does.
+Leave it as a plain annotated overload when a parameter's type changes. The plugin refuses, and says
+why, a component that is:
 
 - declared outside commonMain;
 - not public, or not `@Composable`;
 - a member of a class, or has a receiver or type parameters;
-- given a parameter the generated API cannot carry, such as one of your own classes.
+- given a parameter the generated API cannot carry, such as one of your own classes;
+- given a default that names one of your own declarations (use a literal or a Compose value such as
+  `MaterialTheme.colorScheme.primary`; your host module then depends on Material 3).
 
 [`app-components-fixture/`](../app-components-fixture) is a complete example: two components, one
-with a slot, and a same-source pixel test. Design:
+with a slot and one with an event, a nullable parameter and an expression default, and a same-source
+pixel test. Design:
 [`COMPOSE_GENERATOR_DESIGN.md` §27](COMPOSE_GENERATOR_DESIGN.md).
 **Not on Maven Central yet:** the plugin runs `keliver-compose-generator`, which is not published
-until 0.5.0. Until then it works only inside this repository's build.
+yet. Its publication is [MS4-54](MS4_PLAN.md) (a "tool" publishing mode, gated by the 0.5.0
+candidate's C2 check); until it lands, the plugin works only inside this repository's build.
 
 ---
 
