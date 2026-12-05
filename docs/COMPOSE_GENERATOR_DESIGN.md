@@ -1119,3 +1119,123 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   first, and a tap on a checkbox and a switch reaches the guest once. The emulator check is
   `scripts/keliver-typing-roundtrip-emulator.sh`; it cannot run until a host app draws the generated API (the
   reference app does after MS4-32), so it is **unverified** here.
+
+## 28. MS4-20b: the animation family
+
+What MS4-20b generates, what is an error stub and why, and who owns each value (MS4-20a, §22, built the read log;
+this is the part of MS4-20's row that needs no new host mechanism. `AnimatedContent`, `Crossfade` and
+`animateItem`'s specs are MS4-20c, MS4_PLAN.md).
+
+- **Specs, as data (built).** `keyframes { durationMillis; delayMillis; v at t [using easing]; v atFraction f }`,
+  `repeatable`, `infiniteRepeatable`, `RepeatMode`, `StartOffset` and `StartOffsetType` are hand-written mirrors like
+  `tween` (AnimationSpec.kt). They travel inside `AnimationSpecWire` as `{"keyframes":[duration,delay,[[0|1,pos,value,easing?]…]]}`,
+  `{"repeat":[n,inner,mode,offset,type]}` and `{"infinite":[inner,mode,offset,type]}`, and the host rebuilds the real
+  spec (`composeSpec`). A keyframe value travels by its type (a number for `Float` and `Dp`, `[x,y]` for `IntSize` and
+  `IntOffset`, the bits as a string for `Color`; a theme colour is an error at the call). `InfiniteRepeatableSpec` is an
+  `AnimationSpec`, not a finite one, so `fadeIn(animationSpec = infiniteRepeatable(…))` does not compile, as in Compose.
+  `Animatable` on the guest's clock still runs only tween, spring and snap (its error names them).
+  **Compatibility (L5):** the new keys are additive inside a JSON value that already travels whole: no tag, no lock
+  entry, and no host feature. A host built before them throws `unknown animation spec` on `keyframes`, `repeat` or
+  `infinite`. No 0.5.0 host exists yet, so this is not gated; a spec kind added AFTER 0.5.0 needs a host feature
+  (D2). **Q10 (L7):** the Keliver-only public additions (`AnimatedRef.infiniteTo`, `DecodedSpec.Keyframe`,
+  `Keyframes`, `Repeatable`, `Infinite`) carry no opt-in, as the types they sit beside; they belong in the Q10 sweep
+  before the freeze.
+- **`updateTransition` (built).** A guest `Transition<S>` holds the target the guest passed and the one before it.
+  `animateFloat`, `animateDp` and `animateColor` return the State an `animate*AsState` returns: the exact value for the
+  target, through the read log, with a reference carrying the spec `transitionSpec` gave for the segment. The host runs
+  `animate*AsState` where the value is used, so a transition's values are read, matched, audited and kept across a
+  child's own recomposition exactly as §22's. The segment is Compose's (previous target to the new target):
+  `aSegmentDependentSpringSpecRetargetedMidFlightMatchesNative` retargets A to B to C with a `transitionSpec` that
+  branches on `initialState` and gets 0 differing pixels.
+- **`rememberInfiniteTransition` (built, Float and Color).** `animateFloat(initial, target, infiniteRepeatable(…))`
+  returns `initial` (what Compose's value is at time zero) through the log, and the reference carries `infiniteTo`
+  (the other end); the host runs the real infinite transition. `animateValue` (Dp, IntOffset…) stays an error stub. The
+  call's `label` does not reach the host (N5).
+- **Error stubs (curated, not silent).** `Transition.currentState`, `isRunning`, `playTimeNanos`,
+  `createChildTransition`: DeprecationLevel.ERROR with a message (the host owns them; nothing reports them).
+  `AnimatedContent` and `Crossfade`: the generator's K5 error stub, whose message names MS4-20c and the alternatives
+  (`AnimatedVisibility` per state, an alpha per state). `animateItem`'s spec overload stays dropped (a nullable spec
+  with a non-null default needs a wire marker the generator lacks, §5): MS4-20c.
+
+### The one divergence: a non-spring spec retargeted while the value is moving
+
+**Mechanism** (found by test, fix round of #387; the first account said "the transition's handling of a return to
+`currentState`", which was wrong). Compose's `Transition` replaces a spec that is not a spring with
+`spring(visibilityThreshold)` (its `interruptionSpec`) when the target changes while the animation is still running.
+The host's `animate*AsState` runs `Animatable.animateTo` and keeps the given spec. Evidence:
+
+A differing-pixel count says how much of the box differs, not how much it differs: the whole 96 dp box is about 9,100
+pixels, so "9,1xx px" means "the box's every pixel is off by something". The size of a difference is its largest
+per-channel difference (0 to 255), which the tests now report next to the count.
+
+- `nativeTransitionAndNativeAnimateAsStateDifferOnAMidFlightRetarget`: native `updateTransition` against native
+  `animateFloatAsState`, same `tween(400)`, same schedule: the whole box differs at 96, 192 and 400 ms after a
+  mid-flight change (0 before it and at 2 s). The tween and the spring it is replaced by travel differently, so the
+  difference is large at 192 ms, where they are furthest apart.
+- `aNativeTransitionIsAnAnimatableThatSwitchesToASpringOnInterruption`: native `updateTransition` against a native
+  `Animatable` that switches to a spring on interruption. The 192 ms and 400 ms frames now agree (0 px). The 96 ms
+  frame still differs: the whole box, with a **largest channel difference of 19 of 255 (about 7.5% alpha)**. So the
+  substitution explains the lasting difference. **The residual is most likely the hand-written model's own start
+  timing (about 1 to 1.5 frames), not a second Compose mechanism: it is unproven, and the host-fix PR, which starts
+  an `Animatable` the same way, has to settle it.** (An earlier variant that kept or zeroed the velocity gave
+  byte-identical pixels, because `LaunchedEffect` cancels the previous `animateTo` and Animatable resets its velocity
+  before the new body reads it; so "the velocity is kept" is NOT shown, and that variant was dropped.) The test pins
+  the residual as measured and says to make it an equality test if it goes.
+
+**Scope.** What decides is the spec of the NEW segment (Compose tests the spec the target change would use): a
+spring-to-tween change diverges, a tween-to-spring one does not. It shows for a non-spring spec whose target changes
+while the animation is running, including during its delay; only `tween` is tested, and `keyframes`, `repeatable` and
+`snap` (with a delay: a `snap` with none ends at once) follow from Compose's rule, not from a test. The target may go
+to the starting state (A to B to A) or to a third state. It does NOT show for a spring spec. The default
+`transitionSpec` is a spring: `theDefaultSpringRetargetedMidFlightMatchesNative` retargets it at 64 ms, where the
+test checks the native value is mid-way, and gets 0 px and 0 batches; but Compose's `interruptionSpec` for a `Float`
+equals that default spring, so this test cannot tell "kept" from "replaced by an equal spring". **The proof for a
+spring is test (c)**: `aSegmentDependentSpringSpecRetargetedMidFlightMatchesNative`, two springs of different
+stiffness chosen by the segment, retargeted while the slower one is still moving, 0 px (it would fail if the segment
+were A to C, or if a spring were swapped on interruption). It does not show for a change after the animation settled
+(`aTargetChangedBackAfterTheAnimationSettledMatchesNative`) or for two changes inside one guest round trip
+(`twoTargetChangesInOneGuestRoundTripCollapseLikeNative`). Accepted for 0.5.0 (maintainer, 2026-12-05); pinned by
+`aTweenRetargetedMidFlightDiffersFromNativeInTheMiddleOnly` and `aTargetChangedBackMidFlightDiffersFromNativeInTheMiddleOnly`,
+which fail when it goes. No corpus sample covers it, so the corpus known-differences list is unchanged.
+
+**The fix, if wanted (not built here).** Host-only, no segment and no `currentState` crossing: one more optional
+`AnimatedRef` key (for example `"tr":1`, like `infiniteTo`) marks a reference as a transition's. For those the host
+runs an `Animatable` instead of `animate*AsState` and, on a new target while it is running, animates with
+`spring(visibilityThreshold)` when the spec is not a spring (`animateTo` carries the velocity itself). About 40 lines
+shared by Float, Dp and Color in the core and gatea hosts, and the two pins flip to equality tests (the 96 ms residual
+above would remain until explained): **0.5 to 1 day**, a separate small PR.
+
+### Who owns each value (the round-trip check)
+
+| Value | Compose | Keliver | Pinned by |
+|---|---|---|---|
+| `transition.targetState` | what the composition passed | the same: the guest's own, exact | `AnimationFamilyTest` (the guest's lambda sees the target) |
+| `transition.currentState`, `isRunning`, `playTimeNanos` | the settled state, running flag, play time: they change as the animation runs | host-owned and not reported: **error stubs** | the stubs' deprecation |
+| `segment.initialState`, `targetState` | previous target to new target | the same | `aSegmentDependentSpringSpecRetargetedMidFlightMatchesNative` (0 px) |
+| two target changes within one guest round trip | the composition sees the last | the guest is not pumped between the two: it sends only the last target | `twoTargetChangesInOneGuestRoundTripCollapseLikeNative` |
+| target changed mid-animation, spring spec | the spring is kept | the same (`animateTo`) | `aSegmentDependentSpringSpecRetargetedMidFlightMatchesNative` (the proof: two different springs, 0 px); `theDefaultSpringRetargetedMidFlightMatchesNative` (the default spring, retargeted at 64 ms while it is mid-way, 0 px; it cannot tell kept from replaced by an equal spring) |
+| target changed mid-animation (or during its delay), non-spring spec (A to B to A, or a third state) | the new segment's non-spring spec becomes `interruptionSpec` | **accepted divergence**: the host keeps the spec; the whole box differs at 96 to 400 ms (the largest per-channel difference is large, about the tween-to-spring gap), equal before the change and at the end | the two pins; the mechanism tests |
+| target changed after the animation settled | animates | animates | `aTargetChangedBackAfterTheAnimationSettledMatchesNative` |
+| a transition value read, kept, used in a later pass | the live animated value | a missing animation (read log); reported when read in a composition pass | `aTransitionValueReadInASideEffectAndKeptDoesNotAnimate` |
+| a transition value in arithmetic | animates | plain target; reported by the audit | `aTransitionValueInArithmeticIsReported` |
+| an infinite transition's value read by the guest | the live value | `initial` for ever (host-owned, does not cross); arithmetic on it is reported | `anInfiniteTransitionValueInArithmeticIsReported` |
+| an infinite transition started late (a guest restart is a new composition on the host) | starts when its composition does | the host's group is new, so it starts from `initial` | `anInfiniteTransitionMountedLateStartsFromItsInitialValues` (L4: it mounts late, it does not restart a guest) |
+| `AnimatedContent`'s content keyed by a state that changes again before the host finishes | Compose keeps both outgoing contents | not built (error stub, MS4-20c) | none yet |
+
+### Pixel coverage (M2)
+
+`AnimationFamilyTest` compares native and guest frame by frame with the test's clock stopped, on JVM and the iOS
+simulator, with 0 differing pixels and 0 change batches while the host animates: `transition` (float and colour),
+`animateDp`, a transition with the default spring, a segment-dependent spring spec, keyframes (plain; with a delay,
+an `atFraction` entry and a FastOutSlowIn entry easing; `Dp` and `Color` values), `repeatable` (Restart; Reverse with
+a tween delay and a FastForward `StartOffset`) and infinite transitions (Reverse; with a Delay `StartOffset`).
+
+**A finding, bisected, not from this PR:** a rounded box drawn with no layer
+(`Modifier.size(48.dp).background(color, RoundedCornerShape(12.dp))`, no `alpha`) differs by 3 pixels (largest channel
+difference 8 of 255) between native and guest. The bisect (`aStaticRoundedBoxWithoutALayerDiffersByThreePixels` and
+`aRoundedBoxSizedByAnAnimatedDpAtRestDiffersByTheSameThreePixels`): a STATIC box with no animation at all differs by
+the same 3 pixels, and so does one sized by an animated `Dp` at rest. So animation is not the cause, and nothing in
+this PR touches background, shape or size; the corpus's static rounded backgrounds pass at other sizes. It is
+recorded in docs/KNOWN_BUGS.md. The two Dp panels keep a constant `alpha(0.9f)` (a layer draws both the same), each
+with a comment saying why, and the two bisect tests fail when the difference is fixed, which is the signal to remove
+the alpha.
