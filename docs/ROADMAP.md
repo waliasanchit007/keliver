@@ -671,6 +671,14 @@ a Galaxy A12 in 2026-10), an iPhone run of the reference app is not; items 5,
     last child exits, because `wait` then returns 0 immediately.
     **This closes the M0 "deterministic preview" milestone** — live-preview
     issues 1–5 were closed by the 2026-07-23 consolidation pass.
+24. Route a guest's `Next`/`Previous` default keyboard actions (`defaultKeyboardAction`, `performDefaultAction`)
+    through the FocusManager's sequenced command queue, keeping only `Done` on the request path, so a default and a
+    `LocalFocusManager` call in one handler run in call order (KNOWN_BUGS U45, design §30).
+25. A transition's values on the host share one running state (0.5.x, host-only, about 1 day): a per-GUEST registry of
+    transitions keyed by the reference's `"tr"` id, using its `"seg"` target-state counter (both already on the wire) to
+    re-create every value on a state change, as Compose's `Transition.updateTarget` does. Fixes KNOWN_BUGS U47 (a
+    running value whose own target is unchanged keeps its tween) and U46 (a settled value retargeted while a sibling runs
+    starts a frame late). Design §28, "What still differs".
 
 ## Recently completed (context for readers)
 

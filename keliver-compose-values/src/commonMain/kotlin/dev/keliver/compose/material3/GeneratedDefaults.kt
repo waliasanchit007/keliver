@@ -92,6 +92,30 @@ public class ChipElevation(call: dev.keliver.compose.wire.DefaultsCall) : dev.ke
   }
 }
 
+/** Compose's `androidx.compose.material3.DatePickerColors`, made only by `DatePickerDefaults.colors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = DatePickerColors.Codec::class)
+public class DatePickerColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<DatePickerColors>("dev.keliver.compose.material3.DatePickerColors", ::DatePickerColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: DatePickerColors = DatePickerColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
+/** Compose's `androidx.compose.material3.DatePickerFormatter`, made only by `DatePickerDefaults.dateFormatter`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = DatePickerFormatter.Codec::class)
+public class DatePickerFormatter(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<DatePickerFormatter>("dev.keliver.compose.material3.DatePickerFormatter", ::DatePickerFormatter)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: DatePickerFormatter = DatePickerFormatter(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
 /** Compose's `androidx.compose.material3.FloatingActionButtonElevation`, made only by `FloatingActionButtonDefaults.elevation`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = FloatingActionButtonElevation.Codec::class)
@@ -140,6 +164,30 @@ public class ListItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.k
   }
 }
 
+/** Compose's `androidx.compose.material3.MenuItemColors`, made only by `MenuDefaults.itemColors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = MenuItemColors.Codec::class)
+public class MenuItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<MenuItemColors>("dev.keliver.compose.material3.MenuItemColors", ::MenuItemColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: MenuItemColors = MenuItemColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
+/** Compose's `androidx.compose.material3.NavigationRailItemColors`, made only by `NavigationRailItemDefaults.colors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = NavigationRailItemColors.Codec::class)
+public class NavigationRailItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<NavigationRailItemColors>("dev.keliver.compose.material3.NavigationRailItemColors", ::NavigationRailItemColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: NavigationRailItemColors = NavigationRailItemColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
 /** Compose's `androidx.compose.material3.RadioButtonColors`, made only by `RadioButtonDefaults.colors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = RadioButtonColors.Codec::class)
@@ -149,6 +197,18 @@ public class RadioButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : de
   public companion object {
     /** An explicit `null` where the parameter's default is not null. */
     public val ExplicitNull: RadioButtonColors = RadioButtonColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
+/** Compose's `androidx.compose.material3.SearchBarColors`, made only by `SearchBarDefaults.colors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = SearchBarColors.Codec::class)
+public class SearchBarColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<SearchBarColors>("dev.keliver.compose.material3.SearchBarColors", ::SearchBarColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: SearchBarColors = SearchBarColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
   }
 }
 
@@ -224,6 +284,18 @@ public class TimePickerColors(call: dev.keliver.compose.wire.DefaultsCall) : dev
   }
 }
 
+/** Compose's `androidx.compose.material3.TimePickerLayoutType`, made only by `TimePickerDefaults.layoutType`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = TimePickerLayoutType.Codec::class)
+public class TimePickerLayoutType(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<TimePickerLayoutType>("dev.keliver.compose.material3.TimePickerLayoutType", ::TimePickerLayoutType)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: TimePickerLayoutType = TimePickerLayoutType(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
 /** Compose's `androidx.compose.material3.TopAppBarColors`, made only by `TopAppBarDefaults.topAppBarColors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = TopAppBarColors.Codec::class)
@@ -234,6 +306,37 @@ public class TopAppBarColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.
     /** An explicit `null` where the parameter's default is not null. */
     public val ExplicitNull: TopAppBarColors = TopAppBarColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
   }
+}
+
+/** The guest's `androidx.compose.material3.AlertDialogDefaults`: the members the generated API names (design §5–§7). */
+public object AlertDialogDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val TonalElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** A reference: the host reads `AlertDialogDefaults.containerColor` where the widget renders. */
+  public val containerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("AlertDialogDefaults.containerColor")
+
+  /** A reference: the host reads `AlertDialogDefaults.iconContentColor` where the widget renders. */
+  public val iconContentColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("AlertDialogDefaults.iconContentColor")
+
+  /** A reference: the host reads `AlertDialogDefaults.shape` where the widget renders. */
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("AlertDialogDefaults.shape")
+
+  /** A reference: the host reads `AlertDialogDefaults.textContentColor` where the widget renders. */
+  public val textContentColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("AlertDialogDefaults.textContentColor")
+
+  /** A reference: the host reads `AlertDialogDefaults.titleContentColor` where the widget renders. */
+  public val titleContentColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("AlertDialogDefaults.titleContentColor")
 }
 
 /** The guest's `androidx.compose.material3.AssistChipDefaults`: the members the generated API names (design §5–§7). */
@@ -358,6 +461,58 @@ public object BadgeDefaults {
   public val containerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.Color.reference("BadgeDefaults.containerColor")
+}
+
+/** The guest's `androidx.compose.material3.BottomAppBarDefaults`: the members the generated API names (design §5–§7). */
+public object BottomAppBarDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val ContainerElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val ContentPadding: dev.keliver.compose.foundation.layout.PaddingValues = dev.keliver.compose.foundation.layout.PaddingValues(start = dev.keliver.compose.ui.unit.Dp(4f), top = dev.keliver.compose.ui.unit.Dp(4f), end = dev.keliver.compose.ui.unit.Dp(4f), bottom = dev.keliver.compose.ui.unit.Dp(0f))
+
+  /** A reference: the host reads `BottomAppBarDefaults.containerColor` where the widget renders. */
+  public val containerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("BottomAppBarDefaults.containerColor")
+
+  @Deprecated("Keliver: `BottomAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val windowInsets: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `BottomAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+}
+
+/** The guest's `androidx.compose.material3.BottomSheetDefaults`: the members the generated API names (design §5–§7). */
+public object BottomSheetDefaults {
+  /** A reference: the host reads `BottomSheetDefaults.ContainerColor` where the widget renders. */
+  public val ContainerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("BottomSheetDefaults.ContainerColor")
+
+  @Deprecated("Keliver: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun DragHandle(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val Elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f)
+
+  /** A reference: the host reads `BottomSheetDefaults.ExpandedShape` where the widget renders. */
+  public val ExpandedShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("BottomSheetDefaults.ExpandedShape")
+
+  /** A reference: the host reads `BottomSheetDefaults.ScrimColor` where the widget renders. */
+  public val ScrimColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("BottomSheetDefaults.ScrimColor")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val SheetMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(640f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val SheetPeekHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(56f)
+
+  @Deprecated("Keliver: `BottomSheetDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val windowInsets: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `BottomSheetDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
 /** The guest's `androidx.compose.material3.ButtonDefaults`: the members the generated API names (design §5–§7). */
@@ -740,6 +895,108 @@ public object CheckboxDefaults {
     if (disabledIndeterminateColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledIndeterminateColor)
     return dev.keliver.compose.material3.CheckboxColors(dev.keliver.compose.wire.DefaultsCall(71, args))
   }
+}
+
+/** The guest's `androidx.compose.material3.DatePickerDefaults`: the members the generated API names (design §5–§7). */
+public object DatePickerDefaults {
+  @Deprecated("Keliver: `DatePickerDefaults.DatePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun DatePickerHeadline(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `DatePickerDefaults.DatePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  @Deprecated("Keliver: `DatePickerDefaults.DatePickerTitle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun DatePickerTitle(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `DatePickerDefaults.DatePickerTitle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val TonalElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Creates a [DatePickerColors] that will potentially animate between the provided colors according to the Material specification. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+  ): dev.keliver.compose.material3.DatePickerColors = dev.keliver.compose.material3.DatePickerColors(dev.keliver.compose.wire.DefaultsCall(83))
+
+  /** Creates a [DatePickerColors] that will potentially animate between the provided colors according to the Material specification. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    titleContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    headlineContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    weekdayContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    subheadContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    navigationContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    yearContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledYearContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    currentYearContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedYearContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledSelectedYearContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedYearContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledSelectedYearContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    dayContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledDayContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedDayContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledSelectedDayContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedDayContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledSelectedDayContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    todayContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    todayDateBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    dayInSelectionRangeContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    dayInSelectionRangeContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    dividerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    dateTextFieldColors: dev.keliver.compose.material3.TextFieldColors? = null,
+  ): dev.keliver.compose.material3.DatePickerColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (titleContentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(titleContentColor)
+    if (headlineContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(headlineContentColor)
+    if (weekdayContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(weekdayContentColor)
+    if (subheadContentColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(subheadContentColor)
+    if (navigationContentColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(navigationContentColor)
+    if (yearContentColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(yearContentColor)
+    if (disabledYearContentColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledYearContentColor)
+    if (currentYearContentColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(currentYearContentColor)
+    if (selectedYearContentColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(selectedYearContentColor)
+    if (disabledSelectedYearContentColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(disabledSelectedYearContentColor)
+    if (selectedYearContainerColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(selectedYearContainerColor)
+    if (disabledSelectedYearContainerColor != (Color.Unspecified)) args[13] = dev.keliver.compose.wire.defaultsArg(disabledSelectedYearContainerColor)
+    if (dayContentColor != (Color.Unspecified)) args[14] = dev.keliver.compose.wire.defaultsArg(dayContentColor)
+    if (disabledDayContentColor != (Color.Unspecified)) args[15] = dev.keliver.compose.wire.defaultsArg(disabledDayContentColor)
+    if (selectedDayContentColor != (Color.Unspecified)) args[16] = dev.keliver.compose.wire.defaultsArg(selectedDayContentColor)
+    if (disabledSelectedDayContentColor != (Color.Unspecified)) args[17] = dev.keliver.compose.wire.defaultsArg(disabledSelectedDayContentColor)
+    if (selectedDayContainerColor != (Color.Unspecified)) args[18] = dev.keliver.compose.wire.defaultsArg(selectedDayContainerColor)
+    if (disabledSelectedDayContainerColor != (Color.Unspecified)) args[19] = dev.keliver.compose.wire.defaultsArg(disabledSelectedDayContainerColor)
+    if (todayContentColor != (Color.Unspecified)) args[20] = dev.keliver.compose.wire.defaultsArg(todayContentColor)
+    if (todayDateBorderColor != (Color.Unspecified)) args[21] = dev.keliver.compose.wire.defaultsArg(todayDateBorderColor)
+    if (dayInSelectionRangeContentColor != (Color.Unspecified)) args[22] = dev.keliver.compose.wire.defaultsArg(dayInSelectionRangeContentColor)
+    if (dayInSelectionRangeContainerColor != (Color.Unspecified)) args[23] = dev.keliver.compose.wire.defaultsArg(dayInSelectionRangeContainerColor)
+    if (dividerColor != (Color.Unspecified)) args[24] = dev.keliver.compose.wire.defaultsArg(dividerColor)
+    if (dateTextFieldColors != (null)) args[25] = dev.keliver.compose.wire.defaultsArg(dateTextFieldColors)
+    return dev.keliver.compose.material3.DatePickerColors(dev.keliver.compose.wire.DefaultsCall(84, args))
+  }
+
+  /** Returns a [DatePickerFormatter]. */
+  public fun dateFormatter(
+    yearSelectionSkeleton: kotlin.String = "yMMMM",
+    selectedDateSkeleton: kotlin.String = "yMMMd",
+    selectedDateDescriptionSkeleton: kotlin.String = "yMMMMEEEEd",
+  ): dev.keliver.compose.material3.DatePickerFormatter {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (yearSelectionSkeleton != ("yMMMM")) args[1] = dev.keliver.compose.wire.defaultsArg(yearSelectionSkeleton)
+    if (selectedDateSkeleton != ("yMMMd")) args[2] = dev.keliver.compose.wire.defaultsArg(selectedDateSkeleton)
+    if (selectedDateDescriptionSkeleton != ("yMMMMEEEEd")) args[3] = dev.keliver.compose.wire.defaultsArg(selectedDateDescriptionSkeleton)
+    return dev.keliver.compose.material3.DatePickerFormatter(dev.keliver.compose.wire.DefaultsCall(82, args))
+  }
+
+  /** A reference: the host reads `DatePickerDefaults.shape` where the widget renders. */
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("DatePickerDefaults.shape")
+}
+
+/** The guest's `androidx.compose.material3.DateRangePickerDefaults`: the members the generated API names (design §5–§7). */
+public object DateRangePickerDefaults {
+  @Deprecated("Keliver: `DateRangePickerDefaults.DateRangePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun DateRangePickerHeadline(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `DateRangePickerDefaults.DateRangePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  @Deprecated("Keliver: `DateRangePickerDefaults.DateRangePickerTitle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun DateRangePickerTitle(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `DateRangePickerDefaults.DateRangePickerTitle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
 /** The guest's `androidx.compose.material3.DividerDefaults`: the members the generated API names (design §5–§7). */
@@ -1271,6 +1528,101 @@ public object ListItemDefaults {
   }
 }
 
+/** The guest's `androidx.compose.material3.MenuDefaults`: the members the generated API names (design §5–§7). */
+public object MenuDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val DropdownMenuItemContentPadding: dev.keliver.compose.foundation.layout.PaddingValues = dev.keliver.compose.foundation.layout.PaddingValues(start = dev.keliver.compose.ui.unit.Dp(12f), top = dev.keliver.compose.ui.unit.Dp(0f), end = dev.keliver.compose.ui.unit.Dp(12f), bottom = dev.keliver.compose.ui.unit.Dp(0f))
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val ShadowElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(3f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val TonalElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** A reference: the host reads `MenuDefaults.containerColor` where the widget renders. */
+  public val containerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("MenuDefaults.containerColor")
+
+  /** Creates a [MenuItemColors] that represents the default text and icon colors used in a [DropdownMenuItemContent]. */
+  @androidx.compose.runtime.Composable
+  public fun itemColors(
+  ): dev.keliver.compose.material3.MenuItemColors = dev.keliver.compose.material3.MenuItemColors(dev.keliver.compose.wire.DefaultsCall(85))
+
+  /** Creates a [MenuItemColors] that represents the default text and icon colors used in a [DropdownMenuItemContent]. */
+  @androidx.compose.runtime.Composable
+  public fun itemColors(
+    textColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    leadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    trailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.MenuItemColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (textColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(textColor)
+    if (leadingIconColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(leadingIconColor)
+    if (trailingIconColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(trailingIconColor)
+    if (disabledTextColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledTextColor)
+    if (disabledLeadingIconColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor)
+    if (disabledTrailingIconColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor)
+    return dev.keliver.compose.material3.MenuItemColors(dev.keliver.compose.wire.DefaultsCall(86, args))
+  }
+
+  /** A reference: the host reads `MenuDefaults.shape` where the widget renders. */
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("MenuDefaults.shape")
+}
+
+/** The guest's `androidx.compose.material3.NavigationBarDefaults`: the members the generated API names (design §5–§7). */
+public object NavigationBarDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val Elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** A reference: the host reads `NavigationBarDefaults.containerColor` where the widget renders. */
+  public val containerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("NavigationBarDefaults.containerColor")
+
+  @Deprecated("Keliver: `NavigationBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val windowInsets: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `NavigationBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+}
+
+/** The guest's `androidx.compose.material3.NavigationRailDefaults`: the members the generated API names (design §5–§7). */
+public object NavigationRailDefaults {
+  /** A reference: the host reads `NavigationRailDefaults.ContainerColor` where the widget renders. */
+  public val ContainerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("NavigationRailDefaults.ContainerColor")
+
+  @Deprecated("Keliver: `NavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val windowInsets: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `NavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+}
+
+/** The guest's `androidx.compose.material3.NavigationRailItemDefaults`: the members the generated API names (design §5–§7). */
+public object NavigationRailItemDefaults {
+  /** Creates a [NavigationRailItemColors] with the provided colors according to the Material specification. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+  ): dev.keliver.compose.material3.NavigationRailItemColors = dev.keliver.compose.material3.NavigationRailItemColors(dev.keliver.compose.wire.DefaultsCall(87))
+
+  /** Creates a [NavigationRailItemColors] with the provided colors according to the Material specification. */
+  @Deprecated("Keliver: 'selectedIconColor': its default `NavigationRailColorTokens.ItemActiveIcon.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    selectedIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    selectedTextColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    indicatorColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    unselectedIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    unselectedTextColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledTextColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+  ): dev.keliver.compose.material3.NavigationRailItemColors = throw UnsupportedOperationException("Keliver: 'selectedIconColor': its default `NavigationRailColorTokens.ItemActiveIcon.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+}
+
 /** The guest's `androidx.compose.material3.OutlinedTextFieldDefaults`: the members the generated API names (design §5–§7). */
 public object OutlinedTextFieldDefaults {
   /** Creates a [TextFieldColors] that represents the default input text, container, and content colors (including label, placeholder, icons, etc.) used in an [OutlinedTextField]. */
@@ -1456,6 +1808,38 @@ public object ScaffoldDefaults {
     get() = throw UnsupportedOperationException("Keliver: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
+/** The guest's `androidx.compose.material3.SearchBarDefaults`: the members the generated API names (design §5–§7). */
+public object SearchBarDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val ShadowElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val TonalElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Creates a [SearchBarColors] that represents the different colors used in parts of the search bar in different states. */
+  @Deprecated("Keliver: 'containerColor': its default `SearchBarTokens.ContainerColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    dividerColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    inputFieldColors: dev.keliver.compose.material3.TextFieldColors = TODO("unreachable"),
+  ): dev.keliver.compose.material3.SearchBarColors = throw UnsupportedOperationException("Keliver: 'containerColor': its default `SearchBarTokens.ContainerColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** A reference: the host reads `SearchBarDefaults.dockedShape` where the widget renders. */
+  public val dockedShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("SearchBarDefaults.dockedShape")
+
+  /** A reference: the host reads `SearchBarDefaults.inputFieldShape` where the widget renders. */
+  public val inputFieldShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("SearchBarDefaults.inputFieldShape")
+
+  @Deprecated("Keliver: `SearchBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val windowInsets: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `SearchBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+}
+
 /** The guest's `androidx.compose.material3.SliderDefaults`: the members the generated API names (design §5–§7). */
 public object SliderDefaults {
   /** Creates a [SliderColors] that represents the different colors used in parts of the [Slider] in different states. */
@@ -1630,6 +2014,35 @@ public object SwitchDefaults {
   ): dev.keliver.compose.material3.SwitchColors = throw UnsupportedOperationException("Keliver: 'checkedThumbColor': its default `SwitchTokens.SelectedHandleColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
+/** The guest's `androidx.compose.material3.TabRowDefaults`: the members the generated API names (design §5–§7). */
+public object TabRowDefaults {
+  @Deprecated("Keliver: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun PrimaryIndicator(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `TabRowDefaults.PrimaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  @Deprecated("Keliver: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun SecondaryIndicator(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `TabRowDefaults.SecondaryIndicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** A reference: the host reads `TabRowDefaults.primaryContainerColor` where the widget renders. */
+  public val primaryContainerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("TabRowDefaults.primaryContainerColor")
+
+  /** A reference: the host reads `TabRowDefaults.primaryContentColor` where the widget renders. */
+  public val primaryContentColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("TabRowDefaults.primaryContentColor")
+
+  /** A reference: the host reads `TabRowDefaults.secondaryContainerColor` where the widget renders. */
+  public val secondaryContainerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("TabRowDefaults.secondaryContainerColor")
+
+  /** A reference: the host reads `TabRowDefaults.secondaryContentColor` where the widget renders. */
+  public val secondaryContentColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("TabRowDefaults.secondaryContentColor")
+}
+
 /** The guest's `androidx.compose.material3.TextFieldDefaults`: the members the generated API names (design §5–§7). */
 public object TextFieldDefaults {
   /** Creates a [TextFieldColors] that represents the default input text, container, and content colors (including label, placeholder, icons, etc.) used in a [TextField]. */
@@ -1795,10 +2208,40 @@ public object TimePickerDefaults {
     if (timeSelectorUnselectedContentColor != (Color.Unspecified)) args[14] = dev.keliver.compose.wire.defaultsArg(timeSelectorUnselectedContentColor)
     return dev.keliver.compose.material3.TimePickerColors(dev.keliver.compose.wire.DefaultsCall(17, args))
   }
+
+  /** Default layout type, uses the screen dimensions to choose an appropriate layout. */
+  @androidx.compose.runtime.Composable
+  public fun layoutType(
+  ): dev.keliver.compose.material3.TimePickerLayoutType = dev.keliver.compose.material3.TimePickerLayoutType(dev.keliver.compose.wire.DefaultsCall(81))
+}
+
+/** The guest's `androidx.compose.material3.TimePickerDialogDefaults`: the members the generated API names (design §5–§7). */
+public object TimePickerDialogDefaults {
+  /** A reference: the host reads `TimePickerDialogDefaults.containerColor` where the widget renders. */
+  public val containerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("TimePickerDialogDefaults.containerColor")
+
+  /** A reference: the host reads `TimePickerDialogDefaults.shape` where the widget renders. */
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TimePickerDialogDefaults.shape")
 }
 
 /** The guest's `androidx.compose.material3.TopAppBarDefaults`: the members the generated API names (design §5–§7). */
 public object TopAppBarDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LargeAppBarCollapsedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LargeAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(152f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MediumAppBarCollapsedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val MediumAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(112f)
+
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
   public val TopAppBarExpandedHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(64f)
 

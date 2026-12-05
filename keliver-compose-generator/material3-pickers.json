@@ -5,7 +5,12 @@
   "base": "dev.keliver.compose.core",
   "guestFileSuffix": "Pickers",
   "declarations": [
-    "androidx.compose.material3.TimeInput(state,modifier,colors)"
+    "androidx.compose.material3.TimeInput(state,modifier,colors)",
+    "androidx.compose.material3.TimePicker(state,modifier,colors,layoutType)",
+    "androidx.compose.material3.DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)",
+    "androidx.compose.material3.DateRangePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)",
+    "androidx.compose.material3.DatePickerDialog(onDismissRequest,confirmButton,modifier,dismissButton,shape,tonalElevation,colors,properties,content)",
+    "androidx.compose.material3.TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)"
   ],
   "corpus": {},
   "remoteObjects": [
