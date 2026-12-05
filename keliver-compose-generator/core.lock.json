@@ -679,7 +679,6 @@
         "shape": 10,
         "colors": 10,
         "elevation": 10,
-        "border": 10,
         "leadingIcon.present": 10,
         "trailingIcon.present": 10
       }
@@ -1320,7 +1319,6 @@
         "shape": 10,
         "colors": 10,
         "elevation": 10,
-        "border": 10,
         "leadingIcon.present": 10,
         "trailingIcon.present": 10
       }
@@ -1471,7 +1469,6 @@
         "shape": 10,
         "colors": 10,
         "elevation": 10,
-        "border": 10,
         "leadingIcon.present": 10,
         "avatar.present": 10,
         "trailingIcon.present": 10
@@ -1943,7 +1940,6 @@
         "enabled": 10,
         "shape": 10,
         "colors": 10,
-        "border": 10,
         "content": 10
       }
     },
@@ -2402,7 +2398,6 @@
         "shape": 10,
         "colors": 10,
         "elevation": 10,
-        "border": 10,
         "icon.present": 10
       }
     },

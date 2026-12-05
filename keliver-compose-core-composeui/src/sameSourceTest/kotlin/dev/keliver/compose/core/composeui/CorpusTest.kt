@@ -173,8 +173,9 @@ class CorpusTest {
 
     /**
      * The corpus's known differences (see [CorpusTest]): a sample id (`<declaration>#<mode>`) → what was
-     * seen and the widget it belongs to. Each is a follow-up. Only the indeterminate progress indicators are
-     * listed (an infinite animation; pinned equal by SameSourceTest's M3Progress).
+     * seen and the widget it belongs to. Each is a follow-up. Listed: the indeterminate progress indicators (an
+     * infinite animation; pinned equal by SameSourceTest's M3Progress) and PullToRefreshBox's refreshing indicator
+     * (the same spinning arc; its refreshing frame is not yet pinned with the clock paused).
      */
     val KNOWN_DIFFERENCES: Map<String, String> = indeterminateProgress() + mapOf(
       "PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)#defaults" to

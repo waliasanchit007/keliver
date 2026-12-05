@@ -113,3 +113,13 @@ tasks.register('probeGoogleSamples', JavaExec) {
   } as CommandLineArgumentProvider)
   outputs.upToDateWhen { false }
 }
+
+// The tests read these checked-in files at run time (ManifestTest: the report is fresh, the manifest matches the vendored
+// samples, the expected differences parse): declared as inputs, so an up-to-date or cached test result cannot hide a stale
+// file (rv-403b: report.md stayed at 120 while the manifest said 139, and the test passed from its up-to-date state).
+tasks.named('test') {
+  inputs.dir(vendored).withPropertyName('vendored').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.file(manifest).withPropertyName('manifest').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.file(expectedDifferences).withPropertyName('expectedDifferences').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.file(layout.projectDirectory.file('report.md')).withPropertyName('report').withPathSensitivity(PathSensitivity.RELATIVE)
+}

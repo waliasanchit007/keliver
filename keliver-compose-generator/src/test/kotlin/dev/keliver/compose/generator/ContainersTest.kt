@@ -92,12 +92,11 @@ class ContainersTest {
         if (id == null || id !in schema) problems += "${signature.substringBefore('(')} (tag $tag): wire parameter '$name' has no schema tag"
       }
     }
-    // Found by this guard (rv-403): five older wire entries (a `border` parameter of the chips and OutlinedIconToggleButton) have no schema
-    // tag under that name (a BorderStroke is sent as its parts). They predate this slice and are frozen in the lock; a follow-up decides
-    // whether the lock entries are an artefact of the name or a real mismatch. The list is exact: a new mismatch fails, and so does a fixed one.
-    val knownOlder = listOf("AssistChip" to 56, "FilterChip" to 58, "InputChip" to 60, "OutlinedIconToggleButton" to 55, "SuggestionChip" to 61)
-      .map { (name, tag) -> "androidx.compose.material3/$name (tag $tag): wire parameter 'border' has no schema tag" }
-    assertEquals(knownOlder, problems)
+    // This guard (rv-403) found five older wire entries for a `border` parameter nothing sends (the chips and
+    // OutlinedIconToggleButton: no schema tag, no host property, passing it is the error overload), left by a level-10
+    // work-in-progress generation because a lock never drops a wire entry. They were removed while locks are still free
+    // (before 0.5.0), so the list of problems is empty: a new untagged wire parameter fails.
+    assertEquals(emptyList(), problems)
   }
 
   /** The widgets this slice adds are in core's lock, and the states they drive are driven by them. */
