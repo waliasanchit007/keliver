@@ -355,8 +355,9 @@ class CorpusEmitter(
         "ColumnScope" -> "Column { $call }" to setOf("androidx.compose.foundation.layout.Column")
         "RowScope" -> when (decl.name) {
           // MS4-17b (§31): an item of a navigation bar sits in the bar it is drawn for, beside a second item.
-          "NavigationBarItem" -> "NavigationBar { $call; NavigationBarItem(selected = false, onClick = { }, icon = { Text(\"B\") }) }" to
-            setOf("androidx.compose.material3.NavigationBar", "androidx.compose.material3.NavigationBarItem", "androidx.compose.material3.Text")
+          "NavigationBarItem" ->
+            "NavigationBar { $call; NavigationBarItem(selected = false, onClick = { }, icon = { Text(\"B\") }) }" to
+              setOf("androidx.compose.material3.NavigationBar", "androidx.compose.material3.NavigationBarItem", "androidx.compose.material3.Text")
           else -> "Row { $call }" to setOf("androidx.compose.foundation.layout.Row")
         }
         // MS4-17b (§31): a segmented button in its own row (the scope it extends), as the first of two, so its shape and the row's spacing show.

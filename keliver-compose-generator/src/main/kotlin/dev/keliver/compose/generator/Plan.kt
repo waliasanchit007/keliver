@@ -342,6 +342,7 @@ fun sentAs(plans: List<Plan.Generated>): Map<Plan.Generated, Plan.Generated> = p
 fun defaultsProblem(defaults: DefaultsMirror?, expr: String, decl: DeclInfo): String? =
   defaults?.resolve(expr, decl.imports, decl.pkg)?.filterIsInstance<DefaultsMirror.Member.Unsupported>()?.firstOrNull()
     ?.let { "`${it.ownerFq.substringAfterLast('.')}.${it.name}`: ${it.reason}" }
+
 /**
  * A `*Defaults` factory overload: a call the guest records and the host makes (design §6). As for a
  * widget's parameters (§5), the guest records only the arguments that differ from their defaults,
