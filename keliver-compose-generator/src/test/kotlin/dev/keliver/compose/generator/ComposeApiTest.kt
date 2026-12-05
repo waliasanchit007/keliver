@@ -25,7 +25,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** MS4-23 (design §32): the ComposeApi constants each generation writes, and the checked-in ones. */
+/** MS4-23 (design §33): the ComposeApi constants each generation writes, and the checked-in ones. */
 class ComposeApiTest {
   private val root = File("root.json")
 

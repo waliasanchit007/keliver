@@ -305,14 +305,14 @@ Together that is about **239 agent-days before the go** (239.25; 232–246 on th
 #### MS4-23's remainder after PR #404
 
 PR #404 (draft, 2026-12-06) is MS4-23's first slice: the constants, the plugin, the hosts' `admits` and refusal,
-the publisher's `constraints.compose`, `AbsentGroupTest`'s pin (design section 32). Its Opus review (2026-12-06)
+the publisher's `constraints.compose`, `AbsentGroupTest`'s pin (design section 33). Its Opus review (2026-12-06)
 found no High finding and said the slice merges before MS4-32 without changing anything that works today. What is
 left, in this order:
 
 | # | What | Days | Notes |
 |---|---|---|---|
 | R3 | **The plugin's cross-check, before R1.** The plugin FAILS THE BUILD when the resolved JS classpath holds a known Keliver generated-group klib (known by its `unique_name`), or the project applies `dev.keliver.app-components`, and the expected key is missing from what the scan found. For a guest built without the plugin there are two options, left open for this row: (a) make the marker reachable from code the group always runs, so it stays in the output, or (b) have the Keliver guest setup apply the plugin itself. (b) looks cheaper (no change to generated code, and the cross-check then covers every guest that uses the setup); (a) also covers a guest that skips the setup | 1–1.5 | **Replaces the first slice's proposed guard.** That guard refused a JS module holding a `keliver.compose[…]` marker. Nothing references `ComposeApi`, so dead-code elimination in a production compile should remove the marker, and production is the default publish task, so that check would usually find nothing. This is **unconfirmed**: check it on a production compile before relying on either option. Today a marker that is not found reads as "not needed" (fails open): a guest without the plugin, an adopter's newer compiler storing the strings differently for the app components' klib, or a group klib whose marker cannot be read each give an ungated bundle that a host admits after MS4-32. R3 closes that |
-| MS4-32 (R1) | The templates declare their levels (`KeliverHostFeatures.compose(ComposeApi.KEY, ComposeApi.LEVEL)` per group the host ships) | 1–1.5 | Re-costed from 0.5–1: key 100 must come from the **app's own generated host constants**, so the scaffolder must know whether the app has components. **Freeze condition (design section 32):** before the locks freeze at v0.5.0, levels can go backwards (a declaration moves to another group; a pre-freeze reset puts levels back to 1), so a pre-freeze bundle at core N could be admitted by a later host at core ≥ N that no longer has what the bundle uses. So **no bundle carrying `keliver.compose` goes to a channel a 0.5 host reads before the freeze**. The alternative is a lock identity in the field, which costs a format change |
+| MS4-32 (R1) | The templates declare their levels (`KeliverHostFeatures.compose(ComposeApi.KEY, ComposeApi.LEVEL)` per group the host ships) | 1–1.5 | Re-costed from 0.5–1: key 100 must come from the **app's own generated host constants**, so the scaffolder must know whether the app has components. **Freeze condition (design section 33):** before the locks freeze at v0.5.0, levels can go backwards (a declaration moves to another group; a pre-freeze reset puts levels back to 1), so a pre-freeze bundle at core N could be admitted by a later host at core ≥ N that no longer has what the bundle uses. So **no bundle carrying `keliver.compose` goes to a channel a 0.5 host reads before the freeze**. The alternative is a lock identity in the field, which costs a format change |
 | R2 | The reference-app scenarios on MS4-35's route (emulator and simulator) | 2 (+1 if the reference guest is not yet generated) | Needs R3 and R1; C7 needs it |
 | R4, R5 | Bridges from the same constants (MS4-26); a tools release carrying the templates | 0.5 for R5 | Unchanged |
 
@@ -330,7 +330,7 @@ The review's other low findings, each under the row it belongs to:
   `admits` once the template is a test input.
 - **MS4-32:** developers on the legacy route (low 6): after MS4-32 a dev host on `/bundles/latest` silently gets the
   previous bundle once guests are generated. Fix: MS4-32 notes it where it describes the dev loop.
-- **Design section 32:** low 7 (over-claiming) is now a sentence there; and the review's low 2 (the fixture README's
+- **Design section 33:** low 7 (over-claiming) is now a sentence there; and the review's low 2 (the fixture README's
   term for `AcceptCachedBundle`) is fixed in this round.
 
 ### 2.2 Two tracks: where NF5 and MS4 meet

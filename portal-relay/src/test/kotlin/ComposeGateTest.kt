@@ -38,7 +38,7 @@ import okio.ByteString.Companion.encodeUtf8
 import okio.IOException
 
 /**
- * MS4-23 (docs/COMPOSE_GENERATOR_DESIGN.md §32): the hosts' gate for the generated API, in the
+ * MS4-23 (docs/COMPOSE_GENERATOR_DESIGN.md §33): the hosts' gate for the generated API, in the
  * template's BundleIndex.kt: an index entry's `compose` constraint at lookup, and the manifest's
  * signed `keliver.compose` at load, against the levels the host's one declaration gives
  * (HostFeatures.kt, through KeliverHostFeatures.compose). Also holds the publisher's reading of the

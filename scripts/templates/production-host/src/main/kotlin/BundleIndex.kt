@@ -37,7 +37,7 @@
  * engine ([HostFacts.engine]; an entry naming none is for [DEFAULT_ENGINE]), and refuses a manifest
  * for another, on the network, from the cache and from crash rollback's kept copy.
  *
- * The generated API (MS4-23, Keliver's docs/COMPOSE_GENERATOR_DESIGN.md §32): a bundle built against
+ * The generated API (MS4-23, Keliver's docs/COMPOSE_GENERATOR_DESIGN.md §33): a bundle built against
  * Keliver's generated groups names each one it compiled against, by dependency tag, with the level
  * of its lock (and the values lock's level) in its SIGNED metadata ("keliver.compose",
  * `10@19,18@2,values@1`, written by the dev.keliver.compose-manifest plugin), and its index entry

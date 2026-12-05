@@ -23,7 +23,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * MS4-23 (design §32): the `ComposeApi` constants a group's generation writes, the guest's for the bundle's
+ * MS4-23 (design §33): the `ComposeApi` constants a group's generation writes, the guest's for the bundle's
  * signed `keliver.compose` (read by keliver-gradle-plugin's `dev.keliver.compose-manifest`) and the host's for
  * its declaration (`KeliverHostFeatures.compose(KEY, LEVEL)` in the host's HostFeatures.kt).
  *
@@ -31,7 +31,7 @@ import kotlinx.serialization.json.jsonPrimitive
  * their own (`<package>.api`), so no ownership rule or exclusion changes.
  */
 object ComposeApiEmit {
-  /** The key of the values lock in `keliver.compose` (design §30, §32); every other key is a dependency tag. */
+  /** The key of the values lock in `keliver.compose` (design §30, §33); every other key is a dependency tag. */
   const val VALUES_KEY = "values"
 
   /** The string the plugin reads from a klib: brackets delimit it, since a klib's string tables concatenate strings. */
@@ -55,7 +55,7 @@ object ComposeApiEmit {
       append(header)
       append("package $pkg\n\n")
       append("/**\n")
-      append(" * What a bundle built against $what needs of its host (MS4-23, design §32). keliver-gradle-plugin's\n")
+      append(" * What a bundle built against $what needs of its host (MS4-23, design §33). keliver-gradle-plugin's\n")
       append(" * `dev.keliver.compose-manifest` reads [MANIFEST_ITEM] from this module's klib and writes `$key@$level` into the\n")
       append(" * bundle's signed `keliver.compose`; a host whose declared level of [KEY] is below [LEVEL] refuses the bundle.\n")
       append(" * Do not reference [MANIFEST_ITEM] from other code: its value would be copied into that module's klib too\n")
@@ -80,7 +80,7 @@ object ComposeApiEmit {
       append(header)
       append("package $pkg\n\n")
       append("/**\n")
-      append(" * The level of $what these renderers were generated at (MS4-23, design §32). A host that installs them\n")
+      append(" * The level of $what these renderers were generated at (MS4-23, design §33). A host that installs them\n")
       append(" * declares it in its HostFeatures.kt with `KeliverHostFeatures.compose(ComposeApi.KEY, ComposeApi.LEVEL)`, and\n")
       append(" * its bundle gate then admits a bundle that needs at most this level of [KEY].\n")
       append(" */\n")

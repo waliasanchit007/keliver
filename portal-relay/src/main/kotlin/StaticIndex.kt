@@ -125,7 +125,7 @@ internal fun withSignedBridges(constraints: JsonObject?, signed: SignedBridges):
 }
 
 /**
- * MS4-23 (docs/COMPOSE_GENERATOR_DESIGN.md §32): the `compose` constraint an entry for [manifestJson]
+ * MS4-23 (docs/COMPOSE_GENERATOR_DESIGN.md §33): the `compose` constraint an entry for [manifestJson]
  * carries, read from the manifest's SIGNED `keliver.compose` (`10@19,18@2,values@1`: each generated
  * group's dependency tag, or `values`, at the level the guest compiled against; written by the
  * dev.keliver.compose-manifest plugin), as `{"10": 19, "18": 2, "values": 1}`. [constraint] is null

@@ -464,7 +464,7 @@ fun runGroup(args: List<String>): List<String> {
   // another group's run); the editor-render root is shared by every group, so a group owns only its
   // `GeneratedEditorRender_<Group>.kt` there (the dispatcher `Generated.kt` is the dispatcher's).
   // A group's remote objects (G2) are `GeneratedRemote.kt` beside `Generated.kt` in its guest and host roots.
-  // MS4-23 (design §32): a group the root lists (`--root-config`) gets its ComposeApi constants, at its tag there.
+  // MS4-23 (design §33): a group the root lists (`--root-config`) gets its ComposeApi constants, at its tag there.
   val composeApi = composeApiFiles(config, out.lock.level, if ("--root-config" in args) File(arg("--root-config")) else null)
   class GroupRoot(val root: File, val files: Map<String, String>, val ownFileNames: Set<String>)
   val roots = listOf(
@@ -511,7 +511,7 @@ fun runGroup(args: List<String>): List<String> {
 class ComposeApiFiles(val guest: Map<String, String>, val host: Map<String, String>)
 
 /**
- * The ComposeApi constants of [config]'s group at [level] (design §32): keyed by the group's tag in [rootConfig] (the
+ * The ComposeApi constants of [config]'s group at [level] (design §33): keyed by the group's tag in [rootConfig] (the
  * product's `root.json`). None without a root config, or when the root does not list the group (the prototype).
  */
 fun composeApiFiles(config: Config, level: Int, rootConfig: File?): ComposeApiFiles {

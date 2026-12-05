@@ -75,7 +75,7 @@ Changes since:
   - `BundleIndex.kt` (both hosts): the `schema-mismatch` outcome and its reason in
     `reportReason`.
   No behaviour changes on the 0.4 line: an unknown tag is ignored silently, as before.
-- All four, deliberately (MS4-23, the generated API's compatibility gate, design section 32). The
+- All four, deliberately (MS4-23, the generated API's compatibility gate, design section 33). The
   gate is in the shared host Kotlin, the same code on every line, as the bridge and engine gates
   are: a per-line copy would put the lookup skip and the load refusal into a 0.4 file and a 0.5
   file to keep in step. Three files move, and none is added or removed:

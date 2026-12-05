@@ -34,7 +34,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 /**
- * The compatibility gate's manifest half (MS4-23, docs/COMPOSE_GENERATOR_DESIGN.md §32), applied by a guest that
+ * The compatibility gate's manifest half (MS4-23, docs/COMPOSE_GENERATOR_DESIGN.md §33), applied by a guest that
  * builds a Zipline bundle:
  *
  * ```

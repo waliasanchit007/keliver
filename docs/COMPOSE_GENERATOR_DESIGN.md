@@ -279,7 +279,7 @@ one naming its category. First entries:
 
 ## 12. The compatibility gate (extends D2)
 
-(The plan, as written before MS4-23. What MS4-23 builds, with the exact shapes, is §32: the manifest keys
+(The plan, as written before MS4-23. What MS4-23 builds, with the exact shapes, is §33: the manifest keys
 a group by its dependency tag, not its name, and also carries the values lock's level.)
 
 - **What a bundle needs** is written by its build into the signed manifest metadata,
@@ -395,7 +395,7 @@ a group by its dependency tag, not its name, and also carries the values lock's 
     **A host built without such a group** reports its widgets once and draws nothing, but the guest still binds the
     group's state (`TimePickerState`): its setters queue commands that no host acknowledges (the queue grows, and the
     property is re-sent on each change), and a suspend command (`SheetState.show()`) waits until its caller is
-    cancelled. MS4-23 fixes this at the gate (§32: an absent group is level 0, and a bundle that needs it is refused with
+    cancelled. MS4-23 fixes this at the gate (§33: an absent group is level 0, and a bundle that needs it is refused with
     `compose-missing`). `AbsentGroupTest` pins that link, and that without the gate (a test, the editor's canvas) nothing
     throws and the tree keeps rendering.
     **Moving a declaration out of core is recorded, not removed**: core's config lists it under `moved` (`widget` or
@@ -1762,7 +1762,7 @@ passed a parent's scope only to the child's scoped modifiers (`applyScoped`, §9
   both take the `ExposedDropdownMenuAnchorType` call record, which factories do not. Each is a generator change of its own
   (member widgets; cross-group scoped modifiers; call records as widget arguments). It stays an error stub with its reason.
 
-## 32. MS4-23: the compatibility gate for the generated API (`keliver.compose`)
+## 33. MS4-23: the compatibility gate for the generated API (`keliver.compose`)
 
 §12 planned the gate; this is what it is. It extends D2 for the generated groups, on the paths B4's `bridges`
 and NF2's `engine` gates take. Q5 (2026-12-04) fixes the comparison: the whole group level in 0.5.0, with the app

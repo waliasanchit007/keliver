@@ -81,7 +81,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * keliverComposeWidgetSystem(). A guest's AsyncImage is then reported as an unknown widget once per
  * tag, draws nothing, and the rest of the tree renders and keeps updating.
  *
- * MS4-23 (docs/COMPOSE_GENERATOR_DESIGN.md §32): a production host never gets that far. The bundle's
+ * MS4-23 (docs/COMPOSE_GENERATOR_DESIGN.md §33): a production host never gets that far. The bundle's
  * signed `keliver.compose` names every group its guest compiled against (from the generated guest
  * constants), a host declares the levels of the groups it installs (from the generated host
  * constants, with KeliverHostFeatures.compose), and the templates' gate refuses a bundle that needs a

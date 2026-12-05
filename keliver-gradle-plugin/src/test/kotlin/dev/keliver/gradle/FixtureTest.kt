@@ -227,7 +227,7 @@ class FixtureTest {
   }
 
   /**
-   * MS4-23 (design §32): the guest's signed-manifest metadata carries `keliver.compose`, derived from the generated
+   * MS4-23 (design §33): the guest's signed-manifest metadata carries `keliver.compose`, derived from the generated
    * constants of a project dependency (a klib on the JS classpath) and of the guest's own compilation (an app's
    * components group), with nothing written by hand; a hand-written different value fails the compile.
    */

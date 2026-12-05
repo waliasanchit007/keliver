@@ -19,7 +19,7 @@ import java.io.File
 import java.util.zip.ZipFile
 
 /**
- * MS4-23 (docs/COMPOSE_GENERATOR_DESIGN.md §32): the value of a bundle's signed `keliver.compose`, read from the
+ * MS4-23 (docs/COMPOSE_GENERATOR_DESIGN.md §33): the value of a bundle's signed `keliver.compose`, read from the
  * generated `ComposeApi` constants its JS compilation and dependencies carry. Each constant's `MANIFEST_ITEM` is
  * the string `keliver.compose[<key>@<level>]`, kept byte for byte in a klib's metadata and IR string tables.
  */

@@ -118,7 +118,7 @@ public object KeliverHostFeatures {
   public val all: Set<String> get() = requirements.keys
 
   /**
-   * The prefix of a generated-API level (MS4-23, docs/COMPOSE_GENERATOR_DESIGN.md §32):
+   * The prefix of a generated-API level (MS4-23, docs/COMPOSE_GENERATOR_DESIGN.md §33):
    * `keliver.compose.<key>@<level>`, where the key is a generated group's dependency tag on the root
    * (core 10, coil 17, material3-pickers 18, material3-overlays 19, an app's components group 100) or
    * `values` (the values lock). Not a `const`: every constant here is a feature name (a JVM test

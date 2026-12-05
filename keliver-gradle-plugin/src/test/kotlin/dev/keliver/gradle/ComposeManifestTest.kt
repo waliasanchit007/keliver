@@ -28,7 +28,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.Test
 
-/** MS4-23 (design §32): reading `keliver.compose` from the generated constants a guest's klibs carry. */
+/** MS4-23 (design §33): reading `keliver.compose` from the generated constants a guest's klibs carry. */
 class ComposeManifestTest {
   private val dir = Files.createTempDirectory("compose-manifest").toFile()
 
