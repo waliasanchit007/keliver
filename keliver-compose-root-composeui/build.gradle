@@ -43,6 +43,8 @@ kotlin {
         implementation projects.keliverComposeIconsExtendedComposeui
         implementation projects.keliverComposeRootProtocolGuest
         implementation projects.keliverComposeRootProtocolHost
+        // MS4-23: the host-feature names a host declares its generated groups' levels with (KeliverHostFeatures.compose).
+        implementation projects.keliverCompose
         implementation projects.keliverProtocolGuest
         implementation projects.keliverProtocolHost
         implementation projects.keliverCompose

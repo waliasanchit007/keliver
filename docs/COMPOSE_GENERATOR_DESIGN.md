@@ -395,9 +395,9 @@ a group by its dependency tag, not its name, and also carries the values lock's 
     **A host built without such a group** reports its widgets once and draws nothing, but the guest still binds the
     group's state (`TimePickerState`): its setters queue commands that no host acknowledges (the queue grows, and the
     property is re-sent on each change), and a suspend command (`SheetState.show()`) waits until its caller is
-    cancelled. MS4-23 fixes this at the gate (an absent group is level 0, and a bundle that needs it is refused with
-    `compose-missing`); until it lands the behaviour is documented, and `AbsentGroupTest` pins that nothing throws and the
-    tree keeps rendering.
+    cancelled. MS4-23 fixes this at the gate (§32: an absent group is level 0, and a bundle that needs it is refused with
+    `compose-missing`). `AbsentGroupTest` pins that link, and that without the gate (a test, the editor's canvas) nothing
+    throws and the tree keeps rendering.
     **Moving a declaration out of core is recorded, not removed**: core's config lists it under `moved` (`widget` or
     `remote`, and the target group); the lock drops the entry and records `moved` (its tags stay reserved by the
     counters), and `checkAppendOnly` accepts that one removal only while the lock's `frozen` flag is false. The

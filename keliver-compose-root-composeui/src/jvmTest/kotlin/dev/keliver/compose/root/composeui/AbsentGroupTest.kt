@@ -31,15 +31,21 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.RedwoodCodegenApi
 import dev.keliver.coil3.compose.AsyncImage as GuestAsyncImage
+import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
+import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.coil.composeui.ComposeUiKeliverComposeCoilWidgetFactory
 import dev.keliver.compose.coil.widget.GenAsyncImage1
+import dev.keliver.compose.core.api.ComposeApi as GuestCoreApi
 import dev.keliver.compose.core.composeui.ScopedChildren
+import dev.keliver.compose.core.composeui.api.ComposeApi as HostCoreApi
 import dev.keliver.compose.core.widget.GenColumn1
 import dev.keliver.compose.foundation.layout.Column as GuestColumn
 import dev.keliver.compose.material3.Text as GuestText
 import dev.keliver.compose.material3.TimeInput as GuestTimeInput
 import dev.keliver.compose.material3.rememberTimePickerState as guestRememberTimePickerState
+import dev.keliver.compose.material3pickers.api.ComposeApi as GuestPickersApi
 import dev.keliver.compose.material3pickers.composeui.ComposeUiKeliverComposeMaterial3PickersWidgetFactory
+import dev.keliver.compose.material3pickers.composeui.api.ComposeApi as HostPickersApi
 import dev.keliver.compose.material3pickers.widget.GenTimeInput1
 import dev.keliver.compose.root.protocol.guest.KeliverComposeProtocolWidgetSystemFactory
 import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
@@ -74,8 +80,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * that does not ship keliver-compose-coil-composeui passes no coil factory to
  * keliverComposeWidgetSystem(). A guest's AsyncImage is then reported as an unknown widget once per
  * tag, draws nothing, and the rest of the tree renders and keeps updating.
+ *
+ * MS4-23 (docs/COMPOSE_GENERATOR_DESIGN.md §32): a production host never gets that far. The bundle's
+ * signed `keliver.compose` names every group its guest compiled against (from the generated guest
+ * constants), a host declares the levels of the groups it installs (from the generated host
+ * constants, with KeliverHostFeatures.compose), and the templates' gate refuses a bundle that needs a
+ * group the host lacks (`compose-missing`; portal-relay's ComposeGateTest). So the unanswered state
+ * commands below (the queue a TimePickerState setter grows, and a suspend command such as
+ * `sheetState.show()` waiting until its caller is cancelled) cannot happen for a refused bundle:
+ * [theGateRefusesABundleNeedingAGroupThisHostLacks] pins the link, and the other tests pin what a host
+ * without the gate (a test, the editor's canvas) still does.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalKeliverHostFeaturesApi::class)
 class AbsentGroupTest {
   private val unknownWidgets = mutableListOf<Int>()
   private val mismatches = object : ProtocolMismatchHandler {
@@ -175,8 +191,8 @@ class AbsentGroupTest {
 
   @Test fun aPickersStateCommandOnAHostWithoutThePickersGroupNeitherThrowsNorStopsTheTree() = runComposeUiTest {
     // The state is still bound on the guest (TimeInput's stub binds it), but no host acknowledges its commands: the setter
-    // queues one that stays unanswered. Until MS4-23 refuses such a bundle, that is the documented behaviour, and the
-    // rest of the tree keeps rendering and updating.
+    // queues one that stays unanswered. MS4-23's gate refuses such a bundle on a production host (the test below); without
+    // the gate (this harness, the editor's canvas) that is the behaviour, and the rest of the tree keeps rendering and updating.
     var state: dev.keliver.compose.material3.TimePickerState? = null
     var title by mutableStateOf("Before")
     val host = guestOnHost(keliverComposeWidgetSystem()) {
@@ -212,6 +228,30 @@ class AbsentGroupTest {
     assertEquals(emptyList(), unknownWidgets)
     val column = host.root.widgets.single() as GenColumn1<*>
     assertTrue(column.content.widgets[1] is GenTimeInput1<*>, "the pickers group's own renderer")
+  }
+
+  /**
+   * MS4-23: what a host built without the pickers group declares does not admit a guest built against it, and a host
+   * built with it does. The rule is the gate's (BundleIndex.kt's composeLevelsOf and composeProblem): a bundle needing
+   * `<key>@<level>` runs only on a host declaring `keliver.compose.<key>@<level>`, which [KeliverHostFeatures.compose]
+   * writes for every level up to the group's.
+   */
+  @Test
+  fun theGateRefusesABundleNeedingAGroupThisHostLacks() {
+    // What the guest's manifest names for each group (its generated guest constants; the plugin reads MANIFEST_ITEM).
+    val needed = listOf(GuestCoreApi.MANIFEST_ITEM, GuestPickersApi.MANIFEST_ITEM).map {
+      val item = it.removePrefix("keliver.compose[").removeSuffix("]")
+      item.substringBefore('@') to item.substringAfter('@').toInt()
+    }
+    assertEquals(listOf(HostCoreApi.KEY, HostPickersApi.KEY), needed.map { it.first }, "guest and host constants name the same keys")
+    fun admits(declared: Set<String>) = needed.all { (key, level) -> "${KeliverHostFeatures.COMPOSE_PREFIX}$key@$level" in declared }
+
+    val withoutPickers = KeliverHostFeatures.compose(HostCoreApi.KEY, HostCoreApi.LEVEL)
+    assertFalse(admits(withoutPickers), "a host without the pickers group is level 0 of it: the bundle is refused")
+    val withPickers = withoutPickers + KeliverHostFeatures.compose(HostPickersApi.KEY, HostPickersApi.LEVEL)
+    assertTrue(admits(withPickers), "a host with the group, at the level its renderers were generated at")
+    // A guest built against a newer level of a group than the host's renderers is refused too (Q5: the whole level).
+    assertFalse("${KeliverHostFeatures.COMPOSE_PREFIX}${HostPickersApi.KEY}@${HostPickersApi.LEVEL + 1}" in withPickers)
   }
 
   @OptIn(RedwoodCodegenApi::class)
