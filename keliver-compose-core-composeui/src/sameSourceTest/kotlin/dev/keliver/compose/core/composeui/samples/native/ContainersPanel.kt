@@ -90,6 +90,23 @@ fun M3SnackbarCommands() {
 }
 
 /**
+ * MS4-18: a snackbar with a dismiss action and no action label times out (Short), and `showSnackbar` returns `Dismissed`,
+ * which the page shows.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3SnackbarDismissed() {
+  val host = rememberSnackbarHostState()
+  val scope = rememberCoroutineScope()
+  var result by remember { mutableStateOf("none") }
+  Column {
+    Text("result: $result")
+    Button(onClick = { scope.launch { result = host.showSnackbar("Saved", withDismissAction = true).name } }) { Text("Save") }
+    SnackbarHost(hostState = host)
+  }
+}
+
+/**
  * MS4-18: a `SwipeToDismissBox` on a `SwipeToDismissBoxState` the screen holds. A swipe from the start settles on the
  * state's `StartToEnd` value, which the page shows.
  */

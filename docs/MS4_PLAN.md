@@ -634,3 +634,17 @@ uses moved.
 | — | **iOS host CI stays on hosted macOS through MS4**; the hosted full graph before each push (in effect from 2026-11-26) is a pilot, measured (latency 85–100 min; hosted macOS concurrency unverified) | The self-hosted runner's jobs held the lock in 64% of the measured slot waits (eff-throughput §1a) |
 
 Record and changelog: none from this note; each MS4 pull request carries its own blocks.
+
+## MS4-18's remainder after PR #403 (2026-12-05)
+
+PR #403 lands the core containers (drawers, snackbar, swipe to dismiss, pull to refresh, Scaffold's FAB position) as a **partial** MS4-18. The row is not closed. What is left, with costs (3.75 days estimated; about 3.0 spent):
+
+| Item | Cost | Why it is open |
+|---|---|---|
+| **A guest `PullToRefreshDefaults.Indicator` in the `indicator` slot** (a custom indicator that passes the state and colours to the default one) | 0.5 day | `Indicator` is a composable member of an object; the generator has no widget for an object's member. Without it `PullToRefreshBox` draws the host's default indicator and a guest `indicator = …` is the error overload. **MS4-31's `RefreshableLazyColumn` recipe depends on this item** (it passes `pullRefreshContentColor` to the indicator). The `PullToRefreshDefaults.Indicator(vararg Any?): Nothing` error stub in the API dump goes away when it lands |
+| **`NavigationDrawerItem`'s `shape` and `colors`** (and `NavigationDrawerItemDefaults.colors`) | 0.25 day | The defaults name internal design tokens (`NavigationDrawerTokens.ActiveIndicatorShape.value`, `…ActiveIndicatorColor.value`) whose theme values the generator cannot read; both are host-only, passing one is the error overload |
+| **`SwipeToDismissBox(onDismiss = …)`** and **`rememberSwipeToDismissBoxState(initialValue)`** | see KNOWN_BUGS U48 | `onDismiss` is the error overload (the event carries an enum with no decoder), `rememberSwipeToDismissBoxState(initialValue)` an error stub; the guest reads `state.currentValue` instead |
+| **Themed snackbars** (`SnackbarHost`'s `snackbar` slot) | owner decides | the slot takes a `SnackbarData` (no mirror), so the snackbar is the host's default; a guest cannot theme it. `showSnackbar(message, actionLabel, withDismissAction)` crosses |
+| **The `TopAppBar` collapse gate** (`scrollBehavior` + `Modifier.nestedScroll`) | moves to Gate B part b | `TopAppBarScrollBehavior` stays excluded until nested scrolling (MS4-47's `nestedScroll` work and Gate B part b's host scrolling); that work lists "MS4-18's collapse gate" as an acceptance dependency, and MS4-18 no longer owns it |
+
+Freezes before its use lands: `NavigationDrawerItemDefaults.colors` (nothing accepts its value yet) and the `PullToRefreshDefaults.Indicator` error stub. Both are acceptable before the API freeze; the second is removed by the first item above.

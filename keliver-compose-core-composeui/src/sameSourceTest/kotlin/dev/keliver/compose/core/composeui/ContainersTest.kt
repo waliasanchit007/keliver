@@ -50,11 +50,13 @@ import dev.keliver.compose.core.composeui.samples.guest.M3DrawerCommands as Gues
 import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefresh as GuestM3PullToRefresh
 import dev.keliver.compose.core.composeui.samples.guest.M3ScaffoldComplete as GuestM3ScaffoldComplete
 import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarCommands as GuestM3SnackbarCommands
+import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarDismissed as GuestM3SnackbarDismissed
 import dev.keliver.compose.core.composeui.samples.guest.M3SwipeToDismiss as GuestM3SwipeToDismiss
 import dev.keliver.compose.core.composeui.samples.native.M3DrawerCommands as NativeM3DrawerCommands
 import dev.keliver.compose.core.composeui.samples.native.M3PullToRefresh as NativeM3PullToRefresh
 import dev.keliver.compose.core.composeui.samples.native.M3ScaffoldComplete as NativeM3ScaffoldComplete
 import dev.keliver.compose.core.composeui.samples.native.M3SnackbarCommands as NativeM3SnackbarCommands
+import dev.keliver.compose.core.composeui.samples.native.M3SnackbarDismissed as NativeM3SnackbarDismissed
 import dev.keliver.compose.core.composeui.samples.native.M3SwipeToDismiss as NativeM3SwipeToDismiss
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -143,6 +145,63 @@ class ContainersTest {
       guest += snackbarSteps(host)
     }
     assertEquals(expected, guest, "the guest's steps, through the generated SnackbarHost and the host's real SnackbarHostState")
+  }
+
+  /** A snackbar with a dismiss action and no action label times out; `showSnackbar` returns `Dismissed` (the clock runs past Short's 4 s). */
+  private fun ComposeUiTest.dismissedSteps(host: GuestOnHost?): List<String> {
+    val steps = mutableListOf<String>()
+    fun shown(text: String) = onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    settle(host)
+    onNodeWithText("Save").performSemanticsAction(SemanticsActions.OnClick)
+    settle(host)
+    steps += "after showSnackbar(): snackbar shown: ${shown("Saved")}"
+    mainClock.advanceTimeBy(6_000)
+    settle(host)
+    steps += "after the timeout: snackbar shown: ${shown("Saved")}, ${listOf("result: Dismissed", "result: ActionPerformed", "result: none").first { shown(it) }}"
+    return steps
+  }
+
+  @Test fun aSnackbarThatTimesOutReturnsDismissedToTheGuest() {
+    val expected = listOf("after showSnackbar(): snackbar shown: true", "after the timeout: snackbar shown: false, result: Dismissed")
+    val native = mutableListOf<String>()
+    runComposeUiTest {
+      setContent { Theme { NativeM3SnackbarDismissed() } }
+      native += dismissedSteps(null)
+    }
+    assertEquals(expected, native, "the native sample's steps")
+    val guest = mutableListOf<String>()
+    runComposeUiTest {
+      val host = guestOnHost { GuestM3SnackbarDismissed() }.also { hosts += it }
+      setContent { Theme { Box(Modifier.fillMaxSize().testTag("guest")) { host.root.Render(null) } } }
+      guest += dismissedSteps(host)
+    }
+    assertEquals(expected, guest, "the guest's steps: the host's timeout comes back as Dismissed")
+  }
+
+  /** An open drawer (the scrim and the sheet over the page) draws the same pixels natively and as a guest. */
+  private fun ComposeUiTest.openDrawerPicture(host: GuestOnHost?): ImageBitmap {
+    setContent {
+      Theme {
+        Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
+          if (host != null) host.root.Render(null) else NativeM3DrawerCommands()
+        }
+      }
+    }
+    settle(host)
+    onNodeWithText("Open").performSemanticsAction(SemanticsActions.OnClick)
+    settle(host)
+    onNodeWithText("Drawer body").assertIsDisplayed()
+    return onNodeWithTag("slot").captureToImage()
+  }
+
+  @Test fun anOpenDrawerDrawsTheSamePixelsAsNativeCompose() {
+    var native: ImageBitmap? = null
+    runComposeUiTest { native = openDrawerPicture(null) }
+    var guest: ImageBitmap? = null
+    runComposeUiTest { guest = openDrawerPicture(guestOnHost { GuestM3DrawerCommands() }.also { hosts += it }) }
+    saveImage("ms4-18/open-drawer-native.png", native!!)
+    saveImage("ms4-18/open-drawer-guest.png", guest!!)
+    assertEquals(0, differingPixels(native!!, guest!!, "ms4-18/open-drawer-diff.png"), "pixels that differ between native Compose and the guest with the drawer open")
   }
 
   /** The steps of [M3SwipeToDismiss]: a swipe from the start settles on `StartToEnd`, in the state the guest reads. */
