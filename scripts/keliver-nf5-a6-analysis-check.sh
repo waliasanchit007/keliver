@@ -325,7 +325,7 @@ case_ b-pairing-over BARMS=1 GCL=1499 -- "V:A-3[cf-loadfirst] NOT MET" "V:A-3[cf
 # M1: A-3[arm] is INVALID when the frame drew in too few launches; A-1[arm] is judged on first content.
 case_ b-nodraw-3 BARMS=1 BNODRAWN=3 -- "V:A-3[cf-loadfirst] INVALID (the frame drew in 2 of 5 launches, need 4)" "V:A-3[cf-ioread] MET" \
   "T:cf-loadfirst: the frame drew in 2 of 5 launches (need 4)"
-case_ b-nodraw-1 BARMS=1 BNODRAWN=1 -- "V:A-3[cf-loadfirst] MET" "T:the frame drew in 4 of 5 launches"
+case_ b-nodraw-1 BARMS=1 BNODRAWN=1 -- "V:A-3[cf-loadfirst] MET" "V:A-1[cf-loadfirst] MET" "T:the frame drew in 4 of 5 launches"
 case_ b-a1-at BARMS=1 BFD=1520 -- "V:A-1[cf-loadfirst] MET" "V:A-1[cf-ioread] MET" "V:A-1[cf-prestart] MET" \
   "T:A-1[cf-loadfirst]: MET: first content (median) 1520 <= native's list-data frame (median dataDrawn) 1120 + 400: yes"
 case_ b-a1-over BARMS=1 BFD=1521 -- "V:A-1[cf-loadfirst] NOT MET" "V:A-1[cf-loadfirst-ioread] NOT MET" "V:A-3[cf-loadfirst] MET"
@@ -335,10 +335,10 @@ case_ b5-met BARMS=1 B5=1 -- "V:A-5[cf-a5-loadfirst] MET" "V:A-5[cf-a5-ioread] M
 case_ b5-bad BARMS=1 B5=1 B5BADN=1 -- "V:A-5[cf-a5-ioread] NOT MET (pixels: 1 of 3 launches have a frame that is not the settled screen)" "V:A-5[cf-a5-loadfirst] MET"
 # A-5 (the A6b A12 finding): a size change after the first F draw is a BAD frame with its evidence, never a
 # missed launch; a launch with no image at all stays missed (and, below the 80% rule, makes A-5 INVALID).
-case_ a5-size-change A5SIZEN=1 -- "V:A-5 NOT MET (pixels: 1 of 3 launches have a frame that is not the settled screen)" \
+case_ a5-size-change A5SIZEN=1 -- "V:A-5 NOT MET (size: 1 of 3 launches changed size after the frame's first draw; pixels: 1 of 3 launches differ; a miss caused only by size does not count until the saved PNGs are read)" \
   "T:differing=size;frames=40;post=30;bad=3;firstBad=0;ink=100/100;of=1080x2300;size0=1080x2400;state0=F;sizeChanged=true"
 case_ a5-missed-1 A5MISSN=1 -- "V:A-5 INVALID" "T:no pixel result (missed:frames=0;firstF=never)"
-case_ a5b-size-change BARMS=1 B5=1 B5SIZEN=1 -- "V:A-5[cf-a5-ioread] NOT MET (pixels: 1 of 3 launches have a frame that is not the settled screen)" "V:A-5[cf-a5-loadfirst] MET"
+case_ a5b-size-change BARMS=1 B5=1 B5SIZEN=1 -- "V:A-5[cf-a5-ioread] NOT MET (size: 1 of 3 launches changed size after the frame's first draw; pixels: 1 of 3 launches differ; a miss caused only by size does not count until the saved PNGs are read)" "V:A-5[cf-a5-loadfirst] MET"
 # rr-392's L-a: A-1[arm] is INVALID like A-3[arm] when the frame drew in too few launches.
 case_ l-a-a1-invalid BARMS=1 BNODRAWN=3 -- "V:A-1[cf-loadfirst] INVALID (the frame drew in 2 of 5 launches, need 4)" "V:A-1[cf-ioread] MET"
 # L1: the new A-6 marks are printed (cf-cachefirst and cf-noframe).

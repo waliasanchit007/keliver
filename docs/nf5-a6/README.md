@@ -398,15 +398,40 @@ every stage run, a rerun stage replaces its own files (`begin` removes them), an
 of it. `run.sh a7` alone re-runs A-7 (an `a7-*.mp4` per case, to be looked at: the owner's screenshot half).
 
 **A-5 rerun, and A-2's comparability, at the next A12 checkpoint** (install THIS head: one APK):
-1. `run.sh a5b` with NA5=5 (about 18 launches of about 20 s with the pixel capture, **about 6 minutes**);
-   `analyse.sh`: read `A-5[<arm>]` and, for any BAD or missed launch, `size0`/`state0`/`ink` and the saved
-   `a5-<arm>-<uptime>-*.png` pairs. The raw A12 `out/` of the earlier session is not needed.
+1. **A-5 rerun: steps 2–6 of the run sheet with `run.sh a5b`**, NA5=5: push `run.sh` and `analyse.sh`
+   (step 3), `adb shell '(NA5=5 nohup sh /data/local/tmp/nf5a6/run.sh a5b < /dev/null >
+   /data/local/tmp/nf5a6/log.txt 2>&1 &)'` (step 4), poll `done.txt`, read `out/analysis.txt`, pull `out/`
+   (step 7), `rm -rf /data/local/tmp/nf5a6` (about 18 launches of about 20 s with the pixel capture,
+   **about 6 minutes**). Read `A-5[<arm>]` and, for any BAD or missed launch, `size0`, `firstFms` (the first
+   `F` draw, ms after onCreate), `state0`, `ink`, `sizeChangeAt`/`sizeChangePost` and the saved
+   `a5-<arm>-<uptime>-*.png` pairs (a size change saves its `-bad.png` even before the swap). **A NOT MET
+   caused only by size (`NOT MET (size: k of n …)`) does not count until the PNGs are read**: a window or
+   inset change unrelated to the frame (keyguard, system bars) would trip it too.
 2. **A-2's comparability check** (A6b's references moved on the A12: A-2 796.5 against A6's 622.5, the
    frame drawing about 260 ms after the lookup ended against about 120 before; the diff of A6's kit
-   (`d34de2422`) against this head does not touch that path, see the PR). To tell phone from kit: build
-   `d34de2422` as the same package, install it, `run.sh stageA` (N=10, 66 launches, about 12 minutes), then
-   install THIS head and `run.sh stageA` again: if cf-parallel's `frameDrawn − lookupDone` is the same
-   under both kits the shift is the phone's; if it differs, it is the kit's. About 25 minutes in all.
+   against this head does not touch that path, see the PR).
+   - **Builds.** **A** = `01ec823b8e17`, the build A6's A12 run used (docs/THREE_WAY_BENCHMARK.md's NF5 A6
+     "Provenance"). **B** = this head. The order is **A → B → A** (or B → A → B), so drift shows between the
+     two runs of the same build. If A and B differ, build **C** = `d34de2422` (main after #390: it already
+     carries #389, #385 and #383, the libraries and the host modifier path) and run it too: C against A
+     splits the kit from the libraries.
+   - **Each build**: its own worktree and its own scratch `M2` (a separate `-Dmaven.repo.local`; the
+     libraries are published per build), the benchmark APK built as in step 1, `adb install -r -d`, then
+     the profileinstaller broadcast and `cmd package compile -f -m speed-profile dev.keliver.sample` AFTER
+     each install.
+   - **Scripts.** THIS head's `run.sh` and `analyse.sh` for every run: A6's build works with them (its kit
+     already has every extra stageA passes: `--es a6cfg -`, `--es a6session`, `-e x cachedframe[,parallel|
+     throttle|throttleitems]`, and logs `a6_cfgOverride`, `lookupStart`, `lookupDone`, `a6_cfg`; the
+     columns this head's `analyse.sh` adds read `-` for it).
+   - **Per run**: `run.sh stageA` (N=10, 66 launches, about 12 minutes), then PULL `out/` (`begin` deletes
+     stageA's files, and the closing `analysis.txt` is overwritten by the next run) and clean
+     `/data/local/tmp/nf5a6`. Three runs (A, B, A): about 40 minutes.
+   - **Reading.** From `cf-parallel.rows` (columns named in the header line): column 2 (`frameDrawn`) minus
+     column 14 (`lookupDone`), median of the 10 rows; and each run's own `native` and `guest` medians
+     (column 1, `dataDrawn`) as the phone's state. The threshold: same-setup medians reproduce within 3–7 ms
+     and the effect is about 130 ms, so call the shift **the phone's** if the two A runs sit within about
+     20 ms of the B run on that difference, **the kit's (or the libraries')** if A and B differ by more than
+     about 60 ms with the two A runs agreeing, otherwise **inconclusive**.
 
 **The iOS A-8 rerun** (the simulator, in parallel on the Mac, about 20 minutes): `bash
 scripts/keliver-nf5-a6-ios-sim.sh --out N/a6-ios` as before. **A-8 needs no change**: its arms are

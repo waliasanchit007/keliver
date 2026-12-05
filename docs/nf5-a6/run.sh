@@ -131,8 +131,10 @@ stageC() {
   begin stageC guest-c guest-cl cf-loadfirst cf-ioread cf-loadfirst-ioread
   k=0
   while [ $k -le $N ]; do
-    # The order inside a round ROTATES by the round number (round k starts at arm k mod 5), so no arm
-    # always runs first or last after the same neighbour.
+    # The order inside a round ROTATES by the round number (round k starts at arm k mod 5): each arm's
+    # POSITION in the round is balanced (every position twice at N=10). Its predecessor is not (a fixed
+    # cycle: each arm follows the same arm in 4 of 5 rounds); harmless given the force-stop and sleep
+    # between launches.
     r=0
     while [ $r -lt 5 ]; do
       case $(( (r + k) % 5 )) in

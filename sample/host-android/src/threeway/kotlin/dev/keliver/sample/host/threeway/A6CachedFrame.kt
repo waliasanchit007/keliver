@@ -550,6 +550,8 @@ internal class A6CachedFrame(
       var ink0 = 0
       var state0 = ' '
       var sizeChanged = false
+      var sizeChangeAt = -1
+      var sizeChangePost = false
       // The image read in this iteration is the PREVIOUS frame's draw, so it is labelled with the
       // hand-off state sampled one iteration ago.
       var postOfThisImage = false
@@ -576,7 +578,14 @@ internal class A6CachedFrame(
           state0 = drawState()
         }
         // A size change after the first draw of the frame is a BAD frame, never a missed launch.
-        if (size != size0) sizeChanged = true
+        if (size != size0 && !sizeChanged) {
+          sizeChanged = true
+          // Where it happened: the frame index and whether the swap had happened (the `post` flag).
+          sizeChangeAt = hashes.size
+          sizeChangePost = postOfThisImage
+          // The evidence image, whether the change came before or after the swap.
+          if (firstBad == null) firstBad = bitmap
+        }
         hashes.add(java.util.Arrays.hashCode(px))
         postSwap.add(postOfThisImage)
         lastPixels = px
@@ -603,7 +612,8 @@ internal class A6CachedFrame(
       val sizeN = "${lastImage.width}x${lastImage.height}"
       val diff = if (a.size != b.size) "differing=size" else A6Keys.pixelDiff(a, b, lastImage.width)
       val result = "$diff;frames=${hashes.size};post=$post;bad=$bad;firstBad=$firstBadIndex;ink=$ink;of=$sizeN;" +
-        "size0=$size0;state0=$state0;sizeChanged=$sizeChanged"
+        "size0=$size0;state0=$state0;firstFms=${firstFDrawAt - startedAt};sizeChanged=$sizeChanged;" +
+        "sizeChangeAt=$sizeChangeAt;sizeChangePost=$sizeChangePost"
       // The fault launch's images have their own prefix: they never mix with cf-a5's.
       // A6b's a5b stage passes `--es a6arm <arm>`: its images are named per arm (a5-<arm>-<uptime>).
       val armTag = intent.getStringExtra("a6arm")?.let { "-$it" }.orEmpty()

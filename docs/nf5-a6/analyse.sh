@@ -273,12 +273,15 @@ pxval() { awk -v k="$1" '{ n = split($1, a, ";"); for (i = 1; i <= n; i++) if (i
 validity cf-a5 a5 $NA5; A5OK=$OK; echo "cf-a5: $VAL"
 PXD=$(valid cf-a5 a5 | awk '{ print $8 }' | pxval differing)
 PXBAD=$(valid cf-a5 a5 | awk '{ print $8 }' | pxval bad)
+# launches whose layer changed size after the frame's first draw (named in the verdict: the cause may be the environment)
+PXS=$(valid cf-a5 a5 | awk '$8 ~ /sizeChanged=true/ || $8 ~ /differing=size/' | wc -l | tr -d ' ')
 PXN=$(valid cf-a5 a5 | wc -l | tr -d ' ')
 PXB=$(valid cf-a5 a5 | awk '{ print $8 }' | awk '{ n = split($1, a, ";"); d = 1; b = 1; for (i = 1; i <= n; i++) { if (a[i] == "differing=0") d = 0; if (a[i] == "bad=0") b = 0 } if (d || b) c++ } END { print c + 0 }')
 echo "A-5 pixels (cf-a5, per launch: differing / bad frames of frames): $(valid cf-a5 a5 | awk '{ print $8 }' | tr '\n' ' ')"
 echo "A-5 draws (cf-a5's rows; reported only; from the hand-off's state): $(valid cf-a5 a5 | awk '{ print $7 }' | head -3 | tr '\n' ' ')"
 if [ ! -f cf-a5.txt ]; then V5="NO DATA"
 elif [ "$A5OK" != 1 ]; then V5="INVALID"
+elif [ "$PXB" != 0 ] && [ "$PXS" != 0 ]; then V5="NOT MET (size: $PXS of $PXN launches changed size after the frame's first draw; pixels: $PXB of $PXN launches differ; a miss caused only by size does not count until the saved PNGs are read)"
 elif [ "$PXB" != 0 ]; then V5="NOT MET (pixels: $PXB of $PXN launches have a frame that is not the settled screen)"
 else V5="MET"; fi
 echo "A-5: $V5: $PXB of $PXN launches differ (first vs settled: $(echo $PXD | tr ' ' ','); bad frames: $(echo $PXBAD | tr ' ' ','))"
@@ -490,9 +493,11 @@ ba5() { # arm
   validity $a a5 $NA5; AOK=$OK; a=$1; echo "$a: $VAL"
   PXA=$(valid $a a5 | awk '{ print $8 }')
   PXNA=$(valid $a a5 | wc -l | tr -d ' ')
+  PXSA=$(valid $a a5 | awk '$8 ~ /sizeChanged=true/ || $8 ~ /differing=size/' | wc -l | tr -d ' ')
   PXBA=$(echo "$PXA" | awk '{ n = split($1, x, ";"); d = 1; b = 1; for (i = 1; i <= n; i++) { if (x[i] == "differing=0") d = 0; if (x[i] == "bad=0") b = 0 } if (NF && (d || b)) c++ } END { print c + 0 }')
   echo "A-5 pixels [$a]: $(echo $PXA)"
   if [ "$AOK" != 1 ]; then VA5="INVALID"
+  elif [ "$PXBA" != 0 ] && [ "$PXSA" != 0 ]; then VA5="NOT MET (size: $PXSA of $PXNA launches changed size after the frame's first draw; pixels: $PXBA of $PXNA launches differ; a miss caused only by size does not count until the saved PNGs are read)"
   elif [ "$PXBA" != 0 ]; then VA5="NOT MET (pixels: $PXBA of $PXNA launches have a frame that is not the settled screen)"
   else VA5="MET"; fi
   echo "A-5[$a]: $VA5: $PXBA of $PXNA launches differ"
