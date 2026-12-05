@@ -49,6 +49,8 @@ class GeneratedCorpusIngestTest {
     "OverlaysPanel.kt" to listOf("M3OpenMenu", "M3SheetCommands"),
     // MS4-18: core's navigation family (app bar, tab row, rail) on one screen.
     "NavigationPanel.kt" to listOf("NavigationPanel"),
+    // MS4-18 slice 2: core's containers, each driven through its state handle (drawer, snackbar, swipe, pull to refresh) and a complete Scaffold.
+    "ContainersPanel.kt" to listOf("M3DrawerCommands", "M3SnackbarCommands", "M3SwipeToDismiss", "M3PullToRefresh", "M3ScaffoldComplete"),
   )
 
   /**
@@ -62,16 +64,19 @@ class GeneratedCorpusIngestTest {
     // stubs match no generated overload, and an `onClick = { }` is not an action.
     "GeneratedCorpus.kt" to Totals(
       // 347/566 + the two `#nowrap` samples (Text, BasicText: softWrap = false) + MS4-18's 27.
-      functions = 376,
-      widgets = 641,
+      // MS4-18 slice 2: + the containers (nine drawer widgets, Snackbar, SwipeToDismissBox, PullToRefreshBox: 21 samples; the three
+      // states' "created and read" samples, the ones with a `var` and a template, become "as the state of" samples).
+      // Scaffold's explicit sample passes `floatingActionButtonPosition = FabPosition.Center` (a call record, not in the ED0 table).
+      functions = 397,
+      widgets = 707,
       raws = mapOf(
         "has no value type" to 2,
-        "is not a String literal, template or binding" to 6,
-        "is not a derived local" to 6,
-        "is not an action" to 58,
-        "is not in the ED0 value table" to 89,
-        "is outside the Compose ingest subset" to 2,
-        "matches no generated overload" to 88,
+        "is not a String literal, template or binding" to 3,
+        "is not a derived local" to 3,
+        "is not an action" to 62,
+        "is not in the ED0 value table" to 94,
+        "is outside the Compose ingest subset" to 1,
+        "matches no generated overload" to 92,
         "takes no trailing lambda" to 7,
       ),
     ),
