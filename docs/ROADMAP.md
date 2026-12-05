@@ -652,10 +652,6 @@ a Galaxy A12 in 2026-10), an iPhone run of the reference app is not; items 5,
 
 ## P4 — Platform debt (tracked, not urgent)
 
-- Route a guest's `Next`/`Previous` default keyboard actions (`defaultKeyboardAction`, `performDefaultAction`) through
-  the FocusManager's sequenced command queue, keeping only `Done` on the request path, so a default and a
-  `LocalFocusManager` call in one handler run in call order (KNOWN_BUGS U45, design §30).
-
 19. movableContent quarantined tests (KNOWN_BUGS U14).
 20. U1: suspend Zipline fn returning `List<@Serializable>` hangs at bind — fix or
     document permanently in the shapes plugin lint.
@@ -675,6 +671,9 @@ a Galaxy A12 in 2026-10), an iPhone run of the reference app is not; items 5,
     last child exits, because `wait` then returns 0 immediately.
     **This closes the M0 "deterministic preview" milestone** — live-preview
     issues 1–5 were closed by the 2026-07-23 consolidation pass.
+24. Route a guest's `Next`/`Previous` default keyboard actions (`defaultKeyboardAction`, `performDefaultAction`)
+    through the FocusManager's sequenced command queue, keeping only `Done` on the request path, so a default and a
+    `LocalFocusManager` call in one handler run in call order (KNOWN_BUGS U45, design §30).
 
 ## Recently completed (context for readers)
 

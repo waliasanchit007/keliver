@@ -32,8 +32,10 @@ import kotlinx.serialization.json.jsonPrimitive
  * (`defaultKeyboardAction(ImeAction.Next)`, `performDefaultAction()`) increments [defaultRequests] and names the
  * action in [defaultAction]; the host runs it on the field once per unseen request, a message after the event.
  *
- * Wire: `[handled, defaultRequests, defaultAction]`, an array, and not a data class, so a field can be appended
- * after the freeze without a binary-API break (an older host reads the first three and ignores the rest).
+ * Wire: `[handled, defaultRequests, defaultAction]`, an array, and not a data class (no `copy`, no `componentN`), so a
+ * field can be appended after the freeze: keep this three-argument constructor then as a secondary one (it is in the
+ * API dumps), and let a newer host read the new element with `getOrNull(3)` so it accepts an older guest. An older
+ * host reads the first three and ignores the rest.
  */
 @Immutable
 @Serializable(with = KeyboardActionsWire.Codec::class)

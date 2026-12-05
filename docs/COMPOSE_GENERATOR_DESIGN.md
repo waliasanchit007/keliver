@@ -1504,8 +1504,9 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   behaviour, as natively, with no guest event; the value is the same while the handled set is, so a guest's new
   lambdas do not recompose the field. The guest's `KeyboardActions` and `KeyboardActionScope` are hand-written
   (Compose's names and constructor). `KeyboardActionsWire`'s JSON is an array (`[handled, defaultRequests,
-  defaultAction]`, as `TextFieldLineLimits`'s), and the class is not a `data class`, so a field can be added after the
-  freeze without breaking the binary API.
+  defaultAction]`, as `TextFieldLineLimits`'s), and the class is not a `data class` (no `copy`, no `componentN`).
+  A field can be added after the freeze if the three-argument constructor stays as a secondary one (it is in the API
+  dumps) and a newer host reads the new element with `getOrNull(3)`, so it accepts an older guest.
 - **One difference: default actions run a message later.** `defaultKeyboardAction(ImeAction.Next)` in a guest handler
   runs after the handler returns (each unseen increment of the request count runs Compose's default for its action on
   the scope of the field's last action, in a `SideEffect`), where Compose runs it inside the handler; the focus still
