@@ -4978,7 +4978,21 @@ Same as A6: store construction 6.75 ms, open 9.15 (16.15 with a session change),
 
 ### iOS A-8
 
-See the pull request body (the simulator rerun, default arms, was started after the phone stages).
+The simulator script was rerun with its default arms and runs, after the phone stages (kit
+`62be74234`'s `scripts/keliver-nf5-a6-ios-sim.sh`; its output is in
+`nf5-a6/results-a12-b/ios-analysis.txt`). **A-8: MET** (the simulator's noise is large: guest spread
+177 to 368 ms):
+
+| Reading | Value |
+|---|---|
+| native first frame | 128 ms |
+| cf first content (frame drawn) | 159.5 ms (A-1: +400 bar, yes); drew before the take-over in 10 of 10 |
+| cf took over | 270 ms against guest 234.5 (A-3: no, reported) |
+| A-4: noframe first frame | 180 against guestnf 175.5 + 10: yes (last time it missed: 262 against 240.5 + 10) |
+| A-5 by pixels (cfpx) | 0 of 5 launches with a frame that is not the settled screen (95 to 97 frames, 90 to 93 after the swap) |
+| store | read 0.9 ms, open 0.5 ms |
+
+The ordering arms were not run on iOS.
 
 ### Not run
 
