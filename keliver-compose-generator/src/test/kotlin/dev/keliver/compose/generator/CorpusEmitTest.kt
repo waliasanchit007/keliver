@@ -120,7 +120,9 @@ class CorpusEmitTest {
       // NavigationBarItem (5), SegmentedButtonDefaults.colors (2), .borderStroke (1) and NavigationBarItemDefaults.colors (2): 251.
       // The factories core writes for the overlays' tooltips are exempt here (sampled in that group's report): the two
       // TooltipDefaults.richTooltipColors overloads and the three position providers (extraFactories): 14 none.
-      listOf(251, 8, 0, 14),
+      // Both slices together (#401's 251/8/14 and this slice's containers, whose three states become full and Scaffold's FAB position
+      // makes it full): 266 full, 5 partial, 15 none (SnackbarHost is the new exempt).
+      listOf(266, 5, 0, 15),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
