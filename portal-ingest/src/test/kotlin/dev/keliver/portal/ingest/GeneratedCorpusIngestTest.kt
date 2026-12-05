@@ -49,6 +49,8 @@ class GeneratedCorpusIngestTest {
     "OverlaysPanel.kt" to listOf("M3OpenMenu", "M3SheetCommands"),
     // MS4-18: core's navigation family (app bar, tab row, rail) on one screen.
     "NavigationPanel.kt" to listOf("NavigationPanel"),
+    // MS4-18 slice 2: core's containers, each driven through its state handle (drawer, snackbar, swipe, pull to refresh) and a complete Scaffold.
+    "ContainersPanel.kt" to listOf("M3DrawerCommands", "M3SnackbarCommands", "M3SnackbarDismissed", "M3SwipeToDismiss", "M3PullToRefresh", "M3ScaffoldComplete"),
     // MS4-17b: scope-receiving widgets (segmented buttons, a navigation bar's items) and the tooltips.
     "ScopeReceiversPanel.kt" to listOf("ScopeReceiversPanel", "ItalicButton"),
     "TooltipsPanel.kt" to listOf("TooltipsPanel"),
@@ -67,17 +69,20 @@ class GeneratedCorpusIngestTest {
     // stubs match no generated overload, and an `onClick = { }` is not an action.
     "GeneratedCorpus.kt" to Totals(
       // 347/566 + the two `#nowrap` samples (Text, BasicText: softWrap = false) + MS4-18's 27.
-      // MS4-17b adds 15 samples (the scope-receiving widgets and their factories: 391/668).
-      functions = 391,
-      widgets = 668,
+      // MS4-18 slice 2: + the containers (nine drawer widgets, Snackbar, SwipeToDismissBox, PullToRefreshBox: 21 samples; the three
+      // states' "created and read" samples, the ones with a `var` and a template, become "as the state of" samples).
+      // Scaffold's explicit sample passes `floatingActionButtonPosition = FabPosition.Center` (a call record, not in the ED0 table).
+      // Both slices together (MS4-17b's 15 samples and this slice's 21 on #401's 391/668, plus the containers' states and Scaffold sample).
+      functions = 412,
+      widgets = 734,
       raws = mapOf(
         "has no value type" to 2,
-        "is not a String literal, template or binding" to 6,
-        "is not a derived local" to 6,
-        "is not an action" to 74,
-        "is not in the ED0 value table" to 93,
-        "is outside the Compose ingest subset" to 2,
-        "matches no generated overload" to 89,
+        "is not a String literal, template or binding" to 3,
+        "is not a derived local" to 3,
+        "is not an action" to 78,
+        "is not in the ED0 value table" to 98,
+        "is outside the Compose ingest subset" to 1,
+        "matches no generated overload" to 93,
         "takes no trailing lambda" to 7,
       ),
     ),

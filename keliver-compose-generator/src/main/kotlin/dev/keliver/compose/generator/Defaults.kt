@@ -65,7 +65,13 @@ class DefaultsMirror(
 
   /** The members [expr] names, resolved (and their factories' defaults, recursively). */
   fun resolve(expr: String, imports: Map<String, String>, pkg: String): List<Member> =
-    DEFAULTS_REF.findAll(expr).map<MatchResult, Member> { m ->
+    // MS4-18 slice 2: a bare call of a member the source imports from a `*Defaults` object (`PullToRefreshBox`'s default
+    // `indicator = { Indicator(...) }` is `PullToRefreshDefaults.Indicator`, imported by name).
+    BARE_CALL.findAll(expr).mapNotNull<MatchResult, Member> { m ->
+      val fq = imports[m.groupValues[1]] ?: return@mapNotNull null
+      val owner = fq.substringBeforeLast('.', "")
+      if (owner.substringAfterLast('.').endsWith("Defaults") && fq.substringAfterLast('.') == m.groupValues[1]) member(owner, m.groupValues[1], isCall = true) else null
+    }.toList() + DEFAULTS_REF.findAll(expr).map<MatchResult, Member> { m ->
       val obj = m.groupValues[1]
       val ownerFq = imports[obj] ?: "$pkg.$obj"
       val resolved = member(ownerFq, m.groupValues[2], isCall = m.groupValues[3].isNotEmpty())
@@ -180,6 +186,9 @@ class DefaultsMirror(
         if (factoryOwnerFq != null && owner !in locals) {
           val type = api.anyProperty(factoryOwnerFq, owner)
           if (type != null) {
+            // rv-395 L5: the host names a public member (`DatePickerDefaults.YearMonthSkeleton`), so a Compose that changes it is followed;
+            // the guest's mirror object has none, and keeps the value snapshotted when this was generated.
+            if (!mirror && api.property(factoryOwnerFq, owner) != null) return@replace "$factoryOwnerFq.$owner"
             val literal = runCatching { staticValue(loader.loadClass(binaryName(factoryOwnerFq)), owner)?.let { literal(it, type, mirror) } }.getOrNull()
               ?: snapshot(factoryOwnerFq, owner, type, mirror)
             if (literal == null) failed = true
@@ -308,6 +317,8 @@ class DefaultsMirror(
       val named = args.mapNotNull { Regex("""^([A-Za-z_][A-Za-z0-9_]*)\s*=[^=]""").find(it)?.groupValues?.get(1) }.toSet()
       return (args.size - named.size) to named
     }
+
+    private val BARE_CALL = Regex("""(?<![.\w])([A-Z][A-Za-z0-9_]*)\s*\(""")
 
     val DEFAULTS_REF = Regex("""\b([A-Z][A-Za-z0-9]*Defaults)\.([A-Za-z_][A-Za-z0-9_]*)(\s*\()?""")
 

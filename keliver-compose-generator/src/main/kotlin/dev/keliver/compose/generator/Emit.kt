@@ -297,7 +297,11 @@ class Emitter(
     // MS4-18 (design §29): a based group writes no placeholder in Compose's mirror space (two optional groups would declare one
     // name in one package): a type its base's guest declares is the base's, and a parameter of any other is typed `Any?`.
     val base = baseNames
-    val placeholders = allPlaceholders.filterNot(::sharedPlaceholder)
+    // MS4-18 slice 2: nor one the guest already declares as something real (a remote object's value enum such as `SwipeToDismissBoxValue`,
+    // written by the remote file this run, or a generated scope such as `BoxScope`): a placeholder beside it is a redeclaration.
+    val placeholders = allPlaceholders.filterNot(::sharedPlaceholder).filterNot { fq ->
+      fq in scopes || fq.removePrefix(packageOf(fq) + ".").substringBefore('.') in declaredElsewhere[mirrorPackage(packageOf(fq))].orEmpty()
+    }
     if (base != null) {
       val missing = scopes.filterNot(::inBaseGuest)
       require(missing.isEmpty()) { "${config.group}: the base's guest declares no scope ${missing.joinToString()}; a group with a base uses the base's scopes (design §29)" }
@@ -310,11 +314,14 @@ class Emitter(
         "${if (base != null) "of the base (core's own or factoriesOf widgets) " else ""}gives it (design §31)"
     }
     // MS4-07: the generic stubs' own list of names this guest already declares: the scopes, the placeholders and what is elsewhere.
-    val generic = if (index != null && (config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty())) {
+    val generic = if (index != null && (config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty() || config.base != null)) {
       val taken = declaredElsewhere.mapValues { it.value.toMutableSet() }.toMutableMap()
       for (s in guestScopes) taken.getOrPut(mirrorPackage(packageOf(s))) { mutableSetOf() }.add(s.substringAfterLast('.'))
       for (n in placeholders) taken.getOrPut(mirrorPackage(packageOf(n))) { mutableSetOf() }.add(n.removePrefix(packageOf(n) + ".").substringBefore('.'))
-      ErrorStubs(config, index, plans, taken, guestScopes, siblingNames)
+      // A group with a base owns its widgets' unconfigured overloads (core skips every name a sibling guest declares, so
+      // `SearchBar(state, inputField, …)` would otherwise be an unresolved reference): "pkg|name" of each declared widget.
+      val overloadsOf = if (config.base == null) emptySet() else plans.filter { it.decl.kind == DeclKind.WIDGET }.map { "${it.decl.pkg}|${it.decl.name}" }.toSet()
+      ErrorStubs(config, index, plans, taken, guestScopes, siblingNames, overloadsOf)
     } else {
       null
     }

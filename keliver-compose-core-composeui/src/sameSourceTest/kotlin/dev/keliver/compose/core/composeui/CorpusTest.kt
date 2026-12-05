@@ -173,10 +173,16 @@ class CorpusTest {
 
     /**
      * The corpus's known differences (see [CorpusTest]): a sample id (`<declaration>#<mode>`) → what was
-     * seen and the widget it belongs to. Each is a follow-up. Only the indeterminate progress indicators are
-     * listed (an infinite animation; pinned equal by SameSourceTest's M3Progress).
+     * seen and the widget it belongs to. Each is a follow-up. Listed: the indeterminate progress indicators (an
+     * infinite animation; pinned equal by SameSourceTest's M3Progress) and PullToRefreshBox's refreshing indicator
+     * (the same spinning arc; its refreshing frame is not yet pinned with the clock paused).
      */
-    val KNOWN_DIFFERENCES: Map<String, String> = indeterminateProgress()
+    val KNOWN_DIFFERENCES: Map<String, String> = indeterminateProgress() + mapOf(
+      "PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)#defaults" to
+        "isRefreshing = true draws the host's refreshing indicator, a spinning arc (an infinite animation, 33 pixels of the arc): native and guest " +
+        "are drawn in different clock phases, as for the indeterminate progress indicators. ContainersTest pins the held-pull and end frames equal " +
+        "with the clock under its hand (MS4-18)",
+    )
 
     /** The generated corpus's semantics differences (sample id → the oracle's exact difference text). None today. */
     val EXPECTED_SEMANTICS_DIFFERENCES: Map<String, String> = mapOf()

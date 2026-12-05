@@ -173,6 +173,19 @@
     "androidx.compose.material3.Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)",
     "androidx.compose.material3.Tab(selected,onClick,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource,content)",
     "androidx.compose.material3.LeadingIconTab(selected,onClick,text,icon,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource)",
+    "androidx.compose.material3.ModalNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,scrimColor,content)",
+    "androidx.compose.material3.DismissibleNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,content)",
+    "androidx.compose.material3.PermanentNavigationDrawer(drawerContent,modifier,content)",
+    "androidx.compose.material3.ModalDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)",
+    "androidx.compose.material3.ModalDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)",
+    "androidx.compose.material3.DismissibleDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)",
+    "androidx.compose.material3.DismissibleDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)",
+    "androidx.compose.material3.PermanentDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)",
+    "androidx.compose.material3.NavigationDrawerItem(label,selected,onClick,modifier,icon,badge,shape,colors,interactionSource)",
+    "androidx.compose.material3.SnackbarHost(hostState,modifier,snackbar)",
+    "androidx.compose.material3.Snackbar(modifier,action,dismissAction,actionOnNewLine,shape,containerColor,contentColor,actionContentColor,dismissActionContentColor,content)",
+    "androidx.compose.material3.SwipeToDismissBox(state,backgroundContent,modifier,enableDismissFromStartToEnd,enableDismissFromEndToStart,gesturesEnabled,onDismiss,content)",
+    "androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)",
     "androidx.compose.material3.SingleChoiceSegmentedButtonRow(modifier,space,content)",
     "androidx.compose.material3.MultiChoiceSegmentedButtonRow(modifier,space,content)",
     "androidx.compose.material3.SegmentedButton@SingleChoiceSegmentedButtonRowScope(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)",
@@ -338,7 +351,8 @@
   ],
   "callRecordTypes": [
     "androidx.compose.foundation.text.KeyboardOptions",
-    "androidx.compose.ui.text.input.VisualTransformation"
+    "androidx.compose.ui.text.input.VisualTransformation",
+    "androidx.compose.material3.FabPosition"
   ],
   "publicConverters": ["androidx.compose.material3.TimePickerColors"],
   "guestComputedDefaults": ["androidx.compose.material3.SegmentedButtonDefaults.itemShape"],
@@ -413,7 +427,11 @@
       },
       {
         "spec": "androidx.compose.material3.SnackbarHostState",
-        "reason": "no same-source form: Compose builds it with `remember { SnackbarHostState() }`, and the guest's proxy takes a remote object its own `rememberSnackbarHostState()` registers, which a factory called inside `remember {}` has no composition to do. MS4-07 follow-up: a compile error for `SnackbarHostState()` that points to `rememberSnackbarHostState()`; revisit when SnackbarHost joins the lock"
+        "reason": "no same-source form: Compose builds it with `remember { SnackbarHostState() }`, and the guest's proxy takes a remote object its own `rememberSnackbarHostState()` registers, which a factory called inside `remember {}` has no composition to do. MS4-07 follow-up: a compile error for `SnackbarHostState()` that points to `rememberSnackbarHostState()`. SnackbarHost (MS4-18) takes it as a remote object: ContainersTest drives the pair"
+      },
+      {
+        "spec": "androidx.compose.material3.SnackbarHost(hostState,modifier,snackbar)",
+        "reason": "its required `hostState` is a remote object (SnackbarHostState) the guest registers with `rememberSnackbarHostState()`, which a generated sample cannot build as a native twin (`remember { SnackbarHostState() }`, see the exempt entry above); ContainersTest's M3SnackbarCommands is the same-source sample, a guest `showSnackbar` reaching the host's real SnackbarHost"
       }
     ]
   },
