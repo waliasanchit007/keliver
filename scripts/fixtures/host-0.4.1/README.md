@@ -90,3 +90,5 @@ Changes since:
   `keliver.compose`. A bundle built for the 0.4 line has no such field and loads as before; a
   generated-API bundle could not have run on a 0.4 host anyway, and now it is refused before
   it loads, reported as `compose-missing`.
+  Recomputed once more when the design section was renumbered (#403 took 32, so the gate's is 33):
+  `BundleIndex.kt`'s header comment names it, so its hash moved in all four manifests, and nothing else did.
