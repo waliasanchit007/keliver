@@ -419,9 +419,15 @@ class Emitter(
     return root.children.entries.joinToString("") { (n, c) -> render(n, c, "") + "\n" }
   }
 
-  /** Whether the base's guest declares Compose type [fq]'s mirror (its outermost class), for a group with a base. */
-  private fun inBaseGuest(fq: String): Boolean =
-    baseNames?.get(mirrorPackage(packageOf(fq)))?.contains(fq.removePrefix(packageOf(fq) + ".").substringBefore('.')) == true
+  /** The base's error-stub classes (`@KeliverErrorStub`, deprecated at ERROR level): mirror package → names. A signature cannot name one. */
+  var baseErrorStubs: Map<String, Set<String>> = emptyMap()
+
+  /** Whether the base's guest declares Compose type [fq]'s mirror (its outermost class) as a usable type, for a group with a base. */
+  private fun inBaseGuest(fq: String): Boolean {
+    val pkg = mirrorPackage(packageOf(fq))
+    val name = fq.removePrefix(packageOf(fq) + ".").substringBefore('.')
+    return baseNames?.get(pkg)?.contains(name) == true && baseErrorStubs[pkg]?.contains(name) != true
+  }
 
   /**
    * Whether a based group leaves Compose type [fq]'s placeholder to others: a type of Compose's own packages, whose mirror package

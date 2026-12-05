@@ -421,7 +421,8 @@ internal fun K_ImageVector.toCompose(): ImageVector = IconRegistry.resolve(name)
  * falls back to the id saved beside the state.
  */
 @Composable
-internal fun K_ScrollStateWire.toCompose(): ScrollState {
+@RedwoodCodegenApi
+public fun K_ScrollStateWire.toCompose(): ScrollState {
   val state = rememberScrollState(initial)
   var ran by rememberSaveable { mutableIntStateOf(0) }
   val command = command
@@ -466,7 +467,8 @@ internal fun K_LazyListStateWire.toCompose(): LazyListState {
 
 /** A border: solid, or made by the real `*Defaults` factory the guest recorded a call to. */
 @Composable
-internal fun K_BorderStroke.toCompose(): BorderStroke =
+@RedwoodCodegenApi
+public fun K_BorderStroke.toCompose(): BorderStroke =
   call?.let { defaultsBorderStroke(it) } ?: BorderStroke(width.toCompose(), color.toCompose())
 
 /** An icon's vector painter or a colour painter (the painters a guest can describe, §6). */

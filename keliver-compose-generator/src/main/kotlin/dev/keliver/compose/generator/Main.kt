@@ -196,6 +196,21 @@ fun baseFactoryMadeTypes(roots: List<File>): Set<String> = roots.flatMap { root 
   }.toList()
 }.toSet()
 
+private val ERROR_STUB_CLASS = Regex("""^@dev\.keliver\.compose\.KeliverErrorStub\npublic (?:class|object|interface) (\w+)""", RegexOption.MULTILINE)
+
+/** The base's error-stub classes under [roots] (mirror package → names): a based group's signature names none of them (design §29). */
+fun baseErrorStubClasses(roots: List<File>): Map<String, Set<String>> {
+  val out = mutableMapOf<String, MutableSet<String>>()
+  for (root in roots) {
+    for (f in root.walk().filter { it.isFile && it.name.endsWith(".kt") }) {
+      val text = f.readText()
+      val pkg = Regex("""^package ([\w.]+)""", RegexOption.MULTILINE).find(text)?.groupValues?.get(1) ?: continue
+      ERROR_STUB_CLASS.findAll(text).forEach { out.getOrPut(pkg) { mutableSetOf() } += it.groupValues[1] }
+    }
+  }
+  return out
+}
+
 /** The file a group's remote objects are generated into, in its guest and host modules (MS4-43, G2). */
 const val REMOTE_FILE = "GeneratedRemote.kt"
 
@@ -311,6 +326,7 @@ fun generate(
   if (baseGuestRoots != null) {
     require(config.base != null) { "${config.group}: --base-guest is for a group with a base" }
     e.baseNames = scanDeclaredNames(baseGuestRoots, emptySet())
+    e.baseErrorStubs = baseErrorStubClasses(baseGuestRoots)
   }
   val guest = e.guest()
   val built = lock.build()

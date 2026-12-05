@@ -2455,14 +2455,6 @@ public class TextFieldLabelPosition private constructor()
 /** Placeholder: Compose's `TopAppBarScrollBehavior` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class TopAppBarScrollBehavior private constructor()
 
-@Deprecated("Keliver: `AlertDialog` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun AlertDialog(onDismissRequest: Any?, modifier: Any? = null, properties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `AlertDialog` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun AlertDialog(onDismissRequest: Any?, confirmButton: Any?, modifier: Any? = null, dismissButton: Any? = null, icon: Any? = null, title: Any? = null, text: Any? = null, shape: Any? = null, containerColor: Any? = null, iconContentColor: Any? = null, titleContentColor: Any? = null, textContentColor: Any? = null, tonalElevation: Any? = null, properties: Any? = null): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: 'overflowIndicator': `@Composable (androidx.compose.material3.AppBarMenuState)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun AppBarColumn(overflowIndicator: Any?, modifier: Any? = null, maxItemCount: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
@@ -2470,10 +2462,6 @@ public fun AppBarColumn(overflowIndicator: Any?, modifier: Any? = null, maxItemC
 @Deprecated("Keliver: 'overflowIndicator': `@Composable (androidx.compose.material3.AppBarMenuState)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun AppBarRow(overflowIndicator: Any?, modifier: Any? = null, maxItemCount: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `BasicAlertDialog` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun BasicAlertDialog(onDismissRequest: Any?, modifier: Any? = null, properties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `BottomAppBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -2490,10 +2478,6 @@ public fun BottomAppBar(modifier: Any? = null, containerColor: Any? = null, cont
 @Deprecated("Keliver: `BottomAppBarState` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun BottomAppBarState(initialHeightOffsetLimit: Any?, initialHeightOffset: Any?, initialContentOffset: Any?): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `BottomSheetScaffold` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'snackbarHost': `@Composable (androidx.compose.material3.SnackbarHostState)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun BottomSheetScaffold(sheetContent: Any?, modifier: Any? = null, scaffoldState: Any? = null, sheetPeekHeight: Any? = null, sheetMaxWidth: Any? = null, sheetShape: Any? = null, sheetContainerColor: Any? = null, sheetContentColor: Any? = null, sheetTonalElevation: Any? = null, sheetShadowElevation: Any? = null, sheetDragHandle: Any? = null, sheetSwipeEnabled: Any? = null, topBar: Any? = null, snackbarHost: Any? = null, containerColor: Any? = null, contentColor: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `CenterAlignedTopAppBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -2526,22 +2510,6 @@ public fun DismissibleNavigationDrawer(drawerContent: Any?, modifier: Any? = nul
 @Deprecated("Keliver: Compose renamed Divider in Material 3 1.2. Use HorizontalDivider(), or VerticalDivider() inside a Row with a height.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Divider(modifier: Any? = null, thickness: Any? = null, color: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DockedSearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun DockedSearchBar(inputField: Any?, expanded: Any?, onExpandedChange: Any?, modifier: Any? = null, shape: Any? = null, colors: Any? = null, tonalElevation: Any? = null, shadowElevation: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DockedSearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun DockedSearchBar(query: Any?, onQueryChange: Any?, onSearch: Any?, active: Any?, onActiveChange: Any?, modifier: Any? = null, enabled: Any? = null, placeholder: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, shape: Any? = null, colors: Any? = null, tonalElevation: Any? = null, shadowElevation: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DropdownMenu` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun DropdownMenu(expanded: Any?, onDismissRequest: Any?, modifier: Any? = null, offset: Any? = null, scrollState: Any? = null, properties: Any? = null, shape: Any? = null, containerColor: Any? = null, tonalElevation: Any? = null, shadowElevation: Any? = null, border: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DropdownMenuItem` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun DropdownMenuItem(text: Any?, onClick: Any?, modifier: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, enabled: Any? = null, colors: Any? = null, contentPadding: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `ExpandedDockedSearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -2586,10 +2554,6 @@ public fun MaterialTheme(colorScheme: Any?, shapes: Any? = null, typography: Any
 @Deprecated("Keliver: `MediumTopAppBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun MediumTopAppBar(title: Any?, modifier: Any? = null, navigationIcon: Any? = null, actions: Any? = null, collapsedHeight: Any? = null, expandedHeight: Any? = null, windowInsets: Any? = null, colors: Any? = null, scrollBehavior: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `ModalBottomSheet` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'contentWindowInsets': `@Composable ()->androidx.compose.foundation.layout.WindowInsets` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun ModalBottomSheet(onDismissRequest: Any?, modifier: Any? = null, sheetState: Any? = null, sheetMaxWidth: Any? = null, sheetGesturesEnabled: Any? = null, shape: Any? = null, containerColor: Any? = null, contentColor: Any? = null, tonalElevation: Any? = null, scrimColor: Any? = null, dragHandle: Any? = null, contentWindowInsets: Any? = null, properties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `ModalDrawerSheet` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -2670,18 +2634,6 @@ public fun RangeSlider(state: Any?, modifier: Any? = null, enabled: Any? = null,
 @Deprecated("Keliver: `ScrollableTabRow` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'indicator': `@Composable (kotlin.collections.List<androidx.compose.material3.TabPosition>)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ScrollableTabRow(selectedTabIndex: Any?, modifier: Any? = null, containerColor: Any? = null, contentColor: Any? = null, edgePadding: Any? = null, indicator: Any? = null, divider: Any? = null, tabs: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `SearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun SearchBar(state: Any?, inputField: Any?, modifier: Any? = null, shape: Any? = null, colors: Any? = null, tonalElevation: Any? = null, shadowElevation: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `SearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun SearchBar(inputField: Any?, expanded: Any?, onExpandedChange: Any?, modifier: Any? = null, shape: Any? = null, colors: Any? = null, tonalElevation: Any? = null, shadowElevation: Any? = null, windowInsets: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `SearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun SearchBar(query: Any?, onQueryChange: Any?, onSearch: Any?, active: Any?, onActiveChange: Any?, modifier: Any? = null, enabled: Any? = null, placeholder: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, shape: Any? = null, colors: Any? = null, tonalElevation: Any? = null, shadowElevation: Any? = null, windowInsets: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `SecondaryScrollableTabRow` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -2864,10 +2816,6 @@ public val LocalRippleConfiguration: Any?
 public val LocalTonalElevationEnabled: Any?
   get() = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `AlertDialogDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object AlertDialogDefaults
-
 @Deprecated("Keliver: `AppBarColumnScope` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface AppBarColumnScope
@@ -2895,10 +2843,6 @@ public interface BottomAppBarScrollBehavior
 @Deprecated("Keliver: `BottomAppBarState` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface BottomAppBarState
-
-@Deprecated("Keliver: `BottomSheetDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object BottomSheetDefaults
 
 @Deprecated("Keliver: `BottomSheetScaffoldState` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -2943,14 +2887,6 @@ public class ExposedDropdownMenuBoxScope private constructor()
 @Deprecated("Keliver: `ExposedDropdownMenuDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object ExposedDropdownMenuDefaults
-
-@Deprecated("Keliver: `MenuDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object MenuDefaults
-
-@Deprecated("Keliver: `MenuItemColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class MenuItemColors private constructor()
 
 @Deprecated("Keliver: `ModalBottomSheetDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -3019,14 +2955,6 @@ public class RippleConfiguration private constructor()
 @Deprecated("Keliver: `RippleDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public object RippleDefaults
-
-@Deprecated("Keliver: `SearchBarColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class SearchBarColors private constructor()
-
-@Deprecated("Keliver: `SearchBarDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object SearchBarDefaults
 
 @Deprecated("Keliver: `SearchBarScrollBehavior` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

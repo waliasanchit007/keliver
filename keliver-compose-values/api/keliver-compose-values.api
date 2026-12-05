@@ -937,6 +937,17 @@ public final class dev/keliver/compose/material/icons/Icons$Rounded {
 	public static final field INSTANCE Ldev/keliver/compose/material/icons/Icons$Rounded;
 }
 
+public final class dev/keliver/compose/material3/AlertDialogDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/AlertDialogDefaults;
+	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getIconContentColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getTextContentColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getTitleContentColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getTonalElevation-2cwfqtY ()F
+}
+
 public final class dev/keliver/compose/material3/AssistChipDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/AssistChipDefaults;
@@ -954,6 +965,19 @@ public final class dev/keliver/compose/material3/BadgeDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/BadgeDefaults;
 	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
+}
+
+public final class dev/keliver/compose/material3/BottomSheetDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/BottomSheetDefaults;
+	public final fun DragHandle ([Ljava/lang/Object;)Ljava/lang/Void;
+	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getElevation-2cwfqtY ()F
+	public final fun getExpandedShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getScrimColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getSheetMaxWidth-2cwfqtY ()F
+	public final fun getSheetPeekHeight-2cwfqtY ()F
+	public final fun getWindowInsets ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/material3/ButtonColors : dev/keliver/compose/wire/DefaultsValue {
@@ -1378,6 +1402,34 @@ public final class dev/keliver/compose/material3/MaterialThemeKt {
 	public static final fun contentColorFor--uiK7iM (JLandroidx/compose/runtime/Composer;I)J
 }
 
+public final class dev/keliver/compose/material3/MenuDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/MenuDefaults;
+	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getDropdownMenuItemContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun getShadowElevation-2cwfqtY ()F
+	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getTonalElevation-2cwfqtY ()F
+	public final fun itemColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/MenuItemColors;
+	public final fun itemColors-gkGVqsI (JJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/MenuItemColors;
+}
+
+public final class dev/keliver/compose/material3/MenuItemColors : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/MenuItemColors$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/material3/MenuItemColors$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/MenuItemColors$Codec;
+}
+
+public final class dev/keliver/compose/material3/MenuItemColors$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/material3/MenuItemColors;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class dev/keliver/compose/material3/OutlinedTextFieldDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/OutlinedTextFieldDefaults;
@@ -1429,6 +1481,33 @@ public final class dev/keliver/compose/material3/ScaffoldDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/ScaffoldDefaults;
 	public final fun getContentWindowInsets ()Ljava/lang/Void;
+}
+
+public final class dev/keliver/compose/material3/SearchBarColors : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/SearchBarColors$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/material3/SearchBarColors$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/SearchBarColors$Codec;
+}
+
+public final class dev/keliver/compose/material3/SearchBarColors$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/material3/SearchBarColors;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/material3/SearchBarDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/SearchBarDefaults;
+	public final fun colors-Ef9jbQI (JJLdev/keliver/compose/material3/TextFieldColors;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SearchBarColors;
+	public final fun getDockedShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getInputFieldShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getShadowElevation-2cwfqtY ()F
+	public final fun getTonalElevation-2cwfqtY ()F
+	public final fun getWindowInsets ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/material3/SelectableChipColors : dev/keliver/compose/wire/DefaultsValue {

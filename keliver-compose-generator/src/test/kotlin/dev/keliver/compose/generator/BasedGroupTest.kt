@@ -51,6 +51,21 @@ class BasedGroupTest {
     assertFalse("dev.keliver.compose.ui.window.DialogProperties" in pickers)
   }
 
+  /**
+   * A type the base declares only as an error stub (`@KeliverErrorStub`, deprecated at ERROR level: `ModalBottomSheetProperties`,
+   * `BottomSheetScaffoldState`, `DpOffset`) cannot be named in a signature, so the group's parameter is `Any?` as for a type the base lacks.
+   */
+  @Test fun aTypeTheBaseDeclaresOnlyAsAnErrorStubIsAnyInTheGroup() {
+    val overlays = File("../keliver-compose-material3-overlays-compose/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedOverlays.kt").readText()
+    for (stub in listOf("ModalBottomSheetProperties", "BottomSheetScaffoldState", "DpOffset")) {
+      assertFalse(Regex("""^\s+\w+: [\w.]*\b$stub\b""", RegexOption.MULTILINE).containsMatchIn(overlays), "$stub is not a parameter type")
+    }
+    assertTrue("scaffoldState: Any? = null," in overlays && "offset: Any? = null," in overlays)
+    val stubs = baseErrorStubClasses(BASE_GUEST.split(File.pathSeparator).map(::File))
+    assertTrue("ModalBottomSheetProperties" in stubs["dev.keliver.compose.material3"].orEmpty(), stubs.keys.toString())
+    assertFalse("Text" in stubs["dev.keliver.compose.material3"].orEmpty(), "a generated widget is not an error stub")
+  }
+
   /** Coil's own library types are not in Compose's mirror space, so coil keeps its placeholders. */
   @Test fun coilKeepsThePlaceholdersOfItsOwnPackage() {
     val coil = File("../keliver-compose-coil-compose/src/commonMain/kotlin/dev/keliver/coil3/compose/Generated.kt").readText()

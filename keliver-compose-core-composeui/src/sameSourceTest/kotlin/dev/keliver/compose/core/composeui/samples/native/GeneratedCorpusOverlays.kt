@@ -5,24 +5,147 @@
 
 package dev.keliver.compose.core.composeui.samples.native
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.BottomSheetScaffold
+import androidx.compose.material3.DockedSearchBar
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SearchBar
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.CorpusEntry
 
 @Composable
 private fun S001() {
-  val state = rememberModalBottomSheetState(); Text("SheetState ${state.currentValue}")
+  AlertDialog(onDismissRequest = { }, confirmButton = { Text("confirmButton") })
 }
 
 @Composable
 private fun S002() {
+  AlertDialog(onDismissRequest = { }, confirmButton = { Text("confirmButton") }, modifier = Modifier.padding(4.dp), dismissButton = { Text("dismissButton") }, icon = { Text("icon") }, title = { Text("title") }, text = { Text("text") }, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), iconContentColor = Color(0xFF880E4F), titleContentColor = Color(0xFF3E2723), textContentColor = Color(0xFF4A148C), tonalElevation = 16.dp)
+}
+
+@Composable
+private fun S003() {
+  BasicAlertDialog(onDismissRequest = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S004() {
+  BasicAlertDialog(onDismissRequest = { }, modifier = Modifier.padding(4.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S005() {
+  BottomSheetScaffold(sheetContent = { Text("sheetContent") }, content = { padding -> Column(Modifier.padding(padding)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") } })
+}
+
+@Composable
+private fun S006() {
+  BottomSheetScaffold(sheetContent = { Text("sheetContent") }, modifier = Modifier.padding(4.dp), sheetPeekHeight = 16.dp, sheetMaxWidth = 16.dp, sheetShape = RoundedCornerShape(8.dp), sheetContainerColor = Color(0xFFF1F8E9), sheetContentColor = Color(0xFF880E4F), sheetTonalElevation = 16.dp, sheetShadowElevation = 16.dp, sheetSwipeEnabled = false, topBar = { Text("topBar") }, containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), content = { padding -> Column(Modifier.padding(padding)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") } })
+}
+
+@Composable
+private fun S007() {
+  DockedSearchBar(inputField = { Text("inputField") }, expanded = true, onExpandedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S008() {
+  DockedSearchBar(inputField = { Text("inputField") }, expanded = false, onExpandedChange = { _ -> }, modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), tonalElevation = 16.dp, shadowElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S009() {
+  DropdownMenu(expanded = true, onDismissRequest = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S010() {
+  DropdownMenu(expanded = false, onDismissRequest = { }, modifier = Modifier.padding(4.dp), scrollState = rememberScrollState(), shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), tonalElevation = 16.dp, shadowElevation = 16.dp, border = BorderStroke(1.dp, Color(0xFF3366CC)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S011() {
+  DropdownMenuItem(text = { Text("text") }, onClick = { })
+}
+
+@Composable
+private fun S012() {
+  DropdownMenuItem(text = { Text("text") }, onClick = { }, modifier = Modifier.padding(4.dp), leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, enabled = false, colors = MenuDefaults.itemColors(textColor = Color(0xFF880E4F), leadingIconColor = Color(0xFF1B5E20), trailingIconColor = Color(0xFF4A148C), disabledTextColor = Color(0xFF1B5E20), disabledLeadingIconColor = Color(0xFF0D47A1), disabledTrailingIconColor = Color(0xFF006064)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
+}
+
+@Composable
+private fun S013() {
+  ModalBottomSheet(onDismissRequest = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S014() {
+  ModalBottomSheet(onDismissRequest = { }, modifier = Modifier.padding(4.dp), sheetState = rememberModalBottomSheetState(), sheetMaxWidth = 16.dp, sheetGesturesEnabled = false, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, scrimColor = Color(0xFF006064), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S015() {
+  SearchBar(inputField = { Text("inputField") }, expanded = true, onExpandedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S016() {
+  SearchBar(inputField = { Text("inputField") }, expanded = false, onExpandedChange = { _ -> }, modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), tonalElevation = 16.dp, shadowElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S017() {
+  DropdownMenuItem(colors = MenuDefaults.itemColors(), text = { Text("text") }, onClick = { })
+}
+
+@Composable
+private fun S018() {
+  DropdownMenuItem(colors = MenuDefaults.itemColors(textColor = Color(0xFF880E4F), leadingIconColor = Color(0xFF1B5E20), trailingIconColor = Color(0xFF4A148C), disabledTextColor = Color(0xFF1B5E20), disabledLeadingIconColor = Color(0xFF0D47A1), disabledTrailingIconColor = Color(0xFF006064)), text = { Text("text") }, onClick = { })
+}
+
+@Composable
+private fun S019() {
   val state = rememberTooltipState(); Text("TooltipState ${state.isVisible}")
 }
 
 internal val generatedCorpusOverlays: List<CorpusEntry> = listOf(
-  CorpusEntry("SheetState#created") { S001() },
-  CorpusEntry("TooltipState#created") { S002() },
+  CorpusEntry("AlertDialog(onDismissRequest,confirmButton,modifier,dismissButton,icon,title,text,shape,containerColor,iconContentColor,titleContentColor,textContentColor,tonalElevation,properties)#defaults") { S001() },
+  CorpusEntry("AlertDialog(onDismissRequest,confirmButton,modifier,dismissButton,icon,title,text,shape,containerColor,iconContentColor,titleContentColor,textContentColor,tonalElevation,properties)#explicit") { S002() },
+  CorpusEntry("BasicAlertDialog(onDismissRequest,modifier,properties,content)#defaults") { S003() },
+  CorpusEntry("BasicAlertDialog(onDismissRequest,modifier,properties,content)#explicit") { S004() },
+  CorpusEntry("BottomSheetScaffold(sheetContent,modifier,scaffoldState,sheetPeekHeight,sheetMaxWidth,sheetShape,sheetContainerColor,sheetContentColor,sheetTonalElevation,sheetShadowElevation,sheetDragHandle,sheetSwipeEnabled,topBar,snackbarHost,containerColor,contentColor,content)#defaults") { S005() },
+  CorpusEntry("BottomSheetScaffold(sheetContent,modifier,scaffoldState,sheetPeekHeight,sheetMaxWidth,sheetShape,sheetContainerColor,sheetContentColor,sheetTonalElevation,sheetShadowElevation,sheetDragHandle,sheetSwipeEnabled,topBar,snackbarHost,containerColor,contentColor,content)#explicit") { S006() },
+  CorpusEntry("DockedSearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,content)#defaults") { S007() },
+  CorpusEntry("DockedSearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,content)#explicit") { S008() },
+  CorpusEntry("DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#defaults") { S009() },
+  CorpusEntry("DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#explicit") { S010() },
+  CorpusEntry("DropdownMenuItem(text,onClick,modifier,leadingIcon,trailingIcon,enabled,colors,contentPadding,interactionSource)#defaults") { S011() },
+  CorpusEntry("DropdownMenuItem(text,onClick,modifier,leadingIcon,trailingIcon,enabled,colors,contentPadding,interactionSource)#explicit") { S012() },
+  CorpusEntry("ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)#defaults") { S013() },
+  CorpusEntry("ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)#explicit") { S014() },
+  CorpusEntry("SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)#defaults") { S015() },
+  CorpusEntry("SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)#explicit") { S016() },
+  CorpusEntry("DropdownMenuItem(text,onClick,modifier,leadingIcon,trailingIcon,enabled,colors,contentPadding,interactionSource)#factory MenuDefaults.itemColors()") { S017() },
+  CorpusEntry("DropdownMenuItem(text,onClick,modifier,leadingIcon,trailingIcon,enabled,colors,contentPadding,interactionSource)#factory MenuDefaults.itemColors(textColor,leadingIconColor,trailingIconColor,disabledTextColor,disabledLeadingIconColor,disabledTrailingIconColor)") { S018() },
+  CorpusEntry("TooltipState#created") { S019() },
 )

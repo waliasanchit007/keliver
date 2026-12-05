@@ -330,7 +330,15 @@
     "androidx.compose.material3.DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)",
     "androidx.compose.material3.DateRangePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)",
     "androidx.compose.material3.DatePickerDialog(onDismissRequest,confirmButton,modifier,dismissButton,shape,tonalElevation,colors,properties,content)",
-    "androidx.compose.material3.TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)"
+    "androidx.compose.material3.TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)",
+    "androidx.compose.material3.ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)",
+    "androidx.compose.material3.BottomSheetScaffold(sheetContent,modifier,scaffoldState,sheetPeekHeight,sheetMaxWidth,sheetShape,sheetContainerColor,sheetContentColor,sheetTonalElevation,sheetShadowElevation,sheetDragHandle,sheetSwipeEnabled,topBar,snackbarHost,containerColor,contentColor,content)",
+    "androidx.compose.material3.AlertDialog(onDismissRequest,confirmButton,modifier,dismissButton,icon,title,text,shape,containerColor,iconContentColor,titleContentColor,textContentColor,tonalElevation,properties)",
+    "androidx.compose.material3.BasicAlertDialog(onDismissRequest,modifier,properties,content)",
+    "androidx.compose.material3.DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)",
+    "androidx.compose.material3.DropdownMenuItem(text,onClick,modifier,leadingIcon,trailingIcon,enabled,colors,contentPadding,interactionSource)",
+    "androidx.compose.material3.SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)",
+    "androidx.compose.material3.DockedSearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,content)"
   ],
   "corpus": {
     "exempt": [
@@ -349,6 +357,10 @@
       {
         "spec": "androidx.compose.material3.TimePickerDefaults.layoutType",
         "reason": "its consumer, TimePicker, is the optional group material3-pickers' (SIZE_OPTIONS step 3; core's factoriesOf, design §29), and is sampled there with this factory (corpus.material3-pickers.report.md); the host replays the call where the picker renders, so the layout follows the host's window; the factory stays core's (the values owner's lock and the shared call-record replay)"
+      },
+      {
+        "spec": "androidx.compose.material3.MenuDefaults.itemColors",
+        "reason": "its consumer, DropdownMenuItem, is the optional group material3-overlays' (SIZE_OPTIONS step 3; core's factoriesOf, design §29), and is sampled there with this factory (corpus.material3-overlays.report.md); the factory stays core's (the values owner's lock and the shared call-record replay)"
       },
       {
         "spec": "androidx.compose.material3.SnackbarHostState",

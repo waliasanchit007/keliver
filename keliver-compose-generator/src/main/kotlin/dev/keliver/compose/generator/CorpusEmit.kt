@@ -425,6 +425,7 @@ class CorpusEmitter(
       rows += Row(key.substringAfter('/').substringBefore('('), kind, Support.NONE, emptyList(), if (hidden) "an overload Compose now hides; its renderer calls the visible one (design §3)" else "kept in the lock only: no generated stub (an error stub now)")
     }
     // Factories: each is the argument of the first widget parameter of its return type.
+    val unexempted = sortedSetOf<String>()
     for (f in factories.filter { it.entry != null && it.error == null }.sortedBy { it.decl.key }) {
       val api = label(f.decl)
       val consumer = generated.filter { it.decl.kind == DeclKind.WIDGET }.firstNotNullOfOrNull { p ->
@@ -436,10 +437,7 @@ class CorpusEmitter(
         val reason = exempt["${f.decl.pkg}.${f.decl.owner}.${f.decl.name}"]
         // Design §29: a factory written here for another group's widget (`factoriesOf`, `moved`) is sampled in that group's
         // corpus; this group's report says so in an exempt entry, which the config must carry (no silent `none` row).
-        require(reason != null || f.decl.returns.fq !in config.publicConverterTypes) {
-          "${config.group}: ${f.decl.pkg}.${f.decl.owner}.${f.decl.name} makes a ${f.decl.returns.simpleName} only another group's widget " +
-            "takes (factoriesOf or moved): add a corpus.exempt entry for it with its reason (where it is sampled; design §29)"
-        }
+        if (reason == null && f.decl.returns.fq in config.publicConverterTypes) unexempted += "${f.decl.pkg}.${f.decl.owner}.${f.decl.name}"
         rows += Row(api, "factory", Support.NONE, emptyList(), reason ?: "no generated widget takes a ${f.decl.returns.simpleName}", exempt = reason != null)
         continue
       }
@@ -452,6 +450,10 @@ class CorpusEmitter(
         sampleList += s
         rows += Row(api, "factory", Support.FULL, listOf(s.id), "as `${param.param.name}` of ${label(p.decl)}")
       }
+    }
+    require(unexempted.isEmpty()) {
+      "${config.group}: these factories make a type only another group's widget takes (factoriesOf or moved): add a corpus.exempt " +
+        "entry for each with its reason (where it is sampled; design §29): ${unexempted.joinToString()}"
     }
     // Remote objects (host-owned state classes): each is exercised by the sample of a widget that takes it.
     for (fq in lock.remotes.keys.sorted()) {

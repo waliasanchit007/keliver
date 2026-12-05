@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 15,
+  "level": 16,
   "nextWidgetTag": 82,
   "nextModifierTag": 69,
   "widgets": {
@@ -3010,7 +3010,7 @@
       }
     }
   },
-  "nextFactoryTag": 85,
+  "nextFactoryTag": 87,
   "factories": {
     "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
       "tag": 49,
@@ -4014,6 +4014,34 @@
         "disabledHeadlineColor": 5,
         "disabledLeadingIconColor": 5,
         "disabledTrailingIconColor": 5
+      }
+    },
+    "androidx.compose.material3/MenuDefaults#itemColors()": {
+      "tag": 85,
+      "name": "MenuDefaults.itemColors1",
+      "params": {},
+      "since": 16,
+      "wire": {}
+    },
+    "androidx.compose.material3/MenuDefaults#itemColors(textColor:androidx.compose.ui.graphics.Color,leadingIconColor:androidx.compose.ui.graphics.Color,trailingIconColor:androidx.compose.ui.graphics.Color,disabledTextColor:androidx.compose.ui.graphics.Color,disabledLeadingIconColor:androidx.compose.ui.graphics.Color,disabledTrailingIconColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 86,
+      "name": "MenuDefaults.itemColors2",
+      "params": {
+        "textColor": 1,
+        "leadingIconColor": 2,
+        "trailingIconColor": 3,
+        "disabledTextColor": 4,
+        "disabledLeadingIconColor": 5,
+        "disabledTrailingIconColor": 6
+      },
+      "since": 16,
+      "wire": {
+        "textColor": 16,
+        "leadingIconColor": 16,
+        "trailingIconColor": 16,
+        "disabledTextColor": 16,
+        "disabledLeadingIconColor": 16,
+        "disabledTrailingIconColor": 16
       }
     },
     "androidx.compose.material3/OutlinedTextFieldDefaults#colors()": {

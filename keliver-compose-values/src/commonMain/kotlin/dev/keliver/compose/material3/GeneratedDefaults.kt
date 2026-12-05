@@ -164,6 +164,18 @@ public class ListItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.k
   }
 }
 
+/** Compose's `androidx.compose.material3.MenuItemColors`, made only by `MenuDefaults.itemColors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = MenuItemColors.Codec::class)
+public class MenuItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<MenuItemColors>("dev.keliver.compose.material3.MenuItemColors", ::MenuItemColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: MenuItemColors = MenuItemColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
 /** Compose's `androidx.compose.material3.RadioButtonColors`, made only by `RadioButtonDefaults.colors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = RadioButtonColors.Codec::class)
@@ -173,6 +185,18 @@ public class RadioButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : de
   public companion object {
     /** An explicit `null` where the parameter's default is not null. */
     public val ExplicitNull: RadioButtonColors = RadioButtonColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
+/** Compose's `androidx.compose.material3.SearchBarColors`, made only by `SearchBarDefaults.colors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = SearchBarColors.Codec::class)
+public class SearchBarColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<SearchBarColors>("dev.keliver.compose.material3.SearchBarColors", ::SearchBarColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: SearchBarColors = SearchBarColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
   }
 }
 
@@ -270,6 +294,37 @@ public class TopAppBarColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.
     /** An explicit `null` where the parameter's default is not null. */
     public val ExplicitNull: TopAppBarColors = TopAppBarColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
   }
+}
+
+/** The guest's `androidx.compose.material3.AlertDialogDefaults`: the members the generated API names (design §5–§7). */
+public object AlertDialogDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val TonalElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** A reference: the host reads `AlertDialogDefaults.containerColor` where the widget renders. */
+  public val containerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("AlertDialogDefaults.containerColor")
+
+  /** A reference: the host reads `AlertDialogDefaults.iconContentColor` where the widget renders. */
+  public val iconContentColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("AlertDialogDefaults.iconContentColor")
+
+  /** A reference: the host reads `AlertDialogDefaults.shape` where the widget renders. */
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("AlertDialogDefaults.shape")
+
+  /** A reference: the host reads `AlertDialogDefaults.textContentColor` where the widget renders. */
+  public val textContentColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("AlertDialogDefaults.textContentColor")
+
+  /** A reference: the host reads `AlertDialogDefaults.titleContentColor` where the widget renders. */
+  public val titleContentColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("AlertDialogDefaults.titleContentColor")
 }
 
 /** The guest's `androidx.compose.material3.AssistChipDefaults`: the members the generated API names (design §5–§7). */
@@ -394,6 +449,40 @@ public object BadgeDefaults {
   public val containerColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.Color.reference("BadgeDefaults.containerColor")
+}
+
+/** The guest's `androidx.compose.material3.BottomSheetDefaults`: the members the generated API names (design §5–§7). */
+public object BottomSheetDefaults {
+  /** A reference: the host reads `BottomSheetDefaults.ContainerColor` where the widget renders. */
+  public val ContainerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("BottomSheetDefaults.ContainerColor")
+
+  @Deprecated("Keliver: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun DragHandle(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `BottomSheetDefaults.DragHandle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val Elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f)
+
+  /** A reference: the host reads `BottomSheetDefaults.ExpandedShape` where the widget renders. */
+  public val ExpandedShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("BottomSheetDefaults.ExpandedShape")
+
+  /** A reference: the host reads `BottomSheetDefaults.ScrimColor` where the widget renders. */
+  public val ScrimColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("BottomSheetDefaults.ScrimColor")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val SheetMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(640f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val SheetPeekHeight: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(56f)
+
+  @Deprecated("Keliver: `BottomSheetDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val windowInsets: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `BottomSheetDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
 /** The guest's `androidx.compose.material3.ButtonDefaults`: the members the generated API names (design §5–§7). */
@@ -1409,6 +1498,53 @@ public object ListItemDefaults {
   }
 }
 
+/** The guest's `androidx.compose.material3.MenuDefaults`: the members the generated API names (design §5–§7). */
+public object MenuDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val DropdownMenuItemContentPadding: dev.keliver.compose.foundation.layout.PaddingValues = dev.keliver.compose.foundation.layout.PaddingValues(start = dev.keliver.compose.ui.unit.Dp(12f), top = dev.keliver.compose.ui.unit.Dp(0f), end = dev.keliver.compose.ui.unit.Dp(12f), bottom = dev.keliver.compose.ui.unit.Dp(0f))
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val ShadowElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(3f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val TonalElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** A reference: the host reads `MenuDefaults.containerColor` where the widget renders. */
+  public val containerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("MenuDefaults.containerColor")
+
+  /** Creates a [MenuItemColors] that represents the default text and icon colors used in a [DropdownMenuItemContent]. */
+  @androidx.compose.runtime.Composable
+  public fun itemColors(
+  ): dev.keliver.compose.material3.MenuItemColors = dev.keliver.compose.material3.MenuItemColors(dev.keliver.compose.wire.DefaultsCall(85))
+
+  /** Creates a [MenuItemColors] that represents the default text and icon colors used in a [DropdownMenuItemContent]. */
+  @androidx.compose.runtime.Composable
+  public fun itemColors(
+    textColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    leadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    trailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledLeadingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledTrailingIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.MenuItemColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (textColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(textColor)
+    if (leadingIconColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(leadingIconColor)
+    if (trailingIconColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(trailingIconColor)
+    if (disabledTextColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(disabledTextColor)
+    if (disabledLeadingIconColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(disabledLeadingIconColor)
+    if (disabledTrailingIconColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledTrailingIconColor)
+    return dev.keliver.compose.material3.MenuItemColors(dev.keliver.compose.wire.DefaultsCall(86, args))
+  }
+
+  /** A reference: the host reads `MenuDefaults.shape` where the widget renders. */
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("MenuDefaults.shape")
+}
+
 /** The guest's `androidx.compose.material3.OutlinedTextFieldDefaults`: the members the generated API names (design §5–§7). */
 public object OutlinedTextFieldDefaults {
   /** Creates a [TextFieldColors] that represents the default input text, container, and content colors (including label, placeholder, icons, etc.) used in an [OutlinedTextField]. */
@@ -1592,6 +1728,38 @@ public object ScaffoldDefaults {
   @Deprecated("Keliver: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val contentWindowInsets: Nothing
     get() = throw UnsupportedOperationException("Keliver: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+}
+
+/** The guest's `androidx.compose.material3.SearchBarDefaults`: the members the generated API names (design §5–§7). */
+public object SearchBarDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val ShadowElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val TonalElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Creates a [SearchBarColors] that represents the different colors used in parts of the search bar in different states. */
+  @Deprecated("Keliver: 'containerColor': its default `SearchBarTokens.ContainerColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    dividerColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    inputFieldColors: dev.keliver.compose.material3.TextFieldColors = TODO("unreachable"),
+  ): dev.keliver.compose.material3.SearchBarColors = throw UnsupportedOperationException("Keliver: 'containerColor': its default `SearchBarTokens.ContainerColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** A reference: the host reads `SearchBarDefaults.dockedShape` where the widget renders. */
+  public val dockedShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("SearchBarDefaults.dockedShape")
+
+  /** A reference: the host reads `SearchBarDefaults.inputFieldShape` where the widget renders. */
+  public val inputFieldShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("SearchBarDefaults.inputFieldShape")
+
+  @Deprecated("Keliver: `SearchBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val windowInsets: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `SearchBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
 /** The guest's `androidx.compose.material3.SliderDefaults`: the members the generated API names (design §5–§7). */

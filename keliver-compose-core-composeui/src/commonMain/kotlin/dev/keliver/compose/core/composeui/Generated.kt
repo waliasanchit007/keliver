@@ -4253,6 +4253,15 @@ internal fun dev.keliver.compose.material3.ListItemColors.toCompose(): androidx.
   else -> { reportMismatchOnce("ListItemColors: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
+/** Makes the guest's recorded `MenuItemColors` by calling the real factory. */
+@Composable
+@dev.keliver.RedwoodCodegenApi
+public fun dev.keliver.compose.material3.MenuItemColors.toCompose(): androidx.compose.material3.MenuItemColors? = when (call.factory) {
+  85 -> androidx.compose.material3.MenuDefaults.itemColors()
+  86 -> run { val textColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val leadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val trailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val disabledTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; val disabledLeadingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: Color.Unspecified; val disabledTrailingIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: Color.Unspecified; androidx.compose.material3.MenuDefaults.itemColors(textColor = textColor, leadingIconColor = leadingIconColor, trailingIconColor = trailingIconColor, disabledTextColor = disabledTextColor, disabledLeadingIconColor = disabledLeadingIconColor, disabledTrailingIconColor = disabledTrailingIconColor) }
+  else -> { reportMismatchOnce("MenuItemColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
 /** Makes the guest's recorded `RadioButtonColors` by calling the real factory. */
 @Composable
 internal fun dev.keliver.compose.material3.RadioButtonColors.toCompose(): androidx.compose.material3.RadioButtonColors? = when (call.factory) {
@@ -4352,6 +4361,13 @@ internal fun defaultsColor(name: String): androidx.compose.ui.graphics.Color? = 
   "ProgressIndicatorDefaults.linearColor" -> androidx.compose.material3.ProgressIndicatorDefaults.linearColor
   "ProgressIndicatorDefaults.linearTrackColor" -> androidx.compose.material3.ProgressIndicatorDefaults.linearTrackColor
   "TimePickerDialogDefaults.containerColor" -> androidx.compose.material3.TimePickerDialogDefaults.containerColor
+  "BottomSheetDefaults.ContainerColor" -> androidx.compose.material3.BottomSheetDefaults.ContainerColor
+  "BottomSheetDefaults.ScrimColor" -> androidx.compose.material3.BottomSheetDefaults.ScrimColor
+  "AlertDialogDefaults.containerColor" -> androidx.compose.material3.AlertDialogDefaults.containerColor
+  "AlertDialogDefaults.iconContentColor" -> androidx.compose.material3.AlertDialogDefaults.iconContentColor
+  "AlertDialogDefaults.titleContentColor" -> androidx.compose.material3.AlertDialogDefaults.titleContentColor
+  "AlertDialogDefaults.textContentColor" -> androidx.compose.material3.AlertDialogDefaults.textContentColor
+  "MenuDefaults.containerColor" -> androidx.compose.material3.MenuDefaults.containerColor
   else -> null
 }
 
@@ -4381,6 +4397,11 @@ internal fun defaultsShape(name: String): androidx.compose.ui.graphics.Shape? = 
   "FloatingActionButtonDefaults.extendedFabShape" -> androidx.compose.material3.FloatingActionButtonDefaults.extendedFabShape
   "DatePickerDefaults.shape" -> androidx.compose.material3.DatePickerDefaults.shape
   "TimePickerDialogDefaults.shape" -> androidx.compose.material3.TimePickerDialogDefaults.shape
+  "BottomSheetDefaults.ExpandedShape" -> androidx.compose.material3.BottomSheetDefaults.ExpandedShape
+  "AlertDialogDefaults.shape" -> androidx.compose.material3.AlertDialogDefaults.shape
+  "MenuDefaults.shape" -> androidx.compose.material3.MenuDefaults.shape
+  "SearchBarDefaults.inputFieldShape" -> androidx.compose.material3.SearchBarDefaults.inputFieldShape
+  "SearchBarDefaults.dockedShape" -> androidx.compose.material3.SearchBarDefaults.dockedShape
   else -> null
 }
 
