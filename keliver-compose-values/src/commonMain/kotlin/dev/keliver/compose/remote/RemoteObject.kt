@@ -222,6 +222,9 @@ public class RemoteObject(
     if (targets == 0) cancelPending()
   }
 
+  /** Whether a widget that takes this object is composed (MS4-17: a state edited while its field is hidden has no host state to command). */
+  public val isBound: Boolean get() = bound > 0
+
   /** A command the guest does not await. */
   public fun send(member: Int, args: JsonObject) {
     enqueue(member, args)

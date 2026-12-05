@@ -31,6 +31,8 @@ import app.cash.zipline.Zipline
 import app.cash.zipline.loader.ManifestVerifier
 import app.cash.zipline.loader.ZiplineHttpClient
 import dev.keliver.compose.coil.widget.KeliverComposeCoilWidgetFactory
+import dev.keliver.compose.material3overlays.widget.KeliverComposeMaterial3OverlaysWidgetFactory
+import dev.keliver.compose.material3pickers.widget.KeliverComposeMaterial3PickersWidgetFactory
 import dev.keliver.compose.core.composeui.samples.native.ItemDetail
 import dev.keliver.compose.core.composeui.samples.native.SampleCard
 import dev.keliver.compose.core.composeui.samples.native.SampleOrders
@@ -80,13 +82,18 @@ internal fun nativeViewController(sample: String): UIViewController = ComposeUIV
  * The product route (native mode, or the guest on the generated root's renderers). [coil] is the
  * entry point's: only ProductCoil's reaches the coil group's renderers.
  */
-internal fun productViewController(launch: LaunchArguments, coil: () -> CoilFactory?): UIViewController = ComposeUIViewController {
+internal fun productViewController(launch: LaunchArguments, groups: () -> OptionalGroups): UIViewController = ComposeUIViewController {
   Window {
-    if (launch.mode == "guest") GuestSample(launch, coil) else NativeSample(launch.sample)
+    if (launch.mode == "guest") GuestSample(launch, groups) else NativeSample(launch.sample)
   }
 }
 
 internal typealias CoilFactory = KeliverComposeCoilWidgetFactory<@Composable (Modifier) -> Unit>
+internal typealias PickersFactory = KeliverComposeMaterial3PickersWidgetFactory<@Composable (Modifier) -> Unit>
+internal typealias OverlaysFactory = KeliverComposeMaterial3OverlaysWidgetFactory<@Composable (Modifier) -> Unit>
+
+/** The optional groups an executable ships (each null is a group the host was built without). */
+internal class OptionalGroups(val coil: CoilFactory? = null, val pickers: PickersFactory? = null, val overlays: OverlaysFactory? = null)
 
 @Composable
 private fun Window(content: @Composable () -> Unit) {
@@ -105,11 +112,14 @@ private fun NativeSample(sample: String) {
 }
 
 @Composable
-private fun GuestSample(launch: LaunchArguments, coil: () -> CoilFactory?) {
+private fun GuestSample(launch: LaunchArguments, groups: () -> OptionalGroups) {
   val url = launch.manifestUrl ?: error("guest mode needs a manifest URL (the third launch argument)")
   val app = remember { treehouseApp(url) }
   // No legacy keliver-material system; Coil only in the ProductCoil executable.
-  val widgetSystem = remember { keliverComposeWidgetSystem(coil = coil()) }
+  val widgetSystem = remember {
+    val g = groups()
+    keliverComposeWidgetSystem(coil = g.coil, material3Pickers = g.pickers, material3Overlays = g.overlays)
+  }
   val source = remember {
     object : TreehouseContentSource<SizeSamples> {
       override fun get(app: SizeSamples) = app.launch(launch.sample)

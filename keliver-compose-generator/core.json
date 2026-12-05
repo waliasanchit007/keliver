@@ -98,7 +98,6 @@
     "androidx.compose.material3.OutlinedButton(onClick,modifier,enabled,shape,colors,elevation,border,contentPadding,interactionSource,content)",
     "androidx.compose.material3.IconButton(onClick,modifier,enabled,colors,interactionSource,shape,content)",
     "androidx.compose.material3.HorizontalDivider(modifier,thickness,color)",
-    "androidx.compose.material3.TimeInput(state,modifier,colors)",
     "androidx.compose.material3.TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)",
     "androidx.compose.material3.Scaffold(modifier,topBar,bottomBar,snackbarHost,floatingActionButton,floatingActionButtonPosition,containerColor,contentColor,contentWindowInsets,content)",
     "androidx.compose.material3.FloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)",
@@ -130,6 +129,16 @@
     "androidx.compose.material3.BadgedBox(badge,modifier,content)",
     "androidx.compose.material3.CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)",
     "androidx.compose.material3.LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)",
+    "androidx.compose.material3.Checkbox(checked,onCheckedChange,modifier,enabled,colors,interactionSource)",
+    "androidx.compose.material3.TriStateCheckbox(state,onClick,modifier,enabled,colors,interactionSource)",
+    "androidx.compose.material3.Switch(checked,onCheckedChange,modifier,thumbContent,enabled,colors,interactionSource)",
+    "androidx.compose.material3.RadioButton(selected,onClick,modifier,enabled,colors,interactionSource)",
+    "androidx.compose.material3.Slider(value,onValueChange,modifier,enabled,valueRange,steps,onValueChangeFinished,colors,interactionSource)",
+    "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)",
+    "androidx.compose.material3.OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)",
+    "androidx.compose.material3.TextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",
+    "androidx.compose.material3.OutlinedTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",
+    "androidx.compose.foundation.text.BasicTextField(state,modifier,enabled,readOnly,inputTransformation,textStyle,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,interactionSource,cursorBrush,outputTransformation,decorator,scrollState)",
     "androidx.compose.material3.SmallFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)",
     "androidx.compose.material3.LargeFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)",
     "androidx.compose.material3.ExtendedFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)",
@@ -203,6 +212,10 @@
   "stubMessages": [
     {"match": ["androidx.compose.material3.LinearProgressIndicator", "androidx.compose.material3.CircularProgressIndicator"], "kind": "notYet",
      "message": "not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator()."},
+    {"match": ["androidx.compose.material3.SingleChoiceSegmentedButtonRow", "androidx.compose.material3.MultiChoiceSegmentedButtonRow", "androidx.compose.material3.SegmentedButton"], "kind": "notYet",
+     "message": "not yet (0.5.x, MS4-17b): a segmented button is an extension of its row's scope (SingleChoiceSegmentedButtonRowScope), and the generator does not yet pass a scope receiver into an extension widget. Until then, use a Row of OutlinedButton or FilterChip."},
+    {"match": ["androidx.compose.material3.Slider", "androidx.compose.material3.RangeSlider"], "kind": "notYet",
+     "message": "not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range."},
     {"match": ["androidx.compose.material3.Divider"], "kind": "never",
      "message": "Compose renamed Divider in Material 3 1.2. Use HorizontalDivider(), or VerticalDivider() inside a Row with a height."},
     {"match": ["androidx.compose.ui.layout.Layout", "androidx.compose.ui.layout.SubcomposeLayout"], "kind": "never",
@@ -279,11 +292,6 @@
     "androidx.compose.foundation.pager.PagerState|initialPage=currentPage,initialPageOffsetFraction=currentPageOffsetFraction",
     "androidx.compose.foundation.lazy.grid.LazyGridState|initialFirstVisibleItemIndex=firstVisibleItemIndex,initialFirstVisibleItemScrollOffset=firstVisibleItemScrollOffset",
     "androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState|initialFirstVisibleItemIndex=firstVisibleItemIndex,initialFirstVisibleItemScrollOffset=firstVisibleItemScrollOffset",
-    "androidx.compose.material3.SheetState#rememberModalBottomSheetState",
-    "androidx.compose.material3.DatePickerState|initialSelectedDateMillis=selectedDateMillis",
-    "androidx.compose.material3.DateRangePickerState|initialSelectedStartDateMillis=selectedStartDateMillis,initialSelectedEndDateMillis=selectedEndDateMillis",
-    "androidx.compose.material3.TimePickerState|initialHour=hour,initialMinute=minute",
-    "androidx.compose.material3.TooltipState|initialIsVisible=isVisible",
     "androidx.compose.material3.SwipeToDismissBoxState",
     "androidx.compose.material3.SliderState|value=value",
     "androidx.compose.material3.RangeSliderState|activeRangeStart=activeRangeStart,activeRangeEnd=activeRangeEnd",
@@ -292,8 +300,37 @@
     "androidx.compose.material3.SnackbarHostState#<init>",
     "androidx.compose.material3.pulltorefresh.PullToRefreshState"
   ],
+  "dropParams": [
+    "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#labelPosition",
+    "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#contentPadding",
+    "androidx.compose.material3.OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#labelPosition",
+    "androidx.compose.material3.OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#contentPadding",
+    "androidx.compose.material3.TextFieldDefaults.colors#selectionColors",
+    "androidx.compose.material3.OutlinedTextFieldDefaults.colors#selectionColors"
+  ],
+  "reconcileStringValue": [
+    "androidx.compose.material3.TextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",
+    "androidx.compose.material3.OutlinedTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",
+    "androidx.compose.foundation.text.BasicTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,visualTransformation,onTextLayout,interactionSource,cursorBrush,decorationBox)"
+  ],
+  "handWrittenRemoteObjects": [
+    "androidx.compose.foundation.text.input.TextFieldState"
+  ],
+  "publicConverters": ["androidx.compose.material3.TimePickerColors"],
+  "moved": [
+    {"widget": "androidx.compose.material3.TimeInput(state,modifier,colors)", "to": "material3-pickers"},
+    {"remote": "androidx.compose.material3.DatePickerState", "to": "material3-pickers"},
+    {"remote": "androidx.compose.material3.DateRangePickerState", "to": "material3-pickers"},
+    {"remote": "androidx.compose.material3.TimePickerState", "to": "material3-pickers"},
+    {"remote": "androidx.compose.material3.SheetState", "to": "material3-overlays"},
+    {"remote": "androidx.compose.material3.TooltipState", "to": "material3-overlays"}
+  ],
   "corpus": {
     "exempt": [
+      {
+        "spec": "androidx.compose.material3.TimePickerDefaults.colors",
+        "reason": "its only consumer, TimeInput, moved to the optional group material3-pickers (SIZE_OPTIONS step 3), and is sampled there with these factories (corpus.material3-pickers.report.md, written into this module's sameSourceTest as GeneratedCorpusPickers.kt, whose test root installs the group's renderer); the factory stays core's (the values owner's lock and the shared call-record replay)"
+      },
       {
         "spec": "androidx.compose.material3.SnackbarHostState",
         "reason": "no same-source form: Compose builds it with `remember { SnackbarHostState() }`, and the guest's proxy takes a remote object its own `rememberSnackbarHostState()` registers, which a factory called inside `remember {}` has no composition to do. MS4-07 follow-up: a compile error for `SnackbarHostState()` that points to `rememberSnackbarHostState()`; revisit when SnackbarHost joins the lock"

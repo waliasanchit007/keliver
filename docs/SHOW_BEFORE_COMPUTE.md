@@ -60,6 +60,44 @@ time (4 ms when warm). The guest's first composition of the same list costs 45�
 anything is sent. The stored list is 7.9 KB gzipped and draws pixel-identical to the live host.
 Only the A12 can say whether this lands within native + 0.4 s (section 7).
 
+**A6 on the A12 (2026-12-05; bench arms of [PR #384](nf5-a6/README.md); [`THREE_WAY_BENCHMARK.md`, "NF5 A6"](THREE_WAY_BENCHMARK.md#nf5-a6-the-cached-first-frames-bench-arms-a12-2026-12-05)).**
+Every arm was valid, 10 of 10 launches. The owner reads these before (A) is on by default.
+
+| Gate | Verdict | Reading |
+|---|---|---|
+| A-1 | **MET** | the frame drew at 633 ms, against native's list data at 650.5 (+ 400) |
+| A-2 | **MET** | 622.5 ms |
+| A-2b | **NOT MET** | lead 264.5 ms, against ≥ 300; so **option (c)** of decision 8 (decided 2026-11-24, as recommended); A5 builds it |
+| A-3 | **NOT MET** | took over 133.5 ms after today's data frame (1,898.5 against 1,765) |
+| A-4 | **NOT MET** | +32.5 ms, against + 10 |
+| A-5 | **MET** | by pixels, 0 of 5 |
+| A-6 | reported | store construction 7 ms, open 8 ms (16 with a session change's deletion), read 35 ms, compose 78 ms, all on the main thread (the marks miss about 7 ms of it) |
+| A-7 | **NOT MET** | only on its `dark` case (below) |
+| A-8 | **NOT MET** | on the simulator's A-4: +21.5 against + 10; ordering 10 of 10, A-5 0 of 5 |
+
+- **A-2b: no choice is pending.** Decision 8 was decided on 2026-11-24 ("as recommended"): if A-2b
+  misses, option (c), under `parallel` draw at once and drop the frame on `LOAD_NAMED`. A5 builds
+  it. A6 did not exercise `LOAD_NAMED`, so (c)'s host test (2.8) and a `LOAD_NAMED` check go with
+  A5. The owner may revisit it (the lead missed by about 35 ms, on a pessimistic model).
+- **A-7 stays NOT MET, as pre-registered. Its `dark` case did not test anything on this phone:** the
+  phone is already in dark mode, so the case's `night=yes` did not change the key, and the frame was
+  correctly a hit. A supplementary `night=no` case, run once by hand outside the bar with a log
+  line only and no recording, missed and named `configuration.night`; it is informative only. The
+  kit fix (`night=flip`; a configuration case that does not change the key counts as INVALID) is in
+  a separate PR.
+- **A-3 and A-4: the ordering explains part, not all, and it is the design's order too.** From the
+  cold lines' marks (no trace): the guest's code load starts 104 ms later under cache-first (57.5
+  before `contentSet`, 46.5 after) and 21 ms later with no frame. About 30 ms of A-3 and about 10
+  ms of A-4 come after the load has started. Under `parallel`, whose frame composes after the load
+  has started, A-3 is still missed by 31.5 ms, so both changes are needed. iOS's A-4 miss is not
+  the store (about 1.65 ms). The designed host has the same order (section 2.1;
+  `scripts/templates/production-host/src/main/kotlin/KeliverScreen.kt:87` starts the load in a
+  `LaunchedEffect`, after the first composition). **PROPOSED (maintainer, 2026-12-05; owner to
+  confirm), a timing requirement for A4b/A5:** the guest's code load starts before the frame's
+  store read and composition, and the read does not sit on the main thread's critical path. The
+  bench re-run (arms `prestart`, `loadfirst`, `ioread`) is being built in a separate PR and runs
+  at the next A12 checkpoint with A-3, A-4, A-7 and A-8.
+
 **(B) Pre-composed destinations: three steps before any (B) PR.** Changing a hidden detail's
 arguments is 2.6–7.5× cheaper than composing it fresh on the Mac. But on the A12 every guest step
 pays a large fixed cost. Even a detail that is already composed with the right item took 80–85 ms
@@ -683,7 +721,8 @@ No identity recorded means no frame.
 the row for `parallel` is the one most users get. Under it the frame waits for the lookup; on a slow
 network the lookup can take about as long as the guest's own data, and (A) then gains little on the
 default path. Gate A-2b measures that, with a pass bar (section 7), and decision 8 says what to do if
-it misses. Its options, priced:
+it misses (it missed on the A12, 2026-12-05, so **option (c)**, as decided 2026-11-24). Its options,
+priced:
 - **(a) Strict, as above** (recommended for the first ship): the frame never shows a release that
   might be replaced. Cost: on a slow lookup the frame comes late.
 - **(b) The existing per-channel `cache-first` override.** Cost: it also gives up `parallel`'s
@@ -1769,7 +1808,7 @@ content without one) and **guest took over** (the draw after the swap).
 |---|---|---|
 | A-1 | first content drawn, with a frame, `cache-first` | within native + 0.4 s of native's list-data frame (about 1.13 s) |
 | A-2 | the same under `parallel` with the bench's local lookup | within native + 0.4 s |
-| A-2b | the same under `parallel` (the shipped default) with a **throttled remote lookup** (a server behind a 3G profile: 300 ms RTT, 1.6 Mbit/s, cold DNS and TLS) | **the frame's first draw at least 300 ms before A-3 (guest took over), median of 10.** If it misses, decision 8 chooses between its options (b) and (c) (2.8) |
+| A-2b | the same under `parallel` (the shipped default) with a **throttled remote lookup** (a server behind a 3G profile: 300 ms RTT, 1.6 Mbit/s, cold DNS and TLS) | **the frame's first draw at least 300 ms before A-3 (guest took over), median of 10.** If it misses, decision 8 (decided 2026-11-24, as recommended) takes option (c) (2.8). **A6 on the A12: missed (264.5 ms), so (c); see section 0** |
 | A-3 | guest took over | not later than today's data frame for the same build |
 | A-4 | cold start without a frame (first launch, after a session change) | not slower than today by more than 10 ms |
 | A-5 | the swap | no frame without content between the frame and the guest's (frame trace); pixel diff of the swap frames |
@@ -1886,7 +1925,7 @@ and 6), with no new design round needed.
 | **A3c** | `keliver-treehouse-host`, `keliver-widget`, `keliver-protocol-host` | `FrameRecorder`: the rule of 2.3 with all seven conditions, `inputSeen()`, `ScrollOrigin` and `TextLines` (the interfaces) and `widgetsUnder(id)`, `writeSkipped(reason)`; record only when exactly one node carries the `CACHED_FRAME` mark and it is the root's direct child, otherwise `writeSkipped(reason)` | I11's navigation test; one blocked write per condition, each recording its reason; a scroller tag without `ScrollOrigin` blocks the write | the same |
 | **A4a** (retargeted under Q17) | `keliver-treehouse-host-composeui`; the prototype's composeui module and the product's `LazyRuntime` copy; the generator's host emitter | the root input observer in `TreehouseContent`; `ScrollOrigin` on `LazyColumn`/`LazyRow` (the hand `LazyRuntime`'s two copies) and on `verticalScroll`/`horizontalScroll`; `TextLines` on `Text`; replay snapping for `AnimatedVisibility` and `animateContentSize` (2.4). Hooks in generated renderers come from the generator's host emitter, so they reach both copies by regeneration. Legacy's `AnimatedBorder` clock phase and its pager's auto-advance are not built (MS4-36 builds the generated pagers') | per scroller: scrolled by a pixel blocks the write; I4's height-equality test; the snapping tests (2.4); input observer tests | apiCheck; the height test |
 | **A4b** | `keliver-treehouse-host-composeui` | `CachedFrameContent` (inert, cache-only images, indicator slot, no frame for a restored binding), `FrameHandOff` (both limits, deferred update, `LocalContentShown`), the swap's accessibility; **wrap the content's event sink with `recorder.eventSink`, with the semantics click and scroll tests (TalkBack double-tap; a tap inside a dialog or popup window), as a precondition for turning recording on** (A4a built the root observer only: a dialog or popup is a separate window the root never sees, and a TalkBack action reaches the guest only through the sink) | I3, I4, I12 host tests; the semantics click and scroll tests above; the Hindi corpus (the `notMeasured:height` reason) on the A12 and the iOS simulator, for the owner's Devanagari decision; **0 differing pixels on the prototype's generated widgets** (retargeted under Q17, as appendix C's table A), replayed against live, on real multi-batch sequences from the sample app's screens | the host tests; the pixel gate |
-| **A5** | templates (Android, iOS), docs | the start table on `StartChoice.mode` (and option (c) if decision 8 takes it), the `codeLoadSuccess` check, `session()` and `accounts = NONE`, storage dirs, the off switch from the index, adopter docs (what `Shell` does not hide, I2); **preconditions for turning recording on, each owned here (A4b's row-deliverables list names them): (1) cache-only images (a replayed frame makes no network request: owner step, make `LocalFrameReplay` readers and the template's image loader cache-only, with a test that a replayed frame issues no request); (2) the I3 tests, an IME request into a field nested in a focus group and an Android back press reaching the activity while the frame is up (owner step: write them on the template's host, and close or document the nested-focus gap); (3) the M6 tests, a semantics click or scroll action and a tap in a dialog or popup, through the real `TreehouseAppContent` binding (owner step: extend `FrameTapWiringTest` or a host test with a real Compose widget host); (4) the lazy-list report events generated (owner step: the A1 follow-up, until then every screen with a list skips as `input`)** | template tests (start table; backup exclusion; fail closed); the four precondition tests above | reference-app and ios-host workflows |
+| **A5** | templates (Android, iOS), docs | the start table on `StartChoice.mode` (and option (c), which decision 8 takes since A-2b missed on the A12: with its host test and a `LOAD_NAMED` check, which A6 did not exercise), the `codeLoadSuccess` check, `session()` and `accounts = NONE`, storage dirs, the off switch from the index, adopter docs (what `Shell` does not hide, I2); **preconditions for turning recording on, each owned here (A4b's row-deliverables list names them): (1) cache-only images (a replayed frame makes no network request: owner step, make `LocalFrameReplay` readers and the template's image loader cache-only, with a test that a replayed frame issues no request); (2) the I3 tests, an IME request into a field nested in a focus group and an Android back press reaching the activity while the frame is up (owner step: write them on the template's host, and close or document the nested-focus gap); (3) the M6 tests, a semantics click or scroll action and a tap in a dialog or popup, through the real `TreehouseAppContent` binding (owner step: extend `FrameTapWiringTest` or a host test with a real Compose widget host); (4) the lazy-list report events generated (owner step: the A1 follow-up, until then every screen with a list skips as `input`)** | template tests (start table; backup exclusion; fail closed); the four precondition tests above | reference-app and ios-host workflows |
 | **A6** | sample, benchmarks | the bench's `x=cachedframe`, both marks, the throttled lookup; the iOS simulator arm | — | **A-1 to A-8**; the owner reads them before (A) is on by default |
 
 **(B)**, in this order. Its PRs wait for R0 and R1 (decision 7 was decided on 2026-11-24, and the

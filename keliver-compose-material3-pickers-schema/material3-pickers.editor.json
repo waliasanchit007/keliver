@@ -1,0 +1,9 @@
+{
+  "group": "material3-pickers",
+  "widgets": [
+    {"name": "TimeInput", "compose": "androidx.compose.material3.TimeInput", "guest": "dev.keliver.compose.material3.TimeInput", "palette": "androidx.compose.material3", "tag": 1, "schemaClass": "GenTimeInput1", "doc": "Time pickers help users select and set a specific time.", "optIn": ["androidx.compose.material3.ExperimentalMaterial3Api"], "params": [{"name": "state", "kind": "timePickerState", "type": "dev.keliver.compose.material3.TimePickerState", "doc": "state for this timepicker, allows to subscribe to changes to [TimePickerState.hour] and [TimePickerState.minute], and set the initial time for this picker."}, {"name": "modifier", "kind": "modifier", "doc": "the [Modifier] to be applied to this time input."}, {"name": "colors", "kind": "timePickerColors", "type": "dev.keliver.compose.material3.TimePickerColors", "default": "TimePickerDefaults.colors()", "defaultCase": "expression", "doc": "colors [TimePickerColors] that will be used to resolve the colors used for this time input in different states."}]}
+  ],
+  "modifiers": [
+
+  ]
+}

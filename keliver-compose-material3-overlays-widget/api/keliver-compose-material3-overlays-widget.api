@@ -1,0 +1,14 @@
+public abstract interface class dev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetFactory {
+}
+
+public final class dev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetSystem : dev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetFactoryOwner, dev/keliver/widget/WidgetSystem {
+	public static final field Companion Ldev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetSystem$Companion;
+	public fun <init> (Ldev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetFactory;)V
+	public fun apply (Ljava/lang/Object;Ldev/keliver/Modifier$UnscopedElement;)V
+	public fun getKeliverComposeMaterial3Overlays ()Ldev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetFactory;
+}
+
+public final class dev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetSystem$Companion {
+	public final fun allChildren (Ldev/keliver/widget/Widget;)Ljava/util/List;
+}
+
