@@ -131,11 +131,19 @@ stageC() {
   begin stageC guest-c guest-cl cf-loadfirst cf-ioread cf-loadfirst-ioread
   k=0
   while [ $k -le $N ]; do
-    one guest-c $k -e form guest
-    one guest-cl $k -e form guest -e x loadfirst
-    one cf-loadfirst $k -e form guest -e x cachedframe,loadfirst
-    one cf-ioread $k -e form guest -e x cachedframe,ioread
-    one cf-loadfirst-ioread $k -e form guest -e x cachedframe,loadfirst,ioread
+    # The order inside a round ROTATES by the round number (round k starts at arm k mod 5), so no arm
+    # always runs first or last after the same neighbour.
+    r=0
+    while [ $r -lt 5 ]; do
+      case $(( (r + k) % 5 )) in
+        0) one guest-c $k -e form guest ;;
+        1) one guest-cl $k -e form guest -e x loadfirst ;;
+        2) one cf-loadfirst $k -e form guest -e x cachedframe,loadfirst ;;
+        3) one cf-ioread $k -e form guest -e x cachedframe,ioread ;;
+        4) one cf-loadfirst-ioread $k -e form guest -e x cachedframe,loadfirst,ioread ;;
+      esac
+      r=$((r + 1))
+    done
     k=$((k + 1))
   done
   finish stageC guest-c guest-cl cf-loadfirst cf-ioread cf-loadfirst-ioread
@@ -144,11 +152,18 @@ stageD() {
   begin stageD guest-d guest-dl cf-loadfirst-nf cf-ioread-nf cf-loadfirst-ioread-nf
   k=0
   while [ $k -le $N ]; do
-    one guest-d $k -e form guest
-    one guest-dl $k -e form guest -e x loadfirst
-    one cf-loadfirst-nf $k -e form guest -e x cachedframe,loadfirst --es a6session nfL$k
-    one cf-ioread-nf $k -e form guest -e x cachedframe,ioread --es a6session nfI$k
-    one cf-loadfirst-ioread-nf $k -e form guest -e x cachedframe,loadfirst,ioread --es a6session nfB$k
+    r=0
+    while [ $r -lt 5 ]; do
+      # rotated per round, as stageC; sessions are per arm and round, so consecutive launches always change it
+      case $(( (r + k) % 5 )) in
+        0) one guest-d $k -e form guest ;;
+        1) one guest-dl $k -e form guest -e x loadfirst ;;
+        2) one cf-loadfirst-nf $k -e form guest -e x cachedframe,loadfirst --es a6session nfL$k ;;
+        3) one cf-ioread-nf $k -e form guest -e x cachedframe,ioread --es a6session nfI$k ;;
+        4) one cf-loadfirst-ioread-nf $k -e form guest -e x cachedframe,loadfirst,ioread --es a6session nfB$k ;;
+      esac
+      r=$((r + 1))
+    done
     k=$((k + 1))
   done
   finish stageD guest-d guest-dl cf-loadfirst-nf cf-ioread-nf cf-loadfirst-ioread-nf

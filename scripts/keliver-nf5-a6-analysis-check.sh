@@ -41,7 +41,8 @@ defaults() {
   TF=1060; TT=1500; TDONE=1430; THAND=Ready   # cf-throttle
   TIT=2600                               # cf-throttle-items tookOver
   NFD=1528; NFFRAME="miss:Absent"        # cf-noframe: dataDrawn, frame
-  A5BADN=0; A5DIFFN=0                    # cf-a5: measured launches with a bad frame / a differing pixel
+  A5SIZEN=0; A5MISSN=0; B5SIZEN=0       # cf-a5 / a5b ioread: launches with a size change after the first F draw / with no image (missed)
+  A5BADN=0; A5DIFFN=0                   # cf-a5: measured launches with a bad frame / a differing pixel
   A7BAD=""                               # an A-7 case to break
   A7NOOP=""                              # a configuration case whose override changed nothing (its a6_cfg = the default's)
   BARMS=0; BPRE=1                        # A6b's arms generated; BPRE=0: the prestart arms' launches carry no prestartUsed mark
@@ -129,7 +130,12 @@ gen() { # dir
     local diff=0 bad=0
     [ "$k" -le "$A5DIFFN" ] && diff="77;box=0,300-1079,2399"
     [ "$k" -le "$A5BADN" ] && bad=2
-    cf_row "$d/cf-a5.txt" 410 1500 Ready hit "" "differing=$diff;frames=40;post=30;bad=$bad;firstBad=$([ "$bad" = 0 ] && echo -1 || echo 31);ink=100/100;of=1080x2400;png=a5-$k"
+    local px="differing=$diff;frames=40;post=30;bad=$bad;firstBad=$([ "$bad" = 0 ] && echo -1 || echo 31);ink=100/100;of=1080x2400;size0=1080x2400;state0=F;sizeChanged=false;png=a5-$k"
+    # A5SIZEN: a size change after the first draw of the frame (BAD, with evidence), as the A6b kit now records it
+    [ "$k" -le "$A5SIZEN" ] && px="differing=size;frames=40;post=30;bad=3;firstBad=0;ink=100/100;of=1080x2300;size0=1080x2400;state0=F;sizeChanged=true;png=a5-$k"
+    # A5MISSN: no image at all (the kit's remaining `missed`)
+    [ "$k" -le "$A5MISSN" ] && px="missed:frames=0;firstF=never"
+    cf_row "$d/cf-a5.txt" 410 1500 Ready hit "" "$px"
   done
   # A-7.
   local c field cfg dflt="w=384;h=816;density=1.88;fontScale=1.00;locale=en-GB;night=yes"
@@ -165,7 +171,9 @@ gen() { # dir
         cf_row "$d/$arm.txt" 400 1500 Ready hit "" "differing=0;frames=40;post=30;bad=0;firstBad=-1;ink=100/100;of=1080x2400;png=a5-$arm-0"
         for k in 1 2 3; do
           local b5bad=0; [ "$arm" = cf-a5-ioread ] && [ "$k" -le "$B5BADN" ] && b5bad=2
-          cf_row "$d/$arm.txt" 410 1500 Ready hit "" "differing=0;frames=40;post=30;bad=$b5bad;firstBad=-1;ink=100/100;of=1080x2400;png=a5-$arm-$k"
+          local b5px="differing=0;frames=40;post=30;bad=$b5bad;firstBad=-1;ink=100/100;of=1080x2400;png=a5-$arm-$k"
+          [ "$arm" = cf-a5-ioread ] && [ "$k" -le "$B5SIZEN" ] && b5px="differing=size;frames=40;post=30;bad=2;firstBad=0;ink=100/100;of=1080x2300;size0=1080x2400;state0=F;sizeChanged=true;png=a5-$arm-$k"
+          cf_row "$d/$arm.txt" 410 1500 Ready hit "" "$b5px"
         done
       done
     fi
@@ -325,6 +333,14 @@ case_ b-a1-nodata BARMS=1 NONATIVE=1 -- "V:A-1[cf-loadfirst] NO DATA" "V:A-3[cf-
 # M3: A-5[arm] on the a5b arms, with the A-5 rule.
 case_ b5-met BARMS=1 B5=1 -- "V:A-5[cf-a5-loadfirst] MET" "V:A-5[cf-a5-ioread] MET" "V:A-5[cf-a5-loadfirst-ioread] MET"
 case_ b5-bad BARMS=1 B5=1 B5BADN=1 -- "V:A-5[cf-a5-ioread] NOT MET (pixels: 1 of 3 launches have a frame that is not the settled screen)" "V:A-5[cf-a5-loadfirst] MET"
+# A-5 (the A6b A12 finding): a size change after the first F draw is a BAD frame with its evidence, never a
+# missed launch; a launch with no image at all stays missed (and, below the 80% rule, makes A-5 INVALID).
+case_ a5-size-change A5SIZEN=1 -- "V:A-5 NOT MET (pixels: 1 of 3 launches have a frame that is not the settled screen)" \
+  "T:differing=size;frames=40;post=30;bad=3;firstBad=0;ink=100/100;of=1080x2300;size0=1080x2400;state0=F;sizeChanged=true"
+case_ a5-missed-1 A5MISSN=1 -- "V:A-5 INVALID" "T:no pixel result (missed:frames=0;firstF=never)"
+case_ a5b-size-change BARMS=1 B5=1 B5SIZEN=1 -- "V:A-5[cf-a5-ioread] NOT MET (pixels: 1 of 3 launches have a frame that is not the settled screen)" "V:A-5[cf-a5-loadfirst] MET"
+# rr-392's L-a: A-1[arm] is INVALID like A-3[arm] when the frame drew in too few launches.
+case_ l-a-a1-invalid BARMS=1 BNODRAWN=3 -- "V:A-1[cf-loadfirst] INVALID (the frame drew in 2 of 5 launches, need 4)" "V:A-1[cf-ioread] MET"
 # L1: the new A-6 marks are printed (cf-cachefirst and cf-noframe).
 case_ l1-a6-marks -- "T:A-6 (reported): main-thread a6 block (n_a6TotalMs, cf-cachefirst): 19.5 /" "T:cf-noframe: 4.2 /" "T:configuration (n_a6ConfigMs) 0.3 /" "T:(reported, cf-noframe): a6 start 3.1 /"
 # L3: spread values whose median (1500, 120) differs from the mean (1650, 346), min and max.

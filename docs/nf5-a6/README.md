@@ -173,7 +173,22 @@ primer of cf-prestart-nf has the default session, so the measured launch really 
 **`a5b`: A-5's pixels on the new arms** whose frame lands in a LATER composition (`loadfirst`, `ioread`,
 both): `cf-a5-loadfirst`, `cf-a5-ioread`, `cf-a5-loadfirst-ioread`, five measured launches each, images
 named per arm (`a5-<arm>-<uptime>-frame|live|bad.png`), and `A-5[<arm>]` lines with cf-a5's rule. Prestart
-is not run (its swap is not new).
+is not run (its swap is not new). **The A12 session's `a5b` was INVALID** (`missed:frames=36–40`): the
+capture rejected a launch whose first and last images had a different pixel count (`a.size != b.size`),
+and the first image was taken when `frameComposed` flipped, i.e. at an EARLIER, empty draw of a frame
+composed in a later recomposition. Fixed: the capture starts at the first window draw of the frame (`F`,
+from the draw listener); a size change after it is a BAD frame (`differing=size`, `bad≥1`, `sizeChanged=true`),
+never missed; every result carries `size0` (the first image's size), `state0` (the draw state at the first
+capture) and the first image's ink, and the PNGs are always saved (per arm and launch). `missed` is left only
+for a launch with no image at all.
+
+**Limitations of the order inside a round.** stageC and stageD ROTATE the arms' order per round (round k
+starts at arm k mod 5); stageA, stageB and stageP keep a fixed order (A6's), and a5b runs its arms in blocks
+(a pixel check, not a timing, so the order does not matter). Same-setup guests agreed across stages within
+about 3–7 ms on the A12, so a position effect looks small.
+**stageP's numbers are PRIMED** (each measured launch follows a launch with its own `x`); stageA/C/D's are
+not, so they must not be compared across stages: only `A-1[cf-prestart]` crosses (against stageA's native,
+with its 400 ms margin).
 
 **Marks (A-6).** The main thread's work that A6 did not account for is now marked: `n_a6TotalMs` (the
 whole block in `onCreate`), `n_a6StartMs`, `n_a6ConfigMs` (`configurationOf`), `n_a6RecorderMs`
@@ -377,9 +392,21 @@ adb -s SERIAL shell '(nohup sh /data/local/tmp/nf5a6/run.sh stageA stageB stageC
 **305 launches** (282 of 10–12 s, about 52 minutes, plus a7's 23 at about 20 s with recordings, about 8
 minutes): **about 60–65 minutes of phone time** (without stageA/B: 217 launches, about 45 minutes; the
 A6 session's references are then only as same-day as that session). `analysis.txt` ends with the nine A6
-verdict lines and then `A-1[<arm>]` / `A-3[<arm>]` / `A-4[<arm>]` / `A-5[<arm>]` lines. Every stage
-appends to `out/` and `analyse.sh` re-reads all of it. `run.sh a7` alone re-runs A-7 (an `a7-*.mp4` per
-case, to be looked at: the owner's screenshot half).
+verdict lines and then `A-1[<arm>]` / `A-3[<arm>]` / `A-4[<arm>]` / `A-5[<arm>]` lines (`A-1[arm]` and
+`A-3[arm]` are INVALID when the frame drew in fewer than 80% of the launches). `out/` keeps the files of
+every stage run, a rerun stage replaces its own files (`begin` removes them), and `analyse.sh` re-reads all
+of it. `run.sh a7` alone re-runs A-7 (an `a7-*.mp4` per case, to be looked at: the owner's screenshot half).
+
+**A-5 rerun, and A-2's comparability, at the next A12 checkpoint** (install THIS head: one APK):
+1. `run.sh a5b` with NA5=5 (about 18 launches of about 20 s with the pixel capture, **about 6 minutes**);
+   `analyse.sh`: read `A-5[<arm>]` and, for any BAD or missed launch, `size0`/`state0`/`ink` and the saved
+   `a5-<arm>-<uptime>-*.png` pairs. The raw A12 `out/` of the earlier session is not needed.
+2. **A-2's comparability check** (A6b's references moved on the A12: A-2 796.5 against A6's 622.5, the
+   frame drawing about 260 ms after the lookup ended against about 120 before; the diff of A6's kit
+   (`d34de2422`) against this head does not touch that path, see the PR). To tell phone from kit: build
+   `d34de2422` as the same package, install it, `run.sh stageA` (N=10, 66 launches, about 12 minutes), then
+   install THIS head and `run.sh stageA` again: if cf-parallel's `frameDrawn − lookupDone` is the same
+   under both kits the shift is the phone's; if it differs, it is the kit's. About 25 minutes in all.
 
 **The iOS A-8 rerun** (the simulator, in parallel on the Mac, about 20 minutes): `bash
 scripts/keliver-nf5-a6-ios-sim.sh --out N/a6-ios` as before. **A-8 needs no change**: its arms are

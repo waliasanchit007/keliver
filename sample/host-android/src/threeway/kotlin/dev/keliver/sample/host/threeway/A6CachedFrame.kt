@@ -186,6 +186,9 @@ internal class A6CachedFrame(
   private var dataInTree = false
   private var startedAt = 0L
   private var tookOverEndAt = 0L
+
+  /** When the window's first draw of the frame (`F`) started (0 = none yet): where the pixel capture begins. */
+  @Volatile private var firstFDrawAt = 0L
   @Volatile private var pixelsDone = false
   private val draws = A6Keys.DrawSequence()
   private var drawListener: ViewTreeObserver.OnDrawListener? = null
@@ -493,7 +496,12 @@ internal class A6CachedFrame(
   private fun watchDraws() {
     val decor: View = activity.window.decorView
     val listener = ViewTreeObserver.OnDrawListener {
-      draws.add(drawState(), System.currentTimeMillis())
+      val state = drawState()
+      // The pixel capture starts at the first draw of the FRAME (not when `frameComposed` flips: a frame
+      // composed in a later recomposition draws after an earlier, empty draw, and the layer's size and
+      // content then differ from the frame's own).
+      if (state == 'F' && firstFDrawAt == 0L) firstFDrawAt = SystemClock.uptimeMillis()
+      draws.add(state, System.currentTimeMillis())
     }
     drawListener = listener
     decor.viewTreeObserver.addOnDrawListener(listener)
@@ -538,6 +546,10 @@ internal class A6CachedFrame(
       var firstBad: Bitmap? = null
       var first: Bitmap? = null
       var last: Bitmap? = null
+      var size0 = ""
+      var ink0 = 0
+      var state0 = ' '
+      var sizeChanged = false
       // The image read in this iteration is the PREVIOUS frame's draw, so it is labelled with the
       // hand-off state sampled one iteration ago.
       var postOfThisImage = false
@@ -549,14 +561,22 @@ internal class A6CachedFrame(
         val now = SystemClock.uptimeMillis()
         if (now - startedAt >= SETTLE_LIMIT_MILLIS) break
         if (tookOverEndAt != 0L && now - tookOverEndAt >= DRAW_TRACE_TAIL_MILLIS) break
-        if (!frameComposed || layer.size == IntSize.Zero) continue
+        // From the first draw of the frame (the draw listener), and only once the layer has content.
+        if (firstFDrawAt == 0L || layer.size == IntSize.Zero) continue
         // A hardware bitmap cannot be read; a software copy can.
         val bitmap = layer.toImageBitmap().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false) ?: continue
         val px = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
+        val size = "${bitmap.width}x${bitmap.height}"
         if (firstPixels == null) {
           firstPixels = px
           first = bitmap
+          // Evidence for a result that cannot be compared: the first image's size, ink and the draw state.
+          size0 = size
+          ink0 = px.count { it != WHITE }
+          state0 = drawState()
         }
+        // A size change after the first draw of the frame is a BAD frame, never a missed launch.
+        if (size != size0) sizeChanged = true
         hashes.add(java.util.Arrays.hashCode(px))
         postSwap.add(postOfThisImage)
         lastPixels = px
@@ -567,18 +587,23 @@ internal class A6CachedFrame(
       val a = firstPixels
       val b = lastPixels
       val lastImage = last
-      if (a == null || b == null || lastImage == null || a.size != b.size) {
-        ColdStart.note("a5px", "missed:frames=${hashes.size}")
+      if (a == null || b == null || lastImage == null) {
+        // No image at all (the frame was never drawn, or the layer stayed empty): nothing to compare.
+        ColdStart.note("a5px", "missed:frames=${hashes.size};firstF=${if (firstFDrawAt == 0L) "never" else "drawn"}")
         pixelsDone = true
         return@LaunchedEffect
       }
       val settled = hashes.last()
-      val bad = hashes.indices.count { hashes[it] != settled }
+      // Images of another size hash differently, so a size change counts here already; it is also forced
+      // to at least 1 bad frame, and `differing=size` (first and last cannot be compared pixel by pixel).
+      val bad = maxOf(hashes.indices.count { hashes[it] != settled }, if (sizeChanged) 1 else 0)
       val firstBadIndex = hashes.indices.firstOrNull { hashes[it] != settled } ?: -1
       val post = postSwap.count { it }
-      val ink = "${a.count { it != WHITE }}/${b.count { it != WHITE }}"
-      val result = A6Keys.pixelDiff(a, b, lastImage.width) +
-        ";frames=${hashes.size};post=$post;bad=$bad;firstBad=$firstBadIndex;ink=$ink;of=${lastImage.width}x${lastImage.height}"
+      val ink = "$ink0/${b.count { it != WHITE }}"
+      val sizeN = "${lastImage.width}x${lastImage.height}"
+      val diff = if (a.size != b.size) "differing=size" else A6Keys.pixelDiff(a, b, lastImage.width)
+      val result = "$diff;frames=${hashes.size};post=$post;bad=$bad;firstBad=$firstBadIndex;ink=$ink;of=$sizeN;" +
+        "size0=$size0;state0=$state0;sizeChanged=$sizeChanged"
       // The fault launch's images have their own prefix: they never mix with cf-a5's.
       // A6b's a5b stage passes `--es a6arm <arm>`: its images are named per arm (a5-<arm>-<uptime>).
       val armTag = intent.getStringExtra("a6arm")?.let { "-$it" }.orEmpty()

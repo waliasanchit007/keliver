@@ -428,7 +428,11 @@ bhit() {
   c1=$(within "$FCB" "$ND" 400)
   ok1=0; [ "$AOK" = 1 ] && [ "$NOK" = 1 ] && ok1=1
   [ -f native.txt ] || ok1=nodata
-  if [ $ok1 = nodata ]; then V1B="NO DATA"; else V1B=$(verdict A-1 $ok1 "$c1"); fi
+  # As A-3[arm]: a frame that drew in too few launches falls back to took-over as "first content", which
+  # could pass without a frame ever showing: INVALID (rr-392's L-a).
+  if [ $ok1 = nodata ]; then V1B="NO DATA"
+  elif [ $ok1 = 1 ] && [ "$NFD" -lt "$WN" ]; then V1B="INVALID (the frame drew in $NFD of $N launches, need $WN)"
+  else V1B=$(verdict A-1 $ok1 "$c1"); fi
   echo "A-1[$a]: $V1B: first content (median) $FCB <= native's list-data frame (median dataDrawn) $ND + 400: $c1; the frame drew in $NFD of $N launches"
   echo "A-1[$a] $V1B" >> verdicts.extra
   c=$(within "$CTB" "$GDB" 0)
