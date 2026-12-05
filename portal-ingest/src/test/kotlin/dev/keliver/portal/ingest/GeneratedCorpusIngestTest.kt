@@ -53,8 +53,9 @@ class GeneratedCorpusIngestTest {
 
   private val generatedTotals = mapOf(
     "GeneratedCorpus.kt" to Totals(
-      functions = 347,
-      widgets = 566,
+      // 347/566 + the two `#nowrap` samples (Text, BasicText: softWrap = false); the RawCode reasons are unchanged.
+      functions = 349,
+      widgets = 568,
       raws = mapOf(
         "has no value type" to 2,
         "is not a String literal, template or binding" to 6,

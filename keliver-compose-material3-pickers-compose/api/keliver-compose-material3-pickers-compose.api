@@ -1,5 +1,6 @@
 public final class dev/keliver/compose/material3/DatePickerState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun getDisplayMode ()Ljava/lang/Void;
 	public final fun getDisplayedMonthMillis ()J
@@ -16,6 +17,7 @@ public final class dev/keliver/compose/material3/DatePickerState {
 
 public final class dev/keliver/compose/material3/DateRangePickerState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun getDisplayMode ()Ljava/lang/Void;
 	public final fun getDisplayedMonthMillis ()J
@@ -43,6 +45,7 @@ public final class dev/keliver/compose/material3/GeneratedRemotePickersKt {
 
 public final class dev/keliver/compose/material3/TimePickerState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun getHour ()I
 	public final fun getMinute ()I

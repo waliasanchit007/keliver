@@ -27,6 +27,9 @@ import kotlinx.serialization.json.longOrNull
  */
 @Stable
 public class LazyStaggeredGridState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `LazyStaggeredGridState()` cannot be constructed in a guest: the state lives on the host. Use `rememberLazyStaggeredGridState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 

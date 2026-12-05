@@ -27,6 +27,9 @@ import kotlinx.serialization.json.longOrNull
  */
 @Stable
 public class DatePickerState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `DatePickerState()` cannot be constructed in a guest: the state lives on the host. Use `rememberDatePickerState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 
@@ -102,6 +105,9 @@ public fun rememberDatePickerState(initialSelectedDateMillis: kotlin.Long? = nul
  */
 @Stable
 public class DateRangePickerState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `DateRangePickerState()` cannot be constructed in a guest: the state lives on the host. Use `rememberDateRangePickerState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 
@@ -184,6 +190,9 @@ public fun rememberDateRangePickerState(initialSelectedStartDateMillis: kotlin.L
  */
 @Stable
 public class TimePickerState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `TimePickerState()` cannot be constructed in a guest: the state lives on the host. Use `rememberTimePickerState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 

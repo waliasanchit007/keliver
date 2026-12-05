@@ -26,7 +26,7 @@ private fun S001() {
 
 @Composable
 private fun S002() {
-  TimeInput(state = rememberTimePickerState(), modifier = Modifier.padding(4.dp), colors = TimePickerDefaults.colors(clockDialColor = Color(0xFFFFF9C4), clockDialSelectedContentColor = Color(0xFF4A148C), clockDialUnselectedContentColor = Color(0xFF0D47A1), selectorColor = Color(0xFF006064), containerColor = Color(0xFFFFE0B2), periodSelectorBorderColor = Color(0xFF3E2723), periodSelectorSelectedContainerColor = Color(0xFFFFF9C4), periodSelectorUnselectedContainerColor = Color(0xFFF1F8E9), periodSelectorSelectedContentColor = Color(0xFF880E4F), periodSelectorUnselectedContentColor = Color(0xFF4A148C), timeSelectorSelectedContainerColor = Color(0xFFF3E5F5), timeSelectorUnselectedContainerColor = Color(0xFFFFF9C4), timeSelectorSelectedContentColor = Color(0xFF1B5E20), timeSelectorUnselectedContentColor = Color(0xFF3E2723)))
+  TimeInput(state = rememberTimePickerState(), modifier = Modifier.padding(4.dp), colors = TimePickerDefaults.colors(clockDialColor = Color(0xFFFFF9C4), clockDialSelectedContentColor = Color(0xFF1B5E20), clockDialUnselectedContentColor = Color(0xFF0D47A1), selectorColor = Color(0xFF4A148C), containerColor = Color(0xFFFFE0B2), periodSelectorBorderColor = Color(0xFF880E4F), periodSelectorSelectedContainerColor = Color(0xFFE1F5FE), periodSelectorUnselectedContainerColor = Color(0xFFF3E5F5), periodSelectorSelectedContentColor = Color(0xFF3E2723), periodSelectorUnselectedContentColor = Color(0xFF006064), timeSelectorSelectedContainerColor = Color(0xFFFCE4EC), timeSelectorUnselectedContainerColor = Color(0xFFE0F2F1), timeSelectorSelectedContentColor = Color(0xFFBF360C), timeSelectorUnselectedContentColor = Color(0xFF263238)))
 }
 
 @Composable
@@ -36,7 +36,7 @@ private fun S003() {
 
 @Composable
 private fun S004() {
-  TimeInput(colors = TimePickerDefaults.colors(clockDialColor = Color(0xFFFFF9C4), clockDialSelectedContentColor = Color(0xFF4A148C), clockDialUnselectedContentColor = Color(0xFF0D47A1), selectorColor = Color(0xFF006064), containerColor = Color(0xFFFFE0B2), periodSelectorBorderColor = Color(0xFF3E2723), periodSelectorSelectedContainerColor = Color(0xFFFFF9C4), periodSelectorUnselectedContainerColor = Color(0xFFF1F8E9), periodSelectorSelectedContentColor = Color(0xFF880E4F), periodSelectorUnselectedContentColor = Color(0xFF4A148C), timeSelectorSelectedContainerColor = Color(0xFFF3E5F5), timeSelectorUnselectedContainerColor = Color(0xFFFFF9C4), timeSelectorSelectedContentColor = Color(0xFF1B5E20), timeSelectorUnselectedContentColor = Color(0xFF3E2723)), state = rememberTimePickerState())
+  TimeInput(colors = TimePickerDefaults.colors(clockDialColor = Color(0xFFFFF9C4), clockDialSelectedContentColor = Color(0xFF1B5E20), clockDialUnselectedContentColor = Color(0xFF0D47A1), selectorColor = Color(0xFF4A148C), containerColor = Color(0xFFFFE0B2), periodSelectorBorderColor = Color(0xFF880E4F), periodSelectorSelectedContainerColor = Color(0xFFE1F5FE), periodSelectorUnselectedContainerColor = Color(0xFFF3E5F5), periodSelectorSelectedContentColor = Color(0xFF3E2723), periodSelectorUnselectedContentColor = Color(0xFF006064), timeSelectorSelectedContainerColor = Color(0xFFFCE4EC), timeSelectorUnselectedContainerColor = Color(0xFFE0F2F1), timeSelectorSelectedContentColor = Color(0xFFBF360C), timeSelectorUnselectedContentColor = Color(0xFF263238)), state = rememberTimePickerState())
 }
 
 @Composable

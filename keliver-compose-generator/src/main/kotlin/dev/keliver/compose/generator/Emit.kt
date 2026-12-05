@@ -1329,7 +1329,11 @@ class Emitter(
       val n = c.param.name
       val read = "call.arg<${TypeMap.wireType(t, false)}>(${f.entry!!.params.getValue(n)})" +
         if (TypeMap.isPrimitive(t)) "" else "?.toCompose()"
+      // A Boolean `enabled` with no default (`outlinedIconButtonBorder(enabled)`) that was not sent falls back to `true`
+      // (reported once: only a version-skewed guest omits it), so the factory still runs and returns Compose's own value
+      // (a border), not a null that renders as no border. Only `enabled`: another Boolean (`selected`) has no safe stand-in.
       val default = f.hostDefaults[n]?.also { imports += expressionImports(it, f.decl, mirror = false) }
+        ?: hostStandIn(f.decl.owner, f.decl.name, n, t.fq)
       "val $n = $read ?: ${default ?: "return@run reportMismatchOnce(\"${f.decl.owner}.${f.decl.name}: '$n' not sent; Compose's default instead\").let { null }"}"
     }
     val args = f.params.joinToString(", ") { "${it.param.name} = ${it.param.name}" }
@@ -1554,3 +1558,11 @@ internal fun wordsEvent(decl: DeclInfo, arg: TypeRef, hasBooleanValue: Boolean):
 
 fun kotlinString(s: String): String = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("$", "\\$") + "\""
 fun jsonString(s: String): String = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+/**
+ * The host's stand-in for a mirrored factory parameter that has no default and was not sent (a version-skewed
+ * guest): `true` for a Boolean named `enabled`, reported once; null for every other parameter (another Boolean,
+ * `selected`, has no safe stand-in), which makes the factory give no value and report instead.
+ */
+internal fun hostStandIn(owner: String?, factory: String, param: String, typeFq: String): String? =
+  "run { reportMismatchOnce(\"$owner.$factory: '$param' not sent; true instead\"); true }".takeIf { typeFq == "kotlin.Boolean" && param == "enabled" }

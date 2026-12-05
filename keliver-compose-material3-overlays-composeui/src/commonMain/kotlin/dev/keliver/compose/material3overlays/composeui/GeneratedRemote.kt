@@ -90,7 +90,10 @@ internal object TooltipStateRemote : RemoteDispatcher<androidx.compose.material3
 /** The group's remote objects by class tag (`RemoteObjectWire.type`): creates the real state and runs the guest's commands on it. */
 @dev.keliver.RedwoodCodegenApi
 public object GeneratedRemoteObjects {
-  /** The real state for [wire], or null for a class this host does not know (a newer guest). */
+  /**
+   * The real state for [wire], or null for a class this host does not know (a newer guest). No main source calls it since
+   * type-directed creators (below); it is the by-tag registry the test host (RemoteFakeHost) and any generic wire consumer use.
+   */
   @Composable
   public fun host(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): Any? = when (wire.type) {
     1 -> hostSheetState(wire, report)
