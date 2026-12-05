@@ -103,6 +103,15 @@ class BasedGroupTest {
     assertFalse("YearMonthSkeleton" in values)
   }
 
+  /** rv-395 L5: the host's replay names the public constants (so a Compose that changes one is followed), the guest's mirror keeps the snapshot. */
+  @Test fun theHostReplayNamesAPublicOwnerMemberInsteadOfItsValue() {
+    val host = File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt").readText()
+    val replay = host.lines().first { l -> "?: androidx.compose.material3.DatePickerDefaults.YearMonthSkeleton" in l }
+    assertTrue("call.arg<kotlin.String>(1) ?: androidx.compose.material3.DatePickerDefaults.YearMonthSkeleton" in replay, replay)
+    assertFalse("\"yMMMM\"" in host, "no snapshot of the skeleton in the host")
+    assertTrue("yearSelectionSkeleton: kotlin.String = \"yMMMM\"," in values, "the guest's mirror keeps the snapshot")
+  }
+
   /**
    * A slot whose default names a `*Defaults` member the guest has not got (`DatePicker`'s `title`: `{ DatePickerDefaults.DatePickerTitle(…) }`)
    * is left to Compose's default: the generated function has no such parameter, and passing one is the error stub with the reason.

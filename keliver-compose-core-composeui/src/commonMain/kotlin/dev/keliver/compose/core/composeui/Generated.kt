@@ -5313,7 +5313,7 @@ public fun dev.keliver.compose.material3.DatePickerColors.toCompose(): androidx.
 @Composable
 @dev.keliver.RedwoodCodegenApi
 public fun dev.keliver.compose.material3.DatePickerFormatter.toCompose(): androidx.compose.material3.DatePickerFormatter? = when (call.factory) {
-  82 -> run { val yearSelectionSkeleton = call.arg<kotlin.String>(1) ?: "yMMMM"; val selectedDateSkeleton = call.arg<kotlin.String>(2) ?: "yMMMd"; val selectedDateDescriptionSkeleton = call.arg<kotlin.String>(3) ?: "yMMMMEEEEd"; androidx.compose.material3.DatePickerDefaults.dateFormatter(yearSelectionSkeleton = yearSelectionSkeleton, selectedDateSkeleton = selectedDateSkeleton, selectedDateDescriptionSkeleton = selectedDateDescriptionSkeleton) }
+  82 -> run { val yearSelectionSkeleton = call.arg<kotlin.String>(1) ?: androidx.compose.material3.DatePickerDefaults.YearMonthSkeleton; val selectedDateSkeleton = call.arg<kotlin.String>(2) ?: androidx.compose.material3.DatePickerDefaults.YearAbbrMonthDaySkeleton; val selectedDateDescriptionSkeleton = call.arg<kotlin.String>(3) ?: androidx.compose.material3.DatePickerDefaults.YearMonthWeekdayDaySkeleton; androidx.compose.material3.DatePickerDefaults.dateFormatter(yearSelectionSkeleton = yearSelectionSkeleton, selectedDateSkeleton = selectedDateSkeleton, selectedDateDescriptionSkeleton = selectedDateDescriptionSkeleton) }
   else -> { reportMismatchOnce("DatePickerFormatter: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 

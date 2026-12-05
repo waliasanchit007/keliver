@@ -1623,3 +1623,27 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   whose default names a member of a non-public class (`DefaultsMirror.privateTokenIn`) is now classed like `windowInsets`:
   the main overload leaves it out, Compose's default applies on the host, and passing it is the error overload with the
   reason. (A factory's token defaults are snapshotted as before.)
+- **No placeholder beside a real declaration.** A type that only an error overload names gets a placeholder class
+  (§11). One the guest already declares for real (a remote object's value enum, `SwipeToDismissBoxValue`; a generated
+  scope, `BoxScope`) gets none: it would be a redeclaration. `Emit` filters the placeholders by what the run's own
+  remote file and scope list declare.
+- **A bare call of an imported `*Defaults` member.** `PullToRefreshBox`'s default `indicator = { Indicator(…) }` is
+  `PullToRefreshDefaults.Indicator`, imported by name, so the qualified-name scan (`DEFAULTS_REF`) missed it and the
+  guest copied an import of an object it does not have. `DefaultsMirror.resolve` now also reads a bare call whose name
+  the file imports from a `*Defaults` object. A Unit-returning member draws, so the slot is left to the host (the
+  default indicator) and passing `indicator` is the error overload. A guest's own `indicator = { PullToRefreshDefaults.Indicator(…) }`
+  (the row's "passing the state to `Indicator`") needs `Indicator` as a widget on an object's member: not in this slice.
+- **`Scaffold.floatingActionButtonPosition`.** `FabPosition` (companion constants `Start`, `Center`, `End`, `EndOverlay`)
+  is a G1 call record of the values lock (MS4-42). Adding it to `values.json`'s `widgetAliases` and to core's
+  `callRecordTypes` (§30) is all it took: the guest's `FabPosition.Center` is the record, the host replays it. Scaffold
+  keeps `contentWindowInsets` as the host's (window insets are Gate B part b's).
+- **Snackbar and drawers need nothing new.** `DrawerState`, `SnackbarHostState`, `SwipeToDismissBoxState` and
+  `PullToRefreshState` were already remote objects (MS4-43); the widgets that take them make their corpus entries
+  full ("as the state of …"). `SnackbarHost`'s `snackbar` slot takes a `SnackbarData` (no mirror), so it is the host's
+  default snackbar; the guest passes the message, action label and dismiss action to `showSnackbar`. The corpus exempts
+  `SnackbarHost` (its required state has no native twin to build in a generated sample); `ContainersTest` is its gate,
+  with a test-only `rememberSnackbarHostState()` in `androidx.compose.material3` (sameSourceTest) so the native and guest
+  samples are one source.
+- **rv-395 L5: the host replay names a public owner member.** A factory default that names a public member of its own
+  `*Defaults` object (`DatePickerDefaults.YearMonthSkeleton`) is `Owner.member` in the host's replay (so a Compose that
+  changes the skeleton is followed), and the value snapshotted when generated in the guest's mirror, which has no such member.

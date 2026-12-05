@@ -178,6 +178,9 @@ class DefaultsMirror(
         if (factoryOwnerFq != null && owner !in locals) {
           val type = api.anyProperty(factoryOwnerFq, owner)
           if (type != null) {
+            // rv-395 L5: the host names a public member (`DatePickerDefaults.YearMonthSkeleton`), so a Compose that changes it is followed;
+            // the guest's mirror object has none, and keeps the value snapshotted when this was generated.
+            if (!mirror && api.property(factoryOwnerFq, owner) != null) return@replace "$factoryOwnerFq.$owner"
             val literal = runCatching { staticValue(loader.loadClass(binaryName(factoryOwnerFq)), owner)?.let { literal(it, type, mirror) } }.getOrNull()
               ?: snapshot(factoryOwnerFq, owner, type, mirror)
             if (literal == null) failed = true
