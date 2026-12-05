@@ -193,6 +193,11 @@ class RedwoodBuildPlugin : Plugin<Project> {
           )
           .editorConfigOverride(
             mapOf(
+              // Named, not left to ktlint's default. With the style implicit, a fresh JVM (every CI
+              // run, `--no-daemon`) did not report the `&&` chain in Defaults.kt that a warm
+              // daemon did, so a pull request passed what main's CI rejected (#377, 2026-12-04).
+              // "intellij_idea" is the style the effective properties already showed.
+              "ktlint_code_style" to "intellij_idea",
               // Lowercase names are great for grouping multiple functions and/or types.
               "ktlint_standard_filename" to "disabled",
               // Making something an expression body should be a choice around readability.
