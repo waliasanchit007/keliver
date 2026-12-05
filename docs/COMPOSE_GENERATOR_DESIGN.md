@@ -1148,4 +1148,49 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   (`FactoriesOfTest`). A reference the owner did not write is not refused by the group's generation, but the group's
   guest module then fails to compile on the unresolved `XDefaults.member` (the guest object is the owner's).
 - **Order.** Core is generated before its groups (`generateComposeApi` already runs them in that order), so a new
-  `factoriesOf` entry and the group's widget land in one regeneration.
+  `factoriesOf` entry and the group's widget land in one regeneration. Core skips, in its generic error stubs, the names
+  its sibling groups' guests declare, which it reads from disk, so after a group gains widgets a second regeneration
+  reaches the fixed point.
+- **A based group shares core's guest package (`--base-guest`).** The pickers' and overlays' guests write into
+  `dev.keliver.compose.material3`, where core and values already declare the scopes, placeholders and error stubs.
+  `generateComposeApi` passes every based group (coil included) core's guest roots (core-compose and values). The
+  generator reads the names they declare, and a based group then:
+  - writes no scope interface and no placeholder in Compose's mirror space (`androidx.compose.*`). A placeholder
+    of the group's own library stays (coil's `AsyncImagePainter`).
+  - implements a slot's receiver scope in a file-private object of its own (`ColumnScopeInstancePickers`), because
+    core's `ColumnScopeInstance` is internal.
+  - types an error stub's parameter as `Any?` when the base has no usable declaration for it. That covers a type the
+    base lacks (`DialogProperties`) and one it declares only as an error stub (`@KeliverErrorStub`, deprecated at ERROR
+    level: `ModalBottomSheetProperties`, `BottomSheetScaffoldState`, `DpOffset`), which a signature cannot name.
+  - seeds its opaque types from the base's factory-made classes (`baseFactoryMadeTypes`: the
+    `class X(call: DefaultsCall) : DefaultsValue(call)` declarations in values). This lets the group plan a factory call
+    whose argument is one (`DatePickerDefaults.colors(…, dateTextFieldColors: TextFieldColors)`) exactly as the owner
+    did. Production runs each group in its own JVM, so nothing else seeds them there.
+  - reaches core's host helpers that are not converters (`ProvideHostPadding`, `ReportHostPadding`, the `ScrollState`
+    and `BorderStroke` converters) through `@RedwoodCodegenApi public` declarations, so no API dump changes.
+- **What the pickers family needed of the generator.**
+  - A `*Defaults` function that returns Unit draws (`DatePickerDefaults.DatePickerTitle`). It is an error stub
+    ("a composable that draws, not a value"), not a factory of `kotlin.Unit`.
+  - A slot whose default the guest cannot write (`DatePicker`'s `title = { DatePickerDefaults.DatePickerTitle(…) }`)
+    is dropped: the generated function has no such parameter, the host draws Compose's default, and passing one is the
+    error stub with the reason. A guest's own title needs MS4-08's presence split.
+  - A factory default that names a member of its own owner (`yearSelectionSkeleton = YearMonthSkeleton`) is
+    snapshotted (`"yMMMM"`), as a non-public token is.
+  - Corpus: a factory call equal to the default is left out of the explicit sample (`colors = SwitchDefaults.colors()`),
+    a `*Skeleton` string is a valid pattern, and an Int named `*Index` is 0 (a tab row's indicator reads the selected
+    tab's position).
+- **The corpus captures the whole scene.** A dialog, a sheet or a menu opens a layer of the scene placed in the window,
+  not inside the slot's node. CorpusTest therefore runs in a window the size of the slot (360 × 640 at density 1) and
+  captures the whole scene; a sample without an overlay gives the slot's picture as before. The guest's box fills the
+  slot, as the slot does for the native sample, so a popup (`DropdownMenu`) anchors in the same layout.
+- **Not in this slice, and why.**
+  - Tooltips (`TooltipBox`, `PlainTooltip`, `RichTooltip`) and `NavigationBarItem` are extensions of a scope
+    (`TooltipScope`, NavigationBar's `RowScope`). The host passes a parent's scope only to modifiers (`applyScoped`),
+    not into a widget's renderer, so they wait for MS4-17b with `SegmentedButton`. `NavigationBarItem`'s error stub
+    says so.
+  - `ExposedDropdownMenuBox` needs its scope too (MS4-17b).
+  - `TopAppBarScrollBehavior` stays excluded (Gate B part b, nested scrolling): the app bars take no `scrollBehavior`
+    yet, so the collapse-on-scroll gate is open.
+  - Not crossing yet (error stubs typed `Any?`): `DialogProperties`, `PopupProperties`, `ModalBottomSheetProperties`,
+    `DpOffset` (DropdownMenu's `offset`), `SearchBarColors`, `WindowInsets`. `BottomSheetScaffold`'s `scaffoldState`
+    waits for G1.
