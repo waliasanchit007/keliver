@@ -463,8 +463,9 @@ object WriteBack {
     target as DocNode.Widget
     if (parsed.type != target.type) return bail("a ${parsed.type} became a ${target.type}")
 
-    // ED0 spike (docs/ED0_SPIKE.md): a Compose node, only while its flag is on.
-    ComposeIngest.catalog()?.let { catalog ->
+    // ED0: only generated nodes need the catalog; legacy writes must not load it.
+    if (parsed.type.startsWith("dev.keliver.compose.")) {
+      val catalog = ComposeIngest.catalog()
       catalog.widget(parsed.type)?.let { return mergeCompose(parsed, target, it, catalog, psi, factory, components) }
     }
 
@@ -1153,8 +1154,6 @@ object WriteBack {
     is KtDotQualifiedExpression ->
       (expr.selectorExpression as? KtCallExpression)?.lambdaArguments?.firstOrNull()
         ?.getLambdaExpression()?.bodyExpression as? KtBlockExpression
-    // ED0: a Repeat read from `for (x in items) { … }` (only while its flag is on).
-    is org.jetbrains.kotlin.psi.KtForExpression -> expr.body as? KtBlockExpression
     else -> null
   }
 

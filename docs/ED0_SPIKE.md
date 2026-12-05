@@ -1,31 +1,28 @@
 # ED0 spike: the editor on the generated catalog (Gate B, part f)
 
-Status: **a spike, behind a flag that is off by default.** Evidence toward Gate B
-(docs/PLAN_2026-11.md §8, MS3). It shows ingest with 0 `RawCode` and byte-for-byte write-back of
-Compose-shaped code, and a **separate canvas library** that draws the generated catalog exactly as
-the device does for the sample's widgets. That canvas is **not wired into `portal-editor`**, so
-the criterion "the editor renders the generated catalog" is only partly met (§4); the owner weighs
-that at Gate B. D6 and D9 still stand: nothing here changes how today's schemas ingest, render or
-write back. Amending D6 and D9 is a later pull request, after Gate B, with the owner's agreement
-(§5 below says what it would need to say).
+Status: **MS4-29 enables generated Compose ingest by default for screens importing generated
+product groups.** Legacy screens keep the existing grammar. The relay serves the root-declared
+generated catalog at `GET /compose-catalog`; imperative `for` loops remain `RawCode` under D6's
+amendment. This document retains the spike's canvas evidence: the **separate canvas library** draws
+the generated catalog exactly as the device does for the sample's widgets, but is **not wired into
+`portal-editor`**, so the criterion "the editor renders the generated catalog" is only partly met
+(§4).
 
 ## 1. What was built
 
 | Piece | Where | What it does |
 |---|---|---|
-| Editor metadata, extended | `keliver-compose-generator` (`Emit.entryJson`), `keliver-compose-gatea-schema/gatea.editor.json` | Every parameter in Compose's order (the `modifier` too, so positional arguments map), each value parameter's guest type and nullability, a slot's scope and whether it is optional, the guest's fully qualified name and a scoped modifier's scope |
+| Editor metadata, extended | `keliver-compose-generator` (`Emit.entryJson`), each product group's `<group>.editor.json` | Every parameter in Compose's order (the `modifier` too, so positional arguments map), each value parameter's guest type and nullability, a slot's scope and whether it is optional, the guest's fully qualified name, and widget receiver/scoped modifier scopes |
 | The canvas interpreter, generated | `portal-compose-render/src/commonMain/…/GeneratedEditorRender_<Group>.kt`, one per group, plus a generated dispatcher `Generated.kt` over them (from `generateComposeApi`, `--out-editor-render`; covered by `checkComposeApi`) | One branch per widget overload and per modifier, each calling the **generated guest stub** with the node's arguments, or the stub's own default expression where the node sets none |
 | The canvas | `portal-compose-render` (`ComposeCanvas`, jvm + wasmJs) | Draws a document node by node through those stubs; Repeat and Condition are evaluated against preview values; anything it cannot draw is reported, never guessed |
-| Compose-shaped ingest | `portal-ingest`: `ComposeCatalog`, `ComposeSyntax`, `ComposeValues`, and a guarded branch in `Recognizer` | Resolution by import, overload choice, ordered modifier lists, Compose values, optional and multiple slots, `for` loops as Repeat |
+| Compose-shaped ingest | `portal-ingest`: `ComposeCatalog`, `ComposeSyntax`, `ComposeValues`, and a guarded branch in `Recognizer` | Default for generated product-group imports; resolution by import, overload choice, ordered modifier lists, Compose values, optional and multiple slots, `forEach` as Repeat; imperative `for` is `RawCode` |
 | Byte-stable write-back | `portal-ingest`: `ComposeWriteBack`, a guarded branch in `WriteBack` | Text splices of the smallest piece that changed |
-| The flag | `ComposeIngest` | Off unless a catalog is set for the thread (`ComposeIngest.with(catalog) { … }`) or the system property `keliver.portal.ed0.catalog` names editor-metadata files. Off, `Recognizer` and `WriteBack` take exactly today's paths |
+| Routing | `ComposeIngest` | A file importing a generated guest declaration uses the generated catalog; screens without generated-group imports continue through the legacy recognizer and write-back paths. Tests may supply fixture catalogs with `ComposeIngest.with(catalog) { … }` |
 
-**Nothing shipped carries the prototype.** `portal-ingest` takes `keliver-compose-values`
-`compileOnly` (and for its tests), so `portal-relay` and the tools zip have the same runtime
-classpath as before this spike (`:portal-relay:dependencies --configuration runtimeClasspath` is
-identical to `main`'s). `ShippedClasspathTest` runs ingest and write-back with the flag off in a
-class loader holding only `portal-ingest` and its runtime classpath: the prototype's classes are
-absent and never needed. Turning the flag on there fails at once, with that reason.
+The generated catalog and `keliver-compose-values` are on `portal-ingest`'s runtime classpath, so
+the relay and tools bundle can perform the default ingest without app-provided metadata.
+`ShippedClasspathTest` checks the shipped classpath contains the values module and exercises both
+generated-import and legacy routing there.
 
 To let the canvas run in the browser, the Gate A prototype modules (`keliver-compose-values`,
 `-gatea-compose`, `-gatea-modifiers`, `-gatea-widget`, `-gatea-protocol-guest`,
@@ -98,7 +95,8 @@ A Compose node stays a `DocNode.Widget`; ED0 only fills it differently:
   a parameter that cannot cross to the host (`FlowRow(overflow = …)`), and a modifier held in a
   variable.
 
-With the flag off, the same sample is not Compose nodes (`theFlagIsOffByDefault`).
+The import-routing tests verify generated screens use Compose nodes by default while legacy screens
+remain on the existing path.
 
 ### Write-back: byte for byte
 

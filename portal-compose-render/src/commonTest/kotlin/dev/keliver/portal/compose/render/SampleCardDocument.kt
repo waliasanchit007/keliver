@@ -1,10 +1,10 @@
-// Written by SampleCardDocumentTest (jvmTest) from Gate A's sample through portal-ingest's ED0 flag. Do not edit:
+// Written by SampleCardDocumentTest (jvmTest) from Gate A's sample through portal-ingest. Do not edit:
 // run :portal-compose-render:jvmTest -Ped0.updateGolden=true and review the diff.
 package dev.keliver.portal.compose.render
 
 internal const val SAMPLE_CARD_DOCUMENT: String = """{
     "kind": "dev.keliver.portal.document.DocNode.Widget",
-    "handle": -14,
+    "handle": -12,
     "type": "dev.keliver.compose.foundation.layout.Column#4",
     "props": {
         "verticalArrangement": {
@@ -333,7 +333,7 @@ internal const val SAMPLE_CARD_DOCUMENT: String = """{
         },
         {
             "kind": "dev.keliver.portal.document.DocNode.Widget",
-            "handle": -12,
+            "handle": -10,
             "type": "dev.keliver.compose.foundation.layout.FlowRow#9",
             "props": {
                 "horizontalArrangement": {
@@ -349,94 +349,16 @@ internal const val SAMPLE_CARD_DOCUMENT: String = """{
             },
             "children": [
                 {
-                    "kind": "dev.keliver.portal.document.DocNode.Widget",
-                    "handle": -11,
-                    "type": "Repeat",
-                    "props": {
-                        "items": {
-                            "kind": "dev.keliver.portal.document.PropValue.Lit",
-                            "tag": "s",
-                            "s": "tags"
-                        },
-                        "item": {
-                            "kind": "dev.keliver.portal.document.PropValue.Lit",
-                            "tag": "s",
-                            "s": "tag"
-                        }
-                    },
-                    "children": [
-                        {
-                            "kind": "dev.keliver.portal.document.DocNode.Widget",
-                            "handle": -10,
-                            "type": "dev.keliver.compose.foundation.layout.Box#1",
-                            "modifiers": {
-                                "0:clip#23": {
-                                    "kind": "dev.keliver.portal.document.PropValue.Lit",
-                                    "tag": "b",
-                                    "b": true
-                                },
-                                "0:clip#23.shape": {
-                                    "kind": "dev.keliver.portal.document.PropValue.Lit",
-                                    "tag": "c",
-                                    "s": "{\"rr\":[\"50%\",\"50%\",\"50%\",\"50%\"]}"
-                                },
-                                "1:background#18": {
-                                    "kind": "dev.keliver.portal.document.PropValue.Lit",
-                                    "tag": "b",
-                                    "b": true
-                                },
-                                "1:background#18.color": {
-                                    "kind": "dev.keliver.portal.document.PropValue.Lit",
-                                    "tag": "c",
-                                    "s": "{\"ref\":\"colorScheme.secondaryContainer\"}"
-                                },
-                                "2:padding#2": {
-                                    "kind": "dev.keliver.portal.document.PropValue.Lit",
-                                    "tag": "b",
-                                    "b": true
-                                },
-                                "2:padding#2.horizontal": {
-                                    "kind": "dev.keliver.portal.document.PropValue.Lit",
-                                    "tag": "c",
-                                    "s": "10"
-                                },
-                                "2:padding#2.vertical": {
-                                    "kind": "dev.keliver.portal.document.PropValue.Lit",
-                                    "tag": "c",
-                                    "s": "4"
-                                }
-                            },
-                            "children": [
-                                {
-                                    "kind": "dev.keliver.portal.document.DocNode.Widget",
-                                    "handle": -9,
-                                    "type": "dev.keliver.compose.material3.Text#10",
-                                    "props": {
-                                        "text": {
-                                            "kind": "dev.keliver.portal.document.PropValue.Bind",
-                                            "field": "tag"
-                                        },
-                                        "fontSize": {
-                                            "kind": "dev.keliver.portal.document.PropValue.Lit",
-                                            "tag": "c",
-                                            "s": "\"12sp\""
-                                        },
-                                        "textAlign": {
-                                            "kind": "dev.keliver.portal.document.PropValue.Lit",
-                                            "tag": "c",
-                                            "s": "3"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    ]
+                    "kind": "dev.keliver.portal.document.DocNode.RawCode",
+                    "handle": -9,
+                    "text": "for (tag in tags) {\n        Box(Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 10.dp, vertical = 4.dp)) {\n          Text(tag, fontSize = 12.sp, textAlign = TextAlign.Center)\n        }\n      }",
+                    "kindHint": "loop"
                 }
             ]
         },
         {
             "kind": "dev.keliver.portal.document.DocNode.Widget",
-            "handle": -13,
+            "handle": -11,
             "type": "dev.keliver.compose.foundation.layout.Spacer#5",
             "modifiers": {
                 "0:height#8": {
