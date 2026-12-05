@@ -1640,6 +1640,29 @@ public final class dev/keliver/compose/material3/NavigationBarDefaults {
 	public final fun getWindowInsets ()Ljava/lang/Void;
 }
 
+public final class dev/keliver/compose/material3/NavigationBarItemColors : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/NavigationBarItemColors$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/material3/NavigationBarItemColors$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationBarItemColors$Codec;
+}
+
+public final class dev/keliver/compose/material3/NavigationBarItemColors$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/material3/NavigationBarItemColors;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/material3/NavigationBarItemDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationBarItemDefaults;
+	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/NavigationBarItemColors;
+	public final fun colors-eYLPywQ (JJJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/NavigationBarItemColors;
+}
+
 public final class dev/keliver/compose/material3/NavigationRailDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationRailDefaults;
@@ -1748,6 +1771,36 @@ public final class dev/keliver/compose/material3/SearchBarDefaults {
 	public final fun getShadowElevation-2cwfqtY ()F
 	public final fun getTonalElevation-2cwfqtY ()F
 	public final fun getWindowInsets ()Ljava/lang/Void;
+}
+
+public final class dev/keliver/compose/material3/SegmentedButtonColors : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/SegmentedButtonColors$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/material3/SegmentedButtonColors$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/SegmentedButtonColors$Codec;
+}
+
+public final class dev/keliver/compose/material3/SegmentedButtonColors$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/material3/SegmentedButtonColors;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/material3/SegmentedButtonDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/SegmentedButtonDefaults;
+	public final fun Icon ([Ljava/lang/Object;)Ljava/lang/Void;
+	public final fun borderStroke-NjQVVOY (JF)Ldev/keliver/compose/foundation/BorderStroke;
+	public static synthetic fun borderStroke-NjQVVOY$default (Ldev/keliver/compose/material3/SegmentedButtonDefaults;JFILjava/lang/Object;)Ldev/keliver/compose/foundation/BorderStroke;
+	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SegmentedButtonColors;
+	public final fun colors-TwZBYaI (JJJJJJJJJJJJLandroidx/compose/runtime/Composer;III)Ldev/keliver/compose/material3/SegmentedButtonColors;
+	public final fun getBaseShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/shape/CornerBasedShape;
+	public final fun getBorderWidth-2cwfqtY ()F
+	public final fun getContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun itemShape (IILdev/keliver/compose/foundation/shape/CornerBasedShape;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/ui/graphics/Shape;
 }
 
 public final class dev/keliver/compose/material3/SelectableChipColors : dev/keliver/compose/wire/DefaultsValue {
