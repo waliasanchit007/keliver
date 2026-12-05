@@ -58,17 +58,20 @@ class SemanticsCorpusTest {
     if (!corpusEnabled()) return
     val indices = native.indices.filter { i -> native[i].id.startsWith("Icon(") || native[i].id.startsWith("Box(") || native[i].id.startsWith("Spacer(") }
     val differing = indices.filter { i -> semanticsOf(i, HostFault.IconDropsContentDescription).difference.isNotEmpty() }.map { native[it].id }
-    // The Icon samples whose native tree has a content description: the fault must show in every one of them.
-    val labelled = indices.filter { i -> native[i].id.startsWith("Icon(") && "contentDescription=" in semanticsOf(i).native }.map { native[it].id }
+    // The fault wraps the ImageVector overload's renderer (GenIcon1) only: the painter one is another widget. Each of its
+    // samples whose native tree has a content description must show it.
+    val labelled = indices.filter { i -> native[i].id.startsWith(TARGET) && "contentDescription=" in semanticsOf(i).native }.map { native[it].id }
     assertTrue(labelled.isNotEmpty(), "the corpus has Icon samples with a content description")
-    assertEquals(labelled.sorted(), differing.filter { it.startsWith("Icon(") }.sorted(), "Icon samples the fault must show in")
-    assertEquals(emptyList(), differing.filter { !it.startsWith("Icon(") }, "the controls are not affected")
+    assertEquals(labelled.sorted(), differing.filter { it.startsWith(TARGET) }.sorted(), "Icon samples the fault must show in")
+    assertEquals(emptyList(), differing.filter { !it.startsWith(TARGET) }, "the controls (and the painter overload) are not affected")
   }
 
   private fun semanticsOf(i: Int, fault: HostFault? = null): SemanticsResult =
     renderPair(i, native[i], guest[i], fault, artifacts = "corpus-semantics").let { SemanticsResult(it.nativeSemantics, it.guestSemantics) }
 
   private companion object {
+    const val TARGET = "Icon(imageVector,"
+
     /** The generated corpus's semantics differences, each with its cause. Each is a follow-up. */
     val EXPECTED_SEMANTICS_DIFFERENCES: Map<String, String> = mapOf()
   }

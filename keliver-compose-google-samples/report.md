@@ -7,15 +7,15 @@ guest against the product groups). **Rendered**: compiling and callable with no 
 
 | module | samples | compile | rendered | match | ms4 | experimental | nopr | never | jvm-only | android-only | unmapped |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| material3 | 179 | 34 | 33 | 33 | 113 | 0 | 8 | 6 | 2 | 16 | 0 |
-| foundation | 165 | 27 | 27 | 27 | 57 | 4 | 14 | 46 | 0 | 17 | 0 |
+| material3 | 179 | 34 | 33 | 30 | 113 | 0 | 8 | 6 | 2 | 16 | 0 |
+| foundation | 165 | 27 | 27 | 26 | 57 | 4 | 14 | 46 | 0 | 17 | 0 |
 | foundation-layout | 124 | 33 | 33 | 33 | 54 | 9 | 0 | 5 | 0 | 23 | 0 |
 | animation | 49 | 3 | 3 | 3 | 27 | 2 | 7 | 0 | 0 | 10 | 0 |
 | animation-core | 37 | 2 | 2 | 2 | 24 | 3 | 0 | 4 | 0 | 4 | 0 |
-| ui | 141 | 21 | 20 | 20 | 27 | 3 | 4 | 62 | 3 | 21 | 0 |
-| **all** | 695 | 120 | 118 | 118 | 302 | 21 | 33 | 123 | 5 | 91 | 0 |
+| ui | 141 | 21 | 18 | 18 | 27 | 3 | 4 | 62 | 3 | 21 | 0 |
+| **all** | 695 | 120 | 116 | 112 | 302 | 21 | 33 | 123 | 5 | 91 | 0 |
 
-**34 of 179 material3 samples compile; 33 match.**
+**34 of 179 material3 samples compile; 30 match.**
 
 ## Google's semantics samples (MS4-45's gate)
 

@@ -1,3 +1,9 @@
 # The compiling Google samples whose native and guest renderings differ (MS4-05b; README.md), each with its
 # cause: <sample id><TAB><pixels|semantics><TAB><cause>. A ratchet: GoogleSamplesTest (core-composeui jvmTest)
 # fails on a difference not listed here, and on a listed one that is gone.
+google:foundation/SelectableSample	pixels	the sample shows Color.toString(): the guest Color mirror prints Color(0xFFFF0000), Compose prints Color(1.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1) (keliver-compose-values Color.kt:76; a follow-up: match Compose's toString)
+google:foundation/SelectableSample	semantics	the same Color.toString() difference, in the Text's semantics
+google:material3/IndeterminateCircularProgressIndicatorSample	pixels	an infinite animation: native and guest are drawn in different clock phases (as CorpusTest's indeterminate indicators; M3Progress pins them equal with the clock paused)
+google:material3/IndeterminateLinearProgressIndicatorSample	pixels	an infinite animation: native and guest are drawn in different clock phases (as CorpusTest's indeterminate indicators; M3Progress pins them equal with the clock paused)
+google:material3/ThemeShapeSample	pixels	the sample shows MaterialTheme.shapes.small's toString(): the guest's is a theme reference (Shape(ref=shapes.small)), Compose's the resolved RoundedCornerShape(...): a guest read of a theme value (MS4-14's theme snapshot)
+google:material3/ThemeShapeSample	semantics	the same theme-reference toString() difference, in the Text's semantics
