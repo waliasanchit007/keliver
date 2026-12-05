@@ -275,9 +275,13 @@ class CorpusTest {
       val layout = "the hosted box wraps a 24 x 16 dp child, so a wrap-content alignment or an aspect ratio finds no extra room to show; a sample in a larger frame is a follow-up (MS4-05b)"
       val scroll = "the content fits, so it does not scroll; a scrolling sample is a follow-up (MS4-05b)"
       val animation = "no size change happens, so the animation spec and the alignment have nothing to animate; a follow-up that changes the size"
+      val popup = "the tooltip is a popup, which this corpus's capture of the slot does not include (the anchor is all it draws); TooltipsTest draws both tooltips " +
+        "and compares them pixel by pixel (MS4-17b)"
       mapOf(
         "BasicAlertDialog(onDismissRequest,modifier,properties,content)#explicit" to "its only crossing argument is the modifier (`properties` does not cross), and the " +
           "dialog centres its content, so a padding with no background moves nothing; a follow-up with a background modifier (MS4-05b)",
+        "TooltipScope.PlainTooltip(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)#explicit" to popup,
+        "TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#explicit" to popup,
         "animateContentSize(animationSpec,alignment,finishedListener)#explicit" to animation,
         "animateContentSize(animationSpec,finishedListener)#explicit" to animation,
         "aspectRatio(ratio,matchHeightConstraintsFirst)#explicit" to layout,
