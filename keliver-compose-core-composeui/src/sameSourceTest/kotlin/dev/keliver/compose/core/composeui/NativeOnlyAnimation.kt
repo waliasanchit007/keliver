@@ -45,6 +45,7 @@ private fun threeStates(step: Int): Float = when (step) {
 }
 
 /** What the host runs for [dev.keliver.compose.core.composeui.samples.native.ThreeStatePanel]: `animateFloatAsState` with the same tween. */
+@Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun ThreeStateAsStatePanel(step: Int) {
   val alpha by animateFloatAsState(threeStates(step), tween(400, easing = LinearEasing), label = "alpha")
@@ -57,6 +58,7 @@ fun ThreeStateAsStatePanel(step: Int) {
  * Compose's `interruptionSpec` rule, written out on an `Animatable`: a target that changes while the value is
  * still moving is animated with a spring (keeping the velocity `animateTo` carries), anything else with the tween.
  */
+@Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun ThreeStateInterruptionSpringPanel(step: Int, keepVelocity: Boolean = true) {
   val anim = remember { Animatable(threeStates(step)) }

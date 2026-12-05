@@ -37,8 +37,8 @@ import dev.keliver.compose.core.composeui.samples.guest.InfinitePanel as GuestIn
 import dev.keliver.compose.core.composeui.samples.guest.KeyframesDpColorPanel as GuestKeyframesDpColorPanel
 import dev.keliver.compose.core.composeui.samples.guest.KeyframesPanel as GuestKeyframesPanel
 import dev.keliver.compose.core.composeui.samples.guest.KeyframesParametersPanel as GuestKeyframesParametersPanel
-import dev.keliver.compose.core.composeui.samples.guest.RepeatableParametersPanel as GuestRepeatableParametersPanel
 import dev.keliver.compose.core.composeui.samples.guest.RepeatablePanel as GuestRepeatablePanel
+import dev.keliver.compose.core.composeui.samples.guest.RepeatableParametersPanel as GuestRepeatableParametersPanel
 import dev.keliver.compose.core.composeui.samples.guest.SegmentSpecPanel as GuestSegmentSpecPanel
 import dev.keliver.compose.core.composeui.samples.guest.ThreeStateDefaultSpecPanel as GuestThreeStateDefaultSpecPanel
 import dev.keliver.compose.core.composeui.samples.guest.ThreeStatePanel as GuestThreeStatePanel
@@ -49,8 +49,8 @@ import dev.keliver.compose.core.composeui.samples.native.InfinitePanel as Native
 import dev.keliver.compose.core.composeui.samples.native.KeyframesDpColorPanel as NativeKeyframesDpColorPanel
 import dev.keliver.compose.core.composeui.samples.native.KeyframesPanel as NativeKeyframesPanel
 import dev.keliver.compose.core.composeui.samples.native.KeyframesParametersPanel as NativeKeyframesParametersPanel
-import dev.keliver.compose.core.composeui.samples.native.RepeatableParametersPanel as NativeRepeatableParametersPanel
 import dev.keliver.compose.core.composeui.samples.native.RepeatablePanel as NativeRepeatablePanel
+import dev.keliver.compose.core.composeui.samples.native.RepeatableParametersPanel as NativeRepeatableParametersPanel
 import dev.keliver.compose.core.composeui.samples.native.SegmentSpecPanel as NativeSegmentSpecPanel
 import dev.keliver.compose.core.composeui.samples.native.ThreeStateDefaultSpecPanel as NativeThreeStateDefaultSpecPanel
 import dev.keliver.compose.core.composeui.samples.native.ThreeStatePanel as NativeThreeStatePanel
