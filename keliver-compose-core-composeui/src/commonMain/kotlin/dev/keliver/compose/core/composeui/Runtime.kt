@@ -56,6 +56,7 @@ public interface GeneratedWidget {
  */
 @RedwoodCodegenApi
 public interface ScopeReceiving {
+  @Suppress("ktlint:compose:modifier-naming")
   @Composable
   public fun RenderIn(scope: Any?, incoming: Modifier)
 }
