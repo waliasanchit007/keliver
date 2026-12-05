@@ -898,7 +898,8 @@ class Emitter(
         body.append("      val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)\n")
       }
       // MS4-17b: a required factory-made value (TooltipBox's `positionProvider`) has no default to fall back on when its
-      // converter does not know the guest's factory (it reported that once and returned null): nothing is drawn then.
+      // converter does not know the guest's factory (it reported that once and returned null): the widget is not drawn
+      // then, but a wrapper still draws what it wraps (the `else` below).
       val madeRequired = required.filter { it.param.type.fq in TypeMap.opaque && !it.param.type.nullable && w.called.any { c -> c.param.name == it.param.name } }
       if (madeRequired.isNotEmpty()) body.append("      if (${madeRequired.joinToString(" && ") { "${it.param.name} != null" }})\n")
       if (scopeReceiver != null) {

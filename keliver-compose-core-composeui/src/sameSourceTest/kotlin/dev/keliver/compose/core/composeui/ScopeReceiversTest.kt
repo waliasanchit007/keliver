@@ -45,7 +45,7 @@ import kotlin.test.assertEquals
  * MS4-17b (docs/COMPOSE_GENERATOR_DESIGN.md §31): widgets that are extensions of their parent's scope (the segmented buttons
  * on their rows' scopes, NavigationBarItem on NavigationBar's RowScope) draw the same pixels natively and as a guest, before
  * and after a tap on a segment, a toggle and an item; each tap reaches the guest once (its text follows). A guest that calls
- * one where its parent's slot gives another scope gets nothing drawn and one report.
+ * one where no enclosing slot gives its scope gets nothing drawn and one report (an enclosing one: NestedScopesTest).
  */
 @OptIn(ExperimentalTestApi::class)
 class ScopeReceiversTest {

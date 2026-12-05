@@ -1633,8 +1633,11 @@ passed a parent's scope only to the child's scoped modifiers (`applyScoped`, §9
   widget factory registers the scope types its scope-receiving widgets need (`ScopeChain.need(…)`), a `ScopedChildren.Render`
   whose scope is one of them provides it down the composition (a composition-local chain, remembered per scope), and a
   scope-receiving renderer takes `nearestScope`: its direct parent's scope when that is its type, else the nearest provided
-  one. Every other slot adds nothing; the cost is one provider per `Row` (core registers `RowScope` for `NavigationBarItem`),
-  per segmented row and per tooltip slot. Lazy items compose in a subcomposition that inherits composition locals, so
+  one. Every other slot adds nothing; the cost is one remembered provider per slot whose scope is a registered type: core
+  registers `RowScope` for `NavigationBarItem`, so that is every `RowScope` slot (`Row`, `FlowRow`, every Button variant's
+  content, the app bars' `actions`, the bottom app bars, `NavigationBar`), plus each segmented row and tooltip slot. A later
+  saving: skip the provider when the parent already provides the same scope object (a Button inside a Row).
+  Lazy items compose in a subcomposition that inherits composition locals, so
   `NavigationBar { LazyRow { items(n) { NavigationBarItem(…) } } }` takes the same path; it is not pixel-tested.
 - **What is supported.** A scope-receiving widget is drawn wherever Kotlin would resolve its receiver: a direct child of a
   slot that gives its scope, inside `if`/`for`/`key`, inside the screen's own composable that extends the scope

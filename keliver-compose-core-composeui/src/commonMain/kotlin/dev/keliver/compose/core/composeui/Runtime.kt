@@ -55,8 +55,10 @@ public interface GeneratedWidget {
  * MS4-17b (docs/COMPOSE_GENERATOR_DESIGN.md §31): a generated renderer of a widget that is an extension of its parent's
  * scope (`SingleChoiceSegmentedButtonRowScope.SegmentedButton`, `RowScope.NavigationBarItem`, `TooltipScope.PlainTooltip`).
  * [ScopedChildren.Render] calls [RenderIn] with the real scope object the parent's content lambda received, and the
- * renderer calls Compose's function on it. Called anywhere else (`value`: the root, a retained entry), the scope is
- * null and the renderer draws nothing and reports once ([reportMissingScope]).
+ * renderer calls Compose's function on it; with no such parent it takes the nearest enclosing scope of its type
+ * ([nearestScope]), as Kotlin resolves an implicit receiver. With none at all (the root, a retained entry, no slot
+ * above it that gives that scope) the scope is null and the renderer draws nothing and reports once
+ * ([reportMissingScope]).
  */
 @RedwoodCodegenApi
 public interface ScopeReceiving {
