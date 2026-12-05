@@ -1,0 +1,58 @@
+// MS4-11's fixture app: the app components' host renderers on Compose UI. src/commonMain/…/Generated.kt
+// is generated: each renderer calls the app's real function (PriceTag, SectionCard) with core's applier,
+// converters and widget runtime (the group's `base`). jvmTest is the same-source pixel test: one screen
+// file, compiled against the app's real components and against the generated guest stubs, renders the
+// same pixels through the app's root protocol.
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+kotlin {
+  jvm()
+  sourceSets {
+    commonMain {
+      dependencies {
+        api projects.appComponentsFixtureWidget
+        // The app's own composables, which the renderers call.
+        implementation projects.appComponentsFixtureComponents
+        // Core's host runtime: the applier, the converters and the generated widget's base.
+        implementation projects.keliverComposeCoreComposeui
+        implementation projects.keliverWidgetComposeui
+        implementation libs.jetbrains.compose.ui
+        // A renderer evaluates a default expression such as MaterialTheme.colorScheme.primary where it renders,
+        // so the host module depends on what the app's defaults name (here Material 3).
+        implementation libs.jetbrains.compose.material3
+      }
+    }
+    configureEach {
+      languageSettings.optIn('dev.keliver.RedwoodCodegenApi')
+    }
+    jvmTest {
+      dependencies {
+        implementation libs.kotlin.test
+        implementation libs.kotlinx.coroutines.test
+        implementation libs.jetbrains.compose.ui.test
+        implementation libs.jetbrains.compose.foundation
+        implementation libs.jetbrains.compose.material3
+        implementation rootProject.ext.skikoHostRuntime()
+        // The guest side: the generated stubs, core's guest API, and the app root's guest protocol.
+        implementation projects.appComponentsFixtureCompose
+        implementation projects.keliverComposeCoreCompose
+        implementation projects.appComponentsFixtureRootWidget
+        implementation projects.appComponentsFixtureRootProtocolGuest
+        implementation projects.appComponentsFixtureRootProtocolHost
+        implementation projects.keliverProtocolGuest
+        implementation projects.keliverProtocolHost
+        implementation projects.keliverCompose
+      }
+    }
+  }
+}
+
+// The generator writes Generated.kt and its check compares it byte for byte: no spotless.
+afterEvaluate {
+  spotless {
+    kotlin {
+      targetExclude("src/**/Generated.kt")
+    }
+  }
+}

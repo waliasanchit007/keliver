@@ -10,7 +10,9 @@ import dev.keliver.compose.core.compose.GenBasicText1
 import dev.keliver.compose.core.compose.GenBasicTextField1
 import dev.keliver.compose.core.compose.GenBasicTextField2
 import dev.keliver.compose.foundation.rememberScrollState
+import dev.keliver.compose.foundation.text.input.TextFieldLineLimits
 import dev.keliver.compose.ui.text.TextStyle
+import dev.keliver.compose.ui.text.input.VisualTransformation
 import dev.keliver.compose.ui.text.style.TextOverflow
 
 /** Basic element that displays text and provides semantics / accessibility information. */
@@ -61,24 +63,34 @@ public fun BasicTextField(
   enabled: kotlin.Boolean = true,
   readOnly: kotlin.Boolean = false,
   textStyle: dev.keliver.compose.ui.text.TextStyle = TextStyle.Default,
+  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = KeyboardOptions.Default,
+  onKeyboardAction: dev.keliver.compose.foundation.text.input.KeyboardActionHandler? = null,
+  lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits = TextFieldLineLimits.Default,
   scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_textStyle = TextStyle.Default
+  val default_keyboardOptions = KeyboardOptions.Default
+  val default_lineLimits = TextFieldLineLimits.Default
   val stateWire = state.remote.bind()
+  val onKeyboardActionBinding = dev.keliver.compose.internal.rememberKeyboardActionHandlerBinding(onKeyboardAction)
   GenBasicTextField2(
     state = stateWire,
     stateReport = state::onHostReport,
     enabled = enabled,
     readOnly = readOnly,
     textStyle = if (textStyle == default_textStyle) null else textStyle,
+    keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
+    onKeyboardAction = onKeyboardActionBinding.wire,
+    onKeyboardActionEvent = onKeyboardActionBinding::onEvent,
+    lineLimits = if (lineLimits == default_lineLimits) null else lineLimits,
     scrollState = scrollState.wire,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'inputTransformation': a androidx.compose.foundation.text.input.InputTransformation? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardOptions': a androidx.compose.foundation.text.KeyboardOptions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onKeyboardAction': a androidx.compose.foundation.text.input.KeyboardActionHandler? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'lineLimits': a androidx.compose.foundation.text.input.TextFieldLineLimits cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple. Keliver: 'cursorBrush': its default: `BasicTextFieldDefaults.CursorBrush`: a androidx.compose.ui.graphics.SolidColor has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'outputTransformation': a androidx.compose.foundation.text.input.OutputTransformation? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'decorator': a androidx.compose.foundation.text.input.TextFieldDecorator? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple. Keliver: 'cursorBrush': its default: `BasicTextFieldDefaults.CursorBrush`: a androidx.compose.ui.graphics.SolidColor has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'outputTransformation': an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation). Keliver: 'decorator': a androidx.compose.foundation.text.input.TextFieldDecorator? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun BasicTextField(
   state: dev.keliver.compose.foundation.text.input.TextFieldState,
@@ -87,16 +99,16 @@ public fun BasicTextField(
   readOnly: kotlin.Boolean = false,
   inputTransformation: dev.keliver.compose.foundation.text.input.InputTransformation? = null,
   textStyle: dev.keliver.compose.ui.text.TextStyle = TextStyle.Default,
-  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = TODO("unreachable"),
+  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = KeyboardOptions.Default,
   onKeyboardAction: dev.keliver.compose.foundation.text.input.KeyboardActionHandler? = null,
-  lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits = TODO("unreachable"),
+  lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits = TextFieldLineLimits.Default,
   onTextLayout: (dev.keliver.compose.ui.unit.Density.(() -> dev.keliver.compose.ui.text.TextLayoutResult?) -> kotlin.Unit)? = null,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   cursorBrush: dev.keliver.compose.ui.graphics.Brush = TODO("unreachable"),
   outputTransformation: dev.keliver.compose.foundation.text.input.OutputTransformation? = null,
   decorator: dev.keliver.compose.foundation.text.input.TextFieldDecorator? = null,
   scrollState: dev.keliver.compose.foundation.ScrollState = rememberScrollState(),
-): Unit = throw UnsupportedOperationException("Keliver: 'inputTransformation': a androidx.compose.foundation.text.input.InputTransformation? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardOptions': a androidx.compose.foundation.text.KeyboardOptions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onKeyboardAction': a androidx.compose.foundation.text.input.KeyboardActionHandler? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'lineLimits': a androidx.compose.foundation.text.input.TextFieldLineLimits cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple. Keliver: 'cursorBrush': its default: `BasicTextFieldDefaults.CursorBrush`: a androidx.compose.ui.graphics.SolidColor has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'outputTransformation': a androidx.compose.foundation.text.input.OutputTransformation? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'decorator': a androidx.compose.foundation.text.input.TextFieldDecorator? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
+): Unit = throw UnsupportedOperationException("Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers). Keliver: 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple. Keliver: 'cursorBrush': its default: `BasicTextFieldDefaults.CursorBrush`: a androidx.compose.ui.graphics.SolidColor has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'outputTransformation': an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation). Keliver: 'decorator': a androidx.compose.foundation.text.input.TextFieldDecorator? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
 
 /** Basic composable that enables users to edit text via hardware or software keyboard, but provides no decorations like hint or placeholder. */
 @androidx.compose.runtime.Composable
@@ -107,14 +119,20 @@ public fun BasicTextField(
   enabled: kotlin.Boolean = true,
   readOnly: kotlin.Boolean = false,
   textStyle: dev.keliver.compose.ui.text.TextStyle = TextStyle.Default,
+  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = KeyboardOptions.Default,
+  keyboardActions: dev.keliver.compose.foundation.text.KeyboardActions = KeyboardActions.Default,
   singleLine: kotlin.Boolean = false,
   maxLines: kotlin.Int = if (singleLine) 1 else Int.MAX_VALUE,
   minLines: kotlin.Int = 1,
+  visualTransformation: dev.keliver.compose.ui.text.input.VisualTransformation = VisualTransformation.None,
   decorationBox: @androidx.compose.runtime.Composable (@androidx.compose.runtime.Composable () -> kotlin.Unit) -> kotlin.Unit = @Composable { innerTextField -> innerTextField() },
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_textStyle = TextStyle.Default
+  val default_keyboardOptions = KeyboardOptions.Default
   val default_maxLines = if (singleLine) 1 else Int.MAX_VALUE
+  val default_visualTransformation = VisualTransformation.None
+  val keyboardActionsBinding = dev.keliver.compose.internal.rememberKeyboardActionsBinding(keyboardActions)
   val valueAnswered = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
   GenBasicTextField1(
     value = value,
@@ -123,16 +141,20 @@ public fun BasicTextField(
     enabled = enabled,
     readOnly = readOnly,
     textStyle = if (textStyle == default_textStyle) null else textStyle,
+    keyboardOptions = if (keyboardOptions == default_keyboardOptions) null else dev.keliver.compose.internal.callRecordWire(keyboardOptions),
+    keyboardActions = keyboardActionsBinding.wire,
+    keyboardActionsEvent = keyboardActionsBinding::onEvent,
     singleLine = singleLine,
     maxLines = if (maxLines == default_maxLines) null else maxLines,
     minLines = minLines,
+    visualTransformation = if (visualTransformation == default_visualTransformation) null else dev.keliver.compose.internal.callRecordWire(visualTransformation),
     decorationBox = { decorationBox { dev.keliver.compose.extras.SlotPlaceholder("decorationBox") } },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'keyboardOptions': a androidx.compose.foundation.text.KeyboardOptions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardActions': a androidx.compose.foundation.text.KeyboardActions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'visualTransformation': a androidx.compose.ui.text.input.VisualTransformation cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple. Keliver: 'cursorBrush': brushes are Gate B. Use a solid Color.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple. Keliver: 'cursorBrush': brushes are Gate B. Use a solid Color.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun BasicTextField(
   value: kotlin.String,
@@ -141,23 +163,17 @@ public fun BasicTextField(
   enabled: kotlin.Boolean = true,
   readOnly: kotlin.Boolean = false,
   textStyle: dev.keliver.compose.ui.text.TextStyle = TextStyle.Default,
-  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = TODO("unreachable"),
-  keyboardActions: dev.keliver.compose.foundation.text.KeyboardActions = TODO("unreachable"),
+  keyboardOptions: dev.keliver.compose.foundation.text.KeyboardOptions = KeyboardOptions.Default,
+  keyboardActions: dev.keliver.compose.foundation.text.KeyboardActions = KeyboardActions.Default,
   singleLine: kotlin.Boolean = false,
   maxLines: kotlin.Int = if (singleLine) 1 else Int.MAX_VALUE,
   minLines: kotlin.Int = 1,
-  visualTransformation: dev.keliver.compose.ui.text.input.VisualTransformation = TODO("unreachable"),
+  visualTransformation: dev.keliver.compose.ui.text.input.VisualTransformation = VisualTransformation.None,
   onTextLayout: (dev.keliver.compose.ui.text.TextLayoutResult) -> kotlin.Unit = TODO("unreachable"),
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
   cursorBrush: dev.keliver.compose.ui.graphics.Brush = TODO("unreachable"),
   decorationBox: @androidx.compose.runtime.Composable (@androidx.compose.runtime.Composable () -> kotlin.Unit) -> kotlin.Unit = @Composable { innerTextField -> innerTextField() },
-): Unit = throw UnsupportedOperationException("Keliver: 'keyboardOptions': a androidx.compose.foundation.text.KeyboardOptions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'keyboardActions': a androidx.compose.foundation.text.KeyboardActions cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'visualTransformation': a androidx.compose.ui.text.input.VisualTransformation cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple. Keliver: 'cursorBrush': brushes are Gate B. Use a solid Color.")
-
-/** Placeholder: Compose's `KeyboardActions` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class KeyboardActions private constructor()
-
-/** Placeholder: Compose's `KeyboardOptions` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class KeyboardOptions private constructor()
+): Unit = throw UnsupportedOperationException("Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple. Keliver: 'cursorBrush': brushes are Gate B. Use a solid Color.")
 
 /** Placeholder: Compose's `TextAutoSize` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class TextAutoSize private constructor()
@@ -224,10 +240,6 @@ public annotation class InternalFoundationTextApi
 @Deprecated("Keliver: `JPopupTextMenu` (class in `androidx.compose.foundation.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class JPopupTextMenu private constructor()
-
-@Deprecated("Keliver: `KeyboardActionScope` (class in `androidx.compose.foundation.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface KeyboardActionScope
 
 @Deprecated("Keliver: `TextAutoSizeDefaults` (class in `androidx.compose.foundation.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

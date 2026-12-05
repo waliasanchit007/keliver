@@ -55,7 +55,12 @@ class CorpusEmitTest {
   private fun generateGroup(group: String, withValues: Boolean): Generated {
     val out = scratch()
     for (name in listOf("core", "coil")) File("$name.lock.json").copyTo(File(out, "$name.lock.json"), overwrite = true)
-    val own = if (withValues) listOf("--out-values", File(out, "values").path) else listOf("--factories-lock", File(out, "core.lock.json").path)
+    // A based group reads its base's checked-in guest (design §29), as build.gradle passes it.
+    val own = if (withValues) {
+      listOf("--out-values", File(out, "values").path, "--calls-guest", File("../keliver-compose-calls/src/commonMain/kotlin").path)
+    } else {
+      listOf("--factories-lock", File(out, "core.lock.json").path, "--base-guest", BASE_GUEST)
+    }
     val problems = runGroup(
       listOf(
         "--config", File("$group.json").absolutePath,
@@ -102,7 +107,12 @@ class CorpusEmitTest {
       // Main had 212 full, 10 partial, 1 none (223): TimeInput, TimePickerState and the two TimePickerDefaults.colors (4 full) and the
       // four moved states (4 partial) are sampled by the groups now (their reports: 6 + 2 entries, the colours in both).
       // Then MS4-17's inputs: 10 widgets and 11 colour factories, all full (21): 208 + 21 = 229 (#385's core 217 + 21 = 238 entries).
-      listOf(229, 6, 0, 3),
+      // MS4-18: the four factories core writes for the pickers group's widgets (factoriesOf, design §29) are exempt here (none, sampled in
+      // the group's report), and Switch's explicit sample no longer passes `colors = SwitchDefaults.colors()`, its own default (partial).
+      // The overlays group's DropdownMenuItem adds the two MenuDefaults.itemColors overloads, exempt the same way (none): 9.
+      // Then core's navigation family: 13 widgets (12 full; NavigationRailItem partial, its colours have no explicit overload)
+      // and NavigationRailItemDefaults.colors() (full): 241 full, 8 partial.
+      listOf(241, 8, 0, 9),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
@@ -114,6 +124,13 @@ class CorpusEmitTest {
     val colors = none.filter { it[0].startsWith("TimePickerDefaults.colors(") }
     assertEquals(2, colors.size, none.toString())
     assertTrue(colors.all { "material3-pickers" in it[4] }, colors.toString())
+    // MS4-18: the factories of core's factoriesOf (the pickers' widgets) are exempt with the config's reason, which names the group.
+    val forGroups = none.filter { it[0].startsWith("DatePickerDefaults.") || it[0].startsWith("TimePickerDefaults.layoutType(") }
+    assertEquals(4, forGroups.size, none.toString())
+    assertTrue(forGroups.all { "factoriesOf" in it[4] && "material3-pickers" in it[4] }, forGroups.toString())
+    val forOverlays = none.filter { it[0].startsWith("MenuDefaults.itemColors(") }
+    assertEquals(2, forOverlays.size, none.toString())
+    assertTrue(forOverlays.all { "factoriesOf" in it[4] && "material3-overlays" in it[4] }, forOverlays.toString())
     // Every created-only state draws a member read from the state, not a bare box.
     for (state in listOf("DrawerState", "SliderState")) {
       assertTrue(core.native(CORPUS_FILE).lines().any { "Text(\"$state \${state." in it }, "$state#created draws a member of the state")
@@ -131,11 +148,24 @@ class CorpusEmitTest {
     assertEquals("full", row("TimeInput(")[2])
     assertEquals("full", row("TimePickerState")[2])
     assertEquals(2, p.count { it[0].startsWith("TimePickerDefaults.colors(") && it[2] == "full" })
-    assertEquals("partial", row("DatePickerState")[2])
-    assertEquals("partial", row("DateRangePickerState")[2])
+    // MS4-18: the picker states are driven by their widgets now (DatePicker, DateRangePicker), and each new widget has its samples.
+    assertEquals("full", row("DatePickerState")[2])
+    assertEquals("full", row("DateRangePickerState")[2])
+    for (w in listOf("TimePicker(", "DatePicker(", "DateRangePicker(", "DatePickerDialog(", "TimePickerDialog(")) {
+      assertTrue(row(w)[2] in setOf("full", "partial"), "$w: ${row(w)}")
+    }
+    // The core-owned factories they take are sampled here, as their argument.
+    assertTrue(p.any { it[0].startsWith("DatePickerDefaults.colors(") && it[2] == "full" }, p.toString())
     val o = rows(overlays.report("material3-overlays"))
-    assertEquals(listOf("SheetState", "TooltipState"), o.map { it[0] }.sorted())
-    assertTrue(o.all { it[2] == "partial" })
+    fun orow(name: String) = o.first { it[0].startsWith(name) }
+    // MS4-18: the overlays' eight widgets each have their samples, SheetState is driven by ModalBottomSheet (full), and TooltipState
+    // stays created-only until the tooltips come (MS4-17b's TooltipScope receivers).
+    for (w in listOf("ModalBottomSheet(", "BottomSheetScaffold(", "AlertDialog(", "BasicAlertDialog(", "DropdownMenu(", "DropdownMenuItem(", "SearchBar(", "DockedSearchBar(")) {
+      assertTrue(orow(w)[2] in setOf("full", "partial"), "$w: ${orow(w)}")
+    }
+    assertEquals("full", orow("SheetState")[2])
+    assertEquals("partial", orow("TooltipState")[2])
+    assertEquals(2, o.count { it[0].startsWith("MenuDefaults.itemColors(") && it[2] == "full" }, "the core-owned item colours, sampled as DropdownMenuItem's argument")
     for (report in listOf(pickers.report("material3-pickers"), overlays.report("material3-overlays"))) {
       assertTrue("0 uncovered (no sample and no reason)" in report, report.lines().last { it.isNotBlank() })
     }
@@ -145,10 +175,23 @@ class CorpusEmitTest {
     assertTrue(rows(core.report("core")).none { it[0].startsWith("TimeInput(") || it[0] == "TimePickerState" })
   }
 
-  @Test fun coilsOnlyEntriesAreTheTwoExemptAsyncImages() {
+  @Test fun coilsTwoAsyncImagesAreCoveredByTheCoilModulesOwnSamples() {
+    // MS4-05b: no longer exempt; keliver-compose-coil-composeui's CoilSameSourceTest has a defaults and an explicit sample of each.
     val rows = rows(coil.report("coil"))
-    assertEquals(listOf("none", "none"), rows.map { it[2] })
-    assertTrue(rows.all { "MS4-05b" in it[4] }, "both overloads carry the config's reason")
+    assertEquals(listOf("full", "full"), rows.map { it[2] })
+    assertEquals(listOf("3", "2"), rows.map { it[3] }, "the painter-slots overload also has a failing-model sample (the error painter)")
+    assertTrue(rows.all { "CoilSameSourceTest" in it[4] }, "both rows name the test that holds their samples")
+  }
+
+  @Test fun aCoveredByEntryMustNameADeclarationAndNotAlsoBeExempt() {
+    val spec = "coil3.compose.AsyncImage(model,contentDescription,modifier,transform,onState,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)"
+    val base = File("coil.json").readText()
+    val unknown = scratch().resolve("unknown.json").apply { writeText(base.replace("\"spec\": \"$spec\"", "\"spec\": \"coil3.compose.Nothing()\"")) }
+    assertTrue(runCatching { loadConfig(unknown) }.exceptionOrNull()?.message.orEmpty().contains("corpus.coveredBy: not in declarations"))
+    val both = scratch().resolve("both.json").apply {
+      writeText(base.replace("\"coveredBy\": [", "\"exempt\": [{\"spec\": \"$spec\", \"reason\": \"r\"}],\n    \"coveredBy\": ["))
+    }
+    assertTrue(runCatching { loadConfig(both) }.exceptionOrNull()?.message.orEmpty().contains("both coveredBy and exempt"))
   }
 
   @Test fun aReasonTheGeneratorWroteItselfDoesNotCountAsCovered() {

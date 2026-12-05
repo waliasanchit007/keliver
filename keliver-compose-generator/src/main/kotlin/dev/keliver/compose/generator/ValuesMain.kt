@@ -60,6 +60,7 @@ fun loadValuesConfig(file: File): ValuesConfig {
         keepOnRestart = ss("keepOnRestart").toSet(),
       )
     }.orEmpty(),
+    widgetAliases = strings("widgetAliases"),
   )
 }
 
@@ -107,7 +108,7 @@ fun runValues(args: List<String>): ValuesRun {
     put(lockFile, lockJson.encodeToString(ValuesLock.serializer(), out.lock) + "\n")
   }
   // One of the values' own files the generator no longer writes is stale; nothing else is looked at.
-  val stale = guestRoot.walk().filter { it.name == GENERATED_CALLS || it.name == GENERATED_RECORDING }.toList() +
+  val stale = guestRoot.walk().filter { it.name == GENERATED_CALLS || it.name == GENERATED_RECORDING || it.name == GENERATED_CALL_ALIASES }.toList() +
     hostRoot.walk().filter { it.name == GENERATED_REPLAY || it.name == GENERATED_SCOPE_REPLAY }.toList() +
     editorValuesFile.parentFile.walk().filter { it.name == editorValuesFile.name }.toList()
   val staleFiles = stale.filter { it !in expected }

@@ -49,6 +49,7 @@ class CorpusEmitter(
   private class Sample(val id: String, val optIns: Set<String>, val body: String, val imports: Set<String>)
 
   private val exempt: Map<String, String> = config.corpusExempt.toMap()
+  private val coveredBy: Map<String, CorpusCoveredBy> = config.corpusCoveredBy.associateBy { it.spec }
   private val factoryByReturn: Map<String, List<FactoryPlan>> =
     factories.filter { it.entry != null && it.error == null }.groupBy { it.decl.returns.fq }
   private val remotes: Map<String, String> = config.remoteObjects.associate { spec ->
@@ -165,7 +166,11 @@ class CorpusEmitter(
       return arg("rememberTextFieldState(\"Sample\")", "androidx.compose.foundation.text.input.rememberTextFieldState")
     }
     // The factory with the most parameters: its call has arguments, so it is not the parameter's own default.
-    factoryByReturn[t.fq]?.maxByOrNull { f -> f.params.count { it.kind == ParamKind.VALUE } }?.let { f -> return factoryCall(f) }
+    // MS4-18: a factory with no parameter to set (`TimePickerDefaults.layoutType()`) has one call, the default's own; the
+    // parameter then gets no explicit argument (the row says so) rather than one equal to its default.
+    factoryByReturn[t.fq]?.maxByOrNull { f -> f.params.count { it.kind == ParamKind.VALUE } }?.let { f ->
+      return factoryCall(f).takeIf { it.expr != p.defaultText?.trim() }
+    }
     return when (t.fq) {
       // The opposite of the default (a parameter with none: true in the defaults sample, false in the explicit one).
       "kotlin.Boolean" -> arg(
@@ -183,6 +188,8 @@ class CorpusEmitter(
           // softWrap stays true beside these, or the text would be one line and hide both limits).
           name == "maxLines" -> "2"
           name == "minLines" -> "2"
+          // MS4-18: an index into the widget's own children (a tab row's indicator reads the selected tab's position).
+          name.endsWith("Index") -> "0"
           else -> "3"
         },
       )
@@ -199,6 +206,8 @@ class CorpusEmitter(
       )
       "kotlin.String" -> arg(
         when {
+          // MS4-18: a date-format skeleton (`DatePickerDefaults.dateFormatter`) must be a valid pattern; none of its defaults.
+          name.endsWith("Skeleton") -> "\"yMd\""
           name.contains("escription") -> "\"Description\""
           // Long enough to wrap onto several lines in the 360 dp slot (with softWrap left on), so maxLines and minLines show.
           name == "text" -> "\"Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show\""
@@ -266,6 +275,20 @@ class CorpusEmitter(
       "androidx.compose.foundation.lazy.LazyListState" -> arg("rememberLazyListState()", "androidx.compose.foundation.lazy.rememberLazyListState")
       "androidx.compose.animation.core.FiniteAnimationSpec", "androidx.compose.animation.core.AnimationSpec" ->
         arg("tween(300)", "androidx.compose.animation.core.tween")
+      // MS4-17d (design §30): call records as a widget's own parameter.
+      "androidx.compose.foundation.text.KeyboardOptions" -> arg(
+        "KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next)",
+        "androidx.compose.foundation.text.KeyboardOptions",
+        "androidx.compose.ui.text.input.KeyboardType",
+        "androidx.compose.ui.text.input.ImeAction",
+      )
+      "androidx.compose.ui.text.input.VisualTransformation" -> arg("PasswordVisualTransformation()", "androidx.compose.ui.text.input.PasswordVisualTransformation")
+      "androidx.compose.foundation.text.input.TextFieldLineLimits" ->
+        arg("TextFieldLineLimits.SingleLine", "androidx.compose.foundation.text.input.TextFieldLineLimits")
+      // MS4-17d: IME-action handlers, bound to the widget.
+      "androidx.compose.foundation.text.KeyboardActions" -> arg("KeyboardActions(onDone = { })", "androidx.compose.foundation.text.KeyboardActions")
+      "androidx.compose.foundation.text.input.KeyboardActionHandler" ->
+        arg("KeyboardActionHandler { }", "androidx.compose.foundation.text.input.KeyboardActionHandler")
       else -> null
     }
   }
@@ -390,6 +413,13 @@ class CorpusEmitter(
       val api = label(decl)
       if (key !in locked) continue
       accounted += key
+      val elsewhere = coveredBy[decl.spec]
+      if (elsewhere != null) {
+        // MS4-05b: hand-written same-source samples in another module's tests (coil's own set).
+        val support = if (elsewhere.samples.any { it.endsWith("#explicit") }) Support.FULL else Support.DEFAULTS_ONLY
+        rows += Row(api, kind, support, elsewhere.samples, "hand-written samples ${elsewhere.samples.joinToString()} in ${elsewhere.by}")
+        continue
+      }
       val reason = exempt[decl.spec]
       if (reason != null) {
         rows += Row(api, kind, Support.NONE, emptyList(), reason, exempt = true)
@@ -436,6 +466,7 @@ class CorpusEmitter(
       rows += Row(key.substringAfter('/').substringBefore('('), kind, Support.NONE, emptyList(), if (hidden) "an overload Compose now hides; its renderer calls the visible one (design §3)" else "kept in the lock only: no generated stub (an error stub now)")
     }
     // Factories: each is the argument of the first widget parameter of its return type.
+    val unexempted = sortedSetOf<String>()
     for (f in factories.filter { it.entry != null && it.error == null }.sortedBy { it.decl.key }) {
       val api = label(f.decl)
       val consumer = generated.filter { it.decl.kind == DeclKind.WIDGET }.firstNotNullOfOrNull { p ->
@@ -445,6 +476,9 @@ class CorpusEmitter(
         // A factory whose only consumer moved to another group (SIZE_OPTIONS step 3: TimePickerDefaults.colors) is exempted in the config.
         // Keyed by `<package>.<owner>.<name>`, every overload of it.
         val reason = exempt["${f.decl.pkg}.${f.decl.owner}.${f.decl.name}"]
+        // Design §29: a factory written here for another group's widget (`factoriesOf`, `moved`) is sampled in that group's
+        // corpus; this group's report says so in an exempt entry, which the config must carry (no silent `none` row).
+        if (reason == null && f.decl.returns.fq in config.publicConverterTypes) unexempted += "${f.decl.pkg}.${f.decl.owner}.${f.decl.name}"
         rows += Row(api, "factory", Support.NONE, emptyList(), reason ?: "no generated widget takes a ${f.decl.returns.simpleName}", exempt = reason != null)
         continue
       }
@@ -457,6 +491,10 @@ class CorpusEmitter(
         sampleList += s
         rows += Row(api, "factory", Support.FULL, listOf(s.id), "as `${param.param.name}` of ${label(p.decl)}")
       }
+    }
+    require(unexempted.isEmpty()) {
+      "${config.group}: these factories make a type only another group's widget takes (factoriesOf or moved): add a corpus.exempt " +
+        "entry for each with its reason (where it is sampled; design §29): ${unexempted.joinToString()}"
     }
     // Remote objects (host-owned state classes): each is exercised by the sample of a widget that takes it.
     for (fq in lock.remotes.keys.sorted()) {

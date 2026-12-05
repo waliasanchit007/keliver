@@ -15,24 +15,7 @@
  */
 package dev.keliver.compose.core.composeui
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.runComposeUiTest
-import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpus as guestCorpus
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusOverlays as guestCorpusOverlays
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusPickers as guestCorpusPickers
@@ -59,8 +42,6 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class CorpusTest {
-  private class Outcome(val pixels: Int, val drew: Boolean, val nativeHash: Int, val guestHash: Int = 0)
-
   @Test fun everySampleRendersTheSamePixelsAsNativeCompose() {
     if (!corpusEnabled()) return println("corpus: skipped on this platform (the nightly runs it; KELIVER_IOS_CORPUS=1)")
     // Core's samples, then the optional groups' (SIZE_OPTIONS step 3: what moved out of core is sampled in the group's own file), then the icons'.
@@ -70,12 +51,15 @@ class CorpusTest {
     val results = mutableListOf<Pair<String, String>>()
     val blank = mutableListOf<String>()
     val nativeHashes = mutableMapOf<String, Int>()
+    // MS4-05b: the semantics oracle reads the same rendering (one pass, not two): unmerged trees, native vs guest.
+    val semantics = mutableListOf<Pair<String, SemanticsResult>>()
     for (i in native.indices) {
       val id = native[i].id
       val outcome = try {
         val o = differences(i, native[i], guest[i])
         if (!o.drew) blank += id
         nativeHashes[id] = o.nativeHash
+        semantics += id to SemanticsResult(o.nativeSemantics, o.guestSemantics)
         if (o.pixels == 0) "equal" else "${o.pixels} differing pixels"
       } catch (e: Throwable) {
         "failed: ${e::class.simpleName}: ${e.message?.lineSequence()?.firstOrNull()?.take(160)}"
@@ -84,6 +68,7 @@ class CorpusTest {
     }
     writeArtifact("corpus/results.txt", results.joinToString("\n") { "${it.first}: ${it.second}" }.encodeToByteArray())
     writeArtifact("corpus/blank.txt", blank.joinToString("\n").encodeToByteArray())
+    writeArtifact("corpus/semantics.txt", semantics.joinToString("\n") { (id, r) -> "$id: ${r.difference.ifEmpty { "equal" }}" }.encodeToByteArray())
     // A known difference excuses differing pixels only: a sample on the list that fails to render still fails.
     val unexpected = results.filter { it.second != "equal" && (it.first !in KNOWN_DIFFERENCES || it.second.startsWith("failed:")) }
       .map { "${it.first}: ${it.second}" }
@@ -97,6 +82,10 @@ class CorpusTest {
       nativeHashes[defaults] != null && nativeHashes[defaults] == nativeHashes[sample]
     }
     println("corpus: ${results.size} samples, ${results.count { it.second == "equal" }} equal, ${KNOWN_DIFFERENCES.size} known differences, ${blank.size} draw nothing, ${unobserved.size} explicit samples look like their defaults")
+    // The semantics oracle (SemanticsOracle): no expected differences for the generated corpus. A sample that failed to render is reported above.
+    val semanticsProblems = checkSemantics(semantics, EXPECTED_SEMANTICS_DIFFERENCES)
+    println("semantics corpus: ${semantics.size} samples, ${semantics.count { it.second.difference.isEmpty() }} equal, ${EXPECTED_SEMANTICS_DIFFERENCES.size} expected differences")
+    assertEquals(emptyList(), semanticsProblems, "samples whose unmerged semantics trees differ between native Compose and the guest")
     assertEquals(emptyList(), unexpected, "samples that differ between native Compose and the generated guest, and are not in the known-differences list")
     assertEquals(emptyList(), nowEqual, "known differences that now render equal: remove them from the list")
     assertEquals(emptyList(), unknown, "known differences that name no sample")
@@ -163,66 +152,10 @@ class CorpusTest {
     assertEquals(emptyList(), problems)
   }
 
-  private fun differences(index: Int, native: CorpusEntry, guest: CorpusEntry, fault: HostFault? = null): Outcome {
-    var outcome = Outcome(0, true, 0)
-    runComposeUiTest {
-      // The test's clock drives every frame, so an infinite animation cannot keep it from idling.
-      mainClock.autoAdvance = false
-      val host = guestOnHost(fault = fault) { guest.content() }
-      try {
-        var showGuest by mutableStateOf(false)
-        setContent {
-          Theme {
-            Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
-              if (showGuest) {
-                Box(Modifier.testTag("guest")) { host.root.Render(null) }
-              } else {
-                native.content()
-              }
-            }
-          }
-        }
-        // Each side runs SETTLE frames, so a finite animation (a focus border, a ripple) has ended when it is captured.
-        repeat(SETTLE) { mainClock.advanceTimeByFrame() }
-        val nativeImage = onNodeWithTag("slot").captureToImage()
-        showGuest = true
-        repeat(SETTLE) {
-          mainClock.advanceTimeByFrame()
-          host.pump(mainClock.currentTime * 1_000_000)
-        }
-        val guestImage = onNodeWithTag("slot").captureToImage()
-        val pixels = if (nativeImage.width to nativeImage.height != guestImage.width to guestImage.height) {
-          -1
-        } else {
-          differingPixels(nativeImage, guestImage, "corpus/$index-diff.png")
-        }
-        outcome = Outcome(pixels, drewSomething(nativeImage), nativeImage.toPixelMap().buffer.contentHashCode(), guestImage.toPixelMap().buffer.contentHashCode())
-        if (pixels != 0) {
-          saveImage("corpus/$index-native.png", nativeImage)
-          saveImage("corpus/$index-guest.png", guestImage)
-        }
-      } finally {
-        host.close()
-      }
-    }
-    return outcome
-  }
-
-  /** More than one colour in the image. */
-  private fun drewSomething(image: ImageBitmap): Boolean {
-    val map = image.toPixelMap()
-    val first = map[0, 0]
-    for (y in 0 until image.height) for (x in 0 until image.width) if (map[x, y] != first) return true
-    return false
-  }
-
-  @Composable
-  private fun Theme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4), secondaryContainer = Color(0xFFE8DEF8)), content = content)
-  }
+  // The harness is shared with the semantics oracle and Google's samples (CorpusHarness.kt, MS4-05b).
+  private fun differences(index: Int, native: CorpusEntry, guest: CorpusEntry, fault: HostFault? = null): PairOutcome = renderPair(index, native, guest, fault)
 
   private companion object {
-    const val SETTLE = 40
 
     /**
      * MS4-16's indeterminate progress indicators run an infinite animation, so the picture depends on the phase
@@ -245,6 +178,9 @@ class CorpusTest {
      */
     val KNOWN_DIFFERENCES: Map<String, String> = indeterminateProgress()
 
+    /** The generated corpus's semantics differences (sample id → the oracle's exact difference text). None today. */
+    val EXPECTED_SEMANTICS_DIFFERENCES: Map<String, String> = mapOf()
+
     /** The samples whose native image is one colour (nothing drawn), each with why. Asserted exactly. */
     val EXPECTED_BLANK: Map<String, String> = listOf(
       "AnimatedVisibility(visible,modifier,enter,exit,label,content)#explicit",
@@ -253,7 +189,13 @@ class CorpusTest {
     ).associateWith {
       "visible = false is the opposite of the defaults sample's true, so the content is hidden: a host that ignores `visible` draws it and the sample differs. " +
         "The enter and exit transitions are not run (a follow-up: a sample that toggles visibility)"
-    }
+    } + mapOf(
+      "DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#explicit" to
+        "expanded = false is the opposite of the defaults sample's true, so the menu is closed: a host that ignores `expanded` opens it and the sample " +
+        "differs. Its styling arguments are seen by OverlaysTest's open menu (MS4-18)",
+      "Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)#defaults" to
+        "`text` and `icon` default to null and a Tab draws no background of its own, so the tab is empty; the explicit sample passes both (MS4-18)",
+    )
 
     /** The explicit samples whose native image equals their defaults sample's, each with why. Asserted exactly. */
     val UNOBSERVABLE: Map<String, String> = run {
@@ -262,6 +204,8 @@ class CorpusTest {
       val scroll = "the content fits, so it does not scroll; a scrolling sample is a follow-up (MS4-05b)"
       val animation = "no size change happens, so the animation spec and the alignment have nothing to animate; a follow-up that changes the size"
       mapOf(
+        "BasicAlertDialog(onDismissRequest,modifier,properties,content)#explicit" to "its only crossing argument is the modifier (`properties` does not cross), and the " +
+          "dialog centres its content, so a padding with no background moves nothing; a follow-up with a background modifier (MS4-05b)",
         "animateContentSize(animationSpec,alignment,finishedListener)#explicit" to animation,
         "animateContentSize(animationSpec,finishedListener)#explicit" to animation,
         "aspectRatio(ratio,matchHeightConstraintsFirst)#explicit" to layout,

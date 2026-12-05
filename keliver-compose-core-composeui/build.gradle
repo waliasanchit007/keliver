@@ -14,6 +14,13 @@ redwoodBuild {
 
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
+configurations {
+  googleSamples { canBeConsumed = false }
+}
+dependencies {
+  googleSamples project(path: ':keliver-compose-google-samples', configuration: 'googleSamplesSources')
+}
+
 kotlin {
   sourceSets {
     commonMain {
@@ -80,7 +87,13 @@ kotlin {
     }
     jvmTest {
       dependsOn sameSourceTest
+      // MS4-05b: Google's samples the manifest lists as compiling, guest and native copies and their registry
+      // (keliver-compose-google-samples). Compiling them here is the ratchet's failure: a sample of the set
+      // that stops compiling fails this compile. JVM only for now (the iOS nightly is a follow-up).
+      kotlin.srcDir(configurations.named('googleSamples'))
       dependencies {
+        // The native copies' @Preview (the guest copies' is a stand-in).
+        implementation libs.jetbrains.compose.ui.tooling.preview
         implementation libs.kotlin.test
         implementation libs.kotlinx.coroutines.test
         implementation libs.jetbrains.compose.ui.test

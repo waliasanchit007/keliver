@@ -78,6 +78,9 @@ internal enum class HostFault {
   CardIgnoresColors,
   ListItemIgnoresColors,
   LinearProgressIgnoresTrackColor,
+
+  /** MS4-05b's semantics canary (SemanticsCorpusTest): draws the same pixels, drops the accessibility label. */
+  IconDropsContentDescription,
 }
 
 private class FaultyCoreFactory(
@@ -108,12 +111,14 @@ private class FaultyCoreFactory(
 
   override fun GenIcon1(): GenIcon1<@Composable (Modifier) -> Unit> {
     val real = inner.GenIcon1()
-    return if (fault == HostFault.IconIgnoresTint) {
-      object : GenIcon1<@Composable (Modifier) -> Unit> by real {
+    return when (fault) {
+      HostFault.IconIgnoresTint -> object : GenIcon1<@Composable (Modifier) -> Unit> by real {
         override fun tint(tint: Color?) = Unit
       }
-    } else {
-      real
+      HostFault.IconDropsContentDescription -> object : GenIcon1<@Composable (Modifier) -> Unit> by real {
+        override fun contentDescription(contentDescription: String?) = real.contentDescription(null)
+      }
+      else -> real
     }
   }
 
