@@ -23,6 +23,9 @@ import kotlin.test.assertEquals
 class SameSourceFilesTest {
   @Test fun onlyImportsDiffer() {
     val dir = File("src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples")
+    // MS4-20b: the animation family's pairs live in their own directory, outside the corpus the portal-ingest test
+    // inventories (transition APIs are not in the ingest grammar) and outside the size harness's sample app.
+    val familyDir = File("src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/animationfamily")
     fun body(f: File) = f.readLines().filterNot {
       it.startsWith("import ") ||
         it.startsWith("package ") ||
@@ -31,10 +34,11 @@ class SameSourceFilesTest {
         it.startsWith("//") ||
         it.startsWith("@file:OptIn(dev.keliver.compose.animation.core.KeliverGuestClockedAnimation") // MS4-21: guest-only
     }
-    for (sample in listOf("SampleCard.kt", "SampleOrders.kt", "ItemDetail.kt", "AnimatedPanel.kt", "FoundationPanel.kt", "SlotSamples.kt", "M3Panel.kt", "M3InputsPanel.kt", "M3InputsMore.kt")) {
-      assertEquals(body(File(dir, "native/$sample")), body(File(dir, "guest/$sample")), sample)
-      val guestImports = File(dir, "guest/$sample").readLines().filter { it.startsWith("import ") }
-      val nativeImports = File(dir, "native/$sample").readLines().filter { it.startsWith("import ") }
+    for (entry in listOf("SampleCard.kt", "SampleOrders.kt", "ItemDetail.kt", "AnimatedPanel.kt", "FoundationPanel.kt", "SlotSamples.kt", "M3Panel.kt", "M3InputsPanel.kt", "M3InputsMore.kt", "OverlaysPanel.kt", "NavigationPanel.kt").map { dir to it } + (familyDir to "AnimationFamily.kt")) {
+      val (base, sample) = entry
+      assertEquals(body(File(base, "native/$sample")), body(File(base, "guest/$sample")), sample)
+      val guestImports = File(base, "guest/$sample").readLines().filter { it.startsWith("import ") }
+      val nativeImports = File(base, "native/$sample").readLines().filter { it.startsWith("import ") }
       // Sorted: the formatter orders imports lexically, and the rewrite changes a prefix.
       assertEquals(nativeImports.sorted(), guestImports.map { it.replace("import dev.keliver.compose.", "import androidx.compose.") }.sorted(), sample)
     }

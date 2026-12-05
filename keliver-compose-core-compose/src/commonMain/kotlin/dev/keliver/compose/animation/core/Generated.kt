@@ -89,6 +89,10 @@ public fun animateRectAsState(targetValue: Any?, animationSpec: Any? = null, lab
 @dev.keliver.compose.KeliverErrorStub
 public fun animateSizeAsState(targetValue: Any?, animationSpec: Any? = null, label: Any? = null, finishedListener: Any? = null): Nothing = throw UnsupportedOperationException()
 
+@Deprecated("Keliver: `animateValue` (composable function in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun dev.keliver.compose.animation.core.InfiniteTransition.animateValue(initialValue: Any?, targetValue: Any?, typeConverter: Any?, animationSpec: Any?, label: Any? = null): Nothing = throw UnsupportedOperationException()
+
 @Deprecated("Keliver: `animateValueAsState` (composable function in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun animateValueAsState(targetValue: Any?, typeConverter: Any?, animationSpec: Any? = null, visibilityThreshold: Any? = null, label: Any? = null, finishedListener: Any? = null): Nothing = throw UnsupportedOperationException()
@@ -123,7 +127,7 @@ public fun keyframesWithSpline(periodicBias: Any?, init: Any?): Nothing = throw 
 
 @Deprecated("Keliver: `rememberInfiniteTransition` (composable function in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun rememberInfiniteTransition(label: Any? = null): Nothing = throw UnsupportedOperationException()
+public fun rememberInfiniteTransition(label: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `rememberTransition` (composable function in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -403,14 +407,6 @@ public class FloatSpringSpec private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class FloatTweenSpec private constructor()
 
-@Deprecated("Keliver: `InfiniteRepeatableSpec` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class InfiniteRepeatableSpec<T> private constructor()
-
-@Deprecated("Keliver: `InfiniteTransition` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class InfiniteTransition private constructor()
-
 @Deprecated("Keliver: `InternalAnimationApi` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public annotation class InternalAnimationApi
@@ -418,10 +414,6 @@ public annotation class InternalAnimationApi
 @Deprecated("Keliver: `KeyframeBaseEntity` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class KeyframeBaseEntity<T> private constructor()
-
-@Deprecated("Keliver: `KeyframesSpec` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class KeyframesSpec<T> private constructor()
 
 @Deprecated("Keliver: `KeyframesSpecBaseConfig` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -439,33 +431,13 @@ public class MutableTransitionState<S> private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class PathEasing private constructor()
 
-@Deprecated("Keliver: `RepeatMode` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class RepeatMode private constructor()
-
-@Deprecated("Keliver: `RepeatableSpec` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class RepeatableSpec<T> private constructor()
-
 @Deprecated("Keliver: `SeekableTransitionState` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class SeekableTransitionState<S> private constructor()
 
-@Deprecated("Keliver: `StartOffset` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class StartOffset private constructor()
-
-@Deprecated("Keliver: `StartOffsetType` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class StartOffsetType private constructor()
-
 @Deprecated("Keliver: `TargetBasedAnimation` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class TargetBasedAnimation<T, V> private constructor()
-
-@Deprecated("Keliver: `Transition` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class Transition<S> private constructor()
 
 @Deprecated("Keliver: `TransitionState` (class in `androidx.compose.animation.core`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

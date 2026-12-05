@@ -19,13 +19,26 @@ package dev.keliver.compose.gatea.composeui
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColor
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.DurationBasedAnimationSpec
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.InfiniteRepeatableSpec
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.StartOffsetType
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.repeatable
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -73,7 +86,14 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 
 /** A spec as it travelled, as the real spec for [T] (its visibility threshold decoded for [T]). */
-internal inline fun <reified T> AnimationSpecWire.toCompose(): FiniteAnimationSpec<T> = composeSpec(this) { threshold<T>(it) }
+internal inline fun <reified T> AnimationSpecWire.toCompose(): FiniteAnimationSpec<T> {
+  val spec = toAnimationSpec<T>()
+  // The guest's types keep an infinite spec out of a finite parameter; an old or hand-made bundle may not.
+  return spec as? FiniteAnimationSpec<T> ?: error("Keliver: an infinite animation spec cannot be used where Compose needs a finite one")
+}
+
+/** As [toCompose] for a parameter that takes any [AnimationSpec] (`animate*AsState`, an infinite transition). */
+internal inline fun <reified T> AnimationSpecWire.toAnimationSpec(): AnimationSpec<T> = composeSpec(this) { threshold<T>(it) }
 
 @Suppress("UNCHECKED_CAST")
 @PublishedApi
@@ -82,14 +102,47 @@ internal inline fun <reified T> threshold(json: JsonElement): T? = when (T::clas
   Dp::class -> Dp(json.jsonPrimitive.float) as T
   IntSize::class -> json.jsonArray.let { IntSize(it[0].jsonPrimitive.int, it[1].jsonPrimitive.int) } as T
   IntOffset::class -> json.jsonArray.let { IntOffset(it[0].jsonPrimitive.int, it[1].jsonPrimitive.int) } as T
+  // Only a keyframe's value reads a colour (a spring has no threshold for one): its bits, as a string.
+  Color::class -> Color(json.jsonPrimitive.content.toULong()) as T
   else -> null
 }
 
+private fun easingOf(e: List<Float>?): Easing = e?.let { CubicBezierEasing(it[0], it[1], it[2], it[3]) } ?: LinearEasing
+
 @PublishedApi
-internal fun <T> composeSpec(wire: AnimationSpecWire, threshold: (JsonElement) -> T?): FiniteAnimationSpec<T> = when (val d = wire.decode()) {
-  is DecodedSpec.Tween -> tween(d.durationMillis, d.delay, d.easing?.let { CubicBezierEasing(it[0], it[1], it[2], it[3]) } ?: LinearEasing)
-  is DecodedSpec.Spring -> spring(d.dampingRatio, d.stiffness, d.threshold?.let(threshold))
+internal fun <T> composeSpec(wire: AnimationSpecWire, value: (JsonElement) -> T?): AnimationSpec<T> = composeDecoded(wire.decode(), value)
+
+private fun <T> composeDecoded(d: DecodedSpec, value: (JsonElement) -> T?): AnimationSpec<T> = when (d) {
+  is DecodedSpec.Tween -> tween(d.durationMillis, d.delay, easingOf(d.easing))
+  is DecodedSpec.Spring -> spring(d.dampingRatio, d.stiffness, d.threshold?.let(value))
   is DecodedSpec.Snap -> snap(d.delay)
+  is DecodedSpec.Keyframes -> keyframes {
+    durationMillis = d.durationMillis
+    delayMillis = d.delay
+    for (k in d.entries) {
+      val v = value(k.value) ?: error("Keliver: a keyframe value of this animation's type cannot be read on the host")
+      val entry = if (k.timestamp != null) v at k.timestamp!! else v atFraction k.fraction!!
+      if (k.easingSet) entry using easingOf(k.easing)
+    }
+  }
+  is DecodedSpec.Repeatable -> repeatable(
+    d.iterations,
+    composeDecoded<T>(d.animation, value) as DurationBasedAnimationSpec<T>,
+    if (d.reverse) RepeatMode.Reverse else RepeatMode.Restart,
+    StartOffset(d.offsetMillis, if (d.fastForward) StartOffsetType.FastForward else StartOffsetType.Delay),
+  )
+  is DecodedSpec.Infinite -> infiniteRepeatable(
+    composeDecoded<T>(d.animation, value) as DurationBasedAnimationSpec<T>,
+    if (d.reverse) RepeatMode.Reverse else RepeatMode.Restart,
+    StartOffset(d.offsetMillis, if (d.fastForward) StartOffsetType.FastForward else StartOffsetType.Delay),
+  )
+}
+
+/** The spec of an infinite transition's reference (`infiniteTo` set), or a Keliver error naming what the bundle sent. */
+internal inline fun <reified T> AnimationSpecWire?.toInfiniteSpec(): InfiniteRepeatableSpec<T> {
+  val sent = this ?: error("Keliver: an infinite transition's reference carries no animation spec (the guest bundle and this host disagree)")
+  return sent.toAnimationSpec<T>() as? InfiniteRepeatableSpec<T>
+    ?: error("Keliver: an infinite transition's reference carries a spec that is not infiniteRepeatable: $sent")
 }
 
 /** The animated references at the end of a widget's own chain (they name the widget's parameters). */
@@ -126,8 +179,13 @@ internal fun Float.animated(refs: List<ExtraAnimated>, name: String): Float {
   val target = this
   val threshold = ref.visibilityThreshold ?: 0.01f
   // One call whatever the spec (see the core host); the default is Compose's own (spring with the threshold).
-  val spec = remember(ref.spec, threshold) { ref.spec?.toCompose<Float>() ?: spring(visibilityThreshold = threshold) }
+  val spec = remember(ref.spec, threshold) { ref.spec?.toAnimationSpec<Float>() ?: spring(visibilityThreshold = threshold) }
   val label = ref.label ?: "FloatAnimation"
+  // MS4-20b: an infinite transition's value (the guest sent the initial one; the reference carries the other end).
+  ref.infiniteTo?.let { to ->
+    val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Float>() }
+    return rememberInfiniteTransition().animateFloat(target, to.jsonPrimitive.float, infinite, label).value
+  }
   return animateFloatAsState(target, spec, threshold, label).value
 }
 
@@ -136,7 +194,7 @@ internal fun Dp.animated(refs: List<ExtraAnimated>, name: String): Dp {
   val last = remember { LastReference() }
   val ref = last.resolve(refs.lastOrNull { it.param == name }?.ref, this) ?: return this
   val target = this
-  val spec = remember(ref.spec) { ref.spec?.toCompose<Dp>() ?: spring(visibilityThreshold = Dp.VisibilityThreshold) }
+  val spec = remember(ref.spec) { ref.spec?.toAnimationSpec<Dp>() ?: spring(visibilityThreshold = Dp.VisibilityThreshold) }
   val label = ref.label ?: "DpAnimation"
   return animateDpAsState(target, spec, label).value
 }
@@ -146,8 +204,12 @@ internal fun Color.animated(refs: List<ExtraAnimated>, name: String): Color {
   val last = remember { LastReference() }
   val ref = last.resolve(refs.lastOrNull { it.param == name }?.ref, this) ?: return this
   val target = this
-  val spec = remember(ref.spec) { ref.spec?.toCompose<Color>() ?: spring() }
+  val spec = remember(ref.spec) { ref.spec?.toAnimationSpec<Color>() ?: spring() }
   val label = ref.label ?: "ColorAnimation"
+  ref.infiniteTo?.let { to ->
+    val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Color>() }
+    return rememberInfiniteTransition().animateColor(target, Color(to.jsonPrimitive.content.toULong()), infinite, label).value
+  }
   return animateColorAsState(target, spec, label).value
 }
 

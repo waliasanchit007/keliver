@@ -4,7 +4,13 @@
 
 package dev.keliver.compose.material3
 
+import androidx.compose.runtime.remember
+import dev.keliver.compose.material3pickers.compose.GenDatePicker1
+import dev.keliver.compose.material3pickers.compose.GenDatePickerDialog1
+import dev.keliver.compose.material3pickers.compose.GenDateRangePicker1
 import dev.keliver.compose.material3pickers.compose.GenTimeInput1
+import dev.keliver.compose.material3pickers.compose.GenTimePicker1
+import dev.keliver.compose.material3pickers.compose.GenTimePickerDialog1
 
 /** Time pickers help users select and set a specific time. */
 @androidx.compose.runtime.Composable
@@ -24,4 +30,193 @@ public fun TimeInput(
     modifier = split.modifier,
   )
 }
+
+/** [Material Design time picker](https://m3.material.io/components/time-pickers/overview) Time pickers help users select and set a specific time. */
+@androidx.compose.runtime.Composable
+public fun TimePicker(
+  state: dev.keliver.compose.material3.TimePickerState,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  colors: dev.keliver.compose.material3.TimePickerColors = TimePickerDefaults.colors(),
+  layoutType: dev.keliver.compose.material3.TimePickerLayoutType = TimePickerDefaults.layoutType(),
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_colors = TimePickerDefaults.colors()
+  val default_layoutType = TimePickerDefaults.layoutType()
+  val stateWire = state.remote.bind()
+  GenTimePicker1(
+    state = stateWire,
+    stateReport = state::onHostReport,
+    colors = if (colors == default_colors) null else colors,
+    layoutType = if (layoutType == default_layoutType) null else layoutType,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+/** [Material Design date picker](https://m3.material.io/components/date-pickers/overview) Date pickers let people select a date and preferably should be embedded into Dialogs. */
+@androidx.compose.runtime.Composable
+public fun DatePicker(
+  state: dev.keliver.compose.material3.DatePickerState,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  dateFormatter: dev.keliver.compose.material3.DatePickerFormatter = remember { DatePickerDefaults.dateFormatter() },
+  colors: dev.keliver.compose.material3.DatePickerColors = DatePickerDefaults.colors(),
+  showModeToggle: kotlin.Boolean = true,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_dateFormatter = remember { DatePickerDefaults.dateFormatter() }
+  val default_colors = DatePickerDefaults.colors()
+  val stateWire = state.remote.bind()
+  GenDatePicker1(
+    state = stateWire,
+    stateReport = state::onHostReport,
+    dateFormatter = if (dateFormatter == default_dateFormatter) null else dateFormatter,
+    colors = if (colors == default_colors) null else colors,
+    showModeToggle = showModeToggle,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'title': its default: `DatePickerDefaults.DatePickerTitle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'headline': its default: `DatePickerDefaults.DatePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'focusRequester': a androidx.compose.ui.focus.FocusRequester? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun DatePicker(
+  state: dev.keliver.compose.material3.DatePickerState,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  dateFormatter: dev.keliver.compose.material3.DatePickerFormatter = remember { DatePickerDefaults.dateFormatter() },
+  colors: dev.keliver.compose.material3.DatePickerColors = DatePickerDefaults.colors(),
+  title: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  headline: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  showModeToggle: kotlin.Boolean = true,
+  focusRequester: dev.keliver.compose.ui.focus.FocusRequester? = null,
+): Unit = throw UnsupportedOperationException("Keliver: 'title': its default: `DatePickerDefaults.DatePickerTitle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'headline': its default: `DatePickerDefaults.DatePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'focusRequester': a androidx.compose.ui.focus.FocusRequester? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
+
+/** [Material Design date range picker](https://m3.material.io/components/date-pickers/overview) Date range pickers let people select a range of dates and can be embedded into Dialogs. */
+@androidx.compose.runtime.Composable
+public fun DateRangePicker(
+  state: dev.keliver.compose.material3.DateRangePickerState,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  dateFormatter: dev.keliver.compose.material3.DatePickerFormatter = remember { DatePickerDefaults.dateFormatter() },
+  colors: dev.keliver.compose.material3.DatePickerColors = DatePickerDefaults.colors(),
+  showModeToggle: kotlin.Boolean = true,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_dateFormatter = remember { DatePickerDefaults.dateFormatter() }
+  val default_colors = DatePickerDefaults.colors()
+  val stateWire = state.remote.bind()
+  GenDateRangePicker1(
+    state = stateWire,
+    stateReport = state::onHostReport,
+    dateFormatter = if (dateFormatter == default_dateFormatter) null else dateFormatter,
+    colors = if (colors == default_colors) null else colors,
+    showModeToggle = showModeToggle,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'title': its default: `DateRangePickerDefaults.DateRangePickerTitle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'headline': its default: `DateRangePickerDefaults.DateRangePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'focusRequester': a androidx.compose.ui.focus.FocusRequester? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun DateRangePicker(
+  state: dev.keliver.compose.material3.DateRangePickerState,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  dateFormatter: dev.keliver.compose.material3.DatePickerFormatter = remember { DatePickerDefaults.dateFormatter() },
+  colors: dev.keliver.compose.material3.DatePickerColors = DatePickerDefaults.colors(),
+  title: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  headline: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  showModeToggle: kotlin.Boolean = true,
+  focusRequester: dev.keliver.compose.ui.focus.FocusRequester? = null,
+): Unit = throw UnsupportedOperationException("Keliver: 'title': its default: `DateRangePickerDefaults.DateRangePickerTitle`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'headline': its default: `DateRangePickerDefaults.DateRangePickerHeadline`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'focusRequester': a androidx.compose.ui.focus.FocusRequester? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
+
+/** [Material Design date picker dialog](https://m3.material.io/components/date-pickers/overview) A dialog for displaying a [DatePicker]. */
+@androidx.compose.runtime.Composable
+public fun DatePickerDialog(
+  onDismissRequest: () -> kotlin.Unit,
+  confirmButton: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  dismissButton: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = DatePickerDefaults.shape,
+  tonalElevation: dev.keliver.compose.ui.unit.Dp = DatePickerDefaults.TonalElevation,
+  colors: dev.keliver.compose.material3.DatePickerColors = DatePickerDefaults.colors(),
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = DatePickerDefaults.shape
+  val default_tonalElevation = DatePickerDefaults.TonalElevation
+  val default_colors = DatePickerDefaults.colors()
+  GenDatePickerDialog1(
+    onDismissRequest = onDismissRequest,
+    confirmButton = { confirmButton() },
+    dismissButton = { dismissButton?.let { f -> f() } },
+    dismissButtonPresent = dismissButton != null,
+    shape = if (shape == default_shape) null else shape,
+    tonalElevation = if (tonalElevation == default_tonalElevation) null else tonalElevation,
+    colors = if (colors == default_colors) null else colors,
+    content = { ColumnScopeInstancePickers.content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'properties': a androidx.compose.ui.window.DialogProperties cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun DatePickerDialog(
+  onDismissRequest: () -> kotlin.Unit,
+  confirmButton: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  dismissButton: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = DatePickerDefaults.shape,
+  tonalElevation: dev.keliver.compose.ui.unit.Dp = DatePickerDefaults.TonalElevation,
+  colors: dev.keliver.compose.material3.DatePickerColors = DatePickerDefaults.colors(),
+  properties: Any? = null,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'properties': a androidx.compose.ui.window.DialogProperties cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
+
+/** [Material Design time picker dialog](https://m3.material.io/components/time-pickers/overview) A dialog for displaying a [TimePicker]. */
+@androidx.compose.runtime.Composable
+public fun TimePickerDialog(
+  onDismissRequest: () -> kotlin.Unit,
+  confirmButton: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  title: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  modeToggleButton: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  dismissButton: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = TimePickerDialogDefaults.shape,
+  containerColor: dev.keliver.compose.ui.graphics.Color = TimePickerDialogDefaults.containerColor,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = TimePickerDialogDefaults.shape
+  val default_containerColor = TimePickerDialogDefaults.containerColor
+  GenTimePickerDialog1(
+    onDismissRequest = onDismissRequest,
+    confirmButton = { confirmButton() },
+    title = { title() },
+    modeToggleButton = { modeToggleButton?.let { f -> f() } },
+    modeToggleButtonPresent = modeToggleButton != null,
+    dismissButton = { dismissButton?.let { f -> f() } },
+    dismissButtonPresent = dismissButton != null,
+    shape = if (shape == default_shape) null else shape,
+    containerColor = if (containerColor == default_containerColor) null else containerColor,
+    content = { ColumnScopeInstancePickers.content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'properties': a androidx.compose.ui.window.DialogProperties cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun TimePickerDialog(
+  onDismissRequest: () -> kotlin.Unit,
+  confirmButton: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  title: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  properties: Any? = null,
+  modeToggleButton: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  dismissButton: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = TimePickerDialogDefaults.shape,
+  containerColor: dev.keliver.compose.ui.graphics.Color = TimePickerDialogDefaults.containerColor,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'properties': a androidx.compose.ui.window.DialogProperties cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11).")
+
+private object ColumnScopeInstancePickers : dev.keliver.compose.foundation.layout.ColumnScope
 

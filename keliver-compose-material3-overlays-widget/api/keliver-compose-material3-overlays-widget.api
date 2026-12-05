@@ -1,4 +1,121 @@
+public abstract interface class dev/keliver/compose/material3overlays/widget/GenAlertDialog1 : dev/keliver/widget/Widget {
+	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun dismissButtonPresent (Z)V
+	public abstract fun getConfirmButton ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getDismissButton ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getIcon ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getText ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getTitle ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun iconContentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun iconPresent (Z)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onDismissRequest (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun textContentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun textPresent (Z)V
+	public abstract fun titleContentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun titlePresent (Z)V
+	public abstract fun tonalElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+}
+
+public abstract interface class dev/keliver/compose/material3overlays/widget/GenBasicAlertDialog1 : dev/keliver/widget/Widget {
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onDismissRequest (Lkotlin/jvm/functions/Function0;)V
+}
+
+public abstract interface class dev/keliver/compose/material3overlays/widget/GenBottomSheetScaffold1 : dev/keliver/widget/Widget {
+	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun contentPadding (I)V
+	public abstract fun contentPaddingReport (Lkotlin/jvm/functions/Function4;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getSheetContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getTopBar ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun sheetContainerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun sheetContentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun sheetMaxWidth-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun sheetPeekHeight-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun sheetShadowElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun sheetShape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun sheetSwipeEnabled (Z)V
+	public abstract fun sheetTonalElevation-Gh-9aM4 (F)V
+	public abstract fun topBarPresent (Z)V
+}
+
+public abstract interface class dev/keliver/compose/material3overlays/widget/GenDockedSearchBar1 : dev/keliver/widget/Widget {
+	public abstract fun expanded (Z)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getInputField ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onExpandedChange (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun shadowElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun tonalElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+}
+
+public abstract interface class dev/keliver/compose/material3overlays/widget/GenDropdownMenu1 : dev/keliver/widget/Widget {
+	public abstract fun border (Ldev/keliver/compose/foundation/BorderStroke;)V
+	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun expanded (Z)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onDismissRequest (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun scrollState (Ldev/keliver/compose/foundation/ScrollStateWire;)V
+	public abstract fun shadowElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun tonalElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+}
+
+public abstract interface class dev/keliver/compose/material3overlays/widget/GenDropdownMenuItem1 : dev/keliver/widget/Widget {
+	public abstract fun colors (Ldev/keliver/compose/material3/MenuItemColors;)V
+	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun enabled (Z)V
+	public abstract fun getLeadingIcon ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getText ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getTrailingIcon ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun leadingIconPresent (Z)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onClick (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun trailingIconPresent (Z)V
+}
+
+public abstract interface class dev/keliver/compose/material3overlays/widget/GenModalBottomSheet1 : dev/keliver/widget/Widget {
+	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onDismissRequest (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun scrimColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun sheetGesturesEnabled (Z)V
+	public abstract fun sheetMaxWidth-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun sheetState (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun sheetStateReport (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun tonalElevation-Gh-9aM4 (F)V
+}
+
+public abstract interface class dev/keliver/compose/material3overlays/widget/GenSearchBar1 : dev/keliver/widget/Widget {
+	public abstract fun expanded (Z)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getInputField ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onExpandedChange (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun shadowElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun tonalElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+}
+
 public abstract interface class dev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetFactory {
+	public abstract fun GenAlertDialog1 ()Ldev/keliver/compose/material3overlays/widget/GenAlertDialog1;
+	public abstract fun GenBasicAlertDialog1 ()Ldev/keliver/compose/material3overlays/widget/GenBasicAlertDialog1;
+	public abstract fun GenBottomSheetScaffold1 ()Ldev/keliver/compose/material3overlays/widget/GenBottomSheetScaffold1;
+	public abstract fun GenDockedSearchBar1 ()Ldev/keliver/compose/material3overlays/widget/GenDockedSearchBar1;
+	public abstract fun GenDropdownMenu1 ()Ldev/keliver/compose/material3overlays/widget/GenDropdownMenu1;
+	public abstract fun GenDropdownMenuItem1 ()Ldev/keliver/compose/material3overlays/widget/GenDropdownMenuItem1;
+	public abstract fun GenModalBottomSheet1 ()Ldev/keliver/compose/material3overlays/widget/GenModalBottomSheet1;
+	public abstract fun GenSearchBar1 ()Ldev/keliver/compose/material3overlays/widget/GenSearchBar1;
 }
 
 public final class dev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetSystem : dev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetFactoryOwner, dev/keliver/widget/WidgetSystem {

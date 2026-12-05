@@ -113,6 +113,12 @@ gradlePlugin {
       description = "Android baseline-profile rules for a schema's generated host code"
       implementationClass = "dev.keliver.gradle.RedwoodHostBaselineProfilePlugin"
     }
+    keliverAppComponents {
+      id = "dev.keliver.app-components"
+      displayName = "Keliver app components"
+      description = "Generates an app's @KeliverAppComponent composables into a group of its own, with an append-only lock in the app's repository (MS4-11)"
+      implementationClass = "dev.keliver.gradle.KeliverAppComponentsPlugin"
+    }
     redwoodWidgetProtocolGenerator {
       id = "dev.keliver.generator.widget.protocol"
       displayName = "Redwood generator (widget protocol)"
