@@ -1737,10 +1737,12 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
     generated group, and the gate admits it on every host.
 - **Where the levels come from: generated constants.** Every generation writes, beside the group's other files, an
   object `ComposeApi` with the group's `KEY` and `LEVEL`:
-  - in the guest, `<schemaPackage>.api.ComposeApi` (`GeneratedComposeApi.kt` under the guest root), with
-    `MANIFEST_ITEM = "keliver.compose[10@19]"` as well;
-  - in the host, `<schemaPackage>.composeui.api.ComposeApi` (`GeneratedComposeApi.kt` under the host root), which a
-    host's declaration names (below).
+  - in the guest, `<schemaPackage>.api.ComposeApi`, with `MANIFEST_ITEM = "keliver.compose[10@19]"` as well;
+  - in the host, `<schemaPackage>.composeui.api.ComposeApi`, which a host's declaration names (below).
+
+  Each file takes a name its run already owns, in the new `api` package: `Generated<suffix>.kt` for a group,
+  `GeneratedCalls.kt` and `GeneratedReplay.kt` for the values, and `Generated.kt` for an app. So the stale-file
+  rules and the modules' spotless exclusions cover them unchanged.
 
   A product group finds its tag in `root.json` (`--root-config`), so nobody types it, and a group the root does
   not list (the prototype `gatea`) gets no constants. The values run writes `dev.keliver.calls.api.ComposeApi`

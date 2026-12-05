@@ -226,6 +226,25 @@ class FixtureTest {
     assertThat(aarProfile).isNotNull().containsAtLeast(*rules.toTypedArray())
   }
 
+  /**
+   * MS4-23 (design §32): the guest's signed-manifest metadata carries `keliver.compose`, derived from the generated
+   * constants of a project dependency (a klib on the JS classpath) and of the guest's own compilation (an app's
+   * components group), with nothing written by hand; a hand-written different value fails the compile.
+   */
+  @Test fun composeManifestIsDerivedFromTheGeneratedConstants() {
+    val fixtureDir = File("src/test/fixture/compose-manifest")
+    val compile = ":compileDevelopmentExecutableKotlinJsZipline"
+    fixtureGradleRunner(fixtureDir, "clean", compile).build().let { result ->
+      assertThat(result.task(":keliverComposeManifest")!!).prop(BuildTask::getOutcome).isEqualTo(SUCCESS)
+    }
+    val manifest = fixtureDir.walk().single { it.name == "manifest.zipline.json" && "build" in it.path }
+    assertThat(ComposeManifest.manifestValue(manifest.readText())).isEqualTo("10@19,100@2,values@1")
+
+    fixtureGradleRunner(fixtureDir, compile, "-PhandWritten=1").buildAndFail().let { result ->
+      assertThat(result.output).contains("says keliver.compose = '10@1', but the generated ComposeApi constants")
+    }
+  }
+
   private fun fixtureGradleRunner(
     fixtureDir: File,
     vararg tasks: String = arrayOf("clean", "build"),

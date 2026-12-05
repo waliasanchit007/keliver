@@ -20,6 +20,14 @@ public final class dev/keliver/compose/animation/GeneratedKt {
 	public static synthetic fun animateContentSize$default (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/FiniteAnimationSpec;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ldev/keliver/Modifier;
 }
 
+public final class dev/keliver/compose/core/api/ComposeApi {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/core/api/ComposeApi;
+	public static final field KEY Ljava/lang/String;
+	public static final field LEVEL I
+	public static final field MANIFEST_ITEM Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/compose/ExtraLazyItemKt {
 	public static final fun ExtraLazyItem (Ljava/lang/String;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }

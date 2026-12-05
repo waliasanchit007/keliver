@@ -13,8 +13,17 @@ final class dev.keliver.compose.coil.composeui/ComposeUiKeliverComposeCoilWidget
     final fun GenAsyncImage2(): dev.keliver.compose.coil.widget/GenAsyncImage2<kotlin/Function3<androidx.compose.ui/Modifier, androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>> // dev.keliver.compose.coil.composeui/ComposeUiKeliverComposeCoilWidgetFactory.GenAsyncImage2|GenAsyncImage2(){}[0]
 }
 
+final object dev.keliver.compose.coil.composeui.api/ComposeApi { // dev.keliver.compose.coil.composeui.api/ComposeApi|null[0]
+    final const val KEY // dev.keliver.compose.coil.composeui.api/ComposeApi.KEY|{}KEY[0]
+        final fun <get-KEY>(): kotlin/String // dev.keliver.compose.coil.composeui.api/ComposeApi.KEY.<get-KEY>|<get-KEY>(){}[0]
+    final const val LEVEL // dev.keliver.compose.coil.composeui.api/ComposeApi.LEVEL|{}LEVEL[0]
+        final fun <get-LEVEL>(): kotlin/Int // dev.keliver.compose.coil.composeui.api/ComposeApi.LEVEL.<get-LEVEL>|<get-LEVEL>(){}[0]
+}
+
+final val dev.keliver.compose.coil.composeui.api/dev_keliver_compose_coil_composeui_api_ComposeApi$stableprop // dev.keliver.compose.coil.composeui.api/dev_keliver_compose_coil_composeui_api_ComposeApi$stableprop|#static{}dev_keliver_compose_coil_composeui_api_ComposeApi$stableprop[0]
 final val dev.keliver.compose.coil.composeui/dev_keliver_compose_coil_composeui_ComposeUiKeliverComposeCoilWidgetFactory$stableprop // dev.keliver.compose.coil.composeui/dev_keliver_compose_coil_composeui_ComposeUiKeliverComposeCoilWidgetFactory$stableprop|#static{}dev_keliver_compose_coil_composeui_ComposeUiKeliverComposeCoilWidgetFactory$stableprop[0]
 final val dev.keliver.compose.coil.composeui/dev_keliver_compose_coil_composeui_FrameReplayCacheFetcher_Factory$stableprop // dev.keliver.compose.coil.composeui/dev_keliver_compose_coil_composeui_FrameReplayCacheFetcher_Factory$stableprop|#static{}dev_keliver_compose_coil_composeui_FrameReplayCacheFetcher_Factory$stableprop[0]
 
+final fun dev.keliver.compose.coil.composeui.api/dev_keliver_compose_coil_composeui_api_ComposeApi$stableprop_getter(): kotlin/Int // dev.keliver.compose.coil.composeui.api/dev_keliver_compose_coil_composeui_api_ComposeApi$stableprop_getter|dev_keliver_compose_coil_composeui_api_ComposeApi$stableprop_getter(){}[0]
 final fun dev.keliver.compose.coil.composeui/dev_keliver_compose_coil_composeui_ComposeUiKeliverComposeCoilWidgetFactory$stableprop_getter(): kotlin/Int // dev.keliver.compose.coil.composeui/dev_keliver_compose_coil_composeui_ComposeUiKeliverComposeCoilWidgetFactory$stableprop_getter|dev_keliver_compose_coil_composeui_ComposeUiKeliverComposeCoilWidgetFactory$stableprop_getter(){}[0]
 final fun dev.keliver.compose.coil.composeui/dev_keliver_compose_coil_composeui_FrameReplayCacheFetcher_Factory$stableprop_getter(): kotlin/Int // dev.keliver.compose.coil.composeui/dev_keliver_compose_coil_composeui_FrameReplayCacheFetcher_Factory$stableprop_getter|dev_keliver_compose_coil_composeui_FrameReplayCacheFetcher_Factory$stableprop_getter(){}[0]

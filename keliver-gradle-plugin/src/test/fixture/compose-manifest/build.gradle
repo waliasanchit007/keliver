@@ -1,0 +1,56 @@
+// MS4-23: a guest that compiles against a generated group (:group, a stand-in for keliver-compose-core-compose
+// and keliver-compose-calls) and an app components group of its own (its own source), with
+// dev.keliver.compose-manifest applied. FixtureTest reads keliver.compose from the manifest the compile writes.
+buildscript {
+  dependencies {
+    classpath "dev.keliver:keliver-gradle-plugin:$redwoodVersion"
+    classpath libs.kotlin.gradlePlugin
+    classpath libs.zipline.gradlePlugin
+  }
+
+  repositories {
+    maven {
+      url "file://${rootDir.absolutePath}/../../../../../build/localMaven"
+    }
+    mavenCentral()
+    google()
+  }
+}
+
+allprojects {
+  repositories {
+    maven {
+      url "file://${rootDir.absolutePath}/../../../../../build/localMaven"
+    }
+    mavenCentral()
+    google()
+  }
+}
+
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'app.cash.zipline'
+apply plugin: 'dev.keliver.compose-manifest'
+
+kotlin {
+  js {
+    browser()
+    binaries.executable()
+  }
+
+  sourceSets {
+    jsMain {
+      dependencies {
+        implementation project(':group')
+        implementation libs.zipline
+      }
+    }
+  }
+}
+
+zipline {
+  apiTracking = false
+  // FixtureTest's hand-written case: the value is derived, so a different one fails the compile.
+  if (providers.gradleProperty('handWritten').isPresent()) {
+    metadata.put('keliver.compose', '10@1')
+  }
+}

@@ -9,3 +9,10 @@ public final class dev/keliver/compose/material3pickers/composeui/ComposeUiKeliv
 	public fun GenTimePickerDialog1 ()Ldev/keliver/compose/material3pickers/widget/GenTimePickerDialog1;
 }
 
+public final class dev/keliver/compose/material3pickers/composeui/api/ComposeApi {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3pickers/composeui/api/ComposeApi;
+	public static final field KEY Ljava/lang/String;
+	public static final field LEVEL I
+}
+
