@@ -89,6 +89,14 @@ fun loadConfig(file: File): Config {
     }.orEmpty(),
     guestComputedDefaults = strings("guestComputedDefaults"),
     extraFactories = strings("extraFactories"),
+    corpusCoveredBy = o["corpus"]?.jsonObject?.get("coveredBy")?.jsonArray?.map {
+      val e = it.jsonObject
+      CorpusCoveredBy(
+        e.getValue("spec").jsonPrimitive.content,
+        e.getValue("by").jsonPrimitive.content,
+        e.getValue("samples").jsonArray.map { s -> s.jsonPrimitive.content },
+      )
+    }.orEmpty(),
   ).also { c ->
     val notDefaults = c.extraFactories.filterNot { Regex("""[\w.]+\.\w+Defaults\.\w+""").matches(it) }
     require(notDefaults.isEmpty()) { "extraFactories: each entry is <package>.<Owner>Defaults.<function>: $notDefaults" }
@@ -96,6 +104,11 @@ fun loadConfig(file: File): Config {
     val unknownComputed = c.guestComputedDefaults.filter { it !in GuestComputedDefaults.known }
     require(unknownComputed.isEmpty()) { "guestComputedDefaults: not known to the generator (GuestComputedDefaults.kt): $unknownComputed" }
     require(c.base == null || c.guestComputedDefaults.isEmpty()) { "${c.group}: guestComputedDefaults is the values owner's (a group without a base)" }
+    val unknownCovered = c.corpusCoveredBy.map { it.spec }.filter { it !in c.declarations }
+    require(unknownCovered.isEmpty()) { "corpus.coveredBy: not in declarations: $unknownCovered" }
+    val coveredAndExempt = c.corpusCoveredBy.map { it.spec }.filter { s -> c.corpusExempt.any { it.first == s } }
+    require(coveredAndExempt.isEmpty()) { "corpus: both coveredBy and exempt: $coveredAndExempt" }
+    require(c.corpusCoveredBy.all { it.samples.isNotEmpty() }) { "corpus.coveredBy: an entry names no sample" }
     // MS4-17 (L3): keys that name something must name something that exists, or the entry is silently ignored.
     for (e in c.dropParams) {
       val spec = e.substringBeforeLast('#')

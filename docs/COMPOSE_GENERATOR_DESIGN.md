@@ -940,7 +940,10 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
 - **The coverage report** (`corpus.<group>.report.md`, SkipUI's per-API table format): one row per lock
   entry with its support level (full, partial, defaults only, none). A `none` row always says why; the
   generator's test fails on an entry that has neither a sample nor a reason. A declaration is exempted in
-  the group's `corpus.exempt` (its spec and the reason).
+  the group's `corpus.exempt` (its spec and the reason). A declaration whose same-source samples are
+  hand-written in another module's tests is listed in `corpus.coveredBy` (its spec, the test, the sample
+  ids) and counts as covered; coil's two `AsyncImage` overloads are (MS4-05b: keliver-compose-coil-composeui's
+  `CoilSameSourceTest`, with a fake image loader, which also checks the ids against the config).
 - **Icons** (`icons-core`): one sample per allowlisted icon, drawn through a resolver the corpus writes
   from the same allowlist; the real `IconsCore` is the icon module's own tests.
 
