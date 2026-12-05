@@ -55,7 +55,11 @@ class CorpusEmitTest {
   private fun generateGroup(group: String, withValues: Boolean): Generated {
     val out = scratch()
     for (name in listOf("core", "coil")) File("$name.lock.json").copyTo(File(out, "$name.lock.json"), overwrite = true)
-    val own = if (withValues) listOf("--out-values", File(out, "values").path) else listOf("--factories-lock", File(out, "core.lock.json").path)
+    val own = if (withValues) {
+      listOf("--out-values", File(out, "values").path, "--calls-guest", File("../keliver-compose-calls/src/commonMain/kotlin").path)
+    } else {
+      listOf("--factories-lock", File(out, "core.lock.json").path)
+    }
     val problems = runGroup(
       listOf(
         "--config", File("$group.json").absolutePath,

@@ -70,6 +70,7 @@ fun loadConfig(file: File): Config {
     handWrittenRemoteObjects = strings("handWrittenRemoteObjects"),
     dropParams = strings("dropParams"),
     reconcileStringValue = strings("reconcileStringValue"),
+    callRecordTypes = strings("callRecordTypes"),
     moved = o["moved"]?.jsonArray?.map {
       val m = it.jsonObject
       val to = m.getValue("to").jsonPrimitive.content
@@ -107,6 +108,8 @@ fun loadConfig(file: File): Config {
     require(unknownHandWritten.isEmpty()) {
       "handWrittenRemoteObjects: no handWrittenRemoteHost branch for $unknownHandWritten (known: $KNOWN_HAND_WRITTEN_REMOTE)"
     }
+    // MS4-17d: the renderer's replay helper (`replayAs`) is the core runtime's, internal to it.
+    require(c.base == null || c.callRecordTypes.isEmpty()) { "${c.group}: a group with a base has no callRecordTypes" }
     require(c.base == null || c.handWrittenRemoteObjects.isEmpty()) {
       "${c.group}: a group with a base has widgets only; it may not have handWrittenRemoteObjects"
     }
@@ -198,9 +201,17 @@ fun generate(
   /** The guest source roots of the other groups that write into this group's guest packages (`--sibling-guest`). */
   siblingGuestRoots: List<File> = emptyList(),
   valuesRoots: List<File> = emptyList(),
+  /** MS4-17d: the call-record mirrors' guest root (keliver-compose-calls), whose `GeneratedCallAliases.kt` name the widget API's call-record types. */
+  callsRoots: List<File> = emptyList(),
 ): Output {
   val api = ApiReader(classpath)
   val src = SourceReader(sources)
+  TypeMap.callRecord.clear()
+  TypeMap.callRecord += config.callRecordTypes
+  // Each call-record type's widget-API name must exist (the values' alias), or the stubs would not compile.
+  val aliased = scanDeclaredNames(callsRoots, emptySet())
+  val unaliased = config.callRecordTypes.filter { fq -> fq.substringAfterLast('.') !in aliased[mirrorPackage(packageOf(fq))].orEmpty() }
+  require(unaliased.isEmpty()) { "callRecordTypes: no widgetAliases entry in values.json (GeneratedCallAliases.kt under --calls-guest) for $unaliased" }
   // A widget parameter of a remote object's class is bound to its widget (MS4-43).
   TypeMap.remoteState.clear()
   TypeMap.remoteState += config.remoteObjects.map { it.substringBefore('|').substringBefore('#') }
@@ -272,6 +283,8 @@ fun generate(
     // Their files are on disk: a group is generated after core, and a name it takes over stays taken.
     val siblingNames = scanDeclaredNames(siblingGuestRoots, emptySet())
     for ((pkg, n) in siblingNames) names.getOrPut(pkg) { mutableSetOf() }.addAll(n)
+    // MS4-17d: the widget-API names the values module's aliases declare (`KeyboardOptions`, `ImeAction`).
+    for ((pkg, n) in aliased) names.getOrPut(pkg) { mutableSetOf() }.addAll(n)
     e.declaredElsewhere = names
     e.siblingNames = siblingNames
   }
@@ -345,6 +358,7 @@ fun runGroup(args: List<String>): List<String> {
     guestRoots = listOf(File(arg("--out-guest"))),
     siblingGuestRoots = if ("--sibling-guest" in args) siblingRoots(arg("--sibling-guest")) else emptyList(),
     valuesRoots = if ("--out-values" in args) listOf(File(arg("--out-values"))) else emptyList(),
+    callsRoots = if ("--calls-guest" in args) listOf(File(arg("--calls-guest"))) else emptyList(),
   )
 
   // A group's generation and check touch only that group's own files (MS4-41, G0). Each root names

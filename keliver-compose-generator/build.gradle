@@ -85,6 +85,8 @@ def groups = [
       // Derived from the configs: every group config with a `guestFileSuffix` writes into core's guest package, and its
       // guest module is keliver-compose-<group>-compose. The generator fails when a listed folder does not exist.
       '--sibling-guest', siblingGuestGroups.collect { rootProject.file("keliver-compose-${it}-compose/src/commonMain/kotlin").absolutePath }.join(File.pathSeparator),
+      // MS4-17d: the call-record mirrors' widget-API aliases (GeneratedCallAliases.kt), which `callRecordTypes` names.
+      '--calls-guest', rootProject.file('keliver-compose-calls/src/commonMain/kotlin').absolutePath,
       '--out-editor', rootProject.file('keliver-compose-core-schema/core.editor.json').absolutePath,
       // MS4-05a: the same-source corpus (guest and native copies) and its coverage report.
       '--out-samples', rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples').absolutePath,
@@ -221,6 +223,8 @@ def generateValues = tasks.register('generateComposeApiValues', JavaExec) {
   mainClass = 'dev.keliver.compose.generator.MainKt'
   args = valuesArgs([])
 }
+// MS4-17d: core's `callRecordTypes` name the values' widget-API aliases (GeneratedCallAliases.kt), so the groups run after the values.
+generateTasks.each { t -> t.configure { mustRunAfter(generateValues) } }
 
 // The icon groups (MS4-19): no schema, lock or Compose input, only the allowlist in icons-<x>.json.
 // `icons-core` is material-icons-core's names, `icons-extended` the app's allowlist of
@@ -286,6 +290,8 @@ tasks.named('test') {
   // from the working directory: without these a cached pass could outlive a change to them.
   inputs.files(fileTree(projectDir) { include '*.json' }).withPropertyName('configsAndLocks').withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.files(fileTree(rootProject.file('keliver-compose-root-schema/src/main/kotlin'))).withPropertyName('rootSchemaSources').withPathSensitivity(PathSensitivity.RELATIVE)
+  // MS4-17d: the values' widget-API aliases, which core's callRecordTypes name (CallRecordParamTest and the core runs read them).
+  inputs.files(fileTree(rootProject.file('keliver-compose-calls/src/commonMain/kotlin')) { include '**/GeneratedCallAliases.kt' }).withPropertyName('callAliases').withPathSensitivity(PathSensitivity.RELATIVE)
   // OptionalGroupMoveTest: no name of dev.keliver.compose.material3 is declared by two of these guest modules.
   (['core'] + siblingGuestGroups).each { g ->
     inputs.files(fileTree(rootProject.file("keliver-compose-${g}-compose/src/commonMain/kotlin")))

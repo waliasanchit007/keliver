@@ -123,9 +123,18 @@ object TypeMap {
     LazyScope(PAGER_SCOPE, "dev.keliver.compose.foundation.pager.rememberPagerWindow", "androidx.compose.foundation.pager.PagerState"),
   ).associateBy { it.scope }
 
+  /**
+   * MS4-17d (design §30): types a widget takes as its own parameter that cross as G1 call records
+   * (`KeyboardOptions`, `VisualTransformation`): the guest's value is the values module's mirror (named in the
+   * widget API by `GeneratedCallAliases.kt`), the wire is its record ([CALL_RECORD_WIRE]), and the host's
+   * renderer replays it into the widget call. The config's `callRecordTypes`; reset by every run.
+   */
+  val callRecord: MutableSet<String> = sortedSetOf()
+  const val CALL_RECORD_WIRE = "dev.keliver.compose.wire.CallRecordWire"
+
   fun isMapped(t: TypeRef): Boolean = !t.isFunction &&
     (
-      (t.args.isEmpty() && (t.fq in mirrored || t.fq in primitives || t.fq == IMAGE_MODEL || t.fq in opaque)) ||
+      (t.args.isEmpty() && (t.fq in mirrored || t.fq in primitives || t.fq == IMAGE_MODEL || t.fq in opaque || t.fq in callRecord)) ||
         (t.fq in generic && t.args.all { isMapped(it) || it.fq in genericArgs })
       )
   fun isPrimitive(t: TypeRef): Boolean = t.fq in primitives
@@ -170,7 +179,12 @@ object TypeMap {
   private val genericArgs = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.Dp", "kotlin.Float")
 
   /** The value a stub sends for a parameter of this type: `.wire` for a handle or a generic type. */
-  fun sendExpr(t: TypeRef, name: String): String = if (t.fq in wireValue || t.fq in generic) "$name.wire" else name
+  fun sendExpr(t: TypeRef, name: String): String = when (t.fq) {
+    in wireValue, in generic -> "$name.wire"
+    // MS4-17d: a call record travels as the record the guest's mirror holds.
+    in callRecord -> "dev.keliver.compose.internal.callRecordWire($name)"
+    else -> name
+  }
 
   /**
    * MS4-43 (G2, M1): the host-owned state classes the group exposes as remote objects (its
@@ -196,6 +210,7 @@ object TypeMap {
   fun wireType(t: TypeRef, nullable: Boolean): String = when (t.fq) {
     IMAGE_MODEL -> "kotlin.String?"
     in remoteState -> REMOTE_WIRE + if (nullable) "?" else ""
+    in callRecord -> CALL_RECORD_WIRE + if (nullable) "?" else ""
     else -> (wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
   }
 
@@ -335,6 +350,9 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
       t.functionParams.all { if (decl.kind == DeclKind.WIDGET) TypeMap.isEventArg(it) else TypeMap.isPrimitive(it) || TypeMap.isWordsArg(it) } -> ParamKind.EVENT
     // A remote object's state (MS4-43): bound to the widget that takes it (RemoteObjectEmit.kt).
     decl.kind == DeclKind.WIDGET && t.fq in TypeMap.remoteState && t.args.isEmpty() && !t.nullable && !t.isFunction -> ParamKind.VALUE
+    // MS4-17d: a call record crosses as a widget's own parameter only (design §30); a modifier's or a nullable
+    // one is not generated yet.
+    t.fq in TypeMap.callRecord && (decl.kind != DeclKind.WIDGET || t.nullable) -> if (p.hasDefault) ParamKind.DROP else ParamKind.BLOCK
     // Redwood's modifier serializers cannot take a nullable property (KotlinPoet writes `T?::class`).
     TypeMap.isMapped(t) && t.nullable && decl.kind != DeclKind.WIDGET && p.hasDefault -> ParamKind.DROP
     defaultProblem != null -> ParamKind.DROP
@@ -354,6 +372,7 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
   }
   val reason = when {
     kind == ParamKind.DROP && defaultProblem != null -> "default: $defaultProblem"
+    (kind == ParamKind.DROP || kind == ParamKind.BLOCK) && t.fq in TypeMap.callRecord -> CALL_RECORD_ELSEWHERE
     kind == ParamKind.DROP && "${decl.spec}#${p.name}" in TypeMap.droppedParams -> CONFIG_DROPPED
     kind == ParamKind.DROP && TypeMap.isMapped(t) && t.nullable && decl.kind == DeclKind.WIDGET -> "nullable with a non-null default"
     kind == ParamKind.DROP || kind == ParamKind.BLOCK -> t.canonical()
@@ -361,6 +380,9 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
   }
   Classified(p, kind, case, reason, explicitNull = kind == ParamKind.VALUE && t.nullable && case == DefaultCase.EXPRESSION)
 }
+
+/** The [Classified.reason] of a call-record parameter (MS4-17d) where only a widget's non-null one crosses. */
+const val CALL_RECORD_ELSEWHERE = "a call record as a modifier's or a nullable parameter"
 
 /** The [Classified.reason] of a parameter the config leaves out (`dropParams`): Compose's own default applies on the host. */
 const val CONFIG_DROPPED = "left to the host's default (dropParams)"

@@ -1528,6 +1528,26 @@ final class dev.keliver.compose.ui/BiasAlignment : dev.keliver.compose.ui/Alignm
     }
 }
 
+final class dev.keliver.compose.wire/CallRecordWire { // dev.keliver.compose.wire/CallRecordWire|null[0]
+    constructor <init>(kotlinx.serialization.json/JsonElement) // dev.keliver.compose.wire/CallRecordWire.<init>|<init>(kotlinx.serialization.json.JsonElement){}[0]
+
+    final val json // dev.keliver.compose.wire/CallRecordWire.json|{}json[0]
+        final fun <get-json>(): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/CallRecordWire.json.<get-json>|<get-json>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.wire/CallRecordWire.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.wire/CallRecordWire.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.wire/CallRecordWire.toString|toString(){}[0]
+
+    final object Codec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.wire/CallRecordWire> { // dev.keliver.compose.wire/CallRecordWire.Codec|null[0]
+        final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.wire/CallRecordWire // dev.keliver.compose.wire/CallRecordWire.Codec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+        final fun toJson(dev.keliver.compose.wire/CallRecordWire): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/CallRecordWire.Codec.toJson|toJson(dev.keliver.compose.wire.CallRecordWire){}[0]
+    }
+
+    final object Companion { // dev.keliver.compose.wire/CallRecordWire.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.wire/CallRecordWire> // dev.keliver.compose.wire/CallRecordWire.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class dev.keliver.compose.wire/DefaultsCall { // dev.keliver.compose.wire/DefaultsCall|null[0]
     constructor <init>(kotlin/Int, kotlin.collections/Map<kotlin/Int, kotlinx.serialization.json/JsonElement> = ...) // dev.keliver.compose.wire/DefaultsCall.<init>|<init>(kotlin.Int;kotlin.collections.Map<kotlin.Int,kotlinx.serialization.json.JsonElement>){}[0]
 
@@ -2928,6 +2948,8 @@ final val dev.keliver.compose.ui/dev_keliver_compose_ui_HorizontalAlignmentCodec
 final val dev.keliver.compose.ui/dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop // dev.keliver.compose.ui/dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop|#static{}dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop[0]
 final val dev.keliver.compose.wire/WireJson // dev.keliver.compose.wire/WireJson|{}WireJson[0]
     final fun <get-WireJson>(): kotlinx.serialization.json/Json // dev.keliver.compose.wire/WireJson.<get-WireJson>|<get-WireJson>(){}[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire$stableprop|#static{}dev_keliver_compose_wire_CallRecordWire$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire_Codec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire_Codec$stableprop|#static{}dev_keliver_compose_wire_CallRecordWire_Codec$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsCall$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsCall$stableprop|#static{}dev_keliver_compose_wire_DefaultsCall$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValue$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValue$stableprop|#static{}dev_keliver_compose_wire_DefaultsValue$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$stableprop|#static{}dev_keliver_compose_wire_DefaultsValueCodec$stableprop[0]
@@ -3176,6 +3198,8 @@ final fun dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment_Horizontal
 final fun dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment_Vertical$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment_Vertical$stableprop_getter|dev_keliver_compose_ui_BiasAlignment_Vertical$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui/dev_keliver_compose_ui_HorizontalAlignmentCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui/dev_keliver_compose_ui_HorizontalAlignmentCodec$stableprop_getter|dev_keliver_compose_ui_HorizontalAlignmentCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui/dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui/dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop_getter|dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire$stableprop_getter|dev_keliver_compose_wire_CallRecordWire$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire_Codec$stableprop_getter|dev_keliver_compose_wire_CallRecordWire_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsCall$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsCall$stableprop_getter|dev_keliver_compose_wire_DefaultsCall$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValue$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValue$stableprop_getter|dev_keliver_compose_wire_DefaultsValue$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$stableprop_getter|dev_keliver_compose_wire_DefaultsValueCodec$stableprop_getter(){}[0]

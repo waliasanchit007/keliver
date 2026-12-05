@@ -55,6 +55,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.triStateToggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.BadgeDefaults
@@ -104,6 +105,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -3135,6 +3137,8 @@ internal class ComposeUiGenTextField1 : GenTextField1<@Composable (Modifier) -> 
   override fun supportingTextPresent(supportingTextPresent: kotlin.Boolean) { if (p_supportingTextPresent != supportingTextPresent) { p_supportingTextPresent = supportingTextPresent; version++ } }
   private var p_isError: Any? = null
   override fun isError(isError: kotlin.Boolean) { if (p_isError != isError) { p_isError = isError; version++ } }
+  private var p_keyboardOptions: Any? = null
+  override fun keyboardOptions(keyboardOptions: dev.keliver.compose.wire.CallRecordWire?) { if (p_keyboardOptions != keyboardOptions) { p_keyboardOptions = keyboardOptions; version++ } }
   private var p_scrollState: Any? = null
   override fun scrollState(scrollState: dev.keliver.compose.foundation.ScrollStateWire) { if (p_scrollState != scrollState) { p_scrollState = scrollState; version++ } }
   private var p_shape: Any? = null
@@ -3150,6 +3154,7 @@ internal class ComposeUiGenTextField1 : GenTextField1<@Composable (Modifier) -> 
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
       val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
       val isError = (p_isError as kotlin.Boolean?) ?: false
+      val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
       val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: TextFieldDefaults.colors()
@@ -3167,6 +3172,7 @@ internal class ComposeUiGenTextField1 : GenTextField1<@Composable (Modifier) -> 
         suffix = if (p_suffixPresent == true) ({ this@ComposeUiGenTextField1.suffix.Render(null) }) else null,
         supportingText = if (p_supportingTextPresent == true) ({ this@ComposeUiGenTextField1.supportingText.Render(null) }) else null,
         isError = isError,
+        keyboardOptions = keyboardOptions,
         scrollState = scrollState,
         shape = shape,
         colors = colors,
@@ -3215,6 +3221,8 @@ internal class ComposeUiGenOutlinedTextField1 : GenOutlinedTextField1<@Composabl
   override fun supportingTextPresent(supportingTextPresent: kotlin.Boolean) { if (p_supportingTextPresent != supportingTextPresent) { p_supportingTextPresent = supportingTextPresent; version++ } }
   private var p_isError: Any? = null
   override fun isError(isError: kotlin.Boolean) { if (p_isError != isError) { p_isError = isError; version++ } }
+  private var p_keyboardOptions: Any? = null
+  override fun keyboardOptions(keyboardOptions: dev.keliver.compose.wire.CallRecordWire?) { if (p_keyboardOptions != keyboardOptions) { p_keyboardOptions = keyboardOptions; version++ } }
   private var p_scrollState: Any? = null
   override fun scrollState(scrollState: dev.keliver.compose.foundation.ScrollStateWire) { if (p_scrollState != scrollState) { p_scrollState = scrollState; version++ } }
   private var p_shape: Any? = null
@@ -3230,6 +3238,7 @@ internal class ComposeUiGenOutlinedTextField1 : GenOutlinedTextField1<@Composabl
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
       val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
       val isError = (p_isError as kotlin.Boolean?) ?: false
+      val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
       val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
       val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: OutlinedTextFieldDefaults.shape
       val colors = (p_colors as dev.keliver.compose.material3.TextFieldColors?)?.toCompose() ?: OutlinedTextFieldDefaults.colors()
@@ -3247,6 +3256,7 @@ internal class ComposeUiGenOutlinedTextField1 : GenOutlinedTextField1<@Composabl
         suffix = if (p_suffixPresent == true) ({ this@ComposeUiGenOutlinedTextField1.suffix.Render(null) }) else null,
         supportingText = if (p_supportingTextPresent == true) ({ this@ComposeUiGenOutlinedTextField1.supportingText.Render(null) }) else null,
         isError = isError,
+        keyboardOptions = keyboardOptions,
         scrollState = scrollState,
         shape = shape,
         colors = colors,
@@ -3297,6 +3307,10 @@ internal class ComposeUiGenTextField2 : GenTextField2<@Composable (Modifier) -> 
   override fun supportingTextPresent(supportingTextPresent: kotlin.Boolean) { if (p_supportingTextPresent != supportingTextPresent) { p_supportingTextPresent = supportingTextPresent; version++ } }
   private var p_isError: Any? = null
   override fun isError(isError: kotlin.Boolean) { if (p_isError != isError) { p_isError = isError; version++ } }
+  private var p_visualTransformation: Any? = null
+  override fun visualTransformation(visualTransformation: dev.keliver.compose.wire.CallRecordWire?) { if (p_visualTransformation != visualTransformation) { p_visualTransformation = visualTransformation; version++ } }
+  private var p_keyboardOptions: Any? = null
+  override fun keyboardOptions(keyboardOptions: dev.keliver.compose.wire.CallRecordWire?) { if (p_keyboardOptions != keyboardOptions) { p_keyboardOptions = keyboardOptions; version++ } }
   private var p_singleLine: Any? = null
   override fun singleLine(singleLine: kotlin.Boolean) { if (p_singleLine != singleLine) { p_singleLine = singleLine; version++ } }
   private var p_maxLines: Any? = null
@@ -3317,6 +3331,8 @@ internal class ComposeUiGenTextField2 : GenTextField2<@Composable (Modifier) -> 
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
       val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
       val isError = (p_isError as kotlin.Boolean?) ?: false
+      val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
+      val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
@@ -3338,6 +3354,8 @@ internal class ComposeUiGenTextField2 : GenTextField2<@Composable (Modifier) -> 
         suffix = if (p_suffixPresent == true) ({ this@ComposeUiGenTextField2.suffix.Render(null) }) else null,
         supportingText = if (p_supportingTextPresent == true) ({ this@ComposeUiGenTextField2.supportingText.Render(null) }) else null,
         isError = isError,
+        visualTransformation = visualTransformation,
+        keyboardOptions = keyboardOptions,
         singleLine = singleLine,
         maxLines = maxLines,
         minLines = minLines,
@@ -3390,6 +3408,10 @@ internal class ComposeUiGenOutlinedTextField2 : GenOutlinedTextField2<@Composabl
   override fun supportingTextPresent(supportingTextPresent: kotlin.Boolean) { if (p_supportingTextPresent != supportingTextPresent) { p_supportingTextPresent = supportingTextPresent; version++ } }
   private var p_isError: Any? = null
   override fun isError(isError: kotlin.Boolean) { if (p_isError != isError) { p_isError = isError; version++ } }
+  private var p_visualTransformation: Any? = null
+  override fun visualTransformation(visualTransformation: dev.keliver.compose.wire.CallRecordWire?) { if (p_visualTransformation != visualTransformation) { p_visualTransformation = visualTransformation; version++ } }
+  private var p_keyboardOptions: Any? = null
+  override fun keyboardOptions(keyboardOptions: dev.keliver.compose.wire.CallRecordWire?) { if (p_keyboardOptions != keyboardOptions) { p_keyboardOptions = keyboardOptions; version++ } }
   private var p_singleLine: Any? = null
   override fun singleLine(singleLine: kotlin.Boolean) { if (p_singleLine != singleLine) { p_singleLine = singleLine; version++ } }
   private var p_maxLines: Any? = null
@@ -3410,6 +3432,8 @@ internal class ComposeUiGenOutlinedTextField2 : GenOutlinedTextField2<@Composabl
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
       val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: LocalTextStyle.current
       val isError = (p_isError as kotlin.Boolean?) ?: false
+      val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
+      val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
@@ -3431,6 +3455,8 @@ internal class ComposeUiGenOutlinedTextField2 : GenOutlinedTextField2<@Composabl
         suffix = if (p_suffixPresent == true) ({ this@ComposeUiGenOutlinedTextField2.suffix.Render(null) }) else null,
         supportingText = if (p_supportingTextPresent == true) ({ this@ComposeUiGenOutlinedTextField2.supportingText.Render(null) }) else null,
         isError = isError,
+        visualTransformation = visualTransformation,
+        keyboardOptions = keyboardOptions,
         singleLine = singleLine,
         maxLines = maxLines,
         minLines = minLines,
@@ -3458,6 +3484,8 @@ internal class ComposeUiGenBasicTextField2 : GenBasicTextField2<@Composable (Mod
   override fun readOnly(readOnly: kotlin.Boolean) { if (p_readOnly != readOnly) { p_readOnly = readOnly; version++ } }
   private var p_textStyle: Any? = null
   override fun textStyle(textStyle: dev.keliver.compose.ui.text.TextStyle?) { if (p_textStyle != textStyle) { p_textStyle = textStyle; version++ } }
+  private var p_keyboardOptions: Any? = null
+  override fun keyboardOptions(keyboardOptions: dev.keliver.compose.wire.CallRecordWire?) { if (p_keyboardOptions != keyboardOptions) { p_keyboardOptions = keyboardOptions; version++ } }
   private var p_scrollState: Any? = null
   override fun scrollState(scrollState: dev.keliver.compose.foundation.ScrollStateWire) { if (p_scrollState != scrollState) { p_scrollState = scrollState; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
@@ -3468,6 +3496,7 @@ internal class ComposeUiGenBasicTextField2 : GenBasicTextField2<@Composable (Mod
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
       val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: TextStyle.Default
+      val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
       val scrollState = (p_scrollState as dev.keliver.compose.foundation.ScrollStateWire?)?.toCompose() ?: rememberScrollState()
       androidx.compose.foundation.text.BasicTextField(
         state = state,
@@ -3475,6 +3504,7 @@ internal class ComposeUiGenBasicTextField2 : GenBasicTextField2<@Composable (Mod
         enabled = enabled,
         readOnly = readOnly,
         textStyle = textStyle,
+        keyboardOptions = keyboardOptions,
         scrollState = scrollState,
       )
     }
@@ -3696,12 +3726,16 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
   override fun readOnly(readOnly: kotlin.Boolean) { if (p_readOnly != readOnly) { p_readOnly = readOnly; version++ } }
   private var p_textStyle: Any? = null
   override fun textStyle(textStyle: dev.keliver.compose.ui.text.TextStyle?) { if (p_textStyle != textStyle) { p_textStyle = textStyle; version++ } }
+  private var p_keyboardOptions: Any? = null
+  override fun keyboardOptions(keyboardOptions: dev.keliver.compose.wire.CallRecordWire?) { if (p_keyboardOptions != keyboardOptions) { p_keyboardOptions = keyboardOptions; version++ } }
   private var p_singleLine: Any? = null
   override fun singleLine(singleLine: kotlin.Boolean) { if (p_singleLine != singleLine) { p_singleLine = singleLine; version++ } }
   private var p_maxLines: Any? = null
   override fun maxLines(maxLines: kotlin.Int?) { if (p_maxLines != maxLines) { p_maxLines = maxLines; version++ } }
   private var p_minLines: Any? = null
   override fun minLines(minLines: kotlin.Int) { if (p_minLines != minLines) { p_minLines = minLines; version++ } }
+  private var p_visualTransformation: Any? = null
+  override fun visualTransformation(visualTransformation: dev.keliver.compose.wire.CallRecordWire?) { if (p_visualTransformation != visualTransformation) { p_visualTransformation = visualTransformation; version++ } }
   override val decorationBox: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -3712,9 +3746,11 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
       val readOnly = (p_readOnly as kotlin.Boolean?) ?: false
       val textStyle = (p_textStyle as dev.keliver.compose.ui.text.TextStyle?)?.toCompose() ?: TextStyle.Default
+      val keyboardOptions = (p_keyboardOptions as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.foundation.text.KeyboardOptions>() ?: KeyboardOptions.Default
       val singleLine = (p_singleLine as kotlin.Boolean?) ?: false
       val maxLines = (p_maxLines as kotlin.Int?) ?: if (singleLine) 1 else Int.MAX_VALUE
       val minLines = (p_minLines as kotlin.Int?) ?: 1
+      val visualTransformation = (p_visualTransformation as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.ui.text.input.VisualTransformation>() ?: VisualTransformation.None
       val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)
       androidx.compose.foundation.text.BasicTextField(
         value = reconciled.value,
@@ -3723,9 +3759,11 @@ internal class ComposeUiGenBasicTextField1 : GenBasicTextField1<@Composable (Mod
         enabled = enabled,
         readOnly = readOnly,
         textStyle = textStyle,
+        keyboardOptions = keyboardOptions,
         singleLine = singleLine,
         maxLines = maxLines,
         minLines = minLines,
+        visualTransformation = visualTransformation,
         decorationBox = { inner -> ProvideSlotPlaceholder("decorationBox", inner) { this@ComposeUiGenBasicTextField1.decorationBox.Render(null) } },
       )
     }

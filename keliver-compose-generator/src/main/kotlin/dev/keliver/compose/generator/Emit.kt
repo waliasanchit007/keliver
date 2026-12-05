@@ -1111,8 +1111,12 @@ class Emitter(
   }
 
   /** The host's conversion of a sent value: `toCompose()`, typed for a generic wire type (`toCompose<IntSize>()`). */
-  private fun hostConversion(t: TypeRef): String =
-    if (t.fq in TypeMap.generic) "toCompose<${t.args.joinToString(", ") { it.fq }}>()" else "toCompose()"
+  private fun hostConversion(t: TypeRef): String = when (t.fq) {
+    in TypeMap.generic -> "toCompose<${t.args.joinToString(", ") { it.fq }}>()"
+    // MS4-17d (§30): the generated replay makes the guest's recorded call; null (Compose's default) when this host cannot.
+    in TypeMap.callRecord -> "replayAs<${t.fq}>()"
+    else -> "toCompose()"
+  }
 
   /**
    * NF3: `.pressScrollContainer(state, enabled)` after a scroll container the config names
@@ -1500,7 +1504,8 @@ class Emitter(
     // A host-state handle that travels as its wire value (`LazyListState`) is never a document
     // value: the canvas always takes the stub's default (a fresh state), as a new screen does.
     // So is an animation spec (Gate B-e): the canvas draws the start state, with the stub's default.
-    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic) {
+    // A call record (MS4-17d) has no document codec yet: the stub's default.
+    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord) {
       if (default == null) return missing
       imports += expressionImports(default, d, mirror = true)
       return "($default)"

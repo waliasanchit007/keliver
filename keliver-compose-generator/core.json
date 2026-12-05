@@ -316,6 +316,10 @@
   "handWrittenRemoteObjects": [
     "androidx.compose.foundation.text.input.TextFieldState"
   ],
+  "callRecordTypes": [
+    "androidx.compose.foundation.text.KeyboardOptions",
+    "androidx.compose.ui.text.input.VisualTransformation"
+  ],
   "publicConverters": ["androidx.compose.material3.TimePickerColors"],
   "moved": [
     {"widget": "androidx.compose.material3.TimeInput(state,modifier,colors)", "to": "material3-pickers"},

@@ -266,6 +266,14 @@ class CorpusEmitter(
       "androidx.compose.foundation.lazy.LazyListState" -> arg("rememberLazyListState()", "androidx.compose.foundation.lazy.rememberLazyListState")
       "androidx.compose.animation.core.FiniteAnimationSpec", "androidx.compose.animation.core.AnimationSpec" ->
         arg("tween(300)", "androidx.compose.animation.core.tween")
+      // MS4-17d (design §30): call records as a widget's own parameter.
+      "androidx.compose.foundation.text.KeyboardOptions" -> arg(
+        "KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next)",
+        "androidx.compose.foundation.text.KeyboardOptions",
+        "androidx.compose.ui.text.input.KeyboardType",
+        "androidx.compose.ui.text.input.ImeAction",
+      )
+      "androidx.compose.ui.text.input.VisualTransformation" -> arg("PasswordVisualTransformation()", "androidx.compose.ui.text.input.PasswordVisualTransformation")
       else -> null
     }
   }

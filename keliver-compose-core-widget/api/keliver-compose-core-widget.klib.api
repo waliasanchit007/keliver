@@ -101,6 +101,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenBasicText
         abstract fun <get-decorationBox>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenBasicTextField1.decorationBox.<get-decorationBox>|<get-decorationBox>(){}[0]
 
     abstract fun enabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenBasicTextField1.enabled|enabled(kotlin.Boolean){}[0]
+    abstract fun keyboardOptions(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenBasicTextField1.keyboardOptions|keyboardOptions(dev.keliver.compose.wire.CallRecordWire?){}[0]
     abstract fun maxLines(kotlin/Int?) // dev.keliver.compose.core.widget/GenBasicTextField1.maxLines|maxLines(kotlin.Int?){}[0]
     abstract fun minLines(kotlin/Int) // dev.keliver.compose.core.widget/GenBasicTextField1.minLines|minLines(kotlin.Int){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenBasicTextField1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
@@ -110,10 +111,12 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenBasicText
     abstract fun textStyle(dev.keliver.compose.ui.text/TextStyle?) // dev.keliver.compose.core.widget/GenBasicTextField1.textStyle|textStyle(dev.keliver.compose.ui.text.TextStyle?){}[0]
     abstract fun value(kotlin/String) // dev.keliver.compose.core.widget/GenBasicTextField1.value|value(kotlin.String){}[0]
     abstract fun valueAnswered(kotlin/Int) // dev.keliver.compose.core.widget/GenBasicTextField1.valueAnswered|valueAnswered(kotlin.Int){}[0]
+    abstract fun visualTransformation(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenBasicTextField1.visualTransformation|visualTransformation(dev.keliver.compose.wire.CallRecordWire?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenBasicTextField2 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenBasicTextField2|null[0]
     abstract fun enabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenBasicTextField2.enabled|enabled(kotlin.Boolean){}[0]
+    abstract fun keyboardOptions(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenBasicTextField2.keyboardOptions|keyboardOptions(dev.keliver.compose.wire.CallRecordWire?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenBasicTextField2.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun readOnly(kotlin/Boolean) // dev.keliver.compose.core.widget/GenBasicTextField2.readOnly|readOnly(kotlin.Boolean){}[0]
     abstract fun scrollState(dev.keliver.compose.foundation/ScrollStateWire) // dev.keliver.compose.core.widget/GenBasicTextField2.scrollState|scrollState(dev.keliver.compose.foundation.ScrollStateWire){}[0]
@@ -781,6 +784,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenOutlinedT
     abstract fun colors(dev.keliver.compose.material3/TextFieldColors?) // dev.keliver.compose.core.widget/GenOutlinedTextField1.colors|colors(dev.keliver.compose.material3.TextFieldColors?){}[0]
     abstract fun enabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenOutlinedTextField1.enabled|enabled(kotlin.Boolean){}[0]
     abstract fun isError(kotlin/Boolean) // dev.keliver.compose.core.widget/GenOutlinedTextField1.isError|isError(kotlin.Boolean){}[0]
+    abstract fun keyboardOptions(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenOutlinedTextField1.keyboardOptions|keyboardOptions(dev.keliver.compose.wire.CallRecordWire?){}[0]
     abstract fun labelPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenOutlinedTextField1.labelPresent|labelPresent(kotlin.Boolean){}[0]
     abstract fun leadingIconPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenOutlinedTextField1.leadingIconPresent|leadingIconPresent(kotlin.Boolean){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenOutlinedTextField1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
@@ -816,6 +820,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenOutlinedT
     abstract fun colors(dev.keliver.compose.material3/TextFieldColors?) // dev.keliver.compose.core.widget/GenOutlinedTextField2.colors|colors(dev.keliver.compose.material3.TextFieldColors?){}[0]
     abstract fun enabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenOutlinedTextField2.enabled|enabled(kotlin.Boolean){}[0]
     abstract fun isError(kotlin/Boolean) // dev.keliver.compose.core.widget/GenOutlinedTextField2.isError|isError(kotlin.Boolean){}[0]
+    abstract fun keyboardOptions(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenOutlinedTextField2.keyboardOptions|keyboardOptions(dev.keliver.compose.wire.CallRecordWire?){}[0]
     abstract fun labelPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenOutlinedTextField2.labelPresent|labelPresent(kotlin.Boolean){}[0]
     abstract fun leadingIconPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenOutlinedTextField2.leadingIconPresent|leadingIconPresent(kotlin.Boolean){}[0]
     abstract fun maxLines(kotlin/Int?) // dev.keliver.compose.core.widget/GenOutlinedTextField2.maxLines|maxLines(kotlin.Int?){}[0]
@@ -833,6 +838,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenOutlinedT
     abstract fun trailingIconPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenOutlinedTextField2.trailingIconPresent|trailingIconPresent(kotlin.Boolean){}[0]
     abstract fun value(kotlin/String) // dev.keliver.compose.core.widget/GenOutlinedTextField2.value|value(kotlin.String){}[0]
     abstract fun valueAnswered(kotlin/Int) // dev.keliver.compose.core.widget/GenOutlinedTextField2.valueAnswered|valueAnswered(kotlin.Int){}[0]
+    abstract fun visualTransformation(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenOutlinedTextField2.visualTransformation|visualTransformation(dev.keliver.compose.wire.CallRecordWire?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenRadioButton1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenRadioButton1|null[0]
@@ -1047,6 +1053,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenTextField
     abstract fun colors(dev.keliver.compose.material3/TextFieldColors?) // dev.keliver.compose.core.widget/GenTextField1.colors|colors(dev.keliver.compose.material3.TextFieldColors?){}[0]
     abstract fun enabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenTextField1.enabled|enabled(kotlin.Boolean){}[0]
     abstract fun isError(kotlin/Boolean) // dev.keliver.compose.core.widget/GenTextField1.isError|isError(kotlin.Boolean){}[0]
+    abstract fun keyboardOptions(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenTextField1.keyboardOptions|keyboardOptions(dev.keliver.compose.wire.CallRecordWire?){}[0]
     abstract fun labelPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenTextField1.labelPresent|labelPresent(kotlin.Boolean){}[0]
     abstract fun leadingIconPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenTextField1.leadingIconPresent|leadingIconPresent(kotlin.Boolean){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenTextField1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
@@ -1082,6 +1089,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenTextField
     abstract fun colors(dev.keliver.compose.material3/TextFieldColors?) // dev.keliver.compose.core.widget/GenTextField2.colors|colors(dev.keliver.compose.material3.TextFieldColors?){}[0]
     abstract fun enabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenTextField2.enabled|enabled(kotlin.Boolean){}[0]
     abstract fun isError(kotlin/Boolean) // dev.keliver.compose.core.widget/GenTextField2.isError|isError(kotlin.Boolean){}[0]
+    abstract fun keyboardOptions(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenTextField2.keyboardOptions|keyboardOptions(dev.keliver.compose.wire.CallRecordWire?){}[0]
     abstract fun labelPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenTextField2.labelPresent|labelPresent(kotlin.Boolean){}[0]
     abstract fun leadingIconPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenTextField2.leadingIconPresent|leadingIconPresent(kotlin.Boolean){}[0]
     abstract fun maxLines(kotlin/Int?) // dev.keliver.compose.core.widget/GenTextField2.maxLines|maxLines(kotlin.Int?){}[0]
@@ -1099,6 +1107,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenTextField
     abstract fun trailingIconPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenTextField2.trailingIconPresent|trailingIconPresent(kotlin.Boolean){}[0]
     abstract fun value(kotlin/String) // dev.keliver.compose.core.widget/GenTextField2.value|value(kotlin.String){}[0]
     abstract fun valueAnswered(kotlin/Int) // dev.keliver.compose.core.widget/GenTextField2.valueAnswered|valueAnswered(kotlin.Int){}[0]
+    abstract fun visualTransformation(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenTextField2.visualTransformation|visualTransformation(dev.keliver.compose.wire.CallRecordWire?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenTopAppBar1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenTopAppBar1|null[0]

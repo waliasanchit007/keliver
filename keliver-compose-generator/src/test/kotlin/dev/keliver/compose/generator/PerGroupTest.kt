@@ -44,7 +44,7 @@ class PerGroupTest {
 
     fun args(group: String, check: Boolean): List<String> {
       val own = when (group) {
-        "core" -> listOf("--out-values", file("values").path)
+        "core" -> listOf("--out-values", file("values").path, "--calls-guest", File("../keliver-compose-calls/src/commonMain/kotlin").path)
         else -> listOf("--factories-lock", file("core.lock.json").path)
       } + (if (group == "gatea") listOf("--out-editor-render", file("render").path) else emptyList())
       return listOf(

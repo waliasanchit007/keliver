@@ -1,0 +1,156 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteractionCollection
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasImeAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import dev.keliver.calls.composeui.GeneratedReplay
+import dev.keliver.compose.core.composeui.samples.guest.M3LoginForm as GuestM3LoginForm
+import dev.keliver.compose.core.composeui.samples.native.M3LoginForm as NativeM3LoginForm
+import dev.keliver.compose.internal.callRecordWire
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.serialization.json.Json
+
+/**
+ * MS4-17d (docs/COMPOSE_GENERATOR_DESIGN.md §30): the text fields' input options cross as call records and
+ * reach the real Compose widget. A login form draws the same pixels from the guest as natively, and each of
+ * its fields' semantics (the IME action, the password flag) is what native Compose gives the same source.
+ */
+@OptIn(ExperimentalTestApi::class)
+class TextFieldOptionsTest {
+  private val hosts = mutableListOf<GuestOnHost>()
+
+  @AfterTest fun closeGuests() {
+    hosts.forEach { it.close() }
+    hosts.clear()
+  }
+
+  /** Native first (its fields are checked), then the guest in the same slot; the pixels must not differ. */
+  private fun ComposeUiTest.samePixels(onEvent: (String) -> Unit, checkNative: () -> Unit = {}): GuestOnHost {
+    val host = guestOnHost { GuestM3LoginForm(onEvent = onEvent) }.also { hosts += it }
+    var showGuest by mutableStateOf(false)
+    setContent {
+      Theme {
+        Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
+          if (showGuest) {
+            Box(Modifier.testTag("guest")) { host.root.Render(null) }
+          } else {
+            Box(Modifier.testTag("native")) { NativeM3LoginForm(onEvent = {}) }
+          }
+        }
+      }
+    }
+    waitForIdle()
+    checkNative()
+    val native = onNodeWithTag("slot").captureToImage()
+    showGuest = true
+    pump(host, 5)
+    val guest = onNodeWithTag("slot").captureToImage()
+    saveImage("ms4-17d/login-native.png", native)
+    saveImage("ms4-17d/login-guest.png", guest)
+    assertEquals(native.width to native.height, guest.width to guest.height, "sizes")
+    assertEquals(0, differingPixels(native, guest, "ms4-17d/login-diff.png"), "pixels that differ between native Compose and the generated guest")
+    return host
+  }
+
+  private fun ComposeUiTest.pump(host: GuestOnHost, times: Int) {
+    repeat(times) {
+      waitForIdle()
+      host.pump()
+    }
+    waitForIdle()
+  }
+
+  private fun ComposeUiTest.fields(under: String): SemanticsNodeInteractionCollection = onAllNodes(hasSetTextAction() and hasAnyAncestor(hasTestTag(under)))
+
+  /** The IME action of each field (email, password, name, PIN) and which one Compose flags as a password. */
+  private fun ComposeUiTest.assertOptions(under: String) {
+    val fields = fields(under)
+    fields.assertCountEquals(4)
+    for ((i, action) in listOf(ImeAction.Next, ImeAction.Done, ImeAction.Next, ImeAction.Go).withIndex()) {
+      fields[i].assert(hasImeAction(action))
+    }
+    fields[1].assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
+    for (i in listOf(0, 2, 3)) fields[i].assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Password))
+  }
+
+  @Test fun samePixelsForTheLoginForm() = runComposeUiTest {
+    samePixels({ })
+    Unit
+  }
+
+  /** What the guest's records replay to reaches the composed widgets: the same semantics as native Compose's. */
+  @Test fun theReplayedOptionsReachTheRealFields() = runComposeUiTest {
+    samePixels({ }) { assertOptions("native") }
+    assertOptions("guest")
+  }
+
+  /** A record the guest builds replays, through JSON text, to the value Compose builds from the same source. */
+  @Test fun aRecordReplaysToTheValueComposeBuilds() {
+    fun replay(record: dev.keliver.calls.runtime.CallRecorded): Any = GeneratedReplay.replay(Json.parseToJsonElement(callRecordWire(record).json.toString()))
+    assertEquals(
+      androidx.compose.foundation.text.KeyboardOptions(
+        capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words,
+        autoCorrectEnabled = false,
+        keyboardType = androidx.compose.ui.text.input.KeyboardType.Email,
+        imeAction = ImeAction.Next,
+      ),
+      replay(
+        dev.keliver.compose.foundation.text.KeyboardOptions(
+          capitalization = dev.keliver.compose.ui.text.input.KeyboardCapitalization.Words,
+          autoCorrectEnabled = false,
+          keyboardType = dev.keliver.compose.ui.text.input.KeyboardType.Email,
+          imeAction = dev.keliver.compose.ui.text.input.ImeAction.Next,
+        ),
+      ),
+    )
+    assertEquals(androidx.compose.foundation.text.KeyboardOptions.Default, replay(dev.keliver.compose.foundation.text.KeyboardOptions.Default))
+    assertEquals(androidx.compose.ui.text.input.PasswordVisualTransformation(), replay(dev.keliver.compose.ui.text.input.PasswordVisualTransformation()))
+    assertEquals(androidx.compose.ui.text.input.VisualTransformation.None, replay(dev.keliver.compose.ui.text.input.VisualTransformation.None))
+  }
+
+  @Composable
+  private fun Theme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4), secondaryContainer = Color(0xFFE8DEF8)), content = content)
+  }
+}

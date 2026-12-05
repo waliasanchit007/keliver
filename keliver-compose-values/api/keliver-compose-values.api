@@ -2674,6 +2674,29 @@ public final class dev/keliver/compose/ui/unit/TextUnitType$Companion {
 	public final fun getUnspecified-tqtlrow ()I
 }
 
+public final class dev/keliver/compose/wire/CallRecordWire {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/wire/CallRecordWire$Companion;
+	public fun <init> (Lkotlinx/serialization/json/JsonElement;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getJson ()Lkotlinx/serialization/json/JsonElement;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/wire/CallRecordWire$Codec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/wire/CallRecordWire$Codec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/wire/CallRecordWire;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/wire/CallRecordWire;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
+public final class dev/keliver/compose/wire/CallRecordWire$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class dev/keliver/compose/wire/DefaultsCall {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/wire/DefaultsCall$Companion;

@@ -1119,3 +1119,40 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   first, and a tap on a checkbox and a switch reaches the guest once. The emulator check is
   `scripts/keliver-typing-roundtrip-emulator.sh`; it cannot run until a host app draws the generated API (the
   reference app does after MS4-32), so it is **unverified** here.
+
+## 30. MS4-17d: call records as a widget's own parameter (text-field input options)
+
+Before this, a G1 call record (MS4-42, `keliver-compose-calls`) crossed only as a `*Defaults` factory's result and as
+a value inside another record; a widget's own parameter of a recorded type (`TextField(keyboardOptions = …)`) was a
+dropped parameter, so a login form (an email keyboard, a password, an IME "Done") could not be written.
+
+- **Config.** `values.json`'s `widgetAliases` lists the mirrored types a widget takes, with the types their producers
+  take (`KeyboardOptions` with `KeyboardType`, `ImeAction`, `KeyboardCapitalization`; `VisualTransformation` with
+  `PasswordVisualTransformation`). A group's `callRecordTypes` (core: `KeyboardOptions`, `VisualTransformation`)
+  lists the ones its widgets' parameters take; each must be aliased (the generation fails otherwise), and a group
+  with a base may list none (the host helper is core's runtime).
+- **The guest's names.** The mirrors live in `dev.keliver.calls.*`; the widget API is Compose's names under
+  `dev.keliver` (§4, so a same-source screen differs only in its imports). The values run writes, beside the mirrors,
+  `GeneratedCallAliases.kt` in each widget-API package: a typealias per listed type (members and companion constants
+  come with it: `ImeAction.Done`, `copy`) and a forwarding function per constructor and top-level producer, with the
+  mirror's parameters (`KeyboardOptions(imeAction = …)`, `PasswordVisualTransformation()`). They replace the
+  placeholder classes the group run wrote for those names; the group run reads them (`--calls-guest`) so its error
+  stubs and placeholders never declare an aliased name, and runs after the values run.
+- **The wire.** One hand-written class for every call-record parameter, `CallRecordWire` (keliver-compose-values):
+  the record's JSON exactly as the mirror built it (`{"call":<values lock tag>,"args":{…}}`). The schema names this
+  class, not the mirror, so neither the widget module nor a host links the mirrors. The parameter is case 3 of §5: the
+  guest sends `null` when the value equals Compose's default expression evaluated in the guest
+  (`KeyboardOptions.Default`, `VisualTransformation.None`), else `callRecordWire(value)`.
+- **The host.** The renderer's local is `(p_x as CallRecordWire?)?.replayAs<T>() ?: <Compose's default>`:
+  `replayAs` (core-composeui's `CallRecordParams.kt`) runs the generated `GeneratedReplay` once per distinct record
+  (`remember`) and returns null, with a mismatch reported once, for a record this host cannot make (a producer a newer
+  guest knows, or a value of another type). Compose's default then applies, as for an unknown `*Defaults` factory.
+- **Not generated.** A call record as a modifier's parameter, as a nullable widget parameter, or as a `*Defaults`
+  factory's argument: dropped or an error stub with a message naming this section.
+- **Lock.** Core's lock reaches level 15: `keyboardOptions` starts to travel on the six text fields and
+  `visualTransformation` on the three `String` ones, at the tags their parameter position already had (no tag
+  changed, nothing removed). The values lock is unchanged (the aliases call existing producers).
+- **Tests.** `CallRecordParamTest` (generator): the aliases, the wire on the six fields, the guest's and host's
+  expressions, the drops and the config's checks. `TextFieldOptionsTest` (JVM and iOS-simulator host): a login form
+  draws 0 differing pixels from the guest; each composed field's IME action and password flag (its semantics) is what
+  native Compose gives the same source; a guest record replays, through JSON text, to the value Compose builds.

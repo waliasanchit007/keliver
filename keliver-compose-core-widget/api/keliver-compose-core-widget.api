@@ -74,6 +74,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenBasicText1 : 
 public abstract interface class dev/keliver/compose/core/widget/GenBasicTextField1 : dev/keliver/widget/Widget {
 	public abstract fun enabled (Z)V
 	public abstract fun getDecorationBox ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun keyboardOptions (Ldev/keliver/compose/wire/CallRecordWire;)V
 	public abstract fun maxLines (Ljava/lang/Integer;)V
 	public abstract fun minLines (I)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
@@ -83,10 +84,12 @@ public abstract interface class dev/keliver/compose/core/widget/GenBasicTextFiel
 	public abstract fun textStyle (Ldev/keliver/compose/ui/text/TextStyle;)V
 	public abstract fun value (Ljava/lang/String;)V
 	public abstract fun valueAnswered (I)V
+	public abstract fun visualTransformation (Ldev/keliver/compose/wire/CallRecordWire;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenBasicTextField2 : dev/keliver/widget/Widget {
 	public abstract fun enabled (Z)V
+	public abstract fun keyboardOptions (Ldev/keliver/compose/wire/CallRecordWire;)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun readOnly (Z)V
 	public abstract fun scrollState (Ldev/keliver/compose/foundation/ScrollStateWire;)V
@@ -649,6 +652,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenOutlinedTextF
 	public abstract fun getSupportingText ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getTrailingIcon ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun isError (Z)V
+	public abstract fun keyboardOptions (Ldev/keliver/compose/wire/CallRecordWire;)V
 	public abstract fun labelPresent (Z)V
 	public abstract fun leadingIconPresent (Z)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
@@ -676,6 +680,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenOutlinedTextF
 	public abstract fun getSupportingText ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getTrailingIcon ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun isError (Z)V
+	public abstract fun keyboardOptions (Ldev/keliver/compose/wire/CallRecordWire;)V
 	public abstract fun labelPresent (Z)V
 	public abstract fun leadingIconPresent (Z)V
 	public abstract fun maxLines (Ljava/lang/Integer;)V
@@ -693,6 +698,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenOutlinedTextF
 	public abstract fun trailingIconPresent (Z)V
 	public abstract fun value (Ljava/lang/String;)V
 	public abstract fun valueAnswered (I)V
+	public abstract fun visualTransformation (Ldev/keliver/compose/wire/CallRecordWire;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenRadioButton1 : dev/keliver/widget/Widget {
@@ -872,6 +878,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenTextField1 : 
 	public abstract fun getSupportingText ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getTrailingIcon ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun isError (Z)V
+	public abstract fun keyboardOptions (Ldev/keliver/compose/wire/CallRecordWire;)V
 	public abstract fun labelPresent (Z)V
 	public abstract fun leadingIconPresent (Z)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
@@ -899,6 +906,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenTextField2 : 
 	public abstract fun getSupportingText ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getTrailingIcon ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun isError (Z)V
+	public abstract fun keyboardOptions (Ldev/keliver/compose/wire/CallRecordWire;)V
 	public abstract fun labelPresent (Z)V
 	public abstract fun leadingIconPresent (Z)V
 	public abstract fun maxLines (Ljava/lang/Integer;)V
@@ -916,6 +924,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenTextField2 : 
 	public abstract fun trailingIconPresent (Z)V
 	public abstract fun value (Ljava/lang/String;)V
 	public abstract fun valueAnswered (I)V
+	public abstract fun visualTransformation (Ldev/keliver/compose/wire/CallRecordWire;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenTopAppBar1 : dev/keliver/widget/Widget {
