@@ -254,7 +254,7 @@ fun generate(
   // widgets resolve), so a factory overload that takes one (`DatePickerDefaults.colors(…, dateTextFieldColors)`) is the
   // same plan, with the same wire, as the owner's, and the group's corpus can sample it.
   if (config.base != null && baseGuestRoots != null) TypeMap.opaque += baseFactoryMadeTypes(baseGuestRoots)
-  val decls =config.declarations.map { api.find(it).also(src::complete) }
+  val decls = config.declarations.map { api.find(it).also(src::complete) }
   val errorDecls = config.errors.map { (spec, message) -> api.find(spec).also(src::complete) to message }
   val defaults = DefaultsMirror(api, src, classpath, config.typeMessages)
   // Every *Defaults member a configured default names (this also registers the factory-made types),
