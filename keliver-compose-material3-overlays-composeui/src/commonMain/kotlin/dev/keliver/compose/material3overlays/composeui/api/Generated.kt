@@ -3,7 +3,7 @@
 package dev.keliver.compose.material3overlays.composeui.api
 
 /**
- * The level of group material3-overlays (material3-overlays.lock.json) these renderers were generated at (MS4-23, design §32). A host that installs them
+ * The level of group material3-overlays (material3-overlays.lock.json) these renderers were generated at (MS4-23, design §33). A host that installs them
  * declares it in its HostFeatures.kt with `KeliverHostFeatures.compose(ComposeApi.KEY, ComposeApi.LEVEL)`, and
  * its bundle gate then admits a bundle that needs at most this level of [KEY].
  */

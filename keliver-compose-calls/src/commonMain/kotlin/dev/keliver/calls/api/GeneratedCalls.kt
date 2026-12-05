@@ -2,7 +2,7 @@
 package dev.keliver.calls.api
 
 /**
- * What a bundle built against the values lock (values.lock.json) needs of its host (MS4-23, design §32). keliver-gradle-plugin's
+ * What a bundle built against the values lock (values.lock.json) needs of its host (MS4-23, design §33). keliver-gradle-plugin's
  * `dev.keliver.compose-manifest` reads [MANIFEST_ITEM] from this module's klib and writes `values@1` into the
  * bundle's signed `keliver.compose`; a host whose declared level of [KEY] is below [LEVEL] refuses the bundle.
  * Do not reference [MANIFEST_ITEM] from other code: its value would be copied into that module's klib too
