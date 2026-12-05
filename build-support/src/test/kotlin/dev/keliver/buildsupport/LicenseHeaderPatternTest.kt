@@ -67,6 +67,17 @@ class LicenseHeaderPatternTest {
     assertFalse(getsHeader("/*\n * Copyright (C) 2019 Square, Inc.\n */\npackage app.cash\n"))
   }
 
+  @Test fun androidOpenSourceProjectNoticeIsKept() {
+    // MS4-05b: Google's samples are vendored unchanged (Apache-2.0, section 4(c)).
+    val aosp = "/*\n * Copyright 2021 The Android Open Source Project\n *\n * Licensed.\n */\npackage androidx.compose.material3.samples\n"
+    assertFalse(getsHeader(aosp))
+    assertEquals(aosp, apply(aosp))
+    assertFalse(getsHeader("/*\n * Copyright (C) 2019 The Android Open Source Project\n */\npackage a\n"))
+    assertFalse(getsHeader("/*\n * Copyright 2019-2021 The Android Open Source Project\n */\npackage a\n"))
+    // Only as the file's first notice: the name further down exempts nothing.
+    assertTrue(getsHeader("package a\n\n// Copyright 2021 The Android Open Source Project\n"))
+  }
+
   @Test fun squareNoticeDatedAfterTheForkGetsHeader() {
     // The fork began in 2026; no upstream file carries a 2026 Square notice, so one is a copied
     // template, not Redwood code.
