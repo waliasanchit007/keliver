@@ -66,6 +66,25 @@ class BasedGroupTest {
     assertFalse("Text" in stubs["dev.keliver.compose.material3"].orEmpty(), "a generated widget is not an error stub")
   }
 
+  /**
+   * rv-395 M1: core skips every name a sibling guest declares, so an overload of a group's widget that the group does not generate
+   * was an "unresolved reference". The group stubs its own widgets' other overloads (the stub sits beside the widget that owns
+   * the name; core would need the group's overload list). Each is an ERROR-level stub with the Keliver reason, and a Compose
+   * overload the group generates gets none.
+   */
+  @Test fun aGroupStubsTheOverloadsOfItsWidgetsItDoesNotGenerate() {
+    val overlays = File("../keliver-compose-material3-overlays-compose/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedOverlays.kt").readText()
+    val stubs = overlays.split("@Deprecated(").drop(1).map { it.substringBefore("\n\n") }
+    fun stub(signature: String) = stubs.singleOrNull { signature in it } ?: error("no stub $signature in ${stubs.size}")
+    for (sig in listOf("fun SearchBar(state: Any?, inputField: Any?,", "fun SearchBar(query: Any?,", "fun DockedSearchBar(query: Any?,", "fun AlertDialog(onDismissRequest: Any?, modifier: Any? = null, properties: Any? = null, content: Any?)")) {
+      val s = stub(sig)
+      assertTrue("level = DeprecationLevel.ERROR" in s && "@dev.keliver.compose.KeliverErrorStub" in s && "is not in the generated API" in s, s)
+    }
+    // The generated overload (inputField, expanded, onExpandedChange) is a widget, not also a stub.
+    assertEquals(0, stubs.count { "fun SearchBar(inputField:" in it })
+    assertTrue("public fun SearchBar(\n  inputField:" in overlays || "fun SearchBar(\n  inputField" in overlays, "the generated overload stays")
+  }
+
   /** Coil's own library types are not in Compose's mirror space, so coil keeps its placeholders. */
   @Test fun coilKeepsThePlaceholdersOfItsOwnPackage() {
     val coil = File("../keliver-compose-coil-compose/src/commonMain/kotlin/dev/keliver/coil3/compose/Generated.kt").readText()

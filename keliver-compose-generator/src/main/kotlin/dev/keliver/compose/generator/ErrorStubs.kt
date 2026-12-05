@@ -81,6 +81,12 @@ class ErrorStubs(
    * declaration would be a duplicate on JS, wasm and iOS and an overload that resolves by luck elsewhere.
    */
   private val siblings: Map<String, Set<String>> = emptyMap(),
+  /**
+   * MS4-18 (rv-395 M1): `pkg|name` of the widgets a group with a base declares. The group stubs the overloads of these it does
+   * not generate (`SearchBar(state, inputField, …)`), next to the widget that owns the name: core skips every name a sibling guest
+   * declares, so nobody else would. A name here is a top-level function of an included or not-included package alike.
+   */
+  private val overloadsOf: Set<String> = emptySet(),
 ) {
   /** One stub's text and the class of its message, for the counts. */
   class Stub(
@@ -357,6 +363,14 @@ class ErrorStubs(
         val simple = fq.removePrefix("$pkg.")
         if (simple in taken || simple in sibling) continue
         add(classStub(fq, c))
+      }
+    }
+    for (key in overloadsOf.sorted()) {
+      val pkg = key.substringBefore('|')
+      val name = key.substringAfter('|')
+      for (pf in index.packageFunctions[pkg].orEmpty().filter { it.fn.name == name }) {
+        if (index.isHidden(pf.facade, pf.fn)) continue
+        add(functionStub(pf.fn, pkg, null, member = false))
       }
     }
     for (e in config.extraStubs) {

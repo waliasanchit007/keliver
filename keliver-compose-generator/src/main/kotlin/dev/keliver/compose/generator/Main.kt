@@ -317,7 +317,8 @@ fun generate(
   FrameRuleEmitter(config, plans.filterIsInstance<Plan.Generated>()).checkExceptions()
   // MS4-07: the generic error stubs read the whole Compose index, and skip names the guest already declares
   // (the hand-written files beside the generated ones, and the values this run writes).
-  val wantsStubs = config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty()
+  // MS4-18 slice 2 (rv-395 M1): a group with a base stubs the other overloads of the widgets it declares (ErrorStubs.overloadsOf).
+  val wantsStubs = config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty() || config.base != null
   val e = Emitter(config, plans, factories, defaults, api::supertypes, if (wantsStubs) GenericIndex(classpath) else null)
   val values = e.values()
   // Remote objects (G2) have their own emitter, which appends its members to the same lock.

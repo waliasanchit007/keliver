@@ -296,11 +296,14 @@ class Emitter(
       require(missing.isEmpty()) { "${config.group}: the base's guest declares no scope ${missing.joinToString()}; a group with a base uses the base's scopes (design §29)" }
     }
     // MS4-07: the generic stubs' own list of names this guest already declares: the scopes, the placeholders and what is elsewhere.
-    val generic = if (index != null && (config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty())) {
+    val generic = if (index != null && (config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty() || config.base != null)) {
       val taken = declaredElsewhere.mapValues { it.value.toMutableSet() }.toMutableMap()
       for (s in scopes) taken.getOrPut(mirrorPackage(packageOf(s))) { mutableSetOf() }.add(s.substringAfterLast('.'))
       for (n in placeholders) taken.getOrPut(mirrorPackage(packageOf(n))) { mutableSetOf() }.add(n.removePrefix(packageOf(n) + ".").substringBefore('.'))
-      ErrorStubs(config, index, plans, taken, scopes, siblingNames)
+      // A group with a base owns its widgets' unconfigured overloads (core skips every name a sibling guest declares, so
+      // `SearchBar(state, inputField, …)` would otherwise be an unresolved reference): "pkg|name" of each declared widget.
+      val overloadsOf = if (config.base == null) emptySet() else plans.filter { it.decl.kind == DeclKind.WIDGET }.map { "${it.decl.pkg}|${it.decl.name}" }.toSet()
+      ErrorStubs(config, index, plans, taken, scopes, siblingNames, overloadsOf)
     } else {
       null
     }
