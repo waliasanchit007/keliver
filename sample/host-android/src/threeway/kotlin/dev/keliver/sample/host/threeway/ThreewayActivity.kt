@@ -240,14 +240,26 @@ class ThreewayActivity : ComponentActivity() {
     A6Config.remember(this, intent.getStringExtra("a6cfg"))
     // On every arm's cold line (analyse.sh drops a measured launch outside A-7 that carries one).
     ColdStart.note("cfgOverride", A6Config.current ?: "-")
-    // NF5 A6 (`cachedframe`, guest only): the store opened and the frame read here, on the main thread.
+    // NF5 A6b `loadfirst`: the guest app is created and its code load started in onCreate, before
+    // setContent. With `cachedframe` that is also BEFORE the frame's store work below, and the frame's
+    // composition waits for `codeLoadStart` (A6CachedFrame). WITHOUT `cachedframe` it is the plain guest
+    // started the same way: the reference (guest-cl, guest-dl) of the `cf-loadfirst*` arms, so that
+    // their comparison measures the frame's cost and not the earlier load start itself.
+    var preparedApp: TreehouseApp<ThreewayAppService>? = null
+    if (form == "guest" && "loadfirst" in experimentSet) {
+      preparedApp = prepareGuest().also { it.start() }
+    }
+    // NF5 A6 (`cachedframe`, guest only): the store opened and the frame read here, on the main thread
+    // (`ioread`: on a6-io). `n_a6TotalMs` is this block's whole main-thread cost.
     if (form == "guest" && "cachedframe" in experimentSet) {
+      val a6Began = SystemClock.elapsedRealtimeNanos()
       a6 = A6CachedFrame(this, experimentSet, traceMarks).also {
         it.start()
         ThreewayListener.onCodeLoaded = it::codeLoaded
         // A code load that finished before this (a prestart) is reported now.
         ThreewayListener.lastManifest?.let(it::codeLoaded)
       }
+      ColdStart.mainThreadNanos("a6Total", SystemClock.elapsedRealtimeNanos() - a6Began)
     }
     // WARNING: benchmark-only (as GatebActivity): keep the screen on and draw over a locked phone's
     // lock screen (it does not unlock it), only when the caller asks with `--ez overLockScreen true`.
@@ -260,7 +272,7 @@ class ThreewayActivity : ComponentActivity() {
     }
     when (form) {
       "web" -> startWeb()
-      "guest" -> startGuest()
+      "guest" -> startGuest(preparedApp)
       else -> startNative()
     }
     ColdStart.mark("contentSet")
@@ -318,7 +330,8 @@ class ThreewayActivity : ComponentActivity() {
     }
   }
 
-  private fun startGuest() {
+  /** The guest app and its host services (the process's), set up before any content binds; not started unless prestarted. */
+  private fun prepareGuest(): TreehouseApp<ThreewayAppService> {
     // The guest's host services are the process's (ThreewayGuest), so that a guest prestarted
     // before this activity (NF4 `prestart`) reports here too; set before any content binds.
     ThreewayGuest.experiments = experiments
@@ -352,6 +365,11 @@ class ThreewayActivity : ComponentActivity() {
         .also { ColdStart.mainThreadNanos("guestCreateMain", SystemClock.elapsedRealtimeNanos() - began) }
     }
     guestApp = app
+    return app
+  }
+
+  private fun startGuest(prepared: TreehouseApp<ThreewayAppService>?) {
+    val app = prepared ?: prepareGuest()
     setContent {
       MaterialTheme {
         Surface(Modifier.fillMaxSize().scrollProbe()) {
@@ -1052,6 +1070,10 @@ internal object ThreewayListener : EventListener.Factory {
   /** NF5 A6: the loaded manifest at `codeLoadSuccess` (the release identity, 2.8), on Zipline's thread. */
   @Volatile var onCodeLoaded: ((ZiplineManifest) -> Unit)? = null
 
+  /** NF5 A6b `loadfirst`: the frame's composition waits for the code load to start (this fires, or was set before). */
+  @Volatile var onCodeLoadStart: (() -> Unit)? = null
+  @Volatile var codeLoadStarted = false
+
   /** The process's last loaded manifest, for a handler set after a prestarted load (NF4 `prestart`). */
   @Volatile var lastManifest: ZiplineManifest? = null
 
@@ -1098,6 +1120,8 @@ internal object ThreewayListener : EventListener.Factory {
   override fun create(app: TreehouseApp<*>, manifestUrl: String?): EventListener = object : EventListener() {
     override fun codeLoadStart(): Any? {
       ColdStart.mark("codeLoadStart")
+      codeLoadStarted = true
+      onCodeLoadStart?.invoke()
       return null
     }
 
