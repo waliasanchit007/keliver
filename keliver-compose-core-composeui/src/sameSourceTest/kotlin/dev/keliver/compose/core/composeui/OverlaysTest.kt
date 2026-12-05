@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
@@ -46,6 +47,7 @@ import dev.keliver.compose.core.composeui.samples.native.M3SheetCommands as Nati
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * MS4-18, the overlays group (`keliver-compose-material3-overlays`): an open `DropdownMenu` with its styling draws the
@@ -75,6 +77,10 @@ class OverlaysTest {
     }
     repeat(SETTLE) { mainClock.advanceTimeByFrame() }
     val native = captureToImage()
+    // The anchor box draws nothing, so a popup that was not captured would leave both images blank and pass: the native one drew the menu.
+    val pixels = native.toPixelMap()
+    val first = pixels[0, 0]
+    assertTrue((0 until native.height).any { y -> (0 until native.width).any { x -> pixels[x, y] != first } }, "the native image shows the open menu")
     showGuest = true
     repeat(SETTLE) {
       mainClock.advanceTimeByFrame()
