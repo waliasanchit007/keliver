@@ -68,6 +68,14 @@ include ':keliver-compose-generator'
 // and the probe. Not published.
 include ':keliver-compose-google-samples'
 include ':keliver-compose-values'
+// MS4-11 (docs/COMPOSE_GENERATOR_DESIGN.md §27): the annotation an app puts on its own composable to
+// export it as an app component, and a fixture app (not published) whose build generates them with
+// the dev.keliver.app-components plugin: its components, their group's modules and the app's root.
+include ':keliver-compose-annotations'
+['components', 'schema', 'widget', 'compose', 'composeui', 'root-schema', 'root-widget', 'root-protocol-guest', 'root-protocol-host'].each {
+  include ":app-components-fixture-$it"
+  project(":app-components-fixture-$it").projectDir = file("app-components-fixture/$it")
+}
 // G1, call records (MS4-42): the shared values' guest mirrors and the host's replay, generated from
 // values.json and the shared values lock.
 include ':keliver-compose-calls'

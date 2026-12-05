@@ -1,0 +1,19 @@
+<schema version="1" type="example.app.schema.FixtureComponents">
+  <widget tag="1" type="example.app.schema.GenPriceTag1">
+    <property tag="1" name="amount" type="kotlin.String" />
+    <property tag="3" name="highlighted" type="kotlin.Boolean" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="2" type="example.app.schema.GenSectionCard1">
+    <property tag="1" name="title" type="kotlin.String" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="3" name="content" />
+  </widget>
+  <widget tag="3" type="example.app.schema.GenProductRow1">
+    <property tag="1" name="title" type="kotlin.String" />
+    <property tag="4" name="subtitle" type="kotlin.String?" />
+    <property tag="5" name="tint" type="dev.keliver.compose.ui.graphics.Color?" />
+    <event tag="2" name="onAdd" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+</schema>

@@ -130,12 +130,27 @@ class Config(
    */
   val reconcileStringValue: List<String> = emptyList(),
   /**
+   * MS4-17d (design §30): Compose types whose values cross as G1 call records when a widget takes one as its
+   * own parameter (`KeyboardOptions`, `VisualTransformation`). Each must be one of the values' `widgetAliases`
+   * (its widget-API name is a typealias the values module generates); a group with a base may not list any.
+   */
+  val callRecordTypes: List<String> = emptyList(),
+  /**
    * SIZE_OPTIONS step 3: declarations this group gave to another group before the freeze, each
    * `widget <spec>` or `remote <fq>` and the group that owns it now. The lock drops the entry and records
    * the move ([LockBuilder.move]); a frozen lock refuses it. The declaration is no longer in
    * [declarations] or [remoteObjects].
    */
   val moved: List<MovedDecl> = emptyList(),
+  /**
+   * MS4-18 (design §29): widgets of an optional group based on this one (`DatePicker(…)` in material3-pickers), by
+   * their spec as the group lists them. This group (the values owner, core) resolves their parameters' defaults as it
+   * does a [moved] widget's, so it writes the `*Defaults` factories they name (the guest stubs in keliver-compose-values,
+   * the host replay, the lock entries) and the group only names them (`--factories-lock`). Every factory-made type such a
+   * widget takes gets a public converter (as [publicConverters] lists by hand). A factory that no widget of this group takes
+   * must then have a [corpusExempt] entry with its reason: its samples are the group's.
+   */
+  val factoriesOf: List<String> = emptyList(),
   /**
    * A suffix for the guest's file names (`Generated<suffix>.kt`, `GeneratedRemote<suffix>.kt`) when the
    * group writes into a guest package another group's module also writes (the optional material3 groups
@@ -164,6 +179,13 @@ class Config(
 ) {
   /** The Compose versions read (for the schema's header), or null. */
   var input: String? = null
+
+  /**
+   * The factory-made types whose host converter is public: [publicConverters], and every such type a [factoriesOf] or
+   * [moved] widget takes (set by [generate] once the defaults are resolved).
+   */
+  var publicConverterTypes: Set<String> = emptySet()
+    get() = field + publicConverters
 }
 
 /** See [Config.corpusCoveredBy]: [spec]'s samples are [samples] (ids, `#defaults` and `#explicit`) in the test [by]. */
@@ -180,6 +202,9 @@ fun dropMessage(config: Config, c: Classified): String {
   }
   if (c.reason == CONFIG_DROPPED) {
     return "Keliver: '${c.param.name}': the generated API leaves it to the host's own default; it cannot be set from the guest yet ($DESIGN §26). Leave it out."
+  }
+  if (c.reason == CALL_RECORD_ELSEWHERE) {
+    return "Keliver: '${c.param.name}': a ${c.param.type.canonical()} crosses as a widget's own (non-null) parameter only, not yet as a modifier's or a nullable one ($DESIGN §30). Leave it out."
   }
   if (c.reason == "nullable with a non-null default") {
     return "Keliver: '${c.param.name}': an explicit null for a parameter whose default is not null needs a wire marker this type lacks ($DESIGN §5). Leave it out."
@@ -263,6 +288,8 @@ fun syntheticNames(params: List<Classified>, decl: DeclInfo): List<String> = par
   listOfNotNull("value.answered".takeIf { decl.spec in TypeMap.reconciled }) +
   // A remote object's state (MS4-43): the event its host report comes back by.
   params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { "${it.param.name}.report" } +
+  // MS4-17d: IME-action handlers (design §30): the event the host's action comes back by.
+  params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.actionBinding }.map { "${it.param.name}.event" } +
   // MS4-09: a nullable slot's "present" flag, and a slot's measured argument (a padding handle, the constraints event).
   params.filter { it.kind == ParamKind.SLOT }.flatMap { c ->
     listOfNotNull(
@@ -350,12 +377,17 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
       val hostDefaults = mutableMapOf<String, String>()
       var problem = params.firstOrNull { it.kind != ParamKind.VALUE }?.let { c ->
         "Keliver: '${c.param.name}': ${c.reason ?: c.param.type.canonical()} cannot cross to the host ($DESIGN §6)."
+      } ?: params.firstOrNull { it.param.type.fq in TypeMap.callRecord }?.let { c ->
+        // MS4-17d: a call record is a widget's parameter (§30); a factory's argument is a DefaultsCall's serialized mirror.
+        "Keliver: '${c.param.name}': a call record is not yet a `*Defaults` factory's argument ($DESIGN §30)."
       }
       for (c in params) {
         val text = c.param.defaultText ?: continue
         // Non-public values (`FilledButtonTokens.ContainerElevation`, `DisabledAlpha`) become literals.
-        val guest = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = true)
-        val host = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = false)
+        val ownerFq = o.owner?.let { "${o.pkg}.$it" }
+        val locals = o.params.map { it.name }.toSet()
+        val guest = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = true, factoryOwnerFq = ownerFq, locals = locals)
+        val host = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = false, factoryOwnerFq = ownerFq, locals = locals)
         if (guest == null || host == null) {
           // The ERROR stub then has no default here (the text would not compile in the guest).
           problem = problem ?: "Keliver: '${c.param.name}': its default `$text` names a value that could not be read ($DESIGN §5)."

@@ -28,10 +28,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.keliver.RedwoodCodegenApi
 
 /*
  * MS4-09: what a slot that takes a value needs on the host (docs/COMPOSE_GENERATOR_DESIGN.md §9).
- * The generated renderers call these three; each is the host side of one slot kind.
+ * The generated renderers call these three; each is the host side of one slot kind. The two a renderer of an optional
+ * group calls (`BottomSheetScaffold`'s padded content, MS4-18) are public for generated code only (@RedwoodCodegenApi).
  */
 
 /**
@@ -46,7 +48,8 @@ internal val LocalHostPaddings = compositionLocalOf<Map<Int, PaddingValues>> { e
  * composition, with no round trip. An outer scaffold's handle stays resolvable inside an inner one.
  */
 @Composable
-internal fun ProvideHostPadding(handle: Int, padding: PaddingValues, content: @Composable () -> Unit) {
+@RedwoodCodegenApi
+public fun ProvideHostPadding(handle: Int, padding: PaddingValues, content: @Composable () -> Unit) {
   CompositionLocalProvider(LocalHostPaddings provides (LocalHostPaddings.current + (handle to padding)), content)
 }
 
@@ -73,7 +76,8 @@ internal fun resolveHostPadding(handle: Int): PaddingValues = LocalHostPaddings.
  * no message.
  */
 @Composable
-internal fun ReportHostPadding(padding: PaddingValues, asked: Boolean, report: (Float, Float, Float, Float) -> Unit) {
+@RedwoodCodegenApi
+public fun ReportHostPadding(padding: PaddingValues, asked: Boolean, report: (Float, Float, Float, Float) -> Unit) {
   if (!asked) return
   val latest by rememberUpdatedState(report)
   val direction = LocalLayoutDirection.current

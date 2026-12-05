@@ -884,9 +884,23 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
-### K-Color. The guest `Color.toString()` prints `Color(0xFFFF0000)` where Compose prints `Color(1.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1)` — KNOWN DIVERGENCE, not to be fixed (maintainer 2026-12-05, PR #397)
+### U45. A guest's default keyboard action (`defaultKeyboardAction`, `performDefaultAction`) runs a message late and can order against `LocalFocusManager` calls — OPEN, ACCEPTED FOR 0.5.0 (found 2026-12-05, MS4-17d review)
 
-A JVM-only debug string (keliver-compose-values `Color.kt`); Kotlin/JS prints `1.0f` as `1`, so matching it on the JVM would not fix a device. Google's `SelectableSample` shows it and is an exact listed difference in `keliver-compose-google-samples/expected-differences.txt`.
+A handler's request for Compose's default (`defaultKeyboardAction(ImeAction.Next)`, `performDefaultAction()`) crosses
+as a request counter on the field's `keyboardActions`/`onKeyboardAction` wire and runs on the host after the handler
+returns (docs/COMPOSE_GENERATOR_DESIGN.md §30). A `LocalFocusManager` command (`moveFocus`, `clearFocus`, MS4-44) in
+the same handler travels on another wire, so the host applies the two in tree order, not call order: a late default
+can run before or after the focus-manager command whatever order the handler wrote them in. The tree may also have
+changed by then (a removed field's default is lost, harmless since its focus clears). Workaround: do not mix a
+default action and a focus-manager command in one handler. Fix (ROADMAP P4 item): route the `Next`/`Previous`
+defaults through the FocusManager's sequenced command queue and keep only `Done` on the request path.
+
+### U44. `SecureTextField` does not exist, and `PasswordVisualTransformation(mask)` is an error — OPEN, ROW MS4-17e (found 2026-12-05, MS4-17d)
+
+A password on a `TextFieldState` needs `SecureTextField`/`OutlinedSecureTextField` (a `TextObfuscationMode` mirror and a
+`Char`), which are not generated: the `TextFieldState` overloads take no `visualTransformation`. Use a `String` field
+with `PasswordVisualTransformation()`. A custom mask (`PasswordVisualTransformation('*')`) is an error overload that
+says so: a `Char` does not cross in a call record yet. Planned as MS4-17e (0.5.x, additive).
 
 ### U43. A rounded box drawn with no layer differs by 3 pixels between native Compose and the guest — OPEN, CAUSE NOT INVESTIGATED (found 2026-12-05, MS4-20b)
 
@@ -899,6 +913,10 @@ draws both the same, which is why the animation panels carry one (with a comment
 backgrounds pass at 0 px at other sizes, so it may depend on the size/radius pair or on anti-aliasing at the corners.
 Next step: find the pair of renderers (the generated `background` and `Modifier.size` application vs native) and
 compare the clip or draw order. The two bisect tests fail when it is fixed: then remove the alpha from the Dp panels.
+
+### K-Color. The guest `Color.toString()` prints `Color(0xFFFF0000)` where Compose prints `Color(1.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1)` — KNOWN DIVERGENCE, not to be fixed (maintainer 2026-12-05, PR #397)
+
+A JVM-only debug string (keliver-compose-values `Color.kt`); Kotlin/JS prints `1.0f` as `1`, so matching it on the JVM would not fix a device. Google's `SelectableSample` shows it and is an exact listed difference in `keliver-compose-google-samples/expected-differences.txt`.
 
 ### U42. Tools 0.3.18's `keliver-new-editor` wrote a dead JetBrains Space repository, so a new editor could not resolve its plugins — FIXED ON MAIN (#335), in the next tools release (found 2026-11-28)
 

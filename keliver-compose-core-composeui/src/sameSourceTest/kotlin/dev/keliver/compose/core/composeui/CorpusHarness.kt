@@ -16,6 +16,7 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
@@ -24,14 +25,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 
 /**
@@ -51,6 +53,10 @@ internal class PairOutcome(
 /** Each side runs this many frames, so a finite animation (a focus border, a ripple) has ended when it is captured. */
 internal const val CORPUS_SETTLE = 40
 
+/** The slot, and the window, in dp (density 1). */
+internal const val CORPUS_SLOT_WIDTH = 360
+internal const val CORPUS_SLOT_HEIGHT = 640
+
 /**
  * Renders [native] and then [guest] (MS4-05a's CorpusTest harness, shared by the generated corpus and
  * Google's samples, MS4-05b). The test's clock drives every frame, so an infinite animation cannot keep it
@@ -59,30 +65,35 @@ internal const val CORPUS_SETTLE = 40
 @OptIn(ExperimentalTestApi::class)
 internal fun renderPair(index: Int, native: CorpusEntry, guest: CorpusEntry, fault: HostFault? = null, artifacts: String = "corpus"): PairOutcome {
   var outcome: PairOutcome? = null
-  runComposeUiTest {
+  // MS4-18: the window is the slot (360 x 640 at density 1) and the whole scene is captured, so an overlay a sample opens
+  // (a dialog, a sheet, a menu: a layer of the scene, placed in the window, not inside the slot's node) is compared too.
+  // For a sample without one the picture is the slot's, as before.
+  runSkikoComposeUiTest(size = Size(CORPUS_SLOT_WIDTH.toFloat(), CORPUS_SLOT_HEIGHT.toFloat()), density = Density(1f)) {
     mainClock.autoAdvance = false
     val host = guestOnHost(fault = fault) { guest.content() }
     try {
       var showGuest by mutableStateOf(false)
       setContent {
         CorpusTheme {
-          Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
-            // The same wrapper on both sides: the root of what the semantics oracle compares.
-            Box(Modifier.testTag(SemanticsOracle.CONTENT_TAG)) {
+          Box(Modifier.size(CORPUS_SLOT_WIDTH.dp, CORPUS_SLOT_HEIGHT.dp).testTag("slot")) {
+            // The same wrapper on both sides: the root of what the semantics oracle compares. The guest's box fills the slot
+            // as the slot itself does for the native sample: a popup (DropdownMenu) is placed against the layout it is
+            // anchored in, so a wrap-content box would move it.
+            Box(Modifier.fillMaxSize().testTag(SemanticsOracle.CONTENT_TAG)) {
               if (showGuest) host.root.Render(null) else native.content()
             }
           }
         }
       }
       repeat(CORPUS_SETTLE) { mainClock.advanceTimeByFrame() }
-      val nativeImage = onNodeWithTag("slot").captureToImage()
+      val nativeImage = captureToImage()
       val nativeSemantics = SemanticsOracle.describe(onNodeWithTag(SemanticsOracle.CONTENT_TAG, useUnmergedTree = true).fetchSemanticsNode())
       showGuest = true
       repeat(CORPUS_SETTLE) {
         mainClock.advanceTimeByFrame()
         host.pump(mainClock.currentTime * 1_000_000)
       }
-      val guestImage = onNodeWithTag("slot").captureToImage()
+      val guestImage = captureToImage()
       val guestSemantics = SemanticsOracle.describe(onNodeWithTag(SemanticsOracle.CONTENT_TAG, useUnmergedTree = true).fetchSemanticsNode())
       val pixels = if (nativeImage.width to nativeImage.height != guestImage.width to guestImage.height) {
         -1

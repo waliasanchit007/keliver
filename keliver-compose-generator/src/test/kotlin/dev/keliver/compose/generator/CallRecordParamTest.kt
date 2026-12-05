@@ -1,0 +1,172 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.generator
+
+import java.io.File
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+/**
+ * MS4-17d (docs/COMPOSE_GENERATOR_DESIGN.md §30): a G1 call record as a widget's own parameter. The guest's
+ * value is the values module's mirror (named in the widget API by `GeneratedCallAliases.kt`), the wire its
+ * record (`CallRecordWire`), and the host's renderer replays it into the real widget call.
+ */
+class CallRecordParamTest {
+  private val schema = File("../keliver-compose-core-schema/src/main/kotlin/dev/keliver/compose/core/Generated.kt").readText()
+  private val guest = listOf("material3", "foundation/text").joinToString("\n") {
+    File("../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/$it/Generated.kt").readText()
+  }
+  private val host = File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt").readText()
+  private val aliasRoot = File("../keliver-compose-calls/src/commonMain/kotlin/dev/keliver/compose")
+
+  @AfterTest fun reset() {
+    TypeMap.callRecord.clear()
+  }
+
+  /** Each listed type has its widget-API name, a typealias of the mirror, and its constructors forward. */
+  @Test fun widgetAliasesNameTheMirrorsInTheWidgetApi() {
+    val text = aliasRoot.walk().filter { it.name == GENERATED_CALL_ALIASES }.joinToString("\n") { it.readText() }
+    for (fq in loadValuesConfig(File("values.json")).widgetAliases) {
+      val simple = fq.substringAfterLast('.')
+      val mirror = "dev.keliver.calls." + fq.removePrefix("androidx.")
+      assertTrue("public typealias $simple = $mirror\n" in text, "$fq: a typealias of its mirror")
+    }
+    // Both KeyboardOptions constructors the mirror has forward, with the mirror's parameters.
+    assertEquals(2, Regex("""public fun KeyboardOptions\(""").findAll(text).count())
+    assertTrue(Regex("""public fun PasswordVisualTransformation\(\n\): dev\.keliver\.calls\.compose\.ui\.text\.input\.PasswordVisualTransformation = """).containsMatchIn(text))
+    // The placeholders they replace are gone from the guest module.
+    assertTrue("public class KeyboardOptions private constructor()" !in guest)
+  }
+
+  /** The six text fields carry `keyboardOptions`, the three `String` ones `visualTransformation`, as call records. */
+  @Test fun theTextFieldsCarryTheRecordsOnTheWire() {
+    assertEquals(6, Regex("""val keyboardOptions: dev\.keliver\.compose\.wire\.CallRecordWire\?,""").findAll(schema).count())
+    assertEquals(3, Regex("""val visualTransformation: dev\.keliver\.compose\.wire\.CallRecordWire\?,""").findAll(schema).count())
+    // The guest sends the record only when it differs from Compose's default (design §5, case 3).
+    assertEquals(6, Regex("""keyboardOptions = if \(keyboardOptions == default_keyboardOptions\) null else dev\.keliver\.compose\.internal\.callRecordWire\(keyboardOptions\),""").findAll(guest).count())
+    // The host replays it, and passes Compose's own default when the guest sent none (or this host cannot replay it).
+    assertEquals(
+      6,
+      Regex("""val keyboardOptions = \(p_keyboardOptions as dev\.keliver\.compose\.wire\.CallRecordWire\?\)\?\.replayAs<androidx\.compose\.foundation\.text\.KeyboardOptions>\(\) \?: KeyboardOptions\.Default""").findAll(host).count(),
+    )
+    assertEquals(3, Regex("""replayAs<androidx\.compose\.ui\.text\.input\.VisualTransformation>\(\) \?: VisualTransformation\.None""").findAll(host).count())
+  }
+
+  /**
+   * `keyboardActions` (the three `String` fields) is bound to its widget: the guest sends which actions have a
+   * handler, the host's action comes back as the widget's own event (a synthetic lock name), and the host makes
+   * Compose's `KeyboardActions` from the binding.
+   */
+  @Test fun keyboardActionsAreBoundToTheirWidget() {
+    assertEquals(3, Regex("""val keyboardActions: dev\.keliver\.compose\.wire\.KeyboardActionsWire\?,""").findAll(schema).count())
+    assertEquals(3, Regex("""val keyboardActionsEvent: \(\(kotlin\.Int\) -> Unit\)\?,""").findAll(schema).count())
+    assertEquals(3, Regex("""val keyboardActionsBinding = dev\.keliver\.compose\.internal\.rememberKeyboardActionsBinding\(keyboardActions\)""").findAll(guest).count())
+    assertEquals(3, Regex("""keyboardActions = keyboardActionsBinding\.wire,\n {4}keyboardActionsEvent = keyboardActionsBinding::onEvent,""").findAll(guest).count())
+    assertEquals(3, Regex("""val keyboardActions = rememberHostKeyboardActions\(p_keyboardActions as dev\.keliver\.compose\.wire\.KeyboardActionsWire\?\) \{ code -> p_keyboardActionsEvent\?\.invoke\(code\) \}""").findAll(host).count())
+    // No `String` field's stub fails on it any more, and the placeholder class is gone (the hand-written one replaces it).
+    assertTrue("'keyboardActions': a androidx.compose.foundation.text.KeyboardActions cannot cross" !in guest)
+    assertTrue("public class KeyboardActions private constructor()" !in guest)
+    // The event is appended to the lock (the parameter's own tag is Compose's index): a tag and a level for each field.
+    val lock = File("core.lock.json").readText()
+    assertEquals(6, Regex(""""keyboardActions\.event": \d+""").findAll(lock).count())
+    // `onKeyboardAction` (the three TextFieldState fields, nullable) is bound the same way; the host passes null without a handler.
+    assertEquals(3, Regex("""val onKeyboardAction: dev\.keliver\.compose\.wire\.KeyboardActionsWire\?,""").findAll(schema).count())
+    assertEquals(3, Regex("""val onKeyboardActionEvent: \(\(kotlin\.Int\) -> Unit\)\?,""").findAll(schema).count())
+    assertEquals(3, Regex("""val onKeyboardActionBinding = dev\.keliver\.compose\.internal\.rememberKeyboardActionHandlerBinding\(onKeyboardAction\)""").findAll(guest).count())
+    assertEquals(3, Regex("""val onKeyboardAction = rememberHostKeyboardActionHandler\(p_onKeyboardAction as dev\.keliver\.compose\.wire\.KeyboardActionsWire\?\) \{ code -> p_onKeyboardActionEvent\?\.invoke\(code\) \}""").findAll(host).count())
+    assertEquals(6, Regex(""""onKeyboardAction\.event": \d+""").findAll(lock).count())
+    val record = TypeRef("androidx.compose.foundation.text.KeyboardActions")
+    val modifier = DeclInfo("x.m(a)", "x", "m", null, null, listOf(ParamInfo("a", record, hasDefault = true, defaultText = "KeyboardActions.Default")), TypeRef(MODIFIER), false)
+    assertEquals(ParamKind.DROP, classify(modifier).single().kind)
+  }
+
+  /**
+   * `inputTransformation` and `outputTransformation` stay out (they run synchronously on every keystroke or draw):
+   * every overload that takes one says so and names the guest's own filter instead.
+   */
+  @Test fun transformationsSayWhyTheyDoNotCrossAndWhatToDo() {
+    val input = Regex("""Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke[^"]*onValueChange""")
+    val output = Regex("""Keliver: 'outputTransformation': an OutputTransformation runs synchronously every time the host draws the text[^"]*onValueChange""")
+    // The three TextFieldState fields' error overloads: in the annotation and in the body.
+    assertEquals(6, input.findAll(guest).count())
+    assertEquals(6, output.findAll(guest).count())
+    assertTrue("cannot cross to the host in this version of the generated API" !in Regex("""'(in|out)putTransformation': [^.]*\.""").findAll(guest).joinToString { it.value })
+  }
+
+  /** A modifier's or a nullable call-record parameter is not generated: dropped, with its own message. */
+  @Test fun onlyAWidgetsNonNullParameterCrosses() {
+    TypeMap.callRecord += "androidx.compose.foundation.text.KeyboardOptions"
+    val record = TypeRef("androidx.compose.foundation.text.KeyboardOptions")
+    fun decl(returns: String, type: TypeRef) = DeclInfo(
+      spec = "x.Foo(a)",
+      pkg = "androidx.compose.foundation.text",
+      name = "Foo",
+      owner = null,
+      receiver = null,
+      params = listOf(ParamInfo("a", type, hasDefault = true, defaultText = "KeyboardOptions.Default")),
+      returns = TypeRef(returns),
+      isInline = false,
+    )
+    val widget = classify(decl("kotlin.Unit", record)).single()
+    assertEquals(ParamKind.VALUE, widget.kind)
+    assertEquals(DefaultCase.EXPRESSION, widget.defaultCase)
+    assertEquals("dev.keliver.compose.wire.CallRecordWire?", TypeMap.wireType(record, nullable = true))
+    assertEquals("dev.keliver.compose.internal.callRecordWire(a)", TypeMap.sendExpr(record, "a"))
+    for (c in listOf(classify(decl(MODIFIER, record)).single(), classify(decl("kotlin.Unit", record.copy(nullable = true))).single())) {
+      assertEquals(ParamKind.DROP, c.kind)
+      assertEquals(CALL_RECORD_ELSEWHERE, c.reason)
+      assertTrue("§30" in dropMessage(loadConfig(File("core.json")), c), dropMessage(loadConfig(File("core.json")), c))
+    }
+  }
+
+  /** A `callRecordTypes` entry without its alias fails the generation (the stubs would not compile). */
+  @Test fun aCallRecordTypeNeedsItsAlias() {
+    val e = assertFailsWith<IllegalArgumentException> {
+      generate(
+        Config(
+          group = "g",
+          schemaPackage = "p",
+          schemaName = "S",
+          dependencies = emptyList(),
+          declarations = emptyList(),
+          errors = emptyList(),
+          typeMessages = emptyMap(),
+          icons = emptyList(),
+          extras = emptyList(),
+          callRecordTypes = listOf("androidx.compose.foundation.text.KeyboardActions"),
+        ),
+        Lock("g"),
+        classpath = emptyList(),
+        sources = emptyList(),
+        callsRoots = listOf(File("../keliver-compose-calls/src/commonMain/kotlin")),
+      )
+    }
+    assertTrue("no widgetAliases entry" in e.message.orEmpty(), e.message)
+  }
+
+  /** A group with a base cannot list them: the replay helper is core's runtime. */
+  @Test fun aBasedGroupHasNoCallRecordTypes() {
+    val f = File.createTempFile("cfg", ".json").also {
+      it.deleteOnExit()
+      it.writeText("""{"group":"g","schemaPackage":"p","schemaName":"S","declarations":[],"base":"dev.keliver.compose.core","callRecordTypes":["x.Y"]}""")
+    }
+    val e = assertFailsWith<IllegalArgumentException> { loadConfig(f) }
+    assertTrue("no callRecordTypes" in e.message.orEmpty(), e.message)
+  }
+}

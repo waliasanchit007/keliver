@@ -342,7 +342,7 @@ one naming its category. First entries:
 | `animation` (16) | `androidx.compose.animation(.core)` | B |
 | `coil` (17) | `coil3.compose` | A: `AsyncImage` (URL model) |
 | `extras` (18) | Keliver-only, imported from `dev.keliver.compose.extras` so a reader sees it is not Compose | A: the shimmer, the one hand-written renderer |
-| app components (100+) | an app's own composables, exported by explicit opt-in | after Gate B |
+| app components (100+) | an app's own composables, exported by explicit opt-in | MS4-11 (§27): generated in the app's build |
 
 - **Groups and app size:** a host ships only the groups it includes. Gate A shipped every group
   it used; Gate B measured app size, and #244's decision 3 asked for absent groups. Built by
@@ -1078,7 +1078,8 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   mirror: MS4-17c. `Slider(state)` and its `thumb`/`track` slots read a `SliderState` every drag frame (K7) and stay
   an error by design. The stub's message is matched by name, so it covers every `Slider` overload that is not
   generated and says which part is missing.
-- **Text-field input options are not generated yet (review M4; MS4-17d, before the freeze).** `keyboardOptions`,
+- **Text-field input options were not generated in this part (review M4); MS4-17d delivers them (§30).** As of this
+  part: `keyboardOptions`,
   `lineLimits`, `onKeyboardAction` (`TextField(state)`, `OutlinedTextField(state)`, `BasicTextField(state)`) and
   `keyboardOptions`, `keyboardActions`, `visualTransformation` (the `String` overloads) do not cross. `KeyboardOptions`
   and `KeyboardActions` DO have G1 call records (`keliver-compose-calls`, `foundation/text/GeneratedCalls.kt`, which
@@ -1105,7 +1106,7 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   `M3InputsTest.twoTapsBeforeTheGuestRecomposesSendTheSameValueTwice` pins it.
 - **A `Switch` cannot be styled yet (review N7).** `SwitchDefaults.colors(...)` with any argument is still an error
   stub: its defaults (`SwitchTokens.SelectedHandleColor.value` and the like) name token values that could not be
-  read. `Switch(colors = …)` therefore takes only the default; the colours gap is MS4-17d's list.
+  read. `Switch(colors = …)` therefore takes only the default; the colours gap is MS4-17d's list (a 0.5.x row in docs/MS4_PLAN.md, with the `contentPadding` factories).
 - **One state, two fields (review L4).** Each renderer makes its own host state for a `TextFieldState` wire, so
   passing one state to two fields shows typing in neither of the other (remote objects have one host state per
   widget, `RemoteObject.kt`); nothing detects it.
@@ -1122,6 +1123,137 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   first, and a tap on a checkbox and a switch reaches the guest once. The emulator check is
   `scripts/keliver-typing-roundtrip-emulator.sh`; it cannot run until a host app draws the generated API (the
   reference app does after MS4-32), so it is **unverified** here.
+
+## 27. MS4-11: app components (100+)
+
+An app exports its own composable to guests by annotating it. The app's build generates a group for
+it, as `keliver-compose-generator` generates `coil`: a Redwood schema, guest stubs, host renderers
+that call the app's real function, editor metadata, and an append-only lock. Q8 and Q15 fix where:
+a task of the existing `keliver-gradle-plugin` (`dev.keliver.app-components`), running the generator
+under its own name (`dev.keliver:keliver-compose-generator`), with the lock in the app's repository.
+
+```kotlin
+@OptIn(ExperimentalKeliverAppComponentsApi::class)
+@KeliverAppComponent
+@Composable
+fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) { … }
+```
+
+- **The annotation** is `dev.keliver.compose.annotations.KeliverAppComponent`, in a new small
+  artifact, `keliver-compose-annotations` (common and wasm targets, no dependencies, as
+  `keliver-bridge-annotations` is). Its retention is SOURCE, so it costs nothing at run time. It is
+  Keliver's own API, so it needs the opt-in `@ExperimentalKeliverAppComponentsApi` (Q10).
+- **How it is found: a source scan, plus the compiled class for the signature.** This follows the
+  generator's input model (§1): binaries for signatures, sources for defaults. The plugin hands the
+  generator every Kotlin source set of the module, by name (`commonMain`, `androidMain`, `jvmMain`,
+  …), and the module's compiled JVM classes (`jvmJar`, with the JVM compile classpath, which already
+  holds the Compose jars the app compiles against). The generator then:
+  - finds every function annotated `@KeliverAppComponent` in any source set, with PSI, as
+    `SourceReader` already reads Compose's sources. The name resolves through the file's imports: a
+    same-named annotation from another package is not ours;
+  - reads each one's parameters and types from the Kotlin metadata of the JVM classes (`ApiReader`,
+    unchanged except that it also reads a directory). That gives types the compiler resolved, where a
+    PSI-only reading would have to guess imports, same-package types and type aliases;
+  - reads the defaults, KDoc and imports from the commonMain source (`SourceReader`, as for Compose).
+  KSP was the third option, and it does not fit: it adds a compiler plugin to the app's build, has no
+  place in the generator's input model, and runs once per target compilation. So it cannot see a
+  declaration in another source set, and the refusal below needs to see those.
+- **What is refused, with the reason printed** (`AppComponents.kt`; a generation writes nothing then):
+
+| Case | Reason text (shortened) |
+|---|---|
+| Declared outside `commonMain` (`androidMain`, `jvmMain`, `iosMain`, …) | `<fq> is declared in <set> (<file>): an app component must be declared in commonMain, because the host renderers are common code that the Android host, the iOS host and the editor's wasm canvas all call` |
+| Not `@Composable`, not public, has a receiver or type parameters, does not return `Unit` | names which rule it breaks, for example `an app component is a public top-level @Composable function returning Unit` |
+| A parameter that cannot cross (an app type such as `User`, a `Painter`, a nullable slot of a kind the generator lacks) | `parameter 'user': a example.User cannot cross to the host …` (the generator's own drop message, §11). An app component may not drop a parameter, because the guest would lose part of the app's API without being told |
+| Not in the JVM classes (the module has no `jvm()` target, or the class is out of date) | `<fq> is not in the module's compiled JVM classes: add a jvm() target …` |
+
+- **The group is a based group** (§14, MS4-03), as `coil` is. Its `base` is core, so its renderers
+  use core's applier, converters and widget runtime. It has widgets only, which is all an app
+  component is. Each component gets one widget, with Compose's slot and event rules (§9; the modifier
+  rides the chain as on every generated widget). Guest stubs follow the package rule (§4): the guest
+  calls `dev.keliver.example.app.SectionCard`, and the native screen calls `example.app.SectionCard`,
+  so one screen file differs only in its imports, as the same-source rule needs. Editor metadata
+  (MS4-10) is written by the same emitter, so an app component reaches the palette with its kinds,
+  defaults and slots.
+- **The lock** (`keliver-app.lock.json` by default, in the app's repository) has the format of the
+  product's locks (§3, MS4-06): widget tags from 1, parameter tags by position, a `since` per entry,
+  and a level that grows by one with each append. It is append-only from its first generation. An
+  app has no freeze tag: the first host built at a level is already its release. Two checks guard it:
+  - a component that leaves the scan (deleted, unannotated, or its signature changed, which makes it
+    a new key) is refused as **removed**, because old bundles still send its tag. To change a
+    signature, the app keeps the old overload `@Deprecated(level = HIDDEN)` and annotated. That is
+    Compose's own pattern, and the generator's hidden-overload rule (§3) keeps the old tag and calls
+    the new function;
+  - the lock is checked against the checked-in schema, which records every tag a second time. A
+    lock edited by hand (a renumbered entry, or a lock deleted and regenerated from level 1) no
+    longer matches, and the generation is refused before it can write sources that agree with the
+    edited lock.
+  `checkKeliverAppComponents` (a dependency of `check`) fails on either one, and on any checked-in
+  file that differs from a fresh generation, as `checkComposeApi` does in this repository.
+- **The app's root.** An app with components has its own root, generated by the same task from
+  `Root.kt`. It lists Keliver's groups at **Keliver's tags** (core 10, and coil 17 if the app lists
+  it), and the app's group at **100**. Tags below 100 stay Keliver's for its future groups (Redwood
+  allows up to 2,000). Keliver's tags are kept so that a bundle built against `KeliverCompose`, with
+  no app components, encodes the same on the app's root, which is its superset. The root's lock
+  (`keliver-app-root.lock.json`) is append-only, as `root.lock.json` is (MS4-06). The generator
+  refuses an app group below 100, and a Keliver group at any tag other than Keliver's. One app group
+  per app for now. A second one would take 101, and the root's lock already allows that.
+- **How the host registers it.** The app's root modules are ordinary Redwood generator modules
+  (`-schema`, `-widget`, `-protocol-guest`, `-protocol-host`). The root has no widgets of its own, so
+  its generated widget system takes each group's factory as nullable (MS4-03):
+  `<AppRoot>WidgetSystem(<AppRoot> = …, KeliverComposeCore = ComposeUiKeliverComposeCoreWidgetFactory(),
+  <AppGroup> = ComposeUi<AppGroup>WidgetFactory(), absentWidget = …)`. The guest composes through
+  the app root's `ProtocolWidgetSystemFactory`. Wiring this into the host templates
+  (`production-host`, `ios-host`) is MS4-32's job.
+- **After the review of #393** (fix round, 2026-12-05):
+  - **Stale files are the group's own** (M1). Only a `Generated.kt` whose header says this entry wrote it
+    for an app (the components' or the root's) is deleted or reported stale, so an adopter may point
+    `guestDir` or `hostDir` at a module that holds other generated files.
+  - **A type-only change keeps both overloads** (M2). Overloads that share a name and parameter names are
+    told apart by typed specs (`name:Type`, only for the colliding ones). `price: Int` becoming
+    `price: Long` keeps the old function annotated beside the new one, each with its own tag. The
+    `@Deprecated(HIDDEN)` route stays for a new overload that only adds defaulted parameters: its renderer
+    passes the old overload's values to the new function, which compiles only when the types are equal.
+  - **A default may not name the app's own declarations** (M4). The stubs copy a default expression into
+    the guest (which has no such name) and the renderer into the host module (which cannot see a private
+    or internal one). Such a default is refused with the reason; a literal or a Compose value
+    (`MaterialTheme.colorScheme.primary`, `Color.Red`) is fine. The host module therefore depends on what
+    the app's defaults name (Material 3, here). An app host module also calls core's value converters
+    (`Color`, `Dp`, `Shape`, `TextStyle`, …), which are now public behind `@RedwoodCodegenApi`, as coil's are.
+  - **Defaults start from names the guest has** (verify of #393, F2 and F3). Each root identifier of a
+    default expression (not one after a `.`, so `MaterialTheme.shapes.medium` is not confused with an app
+    `medium`) must be an earlier parameter, a Kotlin builtin, or resolve to `kotlin.*` or `androidx.compose.*`
+    by an explicit import, or by wildcard imports that are all Compose or Kotlin. A declaration of another
+    module of the app (a design system's `AppSpacing.medium`) is refused by name. The rule is conservative:
+    a name with no import beside a non-Compose wildcard import is refused too.
+  - **`HIDDEN` needs equal types** (F1): a hidden overload whose visible successor changes the type of a
+    shared parameter is refused (its renderer would pass one type to the other); keep it as a plain overload.
+  - **A missing lock is refused when the group exists** (L1): the root lock lists the group, or one of its
+    generated files is on disk. Starting again at level 1 would give old bundles' tags to new widgets.
+  - The fixture's `ProductRow` covers an event, a nullable parameter and an expression default in the same-source test.
+- **Hooks left for later rows.**
+  - MS4-23 writes `keliver.compose` from the guest's generated level constants. The app group's level
+    is the `level` in its lock, but the manifest is built in the guest module, a different project from
+    the one that owns the lock, and reading another project's file is cross-project access. So the
+    generation should also write the level as a constant into the generated guest stubs (the mechanism
+    MS4-23 builds for core), and the manifest step reads that. Not built here (review of #393, L2).
+  - MS4-31 compiles its recipes (`RefreshableLazyColumn`, `StyledText`, …) as app components: a
+    recipe is a commonMain composable with this annotation, in the app or in a module the tool writes.
+  - MS4-34's `llms.txt` reads the editor metadata, which an app group writes in the same format.
+- **Not in this row:**
+  - **Publishing the generator** (MS4-54, gated by C2). Q15 keeps its name, but the build's
+    `publishing()` turns on explicit-API mode and an API dump, and the generator declares almost
+    nothing `internal`. The review's smaller path is a build-support "tool" publishing mode (no
+    explicit API, no dump: the generator is reached only through `javaexec`), about 0.25–0.5 day.
+    Until then the plugin resolves the generator as a project inside this repository
+    (`dev.keliver.internal`), and an adopter's build cannot resolve it.
+  - An app module with no `jvm()` target. Reading Android's compiled classes instead is a follow-up.
+  - More than one app group.
+  - The editor canvas (wasm): the components module and the host module would also need a `wasmJs`
+    target, which neither the plugin nor the fixture has.
+  - A device render of the fixture on Android and iOS. The fixture's same-source test runs on the
+    JVM, as `SameSourceTest` does, and its modules build for the JVM (and JS for the guest's), not
+    for Android or iOS.
 
 ## 28. MS4-20b: the animation family
 
@@ -1242,3 +1374,185 @@ this PR touches background, shape or size; the corpus's static rounded backgroun
 recorded in docs/KNOWN_BUGS.md. The two Dp panels keep a constant `alpha(0.9f)` (a layer draws both the same), each
 with a comment saying why, and the two bisect tests fail when the difference is fixed, which is the signal to remove
 the alpha.
+
+## 29. MS4-18: Material 3, part 3 (containers, navigation; the pickers and overlays groups)
+
+(§27 and §28 are MS4-11's and MS4-20b's.)
+
+- **How an optional group's widget reaches its `*Defaults` members (`factoriesOf`).** A group with a base
+  (`material3-pickers`, `material3-overlays`; SIZE_OPTIONS step 3) has widgets only: the `*Defaults` factories its
+  widgets' defaults name are the values owner's (core's) — one guest stub in keliver-compose-values, one host replay
+  in core-composeui, one tag in `core.lock.json` — and the group names them through `--factories-lock`. Core used to
+  derive factories only from the widgets it lists in `declarations` and `moved`, so `DatePicker`
+  (`DatePickerDefaults.colors`, `dateFormatter`), `ModalBottomSheet` (`BottomSheetDefaults`) and `AlertDialog`
+  (`AlertDialogDefaults`) were refused in their groups. The core config list **`factoriesOf`** names those widgets by
+  their spec, exactly as the group lists them. Core resolves their parameters' defaults as it does a moved widget's (the
+  `moved` loop in `Main.kt`, generalised), so it writes:
+  - the factories they name and the factories' own defaults (guest stubs, host replay, lock entries appended to core's
+    lock; the group's lock gets none);
+  - the references they name (`AlertDialogDefaults.containerColor`: the guest's member, and the host's by-name
+    `defaultsColor`/`defaultsShape` branch that the group's renderer reaches through core's converters);
+  - a **public** converter (`@RedwoodCodegenApi`) for every factory-made type such a widget (or a moved one) takes,
+    since the group's renderer calls it. `publicConverters` stays for a type listed by hand; the derived set is
+    `Config.publicConverterTypes`.
+  The widget itself is not core's: no schema entry, no lock entry.
+- **Core's corpus exempts each such factory, with its reason.** A factory no core widget takes is sampled in the
+  group's corpus (`GeneratedCorpus<Suffix>.kt`, as `TimePickerDefaults.colors` is with `TimeInput`). Core's generation
+  fails when a factory whose type only a `factoriesOf` or moved widget takes has no `corpus.exempt` entry: the report's
+  `none` row must say where it is sampled, never "no generated widget takes it" by default.
+- **Checks.** `factoriesOf` is the values owner's (a config with a base is refused), never lists core's own or a moved
+  widget, nor one twice; a group that names a factory core's lock lacks is refused with a message naming `factoriesOf`;
+  and the checked-in configs are cross-checked: each `factoriesOf` entry is declared by exactly one optional group
+  (`FactoriesOfTest`). A reference the owner did not write is not refused by the group's generation, but the group's
+  guest module then fails to compile on the unresolved `XDefaults.member` (the guest object is the owner's).
+- **Order.** Core is generated before its groups (`generateComposeApi` already runs them in that order), so a new
+  `factoriesOf` entry and the group's widget land in one regeneration. Core skips, in its generic error stubs, the names
+  its sibling groups' guests declare, which it reads from disk, so after a group gains widgets a second regeneration
+  reaches the fixed point.
+- **A based group shares core's guest package (`--base-guest`).** The pickers' and overlays' guests write into
+  `dev.keliver.compose.material3`, where core and values already declare the scopes, placeholders and error stubs.
+  `generateComposeApi` passes every based group (coil included) core's guest roots (core-compose and values). The
+  generator reads the names they declare, and a based group then:
+  - writes no scope interface and no placeholder in Compose's mirror space (`androidx.compose.*`). A placeholder
+    of the group's own library stays (coil's `AsyncImagePainter`).
+  - implements a slot's receiver scope in a file-private object of its own (`ColumnScopeInstancePickers`), because
+    core's `ColumnScopeInstance` is internal.
+  - types an error stub's parameter as `Any?` when the base has no usable declaration for it. That covers a type the
+    base lacks (`DialogProperties`) and one it declares only as an error stub (`@KeliverErrorStub`, deprecated at ERROR
+    level: `ModalBottomSheetProperties`, `BottomSheetScaffoldState`, `DpOffset`), which a signature cannot name.
+  - seeds its opaque types from the base's factory-made classes (`baseFactoryMadeTypes`: the
+    `class X(call: DefaultsCall) : DefaultsValue(call)` declarations in values). This lets the group plan a factory call
+    whose argument is one (`DatePickerDefaults.colors(…, dateTextFieldColors: TextFieldColors)`) exactly as the owner
+    did. Production runs each group in its own JVM, so nothing else seeds them there.
+  - reaches core's host helpers that are not converters (`ProvideHostPadding`, `ReportHostPadding`, the `ScrollState`
+    and `BorderStroke` converters) through `@RedwoodCodegenApi public` declarations, so no API dump changes.
+- **What the pickers family needed of the generator.**
+  - A `*Defaults` function that returns Unit draws (`DatePickerDefaults.DatePickerTitle`). It is an error stub
+    ("a composable that draws, not a value"), not a factory of `kotlin.Unit`.
+  - A slot whose default the guest cannot write (`DatePicker`'s `title = { DatePickerDefaults.DatePickerTitle(…) }`)
+    is dropped: the generated function has no such parameter, the host draws Compose's default, and passing one is the
+    error stub with the reason. A guest's own title needs MS4-08's presence split.
+  - A factory default that names a member of its own owner (`yearSelectionSkeleton = YearMonthSkeleton`) is
+    snapshotted (`"yMMMM"`), as a non-public token is.
+  - Corpus: a factory call equal to the default is left out of the explicit sample (`colors = SwitchDefaults.colors()`),
+    a `*Skeleton` string is a valid pattern, and an Int named `*Index` is 0 (a tab row's indicator reads the selected
+    tab's position).
+- **The corpus captures the whole scene.** A dialog, a sheet or a menu opens a layer of the scene placed in the window,
+  not inside the slot's node. CorpusTest therefore runs in a window the size of the slot (360 × 640 at density 1) and
+  captures the whole scene; a sample without an overlay gives the slot's picture as before. The guest's box fills the
+  slot, as the slot does for the native sample, so a popup (`DropdownMenu`) anchors in the same layout.
+- **Not in this slice, and why.**
+  - Tooltips (`TooltipBox`, `PlainTooltip`, `RichTooltip`) and `NavigationBarItem` are extensions of a scope
+    (`TooltipScope`, NavigationBar's `RowScope`). The host passes a parent's scope only to modifiers (`applyScoped`),
+    not into a widget's renderer, so they wait for MS4-17b with `SegmentedButton`. `NavigationBarItem`'s error stub
+    says so.
+  - `ExposedDropdownMenuBox` needs its scope too (MS4-17b).
+  - `TopAppBarScrollBehavior` stays excluded (Gate B part b, nested scrolling): the app bars take no `scrollBehavior`
+    yet, so the collapse-on-scroll gate is open.
+  - Not crossing yet (error stubs typed `Any?`): `DialogProperties`, `PopupProperties`, `ModalBottomSheetProperties`,
+    `DpOffset` (DropdownMenu's `offset`), `SearchBarColors`, `WindowInsets`. `BottomSheetScaffold`'s `scaffoldState`
+    waits for G1.
+
+## 30. MS4-17d: call records as a widget's own parameter (text-field input options)
+
+Before this, a G1 call record (MS4-42, `keliver-compose-calls`) crossed only as a `*Defaults` factory's result and as
+a value inside another record; a widget's own parameter of a recorded type (`TextField(keyboardOptions = …)`) was a
+dropped parameter, so a login form (an email keyboard, a password, an IME "Done") could not be written.
+
+- **Config.** `values.json`'s `widgetAliases` lists the mirrored types a widget takes, with the types their producers
+  take (`KeyboardOptions` with `KeyboardType`, `ImeAction`, `KeyboardCapitalization`; `VisualTransformation` with
+  `PasswordVisualTransformation`). A group's `callRecordTypes` (core: `KeyboardOptions`, `VisualTransformation`)
+  lists the ones its widgets' parameters take; each must be aliased (the generation fails otherwise), and a group
+  with a base may list none (the host helper is core's runtime). The same holds for the IME-action bindings below
+  (`actionBinding`): a based group's widget that takes one is refused by the generator.
+- **The guest's names.** The mirrors live in `dev.keliver.calls.*`; the widget API is Compose's names under
+  `dev.keliver` (§4, so a same-source screen differs only in its imports). The values run writes, beside the mirrors,
+  `GeneratedCallAliases.kt` in each widget-API package: a typealias per listed type (members and companion constants
+  come with it: `ImeAction.Done`, `copy`) and a forwarding function per constructor and top-level producer, with the
+  mirror's parameters (`KeyboardOptions(imeAction = …)`, `PasswordVisualTransformation()`). They replace the
+  placeholder classes the group run wrote for those names; the group run reads them (`--calls-guest`) so its error
+  stubs and placeholders never declare an aliased name, and runs after the values run. `PasswordVisualTransformation`
+  has no `mask` (a `Char` does not cross in a record yet): `PasswordVisualTransformation('*')` is an error overload
+  that says so; `SecureTextField` waits for the same (MS4-17d's 0.5.x row).
+- **The wire.** One hand-written class for every call-record parameter, `CallRecordWire` (keliver-compose-values):
+  the record's JSON exactly as the mirror built it (`{"call":<values lock tag>,"args":{…}}`). The schema names this
+  class, not the mirror, so neither the widget module nor a host links the mirrors. The parameter is case 3 of §5: the
+  guest sends `null` when the value equals Compose's default expression evaluated in the guest
+  (`KeyboardOptions.Default`, `VisualTransformation.None`), else `callRecordWire(value)`.
+- **The host.** The renderer's local is `(p_x as CallRecordWire?)?.replayAs<T>() ?: <Compose's default>`:
+  `replayAs` (core-composeui's `CallRecordParams.kt`) runs the generated `GeneratedReplay` once per distinct record
+  (`remember`) and returns null, with a mismatch reported once, for a record this host cannot make (a producer a newer
+  guest knows, or a value of another type). Compose's default then applies, as for an unknown `*Defaults` factory. It
+  is all or nothing: one argument newer than the host drops the whole record to the default.
+  `TextFieldOptionsTest.anUnknownOrWrongTypeRecordRendersComposesDefaultAndReportsOnce` pins both cases (an unknown
+  producer tag and a record that makes another type: no value, so Compose's default, and one report each across
+  recompositions).
+- **Compatibility and MS4-23.** An old guest sends no record and the host uses Compose's default; a new guest on an
+  older host is MS4-04's path (the unknown properties are reported and dropped) and MS4-23 refuses the bundle on the
+  core level. **A record parameter also depends on the VALUES lock level**: the record names producer tags of
+  `values.lock.json` (200, 201, 641), which the core group's level does not capture, so MS4-23's manifest must carry
+  the values level (it matters for `*Defaults` arguments the same way). The MS4-23 row says so.
+- **Not generated.** A call record as a modifier's parameter, as a nullable widget parameter, or as a `*Defaults`
+  factory's argument: dropped or an error stub with a message naming this section. A guest's own
+  `VisualTransformation` implementation (card or phone formatting) is not supported either: format in
+  `onValueChange` (follow-up: a type-specific message).
+- **IME-action handlers are bound, not recorded (`keyboardActions`).** A handler is guest code, so it cannot ride in a
+  record. `TypeMap.actionBinding` makes the parameter a binding, as a remote object's state is (MS4-43): the guest's
+  stub binds the value (`rememberKeyboardActionsBinding`, core-compose's `KeyboardActionBindings.kt`) and sends
+  `KeyboardActionsWire` (keliver-compose-values): a bit per IME action that has a handler, plus a count of the
+  default actions the guest's handlers asked for and the last one's code. The host's action comes back as the
+  widget's own event, `<parameter>Event` (`(Int) -> Unit`, the lock's synthetic `<parameter>.event`), carrying the
+  action's code. The host's renderer (`rememberHostKeyboardActions`, core-composeui's `KeyboardActionParams.kt`) makes
+  Compose's `KeyboardActions` with a handler for each handled action only, so an action without one runs Compose's own
+  behaviour, as natively, with no guest event; the value is the same while the handled set is, so a guest's new
+  lambdas do not recompose the field. The guest's `KeyboardActions` and `KeyboardActionScope` are hand-written
+  (Compose's names and constructor). `KeyboardActionsWire`'s JSON is an array (`[handled, defaultRequests,
+  defaultAction]`, as `TextFieldLineLimits`'s), and the class is not a `data class` (no `copy`, no `componentN`).
+  A field can be added after the freeze if the three-argument constructor stays as a secondary one (it is in the API
+  dumps) and a newer host reads the new element with `getOrNull(3)`, so it accepts an older guest.
+- **One difference: default actions run a message later.** `defaultKeyboardAction(ImeAction.Next)` in a guest handler
+  runs after the handler returns (each unseen increment of the request count runs Compose's default for its action on
+  the scope of the field's last action, in a `SideEffect`), where Compose runs it inside the handler; the focus still
+  moves to the next field (`TextFieldOptionsTest.anImeActionRunsTheGuestsHandler`). A handled action that does not
+  ask for the default leaves the focus where it is (`aHandledActionThatSkipsTheDefaultLeavesTheFocus`). The requests of
+  one guest frame each run a default; the wire names the last requested action only, so requests for different
+  actions in one frame all run that one. **Ordering caveat:** the request and a guest `LocalFocusManager`
+  command (MS4-44) travel on two different wires, so a late default can run before or after the focus-manager
+  commands whatever the order of the calls in the handler (and the tree may have changed by then: a removed field's
+  default is lost). Do not mix them in one handler. The fix is a ROADMAP line: route `Next`/`Previous` defaults
+  through the FocusManager's sequenced command queue and keep only `Done` on this path. Recorded in KNOWN_BUGS.
+- **`onKeyboardAction` (the `TextFieldState` fields) is the same binding.** The guest's `KeyboardActionHandler` (a
+  hand-written `fun interface`, Compose's name) binds with `rememberKeyboardActionHandlerBinding`: with a handler,
+  every action bit is set; the host (`rememberHostKeyboardActionHandler`) makes Compose's `KeyboardActionHandler`,
+  which sends the event and keeps `performDefaultAction`, and runs it once per default request, a message later.
+  Compose does not tell a handler which action ran (the same API as Compose's), so the event's code is
+  `ImeActionCode.NONE`; the handler runs on any IME action, as natively. Without a handler (`null`, the default) the
+  host passes `null` and the field runs its own action.
+- **`TextFieldLineLimits` is a mirror, not a record.** Its producers are nested (`TextFieldLineLimits.SingleLine`,
+  `TextFieldLineLimits.MultiLine(min, max)`), which the values run does not mirror, so it is a hand-written mirror in
+  keliver-compose-values (`foundation/text/input/TextFieldLineLimits.kt`, wire `["single"]` or
+  `["multi",min,max]`, Compose's own `require` on the bounds) with a host converter (core-composeui's
+  `Converters.kt`), like `PageSize`. `lineLimits` on the three `TextFieldState` fields is case 3 of §5 (null for
+  `TextFieldLineLimits.Default`).
+- **`inputTransformation` and `outputTransformation` do not cross, by design.** Compose runs an
+  `InputTransformation` synchronously inside each edit and an `OutputTransformation` each time the text is drawn; the
+  guest answers a message later. Core's `typeMessages` give every overload that takes one a message saying so and
+  naming the alternative: the guest's own filter in a `String` field's `onValueChange`, or reading `state.text` and
+  correcting it with `setTextAndPlaceCursorAtEnd` (the field shows the typed text until the guest answers), and
+  `visualTransformation` for display on a `String` field.
+- **Lock.** Core's lock reaches **level 18**, one level for the whole of MS4-17d, appended on top of the stack
+  before it (MS4-20b, MS4-11 and MS4-18 took levels up to 17; this part's four steps were regenerated on top of that
+  lock, not merged as text). In that one level: `keyboardOptions` on the six text fields, `visualTransformation` and
+  `keyboardActions` (with its synthetic `keyboardActions.event`) on the three `String` ones, `lineLimits`,
+  `onKeyboardAction` and `onKeyboardAction.event` on the three `TextFieldState` ones. The parameters keep the tags
+  their Compose position already had; the two events come after each field's last tag; nothing was removed or
+  renumbered. The values lock is unchanged (the aliases call existing producers).
+- **Tests.** `CallRecordParamTest` (generator): the aliases, the wire on the six fields, the bindings, the messages,
+  the drops and the config's checks. `TextFieldOptionsTest` (JVM and iOS-simulator host): a login form draws 0
+  differing pixels from the guest; each composed field's IME action, password flag and height equal native
+  Compose's; a guest record replays, through JSON text, to the value Compose builds; an unknown or wrong-type record
+  renders the default and reports once; an IME action on the email field runs the guest's `onNext` (which asks for the
+  default: the focus moves to the password field), "Done" on the password field reaches the guest's `onDone`; on the
+  `TextFieldState` fields, the name field's `onKeyboardAction` calls `performDefaultAction()` (the focus moves to the
+  PIN) and the PIN's reaches the guest; an unhandled action runs Compose's default with no guest event; the same
+  events, in the same order, as natively.

@@ -189,7 +189,13 @@ class CorpusTest {
     ).associateWith {
       "visible = false is the opposite of the defaults sample's true, so the content is hidden: a host that ignores `visible` draws it and the sample differs. " +
         "The enter and exit transitions are not run (a follow-up: a sample that toggles visibility)"
-    }
+    } + mapOf(
+      "DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#explicit" to
+        "expanded = false is the opposite of the defaults sample's true, so the menu is closed: a host that ignores `expanded` opens it and the sample " +
+        "differs. Its styling arguments are seen by OverlaysTest's open menu (MS4-18)",
+      "Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)#defaults" to
+        "`text` and `icon` default to null and a Tab draws no background of its own, so the tab is empty; the explicit sample passes both (MS4-18)",
+    )
 
     /** The explicit samples whose native image equals their defaults sample's, each with why. Asserted exactly. */
     val UNOBSERVABLE: Map<String, String> = run {
@@ -198,6 +204,8 @@ class CorpusTest {
       val scroll = "the content fits, so it does not scroll; a scrolling sample is a follow-up (MS4-05b)"
       val animation = "no size change happens, so the animation spec and the alignment have nothing to animate; a follow-up that changes the size"
       mapOf(
+        "BasicAlertDialog(onDismissRequest,modifier,properties,content)#explicit" to "its only crossing argument is the modifier (`properties` does not cross), and the " +
+          "dialog centres its content, so a padding with no background moves nothing; a follow-up with a background modifier (MS4-05b)",
         "animateContentSize(animationSpec,alignment,finishedListener)#explicit" to animation,
         "animateContentSize(animationSpec,finishedListener)#explicit" to animation,
         "aspectRatio(ratio,matchHeightConstraintsFirst)#explicit" to layout,
