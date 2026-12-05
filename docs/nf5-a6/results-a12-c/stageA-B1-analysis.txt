@@ -1,0 +1,119 @@
+== NF5 A6 analysis of /data/local/tmp/nf5a6/out (N=10, NA5=5)
+== run.log TIMEOUTs (launches that wrote no cold line), LATEST run of each stage: 0 (run.log holds 0 in all, with the discarded runs')
+-- native: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)
+693 - - - - - - - - - - - - - - - - - - - - - 251 - - - - - -
+682 - - - - - - - - - - - - - - - - - - - - - 253 - - - - - -
+678 - - - - - - - - - - - - - - - - - - - - - 252 - - - - - -
+696 - - - - - - - - - - - - - - - - - - - - - 251 - - - - - -
+678 - - - - - - - - - - - - - - - - - - - - - 249 - - - - - -
+692 - - - - - - - - - - - - - - - - - - - - - 250 - - - - - -
+695 - - - - - - - - - - - - - - - - - - - - - 254 - - - - - -
+689 - - - - - - - - - - - - - - - - - - - - - 249 - - - - - -
+696 - - - - - - - - - - - - - - - - - - - - - 251 - - - - - -
+688 - - - - - - - - - - - - - - - - - - - - - 253 - - - - - -
+-- guest: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)
+1801 - - - - - - - - - - - - - - - - - - - - 486 261 - - - - - -
+1809 - - - - - - - - - - - - - - - - - - - - 449 255 - - - - - -
+1794 - - - - - - - - - - - - - - - - - - - - 448 255 - - - - - -
+1821 - - - - - - - - - - - - - - - - - - - - 459 256 - - - - - -
+1812 - - - - - - - - - - - - - - - - - - - - 449 250 - - - - - -
+1849 - - - - - - - - - - - - - - - - - - - - 460 260 - - - - - -
+1817 - - - - - - - - - - - - - - - - - - - - 452 253 - - - - - -
+1787 - - - - - - - - - - - - - - - - - - - - 442 248 - - - - - -
+1815 - - - - - - - - - - - - - - - - - - - - 453 251 - - - - - -
+1788 - - - - - - - - - - - - - - - - - - - - 443 248 - - - - - -
+-- guest-nf: not run
+-- cf-cachefirst: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)
+1981 675 1981 hit Ready written:6265 F@674x20,D@1980x4 - - - 38.1 9.1 - - cache-first - 7.3 92.3 - - - 563 308 74.8 60.7 2 1.6 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1959 678 1959 hit Ready written:6265 F@677x19,D@1958x4 - - - 38.3 9.2 - - cache-first - 7.6 92 - - - 567 310 75.1 60.7 2 1.7 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1948 673 1948 hit Ready written:6265 F@672x20,D@1947x4 - - - 37.6 9.3 - - cache-first - 7.3 89.1 - - - 560 308 75.6 61.5 1.9 1.7 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1966 681 1967 hit Ready written:6265 F@680x19,D@1964x4 - - - 38.3 9.5 - - cache-first - 7.9 88 - - - 570 314 78.1 63.4 2 1.6 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1937 678 1937 hit Ready written:6265 F@677x20,D@1936x4 - - - 38.1 9 - - cache-first - 7.2 93.4 - - - 567 308 76 61.8 2.3 1.6 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1947 674 1948 hit Ready written:6265 F@674x19,D@1946x4 - - - 37.8 9.4 - - cache-first - 7.2 92.2 - - - 561 306 74.4 60.7 2 1.6 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1958 677 1958 hit Ready written:6265 F@677x20,D@1957x4 - - - 37.9 8.9 - - cache-first - 6.7 91.3 - - - 567 309 74.6 60.8 2.2 1.6 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1936 673 1937 hit Ready written:6265 F@672x21,D@1936x4 - - - 37.9 9.5 - - cache-first - 6.6 90.5 - - - 561 307 74.6 61.3 1.9 1.6 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1968 675 1968 hit Ready written:6265 F@675x21,D@1967x4 - - - 37.9 9.3 - - cache-first - 6.8 88.6 - - - 559 308 75.7 61.8 2 1.7 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1975 695 1975 hit Ready written:6265 F@695x20,D@1974x4 - - - 37.7 9 - - cache-first - 6.6 89.7 - - - 584 319 74.8 61 2 2 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+-- cf-parallel: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)
+1844 789 1844 hit Ready written:6265 N@477x2,F@788x17,D@1842x4 - - - 37.4 9.1 showCached 529 parallel 282 7.3 114.3 - - - 497 315 80.3 66.3 1.9 1.8 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1825 799 1826 hit Ready written:6265 N@485x2,F@799x18,D@1824x4 - - - 38.1 9.4 showCached 535 parallel 283 7 118 - - - 503 317 82.3 68.1 2.2 1.8 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1870 829 1870 hit Ready written:6265 N@503x2,F@829x19,D@1869x4 - - - 38.7 9.6 showCached 554 parallel 286 6.9 124.6 - - - 526 320 82.9 69 2 1.8 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1837 797 1837 hit Ready written:6265 N@480x2,F@797x18,D@1836x4 - - - 38.1 9.3 showCached 535 parallel 282 6.7 119.7 - - - 498 316 82.4 68.7 1.8 1.7 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1869 827 1869 hit Ready written:6265 N@514x2,F@827x4,D@1868x4 - - - 37.7 9.6 showCached 566 parallel 288 6.4 121.2 - - - 540 322 80.5 67.2 1.9 1.7 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1848 809 1848 hit Ready written:6265 N@486x2,F@809x18,D@1847x4 - - - 37.4 9 showCached 539 parallel 284 6.5 120.1 - - - 505 318 81.7 67.8 2 2.3 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1844 797 1844 hit Ready written:6265 N@482x2,F@797x18,D@1843x4 - - - 37.2 9.1 showCached 533 parallel 285 6.9 118.9 - - - 503 318 80 66.4 1.9 1.9 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1838 809 1839 hit Ready written:6265 N@487x2,F@809x18,D@1838x4 - - - 37.7 8.9 showCached 538 parallel 286 7.2 122.9 - - - 505 320 81.3 66.9 2.3 1.8 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1852 795 1853 hit Ready written:6265 N@483x2,F@795x18,D@1851x4 - - - 38.4 8.9 showCached 534 parallel 287 6.6 119 - - - 503 320 80.9 67.1 1.9 2.1 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1838 793 1838 hit Ready written:6265 N@482x2,F@794x18,D@1838x4 - - - 37.5 9 showCached 533 parallel 283 6.9 119.9 - - - 503 315 80.4 66.4 1.9 2 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+-- cf-throttle: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)
+1903 1599 1904 hit Ready written:6265 N@482x21,F@1598x2,D@1902x4 - - - 37.8 9.5 showCached 1535 parallel-throttled 285 6.9 57.4 - 1211 - 500 318 81.2 67.5 1.8 1.7 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1890 1592 1891 hit Ready written:6265 N@483x21,F@1592x2,D@1890x4 - - - 38.2 9.2 showCached 1532 parallel-throttled 282 7.1 56.5 - 1211 - 497 316 82.3 68.3 2 1.8 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1910 1597 1910 hit Ready written:6265 N@485x21,F@1597x2,D@1909x4 - - - 38.6 9.4 showCached 1533 parallel-throttled 285 6.6 56 - 1211 - 502 318 82.7 68.8 2.1 1.9 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1897 1599 1897 hit Ready written:6265 N@487x21,F@1599x2,D@1896x4 - - - 38.2 9.3 showCached 1536 parallel-throttled 287 7 55.8 - 1211 - 511 320 82 67.9 2 1.7 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1891 1594 1891 hit Ready written:6265 N@485x21,F@1594x2,D@1890x4 - - - 38 9.3 showCached 1533 parallel-throttled 284 6.8 56.1 - 1211 - 505 317 81 67.2 2 1.8 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1879 1604 1879 hit Ready written:6265 N@482x21,F@1604x2,D@1878x4 - - - 37.9 9 showCached 1535 parallel-throttled 285 7 57 - 1211 - 500 316 80.3 66.3 2.2 1.7 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1888 1594 1889 hit Ready written:6265 N@481x21,F@1594x2,D@1887x4 - - - 37.8 9.4 showCached 1531 parallel-throttled 282 6.6 57.1 - 1211 - 499 315 80.9 67.3 1.9 1.7 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1890 1594 1890 hit Ready written:6265 N@488x21,F@1594x2,D@1889x4 - - - 37.5 9.1 showCached 1535 parallel-throttled 285 6.8 55.2 - 1211 - 508 319 81.6 67.6 2.1 1.8 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1884 1605 1884 hit Ready written:6265 N@481x21,F@1605x2,D@1883x4 - - - 38 9 showCached 1533 parallel-throttled 284 7 57.4 - 1211 - 498 316 81.1 66.5 2.4 1.9 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+1885 1604 1885 hit Ready written:6265 N@479x21,F@1604x2,D@1884x4 - - - 37.8 9.1 showCached 1531 parallel-throttled 282 6.5 57.3 - 1211 - 497 315 81.8 68.1 2 2 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+-- cf-throttle-items: rows (dataDrawn frameDrawn tookOver frame handOff rec draws a5px keyDiff case readMs openMs lookup lookupDone startMode lookupStart storeInitMs composeMs cfgOverride lookupDelayMs)
+2920 1605 2920 hit Ready written:6265 N@518x3,F@1604x2,D@2918x4 - - - 37.6 9.5 showCached 1544 parallel-throttled 289 6.6 47.1 - 1211 - 543 322 80.8 67.5 1.9 1.4 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+2961 1600 2962 hit Ready written:6265 N@488x21,F@1600x2,D@2960x4 - - - 37.7 9.6 showCached 1537 parallel-throttled 283 7 47.5 - 1211 - 506 321 84.3 70.7 1.8 1.4 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+2943 1600 2943 hit Ready written:6265 N@497x21,F@1601x2,D@2943x4 - - - 37.8 9.5 showCached 1541 parallel-throttled 285 6.8 46.9 - 1211 - 516 317 81.6 67.6 2.3 1.7 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+2963 1600 2963 hit Ready written:6265 N@483x21,F@1600x2,D@2962x4 - - - 37.9 9.1 showCached 1540 parallel-throttled 285 6.9 48.5 - 1211 - 501 318 82.5 67.9 2.2 1.8 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+2968 1599 2968 hit Ready written:6265 N@485x21,F@1599x2,D@2967x4 - - - 37.9 9 showCached 1540 parallel-throttled 286 6.9 46.5 - 1211 - 501 320 82.5 68.4 1.9 1.9 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+2941 1603 2941 hit Ready written:6265 N@483x21,F@1603x2,D@2940x4 - - - 38 9.3 showCached 1540 parallel-throttled 285 6.7 47.4 - 1211 - 501 319 81.1 67.2 2 1.5 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+2964 1606 2964 hit Ready written:6265 N@502x21,F@1605x2,D@2963x4 - - - 38.4 9.3 showCached 1547 parallel-throttled 289 6.9 46.7 - 1211 - 520 324 82.6 68.5 2 1.4 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+2940 1594 2940 hit Ready written:6265 N@480x21,F@1594x2,D@2939x4 - - - 38.1 8.9 showCached 1536 parallel-throttled 282 7.1 46.8 - 1211 - 498 315 81.9 67 2.4 1.8 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+2942 1590 2942 hit Ready written:6265 N@482x21,F@1590x2,D@2940x4 - - - 38.5 9.4 showCached 1537 parallel-throttled 285 7.4 47.5 - 1211 - 501 317 82.4 68.1 2.1 1.4 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+3071 1603 3071 hit Ready written:6265 N@485x22,F@1602x2,D@3068x4 - - - 37.8 9.3 showCached 1541 parallel-throttled 287 6.9 47.6 - 1211 - 504 319 81.2 67.4 1.8 1.5 0.1 w=384;h=816;density=1.88;orientation=portrait;fontScale=1.00;locale=en-GB;direction=ltr;night=yes;timeZone=Asia/Kolkata;h24=no
+-- cf-noframe: not run
+-- cf-shell: not run
+-- cf-a5: not run
+== the bar (pre-registered; README, "The bar, fixed before the run"). ms from the process start
+native: valid: cold lines 11 of 11 (the first unmeasured: frame=-, rec=-); valid (plain) 10 of 10
+guest: valid: cold lines 11 of 11 (the first unmeasured: frame=-, rec=-); valid (plain) 10 of 10
+guest-nf: NO DATA (no guest-nf.txt)
+native dataDrawn: 690.5 / p90 696 / 678-696 (n=10) [ 678 678 682 688 689 692 693 695 696 696 ]
+guest dataDrawn (today, alternating with cf-cachefirst): 1810.5 / p90 1821 / 1787-1849 (n=10) [ 1787 1788 1794 1801 1809 1812 1815 1817 1821 1849 ]
+guest-nf dataDrawn (today, alternating with cf-noframe): -
+cf-cachefirst: valid: cold lines 11 of 11 (the first unmeasured: frame=hit, rec=written:6265); valid (hit) 10 of 10; the frame never drew in 0, no tookOver in 0; handOff: Ready=10 
+cf-cachefirst first content (frameDrawn, else tookOver, else a miss): 676 / p90 681 / 673-695 (n=10) [ 673 673 674 675 675 677 678 678 681 695 ]
+cf-cachefirst tookOver (none = a miss): 1958.5 / p90 1975 / 1937-1981 (n=10) [ 1937 1937 1948 1948 1958 1959 1967 1968 1975 1981 ]
+A-1: MET: first content (median of frameDrawn, else tookOver, else a miss) 676 <= native's list-data frame (median dataDrawn) 690.5 + 400: yes
+cf-parallel: valid: cold lines 11 of 11 (the first unmeasured: frame=hit, rec=written:6265); valid (lookup) 10 of 10; the frame never drew in 0, no tookOver in 0; handOff: Ready=10 
+cf-parallel first content: 798 / p90 827 / 789-829 (n=10) [ 789 793 795 797 797 799 809 809 827 829 ]; frame drawn in 10 launches; lookupDone 535 / p90 554 / 529-566 (n=10) [ 529 533 533 534 535 535 538 539 554 566 ]
+A-2: MET: first content (median) 798 <= native's 690.5 + 400: yes
+cf-throttle: valid: cold lines 11 of 11 (the first unmeasured: frame=hit, rec=written:6265); valid (throttle) 10 of 10; the frame never drew in 0, no tookOver in 0; handOff: Ready=10 
+cf-throttle lead (tookOver - frameDrawn, 0 without a frame): 296.5 / p90 305 / 275-313 (n=10) [ 275 279 281 295 296 297 298 299 305 313 ]; frame drawn in 10 launches; lookupDone 1533 / p90 1535 / 1531-1536 (n=10) [ 1531 1531 1532 1533 1533 1533 1535 1535 1535 1536 ]; tookOver 1890.5 / p90 1904 / 1879-1910 (n=10) [ 1879 1884 1885 1889 1890 1891 1891 1897 1904 1910 ]
+A-2b: NOT MET (option (c), by decision 8 (2026-11-24)): median lead 296.5 >= 300: no
+cf-throttle-items: valid: cold lines 11 of 11 (the first unmeasured: frame=hit, rec=written:6265); valid (throttle) 10 of 10; the frame never drew in 0, no tookOver in 0; handOff: Ready=10 
+A-2b (reported, not judged): with /items throttled too, lead 1355 / p90 1369 / 1315-1468 (n=10) [ 1315 1338 1343 1346 1352 1358 1362 1363 1369 1468 ]; tookOver 2952.5 / p90 2968 / 2920-3071 (n=10) [ 2920 2940 2941 2942 2943 2962 2963 2964 2968 3071 ]
+A-3: NOT MET: took over (median tookOver, cf-cachefirst) 1958.5 <= today's data frame (median guest dataDrawn) 1810.5: no; difference 148 ms; guest's own spread 62 ms, cf-cachefirst's tookOver spread 44 ms (reported beside it: cf-parallel's tookOver 1844)
+cf-noframe: NO DATA (no cf-noframe.txt)
+cf-noframe dataDrawn: -
+A-4: NO DATA: no frame (median dataDrawn, cf-noframe)  <= today's (median guest-nf dataDrawn)  + 10: no data; difference - ms, guest-nf's own spread  ms
+cf-a5: NO DATA (no cf-a5.txt)
+A-5 pixels (cf-a5, per launch: differing / bad frames of frames): 
+A-5 draws (cf-a5's rows; reported only; from the hand-off's state): 
+A-5: NO DATA: 0 of 0 launches differ (first vs settled: ; bad frames: )
+A-6 (reported): store construction (n_frameStoreInitMs, cf-cachefirst): 7.2 / p90 7.6 / 6.6-7.9 (n=10) [ 6.6 6.6 6.7 6.8 7.2 7.2 7.3 7.3 7.6 7.9 ]
+A-6 (reported): frame read, hit (n_frameReadMs, cf-cachefirst): 37.9 / p90 38.3 / 37.6-38.3 (n=10) [ 37.6 37.7 37.8 37.9 37.9 37.9 38.1 38.1 38.3 38.3 ]
+A-6 (reported): store open (n_frameOpenMs, cf-cachefirst): 9.25 / p90 9.5 / 8.9-9.5 (n=10) [ 8.9 9 9 9.1 9.2 9.3 9.3 9.4 9.5 9.5 ]
+A-6 (reported): the frame's prepare and first composition (n_frameComposeMs, cf-cachefirst): 90.9 / p90 92.3 / 88-93.4 (n=10) [ 88 88.6 89.1 89.7 90.5 91.3 92 92.2 92.3 93.4 ]
+A-6 (reported): store open after a session change, every frame deleted (n_frameOpenMs, cf-noframe): -
+A-6 (reported): main-thread a6 block (n_a6TotalMs, cf-cachefirst): 74.95 / p90 76 / 74.4-78.1 (n=10) [ 74.4 74.6 74.6 74.8 74.8 75.1 75.6 75.7 76 78.1 ]; cf-noframe: -
+A-6 (reported): a6 start (n_a6StartMs) 61.15 / p90 61.8 / 60.7-63.4 (n=10) [ 60.7 60.7 60.7 60.8 61 61.3 61.5 61.8 61.8 63.4 ]; configuration (n_a6ConfigMs) 2 / p90 2.2 / 1.9-2.3 (n=10) [ 1.9 1.9 2 2 2 2 2 2 2.2 2.3 ]; recorder (n_a6RecorderMs) 1.6 / p90 1.7 / 1.6-2 (n=10) [ 1.6 1.6 1.6 1.6 1.6 1.6 1.7 1.7 1.7 2 ]; prefs (n_a6PrefsMs) 0.1 / p90 0.1 / 0.1-0.1 (n=10) [ 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 0.1 ]
+A-6 (reported, cf-noframe): a6 start -; configuration -; recorder -; prefs -
+A-7: NO DATA
+A-8: NO DATA (no ios.txt)
+== verdicts
+A-1 MET
+A-2 MET
+A-2b NOT MET (option (c), by decision 8 (2026-11-24))
+A-3 NOT MET
+A-4 NO DATA
+A-5 NO DATA
+A-6 REPORTED
+A-7 NO DATA
+A-8 NO DATA
