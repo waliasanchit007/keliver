@@ -124,9 +124,13 @@ class OptionalGroupMoveTest {
       setOf("androidx.compose.material3.DatePickerState", "androidx.compose.material3.DateRangePickerState", "androidx.compose.material3.TimePickerState"),
       pickers.remotes.keys,
     )
-    // MS4-18 added the overlays' eight widgets to the group directly (none moved: none was ever core's).
+    // MS4-18 added the overlays' eight widgets to the group directly (none moved: none was ever core's), and MS4-17b the
+    // tooltips (TooltipBox and its two TooltipScope receivers, design §31).
     assertEquals(
-      listOf("AlertDialog", "BasicAlertDialog", "BottomSheetScaffold", "DockedSearchBar", "DropdownMenu", "DropdownMenuItem", "ModalBottomSheet", "SearchBar"),
+      listOf(
+        "AlertDialog", "BasicAlertDialog", "BottomSheetScaffold", "DockedSearchBar", "DropdownMenu", "DropdownMenuItem", "ModalBottomSheet", "SearchBar",
+        "TooltipBox", "TooltipScope.PlainTooltip", "TooltipScope.RichTooltip",
+      ),
       overlays.widgets.keys.map { it.substringAfter('/').substringBefore('(') }.sorted(),
     )
     assertEquals(setOf("androidx.compose.material3.SheetState", "androidx.compose.material3.TooltipState"), overlays.remotes.keys)

@@ -129,6 +129,13 @@ class Emitter(
    */
   var baseNames: Map<String, Set<String>>? = null
 
+  /**
+   * MS4-17b (design §31): the slot receivers of another group's widgets this group writes the factories of (`factoriesOf`),
+   * which this group's guest declares (the interface and its instance) without a schema marker: the optional group's slot
+   * (TooltipBox's `tooltip: TooltipScope.() -> Unit`) names the base's mirror, as it names `ColumnScope`.
+   */
+  var guestOnlyScopes: List<String> = emptyList()
+
   /** A based group's scope instances, by the guest file (package) that uses them: `private object <Scope>Instance<Suffix>`. */
   private val baseScopeInstances = sortedMapOf<String, java.util.SortedSet<String>>()
 
@@ -296,6 +303,7 @@ class Emitter(
       require(missing.isEmpty()) { "${config.group}: the base's guest declares no scope ${missing.joinToString()}; a group with a base uses the base's scopes (design §29)" }
     }
     // MS4-17b (§31): an extension widget's scope must be one a generated slot gives (here, or the base's), or no guest code could call it.
+    val guestScopes = (scopes + guestOnlyScopes.filter { base == null }).distinct().sorted()
     val unscoped = widgets.mapNotNull { it.decl.scopeReceiver?.fq }.distinct().filterNot { if (base != null) inBaseGuest(it) else it in scopes }
     require(unscoped.isEmpty()) {
       "${config.group}: ${unscoped.joinToString()} is the receiver of a scope-receiving widget, but no generated slot " +
@@ -304,9 +312,9 @@ class Emitter(
     // MS4-07: the generic stubs' own list of names this guest already declares: the scopes, the placeholders and what is elsewhere.
     val generic = if (index != null && (config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty())) {
       val taken = declaredElsewhere.mapValues { it.value.toMutableSet() }.toMutableMap()
-      for (s in scopes) taken.getOrPut(mirrorPackage(packageOf(s))) { mutableSetOf() }.add(s.substringAfterLast('.'))
+      for (s in guestScopes) taken.getOrPut(mirrorPackage(packageOf(s))) { mutableSetOf() }.add(s.substringAfterLast('.'))
       for (n in placeholders) taken.getOrPut(mirrorPackage(packageOf(n))) { mutableSetOf() }.add(n.removePrefix(packageOf(n) + ".").substringBefore('.'))
-      ErrorStubs(config, index, plans, taken, scopes, siblingNames)
+      ErrorStubs(config, index, plans, taken, guestScopes, siblingNames)
     } else {
       null
     }
@@ -338,13 +346,13 @@ class Emitter(
       }
     }
     // Scope interfaces, with their member modifiers (RowScope.weight …); a based group's are its base's.
-    for (scope in scopes.filter { base == null }) {
+    for (scope in guestScopes.filter { base == null }) {
       val pkg = mirrorPackage(packageOf(scope))
       val simple = scope.substringAfterLast('.')
       val sb = out(pkg)
       // A scope that extends another generated scope does so in the guest too (`FlowRowScope : RowScope`),
       // so its members (`Modifier.weight`) resolve; the host's real scope object is both.
-      val parents = supertypes(scope).filter { it in scopes }.map { mirrorFq(it) }
+      val parents = supertypes(scope).filter { it in guestScopes }.map { mirrorFq(it) }
       sb.append("/** The guest's `$scope`. */\n@androidx.compose.runtime.Immutable\n")
       sb.append("public interface $simple${if (parents.isEmpty()) "" else " : " + parents.joinToString(", ")} {\n")
       for (p in plans.filter { it.decl.owner == simple && "${it.decl.pkg}.$simple" == scope }) {
@@ -889,6 +897,10 @@ class Emitter(
       if (reconcile) {
         body.append("      val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)\n")
       }
+      // MS4-17b: a required factory-made value (TooltipBox's `positionProvider`) has no default to fall back on when its
+      // converter does not know the guest's factory (it reported that once and returned null): nothing is drawn then.
+      val madeRequired = required.filter { it.param.type.fq in TypeMap.opaque && !it.param.type.nullable && w.called.any { c -> c.param.name == it.param.name } }
+      if (madeRequired.isNotEmpty()) body.append("      if (${madeRequired.joinToString(" && ") { "${it.param.name} != null" }})\n")
       if (scopeReceiver != null) {
         // Compose's extension, imported under an alias (the widget's schema class may share its name), called on the scope.
         val alias = "OnScope${d.name}"

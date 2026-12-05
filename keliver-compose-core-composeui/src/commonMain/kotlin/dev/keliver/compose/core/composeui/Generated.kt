@@ -5090,6 +5090,15 @@ internal fun dev.keliver.compose.material3.RadioButtonColors.toCompose(): androi
   else -> { reportMismatchOnce("RadioButtonColors: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
+/** Makes the guest's recorded `RichTooltipColors` by calling the real factory. */
+@Composable
+@dev.keliver.RedwoodCodegenApi
+public fun dev.keliver.compose.material3.RichTooltipColors.toCompose(): androidx.compose.material3.RichTooltipColors? = when (call.factory) {
+  93 -> androidx.compose.material3.TooltipDefaults.richTooltipColors()
+  94 -> run { val containerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val contentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val titleContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val actionContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; androidx.compose.material3.TooltipDefaults.richTooltipColors(containerColor = containerColor, contentColor = contentColor, titleContentColor = titleContentColor, actionContentColor = actionContentColor) }
+  else -> { reportMismatchOnce("RichTooltipColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
 /** Makes the guest's recorded `SegmentedButtonColors` by calling the real factory. */
 @Composable
 internal fun dev.keliver.compose.material3.SegmentedButtonColors.toCompose(): androidx.compose.material3.SegmentedButtonColors? = when (call.factory) {
@@ -5169,6 +5178,16 @@ internal fun dev.keliver.compose.material3.TopAppBarColors.toCompose(): androidx
   else -> { reportMismatchOnce("TopAppBarColors: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
+/** Makes the guest's recorded `PopupPositionProvider` by calling the real factory. */
+@Composable
+@dev.keliver.RedwoodCodegenApi
+public fun dev.keliver.compose.ui.window.PopupPositionProvider.toCompose(): androidx.compose.ui.window.PopupPositionProvider? = when (call.factory) {
+  95 -> run { val spacingBetweenTooltipAndAnchor = call.arg<dev.keliver.compose.ui.unit.Dp>(1)?.toCompose() ?: androidx.compose.ui.unit.Dp(4f); androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(spacingBetweenTooltipAndAnchor = spacingBetweenTooltipAndAnchor) }
+  96 -> run { val spacingBetweenTooltipAndAnchor = call.arg<dev.keliver.compose.ui.unit.Dp>(1)?.toCompose() ?: androidx.compose.ui.unit.Dp(4f); androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider(spacingBetweenTooltipAndAnchor = spacingBetweenTooltipAndAnchor) }
+  97 -> run { val spacingBetweenTooltipAndAnchor = call.arg<dev.keliver.compose.ui.unit.Dp>(1)?.toCompose() ?: androidx.compose.ui.unit.Dp(4f); androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor = spacingBetweenTooltipAndAnchor) }
+  else -> { reportMismatchOnce("PopupPositionProvider: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
 /** A border the guest recorded as a `*Defaults` factory call, made by the real factory. */
 @Composable
 internal fun defaultsBorderStroke(call: dev.keliver.compose.wire.DefaultsCall): androidx.compose.foundation.BorderStroke? = when (call.factory) {
@@ -5204,6 +5223,8 @@ internal fun defaultsColor(name: String): androidx.compose.ui.graphics.Color? = 
   "AlertDialogDefaults.titleContentColor" -> androidx.compose.material3.AlertDialogDefaults.titleContentColor
   "AlertDialogDefaults.textContentColor" -> androidx.compose.material3.AlertDialogDefaults.textContentColor
   "MenuDefaults.containerColor" -> androidx.compose.material3.MenuDefaults.containerColor
+  "TooltipDefaults.plainTooltipContentColor" -> androidx.compose.material3.TooltipDefaults.plainTooltipContentColor
+  "TooltipDefaults.plainTooltipContainerColor" -> androidx.compose.material3.TooltipDefaults.plainTooltipContainerColor
   else -> null
 }
 
@@ -5238,6 +5259,8 @@ internal fun defaultsShape(name: String): androidx.compose.ui.graphics.Shape? = 
   "MenuDefaults.shape" -> androidx.compose.material3.MenuDefaults.shape
   "SearchBarDefaults.inputFieldShape" -> androidx.compose.material3.SearchBarDefaults.inputFieldShape
   "SearchBarDefaults.dockedShape" -> androidx.compose.material3.SearchBarDefaults.dockedShape
+  "TooltipDefaults.plainTooltipContainerShape" -> androidx.compose.material3.TooltipDefaults.plainTooltipContainerShape
+  "TooltipDefaults.richTooltipContainerShape" -> androidx.compose.material3.TooltipDefaults.richTooltipContainerShape
   else -> null
 }
 

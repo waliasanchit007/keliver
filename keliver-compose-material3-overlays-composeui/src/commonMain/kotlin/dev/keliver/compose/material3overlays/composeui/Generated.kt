@@ -10,7 +10,10 @@ import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.PlainTooltip as OnScopePlainTooltip
+import androidx.compose.material3.RichTooltip as OnScopeRichTooltip
 import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,6 +31,9 @@ import dev.keliver.compose.material3overlays.widget.GenDropdownMenu1
 import dev.keliver.compose.material3overlays.widget.GenDropdownMenuItem1
 import dev.keliver.compose.material3overlays.widget.GenModalBottomSheet1
 import dev.keliver.compose.material3overlays.widget.GenSearchBar1
+import dev.keliver.compose.material3overlays.widget.GenTooltipBox1
+import dev.keliver.compose.material3overlays.widget.GenTooltipScopePlainTooltip1
+import dev.keliver.compose.material3overlays.widget.GenTooltipScopeRichTooltip1
 import dev.keliver.compose.material3overlays.widget.KeliverComposeMaterial3OverlaysWidgetFactory
 
 /** Calls the real `androidx.compose.material3.ModalBottomSheet`. */
@@ -426,6 +432,153 @@ internal class ComposeUiGenDockedSearchBar1 : GenDockedSearchBar1<@Composable (M
   }
 }
 
+/** Calls the real `androidx.compose.material3.TooltipBox`. */
+internal class ComposeUiGenTooltipBox1 : GenTooltipBox1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_positionProvider: Any? = Unset
+  override fun positionProvider(positionProvider: dev.keliver.compose.ui.window.PopupPositionProvider) { if (p_positionProvider != positionProvider) { p_positionProvider = positionProvider; version++ } }
+  override val tooltip: ScopedChildren = ScopedChildren()
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_onDismissRequest: Any? = null
+  override fun onDismissRequest(onDismissRequest: (() -> Unit)?) { if (p_onDismissRequest != onDismissRequest) { p_onDismissRequest = onDismissRequest; version++ } }
+  private var p_focusable: Any? = null
+  override fun focusable(focusable: kotlin.Boolean) { if (p_focusable != focusable) { p_focusable = focusable; version++ } }
+  private var p_enableUserInput: Any? = null
+  override fun enableUserInput(enableUserInput: kotlin.Boolean) { if (p_enableUserInput != enableUserInput) { p_enableUserInput = enableUserInput; version++ } }
+  private var p_hasAction: Any? = null
+  override fun hasAction(hasAction: kotlin.Boolean) { if (p_hasAction != hasAction) { p_hasAction = hasAction; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_positionProvider !== Unset && p_state !== Unset) {
+      val positionProvider = (p_positionProvider as dev.keliver.compose.ui.window.PopupPositionProvider).toCompose()
+      val state = GeneratedRemoteObjects.hostTooltipState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.TooltipState
+      val onDismissRequest = (p_onDismissRequest as (() -> Unit)?)
+      val focusable = (p_focusable as kotlin.Boolean?) ?: false
+      val enableUserInput = (p_enableUserInput as kotlin.Boolean?) ?: true
+      val hasAction = (p_hasAction as kotlin.Boolean?) ?: false
+      if (positionProvider != null)
+      androidx.compose.material3.TooltipBox(
+        positionProvider = positionProvider,
+        tooltip = { this@ComposeUiGenTooltipBox1.tooltip.Render(this) },
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTooltipBox1),
+        onDismissRequest = onDismissRequest,
+        focusable = focusable,
+        enableUserInput = enableUserInput,
+        hasAction = hasAction,
+        content = { this@ComposeUiGenTooltipBox1.content.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.PlainTooltip`. */
+internal class ComposeUiGenTooltipScopePlainTooltip1 : GenTooltipScopePlainTooltip1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting, ScopeReceiving {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_caretShape: Any? = null
+  override fun caretShape(caretShape: dev.keliver.compose.ui.graphics.Shape?) { if (p_caretShape != caretShape) { p_caretShape = caretShape; version++ } }
+  private var p_maxWidth: Any? = null
+  override fun maxWidth(maxWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_maxWidth != maxWidth) { p_maxWidth = maxWidth; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_contentColor: Any? = null
+  override fun contentColor(contentColor: dev.keliver.compose.ui.graphics.Color?) { if (p_contentColor != contentColor) { p_contentColor = contentColor; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  private var p_tonalElevation: Any? = null
+  override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
+  private var p_shadowElevation: Any? = null
+  override fun shadowElevation(shadowElevation: dev.keliver.compose.ui.unit.Dp) { if (p_shadowElevation != shadowElevation) { p_shadowElevation = shadowElevation; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming -> RenderIn(null, incoming) }
+  @Composable
+  override fun RenderIn(scope: Any?, incoming: Modifier) {
+    version
+    run {
+      val caretShape = (p_caretShape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose()
+      val maxWidth = (p_maxWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TooltipDefaults.plainTooltipMaxWidth
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TooltipDefaults.plainTooltipContainerShape
+      val contentColor = (p_contentColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TooltipDefaults.plainTooltipContentColor
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TooltipDefaults.plainTooltipContainerColor
+      val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
+      val shadowElevation = (p_shadowElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
+      val receiver = scope as? androidx.compose.material3.TooltipScope
+      if (receiver == null) reportMissingScope("androidx.compose.material3.PlainTooltip", "androidx.compose.material3.TooltipScope", scope) else receiver.OnScopePlainTooltip(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTooltipScopePlainTooltip1),
+        caretShape = caretShape,
+        maxWidth = maxWidth,
+        shape = shape,
+        contentColor = contentColor,
+        containerColor = containerColor,
+        tonalElevation = tonalElevation,
+        shadowElevation = shadowElevation,
+        content = { this@ComposeUiGenTooltipScopePlainTooltip1.content.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.RichTooltip`. */
+internal class ComposeUiGenTooltipScopeRichTooltip1 : GenTooltipScopeRichTooltip1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting, ScopeReceiving {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  override val title: ScopedChildren = ScopedChildren()
+  private var p_titlePresent: Boolean? = null
+  override fun titlePresent(titlePresent: kotlin.Boolean) { if (p_titlePresent != titlePresent) { p_titlePresent = titlePresent; version++ } }
+  override val action: ScopedChildren = ScopedChildren()
+  private var p_actionPresent: Boolean? = null
+  override fun actionPresent(actionPresent: kotlin.Boolean) { if (p_actionPresent != actionPresent) { p_actionPresent = actionPresent; version++ } }
+  private var p_caretShape: Any? = null
+  override fun caretShape(caretShape: dev.keliver.compose.ui.graphics.Shape?) { if (p_caretShape != caretShape) { p_caretShape = caretShape; version++ } }
+  private var p_maxWidth: Any? = null
+  override fun maxWidth(maxWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_maxWidth != maxWidth) { p_maxWidth = maxWidth; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.RichTooltipColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override val text: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming -> RenderIn(null, incoming) }
+  @Composable
+  override fun RenderIn(scope: Any?, incoming: Modifier) {
+    version
+    run {
+      val caretShape = (p_caretShape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose()
+      val maxWidth = (p_maxWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: TooltipDefaults.richTooltipMaxWidth
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TooltipDefaults.richTooltipContainerShape
+      val colors = (p_colors as dev.keliver.compose.material3.RichTooltipColors?)?.toCompose() ?: TooltipDefaults.richTooltipColors()
+      val receiver = scope as? androidx.compose.material3.TooltipScope
+      if (receiver == null) reportMissingScope("androidx.compose.material3.RichTooltip", "androidx.compose.material3.TooltipScope", scope) else receiver.OnScopeRichTooltip(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTooltipScopeRichTooltip1),
+        title = if (p_titlePresent == true) ({ this@ComposeUiGenTooltipScopeRichTooltip1.title.Render(null) }) else null,
+        action = if (p_actionPresent == true) ({ this@ComposeUiGenTooltipScopeRichTooltip1.action.Render(null) }) else null,
+        caretShape = caretShape,
+        maxWidth = maxWidth,
+        shape = shape,
+        colors = colors,
+        text = { this@ComposeUiGenTooltipScopeRichTooltip1.text.Render(null) },
+      )
+    }
+  }
+}
+
 /** The generated widgets' factory; extras (hand-written) are the only hand-written renderers. */
 public class ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory : KeliverComposeMaterial3OverlaysWidgetFactory<@Composable (Modifier) -> Unit> {
   override fun GenModalBottomSheet1(): GenModalBottomSheet1<@Composable (Modifier) -> Unit> = ComposeUiGenModalBottomSheet1()
@@ -436,4 +589,7 @@ public class ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory : KeliverComp
   override fun GenDropdownMenuItem1(): GenDropdownMenuItem1<@Composable (Modifier) -> Unit> = ComposeUiGenDropdownMenuItem1()
   override fun GenSearchBar1(): GenSearchBar1<@Composable (Modifier) -> Unit> = ComposeUiGenSearchBar1()
   override fun GenDockedSearchBar1(): GenDockedSearchBar1<@Composable (Modifier) -> Unit> = ComposeUiGenDockedSearchBar1()
+  override fun GenTooltipBox1(): GenTooltipBox1<@Composable (Modifier) -> Unit> = ComposeUiGenTooltipBox1()
+  override fun GenTooltipScopePlainTooltip1(): GenTooltipScopePlainTooltip1<@Composable (Modifier) -> Unit> = ComposeUiGenTooltipScopePlainTooltip1()
+  override fun GenTooltipScopeRichTooltip1(): GenTooltipScopeRichTooltip1<@Composable (Modifier) -> Unit> = ComposeUiGenTooltipScopeRichTooltip1()
 }

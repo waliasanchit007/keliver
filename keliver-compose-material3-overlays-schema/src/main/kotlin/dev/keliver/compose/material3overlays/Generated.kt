@@ -23,6 +23,9 @@ import dev.keliver.schema.Widget
     GenDropdownMenuItem1::class,
     GenSearchBar1::class,
     GenDockedSearchBar1::class,
+    GenTooltipBox1::class,
+    GenTooltipScopePlainTooltip1::class,
+    GenTooltipScopeRichTooltip1::class,
   ],
   dependencies = [
   ],
@@ -31,6 +34,9 @@ public interface KeliverComposeMaterial3Overlays
 
 /** The schema's marker for `androidx.compose.foundation.layout.ColumnScope`. */
 public object GenColumnScope
+
+/** The schema's marker for `androidx.compose.material3.TooltipScope`. */
+public object GenTooltipScope
 
 /** `androidx.compose.material3.ModalBottomSheet`: [Material Design modal bottom sheet](https://m3.material.io/components/bottom-sheets/overview) Modal bottom sheets are used as an alternative to inline menus or simple dialogs on mobile, especially when offering a long list of action items, or when items require longer descriptions and icons. */
 @Widget(1)
@@ -154,6 +160,50 @@ public data class GenDockedSearchBar1(
   @Property(7) val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
   @Property(8) val shadowElevation: dev.keliver.compose.ui.unit.Dp?,
   @Children(9) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.TooltipBox`: Material TooltipBox that wraps a composable with a tooltip. */
+@Widget(9)
+public data class GenTooltipBox1(
+  @Property(1) val positionProvider: dev.keliver.compose.ui.window.PopupPositionProvider,
+  @Children(2) val tooltip: GenTooltipScope.() -> Unit,
+  @Property(3) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(10) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(5) val onDismissRequest: (() -> Unit)?,
+  @Property(6) val focusable: kotlin.Boolean,
+  @Property(7) val enableUserInput: kotlin.Boolean,
+  @Property(8) val hasAction: kotlin.Boolean,
+  @Children(9) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.PlainTooltip`: Plain tooltip that provides a descriptive message. */
+@Widget(10)
+public data class GenTooltipScopePlainTooltip1(
+  @Property(2) val caretShape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(3) val maxWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(4) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(7) val tonalElevation: dev.keliver.compose.ui.unit.Dp,
+  @Property(8) val shadowElevation: dev.keliver.compose.ui.unit.Dp,
+  @Children(9) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.RichTooltip`: Rich text tooltip that allows the user to pass in a title, text, and action. */
+@Widget(11)
+public data class GenTooltipScopeRichTooltip1(
+  @Children(2) val title: () -> Unit,
+  @Property(11) val titlePresent: kotlin.Boolean,
+  @Children(3) val action: () -> Unit,
+  @Property(12) val actionPresent: kotlin.Boolean,
+  @Property(4) val caretShape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(5) val maxWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(6) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(7) val colors: dev.keliver.compose.material3.RichTooltipColors?,
+  @Children(10) val text: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

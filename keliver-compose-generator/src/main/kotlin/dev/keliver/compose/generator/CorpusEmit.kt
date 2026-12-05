@@ -366,6 +366,10 @@ class CorpusEmitter(
         "MultiChoiceSegmentedButtonRowScope" ->
           "MultiChoiceSegmentedButtonRow { $call; SegmentedButton(checked = false, onCheckedChange = { }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)) { Text(\"B\") } }" to
             setOf("androidx.compose.material3.MultiChoiceSegmentedButtonRow", "androidx.compose.material3.SegmentedButton", "androidx.compose.material3.SegmentedButtonDefaults", "androidx.compose.material3.Text")
+        // MS4-17b (§31): a tooltip in the box it is drawn for, shown from the start (and kept: persistent), above its anchor.
+        "TooltipScope" ->
+          "TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { $call }, state = rememberTooltipState(initialIsVisible = true, isPersistent = true)) { Text(\"Anchor\") }" to
+            setOf("androidx.compose.material3.TooltipBox", "androidx.compose.material3.TooltipDefaults", "androidx.compose.material3.rememberTooltipState", "androidx.compose.material3.Text")
         null -> call to emptySet()
         else -> error("${decl.spec}: no wrapper for the receiver ${decl.widgetReceiver}")
       }

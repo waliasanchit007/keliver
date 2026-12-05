@@ -212,6 +212,18 @@ public class RadioButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : de
   }
 }
 
+/** Compose's `androidx.compose.material3.RichTooltipColors`, made only by `TooltipDefaults.richTooltipColors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = RichTooltipColors.Codec::class)
+public class RichTooltipColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<RichTooltipColors>("dev.keliver.compose.material3.RichTooltipColors", ::RichTooltipColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: RichTooltipColors = RichTooltipColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
 /** Compose's `androidx.compose.material3.SearchBarColors`, made only by `SearchBarDefaults.colors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = SearchBarColors.Codec::class)
@@ -2367,6 +2379,94 @@ public object TimePickerDialogDefaults {
   public val shape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TimePickerDialogDefaults.shape")
+}
+
+/** The guest's `androidx.compose.material3.TooltipDefaults`: the members the generated API names (design §5–§7). */
+public object TooltipDefaults {
+  /** A reference: the host reads `TooltipDefaults.plainTooltipContainerColor` where the widget renders. */
+  public val plainTooltipContainerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("TooltipDefaults.plainTooltipContainerColor")
+
+  /** A reference: the host reads `TooltipDefaults.plainTooltipContainerShape` where the widget renders. */
+  public val plainTooltipContainerShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TooltipDefaults.plainTooltipContainerShape")
+
+  /** A reference: the host reads `TooltipDefaults.plainTooltipContentColor` where the widget renders. */
+  public val plainTooltipContentColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("TooltipDefaults.plainTooltipContentColor")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val plainTooltipMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(200f)
+
+  /** [PopupPositionProvider] that should be used with [PlainTooltip]. */
+  @androidx.compose.runtime.Composable
+  public fun rememberPlainTooltipPositionProvider(
+    spacingBetweenTooltipAndAnchor: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f),
+  ): dev.keliver.compose.ui.window.PopupPositionProvider {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (spacingBetweenTooltipAndAnchor != (dev.keliver.compose.ui.unit.Dp(4f))) args[1] = dev.keliver.compose.wire.defaultsArg(spacingBetweenTooltipAndAnchor)
+    return dev.keliver.compose.ui.window.PopupPositionProvider(dev.keliver.compose.wire.DefaultsCall(95, args))
+  }
+
+  /** [PopupPositionProvider] that should be used with [RichTooltip]. */
+  @androidx.compose.runtime.Composable
+  public fun rememberRichTooltipPositionProvider(
+    spacingBetweenTooltipAndAnchor: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f),
+  ): dev.keliver.compose.ui.window.PopupPositionProvider {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (spacingBetweenTooltipAndAnchor != (dev.keliver.compose.ui.unit.Dp(4f))) args[1] = dev.keliver.compose.wire.defaultsArg(spacingBetweenTooltipAndAnchor)
+    return dev.keliver.compose.ui.window.PopupPositionProvider(dev.keliver.compose.wire.DefaultsCall(96, args))
+  }
+
+  /** [PopupPositionProvider] that should be used with either [RichTooltip] or [PlainTooltip]. */
+  @androidx.compose.runtime.Composable
+  public fun rememberTooltipPositionProvider(
+    spacingBetweenTooltipAndAnchor: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f),
+  ): dev.keliver.compose.ui.window.PopupPositionProvider {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (spacingBetweenTooltipAndAnchor != (dev.keliver.compose.ui.unit.Dp(4f))) args[1] = dev.keliver.compose.wire.defaultsArg(spacingBetweenTooltipAndAnchor)
+    return dev.keliver.compose.ui.window.PopupPositionProvider(dev.keliver.compose.wire.DefaultsCall(97, args))
+  }
+
+  /** [PopupPositionProvider] that should be used with either [RichTooltip] or [PlainTooltip]. */
+  @Deprecated("Keliver: 'positioning': androidx.compose.material3.TooltipAnchorPosition cannot cross to the host (docs/COMPOSE_GENERATOR_DESIGN.md §6).", level = DeprecationLevel.ERROR)
+  @androidx.compose.runtime.Composable
+  public fun rememberTooltipPositionProvider(
+    positioning: Any?,
+    spacingBetweenTooltipAndAnchor: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+  ): dev.keliver.compose.ui.window.PopupPositionProvider = throw UnsupportedOperationException("Keliver: 'positioning': androidx.compose.material3.TooltipAnchorPosition cannot cross to the host (docs/COMPOSE_GENERATOR_DESIGN.md §6).")
+
+  /** Method to create a [RichTooltipColors] for [RichTooltip] using [RichTooltipTokens] to obtain the default colors. */
+  @androidx.compose.runtime.Composable
+  public fun richTooltipColors(
+  ): dev.keliver.compose.material3.RichTooltipColors = dev.keliver.compose.material3.RichTooltipColors(dev.keliver.compose.wire.DefaultsCall(93))
+
+  /** Method to create a [RichTooltipColors] for [RichTooltip] using [RichTooltipTokens] to obtain the default colors. */
+  @androidx.compose.runtime.Composable
+  public fun richTooltipColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    contentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    titleContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    actionContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.RichTooltipColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor)
+    if (titleContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(titleContentColor)
+    if (actionContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(actionContentColor)
+    return dev.keliver.compose.material3.RichTooltipColors(dev.keliver.compose.wire.DefaultsCall(94, args))
+  }
+
+  /** A reference: the host reads `TooltipDefaults.richTooltipContainerShape` where the widget renders. */
+  public val richTooltipContainerShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TooltipDefaults.richTooltipContainerShape")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val richTooltipMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(320f)
 }
 
 /** The guest's `androidx.compose.material3.TopAppBarDefaults`: the members the generated API names (design §5–§7). */

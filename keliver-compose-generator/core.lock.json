@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 19,
+  "level": 20,
   "nextWidgetTag": 100,
   "nextModifierTag": 69,
   "widgets": {
@@ -3451,7 +3451,7 @@
       }
     }
   },
-  "nextFactoryTag": 93,
+  "nextFactoryTag": 98,
   "factories": {
     "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
       "tag": 49,
@@ -4992,6 +4992,63 @@
       "params": {},
       "since": 15,
       "wire": {}
+    },
+    "androidx.compose.material3/TooltipDefaults#rememberPlainTooltipPositionProvider(spacingBetweenTooltipAndAnchor:androidx.compose.ui.unit.Dp)": {
+      "tag": 95,
+      "name": "TooltipDefaults.rememberPlainTooltipPositionProvider1",
+      "params": {
+        "spacingBetweenTooltipAndAnchor": 1
+      },
+      "since": 20,
+      "wire": {
+        "spacingBetweenTooltipAndAnchor": 20
+      }
+    },
+    "androidx.compose.material3/TooltipDefaults#rememberRichTooltipPositionProvider(spacingBetweenTooltipAndAnchor:androidx.compose.ui.unit.Dp)": {
+      "tag": 96,
+      "name": "TooltipDefaults.rememberRichTooltipPositionProvider1",
+      "params": {
+        "spacingBetweenTooltipAndAnchor": 1
+      },
+      "since": 20,
+      "wire": {
+        "spacingBetweenTooltipAndAnchor": 20
+      }
+    },
+    "androidx.compose.material3/TooltipDefaults#rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor:androidx.compose.ui.unit.Dp)": {
+      "tag": 97,
+      "name": "TooltipDefaults.rememberTooltipPositionProvider1",
+      "params": {
+        "spacingBetweenTooltipAndAnchor": 1
+      },
+      "since": 20,
+      "wire": {
+        "spacingBetweenTooltipAndAnchor": 20
+      }
+    },
+    "androidx.compose.material3/TooltipDefaults#richTooltipColors()": {
+      "tag": 93,
+      "name": "TooltipDefaults.richTooltipColors1",
+      "params": {},
+      "since": 20,
+      "wire": {}
+    },
+    "androidx.compose.material3/TooltipDefaults#richTooltipColors(containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,titleContentColor:androidx.compose.ui.graphics.Color,actionContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 94,
+      "name": "TooltipDefaults.richTooltipColors2",
+      "params": {
+        "containerColor": 1,
+        "contentColor": 2,
+        "titleContentColor": 3,
+        "actionContentColor": 4
+      },
+      "since": 20,
+      "wire": {
+        "containerColor": 20,
+        "contentColor": 20,
+        "titleContentColor": 20,
+        "actionContentColor": 20
+      }
     },
     "androidx.compose.material3/TopAppBarDefaults#topAppBarColors()": {
       "tag": 14,

@@ -175,6 +175,14 @@ class Config(
    * `<owner fq>.<member>`, each one of [GuestComputedDefaults.known]; the values owner writes them into the owner's object.
    */
   val guestComputedDefaults: List<String> = emptyList(),
+  /**
+   * MS4-17b (design §31): `*Defaults` factories no parameter default names, by `<owner fq>.<function>`, generated as if one
+   * did: the only makers of a required parameter's type (TooltipBox's `positionProvider`, which
+   * `TooltipDefaults.rememberPlainTooltipPositionProvider()` makes). The values owner writes them; a group with a base
+   * that takes the type lists them too, to name the owner's (its corpus samples them), and may list only ones the owner's
+   * lock has (`--factories-lock`, as for any factory it names).
+   */
+  val extraFactories: List<String> = emptyList(),
 ) {
   /** The Compose versions read (for the schema's header), or null. */
   var input: String? = null
@@ -334,7 +342,6 @@ fun sentAs(plans: List<Plan.Generated>): Map<Plan.Generated, Plan.Generated> = p
 fun defaultsProblem(defaults: DefaultsMirror?, expr: String, decl: DeclInfo): String? =
   defaults?.resolve(expr, decl.imports, decl.pkg)?.filterIsInstance<DefaultsMirror.Member.Unsupported>()?.firstOrNull()
     ?.let { "`${it.ownerFq.substringAfterLast('.')}.${it.name}`: ${it.reason}" }
-
 /**
  * A `*Defaults` factory overload: a call the guest records and the host makes (design §6). As for a
  * widget's parameters (§5), the guest records only the arguments that differ from their defaults,
@@ -416,7 +423,12 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
 fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: DefaultsMirror? = null): List<Plan> {
   val seen = mutableSetOf<String>()
   return decls.map { decl ->
-    val params = classify(decl) { expr -> defaultsProblem(defaults, expr, decl) }
+    // MS4-17b: a widget's default naming Compose's non-public API (RichTooltip's `ElevationTokens.Level0`) cannot be written
+    // by the guest or the host's renderer (a factory's is snapshotted instead, FactoryPlan); the host's own default applies.
+    val params = classify(decl) { expr ->
+      defaultsProblem(defaults, expr, decl)
+        ?: defaults?.nonPublicOwner(expr, decl.imports, decl.pkg)?.let { "`$expr` names Compose's non-public `$it`; the host's default applies" }
+    }
     val blocking = params.firstOrNull { it.kind == ParamKind.BLOCK }
     if (decl.isHidden) {
       // Compose kept this overload for binary compatibility only. An old guest may still send its
