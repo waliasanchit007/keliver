@@ -218,7 +218,7 @@ public class KeyframeEntity<T> internal constructor(
   internal val timestamp: Int?,
   internal val fraction: Float?,
 ) {
-  internal var easing: Easing = FastOutSlowInEasing
+  internal var easing: Easing = LinearEasing
   internal var easingSet: Boolean = false
 }
 
@@ -450,14 +450,13 @@ private fun startOffsetJson(o: StartOffset): List<JsonElement> = listOf(JsonPrim
 internal fun keyframeValueJson(value: Any?): JsonElement = when (value) {
   is Float -> JsonPrimitive(value.toCompact())
   is Dp -> JsonPrimitive(value.value.toCompact())
-  is Int -> JsonPrimitive(value)
   is IntSize -> JsonArray(listOf(JsonPrimitive(value.width), JsonPrimitive(value.height)))
   is IntOffset -> JsonArray(listOf(JsonPrimitive(value.x), JsonPrimitive(value.y)))
   is dev.keliver.compose.ui.graphics.Color -> {
     require(!value.isReference) { "Keliver: a theme colour is resolved on the host and cannot be a keyframe value; use a literal Color." }
     JsonPrimitive(value.value.toString())
   }
-  else -> throw IllegalArgumentException("Keliver: a keyframe value of ${value?.let { it::class.simpleName }} cannot be sent to the host (Float, Dp, Int, IntSize, IntOffset and Color can).")
+  else -> throw IllegalArgumentException("Keliver: a keyframe value of ${value?.let { it::class.simpleName }} cannot be sent to the host (Float, Dp, IntSize, IntOffset and Color can).")
 }
 
 internal fun KeyframesSpec<*>.wireJson(): JsonElement = specJson(this)

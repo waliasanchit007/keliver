@@ -37,10 +37,11 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
  *
  * What the transition owns on the host and the guest cannot read (`currentState`, `isRunning`,
  * `totalDurationNanos`, `playTimeNanos`, `createChildTransition`, `AnimatedVisibility(transition)`) is an error
- * stub with a message, never a stale value. The one place the guest's segment can differ from Compose's: when the
- * target changes again before the animation has settled, Compose's segment starts from the settled `currentState`
- * and the guest's from the previous target (a `transitionSpec` that tests `initialState` sees B → C where Compose
- * has A → C).
+ * stub with a message, never a stale value. The guest's segment is Compose's (the previous target to the new one;
+ * a `transitionSpec` that branches on `initialState`, retargeted A → B → C mid-flight with spring specs, gives
+ * frames identical to native's: AnimationFamilyTest). The one KNOWN divergence is how the host retargets a value
+ * that is still moving: Compose's transition replaces a non-spring spec with `spring(visibilityThreshold)` on
+ * interruption, and the host's `animate*AsState` keeps the spec (docs/COMPOSE_GENERATOR_DESIGN.md §27).
  *
  * `rememberInfiniteTransition().animateFloat(initial, target, infiniteRepeatable(...))` is the host's: the guest
  * value is [initial] (what Compose's has at time zero), the reference carries the other end, and the host runs

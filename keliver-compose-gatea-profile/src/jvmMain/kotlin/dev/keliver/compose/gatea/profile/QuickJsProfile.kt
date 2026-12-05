@@ -80,7 +80,7 @@ fun main(args: Array<String>) {
   }
   val readlog = a["readlog"]
   if (readlog != null) {
-    // MS4-20b: the read log's cost, `readlog=<rows>` (docs/COMPOSE_GENERATOR_DESIGN.md §26).
+    // MS4-20b: the read log's cost, `readlog=<rows>` (docs/COMPOSE_GENERATOR_DESIGN.md §27).
     try {
       runBlocking(dispatcher) { readLogRuns(bundle, manifest, dispatcher, readlog.toInt(), warmup, iterations, File(out, "$label.jsonl")) }
     } finally {
@@ -175,6 +175,18 @@ private fun readLogRuns(
       val t0 = System.nanoTime()
       val first = cmd("rowsFirst:$rows,$variant")
       val firstWall = (System.nanoTime() - t0) / 1e6
+      // The first composition again, warm: a new guest run each time (the first sample above pays the animation
+      // code's first use, which only the animated rows reach); the median of [iterations] after [warmup].
+      val warmFirst = ArrayList<Double>()
+      repeat(warmup + iterations) { i ->
+        cmd("close")
+        cmd("init:mode=kotlinx,items=20")
+        val r = cmd("rowsFirst:$rows,$variant")
+        if (i >= warmup) warmFirst += guestMs(r)
+      }
+      cmd("close")
+      cmd("init:mode=kotlinx,items=20")
+      cmd("rowsFirst:$rows,$variant")
       val flipGuest = ArrayList<Double>()
       val flipWall = ArrayList<Double>()
       repeat(warmup + iterations) { i ->
@@ -186,7 +198,7 @@ private fun readLogRuns(
           flipWall += wall
         }
       }
-      val line = """{"variant":"$variant","rows":$rows,"firstGuestMs":${guestMs(first)},"firstWallMs":$firstWall,""" +
+      val line = """{"variant":"$variant","rows":$rows,"firstColdGuestMs":${guestMs(first)},"firstColdWallMs":$firstWall,"firstWarmMedianGuestMs":${median(warmFirst)},""" +
         """"flipGuestMedianMs":${median(flipGuest)},"flipWallMedianMs":${median(flipWall)},"iterations":$iterations}"""
       println("READLOG $line")
       lines += line

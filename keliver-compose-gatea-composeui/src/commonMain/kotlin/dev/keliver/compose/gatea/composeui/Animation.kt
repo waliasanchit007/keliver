@@ -138,6 +138,13 @@ private fun <T> composeDecoded(d: DecodedSpec, value: (JsonElement) -> T?): Anim
   )
 }
 
+/** The spec of an infinite transition's reference (`infiniteTo` set), or a Keliver error naming what the bundle sent. */
+internal inline fun <reified T> AnimationSpecWire?.toInfiniteSpec(): InfiniteRepeatableSpec<T> {
+  val sent = this ?: error("Keliver: an infinite transition's reference carries no animation spec (the guest bundle and this host disagree)")
+  return sent.toAnimationSpec<T>() as? InfiniteRepeatableSpec<T>
+    ?: error("Keliver: an infinite transition's reference carries a spec that is not infiniteRepeatable: $sent")
+}
+
 /** The animated references at the end of a widget's own chain (they name the widget's parameters). */
 internal fun KeliverModifier.trailingAnimated(): List<ExtraAnimated> {
   var trailing = emptyList<ExtraAnimated>()
@@ -176,7 +183,7 @@ internal fun Float.animated(refs: List<ExtraAnimated>, name: String): Float {
   val label = ref.label ?: "FloatAnimation"
   // MS4-20b: an infinite transition's value (the guest sent the initial one; the reference carries the other end).
   ref.infiniteTo?.let { to ->
-    val infinite = remember(ref.spec) { ref.spec!!.toAnimationSpec<Float>() as InfiniteRepeatableSpec<Float> }
+    val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Float>() }
     return rememberInfiniteTransition().animateFloat(target, to.jsonPrimitive.float, infinite, label).value
   }
   return animateFloatAsState(target, spec, threshold, label).value
@@ -200,7 +207,7 @@ internal fun Color.animated(refs: List<ExtraAnimated>, name: String): Color {
   val spec = remember(ref.spec) { ref.spec?.toAnimationSpec<Color>() ?: spring() }
   val label = ref.label ?: "ColorAnimation"
   ref.infiniteTo?.let { to ->
-    val infinite = remember(ref.spec) { ref.spec!!.toAnimationSpec<Color>() as InfiniteRepeatableSpec<Color> }
+    val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Color>() }
     return rememberInfiniteTransition().animateColor(target, Color(to.jsonPrimitive.content.toULong()), infinite, label).value
   }
   return animateColorAsState(target, spec, label).value
