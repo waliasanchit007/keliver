@@ -59,10 +59,14 @@ tasks.named('jvmTest').configure {
   systemProperty('dev.keliver.portal.ed0.editorJson', rootProject.file('keliver-compose-gatea-schema/gatea.editor.json').absolutePath)
   systemProperty('dev.keliver.portal.ed0.sample', new File(samples, 'guest/SampleCard.kt').absolutePath)
   systemProperty('dev.keliver.portal.ed0.golden', file('src/commonTest/kotlin/dev/keliver/portal/compose/render/SampleCardDocument.kt').absolutePath)
+  // The Repeat form of the tag chips (`forEach`), for the canvas tests' Repeat coverage.
+  systemProperty('dev.keliver.portal.ed0.tagChips', new File(samples, 'guest/SampleTagChips.kt').absolutePath)
+  systemProperty('dev.keliver.portal.ed0.tagChipsGolden', file('src/commonTest/kotlin/dev/keliver/portal/compose/render/TagChipsDocument.kt').absolutePath)
   // -Ped0.updateGolden=true rewrites the golden document from the sample (then review its diff).
   systemProperty('dev.keliver.portal.ed0.updateGolden', providers.gradleProperty('ed0.updateGolden').getOrElse('false'))
   inputs.file(rootProject.file('keliver-compose-gatea-schema/gatea.editor.json'))
   inputs.file(new File(samples, 'guest/SampleCard.kt'))
+  inputs.file(new File(samples, 'guest/SampleTagChips.kt'))
 }
 
 // The generator writes the dispatcher Generated.kt and each group's GeneratedEditorRender_<Group>.kt
@@ -71,7 +75,7 @@ tasks.named('jvmTest').configure {
 afterEvaluate {
   spotless {
     kotlin {
-      targetExclude('src/**/Generated.kt', 'src/**/GeneratedEditorRender_*.kt', 'src/commonTest/**/SampleCardDocument.kt')
+      targetExclude('src/**/Generated.kt', 'src/**/GeneratedEditorRender_*.kt', 'src/commonTest/**/SampleCardDocument.kt', 'src/commonTest/**/TagChipsDocument.kt')
     }
   }
 }
