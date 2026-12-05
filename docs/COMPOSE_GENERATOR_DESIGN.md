@@ -1075,7 +1075,8 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   mirror: MS4-17c. `Slider(state)` and its `thumb`/`track` slots read a `SliderState` every drag frame (K7) and stay
   an error by design. The stub's message is matched by name, so it covers every `Slider` overload that is not
   generated and says which part is missing.
-- **Text-field input options are not generated yet (review M4; MS4-17d, before the freeze).** `keyboardOptions`,
+- **Text-field input options were not generated in this part (review M4); MS4-17d delivers them (§30).** As of this
+  part: `keyboardOptions`,
   `lineLimits`, `onKeyboardAction` (`TextField(state)`, `OutlinedTextField(state)`, `BasicTextField(state)`) and
   `keyboardOptions`, `keyboardActions`, `visualTransformation` (the `String` overloads) do not cross. `KeyboardOptions`
   and `KeyboardActions` DO have G1 call records (`keliver-compose-calls`, `foundation/text/GeneratedCalls.kt`, which
@@ -1102,7 +1103,8 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   `M3InputsTest.twoTapsBeforeTheGuestRecomposesSendTheSameValueTwice` pins it.
 - **A `Switch` cannot be styled yet (review N7).** `SwitchDefaults.colors(...)` with any argument is still an error
   stub: its defaults (`SwitchTokens.SelectedHandleColor.value` and the like) name token values that could not be
-  read. `Switch(colors = …)` therefore takes only the default; the colours gap is MS4-17d's list.
+  read. `Switch(colors = …)` therefore takes only the default; the colours gap is MS4-17d's list (recorded in
+  docs/MS4_PLAN.md's MS4-17d row, still open, with the `contentPadding` factories).
 - **One state, two fields (review L4).** Each renderer makes its own host state for a `TextFieldState` wire, so
   passing one state to two fields shows typing in neither of the other (remote objects have one host state per
   widget, `RemoteObject.kt`); nothing detects it.
