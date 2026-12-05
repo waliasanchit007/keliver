@@ -868,76 +868,6 @@ public final class dev/keliver/compose/core/GenDefaultMinSize1 {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/keliver/compose/core/GenDismissibleDrawerSheet1 {
-	public synthetic fun <init> (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun component2-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun component3-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun component4-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
-	public final fun component5 ()Lkotlin/jvm/functions/Function1;
-	public final fun component6 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy-Mf4Zcwo (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenDismissibleDrawerSheet1;
-	public static synthetic fun copy-Mf4Zcwo$default (Ldev/keliver/compose/core/GenDismissibleDrawerSheet1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenDismissibleDrawerSheet1;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getContent ()Lkotlin/jvm/functions/Function1;
-	public final fun getDrawerContainerColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun getDrawerContentColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun getDrawerShape ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun getDrawerTonalElevation-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
-	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/core/GenDismissibleDrawerSheet2 {
-	public synthetic fun <init> (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun component2 ()Lkotlin/jvm/functions/Function1;
-	public final fun component3 ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun component4-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun component5-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun component6-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
-	public final fun component7 ()Lkotlin/jvm/functions/Function1;
-	public final fun component8 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy-XCwdp1M (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenDismissibleDrawerSheet2;
-	public static synthetic fun copy-XCwdp1M$default (Ldev/keliver/compose/core/GenDismissibleDrawerSheet2;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenDismissibleDrawerSheet2;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getContent ()Lkotlin/jvm/functions/Function1;
-	public final fun getDrawerContainerColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun getDrawerContentColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun getDrawerShape ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun getDrawerState ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun getDrawerStateReport ()Lkotlin/jvm/functions/Function1;
-	public final fun getDrawerTonalElevation-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
-	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/core/GenDismissibleNavigationDrawer1 {
-	public fun <init> (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Lkotlin/jvm/functions/Function0;
-	public final fun component2 ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun component3 ()Lkotlin/jvm/functions/Function1;
-	public final fun component4 ()Z
-	public final fun component5 ()Lkotlin/jvm/functions/Function0;
-	public final fun component6 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenDismissibleNavigationDrawer1;
-	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenDismissibleNavigationDrawer1;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenDismissibleNavigationDrawer1;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getContent ()Lkotlin/jvm/functions/Function0;
-	public final fun getDrawerContent ()Lkotlin/jvm/functions/Function0;
-	public final fun getDrawerState ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun getDrawerStateReport ()Lkotlin/jvm/functions/Function1;
-	public final fun getGesturesEnabled ()Z
-	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class dev/keliver/compose/core/GenElevatedAssistChip1 {
 	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/ChipColors;Ldev/keliver/compose/material3/ChipElevation;Ldev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -2138,74 +2068,48 @@ public final class dev/keliver/compose/core/GenMediumTopAppBar1 {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/keliver/compose/core/GenModalDrawerSheet1 {
-	public synthetic fun <init> (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun component2-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun component3-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun component4-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
-	public final fun component5 ()Lkotlin/jvm/functions/Function1;
-	public final fun component6 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy-Mf4Zcwo (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenModalDrawerSheet1;
-	public static synthetic fun copy-Mf4Zcwo$default (Ldev/keliver/compose/core/GenModalDrawerSheet1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenModalDrawerSheet1;
+public final class dev/keliver/compose/core/GenMultiChoiceSegmentedButtonRow1 {
+	public synthetic fun <init> (Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
+	public final fun component2 ()Lkotlin/jvm/functions/Function1;
+	public final fun component3 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy-ATopCFk (Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenMultiChoiceSegmentedButtonRow1;
+	public static synthetic fun copy-ATopCFk$default (Ldev/keliver/compose/core/GenMultiChoiceSegmentedButtonRow1;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenMultiChoiceSegmentedButtonRow1;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContent ()Lkotlin/jvm/functions/Function1;
-	public final fun getDrawerContainerColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun getDrawerContentColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun getDrawerShape ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun getDrawerTonalElevation-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
 	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getSpace-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/keliver/compose/core/GenModalDrawerSheet2 {
-	public synthetic fun <init> (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ldev/keliver/compose/remote/RemoteObjectWire;
+public final class dev/keliver/compose/core/GenMultiChoiceSegmentedButtonRowScope {
+	public static final field INSTANCE Ldev/keliver/compose/core/GenMultiChoiceSegmentedButtonRowScope;
+}
+
+public final class dev/keliver/compose/core/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1 {
+	public fun <init> (ZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;ZLdev/keliver/compose/material3/SegmentedButtonColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (ZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;ZLdev/keliver/compose/material3/SegmentedButtonColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
 	public final fun component2 ()Lkotlin/jvm/functions/Function1;
 	public final fun component3 ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun component4-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun component5-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun component6-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
-	public final fun component7 ()Lkotlin/jvm/functions/Function1;
-	public final fun component8 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy-XCwdp1M (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenModalDrawerSheet2;
-	public static synthetic fun copy-XCwdp1M$default (Ldev/keliver/compose/core/GenModalDrawerSheet2;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenModalDrawerSheet2;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getContent ()Lkotlin/jvm/functions/Function1;
-	public final fun getDrawerContainerColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun getDrawerContentColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun getDrawerShape ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun getDrawerState ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun getDrawerStateReport ()Lkotlin/jvm/functions/Function1;
-	public final fun getDrawerTonalElevation-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
-	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/core/GenModalNavigationDrawer1 {
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;ZLdev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;ZLdev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Lkotlin/jvm/functions/Function0;
-	public final fun component2 ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun component3 ()Lkotlin/jvm/functions/Function1;
 	public final fun component4 ()Z
-	public final fun component5-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun component6 ()Lkotlin/jvm/functions/Function0;
-	public final fun component7 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy-xa2u_2Y (Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;ZLdev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenModalNavigationDrawer1;
-	public static synthetic fun copy-xa2u_2Y$default (Ldev/keliver/compose/core/GenModalNavigationDrawer1;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;ZLdev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenModalNavigationDrawer1;
+	public final fun component5 ()Ldev/keliver/compose/material3/SegmentedButtonColors;
+	public final fun component6 ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun component7 ()Lkotlin/jvm/functions/Function0;
+	public final fun component8 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (ZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;ZLdev/keliver/compose/material3/SegmentedButtonColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1;ZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;ZLdev/keliver/compose/material3/SegmentedButtonColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getContent ()Lkotlin/jvm/functions/Function0;
-	public final fun getDrawerContent ()Lkotlin/jvm/functions/Function0;
-	public final fun getDrawerState ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun getDrawerStateReport ()Lkotlin/jvm/functions/Function1;
-	public final fun getGesturesEnabled ()Z
+	public final fun getChecked ()Z
+	public final fun getColors ()Ldev/keliver/compose/material3/SegmentedButtonColors;
+	public final fun getContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun getEnabled ()Z
+	public final fun getLabel ()Lkotlin/jvm/functions/Function0;
 	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
-	public final fun getScrimColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
+	public final fun getOnCheckedChange ()Lkotlin/jvm/functions/Function1;
+	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -2226,32 +2130,6 @@ public final class dev/keliver/compose/core/GenNavigationBar1 {
 	public final fun getContentColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
 	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
 	public final fun getTonalElevation-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/core/GenNavigationDrawerItem1 {
-	public fun <init> (Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Lkotlin/jvm/functions/Function0;
-	public final fun component2 ()Z
-	public final fun component3 ()Lkotlin/jvm/functions/Function0;
-	public final fun component4 ()Lkotlin/jvm/functions/Function0;
-	public final fun component5 ()Z
-	public final fun component6 ()Lkotlin/jvm/functions/Function0;
-	public final fun component7 ()Z
-	public final fun component8 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy (Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenNavigationDrawerItem1;
-	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenNavigationDrawerItem1;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenNavigationDrawerItem1;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getBadge ()Lkotlin/jvm/functions/Function0;
-	public final fun getBadgePresent ()Z
-	public final fun getIcon ()Lkotlin/jvm/functions/Function0;
-	public final fun getIconPresent ()Z
-	public final fun getLabel ()Lkotlin/jvm/functions/Function0;
-	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
-	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
-	public final fun getSelected ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -2696,44 +2574,6 @@ public final class dev/keliver/compose/core/GenPadding4 {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/keliver/compose/core/GenPermanentDrawerSheet1 {
-	public synthetic fun <init> (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun component2-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun component3-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun component4-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
-	public final fun component5 ()Lkotlin/jvm/functions/Function1;
-	public final fun component6 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy-Mf4Zcwo (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenPermanentDrawerSheet1;
-	public static synthetic fun copy-Mf4Zcwo$default (Ldev/keliver/compose/core/GenPermanentDrawerSheet1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenPermanentDrawerSheet1;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getContent ()Lkotlin/jvm/functions/Function1;
-	public final fun getDrawerContainerColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun getDrawerContentColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun getDrawerShape ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun getDrawerTonalElevation-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
-	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/core/GenPermanentNavigationDrawer1 {
-	public fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Lkotlin/jvm/functions/Function0;
-	public final fun component2 ()Lkotlin/jvm/functions/Function0;
-	public final fun component3 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenPermanentNavigationDrawer1;
-	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenPermanentNavigationDrawer1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenPermanentNavigationDrawer1;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getContent ()Lkotlin/jvm/functions/Function0;
-	public final fun getDrawerContent ()Lkotlin/jvm/functions/Function0;
-	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public final class dev/keliver/compose/core/GenPrimaryTabRow1 {
 	public synthetic fun <init> (ILdev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (ILdev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -2753,30 +2593,6 @@ public final class dev/keliver/compose/core/GenPrimaryTabRow1 {
 	public final fun getSelectedTabIndex ()I
 	public final fun getTabs ()Lkotlin/jvm/functions/Function0;
 	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/core/GenPullToRefreshBox1 {
-	public fun <init> (ZLkotlin/jvm/functions/Function0;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/Alignment;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (ZLkotlin/jvm/functions/Function0;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/Alignment;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Z
-	public final fun component2 ()Lkotlin/jvm/functions/Function0;
-	public final fun component3 ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun component4 ()Lkotlin/jvm/functions/Function1;
-	public final fun component5 ()Ldev/keliver/compose/ui/Alignment;
-	public final fun component6 ()Lkotlin/jvm/functions/Function1;
-	public final fun component7 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy (ZLkotlin/jvm/functions/Function0;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/Alignment;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenPullToRefreshBox1;
-	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenPullToRefreshBox1;ZLkotlin/jvm/functions/Function0;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/Alignment;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenPullToRefreshBox1;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getContent ()Lkotlin/jvm/functions/Function1;
-	public final fun getContentAlignment ()Ldev/keliver/compose/ui/Alignment;
-	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
-	public final fun getOnRefresh ()Lkotlin/jvm/functions/Function0;
-	public final fun getState ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun getStateReport ()Lkotlin/jvm/functions/Function1;
-	public fun hashCode ()I
-	public final fun isRefreshing ()Z
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -2977,6 +2793,34 @@ public final class dev/keliver/compose/core/GenRowScopeAnimatedVisibility1 {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/GenRowScopeNavigationBarItem1 {
+	public fun <init> (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/material3/NavigationBarItemColors;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/material3/NavigationBarItemColors;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Lkotlin/jvm/functions/Function0;
+	public final fun component3 ()Lkotlin/jvm/functions/Function0;
+	public final fun component4 ()Z
+	public final fun component5 ()Lkotlin/jvm/functions/Function0;
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun component8 ()Ldev/keliver/compose/material3/NavigationBarItemColors;
+	public final fun component9 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/material3/NavigationBarItemColors;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenRowScopeNavigationBarItem1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenRowScopeNavigationBarItem1;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/material3/NavigationBarItemColors;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenRowScopeNavigationBarItem1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlwaysShowLabel ()Z
+	public final fun getColors ()Ldev/keliver/compose/material3/NavigationBarItemColors;
+	public final fun getEnabled ()Z
+	public final fun getIcon ()Lkotlin/jvm/functions/Function0;
+	public final fun getLabel ()Lkotlin/jvm/functions/Function0;
+	public final fun getLabelPresent ()Z
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public final fun getSelected ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/GenRowScopeWeight1 {
 	public fun <init> (FZ)V
 	public synthetic fun <init> (FZILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -2992,21 +2836,20 @@ public final class dev/keliver/compose/core/GenRowScopeWeight1 {
 }
 
 public final class dev/keliver/compose/core/GenScaffold1 {
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lkotlin/jvm/functions/Function0;
-	public final fun component10 ()Lkotlin/jvm/functions/Function4;
-	public final fun component11 ()Lkotlin/jvm/functions/Function1;
+	public final fun component10 ()Lkotlin/jvm/functions/Function1;
 	public final fun component2 ()Lkotlin/jvm/functions/Function0;
 	public final fun component3 ()Lkotlin/jvm/functions/Function0;
 	public final fun component4 ()Lkotlin/jvm/functions/Function0;
-	public final fun component5 ()Ldev/keliver/compose/wire/CallRecordWire;
+	public final fun component5-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
 	public final fun component6-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun component7-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun component8 ()Lkotlin/jvm/functions/Function0;
-	public final fun component9 ()I
-	public final fun copy-gKQ7b2U (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenScaffold1;
-	public static synthetic fun copy-gKQ7b2U$default (Ldev/keliver/compose/core/GenScaffold1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenScaffold1;
+	public final fun component7 ()Lkotlin/jvm/functions/Function0;
+	public final fun component8 ()I
+	public final fun component9 ()Lkotlin/jvm/functions/Function4;
+	public final fun copy-Uoy4VAI (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenScaffold1;
+	public static synthetic fun copy-Uoy4VAI$default (Ldev/keliver/compose/core/GenScaffold1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/functions/Function4;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenScaffold1;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBottomBar ()Lkotlin/jvm/functions/Function0;
 	public final fun getContainerColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
@@ -3015,7 +2858,6 @@ public final class dev/keliver/compose/core/GenScaffold1 {
 	public final fun getContentPadding ()I
 	public final fun getContentPaddingReport ()Lkotlin/jvm/functions/Function4;
 	public final fun getFloatingActionButton ()Lkotlin/jvm/functions/Function0;
-	public final fun getFloatingActionButtonPosition ()Ldev/keliver/compose/wire/CallRecordWire;
 	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
 	public final fun getSnackbarHost ()Lkotlin/jvm/functions/Function0;
 	public final fun getTopBar ()Lkotlin/jvm/functions/Function0;
@@ -3097,6 +2939,52 @@ public final class dev/keliver/compose/core/GenShadow1 {
 	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getSpotColor-G4xQfSE ()J
 	public final fun getSpotColorIsDefault ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenSingleChoiceSegmentedButtonRow1 {
+	public synthetic fun <init> (Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
+	public final fun component2 ()Lkotlin/jvm/functions/Function1;
+	public final fun component3 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy-ATopCFk (Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenSingleChoiceSegmentedButtonRow1;
+	public static synthetic fun copy-ATopCFk$default (Ldev/keliver/compose/core/GenSingleChoiceSegmentedButtonRow1;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenSingleChoiceSegmentedButtonRow1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlin/jvm/functions/Function1;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getSpace-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenSingleChoiceSegmentedButtonRowScope {
+	public static final field INSTANCE Ldev/keliver/compose/core/GenSingleChoiceSegmentedButtonRowScope;
+}
+
+public final class dev/keliver/compose/core/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1 {
+	public fun <init> (ZLkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;ZLdev/keliver/compose/material3/SegmentedButtonColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (ZLkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;ZLdev/keliver/compose/material3/SegmentedButtonColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Lkotlin/jvm/functions/Function0;
+	public final fun component3 ()Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun component4 ()Z
+	public final fun component5 ()Ldev/keliver/compose/material3/SegmentedButtonColors;
+	public final fun component6 ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun component7 ()Lkotlin/jvm/functions/Function0;
+	public final fun component8 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (ZLkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;ZLdev/keliver/compose/material3/SegmentedButtonColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1;ZLkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;ZLdev/keliver/compose/material3/SegmentedButtonColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColors ()Ldev/keliver/compose/material3/SegmentedButtonColors;
+	public final fun getContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun getEnabled ()Z
+	public final fun getLabel ()Lkotlin/jvm/functions/Function0;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public final fun getSelected ()Z
+	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -3186,56 +3074,6 @@ public final class dev/keliver/compose/core/GenSmallFloatingActionButton1 {
 	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
 	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
 	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/core/GenSnackbar1 {
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Lkotlin/jvm/functions/Function0;
-	public final fun component10-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun component11 ()Lkotlin/jvm/functions/Function0;
-	public final fun component12 ()Lkotlin/jvm/functions/Function1;
-	public final fun component2 ()Z
-	public final fun component3 ()Lkotlin/jvm/functions/Function0;
-	public final fun component4 ()Z
-	public final fun component5 ()Z
-	public final fun component6 ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun component7-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun component8-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun component9-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun copy-zo8l3cw (Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenSnackbar1;
-	public static synthetic fun copy-zo8l3cw$default (Ldev/keliver/compose/core/GenSnackbar1;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenSnackbar1;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAction ()Lkotlin/jvm/functions/Function0;
-	public final fun getActionContentColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun getActionOnNewLine ()Z
-	public final fun getActionPresent ()Z
-	public final fun getContainerColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun getContent ()Lkotlin/jvm/functions/Function0;
-	public final fun getContentColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun getDismissAction ()Lkotlin/jvm/functions/Function0;
-	public final fun getDismissActionContentColor-rw7-rdk ()Ldev/keliver/compose/ui/graphics/Color;
-	public final fun getDismissActionPresent ()Z
-	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
-	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/core/GenSnackbarHost1 {
-	public fun <init> (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun component2 ()Lkotlin/jvm/functions/Function1;
-	public final fun component3 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenSnackbarHost1;
-	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenSnackbarHost1;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenSnackbarHost1;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getHostState ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun getHostStateReport ()Lkotlin/jvm/functions/Function1;
-	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -3397,32 +3235,6 @@ public final class dev/keliver/compose/core/GenSurface4 {
 	public final fun getShadowElevation-2cwfqtY ()F
 	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getTonalElevation-2cwfqtY ()F
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/keliver/compose/core/GenSwipeToDismissBox1 {
-	public fun <init> (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun component2 ()Lkotlin/jvm/functions/Function1;
-	public final fun component3 ()Lkotlin/jvm/functions/Function1;
-	public final fun component4 ()Z
-	public final fun component5 ()Z
-	public final fun component6 ()Z
-	public final fun component7 ()Lkotlin/jvm/functions/Function1;
-	public final fun component8 ()Lkotlin/jvm/functions/Function1;
-	public final fun copy (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenSwipeToDismissBox1;
-	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenSwipeToDismissBox1;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenSwipeToDismissBox1;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getBackgroundContent ()Lkotlin/jvm/functions/Function1;
-	public final fun getContent ()Lkotlin/jvm/functions/Function1;
-	public final fun getEnableDismissFromEndToStart ()Z
-	public final fun getEnableDismissFromStartToEnd ()Z
-	public final fun getGesturesEnabled ()Z
-	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
-	public final fun getState ()Ldev/keliver/compose/remote/RemoteObjectWire;
-	public final fun getStateReport ()Lkotlin/jvm/functions/Function1;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

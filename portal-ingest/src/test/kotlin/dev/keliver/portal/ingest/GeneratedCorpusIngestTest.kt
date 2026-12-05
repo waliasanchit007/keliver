@@ -51,6 +51,11 @@ class GeneratedCorpusIngestTest {
     "NavigationPanel.kt" to listOf("NavigationPanel"),
     // MS4-18 slice 2: core's containers, each driven through its state handle (drawer, snackbar, swipe, pull to refresh) and a complete Scaffold.
     "ContainersPanel.kt" to listOf("M3DrawerCommands", "M3SnackbarCommands", "M3SwipeToDismiss", "M3PullToRefresh", "M3ScaffoldComplete"),
+    // MS4-17b: scope-receiving widgets (segmented buttons, a navigation bar's items) and the tooltips.
+    "ScopeReceiversPanel.kt" to listOf("ScopeReceiversPanel", "ItalicButton"),
+    "TooltipsPanel.kt" to listOf("TooltipsPanel"),
+    // MS4-17b (fix round): scope-receiving widgets under a wrapper with a scope of its own.
+    "NestedScopesPanel.kt" to listOf("NestedScopesPanel"),
   )
 
   /**
@@ -93,13 +98,13 @@ class GeneratedCorpusIngestTest {
     // MS4-18: the overlays' eight widgets and the item colours joined the two states' samples. A dialog's, sheet's or menu's
     // `onDismissRequest = { }` (and the search bars' `onExpandedChange`) is not an action.
     "GeneratedCorpusOverlays.kt" to Totals(
-      functions = 19,
-      widgets = 27,
+      // MS4-17b adds the tooltips' ten samples (TooltipBox, the two tooltips, their colours and position providers, TooltipState): 29/37.
+      // The raw rows now differ in their causes (the popups' states, factories and scopes are values outside the ED0 table).
+      functions = 29,
+      widgets = 37,
       raws = mapOf(
-        "is not a String literal, template or binding" to 1,
-        "is not a derived local" to 1,
         "is not an action" to 14,
-        "is not in the ED0 value table" to 2,
+        "is not in the ED0 value table" to 13,
         "is outside the Compose ingest subset" to 2,
       ),
     ),

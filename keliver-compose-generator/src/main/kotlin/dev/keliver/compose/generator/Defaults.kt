@@ -95,6 +95,14 @@ class DefaultsMirror(
 
   private fun callArguments(expr: String, open: Int): Pair<Int, Set<String>> = Companion.callArguments(expr, open)
 
+  /**
+   * MS4-17b: the first class [expr] names as `Owner.member` that Compose does not make public (RichTooltip's
+   * `ElevationTokens.Level0`), or null. Neither the guest's mirror nor the host's renderer can name it.
+   */
+  fun nonPublicOwner(expr: String, imports: Map<String, String>, pkg: String): String? =
+    Regex("""(?<![\w.])([A-Z][A-Za-z0-9]*)\.[A-Za-z_]""").findAll(expr).map { it.groupValues[1] }
+      .firstOrNull { owner -> api.isPublicClass(imports[owner] ?: "$pkg.$owner") == false }
+
   /** Whether a call with [positional] leading arguments and the [named] ones binds to [o] with every other parameter defaulted. */
   private fun callable(o: DeclInfo, positional: Int, named: Set<String>): Boolean {
     if (o.returns.nullable || positional + named.size > o.params.size) return false
@@ -195,17 +203,6 @@ class DefaultsMirror(
       }
     }
     return if (failed) null else out
-  }
-
-  /**
-   * MS4-18 slice 2: the first `Owner.member` of [expr] whose owner is a non-public class (`NavigationDrawerTokens.ActiveIndicatorShape`),
-   * or null. A widget's parameter whose default names one has no text the guest can write (the token's `.value` is a composable
-   * the guest has no mirror for), so the parameter is left to the host like `windowInsets`.
-   */
-  fun privateTokenIn(expr: String, imports: Map<String, String>, pkg: String): String? = TOKEN.findAll(expr).firstNotNullOfOrNull { m ->
-    val (dot, owner, member, _) = m.destructured
-    if (dot.isNotEmpty() || member.isEmpty()) return@firstNotNullOfOrNull null
-    if (api.isPublicClass(imports[owner] ?: "$pkg.$owner") == false) "$owner.$member" else null
   }
 
   private fun snapshot(ownerFq: String, name: String, type: TypeRef, mirror: Boolean = true): String? {

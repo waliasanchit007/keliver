@@ -17,9 +17,6 @@ import dev.keliver.compose.core.compose.GenCard2
 import dev.keliver.compose.core.compose.GenCenterAlignedTopAppBar1
 import dev.keliver.compose.core.compose.GenCheckbox1
 import dev.keliver.compose.core.compose.GenCircularProgressIndicator1
-import dev.keliver.compose.core.compose.GenDismissibleDrawerSheet1
-import dev.keliver.compose.core.compose.GenDismissibleDrawerSheet2
-import dev.keliver.compose.core.compose.GenDismissibleNavigationDrawer1
 import dev.keliver.compose.core.compose.GenElevatedAssistChip1
 import dev.keliver.compose.core.compose.GenElevatedButton1
 import dev.keliver.compose.core.compose.GenElevatedCard1
@@ -47,11 +44,9 @@ import dev.keliver.compose.core.compose.GenLeadingIconTab1
 import dev.keliver.compose.core.compose.GenLinearProgressIndicator1
 import dev.keliver.compose.core.compose.GenListItem1
 import dev.keliver.compose.core.compose.GenMediumTopAppBar1
-import dev.keliver.compose.core.compose.GenModalDrawerSheet1
-import dev.keliver.compose.core.compose.GenModalDrawerSheet2
-import dev.keliver.compose.core.compose.GenModalNavigationDrawer1
+import dev.keliver.compose.core.compose.GenMultiChoiceSegmentedButtonRow1
+import dev.keliver.compose.core.compose.GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1
 import dev.keliver.compose.core.compose.GenNavigationBar1
-import dev.keliver.compose.core.compose.GenNavigationDrawerItem1
 import dev.keliver.compose.core.compose.GenNavigationRail1
 import dev.keliver.compose.core.compose.GenNavigationRailItem1
 import dev.keliver.compose.core.compose.GenOutlinedButton1
@@ -61,22 +56,20 @@ import dev.keliver.compose.core.compose.GenOutlinedIconButton1
 import dev.keliver.compose.core.compose.GenOutlinedIconToggleButton1
 import dev.keliver.compose.core.compose.GenOutlinedTextField1
 import dev.keliver.compose.core.compose.GenOutlinedTextField2
-import dev.keliver.compose.core.compose.GenPermanentDrawerSheet1
-import dev.keliver.compose.core.compose.GenPermanentNavigationDrawer1
 import dev.keliver.compose.core.compose.GenPrimaryTabRow1
 import dev.keliver.compose.core.compose.GenRadioButton1
+import dev.keliver.compose.core.compose.GenRowScopeNavigationBarItem1
 import dev.keliver.compose.core.compose.GenScaffold1
 import dev.keliver.compose.core.compose.GenSecondaryTabRow1
+import dev.keliver.compose.core.compose.GenSingleChoiceSegmentedButtonRow1
+import dev.keliver.compose.core.compose.GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1
 import dev.keliver.compose.core.compose.GenSlider1
 import dev.keliver.compose.core.compose.GenSmallFloatingActionButton1
-import dev.keliver.compose.core.compose.GenSnackbar1
-import dev.keliver.compose.core.compose.GenSnackbarHost1
 import dev.keliver.compose.core.compose.GenSuggestionChip1
 import dev.keliver.compose.core.compose.GenSurface1
 import dev.keliver.compose.core.compose.GenSurface2
 import dev.keliver.compose.core.compose.GenSurface3
 import dev.keliver.compose.core.compose.GenSurface4
-import dev.keliver.compose.core.compose.GenSwipeToDismissBox1
 import dev.keliver.compose.core.compose.GenSwitch1
 import dev.keliver.compose.core.compose.GenTab1
 import dev.keliver.compose.core.compose.GenTab2
@@ -588,13 +581,11 @@ public fun Scaffold(
   bottomBar: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
   snackbarHost: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
   floatingActionButton: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
-  floatingActionButtonPosition: dev.keliver.compose.material3.FabPosition = FabPosition.End,
   containerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.background,
   contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
   content: @androidx.compose.runtime.Composable (dev.keliver.compose.foundation.layout.PaddingValues) -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_floatingActionButtonPosition = FabPosition.End
   val default_containerColor = MaterialTheme.colorScheme.background
   val default_contentColor = contentColorFor(containerColor)
   val contentValues = androidx.compose.runtime.remember { dev.keliver.compose.foundation.layout.HostPaddingValues(dev.keliver.compose.foundation.layout.HostPaddingValues.newHandle()) }
@@ -604,7 +595,6 @@ public fun Scaffold(
     bottomBar = { bottomBar() },
     snackbarHost = { snackbarHost() },
     floatingActionButton = { floatingActionButton() },
-    floatingActionButtonPosition = if (floatingActionButtonPosition == default_floatingActionButtonPosition) null else dev.keliver.compose.internal.callRecordWire(floatingActionButtonPosition),
     containerColor = if (containerColor == default_containerColor) null else containerColor,
     contentColor = if (contentColor == default_contentColor) null else contentColor,
     content = { content(contentValues) },
@@ -615,7 +605,7 @@ public fun Scaffold(
   )
 }
 
-@Deprecated("Keliver: 'contentWindowInsets': its default: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'floatingActionButtonPosition': a androidx.compose.material3.FabPosition cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentWindowInsets': its default: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun Scaffold(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
@@ -623,12 +613,12 @@ public fun Scaffold(
   bottomBar: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
   snackbarHost: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
   floatingActionButton: @androidx.compose.runtime.Composable () -> kotlin.Unit = {},
-  floatingActionButtonPosition: dev.keliver.compose.material3.FabPosition = FabPosition.End,
+  floatingActionButtonPosition: dev.keliver.compose.material3.FabPosition = TODO("unreachable"),
   containerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.background,
   contentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(containerColor),
   contentWindowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
   content: @androidx.compose.runtime.Composable (dev.keliver.compose.foundation.layout.PaddingValues) -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'contentWindowInsets': its default: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+): Unit = throw UnsupportedOperationException("Keliver: 'floatingActionButtonPosition': a androidx.compose.material3.FabPosition cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'contentWindowInsets': its default: `ScaffoldDefaults.contentWindowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
 /** [Material Design floating action button](https://m3.material.io/components/floating-action-button/overview) The FAB represents the most important action on a screen. */
 @androidx.compose.runtime.Composable
@@ -3012,403 +3002,185 @@ public fun LeadingIconTab(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
-/** [Material Design navigation drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
+/** [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) A Layout to correctly position and size [SegmentedButton]s in a Row. */
 @androidx.compose.runtime.Composable
-public fun ModalNavigationDrawer(
-  drawerContent: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+public fun SingleChoiceSegmentedButtonRow(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerState: dev.keliver.compose.material3.DrawerState = rememberDrawerState(DrawerValue.Closed),
-  gesturesEnabled: kotlin.Boolean = true,
-  scrimColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.scrimColor,
-  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  space: dev.keliver.compose.ui.unit.Dp = SegmentedButtonDefaults.BorderWidth,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.material3.SingleChoiceSegmentedButtonRowScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_scrimColor = DrawerDefaults.scrimColor
-  val drawerStateWire = drawerState.remote.bind()
-  GenModalNavigationDrawer1(
-    drawerContent = { drawerContent() },
-    drawerState = drawerStateWire,
-    drawerStateReport = drawerState::onHostReport,
-    gesturesEnabled = gesturesEnabled,
-    scrimColor = if (scrimColor == default_scrimColor) null else scrimColor,
-    content = { content() },
+  val default_space = SegmentedButtonDefaults.BorderWidth
+  GenSingleChoiceSegmentedButtonRow1(
+    space = if (space == default_space) null else space,
+    content = { SingleChoiceSegmentedButtonRowScopeInstance.content() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-/** [Material Design navigation drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
+/** [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) A Layout to correctly position, size, and add semantics to [SegmentedButton]s in a Row. */
 @androidx.compose.runtime.Composable
-public fun DismissibleNavigationDrawer(
-  drawerContent: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+public fun MultiChoiceSegmentedButtonRow(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerState: dev.keliver.compose.material3.DrawerState = rememberDrawerState(DrawerValue.Closed),
-  gesturesEnabled: kotlin.Boolean = true,
-  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  space: dev.keliver.compose.ui.unit.Dp = SegmentedButtonDefaults.BorderWidth,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.material3.MultiChoiceSegmentedButtonRowScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val drawerStateWire = drawerState.remote.bind()
-  GenDismissibleNavigationDrawer1(
-    drawerContent = { drawerContent() },
-    drawerState = drawerStateWire,
-    drawerStateReport = drawerState::onHostReport,
-    gesturesEnabled = gesturesEnabled,
-    content = { content() },
+  val default_space = SegmentedButtonDefaults.BorderWidth
+  GenMultiChoiceSegmentedButtonRow1(
+    space = if (space == default_space) null else space,
+    content = { MultiChoiceSegmentedButtonRowScopeInstance.content() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-/** [Material Design navigation permanent drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
+/** [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) Segmented buttons help people select options, switch views, or sort elements. */
 @androidx.compose.runtime.Composable
-public fun PermanentNavigationDrawer(
-  drawerContent: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  GenPermanentNavigationDrawer1(
-    drawerContent = { drawerContent() },
-    content = { content() },
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-/** Content inside of a modal navigation drawer. */
-@androidx.compose.runtime.Composable
-public fun ModalDrawerSheet(
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerShape: dev.keliver.compose.ui.graphics.Shape = DrawerDefaults.shape,
-  drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.modalContainerColor,
-  drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
-  drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.ModalDrawerElevation,
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_drawerShape = DrawerDefaults.shape
-  val default_drawerContainerColor = DrawerDefaults.modalContainerColor
-  val default_drawerContentColor = contentColorFor(drawerContainerColor)
-  val default_drawerTonalElevation = DrawerDefaults.ModalDrawerElevation
-  GenModalDrawerSheet1(
-    drawerShape = if (drawerShape == default_drawerShape) null else drawerShape,
-    drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor,
-    drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor,
-    drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
-    content = { ColumnScopeInstance.content() },
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-@Deprecated("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun ModalDrawerSheet(
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerShape: dev.keliver.compose.ui.graphics.Shape = DrawerDefaults.shape,
-  drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.modalContainerColor,
-  drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
-  drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.ModalDrawerElevation,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
-
-/** Content inside of a modal navigation drawer. */
-@androidx.compose.runtime.Composable
-public fun ModalDrawerSheet(
-  drawerState: dev.keliver.compose.material3.DrawerState,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerShape: dev.keliver.compose.ui.graphics.Shape = DrawerDefaults.shape,
-  drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.modalContainerColor,
-  drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
-  drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.ModalDrawerElevation,
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_drawerShape = DrawerDefaults.shape
-  val default_drawerContainerColor = DrawerDefaults.modalContainerColor
-  val default_drawerContentColor = contentColorFor(drawerContainerColor)
-  val default_drawerTonalElevation = DrawerDefaults.ModalDrawerElevation
-  val drawerStateWire = drawerState.remote.bind()
-  GenModalDrawerSheet2(
-    drawerState = drawerStateWire,
-    drawerStateReport = drawerState::onHostReport,
-    drawerShape = if (drawerShape == default_drawerShape) null else drawerShape,
-    drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor,
-    drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor,
-    drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
-    content = { ColumnScopeInstance.content() },
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-@Deprecated("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun ModalDrawerSheet(
-  drawerState: dev.keliver.compose.material3.DrawerState,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerShape: dev.keliver.compose.ui.graphics.Shape = DrawerDefaults.shape,
-  drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.modalContainerColor,
-  drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
-  drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.ModalDrawerElevation,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
-
-/** Content inside of a dismissible navigation drawer. */
-@androidx.compose.runtime.Composable
-public fun DismissibleDrawerSheet(
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerShape: dev.keliver.compose.ui.graphics.Shape = RectangleShape,
-  drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.standardContainerColor,
-  drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
-  drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.DismissibleDrawerElevation,
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_drawerContainerColor = DrawerDefaults.standardContainerColor
-  val default_drawerContentColor = contentColorFor(drawerContainerColor)
-  val default_drawerTonalElevation = DrawerDefaults.DismissibleDrawerElevation
-  GenDismissibleDrawerSheet1(
-    drawerShape = drawerShape,
-    drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor,
-    drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor,
-    drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
-    content = { ColumnScopeInstance.content() },
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-@Deprecated("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun DismissibleDrawerSheet(
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerShape: dev.keliver.compose.ui.graphics.Shape = RectangleShape,
-  drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.standardContainerColor,
-  drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
-  drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.DismissibleDrawerElevation,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
-
-/** Content inside of a dismissible navigation drawer. */
-@androidx.compose.runtime.Composable
-public fun DismissibleDrawerSheet(
-  drawerState: dev.keliver.compose.material3.DrawerState,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerShape: dev.keliver.compose.ui.graphics.Shape = RectangleShape,
-  drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.standardContainerColor,
-  drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
-  drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.DismissibleDrawerElevation,
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_drawerContainerColor = DrawerDefaults.standardContainerColor
-  val default_drawerContentColor = contentColorFor(drawerContainerColor)
-  val default_drawerTonalElevation = DrawerDefaults.DismissibleDrawerElevation
-  val drawerStateWire = drawerState.remote.bind()
-  GenDismissibleDrawerSheet2(
-    drawerState = drawerStateWire,
-    drawerStateReport = drawerState::onHostReport,
-    drawerShape = drawerShape,
-    drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor,
-    drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor,
-    drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
-    content = { ColumnScopeInstance.content() },
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-@Deprecated("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun DismissibleDrawerSheet(
-  drawerState: dev.keliver.compose.material3.DrawerState,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerShape: dev.keliver.compose.ui.graphics.Shape = RectangleShape,
-  drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.standardContainerColor,
-  drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
-  drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.DismissibleDrawerElevation,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
-
-/** Content inside of a permanent navigation drawer. */
-@androidx.compose.runtime.Composable
-public fun PermanentDrawerSheet(
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerShape: dev.keliver.compose.ui.graphics.Shape = RectangleShape,
-  drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.standardContainerColor,
-  drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
-  drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.PermanentDrawerElevation,
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_drawerContainerColor = DrawerDefaults.standardContainerColor
-  val default_drawerContentColor = contentColorFor(drawerContainerColor)
-  val default_drawerTonalElevation = DrawerDefaults.PermanentDrawerElevation
-  GenPermanentDrawerSheet1(
-    drawerShape = drawerShape,
-    drawerContainerColor = if (drawerContainerColor == default_drawerContainerColor) null else drawerContainerColor,
-    drawerContentColor = if (drawerContentColor == default_drawerContentColor) null else drawerContentColor,
-    drawerTonalElevation = if (drawerTonalElevation == default_drawerTonalElevation) null else drawerTonalElevation,
-    content = { ColumnScopeInstance.content() },
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
-}
-
-@Deprecated("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun PermanentDrawerSheet(
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  drawerShape: dev.keliver.compose.ui.graphics.Shape = RectangleShape,
-  drawerContainerColor: dev.keliver.compose.ui.graphics.Color = DrawerDefaults.standardContainerColor,
-  drawerContentColor: dev.keliver.compose.ui.graphics.Color = contentColorFor(drawerContainerColor),
-  drawerTonalElevation: dev.keliver.compose.ui.unit.Dp = DrawerDefaults.PermanentDrawerElevation,
-  windowInsets: dev.keliver.compose.foundation.layout.WindowInsets = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'windowInsets': its default: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
-
-/** Material Design navigation drawer item. */
-@androidx.compose.runtime.Composable
-public fun NavigationDrawerItem(
-  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+public fun dev.keliver.compose.material3.SingleChoiceSegmentedButtonRowScope.SegmentedButton(
   selected: kotlin.Boolean,
   onClick: () -> kotlin.Unit,
+  shape: dev.keliver.compose.ui.graphics.Shape,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  icon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  badge: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  enabled: kotlin.Boolean = true,
+  colors: dev.keliver.compose.material3.SegmentedButtonColors = SegmentedButtonDefaults.colors(),
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = SegmentedButtonDefaults.ContentPadding,
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  GenNavigationDrawerItem1(
-    label = { label() },
+  val default_colors = SegmentedButtonDefaults.colors()
+  val default_contentPadding = SegmentedButtonDefaults.ContentPadding
+  GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1(
     selected = selected,
     onClick = onClick,
-    icon = { icon?.let { f -> f() } },
-    iconPresent = icon != null,
-    badge = { badge?.let { f -> f() } },
-    badgePresent = badge != null,
+    shape = shape,
+    enabled = enabled,
+    colors = if (colors == default_colors) null else colors,
+    contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
+    label = { label() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'shape': its default: `NavigationDrawerTokens.ActiveIndicatorShape`: a design token inside Compose, which the guest cannot name; Compose's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'colors': its default: `NavigationDrawerItemDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
-public fun NavigationDrawerItem(
-  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+public fun dev.keliver.compose.material3.SingleChoiceSegmentedButtonRowScope.SegmentedButton(
   selected: kotlin.Boolean,
   onClick: () -> kotlin.Unit,
+  shape: dev.keliver.compose.ui.graphics.Shape,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  icon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  badge: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = TODO("unreachable"),
-  colors: dev.keliver.compose.material3.NavigationDrawerItemColors = TODO("unreachable"),
+  enabled: kotlin.Boolean = true,
+  colors: dev.keliver.compose.material3.SegmentedButtonColors = SegmentedButtonDefaults.colors(),
+  border: dev.keliver.compose.foundation.BorderStroke = TODO("unreachable"),
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = SegmentedButtonDefaults.ContentPadding,
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'shape': its default: `NavigationDrawerTokens.ActiveIndicatorShape`: a design token inside Compose, which the guest cannot name; Compose's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'colors': its default: `NavigationDrawerItemDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+  icon: @androidx.compose.runtime.Composable () -> kotlin.Unit = TODO("unreachable"),
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
-/** Host for [Snackbar]s to be used in [Scaffold] to properly show, hide and dismiss items based on Material specification and the [hostState]. */
+/** [Material Design segmented Button](https://m3.material.io/components/segmented-buttons/overview) Segmented buttons help people select options, switch views, or sort elements. */
 @androidx.compose.runtime.Composable
-public fun SnackbarHost(
-  hostState: dev.keliver.compose.material3.SnackbarHostState,
+public fun dev.keliver.compose.material3.MultiChoiceSegmentedButtonRowScope.SegmentedButton(
+  checked: kotlin.Boolean,
+  onCheckedChange: (kotlin.Boolean) -> kotlin.Unit,
+  shape: dev.keliver.compose.ui.graphics.Shape,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enabled: kotlin.Boolean = true,
+  colors: dev.keliver.compose.material3.SegmentedButtonColors = SegmentedButtonDefaults.colors(),
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = SegmentedButtonDefaults.ContentPadding,
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val hostStateWire = hostState.remote.bind()
-  GenSnackbarHost1(
-    hostState = hostStateWire,
-    hostStateReport = hostState::onHostReport,
+  val default_colors = SegmentedButtonDefaults.colors()
+  val default_contentPadding = SegmentedButtonDefaults.ContentPadding
+  GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1(
+    checked = checked,
+    onCheckedChange = onCheckedChange,
+    shape = shape,
+    enabled = enabled,
+    colors = if (colors == default_colors) null else colors,
+    contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
+    label = { label() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'snackbar': `@Composable (androidx.compose.material3.SnackbarData)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
-public fun SnackbarHost(
-  hostState: dev.keliver.compose.material3.SnackbarHostState,
+public fun dev.keliver.compose.material3.MultiChoiceSegmentedButtonRowScope.SegmentedButton(
+  checked: kotlin.Boolean,
+  onCheckedChange: (kotlin.Boolean) -> kotlin.Unit,
+  shape: dev.keliver.compose.ui.graphics.Shape,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  snackbar: @androidx.compose.runtime.Composable (dev.keliver.compose.material3.SnackbarData) -> kotlin.Unit = TODO("unreachable"),
-): Unit = throw UnsupportedOperationException("Keliver: 'snackbar': `@Composable (androidx.compose.material3.SnackbarData)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).")
+  enabled: kotlin.Boolean = true,
+  colors: dev.keliver.compose.material3.SegmentedButtonColors = SegmentedButtonDefaults.colors(),
+  border: dev.keliver.compose.foundation.BorderStroke = TODO("unreachable"),
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = SegmentedButtonDefaults.ContentPadding,
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+  icon: @androidx.compose.runtime.Composable () -> kotlin.Unit = TODO("unreachable"),
+  label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'border': the generated API leaves it to the host's own default; it cannot be set from the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §26). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple. Keliver: 'icon': its default: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
-/** [Material Design snackbar](https://m3.material.io/components/snackbar/overview) Snackbars provide brief messages about app processes at the bottom of the screen. */
+/** Material Design navigation bar item. */
 @androidx.compose.runtime.Composable
-public fun Snackbar(
+public fun dev.keliver.compose.foundation.layout.RowScope.NavigationBarItem(
+  selected: kotlin.Boolean,
+  onClick: () -> kotlin.Unit,
+  icon: @androidx.compose.runtime.Composable () -> kotlin.Unit,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  action: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  dismissAction: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  actionOnNewLine: kotlin.Boolean = false,
-  shape: dev.keliver.compose.ui.graphics.Shape = SnackbarDefaults.shape,
-  containerColor: dev.keliver.compose.ui.graphics.Color = SnackbarDefaults.color,
-  contentColor: dev.keliver.compose.ui.graphics.Color = SnackbarDefaults.contentColor,
-  actionContentColor: dev.keliver.compose.ui.graphics.Color = SnackbarDefaults.actionContentColor,
-  dismissActionContentColor: dev.keliver.compose.ui.graphics.Color = SnackbarDefaults.dismissActionContentColor,
-  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+  enabled: kotlin.Boolean = true,
+  label: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  alwaysShowLabel: kotlin.Boolean = true,
+  colors: dev.keliver.compose.material3.NavigationBarItemColors = NavigationBarItemDefaults.colors(),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_shape = SnackbarDefaults.shape
-  val default_containerColor = SnackbarDefaults.color
-  val default_contentColor = SnackbarDefaults.contentColor
-  val default_actionContentColor = SnackbarDefaults.actionContentColor
-  val default_dismissActionContentColor = SnackbarDefaults.dismissActionContentColor
-  GenSnackbar1(
-    action = { action?.let { f -> f() } },
-    actionPresent = action != null,
-    dismissAction = { dismissAction?.let { f -> f() } },
-    dismissActionPresent = dismissAction != null,
-    actionOnNewLine = actionOnNewLine,
-    shape = if (shape == default_shape) null else shape,
-    containerColor = if (containerColor == default_containerColor) null else containerColor,
-    contentColor = if (contentColor == default_contentColor) null else contentColor,
-    actionContentColor = if (actionContentColor == default_actionContentColor) null else actionContentColor,
-    dismissActionContentColor = if (dismissActionContentColor == default_dismissActionContentColor) null else dismissActionContentColor,
-    content = { content() },
+  val default_colors = NavigationBarItemDefaults.colors()
+  GenRowScopeNavigationBarItem1(
+    selected = selected,
+    onClick = onClick,
+    icon = { icon() },
+    enabled = enabled,
+    label = { label?.let { f -> f() } },
+    labelPresent = label != null,
+    alwaysShowLabel = alwaysShowLabel,
+    colors = if (colors == default_colors) null else colors,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-/** A composable that can be dismissed by swiping left or right. */
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
-public fun SwipeToDismissBox(
-  state: dev.keliver.compose.material3.SwipeToDismissBoxState,
-  backgroundContent: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
+public fun dev.keliver.compose.foundation.layout.RowScope.NavigationBarItem(
+  selected: kotlin.Boolean,
+  onClick: () -> kotlin.Unit,
+  icon: @androidx.compose.runtime.Composable () -> kotlin.Unit,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enableDismissFromStartToEnd: kotlin.Boolean = true,
-  enableDismissFromEndToStart: kotlin.Boolean = true,
-  gesturesEnabled: kotlin.Boolean = true,
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
-) {
-  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val stateWire = state.remote.bind()
-  GenSwipeToDismissBox1(
-    state = stateWire,
-    stateReport = state::onHostReport,
-    backgroundContent = { RowScopeInstance.backgroundContent() },
-    enableDismissFromStartToEnd = enableDismissFromStartToEnd,
-    enableDismissFromEndToStart = enableDismissFromEndToStart,
-    gesturesEnabled = gesturesEnabled,
-    content = { RowScopeInstance.content() },
-    modifierEvent = split.events,
-    modifier = split.modifier,
-  )
+  enabled: kotlin.Boolean = true,
+  label: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  alwaysShowLabel: kotlin.Boolean = true,
+  colors: dev.keliver.compose.material3.NavigationBarItemColors = NavigationBarItemDefaults.colors(),
+  interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+
+/** The guest's `androidx.compose.material3.MultiChoiceSegmentedButtonRowScope`. */
+@androidx.compose.runtime.Immutable
+public interface MultiChoiceSegmentedButtonRowScope : dev.keliver.compose.foundation.layout.RowScope {
 }
 
-@Deprecated("Keliver: 'onDismiss': `(androidx.compose.material3.SwipeToDismissBoxValue)->kotlin.Unit` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun SwipeToDismissBox(
-  state: dev.keliver.compose.material3.SwipeToDismissBoxState,
-  backgroundContent: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enableDismissFromStartToEnd: kotlin.Boolean = true,
-  enableDismissFromEndToStart: kotlin.Boolean = true,
-  gesturesEnabled: kotlin.Boolean = true,
-  onDismiss: (dev.keliver.compose.material3.SwipeToDismissBoxValue) -> kotlin.Unit = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'onDismiss': `(androidx.compose.material3.SwipeToDismissBoxValue)->kotlin.Unit` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §9).")
+@PublishedApi
+internal object MultiChoiceSegmentedButtonRowScopeInstance : MultiChoiceSegmentedButtonRowScope
+
+/** The guest's `androidx.compose.material3.SingleChoiceSegmentedButtonRowScope`. */
+@androidx.compose.runtime.Immutable
+public interface SingleChoiceSegmentedButtonRowScope : dev.keliver.compose.foundation.layout.RowScope {
+}
+
+@PublishedApi
+internal object SingleChoiceSegmentedButtonRowScopeInstance : SingleChoiceSegmentedButtonRowScope
 
 /** The guest's `androidx.compose.material3.TextFieldLabelScope`. */
 @androidx.compose.runtime.Immutable
@@ -3423,8 +3195,20 @@ public interface TextFieldLabelScope {
 @PublishedApi
 internal object TextFieldLabelScopeInstance : TextFieldLabelScope
 
-/** Placeholder: Compose's `SnackbarData` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class SnackbarData private constructor()
+/** The guest's `androidx.compose.material3.TooltipScope`. */
+@androidx.compose.runtime.Immutable
+public interface TooltipScope {
+  @Deprecated("Keliver: `obtainPositionProvider` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+  @dev.keliver.compose.KeliverErrorStub
+  public fun obtainPositionProvider(): Nothing = throw UnsupportedOperationException()
+
+}
+
+@PublishedApi
+internal object TooltipScopeInstance : TooltipScope
+
+/** Placeholder: Compose's `FabPosition` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
+public class FabPosition private constructor()
 
 /** Placeholder: Compose's `TabIndicatorScope` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class TabIndicatorScope private constructor()
@@ -3467,6 +3251,18 @@ public fun CircularProgressIndicator(progress: Any?, modifier: Any? = null, colo
 @dev.keliver.compose.KeliverErrorStub
 public fun CircularProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, strokeWidth: Any? = null, trackColor: Any? = null, strokeCap: Any? = null): Unit = throw UnsupportedOperationException()
 
+@Deprecated("Keliver: `DismissibleDrawerSheet` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun DismissibleDrawerSheet(modifier: Any? = null, drawerShape: Any? = null, drawerContainerColor: Any? = null, drawerContentColor: Any? = null, drawerTonalElevation: Any? = null, windowInsets: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `DismissibleDrawerSheet` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun DismissibleDrawerSheet(drawerState: Any?, modifier: Any? = null, drawerShape: Any? = null, drawerContainerColor: Any? = null, drawerContentColor: Any? = null, drawerTonalElevation: Any? = null, windowInsets: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `DismissibleNavigationDrawer` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun DismissibleNavigationDrawer(drawerContent: Any?, modifier: Any? = null, drawerState: Any? = null, gesturesEnabled: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
 @Deprecated("Keliver: Compose renamed Divider in Material 3 1.2. Use HorizontalDivider(), or VerticalDivider() inside a Row with a height.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Divider(modifier: Any? = null, thickness: Any? = null, color: Any? = null): Unit = throw UnsupportedOperationException()
@@ -3503,21 +3299,37 @@ public fun LinearProgressIndicator(progress: Any?, modifier: Any? = null, color:
 @dev.keliver.compose.KeliverErrorStub
 public fun MaterialTheme(colorScheme: Any?, shapes: Any? = null, typography: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
+@Deprecated("Keliver: `ModalDrawerSheet` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun ModalDrawerSheet(modifier: Any? = null, drawerShape: Any? = null, drawerContainerColor: Any? = null, drawerContentColor: Any? = null, drawerTonalElevation: Any? = null, windowInsets: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `ModalDrawerSheet` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun ModalDrawerSheet(drawerState: Any?, modifier: Any? = null, drawerShape: Any? = null, drawerContainerColor: Any? = null, drawerContentColor: Any? = null, drawerTonalElevation: Any? = null, windowInsets: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `ModalNavigationDrawer` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun ModalNavigationDrawer(drawerContent: Any?, modifier: Any? = null, drawerState: Any? = null, gesturesEnabled: Any? = null, scrimColor: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
 @Deprecated("Keliver: `ModalWideNavigationRail` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun ModalWideNavigationRail(modifier: Any? = null, state: Any? = null, hideOnCollapse: Any? = null, collapsedShape: Any? = null, expandedShape: Any? = null, colors: Any? = null, header: Any? = null, expandedHeaderTopPadding: Any? = null, windowInsets: Any? = null, arrangement: Any? = null, expandedProperties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x, MS4-17b): a segmented button is an extension of its row's scope (SingleChoiceSegmentedButtonRowScope), and the generator does not yet pass a scope receiver into an extension widget. Until then, use a Row of OutlinedButton or FilterChip.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `NavigationDrawerItem` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun MultiChoiceSegmentedButtonRow(modifier: Any? = null, space: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: not yet (0.5.x, MS4-17b): NavigationBarItem is an extension of NavigationBar's RowScope, and the host does not yet pass a scope receiver into an extension widget (MS4-18). Until then, NavigationBar takes NavigationRailItem or Tab as its items, or an IconButton with a Text.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.foundation.layout.RowScope.NavigationBarItem(selected: Any?, onClick: Any?, icon: Any?, modifier: Any? = null, enabled: Any? = null, label: Any? = null, alwaysShowLabel: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
+public fun NavigationDrawerItem(label: Any?, selected: Any?, onClick: Any?, modifier: Any? = null, icon: Any? = null, badge: Any? = null, shape: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `OutlinedSecureTextField` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'onTextLayout': `(androidx.compose.ui.unit.Density.(()->androidx.compose.ui.text.TextLayoutResult?)->kotlin.Unit)?` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun OutlinedSecureTextField(state: Any?, modifier: Any? = null, enabled: Any? = null, textStyle: Any? = null, labelPosition: Any? = null, label: Any? = null, placeholder: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, prefix: Any? = null, suffix: Any? = null, supportingText: Any? = null, isError: Any? = null, inputTransformation: Any? = null, textObfuscationMode: Any? = null, textObfuscationCharacter: Any? = null, keyboardOptions: Any? = null, onKeyboardAction: Any? = null, onTextLayout: Any? = null, shape: Any? = null, colors: Any? = null, contentPadding: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `PermanentDrawerSheet` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun PermanentDrawerSheet(modifier: Any? = null, drawerShape: Any? = null, drawerContainerColor: Any? = null, drawerContentColor: Any? = null, drawerTonalElevation: Any? = null, windowInsets: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `PermanentNavigationDrawer` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun PermanentNavigationDrawer(drawerContent: Any?, modifier: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `PrimaryScrollableTabRow` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -3559,10 +3371,6 @@ public fun ShortNavigationBar(modifier: Any? = null, containerColor: Any? = null
 @dev.keliver.compose.KeliverErrorStub
 public fun ShortNavigationBarItem(selected: Any?, onClick: Any?, icon: Any?, label: Any?, modifier: Any? = null, enabled: Any? = null, iconPosition: Any? = null, colors: Any? = null, interactionSource: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: not yet (0.5.x, MS4-17b): a segmented button is an extension of its row's scope (SingleChoiceSegmentedButtonRowScope), and the generator does not yet pass a scope receiver into an extension widget. Until then, use a Row of OutlinedButton or FilterChip.", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun SingleChoiceSegmentedButtonRow(modifier: Any? = null, space: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range.", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Slider(value: Any?, onValueChange: Any?, modifier: Any? = null, enabled: Any? = null, onValueChangeFinished: Any? = null, colors: Any? = null, interactionSource: Any? = null, steps: Any? = null, thumb: Any? = null, track: Any? = null, valueRange: Any? = null): Unit = throw UnsupportedOperationException()
@@ -3573,7 +3381,19 @@ public fun Slider(state: Any?, modifier: Any? = null, enabled: Any? = null, colo
 
 @Deprecated("Keliver: `Snackbar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
+public fun Snackbar(modifier: Any? = null, action: Any? = null, dismissAction: Any? = null, actionOnNewLine: Any? = null, shape: Any? = null, containerColor: Any? = null, contentColor: Any? = null, actionContentColor: Any? = null, dismissActionContentColor: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `Snackbar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
 public fun Snackbar(snackbarData: Any?, modifier: Any? = null, actionOnNewLine: Any? = null, shape: Any? = null, containerColor: Any? = null, contentColor: Any? = null, actionColor: Any? = null, actionContentColor: Any? = null, dismissActionContentColor: Any? = null): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `SnackbarHost` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'snackbar': `@Composable (androidx.compose.material3.SnackbarData)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun SnackbarHost(hostState: Any?, modifier: Any? = null, snackbar: Any? = null): Unit = throw UnsupportedOperationException()
+
+@Deprecated("Keliver: `SwipeToDismissBox` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public fun SwipeToDismissBox(state: Any?, backgroundContent: Any?, modifier: Any? = null, enableDismissFromStartToEnd: Any? = null, enableDismissFromEndToStart: Any? = null, gesturesEnabled: Any? = null, onDismiss: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `TabRow` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'indicator': `@Composable (kotlin.collections.List<androidx.compose.material3.TabPosition>)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -3582,10 +3402,6 @@ public fun TabRow(selectedTabIndex: Any?, modifier: Any? = null, containerColor:
 @Deprecated("Keliver: `Text` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun Text(text: Any?, modifier: Any? = null, color: Any? = null, autoSize: Any? = null, fontSize: Any? = null, fontStyle: Any? = null, fontWeight: Any? = null, fontFamily: Any? = null, letterSpacing: Any? = null, textDecoration: Any? = null, textAlign: Any? = null, lineHeight: Any? = null, overflow: Any? = null, softWrap: Any? = null, maxLines: Any? = null, minLines: Any? = null, inlineContent: Any? = null, onTextLayout: Any? = null, style: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `TooltipBox` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun TooltipBox(positionProvider: Any?, tooltip: Any?, state: Any?, modifier: Any? = null, onDismissRequest: Any? = null, focusable: Any? = null, enableUserInput: Any? = null, hasAction: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `TopSearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -3752,6 +3568,10 @@ public class DragHandleShapes private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class DragHandleSizes private constructor()
 
+@Deprecated("Keliver: `DrawerDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public object DrawerDefaults
+
 @Deprecated("Keliver: `ExposedDropdownMenuAnchorType` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ExposedDropdownMenuAnchorType private constructor()
@@ -3776,17 +3596,13 @@ public class ModalBottomSheetProperties private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class ModalWideNavigationRailProperties private constructor()
 
-@Deprecated("Keliver: `MultiChoiceSegmentedButtonRowScope` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `NavigationDrawerItemColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public interface MultiChoiceSegmentedButtonRowScope
+public interface NavigationDrawerItemColors
 
-@Deprecated("Keliver: `NavigationBarItemColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `NavigationDrawerItemDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public class NavigationBarItemColors private constructor()
-
-@Deprecated("Keliver: `NavigationBarItemDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object NavigationBarItemDefaults
+public object NavigationDrawerItemDefaults
 
 @Deprecated("Keliver: `NavigationItemColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -3795,10 +3611,6 @@ public class NavigationItemColors private constructor()
 @Deprecated("Keliver: `NavigationItemIconPosition` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class NavigationItemIconPosition private constructor()
-
-@Deprecated("Keliver: `RichTooltipColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class RichTooltipColors private constructor()
 
 @Deprecated("Keliver: `RippleConfiguration` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -3820,14 +3632,6 @@ public class SearchBarState private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class SearchBarValue private constructor()
 
-@Deprecated("Keliver: `SegmentedButtonColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class SegmentedButtonColors private constructor()
-
-@Deprecated("Keliver: `SegmentedButtonDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object SegmentedButtonDefaults
-
 @Deprecated("Keliver: `SelectableDates` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface SelectableDates
@@ -3848,13 +3652,17 @@ public object ShortNavigationBarDefaults
 @dev.keliver.compose.KeliverErrorStub
 public object ShortNavigationBarItemDefaults
 
-@Deprecated("Keliver: `SingleChoiceSegmentedButtonRowScope` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface SingleChoiceSegmentedButtonRowScope
-
 @Deprecated("Keliver: `SliderPositions` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class SliderPositions private constructor()
+
+@Deprecated("Keliver: `SnackbarData` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public interface SnackbarData
+
+@Deprecated("Keliver: `SnackbarDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public object SnackbarDefaults
 
 @Deprecated("Keliver: `SnackbarDuration` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -3883,14 +3691,6 @@ public class TimePickerSelectionMode private constructor()
 @Deprecated("Keliver: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class TooltipAnchorPosition private constructor()
-
-@Deprecated("Keliver: `TooltipDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object TooltipDefaults
-
-@Deprecated("Keliver: `TooltipScope` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface TooltipScope
 
 @Deprecated("Keliver: `VerticalDragHandleDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

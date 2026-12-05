@@ -185,7 +185,12 @@
     "androidx.compose.material3.SnackbarHost(hostState,modifier,snackbar)",
     "androidx.compose.material3.Snackbar(modifier,action,dismissAction,actionOnNewLine,shape,containerColor,contentColor,actionContentColor,dismissActionContentColor,content)",
     "androidx.compose.material3.SwipeToDismissBox(state,backgroundContent,modifier,enableDismissFromStartToEnd,enableDismissFromEndToStart,gesturesEnabled,onDismiss,content)",
-    "androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)"
+    "androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)",
+    "androidx.compose.material3.SingleChoiceSegmentedButtonRow(modifier,space,content)",
+    "androidx.compose.material3.MultiChoiceSegmentedButtonRow(modifier,space,content)",
+    "androidx.compose.material3.SegmentedButton@SingleChoiceSegmentedButtonRowScope(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)",
+    "androidx.compose.material3.SegmentedButton@MultiChoiceSegmentedButtonRowScope(checked,onCheckedChange,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)",
+    "androidx.compose.material3.NavigationBarItem@RowScope(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)"
   ],
   "animated": [
     "androidx.compose.ui.draw.alpha(alpha)",
@@ -238,10 +243,6 @@
   "stubMessages": [
     {"match": ["androidx.compose.material3.LinearProgressIndicator", "androidx.compose.material3.CircularProgressIndicator"], "kind": "notYet",
      "message": "not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K12), and a guest cannot be asked for one per frame. This Material 3 has no overload that takes the plain value (Compose hides it), so a determinate indicator comes with MS4-51b, and an animated value (`animateFloatAsState`) with MS4-20. Until then use the indeterminate LinearProgressIndicator() or CircularProgressIndicator()."},
-    {"match": ["androidx.compose.material3.SingleChoiceSegmentedButtonRow", "androidx.compose.material3.MultiChoiceSegmentedButtonRow", "androidx.compose.material3.SegmentedButton"], "kind": "notYet",
-     "message": "not yet (0.5.x, MS4-17b): a segmented button is an extension of its row's scope (SingleChoiceSegmentedButtonRowScope), and the generator does not yet pass a scope receiver into an extension widget. Until then, use a Row of OutlinedButton or FilterChip."},
-    {"match": ["androidx.compose.material3.NavigationBarItem"], "kind": "notYet",
-     "message": "not yet (0.5.x, MS4-17b): NavigationBarItem is an extension of NavigationBar's RowScope, and the host does not yet pass a scope receiver into an extension widget (MS4-18). Until then, NavigationBar takes NavigationRailItem or Tab as its items, or an IconButton with a Text."},
     {"match": ["androidx.compose.material3.Slider", "androidx.compose.material3.RangeSlider"], "kind": "notYet",
      "message": "not yet (0.5.x): this Slider or RangeSlider is not generated. A valueRange (a ClosedFloatingPointRange) and RangeSlider(value) come with MS4-17c; Slider(state) and the thumb/track slots read a SliderState every drag frame (K7) and stay an error. What is generated is Slider(value, onValueChange, steps, ...) for the range 0f..1f: scale the value in your onValueChange for another range."},
     {"match": ["androidx.compose.material3.Divider"], "kind": "never",
@@ -335,6 +336,8 @@
     "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#contentPadding",
     "androidx.compose.material3.OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#labelPosition",
     "androidx.compose.material3.OutlinedTextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#contentPadding",
+    "androidx.compose.material3.SegmentedButton@SingleChoiceSegmentedButtonRowScope(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#border",
+    "androidx.compose.material3.SegmentedButton@MultiChoiceSegmentedButtonRowScope(checked,onCheckedChange,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)#border",
     "androidx.compose.material3.TextFieldDefaults.colors#selectionColors",
     "androidx.compose.material3.OutlinedTextFieldDefaults.colors#selectionColors"
   ],
@@ -352,6 +355,12 @@
     "androidx.compose.material3.FabPosition"
   ],
   "publicConverters": ["androidx.compose.material3.TimePickerColors"],
+  "guestComputedDefaults": ["androidx.compose.material3.SegmentedButtonDefaults.itemShape"],
+  "extraFactories": [
+    "androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
+    "androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
+    "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider"
+  ],
   "moved": [
     {"widget": "androidx.compose.material3.TimeInput(state,modifier,colors)", "to": "material3-pickers"},
     {"remote": "androidx.compose.material3.DatePickerState", "to": "material3-pickers"},
@@ -373,7 +382,10 @@
     "androidx.compose.material3.DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)",
     "androidx.compose.material3.DropdownMenuItem(text,onClick,modifier,leadingIcon,trailingIcon,enabled,colors,contentPadding,interactionSource)",
     "androidx.compose.material3.SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)",
-    "androidx.compose.material3.DockedSearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,content)"
+    "androidx.compose.material3.DockedSearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,content)",
+    "androidx.compose.material3.TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)",
+    "androidx.compose.material3.PlainTooltip@TooltipScope(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)",
+    "androidx.compose.material3.RichTooltip@TooltipScope(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)"
   ],
   "corpus": {
     "exempt": [
@@ -396,6 +408,22 @@
       {
         "spec": "androidx.compose.material3.MenuDefaults.itemColors",
         "reason": "its consumer, DropdownMenuItem, is the optional group material3-overlays' (SIZE_OPTIONS step 3; core's factoriesOf, design §29), and is sampled there with this factory (corpus.material3-overlays.report.md); the factory stays core's (the values owner's lock and the shared call-record replay)"
+      },
+      {
+        "spec": "androidx.compose.material3.TooltipDefaults.richTooltipColors",
+        "reason": "its consumer, RichTooltip, is the optional group material3-overlays' (core's factoriesOf, design §29 and §31), and is sampled there with this factory (corpus.material3-overlays.report.md); the factory stays core's (the values owner's lock and the shared call-record replay)"
+      },
+      {
+        "spec": "androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
+        "reason": "core's extraFactories (design §31): the maker of TooltipBox's required positionProvider; TooltipBox is the optional group material3-overlays' (core's factoriesOf), and is sampled there with these factories (corpus.material3-overlays.report.md); the factory stays core's (the values owner's lock and the shared call-record replay)"
+      },
+      {
+        "spec": "androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
+        "reason": "core's extraFactories (design §31): the maker of TooltipBox's required positionProvider; TooltipBox is the optional group material3-overlays' (core's factoriesOf), and is sampled there with these factories (corpus.material3-overlays.report.md); the factory stays core's (the values owner's lock and the shared call-record replay)"
+      },
+      {
+        "spec": "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
+        "reason": "core's extraFactories (design §31): the maker of TooltipBox's required positionProvider; TooltipBox is the optional group material3-overlays' (core's factoriesOf), and is sampled there with these factories (corpus.material3-overlays.report.md); the factory stays core's (the values owner's lock and the shared call-record replay)"
       },
       {
         "spec": "androidx.compose.material3.SnackbarHostState",

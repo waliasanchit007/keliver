@@ -108,19 +108,11 @@ import dev.keliver.schema.Widget
     GenTab1::class,
     GenTab2::class,
     GenLeadingIconTab1::class,
-    GenModalNavigationDrawer1::class,
-    GenDismissibleNavigationDrawer1::class,
-    GenPermanentNavigationDrawer1::class,
-    GenModalDrawerSheet1::class,
-    GenModalDrawerSheet2::class,
-    GenDismissibleDrawerSheet1::class,
-    GenDismissibleDrawerSheet2::class,
-    GenPermanentDrawerSheet1::class,
-    GenNavigationDrawerItem1::class,
-    GenSnackbarHost1::class,
-    GenSnackbar1::class,
-    GenSwipeToDismissBox1::class,
-    GenPullToRefreshBox1::class,
+    GenSingleChoiceSegmentedButtonRow1::class,
+    GenMultiChoiceSegmentedButtonRow1::class,
+    GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1::class,
+    GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1::class,
+    GenRowScopeNavigationBarItem1::class,
     ExtraShimmer::class,
     ExtraLazyItem::class,
     ExtraRetained::class,
@@ -240,6 +232,12 @@ public object GenLazyGridItemScope
 
 /** The schema's marker for `androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope`. */
 public object GenLazyStaggeredGridItemScope
+
+/** The schema's marker for `androidx.compose.material3.MultiChoiceSegmentedButtonRowScope`. */
+public object GenMultiChoiceSegmentedButtonRowScope
+
+/** The schema's marker for `androidx.compose.material3.SingleChoiceSegmentedButtonRowScope`. */
+public object GenSingleChoiceSegmentedButtonRowScope
 
 /** The schema's marker for `androidx.compose.material3.TextFieldLabelScope`. */
 public object GenTextFieldLabelScope
@@ -653,7 +651,6 @@ public data class GenScaffold1(
   @Children(3) val bottomBar: () -> Unit,
   @Children(4) val snackbarHost: () -> Unit,
   @Children(5) val floatingActionButton: () -> Unit,
-  @Property(6) val floatingActionButtonPosition: dev.keliver.compose.wire.CallRecordWire?,
   @Property(7) val containerColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(8) val contentColor: dev.keliver.compose.ui.graphics.Color?,
   @Children(10) val content: () -> Unit,
@@ -1518,156 +1515,59 @@ public data class GenLeadingIconTab1(
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
-/** `androidx.compose.material3.ModalNavigationDrawer`: [Material Design navigation drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
+/** `androidx.compose.material3.SingleChoiceSegmentedButtonRow`: [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) A Layout to correctly position and size [SegmentedButton]s in a Row. */
 @Widget(95)
-public data class GenModalNavigationDrawer1(
-  @Children(1) val drawerContent: () -> Unit,
-  @Property(3) val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(7) val drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(4) val gesturesEnabled: kotlin.Boolean,
-  @Property(5) val scrimColor: dev.keliver.compose.ui.graphics.Color?,
-  @Children(6) val content: () -> Unit,
+public data class GenSingleChoiceSegmentedButtonRow1(
+  @Property(2) val space: dev.keliver.compose.ui.unit.Dp?,
+  @Children(3) val content: GenSingleChoiceSegmentedButtonRowScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
-/** `androidx.compose.material3.DismissibleNavigationDrawer`: [Material Design navigation drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
+/** `androidx.compose.material3.MultiChoiceSegmentedButtonRow`: [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) A Layout to correctly position, size, and add semantics to [SegmentedButton]s in a Row. */
 @Widget(96)
-public data class GenDismissibleNavigationDrawer1(
-  @Children(1) val drawerContent: () -> Unit,
-  @Property(3) val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(6) val drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(4) val gesturesEnabled: kotlin.Boolean,
-  @Children(5) val content: () -> Unit,
+public data class GenMultiChoiceSegmentedButtonRow1(
+  @Property(2) val space: dev.keliver.compose.ui.unit.Dp?,
+  @Children(3) val content: GenMultiChoiceSegmentedButtonRowScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
-/** `androidx.compose.material3.PermanentNavigationDrawer`: [Material Design navigation permanent drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
+/** `androidx.compose.material3.SegmentedButton`: [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) Segmented buttons help people select options, switch views, or sort elements. */
 @Widget(97)
-public data class GenPermanentNavigationDrawer1(
-  @Children(1) val drawerContent: () -> Unit,
-  @Children(3) val content: () -> Unit,
+public data class GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(5) val enabled: kotlin.Boolean,
+  @Property(6) val colors: dev.keliver.compose.material3.SegmentedButtonColors?,
+  @Property(8) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(11) val label: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
-/** `androidx.compose.material3.ModalDrawerSheet`: Content inside of a modal navigation drawer. */
+/** `androidx.compose.material3.SegmentedButton`: [Material Design segmented Button](https://m3.material.io/components/segmented-buttons/overview) Segmented buttons help people select options, switch views, or sort elements. */
 @Widget(98)
-public data class GenModalDrawerSheet1(
-  @Property(2) val drawerShape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(3) val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(4) val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(5) val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
-  @Children(7) val content: GenColumnScope.() -> Unit,
+public data class GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1(
+  @Property(1) val checked: kotlin.Boolean,
+  @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
+  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(5) val enabled: kotlin.Boolean,
+  @Property(6) val colors: dev.keliver.compose.material3.SegmentedButtonColors?,
+  @Property(8) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(11) val label: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
-/** `androidx.compose.material3.ModalDrawerSheet`: Content inside of a modal navigation drawer. */
+/** `androidx.compose.material3.NavigationBarItem`: Material Design navigation bar item. */
 @Widget(99)
-public data class GenModalDrawerSheet2(
-  @Property(1) val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(9) val drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(3) val drawerShape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(4) val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(5) val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(6) val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
-  @Children(8) val content: GenColumnScope.() -> Unit,
-  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
-)
-
-/** `androidx.compose.material3.DismissibleDrawerSheet`: Content inside of a dismissible navigation drawer. */
-@Widget(100)
-public data class GenDismissibleDrawerSheet1(
-  @Property(2) val drawerShape: dev.keliver.compose.ui.graphics.Shape,
-  @Property(3) val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(4) val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(5) val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
-  @Children(7) val content: GenColumnScope.() -> Unit,
-  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
-)
-
-/** `androidx.compose.material3.DismissibleDrawerSheet`: Content inside of a dismissible navigation drawer. */
-@Widget(101)
-public data class GenDismissibleDrawerSheet2(
-  @Property(1) val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(9) val drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(3) val drawerShape: dev.keliver.compose.ui.graphics.Shape,
-  @Property(4) val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(5) val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(6) val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
-  @Children(8) val content: GenColumnScope.() -> Unit,
-  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
-)
-
-/** `androidx.compose.material3.PermanentDrawerSheet`: Content inside of a permanent navigation drawer. */
-@Widget(102)
-public data class GenPermanentDrawerSheet1(
-  @Property(2) val drawerShape: dev.keliver.compose.ui.graphics.Shape,
-  @Property(3) val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(4) val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(5) val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
-  @Children(7) val content: GenColumnScope.() -> Unit,
-  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
-)
-
-/** `androidx.compose.material3.NavigationDrawerItem`: Material Design navigation drawer item. */
-@Widget(103)
-public data class GenNavigationDrawerItem1(
-  @Children(1) val label: () -> Unit,
-  @Property(2) val selected: kotlin.Boolean,
-  @Property(3) val onClick: (() -> Unit)?,
-  @Children(5) val icon: () -> Unit,
-  @Property(10) val iconPresent: kotlin.Boolean,
-  @Children(6) val badge: () -> Unit,
-  @Property(11) val badgePresent: kotlin.Boolean,
-  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
-)
-
-/** `androidx.compose.material3.SnackbarHost`: Host for [Snackbar]s to be used in [Scaffold] to properly show, hide and dismiss items based on Material specification and the [hostState]. */
-@Widget(104)
-public data class GenSnackbarHost1(
-  @Property(1) val hostState: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(4) val hostStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
-)
-
-/** `androidx.compose.material3.Snackbar`: [Material Design snackbar](https://m3.material.io/components/snackbar/overview) Snackbars provide brief messages about app processes at the bottom of the screen. */
-@Widget(105)
-public data class GenSnackbar1(
-  @Children(2) val action: () -> Unit,
-  @Property(11) val actionPresent: kotlin.Boolean,
-  @Children(3) val dismissAction: () -> Unit,
-  @Property(12) val dismissActionPresent: kotlin.Boolean,
-  @Property(4) val actionOnNewLine: kotlin.Boolean,
-  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape?,
-  @Property(6) val containerColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(7) val contentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(8) val actionContentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Property(9) val dismissActionContentColor: dev.keliver.compose.ui.graphics.Color?,
-  @Children(10) val content: () -> Unit,
-  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
-)
-
-/** `androidx.compose.material3.SwipeToDismissBox`: A composable that can be dismissed by swiping left or right. */
-@Widget(106)
-public data class GenSwipeToDismissBox1(
-  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(9) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Children(2) val backgroundContent: GenRowScope.() -> Unit,
-  @Property(4) val enableDismissFromStartToEnd: kotlin.Boolean,
-  @Property(5) val enableDismissFromEndToStart: kotlin.Boolean,
-  @Property(6) val gesturesEnabled: kotlin.Boolean,
-  @Children(8) val content: GenRowScope.() -> Unit,
-  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
-)
-
-/** `androidx.compose.material3.pulltorefresh.PullToRefreshBox`: [PullToRefreshBox] is a container that expects a scrollable layout as content and adds gesture support for manually refreshing when the user swipes downward at the beginning of the content. */
-@Widget(107)
-public data class GenPullToRefreshBox1(
-  @Property(1) val isRefreshing: kotlin.Boolean,
-  @Property(2) val onRefresh: (() -> Unit)?,
-  @Property(4) val state: dev.keliver.compose.remote.RemoteObjectWire,
-  @Property(8) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
-  @Property(5) val contentAlignment: dev.keliver.compose.ui.Alignment,
-  @Children(7) val content: GenBoxScope.() -> Unit,
+public data class GenRowScopeNavigationBarItem1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Children(3) val icon: () -> Unit,
+  @Property(5) val enabled: kotlin.Boolean,
+  @Children(6) val label: () -> Unit,
+  @Property(10) val labelPresent: kotlin.Boolean,
+  @Property(7) val alwaysShowLabel: kotlin.Boolean,
+  @Property(8) val colors: dev.keliver.compose.material3.NavigationBarItemColors?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

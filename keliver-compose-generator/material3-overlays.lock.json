@@ -1,7 +1,7 @@
 {
   "group": "material3-overlays",
-  "level": 2,
-  "nextWidgetTag": 9,
+  "level": 3,
+  "nextWidgetTag": 12,
   "nextModifierTag": 1,
   "widgets": {
     "androidx.compose.material3/AlertDialog(onDismissRequest:()->kotlin.Unit,confirmButton:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,dismissButton:(@Composable ()->kotlin.Unit)?,icon:(@Composable ()->kotlin.Unit)?,title:(@Composable ()->kotlin.Unit)?,text:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,iconContentColor:androidx.compose.ui.graphics.Color,titleContentColor:androidx.compose.ui.graphics.Color,textContentColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,properties:androidx.compose.ui.window.DialogProperties)": {
@@ -250,6 +250,90 @@
         "tonalElevation": 2,
         "shadowElevation": 2,
         "content": 2
+      }
+    },
+    "androidx.compose.material3/TooltipBox(positionProvider:androidx.compose.ui.window.PopupPositionProvider,tooltip:@Composable androidx.compose.material3.TooltipScope.()->kotlin.Unit,state:androidx.compose.material3.TooltipState,modifier:androidx.compose.ui.Modifier,onDismissRequest:(()->kotlin.Unit)?,focusable:kotlin.Boolean,enableUserInput:kotlin.Boolean,hasAction:kotlin.Boolean,content:@Composable ()->kotlin.Unit)": {
+      "tag": 9,
+      "name": "GenTooltipBox1",
+      "params": {
+        "positionProvider": 1,
+        "tooltip": 2,
+        "state": 3,
+        "modifier": 4,
+        "onDismissRequest": 5,
+        "focusable": 6,
+        "enableUserInput": 7,
+        "hasAction": 8,
+        "content": 9,
+        "state.report": 10
+      },
+      "since": 3,
+      "wire": {
+        "positionProvider": 3,
+        "tooltip": 3,
+        "state": 3,
+        "onDismissRequest": 3,
+        "focusable": 3,
+        "enableUserInput": 3,
+        "hasAction": 3,
+        "content": 3,
+        "state.report": 3
+      }
+    },
+    "androidx.compose.material3/TooltipScope.PlainTooltip(modifier:androidx.compose.ui.Modifier,caretShape:androidx.compose.ui.graphics.Shape?,maxWidth:androidx.compose.ui.unit.Dp,shape:androidx.compose.ui.graphics.Shape,contentColor:androidx.compose.ui.graphics.Color,containerColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,content:@Composable ()->kotlin.Unit)": {
+      "tag": 10,
+      "name": "GenTooltipScopePlainTooltip1",
+      "params": {
+        "modifier": 1,
+        "caretShape": 2,
+        "maxWidth": 3,
+        "shape": 4,
+        "contentColor": 5,
+        "containerColor": 6,
+        "tonalElevation": 7,
+        "shadowElevation": 8,
+        "content": 9
+      },
+      "since": 3,
+      "wire": {
+        "caretShape": 3,
+        "maxWidth": 3,
+        "shape": 3,
+        "contentColor": 3,
+        "containerColor": 3,
+        "tonalElevation": 3,
+        "shadowElevation": 3,
+        "content": 3
+      }
+    },
+    "androidx.compose.material3/TooltipScope.RichTooltip(modifier:androidx.compose.ui.Modifier,title:(@Composable ()->kotlin.Unit)?,action:(@Composable ()->kotlin.Unit)?,caretShape:androidx.compose.ui.graphics.Shape?,maxWidth:androidx.compose.ui.unit.Dp,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.RichTooltipColors,tonalElevation:androidx.compose.ui.unit.Dp,shadowElevation:androidx.compose.ui.unit.Dp,text:@Composable ()->kotlin.Unit)": {
+      "tag": 11,
+      "name": "GenTooltipScopeRichTooltip1",
+      "params": {
+        "modifier": 1,
+        "title": 2,
+        "action": 3,
+        "caretShape": 4,
+        "maxWidth": 5,
+        "shape": 6,
+        "colors": 7,
+        "tonalElevation": 8,
+        "shadowElevation": 9,
+        "text": 10,
+        "title.present": 11,
+        "action.present": 12
+      },
+      "since": 3,
+      "wire": {
+        "title": 3,
+        "action": 3,
+        "caretShape": 3,
+        "maxWidth": 3,
+        "shape": 3,
+        "colors": 3,
+        "text": 3,
+        "title.present": 3,
+        "action.present": 3
       }
     }
   },

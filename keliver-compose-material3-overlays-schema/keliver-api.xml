@@ -100,4 +100,39 @@
     <children tag="1" name="inputField" />
     <children tag="9" name="content" />
   </widget>
+  <widget tag="9" type="dev.keliver.compose.material3overlays.GenTooltipBox1">
+    <property tag="1" name="positionProvider" type="dev.keliver.compose.ui.window.PopupPositionProvider" />
+    <property tag="3" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="6" name="focusable" type="kotlin.Boolean" />
+    <property tag="7" name="enableUserInput" type="kotlin.Boolean" />
+    <property tag="8" name="hasAction" type="kotlin.Boolean" />
+    <event tag="5" name="onDismissRequest" nullable="true" />
+    <event tag="10" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="2" name="tooltip" />
+    <children tag="9" name="content" />
+  </widget>
+  <widget tag="10" type="dev.keliver.compose.material3overlays.GenTooltipScopePlainTooltip1">
+    <property tag="2" name="caretShape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="3" name="maxWidth" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="4" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="5" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="6" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
+    <property tag="7" name="tonalElevation" type="dev.keliver.compose.ui.unit.Dp" />
+    <property tag="8" name="shadowElevation" type="dev.keliver.compose.ui.unit.Dp" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="9" name="content" />
+  </widget>
+  <widget tag="11" type="dev.keliver.compose.material3overlays.GenTooltipScopeRichTooltip1">
+    <property tag="4" name="caretShape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="5" name="maxWidth" type="dev.keliver.compose.ui.unit.Dp?" />
+    <property tag="6" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="7" name="colors" type="dev.keliver.compose.material3.RichTooltipColors?" />
+    <property tag="11" name="titlePresent" type="kotlin.Boolean" />
+    <property tag="12" name="actionPresent" type="kotlin.Boolean" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="2" name="title" />
+    <children tag="3" name="action" />
+    <children tag="10" name="text" />
+  </widget>
 </schema>

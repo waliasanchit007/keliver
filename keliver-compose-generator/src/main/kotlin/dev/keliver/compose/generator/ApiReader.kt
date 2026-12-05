@@ -108,7 +108,10 @@ class ApiReader(jars: List<File>) {
 
       returns = f.returnType.toRef(),
       isInline = f.isInline,
-    )
+    ).also { d ->
+      // §31: an extension widget with no receiver-less twin (same parameter names) is called on the parent's real scope.
+      d.needsScope = d.widgetReceiver != null && candidates.none { it.receiverParameterType == null }
+    }
   }
 
   private fun classMetadata(classFq: String): kotlin.metadata.KmClass? {

@@ -1,0 +1,7 @@
+The Kotlin sources under this directory are Google's Compose samples (the AndroidX
+`@Sampled` functions), copyright The Android Open Source Project, licensed under the
+Apache License, Version 2.0, copied unchanged from github.com/androidx/androidx at
+commit 5113b82a4ed6416d6344efa50e41db8cb65928ff (compose/material3/material3/samples)
+and commit 5e0747401bf56b243e3b5141ae080dc9bc61d29c (compose/foundation/foundation/samples,
+compose/foundation/foundation-layout/samples, compose/animation/animation/samples,
+compose/animation/animation-core/samples, compose/ui/ui/samples).

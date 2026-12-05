@@ -14,6 +14,9 @@ import dev.keliver.compose.material3overlays.compose.GenDropdownMenu1
 import dev.keliver.compose.material3overlays.compose.GenDropdownMenuItem1
 import dev.keliver.compose.material3overlays.compose.GenModalBottomSheet1
 import dev.keliver.compose.material3overlays.compose.GenSearchBar1
+import dev.keliver.compose.material3overlays.compose.GenTooltipBox1
+import dev.keliver.compose.material3overlays.compose.GenTooltipScopePlainTooltip1
+import dev.keliver.compose.material3overlays.compose.GenTooltipScopeRichTooltip1
 import dev.keliver.compose.ui.unit.dp
 
 /** [Material Design modal bottom sheet](https://m3.material.io/components/bottom-sheets/overview) Modal bottom sheets are used as an alternative to inline menus or simple dialogs on mobile, especially when offering a long list of action items, or when items require longer descriptions and icons. */
@@ -419,21 +422,115 @@ public fun DockedSearchBar(
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.ColumnScope.() -> kotlin.Unit,
 ): Unit = throw UnsupportedOperationException("Keliver: 'colors': its default: `SearchBarDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
+/** Material TooltipBox that wraps a composable with a tooltip. */
+@androidx.compose.runtime.Composable
+public fun TooltipBox(
+  positionProvider: dev.keliver.compose.ui.window.PopupPositionProvider,
+  tooltip: @androidx.compose.runtime.Composable dev.keliver.compose.material3.TooltipScope.() -> kotlin.Unit,
+  state: dev.keliver.compose.material3.TooltipState,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  onDismissRequest: (() -> kotlin.Unit)? = null,
+  focusable: kotlin.Boolean = false,
+  enableUserInput: kotlin.Boolean = true,
+  hasAction: kotlin.Boolean = false,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val stateWire = state.remote.bind()
+  GenTooltipBox1(
+    positionProvider = positionProvider,
+    tooltip = { TooltipScopeInstanceOverlays.tooltip() },
+    state = stateWire,
+    stateReport = state::onHostReport,
+    onDismissRequest = onDismissRequest,
+    focusable = focusable,
+    enableUserInput = enableUserInput,
+    hasAction = hasAction,
+    content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+/** Plain tooltip that provides a descriptive message. */
+@androidx.compose.runtime.Composable
+public fun dev.keliver.compose.material3.TooltipScope.PlainTooltip(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  caretShape: dev.keliver.compose.ui.graphics.Shape? = null,
+  maxWidth: dev.keliver.compose.ui.unit.Dp = TooltipDefaults.plainTooltipMaxWidth,
+  shape: dev.keliver.compose.ui.graphics.Shape = TooltipDefaults.plainTooltipContainerShape,
+  contentColor: dev.keliver.compose.ui.graphics.Color = TooltipDefaults.plainTooltipContentColor,
+  containerColor: dev.keliver.compose.ui.graphics.Color = TooltipDefaults.plainTooltipContainerColor,
+  tonalElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
+  shadowElevation: dev.keliver.compose.ui.unit.Dp = 0.dp,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_maxWidth = TooltipDefaults.plainTooltipMaxWidth
+  val default_shape = TooltipDefaults.plainTooltipContainerShape
+  val default_contentColor = TooltipDefaults.plainTooltipContentColor
+  val default_containerColor = TooltipDefaults.plainTooltipContainerColor
+  GenTooltipScopePlainTooltip1(
+    caretShape = caretShape,
+    maxWidth = if (maxWidth == default_maxWidth) null else maxWidth,
+    shape = if (shape == default_shape) null else shape,
+    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    containerColor = if (containerColor == default_containerColor) null else containerColor,
+    tonalElevation = tonalElevation,
+    shadowElevation = shadowElevation,
+    content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+/** Rich text tooltip that allows the user to pass in a title, text, and action. */
+@androidx.compose.runtime.Composable
+public fun dev.keliver.compose.material3.TooltipScope.RichTooltip(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  title: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  action: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  caretShape: dev.keliver.compose.ui.graphics.Shape? = null,
+  maxWidth: dev.keliver.compose.ui.unit.Dp = TooltipDefaults.richTooltipMaxWidth,
+  shape: dev.keliver.compose.ui.graphics.Shape = TooltipDefaults.richTooltipContainerShape,
+  colors: dev.keliver.compose.material3.RichTooltipColors = TooltipDefaults.richTooltipColors(),
+  text: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_maxWidth = TooltipDefaults.richTooltipMaxWidth
+  val default_shape = TooltipDefaults.richTooltipContainerShape
+  val default_colors = TooltipDefaults.richTooltipColors()
+  GenTooltipScopeRichTooltip1(
+    title = { title?.let { f -> f() } },
+    titlePresent = title != null,
+    action = { action?.let { f -> f() } },
+    actionPresent = action != null,
+    caretShape = caretShape,
+    maxWidth = if (maxWidth == default_maxWidth) null else maxWidth,
+    shape = if (shape == default_shape) null else shape,
+    colors = if (colors == default_colors) null else colors,
+    text = { text() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'tonalElevation': its default: `ElevationTokens.Level0` names Compose's non-public `ElevationTokens`; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'shadowElevation': its default: `RichTooltipTokens.ContainerElevation` names Compose's non-public `RichTooltipTokens`; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun dev.keliver.compose.material3.TooltipScope.RichTooltip(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  title: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  action: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  caretShape: dev.keliver.compose.ui.graphics.Shape? = null,
+  maxWidth: dev.keliver.compose.ui.unit.Dp = TooltipDefaults.richTooltipMaxWidth,
+  shape: dev.keliver.compose.ui.graphics.Shape = TooltipDefaults.richTooltipContainerShape,
+  colors: dev.keliver.compose.material3.RichTooltipColors = TooltipDefaults.richTooltipColors(),
+  tonalElevation: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+  shadowElevation: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+  text: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'tonalElevation': its default: `ElevationTokens.Level0` names Compose's non-public `ElevationTokens`; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'shadowElevation': its default: `RichTooltipTokens.ContainerElevation` names Compose's non-public `RichTooltipTokens`; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+
 private object ColumnScopeInstanceOverlays : dev.keliver.compose.foundation.layout.ColumnScope
 
-@Deprecated("Keliver: `AlertDialog` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun AlertDialog(onDismissRequest: Any?, modifier: Any? = null, properties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DockedSearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun DockedSearchBar(query: Any?, onQueryChange: Any?, onSearch: Any?, active: Any?, onActiveChange: Any?, modifier: Any? = null, enabled: Any? = null, placeholder: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, shape: Any? = null, colors: Any? = null, tonalElevation: Any? = null, shadowElevation: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `SearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun SearchBar(state: Any?, inputField: Any?, modifier: Any? = null, shape: Any? = null, colors: Any? = null, tonalElevation: Any? = null, shadowElevation: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `SearchBar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun SearchBar(query: Any?, onQueryChange: Any?, onSearch: Any?, active: Any?, onActiveChange: Any?, modifier: Any? = null, enabled: Any? = null, placeholder: Any? = null, leadingIcon: Any? = null, trailingIcon: Any? = null, shape: Any? = null, colors: Any? = null, tonalElevation: Any? = null, shadowElevation: Any? = null, windowInsets: Any? = null, interactionSource: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
+private object TooltipScopeInstanceOverlays : dev.keliver.compose.material3.TooltipScope
 

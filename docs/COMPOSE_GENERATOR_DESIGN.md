@@ -940,7 +940,10 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
 - **The coverage report** (`corpus.<group>.report.md`, SkipUI's per-API table format): one row per lock
   entry with its support level (full, partial, defaults only, none). A `none` row always says why; the
   generator's test fails on an entry that has neither a sample nor a reason. A declaration is exempted in
-  the group's `corpus.exempt` (its spec and the reason).
+  the group's `corpus.exempt` (its spec and the reason). A declaration whose same-source samples are
+  hand-written in another module's tests is listed in `corpus.coveredBy` (its spec, the test, the sample
+  ids) and counts as covered; coil's two `AsyncImage` overloads are (MS4-05b: keliver-compose-coil-composeui's
+  `CoilSameSourceTest`, with a fake image loader, which also checks the ids against the config).
 - **Icons** (`icons-core`): one sample per allowlisted icon, drawn through a resolver the corpus writes
   from the same allowlist; the real `IconsCore` is the icon module's own tests.
 
@@ -1620,7 +1623,7 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
 - **A widget parameter whose default names a non-public design token is left to the host.** `NavigationDrawerItem`'s
   `shape = NavigationDrawerTokens.ActiveIndicatorShape.value` has no text a guest can write (the token object is
   internal, `.value` is a composable), and the generator copied it into the stub, which did not compile. A parameter
-  whose default names a member of a non-public class (`DefaultsMirror.privateTokenIn`) is now classed like `windowInsets`:
+  whose default names a member of a non-public class (`DefaultsMirror.nonPublicOwner`, §31's and the same rule: this slice found it first with `NavigationDrawerItem`) is now classed like `windowInsets`:
   the main overload leaves it out, Compose's default applies on the host, and passing it is the error overload with the
   reason. (A factory's token defaults are snapshotted as before.)
 - **No placeholder beside a real declaration.** A type that only an error overload names gets a placeholder class
@@ -1647,3 +1650,111 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
 - **rv-395 L5: the host replay names a public owner member.** A factory default that names a public member of its own
   `*Defaults` object (`DatePickerDefaults.YearMonthSkeleton`) is `Owner.member` in the host's replay (so a Compose that
   changes the skeleton is followed), and the value snapshotted when generated in the guest's mirror, which has no such member.
+
+## 31. MS4-17b: scope receivers for extension widgets
+
+Some widgets are extensions of their parent's scope and have no receiver-less overload: `SegmentedButton` on
+`SingleChoiceSegmentedButtonRowScope` and `MultiChoiceSegmentedButtonRowScope`, `NavigationBarItem` on NavigationBar's
+`RowScope`, `PlainTooltip` and `RichTooltip` on `TooltipScope`. Compose's function needs the real scope object (the segmented
+row's scope wrapper carries the row's semantics; `NavigationBarItem` calls `Modifier.weight`), and until this part the host
+passed a parent's scope only to the child's scoped modifiers (`applyScoped`, §9), so they were curated `notYet` stubs.
+
+- **Which widgets.** `ApiReader.find` marks a widget spec named with a receiver (`pkg.Name@Scope(…)`, §22) as needing its
+  scope (`DeclInfo.needsScope`, `scopeReceiver`) when Compose has no receiver-less function of that name with the same
+  parameters. `ColumnScope.AnimatedVisibility` has one, so its renderer keeps calling the plain overload with its own
+  defaults (§22), unchanged; nothing else in the lock changes behaviour.
+- **The guest keeps Compose's shape.** The stub is the extension of the guest's scope mirror
+  (`fun SingleChoiceSegmentedButtonRowScope.SegmentedButton(…)`), as §22's scoped overloads already were, and the scope
+  interface extends the guest's `RowScope` because Compose's does, so `Modifier.weight` resolves inside it and same-source code
+  compiles unchanged. The generation fails when no generated slot (the group's own, or for a group with a base, its base's)
+  gives the receiver: no guest code could call the widget.
+- **The host passes the real scope into the renderer.** Such a renderer implements `ScopeReceiving` (core-composeui's
+  `Runtime.kt`, `@RedwoodCodegenApi`): its body is `RenderIn(scope, incoming)` instead of the `value` lambda, and it calls
+  Compose's extension on the receiver `nearestScope(scope, <Scope>::class) as? <Scope>` (imported under an alias,
+  `OnScope<Name>`, because a fully qualified extension call does not resolve against an implicit receiver).
+  `ScopedChildren.Render(scope)`, which already receives the real scope object of the parent's content lambda, calls
+  `RenderIn` for such a child instead of `value`.
+- **The nearest enclosing scope (fix round).** Kotlin resolves the receiver of `NavigationBarItem(…)` to the nearest
+  enclosing implicit receiver of its type, which is not always the direct parent's scope: `NavigationBar { AnimatedVisibility(v)
+  { NavigationBarItem(…) } }` and `TooltipBox(tooltip = { Column { PlainTooltip { … } } })` compile and draw natively (the DSL
+  marker only hides an outer receiver behind another scope with the same marker, and these scopes have none). So each group's
+  widget factory registers the scope types its scope-receiving widgets need (`ScopeChain.need(…)`), a `ScopedChildren.Render`
+  whose scope is one of them provides it down the composition (a composition-local chain, remembered per scope), and a
+  scope-receiving renderer takes `nearestScope`: its direct parent's scope when that is its type, else the nearest provided
+  one. Every other slot adds nothing; the cost is one remembered provider per slot whose scope is a registered type: core
+  registers `RowScope` for `NavigationBarItem`, so that is every `RowScope` slot (`Row`, `FlowRow`, every Button variant's
+  content, the app bars' `actions`, the bottom app bars, `NavigationBar`), plus each segmented row and tooltip slot. A later
+  saving: skip the provider when the parent already provides the same scope object (a Button inside a Row).
+  Lazy items compose in a subcomposition that inherits composition locals, so
+  `NavigationBar { LazyRow { items(n) { NavigationBarItem(…) } } }` takes the same path; it is not pixel-tested.
+- **What is supported.** A scope-receiving widget is drawn wherever Kotlin would resolve its receiver: a direct child of a
+  slot that gives its scope, inside `if`/`for`/`key`, inside the screen's own composable that extends the scope
+  (`@Composable fun MultiChoiceSegmentedButtonRowScope.ItalicButton()`), inside a wrapper with another scope
+  (`AnimatedVisibility`, `Column`, `Box`, lazy items) and through a kept scope (`with(row)`). `NestedScopesTest` compares the
+  first and the tooltip case with native Compose, 0 differing pixels.
+- **What is not drawn.** No enclosing slot gives the scope (the root, a retained entry, a scope captured and used after its
+  slot left): the renderer draws nothing and reports once (`reportMissingScope`, through the mismatch sink). The guest's scope
+  mirrors carry no `@LayoutScopeMarker`, so an outer receiver behind a same-marker scope compiles in the guest where Compose
+  refuses it (the host then draws it): copying each Compose scope's own marker is MS4_PLAN's small row.
+- **The editor.** Not at the D14 "0 raw code" bar for these families: every `TooltipBox` is raw code (`positionProvider`: a
+  PopupPositionProvider value is not in the ED0 value table); `SegmentedButtonDefaults.itemShape(…)` is not a shape form the
+  editor's value table reads, so an idiomatic segmented row is raw code; a scoped widget at the top of a screen's own scoped
+  function does not match an overload; and the canvas cannot pass a scope into `renderGenerated`, so it draws no
+  scope-receiving widget (a navigation bar shows empty). Write-back is safe (unread code stays raw, verbatim). One editor
+  follow-up row is in MS4_PLAN.
+- **`SegmentedButtonDefaults.itemShape` is computed in the guest.** Every segmented button takes a `shape` with no default,
+  and Compose's samples pass `itemShape(index, count)`; it is not a factory any default names, so the values run did not write
+  it. The new config key `guestComputedDefaults` (the values owner's) lists `*Defaults` members the guest computes itself, each
+  one the generator knows (`GuestComputedDefaults.kt`): `itemShape` is Compose's arithmetic (the base shape for one button, its
+  start for the first, its end for the last, a rectangle between) over `baseShape`, which is the full-corner token Compose draws
+  as `CircleShape` whatever the theme. The result is an ordinary rounded or cut `Shape`: no factory tag, no host replay.
+- **What the segmented buttons leave to the host.** `border` (its default reads `colors.borderColor(enabled, selected)`, an
+  internal member, `dropParams`), `icon` (its default draws `SegmentedButtonDefaults.Icon`, so the slot is dropped as §29's
+  pickers' titles are: the host draws Compose's checkmark) and `interactionSource`.
+- **Lock.** Core's lock reaches **level 19**, one level for this part's core widgets: `SingleChoiceSegmentedButtonRow`,
+  `MultiChoiceSegmentedButtonRow`, both `SegmentedButton` overloads and `NavigationBarItem` (widget tags 95–99), and the
+  factories `SegmentedButtonDefaults.colors` (both overloads), `borderStroke` and `NavigationBarItemDefaults.colors` (both).
+  No tag changed.
+- **Tests.** `ScopeReceiverTest` (generator): which declarations need a scope, the guest's extension stubs and scope
+  interface, the renderers' `ScopeReceiving` call, the canvas skip, the guest-computed `itemShape`, and the config's checks.
+  `ScopeReceiversTest` (core-composeui, JVM): a screen with both segmented rows (one button drawn by the screen's own
+  extension function) and a navigation bar draws 0 differing pixels from native Compose before and after a tap on a segment,
+  a toggle and an item, each tap reaching the guest; and `with(row)` inside a `Box` draws, with no report. `NestedScopesTest`:
+  the item inside `AnimatedVisibility` and the tooltip inside a `Column`. The corpus samples each widget in its parent
+  (CorpusEmit's wrappers).
+
+### Tooltips (material3-overlays level 3; core's tooltip factories are in its level 19)
+
+`TooltipBox` takes `tooltip: @Composable TooltipScope.() -> Unit`, and `PlainTooltip` and `RichTooltip` are extensions of
+`TooltipScope`, so the same mechanism applies; three things are new.
+
+- **The scope's guest declaration is core's, with no schema marker.** The overlays group has widgets only and its base's
+  scopes, but no core widget has a `TooltipScope` slot, so core's guest would not declare it. `factoriesOf` (§29) lists the
+  three tooltip widgets, and the generator now also declares in core's guest the slot receivers of the `factoriesOf` widgets
+  (`Emitter.guestOnlyScopes`: the interface and its instance, no `Gen…` marker, since no core slot uses it). The overlays
+  guest implements it in a file-private object, as for `ColumnScope`. Compose's scope is a sealed interface whose members
+  (`obtainPositionProvider`, `obtainAnchorBounds`) need the host's layout; they are error stubs.
+- **`extraFactories` (core.json, the values owner's; overlays names the same ones).** `TooltipBox.positionProvider` is
+  required, and no default names its makers, so no factory was generated and the widget had no way to be called. The new key
+  lists `*Defaults` factories to generate as if a default named them: the three `TooltipDefaults.remember…PositionProvider`
+  overloads (spacing only; the modern one takes a `TooltipAnchorPosition` call record, which factories do not take, §30, so
+  it stays an error stub). All three are deprecated at WARNING level in Compose. `PopupPositionProvider` becomes an opaque
+  factory-made type (`dev.keliver.compose.ui.window`). A required factory-made parameter whose factory the host does not know
+  draws no tooltip (its converter reports once), since it has no default to fall back on; a wrapper with a plain `content` slot
+  (TooltipBox) still draws that content (its anchor), as Compose never hides it.
+- **Non-public defaults.** `RichTooltip`'s `tonalElevation = ElevationTokens.Level0` and `shadowElevation` name Compose's
+  non-public tokens, which neither side can import. `defaultsProblem` now drops a widget parameter whose default names a
+  non-public class (the host's default applies); a factory's are snapshotted as before. `RichTooltip`'s two elevations are
+  therefore error stubs for a guest that passes them.
+- **A quirk of Compose, kept.** `rememberTooltipState(initialIsVisible = true)` shows a tooltip whose transition has not
+  run, so it stays transparent; `show()` runs it. Only one tooltip is shown at a time (a shared mutex), and a persistent
+  tooltip's `show()` stays until it is dismissed. The corpus's samples use `initialIsVisible = true` (a popup is not in
+  their capture; the two `#explicit` samples are listed as unobservable); `TooltipsTest` (core-composeui, JVM) shows the rich
+  tooltip, taps its action (which reaches the guest, which dismisses the real state and shows the plain one) and compares both
+  images with native Compose: 0 differing pixels. `RichTooltip`'s colours, shape, max width and caret are not pixel-tested
+  (the popup is not in the corpus capture; the pixel test uses the defaults), nor is a non-null `caretShape`.
+- **Not done: `ExposedDropdownMenuBox`.** Its content scope is a sealed class whose menu is a *member* composable
+  (`ExposedDropdownMenuBoxScope.ExposedDropdownMenu`; member widgets are not supported), its `Modifier.menuAnchor` is a scoped
+  modifier of a based group (a based group has widgets only; core's `applyScoped` would have to dispatch to the group), and
+  both take the `ExposedDropdownMenuAnchorType` call record, which factories do not. Each is a generator change of its own
+  (member widgets; cross-group scoped modifiers; call records as widget arguments). It stays an error stub with its reason.
