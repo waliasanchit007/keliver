@@ -1651,6 +1651,37 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   `*Defaults` object (`DatePickerDefaults.YearMonthSkeleton`) is `Owner.member` in the host's replay (so a Compose that
   changes the skeleton is followed), and the value snapshotted when generated in the guest's mirror, which has no such member.
 
+## 33. MS4-45: semantics (`Modifier.semantics {}`, `clearAndSetSemantics {}`)
+
+(§32 is MS4-18 slice 2; §31 follows it in this file.)
+
+- **A recorded scope, G3's mechanism.** `SemanticsPropertyReceiver` is a configured scope (`values.json`'s `scopes`): the guest
+  mirror records every call and the host replays it on the real receiver inside Compose's own `Modifier.semantics {}`. The block
+  runs once per recomposition in the guest (no size: unlike `drawBehind`, a semantics block never reads layout), is sent as the
+  recorded commands, and the host replays it from `semantics { … }`, so the host's semantics tree is built by Compose's own
+  code from the guest's values. `clearAndSetSemantics {}` is the same element with the "clear" flag.
+- **What is new in the emitter: extension properties.** Every semantics property is an extension `var` on the receiver
+  (`var SemanticsPropertyReceiver.contentDescription: String`), declared in a package-level file, not a member, so the scope
+  emitter (members and extension *functions* only) saw none of them. It now also reads the public extension properties on a
+  configured scope in the scope's own package. A `var` whose type crosses is a recorded setter (`contentDescription = "…"` is one
+  command, as `GraphicsLayerScope.alpha = …`); a read is the same deprecated-error getter. Its guest declaration is a top-level
+  extension property in the guest mirror's package, so same-source `import androidx.compose.ui.semantics.contentDescription`
+  resolves after the usual import rewrite. A `val` or a property whose type does not cross is an error stub with the reason.
+- **K13, custom actions (decided): answer `true` and send the action as an event.** Compose's callers of a semantics action
+  (`CustomAccessibilityAction(label) { Boolean }`, `onClick(label) { Boolean }`, `onFillData`, …) are the accessibility
+  services' `performAction`: they call the lambda *synchronously* and hand its Boolean back to the service as "the action was
+  performed" (TalkBack announces a failure for `false`, and may also hide an action whose handler throws). The guest runs in
+  another thread behind a bridge, so the host cannot ask it, and an error would make every custom action a failing one, which is
+  worse for a screen-reader user than an action that sometimes does nothing visible. So the host's handler sends an event and
+  returns `true`; the guest's own Boolean result is dropped (documented on the guest's declaration). A guest that cannot perform an
+  action *now* must not offer it (state-driven: build the list from state), exactly as on a native screen where `false` is a
+  rarely-used refusal. What an accessibility service sees is therefore always success, never a stale tree. The same rule serves
+  every Boolean-returning semantics callback. The event path is the modifier-event path (MS4-44's, `ModifierEventElement`).
+- **Scope of the first slice.** Property setters (String, Int, Boolean, enums and call-record values such as `Role`,
+  `ContentType`) and Unit functions with crossing parameters (`heading()`, `error(text)`, `disabled()`…), the two modifiers and
+  the oracle gate. Callback-valued properties and `onClick`-style functions with event handlers (the K13 rule above) and
+  `FillableData` follow as the second slice if the first does not carry them; the PR body says which.
+
 ## 31. MS4-17b: scope receivers for extension widgets
 
 Some widgets are extensions of their parent's scope and have no receiver-less overload: `SegmentedButton` on
