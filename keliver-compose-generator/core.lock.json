@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 20,
+  "level": 19,
   "nextWidgetTag": 100,
   "nextModifierTag": 69,
   "widgets": {
@@ -4999,9 +4999,9 @@
       "params": {
         "spacingBetweenTooltipAndAnchor": 1
       },
-      "since": 20,
+      "since": 19,
       "wire": {
-        "spacingBetweenTooltipAndAnchor": 20
+        "spacingBetweenTooltipAndAnchor": 19
       }
     },
     "androidx.compose.material3/TooltipDefaults#rememberRichTooltipPositionProvider(spacingBetweenTooltipAndAnchor:androidx.compose.ui.unit.Dp)": {
@@ -5010,9 +5010,9 @@
       "params": {
         "spacingBetweenTooltipAndAnchor": 1
       },
-      "since": 20,
+      "since": 19,
       "wire": {
-        "spacingBetweenTooltipAndAnchor": 20
+        "spacingBetweenTooltipAndAnchor": 19
       }
     },
     "androidx.compose.material3/TooltipDefaults#rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor:androidx.compose.ui.unit.Dp)": {
@@ -5021,16 +5021,16 @@
       "params": {
         "spacingBetweenTooltipAndAnchor": 1
       },
-      "since": 20,
+      "since": 19,
       "wire": {
-        "spacingBetweenTooltipAndAnchor": 20
+        "spacingBetweenTooltipAndAnchor": 19
       }
     },
     "androidx.compose.material3/TooltipDefaults#richTooltipColors()": {
       "tag": 93,
       "name": "TooltipDefaults.richTooltipColors1",
       "params": {},
-      "since": 20,
+      "since": 19,
       "wire": {}
     },
     "androidx.compose.material3/TooltipDefaults#richTooltipColors(containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,titleContentColor:androidx.compose.ui.graphics.Color,actionContentColor:androidx.compose.ui.graphics.Color)": {
@@ -5042,12 +5042,12 @@
         "titleContentColor": 3,
         "actionContentColor": 4
       },
-      "since": 20,
+      "since": 19,
       "wire": {
-        "containerColor": 20,
-        "contentColor": 20,
-        "titleContentColor": 20,
-        "actionContentColor": 20
+        "containerColor": 19,
+        "contentColor": 19,
+        "titleContentColor": 19,
+        "actionContentColor": 19
       }
     },
     "androidx.compose.material3/TopAppBarDefaults#topAppBarColors()": {
