@@ -11,6 +11,11 @@ the owner".
 in one go or sliced. The A12 kit and its run sheet are below ("Real shells", "A12 shells run").
 The rulings on decisions 2–4 are under "Decisions".
 
+**A12 result, 2026-12-05** ("A12 result (2026-12-05)" below): no real shell fits 8 ms per slice on
+the A12, in one go or sliced; every verdict is `neither` in 3 of 3 launches. One go costs a tap
+delay (p90) of 70 ms for the simple shell, 283 ms for the heavy shell and 326 ms for the list
+shell. The A12 is 11.2–11.9× the Mac.
+
 **Verdict:** the protocol half holds. Pausable composition is public. Effects can be held. Locals
 pass in. One applier fed by two recomposers works. I12, I13 and I14 hold in 36 host tests, with
 both orders forced. **The slice budget is not met** (CHANGED-DESIGN, under "Decisions needed").
@@ -407,6 +412,123 @@ costs 0.12–0.27 ms. The guest's own clock agrees with the host's to 1 ms (`unp
     `neither`.
 - **What it does not show:** anything about the A12. Its emulator verdicts are not evidence.
 
+## A12 result (2026-12-05)
+
+The stage above ran on the A12 as written, after NF5 A6b's phone session, with no build. Files:
+[`results-a12/`](results-a12/) (`analysis.txt`, `run.log`, and the raw `shells.txt` and
+`heavy.txt`).
+- **The phone:** a Galaxy A12 (SM-A125F), Android 12.
+- **The APK:** the dry run's build of `54f52bc8c`, installed with `pm install -r -d` after
+  profileinstaller's broadcast and `speed-profile`. It replaced A6b's build. On the phone it is
+  20,834,623 bytes, sha256 `0306ab2a29459728d7e288c907de74c287c270549e61b71852d66ffcd1643e0c`,
+  identical to the file pushed.
+- **The scripts:** `run.sh` and `analyse.sh` from `d3604878a`.
+- **Arms:** `shells`, then `heavy`, R = 3, from 06:22 to 06:43 IST, then one extra `shells` arm
+  (below). Each `shells` launch took
+  282–288 s and each `heavy` launch 104 s. There was no `TIMEOUT`, `ERROR` or `FAILED` line.
+- **Power and thermal:** recorded before every launch (`run.log`). AC power and 100% throughout.
+  The battery was at 22.0–23.4 °C in `shells` and 23.7 °C in `heavy`. Thermal status was 0
+  throughout. The load average was about 22–23 throughout (the phone's normal level in earlier
+  sessions too).
+
+**Every verdict is `neither`, in all 3 launches** (`analysis.txt`, budget 8 ms per slice):
+
+```
+simple: neither (3 launches)
+heavy: neither (3 launches)
+list: neither (3 launches)
+full-simple: neither (3 launches)
+full-heavy: neither (3 launches)
+```
+
+The numbers, per case (ms). Each cell gives the median over the 3 launches of each launch's figure,
+with the range across launches in brackets.
+
+| Case | `now` median | `now` p90 | One slice p90 | Smallest largest slice: median, p90 (checks) | A12 `now` ÷ Mac one go |
+|---|---|---|---|---|---|
+| `simple` shell (23 widgets) | 67.57 (66.72–70.72) | 70.28 (70.11–78.24) | 68.86 | 31.85, 35.10 (4) | 67.57 / 5.67 = **11.9** |
+| `heavy` shell (99) | 262.91 (259.67–267.08) | 282.63 (279.68–299.71) | 273.59 | 119.61, 135.99 (16) | 262.91 / 23.55 = **11.2** |
+| `list` shell (139) | 302.65 (302.13–305.33) | 326.12 (323.55–329.51) | 316.86 | 142.45, 157.63 (64) | 302.65 / 26.98 = **11.2** |
+| `full` simple detail (22) | 69.14 (69.03–69.18) | 71.02 (70.62–71.91) | 72.50 | 25.81, 29.68 (4) | 69.14 / 5.90 = **11.7** |
+| `full` heavy detail (102) | 289.61 (285.30–292.46) | 316.92 (302.23–321.19) | 292.51 | 128.58, 141.03 (16) | 289.61 / 25.31 = **11.4** |
+
+- **"One slice p90"** is the p90 of the composition run as a single slice (10⁶ checks), which is
+  the same work as `now`.
+- **"Smallest largest slice"** is the smallest per-composition largest slice any budget reached.
+  It is the slice no budget can split further (the frontier, finding 1); its p90 is the tap delay
+  sliced composition still costs.
+- **Every timed call includes the bridge's empty call**, 1.2–1.7 ms on the A12 (`nop`). Slicing pays
+  it once per slice.
+- **Slicing's total** (the sum of slices) is 1.2–1.9× the one go at 64 checks, and 3.3–6.8× at 4
+  checks.
+
+**The ratio** of the A12's `now` to the Mac's one go is **11.2–11.9**, nearer 12 than 30. The ×12
+estimates held: they were within 10% of every case (68 vs 67.6, 283 vs 263, 324 vs 303 ms).
+
+**Per widget**, one go costs 2.9 ms (simple shell), 2.7 ms (heavy shell) and 2.2 ms (list shell). So
+an 8 ms slice holds about 3 widgets.
+
+### The answers for the owner's decisions
+
+1. **Does any real shell fit 8 ms on the A12? No.**
+   - None fits in one go.
+   - None fits at any slice budget: the smallest largest slice is 31.85 ms for the simple shell,
+     4× the budget, and 119–143 ms for the others.
+   - The tap delay one go costs, as the p90 of `now` (median of the 3 launches, worst launch in
+     brackets):
+
+     | Kind | Tap delay, one go |
+     |---|---|
+     | simple shell | **70 ms** (78) |
+     | heavy shell | **283 ms** (300) |
+     | list shell | **326 ms** (330) |
+     | full simple detail | 71 ms |
+     | full heavy detail | 317 ms |
+
+2. **Per kind, one go or app-structured slices** (a reading of the numbers; the owner decides):
+   - **The simple kind: one go (a).** Slicing would cut its worst wait only from ≈ 70 to ≈ 35 ms,
+     at 1.8–3.5× the total work, and 35 ms still misses 8 ms.
+   - **The heavy and list kinds: not one go.** A 280–330 ms wait for a tap that lands during the
+     preparation is longer than the open (B) is meant to save. Pausable slices do not help: the
+     frontier keeps the largest slice at 120–160 ms. So these kinds need app-structured slices (b).
+     The sections would be sized to an accepted delay, not to 8 ms (at 2.2–2.9 ms per widget, 8 ms
+     is 3 widgets). For example, sections of about 20–25 widgets make about 60–70 ms each, so a
+     heavy shell would take 4–5 idle frames to prepare. The alternative is not to prepare these
+     kinds.
+   - **Either way the 8 ms budget is not reachable** on the A12 with Gate A's guest composition as
+     it is. The budget decision ("Decisions", "Still needed") is therefore now needed: replace
+     8 ms with an accepted tap delay per kind, or prepare no kind.
+
+**The extra `shells` arm (R = 3, 06:44–06:59 IST).** It checks the spread from launch to launch.
+Files: [`results-a12/shells-extra/`](results-a12/shells-extra/). Its `analysis.txt` re-reads the
+first `heavy.txt`, so the `heavy` lines there are the first run's.
+- Power and thermal: AC power, 100%, 23.3–23.8 °C, thermal status 0.
+- The same verdicts: `neither` for all four cases, in 3 of 3 launches.
+
+The `now` figures, extra arm against the first arm (ms):
+
+| Case | Extra: `now` | Extra: `now` p90 | First arm: `now` | First arm: `now` p90 |
+|---|---|---|---|---|
+| `simple` shell | 67.32–68.61 | 71.18–72.91 | 66.72–70.72 | 70.11–78.24 |
+| `heavy` shell | 260.70–272.37 | 276.80–280.89 | 259.67–267.08 | 279.68–299.71 |
+| `list` shell | 301.42–302.30 | 321.78–344.69 | 302.13–305.33 | 323.55–329.51 |
+| `full` simple detail | 69.57–70.20 | 72.80–74.89 | 69.03–69.18 | 70.62–71.91 |
+
+The smallest largest slices in the extra arm were 30.2–30.8 ms (simple, 4 checks), 115.6–119.9 ms
+(heavy, 16), 137.8–147.1 ms (list, 64) and 24.9–25.5 ms (simple detail, 4). Six launches of each
+shell agree within about 4% on `now`.
+
+**The end state:**
+- `/data/local/tmp/nf5b1` is removed.
+- `dev.keliver.sample` is force-stopped and stays installed with this PR's kit build (`54f52bc8c`,
+  sha256 `0306ab2a…643e0c`), which replaced A6b's build.
+- The raw outputs are in the maintainer's scratch directory, not the repo.
+
+**What was not run:** iOS; `heavy=2` (varied structure); the batch the guest sends after the last
+slice (the Mac's "batch" figures, 0.8–4.2 ms there, ≈ 10–50 ms at the ratio); a tap actually
+arriving during a preparation (the delay above is the composition's time, not a measured tap); the
+iPhone.
+
 ## Decisions
 
 **Decided on 2026-12-05.**
@@ -421,10 +543,11 @@ costs 0.12–0.27 ms. The guest's own clock agrees with the host's to 1 ms (`unp
   is, recording today's behaviour.
 - **4: the maintainer ruled as written.** The in-band encoding is spike-only.
 
-**Still needed, after the A12 run.**
-- 1, per kind: (a) or (b).
-- New, if the A12 confirms the Mac estimate (no real shell fits 8 ms per slice, in one go or
-  sliced): **the budget itself.** Either keep 8 ms, and (B) prepares only kinds whose shells fit,
+**Still needed, now that the A12 has run** ("A12 result (2026-12-05)": no real shell fits 8 ms, in
+one go or sliced; the ratio is 11.2–11.9).
+- 1, per kind: (a) or (b). The reading: (a) for the simple kind (70 ms p90), (b) with sections
+  sized to an accepted delay for the heavy and list kinds (283 and 326 ms in one go).
+- New, and confirmed by the A12: **the budget itself.** Either keep 8 ms, and (B) prepares only kinds whose shells fit,
   which on the estimate is none of the bench's. Or replace it with an accepted tap delay per kind
   (for example one frame plus the shell's one go), and choose (a) or (b) against that.
 
@@ -459,7 +582,8 @@ The options as first written (kept for the record):
 
 ## Unverified
 
-- The A12 (B5) and iOS: every number here is from the Mac, converted with the profile's ratio.
+- iOS. The A12 ran only the shells stage ("A12 result (2026-12-05)"); the rest of B1's numbers are
+  from the Mac.
 - Accessibility beyond the one "Loading" node: busy, the live region from 500 ms, `paneTitle`,
   traversal order, iOS `.screenChanged` and `accessibilityPerformEscape`. The shell's
   `revealBack()` button was not built.

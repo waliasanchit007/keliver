@@ -1,0 +1,84 @@
+== shells
+simple       launch 1: unpaused 66.72 ms (p90 70.11, max 75.85; guest clock 66); nop 1.58 ms
+               budget 4        15 slices, largest 32.51 ms (p90 35.21, max 192.09), median slice 15.96, sum 234.13 ms, start 1.25
+               budget 16       6 slices, largest 32.6 ms (p90 36.03, max 182.37), median slice 20.71, sum 122.84 ms, start 1.27
+               budget 64       2 slices, largest 54.08 ms (p90 56.04, max 211.14), median slice 41.79, sum 84.58 ms, start 1.12
+               budget 1000000  1 slices, largest 67.42 ms (p90 69.78, max 71.11), median slice 67.42, sum 67.42 ms, start 1.18
+heavy        launch 1: unpaused 267.08 ms (p90 299.71, max 399.26; guest clock 265.5); nop 1.58 ms
+               budget 4        19 slices, largest 185.28 ms (p90 203.89, max 454.05), median slice 71.9, sum 1207.29 ms, start 1.14
+               budget 16       12 slices, largest 122.33 ms (p90 139.35, max 416.58), median slice 71.82, sum 837.84 ms, start 1.11
+               budget 64       5 slices, largest 122.8 ms (p90 141.27, max 316.73), median slice 107.53, sum 455.83 ms, start 1.2
+               budget 1000000  1 slices, largest 256.62 ms (p90 273.59, max 497.37), median slice 256.62, sum 256.62 ms, start 1.16
+list         launch 1: unpaused 302.65 ms (p90 323.55, max 446.99; guest clock 301.5); nop 1.58 ms
+               budget 4        30 slices, largest 230.24 ms (p90 247.01, max 488.42), median slice 48.72, sum 2023.64 ms, start 1.12
+               budget 16       20 slices, largest 149.71 ms (p90 169.88, max 348.91), median slice 63.11, sum 1297.96 ms, start 1.17
+               budget 64       9 slices, largest 152.46 ms (p90 170.19, max 427.2), median slice 50.89, sum 571.63 ms, start 1.18
+               budget 1000000  1 slices, largest 296.27 ms (p90 316.86, max 492.19), median slice 296.27, sum 296.27 ms, start 1.05
+full-simple  launch 1: unpaused 69.03 ms (p90 70.62, max 74.45; guest clock 68); nop 1.58 ms
+               budget 4        15 slices, largest 25.81 ms (p90 29.95, max 262.4), median slice 15.8, sum 232.59 ms, start 1.22
+               budget 16       6 slices, largest 28.79 ms (p90 31.05, max 174.68), median slice 22.56, sum 128.44 ms, start 1.08
+               budget 64       2 slices, largest 50.27 ms (p90 54.62, max 55.1), median slice 44.83, sum 88.69 ms, start 1.25
+               budget 1000000  1 slices, largest 70.8 ms (p90 71.66, max 196.21), median slice 70.8, sum 70.8 ms, start 1.19
+simple       launch 2: unpaused 70.72 ms (p90 78.24, max 92.44; guest clock 69.5); nop 1.29 ms
+               budget 4        15 slices, largest 30.15 ms (p90 33.63, max 142.51), median slice 15.96, sum 232.25 ms, start 1.21
+               budget 16       6 slices, largest 32.18 ms (p90 35.05, max 233.88), median slice 20.74, sum 120.51 ms, start 1.13
+               budget 64       2 slices, largest 54.53 ms (p90 58.88, max 196.67), median slice 42.13, sum 85.83 ms, start 1.18
+               budget 1000000  1 slices, largest 65.7 ms (p90 68.83, max 76.3), median slice 65.7, sum 65.7 ms, start 1.09
+heavy        launch 2: unpaused 259.67 ms (p90 279.68, max 364.67; guest clock 258.5); nop 1.29 ms
+               budget 4        19 slices, largest 181.57 ms (p90 194.15, max 252.76), median slice 71.76, sum 1180.87 ms, start 1.12
+               budget 16       12 slices, largest 119.61 ms (p90 135.99, max 232.13), median slice 67.31, sum 814.19 ms, start 1.15
+               budget 64       5 slices, largest 120.78 ms (p90 137.51, max 260.52), median slice 106.95, sum 454.92 ms, start 1.2
+               budget 1000000  1 slices, largest 253.85 ms (p90 265.9, max 423.34), median slice 253.85, sum 253.85 ms, start 1.06
+list         launch 2: unpaused 302.13 ms (p90 326.12, max 411.5; guest clock 301); nop 1.29 ms
+               budget 4        30 slices, largest 226.74 ms (p90 266.91, max 409.9), median slice 48.21, sum 2019.3 ms, start 1.19
+               budget 16       20 slices, largest 144.96 ms (p90 157.05, max 380.42), median slice 63.21, sum 1265.99 ms, start 1.27
+               budget 64       9 slices, largest 139.83 ms (p90 157.63, max 411.76), median slice 49.17, sum 548.96 ms, start 1.2
+               budget 1000000  1 slices, largest 297.19 ms (p90 313.76, max 454.37), median slice 297.19, sum 297.19 ms, start 1.08
+full-simple  launch 2: unpaused 69.18 ms (p90 71.91, max 77.11; guest clock 68); nop 1.29 ms
+               budget 4        15 slices, largest 25.06 ms (p90 29.68, max 195.57), median slice 15.59, sum 226.63 ms, start 1.09
+               budget 16       6 slices, largest 27.82 ms (p90 29.45, max 37.83), median slice 23.29, sum 126.71 ms, start 1.03
+               budget 64       2 slices, largest 49.12 ms (p90 53.3, max 56.16), median slice 42.94, sum 86.27 ms, start 1.16
+               budget 1000000  1 slices, largest 70.5 ms (p90 73.7, max 189.45), median slice 70.5, sum 70.5 ms, start 1.19
+simple       launch 3: unpaused 67.57 ms (p90 70.28, max 70.92; guest clock 66.5); nop 1.43 ms
+               budget 4        15 slices, largest 31.85 ms (p90 35.1, max 143.42), median slice 15.89, sum 237.93 ms, start 1.26
+               budget 16       6 slices, largest 32.73 ms (p90 36.1, max 184.51), median slice 21.29, sum 120.73 ms, start 1.11
+               budget 64       2 slices, largest 54.18 ms (p90 58.21, max 218.78), median slice 42.93, sum 86.72 ms, start 1.14
+               budget 1000000  1 slices, largest 67.28 ms (p90 68.86, max 75.73), median slice 67.28, sum 67.28 ms, start 1.15
+heavy        launch 3: unpaused 262.91 ms (p90 282.63, max 369.13; guest clock 262); nop 1.43 ms
+               budget 4        19 slices, largest 185.12 ms (p90 201.62, max 412.7), median slice 71.08, sum 1203.09 ms, start 1.11
+               budget 16       12 slices, largest 118.72 ms (p90 135.16, max 314.33), median slice 68.75, sum 830.37 ms, start 1.15
+               budget 64       5 slices, largest 124.84 ms (p90 152.23, max 313.02), median slice 107.69, sum 466.51 ms, start 1.25
+               budget 1000000  1 slices, largest 259.7 ms (p90 276.13, max 442.9), median slice 259.7, sum 259.7 ms, start 1.19
+list         launch 3: unpaused 305.33 ms (p90 329.51, max 422.12; guest clock 304.5); nop 1.43 ms
+               budget 4        30 slices, largest 231.19 ms (p90 251.56, max 453.43), median slice 48.66, sum 2018.91 ms, start 1.15
+               budget 16       20 slices, largest 150.36 ms (p90 217.81, max 401.18), median slice 66.75, sum 1294.4 ms, start 1.21
+               budget 64       9 slices, largest 142.45 ms (p90 154.99, max 341.58), median slice 49.02, sum 552.72 ms, start 1.21
+               budget 1000000  1 slices, largest 302.91 ms (p90 318.03, max 468.07), median slice 302.91, sum 302.91 ms, start 1.03
+full-simple  launch 3: unpaused 69.14 ms (p90 71.02, max 71.65; guest clock 68); nop 1.43 ms
+               budget 4        15 slices, largest 26.16 ms (p90 27.63, max 156.13), median slice 15.51, sum 231.78 ms, start 1.12
+               budget 16       6 slices, largest 29.06 ms (p90 33.15, max 169.3), median slice 24.33, sum 131.71 ms, start 1.1
+               budget 64       2 slices, largest 49.78 ms (p90 52.8, max 57.38), median slice 42.81, sum 86.97 ms, start 1.07
+               budget 1000000  1 slices, largest 70.4 ms (p90 72.5, max 245.24), median slice 70.4, sum 70.4 ms, start 1.12
+-- verdicts (budget 8 ms per slice)
+simple: neither (3 launches)
+heavy: neither (3 launches)
+list: neither (3 launches)
+full-simple: neither (3 launches)
+== heavy
+full-heavy   launch 1: unpaused 292.46 ms (p90 316.92, max 456.03; guest clock 291.5); nop 1.54 ms
+               budget 4        19 slices, largest 258.67 ms (p90 286.26, max 431.45), median slice 27.61, sum 1264.08 ms, start 1.28
+               budget 16       12 slices, largest 128.09 ms (p90 136.93, max 376.96), median slice 79.75, sum 882.2 ms, start 1.19
+               budget 64       5 slices, largest 135.07 ms (p90 152.48, max 357.76), median slice 114.45, sum 510.1 ms, start 1.18
+               budget 1000000  1 slices, largest 283.71 ms (p90 299.87, max 454.55), median slice 283.71, sum 283.71 ms, start 1.14
+full-heavy   launch 2: unpaused 285.3 ms (p90 302.23, max 405.98; guest clock 284); nop 1.21 ms
+               budget 4        19 slices, largest 247.45 ms (p90 283.3, max 434.57), median slice 26.21, sum 1260.36 ms, start 1.27
+               budget 16       12 slices, largest 133.76 ms (p90 149.58, max 332.83), median slice 80.58, sum 896.91 ms, start 1.17
+               budget 64       5 slices, largest 130.23 ms (p90 139.84, max 295.52), median slice 111.63, sum 504 ms, start 1.14
+               budget 1000000  1 slices, largest 281.27 ms (p90 292.51, max 423.18), median slice 281.27, sum 281.27 ms, start 1.05
+full-heavy   launch 3: unpaused 289.61 ms (p90 321.19, max 398.55; guest clock 288); nop 1.66 ms
+               budget 4        19 slices, largest 256.16 ms (p90 270.56, max 462.88), median slice 28.29, sum 1259.38 ms, start 1.22
+               budget 16       12 slices, largest 128.58 ms (p90 141.03, max 259.09), median slice 80.47, sum 882.18 ms, start 1.21
+               budget 64       5 slices, largest 132.16 ms (p90 154.19, max 384.06), median slice 116.49, sum 510.64 ms, start 1.2
+               budget 1000000  1 slices, largest 285.73 ms (p90 291.82, max 500.95), median slice 285.73, sum 285.73 ms, start 1.3
+-- verdicts (budget 8 ms per slice)
+full-heavy: neither (3 launches)
