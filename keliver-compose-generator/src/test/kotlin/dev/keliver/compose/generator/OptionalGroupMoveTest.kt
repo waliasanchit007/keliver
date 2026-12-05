@@ -117,13 +117,18 @@ class OptionalGroupMoveTest {
       }
       assertFalse(inCore, "$record is still in core's lock")
     }
-    // What moved: TimeInput and the picker states to the pickers, the sheet and tooltip states to the overlays.
-    assertEquals(1, pickers.widgets.size)
+    // What moved: TimeInput and the picker states to the pickers, the sheet and tooltip states to the overlays. (MS4-18 added the
+    // pickers' other five widgets to the group directly: TimePicker, DatePicker, DateRangePicker and the two dialogs.)
+    assertEquals(6, pickers.widgets.size)
     assertEquals(
       setOf("androidx.compose.material3.DatePickerState", "androidx.compose.material3.DateRangePickerState", "androidx.compose.material3.TimePickerState"),
       pickers.remotes.keys,
     )
-    assertEquals(emptyMap(), overlays.widgets)
+    // MS4-18 added the overlays' eight widgets to the group directly (none moved: none was ever core's).
+    assertEquals(
+      listOf("AlertDialog", "BasicAlertDialog", "BottomSheetScaffold", "DockedSearchBar", "DropdownMenu", "DropdownMenuItem", "ModalBottomSheet", "SearchBar"),
+      overlays.widgets.keys.map { it.substringAfter('/').substringBefore('(') }.sorted(),
+    )
     assertEquals(setOf("androidx.compose.material3.SheetState", "androidx.compose.material3.TooltipState"), overlays.remotes.keys)
     // Navigation and container states stay in core.
     for (stays in listOf("DrawerState", "SnackbarHostState", "TopAppBarState", "SwipeToDismissBoxState")) {

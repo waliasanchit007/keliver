@@ -32,16 +32,17 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
  * `updateTransition(target)` is a guest object holding the target the guest passed (exact, and the guest's own)
  * and the one before it (the segment's `initialState`). Its `animateFloat`, `animateDp` and `animateColor` return
  * the State an `animate*AsState` returns: the value the lambda gives for the target, read through the log, with a
- * reference carrying the spec `transitionSpec` gave for the segment. The host runs the animation where the value
- * is used (`animate*AsState` there), so nothing crosses while it runs.
+ * reference carrying the spec `transitionSpec` gave for the segment and the transition's id (`"tr":<id>`). The host
+ * runs the animation where the value is used, so nothing crosses while it runs.
  *
  * What the transition owns on the host and the guest cannot read (`currentState`, `isRunning`,
  * `totalDurationNanos`, `playTimeNanos`, `createChildTransition`, `AnimatedVisibility(transition)`) is an error
  * stub with a message, never a stale value. The guest's segment is Compose's (the previous target to the new one;
  * a `transitionSpec` that branches on `initialState`, retargeted A → B → C mid-flight with spring specs, gives
- * frames identical to native's: AnimationFamilyTest). The one KNOWN divergence is how the host retargets a value
- * that is still moving: Compose's transition replaces a non-spring spec with `spring(visibilityThreshold)` on
- * interruption, and the host's `animate*AsState` keeps the spec (docs/COMPOSE_GENERATOR_DESIGN.md §28).
+ * frames identical to native's: AnimationFamilyTest). A value retargeted while it is still moving is animated
+ * as Compose's transition does (MS4-20e): the host, seeing the mark, replaces a non-spring spec with
+ * `spring(visibilityThreshold)` (Compose's `interruptionSpec`) and keeps the velocity
+ * (docs/COMPOSE_GENERATOR_DESIGN.md §28).
  *
  * `rememberInfiniteTransition().animateFloat(initial, target, infiniteRepeatable(...))` is the host's: the guest
  * value is [initial] (what Compose's has at time zero), the reference carries the other end, and the host runs
@@ -58,7 +59,14 @@ public class Transition<S> internal constructor(
 ) {
   private val target = mutableStateOf(initialState)
   private var previous: S = initialState
+
+  /** MS4-20e: what the host is told this transition is (`AnimatedRef.transition`): one id per transition, from 1. */
+  internal val id: Int = nextTransitionId++
   private var last: S = initialState
+
+  /** M1 of #402's review: how many times the target state has changed (`AnimatedRef.segment`, wire `"seg"`); 0 until the first change. */
+  internal var segments: Int = 0
+    private set
 
   /** The state the transition is going to: the one the guest passed, exactly. */
   public val targetState: S get() = target.value
@@ -97,6 +105,7 @@ public class Transition<S> internal constructor(
     if (newTarget != last) {
       previous = last
       last = newTarget
+      segments++
     }
     target.value = newTarget
   }
@@ -111,6 +120,9 @@ public class Transition<S> internal constructor(
 
   private class SegmentImpl<S>(override val initialState: S, override val targetState: S) : Segment<S>
 }
+
+// One guest runs on one thread (QuickJS); the ids need only differ within it.
+private var nextTransitionId = 1
 
 /** As `androidx.compose.animation.core.updateTransition`. */
 @Composable
@@ -130,7 +142,7 @@ public fun <S> Transition<S>.animateFloat(
   targetValueByState: @Composable (state: S) -> Float,
 ): State<Float> {
   val spec = segment.transitionSpec()
-  return animateFloatAsState(targetValueByState(targetState), spec, label = label)
+  return floatReference(targetValueByState(targetState), spec, 0.01f, label, transition = id, segment = segments)
 }
 
 /** As `androidx.compose.animation.core.animateDp` on a transition. */
@@ -141,7 +153,7 @@ public fun <S> Transition<S>.animateDp(
   targetValueByState: @Composable (state: S) -> Dp,
 ): State<Dp> {
   val spec = segment.transitionSpec()
-  return animateDpAsState(targetValueByState(targetState), spec, label = label)
+  return dpReference(targetValueByState(targetState), spec, label, transition = id, segment = segments)
 }
 
 /** Shared with `dev.keliver.compose.animation.animateColor` on a transition. */
@@ -154,7 +166,7 @@ public fun <S> transitionColorReference(
   targetValueByState: @Composable (state: S) -> Color,
 ): State<Color> {
   val spec = transition.segment.transitionSpec()
-  return animatedColorReference(targetValueByState(transition.targetState), spec, false, label)
+  return colorReference(targetValueByState(transition.targetState), spec, false, label, transition = transition.id, segment = transition.segments)
 }
 
 /** As `androidx.compose.animation.core.InfiniteTransition`. Built by [rememberInfiniteTransition]; it holds nothing on the guest. */

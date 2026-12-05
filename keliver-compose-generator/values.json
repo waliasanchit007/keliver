@@ -52,6 +52,14 @@
     "androidx.compose.ui.graphics.PathMeasure",
     "androidx.compose.ui.graphics.PathHitTester"
   ],
+  "widgetAliases": [
+    "androidx.compose.foundation.text.KeyboardOptions",
+    "androidx.compose.ui.text.input.ImeAction",
+    "androidx.compose.ui.text.input.KeyboardCapitalization",
+    "androidx.compose.ui.text.input.KeyboardType",
+    "androidx.compose.ui.text.input.PasswordVisualTransformation",
+    "androidx.compose.ui.text.input.VisualTransformation"
+  ],
   "allowMutable": [
     "androidx.compose.animation.ContentTransform"
   ],

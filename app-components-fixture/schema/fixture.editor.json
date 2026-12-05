@@ -1,0 +1,11 @@
+{
+  "group": "fixture",
+  "widgets": [
+    {"name": "PriceTag", "compose": "example.app.PriceTag", "guest": "dev.keliver.example.app.PriceTag", "palette": "example.app", "tag": 1, "schemaClass": "GenPriceTag1", "doc": "A price label, on a tinted chip when highlighted.", "params": [{"name": "amount", "kind": "string", "type": "kotlin.String"}, {"name": "modifier", "kind": "modifier"}, {"name": "highlighted", "kind": "boolean", "type": "kotlin.Boolean", "default": "false", "defaultCase": "literal"}]},
+    {"name": "SectionCard", "compose": "example.app.SectionCard", "guest": "dev.keliver.example.app.SectionCard", "palette": "example.app", "tag": 2, "schemaClass": "GenSectionCard1", "doc": "A card with a title, and the caller's content below it (a slot).", "params": [{"name": "title", "kind": "string", "type": "kotlin.String"}, {"name": "modifier", "kind": "modifier"}, {"name": "content", "kind": "slot"}]},
+    {"name": "ProductRow", "compose": "example.app.ProductRow", "guest": "dev.keliver.example.app.ProductRow", "palette": "example.app", "tag": 3, "schemaClass": "GenProductRow1", "doc": "A product row: an event (`onAdd`), a nullable parameter with a literal default (`subtitle`) and a parameter whose default is an expression the host evaluates under its theme (`tint`).", "params": [{"name": "title", "kind": "string", "type": "kotlin.String"}, {"name": "onAdd", "kind": "event"}, {"name": "modifier", "kind": "modifier"}, {"name": "subtitle", "kind": "string", "type": "kotlin.String", "nullable": true, "default": "null", "defaultCase": "literal"}, {"name": "tint", "kind": "color", "type": "dev.keliver.compose.ui.graphics.Color", "default": "MaterialTheme.colorScheme.primary", "defaultCase": "expression"}]}
+  ],
+  "modifiers": [
+
+  ]
+}

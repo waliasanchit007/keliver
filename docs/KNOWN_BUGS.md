@@ -884,6 +884,46 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
+### U47. A running transition value whose OWN target does not change is not re-created when the transition's state changes — OPEN, RECORDED; HOST-ONLY FIX LATER (0.5.x) (found 2026-12-05, MS4-20e review)
+
+Compose's `Transition.updateTarget` resets every child animation on a target-STATE change, so a child whose own target
+is unchanged is still re-created (with `interruptionSpec` when it was running and its spec is not a spring). The host
+runs each value on its own and sees only its value's target, so it does nothing when that target is unchanged (a value
+that is the same in B and C, A to B then to C mid-tween: native switches it to the interruption spring toward the same
+target, the host keeps the tween). The guest now also sends a per-transition target-state counter (`"seg"`, beside
+`"tr"`; the host decodes it and ignores it). Fix: a per-GUEST registry of transitions keyed by `"tr"`, using `"seg"` to
+re-create every value on a state change; it also fixes U46. Design §28 ("What still differs"), pinned by
+`aRunningValueWhoseTargetIsUnchangedKeepsItsTweenOnTheHost` (native against native: `...NativeRecreatesAnUnchangedTarget...`).
+
+### U46. A settled transition value retargeted while another value of its transition still runs starts one frame late on the host — OPEN, CAUSE KNOWN (found 2026-12-05, MS4-20e)
+
+In `updateTransition`, a value that has settled while a sibling value of the same transition is still running (alpha
+`tween(100)` done, colour `tween(400)` running), then given a new target, starts its new animation at the last frame's
+time in native Compose (`TransitionAnimationState.updateAnimation` `delayed`s it by the running transition's play
+time) and at the next frame on the host, which runs each value on its own. One frame (16 ms) late: the 96 ms frame of
+`aSettledValueRetargetedWhileItsTransitionStillRunsIsOneFrameLateOnTheHost` differs by the whole box, largest channel
+difference 17 of 255; every other frame agrees. A value that is itself still moving when retargeted matches (MS4-20e).
+Fix: the host's values of one transition share a running state (a per-guest registry keyed by `"tr":<id>`, which also
+fixes U47), host-only. Design §28.
+
+### U45. A guest's default keyboard action (`defaultKeyboardAction`, `performDefaultAction`) runs a message late and can order against `LocalFocusManager` calls — OPEN, ACCEPTED FOR 0.5.0 (found 2026-12-05, MS4-17d review)
+
+A handler's request for Compose's default (`defaultKeyboardAction(ImeAction.Next)`, `performDefaultAction()`) crosses
+as a request counter on the field's `keyboardActions`/`onKeyboardAction` wire and runs on the host after the handler
+returns (docs/COMPOSE_GENERATOR_DESIGN.md §30). A `LocalFocusManager` command (`moveFocus`, `clearFocus`, MS4-44) in
+the same handler travels on another wire, so the host applies the two in tree order, not call order: a late default
+can run before or after the focus-manager command whatever order the handler wrote them in. The tree may also have
+changed by then (a removed field's default is lost, harmless since its focus clears). Workaround: do not mix a
+default action and a focus-manager command in one handler. Fix (ROADMAP P4 item): route the `Next`/`Previous`
+defaults through the FocusManager's sequenced command queue and keep only `Done` on the request path.
+
+### U44. `SecureTextField` does not exist, and `PasswordVisualTransformation(mask)` is an error — OPEN, ROW MS4-17e (found 2026-12-05, MS4-17d)
+
+A password on a `TextFieldState` needs `SecureTextField`/`OutlinedSecureTextField` (a `TextObfuscationMode` mirror and a
+`Char`), which are not generated: the `TextFieldState` overloads take no `visualTransformation`. Use a `String` field
+with `PasswordVisualTransformation()`. A custom mask (`PasswordVisualTransformation('*')`) is an error overload that
+says so: a `Char` does not cross in a call record yet. Planned as MS4-17e (0.5.x, additive).
+
 ### U43. A rounded box drawn with no layer differs by 3 pixels between native Compose and the guest — OPEN, CAUSE NOT INVESTIGATED (found 2026-12-05, MS4-20b)
 
 `Box(Modifier.size(48.dp).background(Color(0xFF6750A4), RoundedCornerShape(12.dp)))`, with no `alpha`, `graphicsLayer` or

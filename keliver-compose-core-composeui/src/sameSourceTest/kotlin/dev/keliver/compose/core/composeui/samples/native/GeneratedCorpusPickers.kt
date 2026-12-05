@@ -5,11 +5,21 @@
 
 package dev.keliver.compose.core.composeui.samples.native
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimeInput
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDefaults
+import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.material3.rememberTimePickerState
@@ -21,39 +31,111 @@ import dev.keliver.compose.core.composeui.CorpusEntry
 
 @Composable
 private fun S001() {
-  TimeInput(state = rememberTimePickerState())
+  DatePicker(state = rememberDatePickerState())
 }
 
 @Composable
 private fun S002() {
-  TimeInput(state = rememberTimePickerState(), modifier = Modifier.padding(4.dp), colors = TimePickerDefaults.colors(clockDialColor = Color(0xFFFFF9C4), clockDialSelectedContentColor = Color(0xFF1B5E20), clockDialUnselectedContentColor = Color(0xFF0D47A1), selectorColor = Color(0xFF4A148C), containerColor = Color(0xFFFFE0B2), periodSelectorBorderColor = Color(0xFF880E4F), periodSelectorSelectedContainerColor = Color(0xFFE1F5FE), periodSelectorUnselectedContainerColor = Color(0xFFF3E5F5), periodSelectorSelectedContentColor = Color(0xFF3E2723), periodSelectorUnselectedContentColor = Color(0xFF006064), timeSelectorSelectedContainerColor = Color(0xFFFCE4EC), timeSelectorUnselectedContainerColor = Color(0xFFE0F2F1), timeSelectorSelectedContentColor = Color(0xFFBF360C), timeSelectorUnselectedContentColor = Color(0xFF263238)))
+  DatePicker(state = rememberDatePickerState(), modifier = Modifier.padding(4.dp), dateFormatter = DatePickerDefaults.dateFormatter(yearSelectionSkeleton = "yMd", selectedDateSkeleton = "yMd", selectedDateDescriptionSkeleton = "yMd"), colors = DatePickerDefaults.colors(containerColor = Color(0xFFFFE0B2), titleContentColor = Color(0xFF1B5E20), headlineContentColor = Color(0xFF0D47A1), weekdayContentColor = Color(0xFF4A148C), subheadContentColor = Color(0xFF880E4F), navigationContentColor = Color(0xFF3E2723), yearContentColor = Color(0xFF006064), disabledYearContentColor = Color(0xFFBF360C), currentYearContentColor = Color(0xFF263238), selectedYearContentColor = Color(0xFF33691E), disabledSelectedYearContentColor = Color(0xFF311B92), selectedYearContainerColor = Color(0xFFFFF9C4), disabledSelectedYearContainerColor = Color(0xFFE1F5FE), dayContentColor = Color(0xFF6B1010), disabledDayContentColor = Color(0xFF0E255E), selectedDayContentColor = Color(0xFF34510C), disabledSelectedDayContentColor = Color(0xFF6B105F), selectedDayContainerColor = Color(0xFFF3E5F5), disabledSelectedDayContainerColor = Color(0xFFFCE4EC), todayContentColor = Color(0xFF0E5E50), todayDateBorderColor = Color(0xFF51310C), dayInSelectionRangeContentColor = Color(0xFF26106B), dayInSelectionRangeContainerColor = Color(0xFFE0F2F1), dividerColor = Color(0xFF115E0E)), showModeToggle = false)
 }
 
 @Composable
 private fun S003() {
-  TimeInput(colors = TimePickerDefaults.colors(), state = rememberTimePickerState())
+  DatePickerDialog(onDismissRequest = { }, confirmButton = { Text("confirmButton") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S004() {
-  TimeInput(colors = TimePickerDefaults.colors(clockDialColor = Color(0xFFFFF9C4), clockDialSelectedContentColor = Color(0xFF1B5E20), clockDialUnselectedContentColor = Color(0xFF0D47A1), selectorColor = Color(0xFF4A148C), containerColor = Color(0xFFFFE0B2), periodSelectorBorderColor = Color(0xFF880E4F), periodSelectorSelectedContainerColor = Color(0xFFE1F5FE), periodSelectorUnselectedContainerColor = Color(0xFFF3E5F5), periodSelectorSelectedContentColor = Color(0xFF3E2723), periodSelectorUnselectedContentColor = Color(0xFF006064), timeSelectorSelectedContainerColor = Color(0xFFFCE4EC), timeSelectorUnselectedContainerColor = Color(0xFFE0F2F1), timeSelectorSelectedContentColor = Color(0xFFBF360C), timeSelectorUnselectedContentColor = Color(0xFF263238)), state = rememberTimePickerState())
+  DatePickerDialog(onDismissRequest = { }, confirmButton = { Text("confirmButton") }, modifier = Modifier.padding(4.dp), dismissButton = { Text("dismissButton") }, shape = RoundedCornerShape(8.dp), tonalElevation = 16.dp, colors = DatePickerDefaults.colors(containerColor = Color(0xFFFFE0B2), titleContentColor = Color(0xFF1B5E20), headlineContentColor = Color(0xFF0D47A1), weekdayContentColor = Color(0xFF4A148C), subheadContentColor = Color(0xFF880E4F), navigationContentColor = Color(0xFF3E2723), yearContentColor = Color(0xFF006064), disabledYearContentColor = Color(0xFFBF360C), currentYearContentColor = Color(0xFF263238), selectedYearContentColor = Color(0xFF33691E), disabledSelectedYearContentColor = Color(0xFF311B92), selectedYearContainerColor = Color(0xFFFFF9C4), disabledSelectedYearContainerColor = Color(0xFFE1F5FE), dayContentColor = Color(0xFF6B1010), disabledDayContentColor = Color(0xFF0E255E), selectedDayContentColor = Color(0xFF34510C), disabledSelectedDayContentColor = Color(0xFF6B105F), selectedDayContainerColor = Color(0xFFF3E5F5), disabledSelectedDayContainerColor = Color(0xFFFCE4EC), todayContentColor = Color(0xFF0E5E50), todayDateBorderColor = Color(0xFF51310C), dayInSelectionRangeContentColor = Color(0xFF26106B), dayInSelectionRangeContainerColor = Color(0xFFE0F2F1), dividerColor = Color(0xFF115E0E)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
 private fun S005() {
-  val state = rememberDatePickerState(); Text("DatePickerState ${state.selectedDateMillis}")
+  DateRangePicker(state = rememberDateRangePickerState())
 }
 
 @Composable
 private fun S006() {
-  val state = rememberDateRangePickerState(); Text("DateRangePickerState ${state.selectedStartDateMillis}")
+  DateRangePicker(state = rememberDateRangePickerState(), modifier = Modifier.padding(4.dp), dateFormatter = DatePickerDefaults.dateFormatter(yearSelectionSkeleton = "yMd", selectedDateSkeleton = "yMd", selectedDateDescriptionSkeleton = "yMd"), colors = DatePickerDefaults.colors(containerColor = Color(0xFFFFE0B2), titleContentColor = Color(0xFF1B5E20), headlineContentColor = Color(0xFF0D47A1), weekdayContentColor = Color(0xFF4A148C), subheadContentColor = Color(0xFF880E4F), navigationContentColor = Color(0xFF3E2723), yearContentColor = Color(0xFF006064), disabledYearContentColor = Color(0xFFBF360C), currentYearContentColor = Color(0xFF263238), selectedYearContentColor = Color(0xFF33691E), disabledSelectedYearContentColor = Color(0xFF311B92), selectedYearContainerColor = Color(0xFFFFF9C4), disabledSelectedYearContainerColor = Color(0xFFE1F5FE), dayContentColor = Color(0xFF6B1010), disabledDayContentColor = Color(0xFF0E255E), selectedDayContentColor = Color(0xFF34510C), disabledSelectedDayContentColor = Color(0xFF6B105F), selectedDayContainerColor = Color(0xFFF3E5F5), disabledSelectedDayContainerColor = Color(0xFFFCE4EC), todayContentColor = Color(0xFF0E5E50), todayDateBorderColor = Color(0xFF51310C), dayInSelectionRangeContentColor = Color(0xFF26106B), dayInSelectionRangeContainerColor = Color(0xFFE0F2F1), dividerColor = Color(0xFF115E0E)), showModeToggle = false)
+}
+
+@Composable
+private fun S007() {
+  TimeInput(state = rememberTimePickerState())
+}
+
+@Composable
+private fun S008() {
+  TimeInput(state = rememberTimePickerState(), modifier = Modifier.padding(4.dp), colors = TimePickerDefaults.colors(clockDialColor = Color(0xFFFFF9C4), clockDialSelectedContentColor = Color(0xFF1B5E20), clockDialUnselectedContentColor = Color(0xFF0D47A1), selectorColor = Color(0xFF4A148C), containerColor = Color(0xFFFFE0B2), periodSelectorBorderColor = Color(0xFF880E4F), periodSelectorSelectedContainerColor = Color(0xFFE1F5FE), periodSelectorUnselectedContainerColor = Color(0xFFF3E5F5), periodSelectorSelectedContentColor = Color(0xFF3E2723), periodSelectorUnselectedContentColor = Color(0xFF006064), timeSelectorSelectedContainerColor = Color(0xFFFCE4EC), timeSelectorUnselectedContainerColor = Color(0xFFE0F2F1), timeSelectorSelectedContentColor = Color(0xFFBF360C), timeSelectorUnselectedContentColor = Color(0xFF263238)))
+}
+
+@Composable
+private fun S009() {
+  TimePicker(state = rememberTimePickerState())
+}
+
+@Composable
+private fun S010() {
+  TimePicker(state = rememberTimePickerState(), modifier = Modifier.padding(4.dp), colors = TimePickerDefaults.colors(clockDialColor = Color(0xFFFFF9C4), clockDialSelectedContentColor = Color(0xFF1B5E20), clockDialUnselectedContentColor = Color(0xFF0D47A1), selectorColor = Color(0xFF4A148C), containerColor = Color(0xFFFFE0B2), periodSelectorBorderColor = Color(0xFF880E4F), periodSelectorSelectedContainerColor = Color(0xFFE1F5FE), periodSelectorUnselectedContainerColor = Color(0xFFF3E5F5), periodSelectorSelectedContentColor = Color(0xFF3E2723), periodSelectorUnselectedContentColor = Color(0xFF006064), timeSelectorSelectedContainerColor = Color(0xFFFCE4EC), timeSelectorUnselectedContainerColor = Color(0xFFE0F2F1), timeSelectorSelectedContentColor = Color(0xFFBF360C), timeSelectorUnselectedContentColor = Color(0xFF263238)))
+}
+
+@Composable
+private fun S011() {
+  TimePickerDialog(onDismissRequest = { }, confirmButton = { Text("confirmButton") }, title = { Text("title") }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S012() {
+  TimePickerDialog(onDismissRequest = { }, confirmButton = { Text("confirmButton") }, title = { Text("title") }, modifier = Modifier.padding(4.dp), modeToggleButton = { Text("modeToggleButton") }, dismissButton = { Text("dismissButton") }, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S013() {
+  DatePicker(colors = DatePickerDefaults.colors(), state = rememberDatePickerState())
+}
+
+@Composable
+private fun S014() {
+  DatePicker(colors = DatePickerDefaults.colors(containerColor = Color(0xFFFFE0B2), titleContentColor = Color(0xFF1B5E20), headlineContentColor = Color(0xFF0D47A1), weekdayContentColor = Color(0xFF4A148C), subheadContentColor = Color(0xFF880E4F), navigationContentColor = Color(0xFF3E2723), yearContentColor = Color(0xFF006064), disabledYearContentColor = Color(0xFFBF360C), currentYearContentColor = Color(0xFF263238), selectedYearContentColor = Color(0xFF33691E), disabledSelectedYearContentColor = Color(0xFF311B92), selectedYearContainerColor = Color(0xFFFFF9C4), disabledSelectedYearContainerColor = Color(0xFFE1F5FE), dayContentColor = Color(0xFF6B1010), disabledDayContentColor = Color(0xFF0E255E), selectedDayContentColor = Color(0xFF34510C), disabledSelectedDayContentColor = Color(0xFF6B105F), selectedDayContainerColor = Color(0xFFF3E5F5), disabledSelectedDayContainerColor = Color(0xFFFCE4EC), todayContentColor = Color(0xFF0E5E50), todayDateBorderColor = Color(0xFF51310C), dayInSelectionRangeContentColor = Color(0xFF26106B), dayInSelectionRangeContainerColor = Color(0xFFE0F2F1), dividerColor = Color(0xFF115E0E)), state = rememberDatePickerState())
+}
+
+@Composable
+private fun S015() {
+  DatePicker(dateFormatter = DatePickerDefaults.dateFormatter(yearSelectionSkeleton = "yMd", selectedDateSkeleton = "yMd", selectedDateDescriptionSkeleton = "yMd"), state = rememberDatePickerState())
+}
+
+@Composable
+private fun S016() {
+  TimeInput(colors = TimePickerDefaults.colors(), state = rememberTimePickerState())
+}
+
+@Composable
+private fun S017() {
+  TimeInput(colors = TimePickerDefaults.colors(clockDialColor = Color(0xFFFFF9C4), clockDialSelectedContentColor = Color(0xFF1B5E20), clockDialUnselectedContentColor = Color(0xFF0D47A1), selectorColor = Color(0xFF4A148C), containerColor = Color(0xFFFFE0B2), periodSelectorBorderColor = Color(0xFF880E4F), periodSelectorSelectedContainerColor = Color(0xFFE1F5FE), periodSelectorUnselectedContainerColor = Color(0xFFF3E5F5), periodSelectorSelectedContentColor = Color(0xFF3E2723), periodSelectorUnselectedContentColor = Color(0xFF006064), timeSelectorSelectedContainerColor = Color(0xFFFCE4EC), timeSelectorUnselectedContainerColor = Color(0xFFE0F2F1), timeSelectorSelectedContentColor = Color(0xFFBF360C), timeSelectorUnselectedContentColor = Color(0xFF263238)), state = rememberTimePickerState())
+}
+
+@Composable
+private fun S018() {
+  TimePicker(layoutType = TimePickerDefaults.layoutType(), state = rememberTimePickerState())
 }
 
 internal val generatedCorpusPickers: List<CorpusEntry> = listOf(
-  CorpusEntry("TimeInput(state,modifier,colors)#defaults") { S001() },
-  CorpusEntry("TimeInput(state,modifier,colors)#explicit") { S002() },
-  CorpusEntry("TimeInput(state,modifier,colors)#factory TimePickerDefaults.colors()") { S003() },
-  CorpusEntry("TimeInput(state,modifier,colors)#factory TimePickerDefaults.colors(clockDialColor,clockDialSelectedContentColor,clockDialUnselectedContentColor,selectorColor,containerColor,periodSelectorBorderColor,periodSelectorSelectedContainerColor,periodSelectorUnselectedContainerColor,periodSelectorSelectedContentColor,periodSelectorUnselectedContentColor,timeSelectorSelectedContainerColor,timeSelectorUnselectedContainerColor,timeSelectorSelectedContentColor,timeSelectorUnselectedContentColor)") { S004() },
-  CorpusEntry("DatePickerState#created") { S005() },
-  CorpusEntry("DateRangePickerState#created") { S006() },
+  CorpusEntry("DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)#defaults") { S001() },
+  CorpusEntry("DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)#explicit") { S002() },
+  CorpusEntry("DatePickerDialog(onDismissRequest,confirmButton,modifier,dismissButton,shape,tonalElevation,colors,properties,content)#defaults") { S003() },
+  CorpusEntry("DatePickerDialog(onDismissRequest,confirmButton,modifier,dismissButton,shape,tonalElevation,colors,properties,content)#explicit") { S004() },
+  CorpusEntry("DateRangePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)#defaults") { S005() },
+  CorpusEntry("DateRangePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)#explicit") { S006() },
+  CorpusEntry("TimeInput(state,modifier,colors)#defaults") { S007() },
+  CorpusEntry("TimeInput(state,modifier,colors)#explicit") { S008() },
+  CorpusEntry("TimePicker(state,modifier,colors,layoutType)#defaults") { S009() },
+  CorpusEntry("TimePicker(state,modifier,colors,layoutType)#explicit") { S010() },
+  CorpusEntry("TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)#defaults") { S011() },
+  CorpusEntry("TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)#explicit") { S012() },
+  CorpusEntry("DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)#factory DatePickerDefaults.colors()") { S013() },
+  CorpusEntry("DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)#factory DatePickerDefaults.colors(containerColor,titleContentColor,headlineContentColor,weekdayContentColor,subheadContentColor,navigationContentColor,yearContentColor,disabledYearContentColor,currentYearContentColor,selectedYearContentColor,disabledSelectedYearContentColor,selectedYearContainerColor,disabledSelectedYearContainerColor,dayContentColor,disabledDayContentColor,selectedDayContentColor,disabledSelectedDayContentColor,selectedDayContainerColor,disabledSelectedDayContainerColor,todayContentColor,todayDateBorderColor,dayInSelectionRangeContentColor,dayInSelectionRangeContainerColor,dividerColor,dateTextFieldColors)") { S014() },
+  CorpusEntry("DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)#factory DatePickerDefaults.dateFormatter(yearSelectionSkeleton,selectedDateSkeleton,selectedDateDescriptionSkeleton)") { S015() },
+  CorpusEntry("TimeInput(state,modifier,colors)#factory TimePickerDefaults.colors()") { S016() },
+  CorpusEntry("TimeInput(state,modifier,colors)#factory TimePickerDefaults.colors(clockDialColor,clockDialSelectedContentColor,clockDialUnselectedContentColor,selectorColor,containerColor,periodSelectorBorderColor,periodSelectorSelectedContainerColor,periodSelectorUnselectedContainerColor,periodSelectorSelectedContentColor,periodSelectorUnselectedContentColor,timeSelectorSelectedContainerColor,timeSelectorUnselectedContainerColor,timeSelectorSelectedContentColor,timeSelectorUnselectedContentColor)") { S017() },
+  CorpusEntry("TimePicker(state,modifier,colors,layoutType)#factory TimePickerDefaults.layoutType()") { S018() },
 )

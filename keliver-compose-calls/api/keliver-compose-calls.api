@@ -3599,3 +3599,14 @@ public abstract interface class dev/keliver/calls/runtime/ScopeRecording {
 	public fun recordCommand (ILkotlinx/serialization/json/JsonObject;Lkotlinx/serialization/json/JsonObject;)V
 }
 
+public final class dev/keliver/compose/foundation/text/GeneratedCallAliasesKt {
+	public static final fun KeyboardOptions (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ljava/lang/Boolean;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
+	public static final fun KeyboardOptions (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;ZLdev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ljava/lang/Boolean;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
+	public static synthetic fun KeyboardOptions$default (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;Ljava/lang/Boolean;Ldev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
+	public static synthetic fun KeyboardOptions$default (Ldev/keliver/calls/compose/ui/text/input/KeyboardCapitalization;ZLdev/keliver/calls/compose/ui/text/input/KeyboardType;Ldev/keliver/calls/compose/ui/text/input/ImeAction;Ljava/lang/Boolean;ILjava/lang/Object;)Ldev/keliver/calls/compose/foundation/text/KeyboardOptions;
+}
+
+public final class dev/keliver/compose/ui/text/input/GeneratedCallAliasesKt {
+	public static final fun PasswordVisualTransformation ()Ldev/keliver/calls/compose/ui/text/input/PasswordVisualTransformation;
+}
+
