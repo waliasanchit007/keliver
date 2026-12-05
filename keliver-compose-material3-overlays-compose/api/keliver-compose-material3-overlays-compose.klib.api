@@ -19,6 +19,7 @@ final enum class dev.keliver.compose.material3/SheetValue : kotlin/Enum<dev.keli
 }
 
 final class dev.keliver.compose.material3/SheetState { // dev.keliver.compose.material3/SheetState|null[0]
+    constructor <init>() // dev.keliver.compose.material3/SheetState.<init>|<init>(){}[0]
     constructor <init>(dev.keliver.compose.remote/RemoteObject) // dev.keliver.compose.material3/SheetState.<init>|<init>(dev.keliver.compose.remote.RemoteObject){}[0]
 
     final val currentValue // dev.keliver.compose.material3/SheetState.currentValue|{}currentValue[0]
@@ -47,6 +48,7 @@ final class dev.keliver.compose.material3/SheetState { // dev.keliver.compose.ma
 }
 
 final class dev.keliver.compose.material3/TooltipState { // dev.keliver.compose.material3/TooltipState|null[0]
+    constructor <init>() // dev.keliver.compose.material3/TooltipState.<init>|<init>(){}[0]
     constructor <init>(dev.keliver.compose.remote/RemoteObject) // dev.keliver.compose.material3/TooltipState.<init>|<init>(dev.keliver.compose.remote.RemoteObject){}[0]
 
     final val isPersistent // dev.keliver.compose.material3/TooltipState.isPersistent|{}isPersistent[0]

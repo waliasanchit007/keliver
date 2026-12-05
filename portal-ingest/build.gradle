@@ -12,17 +12,85 @@ afterEvaluate {
   }
 }
 
+def productRootSchema = rootProject.file('keliver-compose-generator/root.json')
+def productRoot = new groovy.json.JsonSlurper().parse(productRootSchema)
+def groupPrefix = 'dev.keliver.compose.'
+// A group is a `keliver-compose-<group>-schema` directory; its name may carry hyphens
+// (`material3-pickers`) that its package segment drops (`material3pickers`). A root dependency
+// `dev.keliver.compose.<segment>.<Class>` names the ONE group whose name, hyphens removed, is
+// <segment>; anything else fails the build (ComposeCatalog.declaredProductGroups applies the same rule).
+def schemaGroups = rootProject.projectDir.listFiles({ f ->
+  // Only directories with an editor file are groups (`keliver-compose-root-schema` has none), as at run time.
+  def group = f.name.startsWith('keliver-compose-') && f.name.endsWith('-schema') ?
+    f.name.substring('keliver-compose-'.length(), f.name.length() - '-schema'.length()) : null
+  f.isDirectory() && group != null && new File(f, "${group}.editor.json").isFile()
+} as FileFilter).collect { it.name.substring('keliver-compose-'.length(), it.name.length() - '-schema'.length()) }
+def productGroups = productRoot.dependencies.collect { dependency ->
+  def type = dependency.type
+  if (!(type instanceof String) || !type.startsWith(groupPrefix)) {
+    throw new GradleException("Unexpected generated root dependency type: ${type}")
+  }
+  def segment = type.substring(groupPrefix.length()).tokenize('.').first()
+  def matches = schemaGroups.findAll { it.replace('-', '') == segment }
+  if (matches.size() != 1) {
+    throw new GradleException("Root dependency ${type} names package segment '${segment}', which matches ${matches.size()} schema groups ${matches} among ${schemaGroups.sort()}")
+  }
+  matches.first()
+}
+if (productGroups.size() != productGroups.toSet().size()) {
+  throw new GradleException('The generated root schema declares a product group more than once')
+}
+def productEditorFiles = productGroups.collect { group ->
+  rootProject.file("keliver-compose-${group}-schema/${group}.editor.json")
+}
+def generatedCatalog = layout.buildDirectory.file('generated/compose-editor/catalog.json')
+def generateComposeEditorCatalog = tasks.register('generateComposeEditorCatalog') {
+  inputs.file(productRootSchema)
+  inputs.files(productEditorFiles)
+  outputs.file(generatedCatalog)
+  doLast {
+    def json = new groovy.json.JsonSlurper()
+    def documents = productGroups.withIndex().collect { group, index ->
+      def metadata = productEditorFiles[index]
+      if (!metadata.isFile()) throw new GradleException("Missing generated editor metadata: ${metadata}")
+      def document = json.parse(metadata)
+      if (document.group != group) {
+        throw new GradleException("${metadata} declares group '${document.group}', expected '${group}'")
+      }
+      metadata.text.trim()
+    }
+    def output = generatedCatalog.get().asFile
+    output.parentFile.mkdirs()
+    output.text = "[${documents.join(',')}]"
+  }
+}
+
+tasks.named('processResources').configure {
+  dependsOn(generateComposeEditorCatalog)
+  from(productRootSchema) {
+    into 'compose-editor'
+    rename { 'root.json' }
+  }
+  productEditorFiles.each { metadata ->
+    from(metadata) {
+      into 'compose-editor'
+    }
+  }
+  from(generatedCatalog) {
+    into 'compose-editor'
+    rename { 'catalog.json' }
+  }
+}
+
 dependencies {
   api projects.portalDocument
   api projects.portalFlow                     // #13 F1: FlowSpec returned by FlowRecognizer
   implementation projects.portalCore          // generated catalog grounds the grammar
   implementation libs.kotlin.compilerEmbeddable
-  // ED0 spike (docs/ED0_SPIKE.md), read only when its flag is on: Compose values are evaluated
-  // into the guest's own mirrors and encoded with their wire codecs. compileOnly, so the prototype
-  // never reaches a shipped classpath (portal-relay, the tools zip); ShippedClasspathTest proves
-  // the flag-off path loads none of its classes.
-  compileOnly projects.keliverComposeValues
-  // The catalog's JSON, flag on only; at run time it comes through portal-document, as before.
+  // ED0 (MS4-29): generated Compose values are read by default and need the guest value codecs
+  // on shipped classpaths (portal-relay and the tools bundle).
+  implementation projects.keliverComposeValues
+  // The generated catalog's JSON; at run time it comes through portal-document, as before.
   compileOnly libs.kotlinx.serialization.json
   testImplementation projects.keliverComposeValues
   testImplementation libs.kotlinx.serialization.json
@@ -35,22 +103,28 @@ tasks.named('test').configure {
     'dev.keliver.portal.parityFixtures',
     rootProject.file('portal-parity-fixtures').absolutePath,
   )
-  // ED0 spike: the generated catalog and Gate A's sample screen (its tests turn the flag on themselves).
+  // ED0 fixtures use the spike catalog explicitly; production uses the root's product groups by default.
   systemProperty('dev.keliver.portal.ed0.editorJson', rootProject.file('keliver-compose-gatea-schema/gatea.editor.json').absolutePath)
   systemProperty('dev.keliver.portal.valuesEditor', rootProject.file('keliver-compose-generator/values.editor.json').absolutePath)
   systemProperty(
     'dev.keliver.portal.ed0.sample',
     rootProject.file('keliver-compose-gatea-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/gatea/composeui/samples/guest/SampleCard.kt').absolutePath,
   )
+  systemProperty(
+    'dev.keliver.portal.ms429.corpus',
+    rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/guest').absolutePath,
+  )
   // MS4-10: every group's editor metadata (the catalog snapshot test reads them all).
   systemProperty('dev.keliver.portal.ms410.schemaRoot', rootProject.projectDir.absolutePath)
-  ['core', 'coil', 'gatea', 'material3-pickers', 'material3-overlays'].each { g ->
-    inputs.file(rootProject.file("keliver-compose-${g}-schema/${g}.editor.json"))
-  }
+  // Every product group's editor file (derived from the root, so the optional groups are inputs too)
+  // plus the prototype group the ED0 fixtures read.
+  inputs.files(productEditorFiles)
+  inputs.file(rootProject.file('keliver-compose-gatea-schema/gatea.editor.json'))
+  inputs.dir(rootProject.file('keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/guest'))
   inputs.file(rootProject.file('keliver-compose-gatea-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/gatea/composeui/samples/guest/SampleCard.kt'))
   inputs.file(rootProject.file('keliver-compose-generator/values.editor.json'))
-  // ShippedClasspathTest: what a shipped consumer loads (main output + runtimeClasspath, which has no
-  // keliver-compose-values), plus this module's test classes for the probe it runs there.
+  // ShippedClasspathTest: what a shipped consumer loads (main output + runtimeClasspath), plus this
+  // module's test classes for the probe it runs there.
   def shipped = sourceSets.main.runtimeClasspath
   def probe = sourceSets.test.output.classesDirs
   inputs.files(shipped).withPropertyName('ed0ShippedClasspath').withNormalizer(ClasspathNormalizer)

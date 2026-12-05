@@ -82,7 +82,8 @@ The cold line waits for the launch to settle: 1.5 s after the data's frame end, 
 after the swap (and the pixel comparison), 8 s after onCreate at most (`a6_settle=capped`).
 
 **A-7's configurations without changing a setting**: `--es a6cfg "fontScale=1.3"`, `"locale=hi-IN"`
-or `"night=yes"` is stored by the launch that carries it and applied by the next process to the
+or `"night=flip"` (the OPPOSITE of the phone's own mode, so the case always differs; `night=yes`/`no` stay
+for a known phone) is stored by the launch that carries it and applied by the next process to the
 activity's base context (`A6Config`), so its resources, Compose and the key all see it; `-` clears it.
 
 **iOS, mode `cachedframe`** ([`A6CachedFrameIos.kt`](../../keliver-compose-gatea-sample-ios/src/iosMain/kotlin/dev/keliver/compose/gatea/sample/ios/A6CachedFrameIos.kt)):
@@ -120,12 +121,85 @@ twenty minutes is not a verdict (A-3's bar is 0 ms, A-4's 10 ms; the review's M3
 | `a5fault` (not in the default run) | `cf-a5-fault` | `cf-a5` with `--es a6fault emptyswap` | A-5's self-check: the swap's frames after its first are drawn empty for 60 ms; the analysis must say NOT MET |
 
 **A-7's sequence** (every launch labelled `--es a6case`): `prime-1`, `prime-2`; then for each of
-`fontscale` (`fontScale=1.3`), `locale` (`locale=hi-IN`), `dark` (`night=yes`): `<case>-set` (the
+`fontscale` (`fontScale=1.3`), `locale` (`locale=hi-IN`), `dark` (`night=flip`): `<case>-set` (the
 wish stored; this process is still default), `<case>` (the case: a screen recording,
 `a7-<case>.mp4`), `<case>-clear` and `<case>-back`; then `signout` (`--es a6session -`),
 `signout-back`, `signout-back2`; `deeplink` (`--es a6route detail/7`), `deeplink-back`; `release`
 (`--es a6release r2`: the recorded and the loaded identity both change, as a new release's would),
 `release-back`, `release-back2`; and `control` (the default again: a frame must draw).
+
+A configuration case (`fontscale`, `locale`, `dark`) whose `a6_cfg` equals the default launch's (the
+control's) changed nothing on this phone (`night=yes` on a phone already in dark mode, in A6's A12
+run): `analyse.sh` names it **INVALID**, a setup failure, not FAIL or PASS; a FAIL elsewhere still
+makes A-7 NOT MET. `run.sh a7` runs the A-7 stage alone.
+
+## A6b: the ordering arms (PR "NF5 A6b")
+
+A6's A12 run (A-3 +133.5 ms, A-4 +32.5 ms) pointed at the host's ORDER: the store's read and the
+frame's composition run on the main thread before the guest's code load starts (the code load started
+about 104 ms later than the plain guest's; about 30 ms of A-3 and 10 ms of A-4 come after the load has
+started). The designed host has the same order (`SHOW_BEFORE_COMPUTE.md` 2.1; `KeliverScreen.kt`
+starts the load in a `LaunchedEffect`), so these arms test the claim in the bench. Selectable with
+`-e x`, on the same marks (`frameDrawn`, `tookOver`, the draw trace, the pixel check with `a5px`):
+
+| Arm (`x=`) | What it does | Code |
+|---|---|---|
+| `cachedframe,prestart` | NF4's prestart: the code load starts in `bindApplication` (the provider acts on the PREVIOUS launch's wish: stageP puts a primer launch before every measured one); `takePrestarted` already accepts it (same `x`) and marks `prestartUsed` | `ThreewayPrestart.kt` |
+| `cachedframe,loadfirst` | the activity creates the guest app and starts its code load BEFORE `A6CachedFrame` is built; the frame's composition waits for `codeLoadStart` (`frameAllowed`, as `parallel` waits for the lookup). **`loadfirst` also applies to the plain guest** (`-e x loadfirst`: guest-cl, guest-dl): the plain guest otherwise starts its load after the first composition, so the arm would be compared with a later load start, not just a different frame order | `ThreewayActivity.kt` `prepareGuest`, `onCreate`; `A6CachedFrame.start` |
+| `cachedframe,ioread` | the store's open and read run on `a6-io`; the frame composes when the read lands (`land`). The hand-off structure is in the first composition (the live tree is not rebuilt), and a miss ends it at once (`discarded`) | `A6CachedFrame.start`, `openAndRead`, `land`, `Host` |
+| `cachedframe,loadfirst,ioread` | both | |
+
+Each has a hit arm and a no-frame arm (a new session every launch): run.sh `stageC` (guest-c, guest-cl,
+cf-loadfirst, cf-ioread, cf-loadfirst-ioread; interleaved), `stageD` (guest-d, guest-dl and the `-nf`
+arms; interleaved), `a5b` (below), `stageP` (guest-prestart, cf-prestart, cf-prestart-nf; interleaved
+with primers). `analyse.sh` reports each arm's `codeLoadStart`, `contentSet`, main-thread
+`a6Total`/`a6Start` and took-over against its guest, and adds verdict lines **`A-1[<arm>]`** (first
+content ≤ stageA's native + 400; NO DATA without it), **`A-3[<arm>]`** (took over ≤ the arm's guest's
+data frame + 0) and **`A-4[<arm>]`** (no frame ≤ the arm's guest + 10): the SAME pre-registered bars, no
+bar changed. Each is judged against the guest that ran INTERLEAVED with it: guest-c/guest-d for the
+ioread arms, **guest-cl/guest-dl for the loadfirst arms** (the same early load start), guest-prestart
+for prestart (the same prestarted conditions); stageA's plain guest and stageB's guest-nf are only
+REPORTED. **A-3[arm] is INVALID** when the frame drew in fewer than 80% of the launches (a gated frame
+that never shows makes the arm the plain guest, which would pass); every line prints "the frame drew in
+k of n launches". A prestart arm's launches must carry the `prestartUsed` mark (THIS launch took the
+prestarted app; otherwise INVALID, "not prestarted").
+
+**stageP is interleaved, with primers.** The provider prestarts from the PREVIOUS launch's wish and
+`takePrestarted` uses it only when this launch's `x` is the same, so each measured launch is preceded by
+a primer launch (not recorded) with its own `x`; the three arms then alternate round after round (33
+more launches), as the others do, instead of running in blocks minutes apart (A-4's bar is 10 ms). The
+primer of cf-prestart-nf has the default session, so the measured launch really changes the session.
+
+**`a5b`: A-5's pixels on the new arms** whose frame lands in a LATER composition (`loadfirst`, `ioread`,
+both): `cf-a5-loadfirst`, `cf-a5-ioread`, `cf-a5-loadfirst-ioread`, five measured launches each, images
+named per arm (`a5-<arm>-<uptime>-frame|live|bad.png`), and `A-5[<arm>]` lines with cf-a5's rule. Prestart
+is not run (its swap is not new). **The A12 session's `a5b` was INVALID** (`missed:frames=36–40`): the
+capture rejected a launch whose first and last images had a different pixel count (`a.size != b.size`),
+and the first image was taken when `frameComposed` flipped, i.e. at an EARLIER, empty draw of a frame
+composed in a later recomposition. Fixed: the capture starts at the first window draw of the frame (`F`,
+from the draw listener); a size change after it is a BAD frame (`differing=size`, `bad≥1`, `sizeChanged=true`),
+never missed; every result carries `size0` (the first image's size), `state0` (the draw state at the first
+capture) and the first image's ink, and the PNGs are always saved (per arm and launch). `missed` is left only
+for a launch with no image at all.
+
+**Limitations of the order inside a round.** stageC and stageD ROTATE the arms' order per round (round k
+starts at arm k mod 5); stageA, stageB and stageP keep a fixed order (A6's), and a5b runs its arms in blocks
+(a pixel check, not a timing, so the order does not matter). Same-setup guests agreed across stages within
+about 3–7 ms on the A12, so a position effect looks small.
+**stageP's numbers are PRIMED** (each measured launch follows a launch with its own `x`); stageA/C/D's are
+not, so they must not be compared across stages: only `A-1[cf-prestart]` crosses (against stageA's native,
+with its 400 ms margin).
+
+**Marks (A-6).** The main thread's work that A6 did not account for is now marked: `n_a6TotalMs` (the
+whole block in `onCreate`), `n_a6StartMs`, `n_a6ConfigMs` (`configurationOf`), `n_a6RecorderMs`
+(`FrameRecorder` construction), `n_a6PrefsMs` (the first read of SharedPreferences). The key diff of a
+miss (A-7's bench-only diagnostic) now runs on `a6-io` after the read, off the critical path; under
+`ioread` the open and read are `n_frameOpenIoMs`/`n_frameReadIoMs`. Because of that move, **stageB's
+cf-noframe no longer pays the main-thread key diff** (a prefs read, decoding, the `hostBuild` lazy): A-4
+from this session is a corrected measurement, not identical to A6's, and matters only if the two
+sessions' A-4 are compared. `analysis.txt` prints the new marks (cf-cachefirst and cf-noframe).
+**A-7's verdict precedence:** a FAIL makes A-7 NOT MET even after an INVALID or missing case (earlier an
+INVALID/NO DATA stayed); INVALID alone is INVALID.
 
 ## The bar, fixed before the run
 
@@ -244,7 +318,7 @@ adb -s SERIAL shell mkdir -p /data/local/tmp/nf5a6
 adb -s SERIAL push R/docs/nf5-a6/run.sh R/docs/nf5-a6/analyse.sh /data/local/tmp/nf5a6/
 ```
 
-**4. Run** (about 25 minutes: 66 + 22 + 11 + 6 launches of about 11 s, and A-7's 25 with recordings;
+**4. Run** (about 25 minutes: 66 + 22 + 11 + 6 launches of about 11 s, and A-7's 23 with recordings (2 primes, 3 × 4 configuration launches, 3 + 2 + 3 for signout, deeplink and release, the control; a count of 25 in an earlier version of this file was a typo);
 detached; `N=2 NA5=1` before `nohup` is the emulator's short form):
 
 ```
@@ -255,7 +329,7 @@ Done when `adb -s SERIAL shell cat /data/local/tmp/nf5a6/done.txt` prints `done`
 
 **5. Check the run.** `adb -s SERIAL shell cat /data/local/tmp/nf5a6/log.txt /data/local/tmp/nf5a6/out/run.log`:
 the `TIMEOUT` lines (each is a lost launch: `analysis.txt` lists them and says `LOST`); every `DONE`
-line lists 11 cold lines per arm (cf-a5 6, a7 25).
+line lists 11 cold lines per arm (cf-a5 6, a7 23).
 
 **6. Read the verdicts** (the analysis ran at the end of `run.sh`; `sh analyse.sh out` again after a
 rerun): `adb -s SERIAL shell cat /data/local/tmp/nf5a6/out/analysis.txt`. Read each arm's validity
@@ -294,6 +368,84 @@ SHOW_BEFORE_COMPUTE.md's section 0, in its own PR. The owner reads them before (
 
 **What the owner reads:** `== verdicts` (A-1 to A-8); A-2b's lead and, if it misses, decision 8;
 A-3's difference; A-6's read and open times; the A-7 recordings; the A-5 image pairs.
+
+## The next phone checkpoint: A6b's run sheet (batched with NF5 B1's shells)
+
+Steps 0–3 and 5–7 are the run sheet above, from the A6b head. **One APK:** NF5 B1's stage is STACKED on
+A6b's head (B1's branch is based on it), so the phone gets one build and one install, and B1's own
+stage runs as one more `run.sh <its stage>` call after this one (a B1 branch that is not based on A6b
+needs a second install and its own reference stage). The run, in one detached call (N=10, NA5=5):
+
+```
+adb -s SERIAL shell '(nohup sh /data/local/tmp/nf5a6/run.sh stageA stageB stageC stageD a5b stageP a7 < /dev/null > /data/local/tmp/nf5a6/log.txt 2>&1 &)'
+```
+
+| Stage | Arms | Launches | Why |
+|---|---|---|---|
+| `stageA`, `stageB` | A6's references (plain guest, guest-nf, native, the cf arms) | 66 + 22 | **the same-day references** (maintainer's ruling 2026-12-05): A6b's arms are judged against their own interleaved guests and REPORTED against these |
+| `stageC` | guest-c, guest-cl, cf-loadfirst, cf-ioread, cf-loadfirst-ioread | 55 | A-1/A-3 per arm |
+| `stageD` | guest-d, guest-dl, cf-loadfirst-nf, cf-ioread-nf, cf-loadfirst-ioread-nf | 55 | A-4 per arm |
+| `a5b` | cf-a5-loadfirst, cf-a5-ioread, cf-a5-loadfirst-ioread | 18 | A-5 per arm (NA5=5) |
+| `stageP` | guest-prestart, cf-prestart, cf-prestart-nf, with a primer before each | 66 | A-1/A-3/A-4 under NF4's prestart |
+| `a7` | A-7 alone, with `night=flip` | 23 | A-7's dark case, valid on any phone |
+
+**305 launches** (282 of 10–12 s, about 52 minutes, plus a7's 23 at about 20 s with recordings, about 8
+minutes): **about 60–65 minutes of phone time** (without stageA/B: 217 launches, about 45 minutes; the
+A6 session's references are then only as same-day as that session). `analysis.txt` ends with the nine A6
+verdict lines and then `A-1[<arm>]` / `A-3[<arm>]` / `A-4[<arm>]` / `A-5[<arm>]` lines (`A-1[arm]` and
+`A-3[arm]` are INVALID when the frame drew in fewer than 80% of the launches). `out/` keeps the files of
+every stage run, a rerun stage replaces its own files (`begin` removes them), and `analyse.sh` re-reads all
+of it. `run.sh a7` alone re-runs A-7 (an `a7-*.mp4` per case, to be looked at: the owner's screenshot half).
+
+**A-5 rerun, and A-2's comparability, at the next A12 checkpoint** (install THIS head: one APK):
+1. **A-5 rerun: steps 2–6 of the run sheet with `run.sh a5b`**, NA5=5: push `run.sh` and `analyse.sh`
+   (step 3), `adb shell '(NA5=5 nohup sh /data/local/tmp/nf5a6/run.sh a5b < /dev/null >
+   /data/local/tmp/nf5a6/log.txt 2>&1 &)'` (step 4), poll `done.txt`, read `out/analysis.txt`, pull `out/`
+   (step 7), `rm -rf /data/local/tmp/nf5a6` (about 18 launches of about 20 s with the pixel capture,
+   **about 6 minutes**). Read `A-5[<arm>]` and, for any BAD or missed launch, `size0`, `firstFms` (the first
+   `F` draw, ms after onCreate), `state0`, `ink`, `sizeChangeAt`/`sizeChangePost` and the saved
+   `a5-<arm>-<uptime>-*.png` pairs (a size change saves its `-bad.png` even before the swap). **A NOT MET
+   caused only by size (`NOT MET (size: k of n …)`) does not count until the PNGs are read**: a window or
+   inset change unrelated to the frame (keyguard, system bars) would trip it too.
+   **Maintainer ruling (2026-12-05, after the A12 rerun; a definition fix, not a new bar):** when the
+   window's height changes BEFORE the swap, A-5 compares the overlapping rows; any differing pixel in the
+   overlap, or a size change after the swap, stays BAD. On the A12 every changed launch was the window
+   being 28 px taller (1,555 against 1,527) for its first one or two frames, and every saved pair matched
+   the settled screen in all 1,527 overlapping rows (PR #394, `docs/nf5-a6/results-a12-c/a5-overlap.txt`).
+   `FrameCapture` does not compare the overlap yet: the next kit that measures A-5 implements it (crop
+   both images to the smaller height before `pixelDiff`, and keep `sizeChangeAt`/`sizeChangePost`).
+2. **A-2's comparability check** (A6b's references moved on the A12: A-2 796.5 against A6's 622.5, the
+   frame drawing about 260 ms after the lookup ended against about 120 before; the diff of A6's kit
+   against this head does not touch that path, see the PR).
+   - **Builds.** **A** = `01ec823b8e17`, the build A6's A12 run used (docs/THREE_WAY_BENCHMARK.md's NF5 A6
+     "Provenance"). **B** = this head. The order is **A → B → A** (or B → A → B), so drift shows between the
+     two runs of the same build. If A and B differ, build **C** = `d34de2422` (main after #390: it already
+     carries #389, #385 and #383, the libraries and the host modifier path) and run it too: C against A
+     splits the kit from the libraries.
+   - **Each build**: its own worktree and its own scratch `M2` (a separate `-Dmaven.repo.local`; the
+     libraries are published per build), the benchmark APK built as in step 1, `adb install -r -d`, then
+     the profileinstaller broadcast and `cmd package compile -f -m speed-profile dev.keliver.sample` AFTER
+     each install.
+   - **Scripts.** THIS head's `run.sh` and `analyse.sh` for every run: A6's build works with them (its kit
+     already has every extra stageA passes: `--es a6cfg -`, `--es a6session`, `-e x cachedframe[,parallel|
+     throttle|throttleitems]`, and logs `a6_cfgOverride`, `lookupStart`, `lookupDone`, `a6_cfg`; the
+     columns this head's `analyse.sh` adds read `-` for it).
+   - **Per run**: `run.sh stageA` (N=10, 66 launches, about 12 minutes), then PULL `out/` (`begin` deletes
+     stageA's files, and the closing `analysis.txt` is overwritten by the next run) and clean
+     `/data/local/tmp/nf5a6`. Three runs (A, B, A): about 40 minutes.
+   - **Reading.** From `cf-parallel.rows` (columns named in the header line): column 2 (`frameDrawn`) minus
+     column 14 (`lookupDone`), median of the 10 rows; and each run's own `native` and `guest` medians
+     (column 1, `dataDrawn`) as the phone's state. The threshold: same-setup medians reproduce within 3–7 ms
+     and the effect is about 130 ms, so call the shift **the phone's** if the two A runs sit within about
+     20 ms of the B run on that difference, **the kit's (or the libraries')** if A and B differ by more than
+     about 60 ms with the two A runs agreeing, otherwise **inconclusive**.
+
+**The iOS A-8 rerun** (the simulator, in parallel on the Mac, about 20 minutes): `bash
+scripts/keliver-nf5-a6-ios-sim.sh --out N/a6-ios` as before. **A-8 needs no change**: its arms are
+unchanged, and the A6 review's reading is that its miss (noframe 262 against guestnf 240.5 + 10) is
+not the store (about 1.65 ms read on iOS) but the simulator's noise (guestnf's own spread was 113 ms).
+`--runs 20` would tighten it without touching a bar; whether iOS also needs an ordering arm waits for
+the Android ordering result.
 
 ## The dry run, 2026-12-04 (no phone; the Mac, its emulator and its simulator)
 

@@ -27,6 +27,9 @@ import kotlinx.serialization.json.longOrNull
  */
 @Stable
 public class SwipeToDismissBoxState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `SwipeToDismissBoxState()` cannot be constructed in a guest: the state lives on the host. Use `rememberSwipeToDismissBoxState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 
@@ -36,19 +39,19 @@ public class SwipeToDismissBoxState(public val remote: RemoteObject) {
   }
 
   /** The host's `currentValue`, as last reported (observed from the first read; at most once a frame). */
-  public val currentValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(3)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.first()
+  public val currentValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(3)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.Settled
 
   /** The host's `targetValue`, as last reported (observed from the first read; at most once a frame). */
-  public val targetValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(4)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.first()
+  public val targetValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(4)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.Settled
 
   /** The host's `settledValue`, as last reported (observed from the first read; at most once a frame). */
-  public val settledValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(5)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.first()
+  public val settledValue: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(5)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.Settled
 
   /** The host's `progress`, as last reported (observed from the first read; at most once a frame). */
   public val progress: kotlin.Float get() = remote.read(1)?.jsonPrimitive?.floatOrNull ?: 0f
 
   /** The host's `dismissDirection`, as last reported (observed from the first read; at most once a frame). */
-  public val dismissDirection: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(6)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.first()
+  public val dismissDirection: dev.keliver.compose.material3.SwipeToDismissBoxValue get() = remote.read(6)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.SwipeToDismissBoxValue.Settled
 
   @Deprecated("Keliver: `SwipeToDismissBoxState.requireOffset` returns a value synchronously: the host's answer cannot be waited for in composition.", level = DeprecationLevel.ERROR)
   public fun requireOffset(vararg args: Any?, block: Any? = null): Nothing = error("not remote")
@@ -96,6 +99,9 @@ public fun rememberSwipeToDismissBoxState(): SwipeToDismissBoxState {
  */
 @Stable
 public class SliderState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `SliderState()` cannot be constructed in a guest: the state lives on the host. Use `rememberSliderState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 
@@ -188,6 +194,9 @@ public fun rememberSliderState(value: kotlin.Float = 0f, steps: kotlin.Int = 0):
  */
 @Stable
 public class RangeSliderState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `RangeSliderState()` cannot be constructed in a guest: the state lives on the host. Use `rememberRangeSliderState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 
@@ -264,6 +273,9 @@ public fun rememberRangeSliderState(activeRangeStart: kotlin.Float = 0f, activeR
  */
 @Stable
 public class TopAppBarState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `TopAppBarState()` cannot be constructed in a guest: the state lives on the host. Use `rememberTopAppBarState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 
@@ -346,6 +358,9 @@ public fun rememberTopAppBarState(initialHeightOffset: kotlin.Float = 0f, initia
  */
 @Stable
 public class DrawerState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `DrawerState()` cannot be constructed in a guest: the state lives on the host. Use `rememberDrawerState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 
@@ -416,6 +431,7 @@ public fun rememberDrawerState(initialValue: dev.keliver.compose.material3.Drawe
         put("initialValue", peek(3) ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
       }
     }.also { r ->
+      r.seed(5, restore.saved?.get("initialValue") ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
       r.seed(3, restore.saved?.get("initialValue") ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
       restore.saved = null
       restore.live = {
@@ -434,6 +450,9 @@ public fun rememberDrawerState(initialValue: dev.keliver.compose.material3.Drawe
  */
 @Stable
 public class SnackbarHostState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `SnackbarHostState()` cannot be constructed in a guest: the state lives on the host. Use `rememberSnackbarHostState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 

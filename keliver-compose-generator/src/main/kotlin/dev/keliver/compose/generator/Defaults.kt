@@ -131,7 +131,8 @@ class DefaultsMirror(
     if (overloads.isEmpty()) return Member.Unsupported(ownerFq, name, "no public function $name", call = true)
     // A type only a deprecated overload returns (material3's `ChipBorder`, which Compose replaced by
     // `BorderStroke?`) is not mirrored: the host has no converter for it and the guest could not use it.
-    val visible = overloads.filter { !it.isHidden && !(it.deprecation != null && it.returns.fq == DEPRECATED_ONLY_RETURN) }
+    // General: a deprecated overload is left out when a non-deprecated one exists and returns another type.
+    val visible = visibleOverloads(overloads, { it.isHidden }, { it.deprecation != null }, { it.returns.fq })
     visible.map { it.returns.fq }.distinct().singleOrNull()?.let { refused[it] }
       ?.let { return Member.Unsupported(ownerFq, name, it.removeSuffix("."), call = true) }
     return Member.Factory(ownerFq, name, visible)
@@ -247,7 +248,14 @@ class DefaultsMirror(
   private fun fmt(f: Float): String = if (f == f.toInt().toFloat()) f.toInt().toString() else f.toString()
 
   companion object {
-    private const val DEPRECATED_ONLY_RETURN = "androidx.compose.material3.ChipBorder"
+    /**
+     * The overloads a factory mirrors: not hidden, and a deprecated one only when a non-deprecated overload
+     * returns the same type (a type only a deprecated overload returns, `ChipBorder`, is not mirrored).
+     */
+    internal fun <T> visibleOverloads(all: List<T>, hidden: (T) -> Boolean, deprecated: (T) -> Boolean, returns: (T) -> String): List<T> {
+      val modern = all.filter { !hidden(it) && !deprecated(it) }.map(returns).toSet()
+      return all.filter { !hidden(it) && !(deprecated(it) && modern.isNotEmpty() && returns(it) !in modern) }
+    }
 
     /** The arguments of the call whose `(` is just before [open] in [expr]: how many are positional, and the named ones. */
     internal fun callArguments(expr: String, open: Int): Pair<Int, Set<String>> {

@@ -20,6 +20,7 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
@@ -160,6 +161,222 @@ class CorpusEmitTest {
   @Test fun noExplicitSampleHoldsAnArgumentEqualToItsDefault() {
     val explicit = core.native(CORPUS_FILE).lines().filter { "minLines = 1" in it || "PageSize.Fill" in it || "fontSize = 16.sp" in it }
     assertEquals(emptyList(), explicit)
+  }
+
+  /**
+   * Every call in [line] (a factory, a widget or a modifier, nested ones too): its own named `Color(0x…)` arguments, by
+   * balanced parentheses, as (call text, parameter to value).
+   */
+  private fun colorArguments(line: String): List<Pair<String, List<Pair<String, String>>>> {
+    val calls = mutableListOf<Pair<String, List<Pair<String, String>>>>()
+    for (m in Regex("""\b\w+\(""").findAll(line)) {
+      var depth = 0
+      var i = m.range.last
+      val args = mutableListOf<String>()
+      var start = i + 1
+      var braces = 0
+      while (i < line.length) {
+        val c = line[i]
+        if (c == '(' || c == '[') {
+          depth++
+        } else if (c == ']') {
+          depth--
+        } else if (c == '{') {
+          braces++
+        } else if (c == '}') {
+          braces--
+        } else if (c == ')' && --depth == 0) {
+          args += line.substring(start, i)
+          break
+        } else if (c == ',' && depth == 1 && braces == 0) {
+          args += line.substring(start, i)
+          start = i + 1
+        }
+        i++
+      }
+      val colors = args.mapNotNull { Regex("""^\s*(\w+) = Color\((0x[0-9A-Fa-f]+)\)\s*$""").find(it)?.let { r -> r.groupValues[1] to r.groupValues[2] } }
+      if (colors.isNotEmpty()) calls += line.substring(m.range.first, minOf(i + 1, line.length)) to colors
+    }
+    return calls
+  }
+
+  @Test fun noTwoColorParametersOfOneDeclarationShareAValue() {
+    val all = CorpusEmitter.PALETTE_DARK + CorpusEmitter.PALETTE_PALE + CorpusEmitter.FIXED_COLORS.values
+    assertEquals(all.size, all.toSet().size, "the palettes and the fixed colours are disjoint")
+    var several = 0
+    // The core corpus just generated, and the checked-in ones of the picker and overlay groups (TimePicker's colours live there).
+    val samples = File("../keliver-compose-core-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/core/composeui/samples/native")
+    val others = listOf("GeneratedCorpusPickers.kt", "GeneratedCorpusOverlays.kt").map { File(samples, it).readText() }
+    for (line in (listOf(core.native(CORPUS_FILE)) + others).flatMap { it.lines() }) {
+      for ((call, colors) in colorArguments(line)) {
+        if (colors.size < 2) continue
+        several++
+        val dup = colors.groupBy { it.second }.filter { it.value.size > 1 }
+        assertEquals(emptyMap(), dup, "two Color parameters share a value in: $call")
+      }
+    }
+    assertTrue(several > 5, "the check looked at $several calls with several colours")
+    // The cases the review named (TopAppBar, ListItem, TimePicker's colours) and direct widget and modifier arguments are scanned.
+    val text = core.native(CORPUS_FILE) + others.joinToString("\n")
+    for (f in listOf("TopAppBarDefaults.topAppBarColors(", "ListItemDefaults.colors(", "TimePickerDefaults.colors(", "trackColor = Color(")) assertTrue(f in text, "$f is in the corpus")
+  }
+
+  /** The synthetic widget the same-as-default, colour and softWrap tests generate a corpus for. */
+  private fun synthetic(vararg params: Pair<String, Pair<String, String?>>): CorpusEmitter.Result {
+    val infos = params.map { (n, td) -> ParamInfo(n, TypeRef(td.first), td.second != null, td.second) }
+    val decl = DeclInfo(spec = "x.Fake(${infos.joinToString(",") { it.name }})", pkg = "x", name = "Fake", owner = null, receiver = null, params = infos, returns = TypeRef("kotlin.Unit"), isInline = false)
+    val classified = infos.map { Classified(it, ParamKind.VALUE, if (it.hasDefault) DefaultCase.LITERAL else DefaultCase.NONE) }
+    val plan = Plan.Generated(decl, LockEntry(tag = 1, name = "GenFake1", params = infos.withIndex().associate { (i, p) -> p.name to i + 1 }, since = 1), classified)
+    val config = Config(
+      group = "t", schemaPackage = "x", schemaName = "X", dependencies = emptyList(), declarations = emptyList(), errors = emptyList(),
+      typeMessages = emptyMap(), icons = emptyList(), extras = emptyList(),
+    )
+    return CorpusEmitter(config, listOf(plan), emptyList(), Lock(group = "t", widgets = mapOf(decl.key to plan.entry))).emit()
+  }
+
+  /** End to end (review of #388, L4): a re-spelt numeric default makes the generator refuse, a different one does not. */
+  @Test fun theSameAsDefaultCheckFiresOnAReSpeltDefault() {
+    val sp = "androidx.compose.ui.unit.TextUnit"
+    val failure = assertFailsWith<IllegalStateException> { synthetic("other" to (sp to "14.0.sp")) }
+    assertTrue("equal to the parameter's default" in failure.message!!, failure.message)
+    assertTrue("other" in failure.message!!, failure.message)
+    // Another default: no complaint, and the explicit sample says 14.sp.
+    assertTrue("other = 14.sp" in synthetic("other" to (sp to "15.sp")).native)
+  }
+
+  /** L2: a declaration with more Color parameters of one class than the palette has fails, not wraps. */
+  @Test fun aPaletteOverflowFailsInsteadOfWrapping() {
+    val color = "androidx.compose.ui.graphics.Color"
+    val names = (1..CorpusEmitter.PALETTE_DARK.size + 1).map { "tint$it" }
+    val failure = assertFailsWith<IllegalStateException> { synthetic(*names.map { it to (color to "Color.Unspecified") }.toTypedArray()) }
+    assertTrue("lengthen the palette" in failure.message!!, failure.message)
+    // Exactly the palette's size is fine, and every value is distinct.
+    val ok = synthetic(*names.dropLast(1).map { it to (color to "Color.Unspecified") }.toTypedArray()).native
+    val used = Regex("""tint\d+ = Color\((0x\w+)\)""").findAll(ok).map { it.groupValues[1] }.toList()
+    assertEquals(CorpusEmitter.PALETTE_DARK.size, used.toSet().size)
+  }
+
+  /** L3: a content colour is drawn ON a container, so it is dark, even for the clock dial's. */
+  @Test fun aClockDialContentColorIsDarkAndItsContainerPale() {
+    val color = "androidx.compose.ui.graphics.Color"
+    val text = synthetic("clockDialColor" to (color to "Color.Unspecified"), "clockDialSelectedContentColor" to (color to "Color.Unspecified")).native
+    fun value(n: String) = Regex("$n = Color\\((0x\\w+)\\)").find(text)!!.groupValues[1]
+    assertTrue(value("clockDialColor") in CorpusEmitter.PALETTE_PALE)
+    assertTrue(value("clockDialSelectedContentColor") in CorpusEmitter.PALETTE_DARK)
+  }
+
+  @Test fun aSampleWithALineLimitKeepsSoftWrapOn() {
+    val limited = core.native(CORPUS_FILE).lines().filter { "maxLines = 2" in it }
+    assertTrue(limited.isNotEmpty())
+    for (l in limited) assertTrue("softWrap = false" !in l, l)
+  }
+
+  /** M1: the corpus still sees `softWrap`: a text declaration has a no-wrap sample (line limits at their defaults), counted in its report row. */
+  @Test fun aTextDeclarationHasANoWrapSampleCountedInItsRow() {
+    val noWrap = core.native(CORPUS_FILE).lines().filter { "softWrap = false" in it }
+    assertTrue(noWrap.size >= 2, "Text and BasicText each have one: ${noWrap.size}")
+    for (l in noWrap) assertTrue("maxLines" !in l && "minLines" !in l, "line limits stay at their defaults: $l")
+    val ids = Regex("CorpusEntry\\(\"([^\"]+#nowrap)\"").findAll(core.native(CORPUS_FILE)).map { it.groupValues[1] }.toList()
+    assertEquals(noWrap.size, ids.size)
+    val rows = rows(core.report("core"))
+    for (id in ids) {
+      val row = rows.single { r -> r[0] == id.removeSuffix("#nowrap") }
+      assertEquals("3", row[3], "the report row counts the no-wrap sample: ${row[0]}")
+    }
+  }
+
+  @Test fun theSameAsDefaultCheckComparesNumbersByValue() {
+    assertTrue(CorpusEmitter.sameConstant("16.sp", "16.sp"))
+    assertTrue(CorpusEmitter.sameConstant("16.sp", "16.0.sp"))
+    assertTrue(CorpusEmitter.sameConstant("0.5f", "0.50f"))
+    assertTrue(CorpusEmitter.sameConstant("3", "03"))
+    assertTrue(!CorpusEmitter.sameConstant("16.sp", "16.dp"), "another unit is another value")
+    assertTrue(!CorpusEmitter.sameConstant("16.sp", "14.sp"))
+    assertTrue(!CorpusEmitter.sameConstant("16.sp", null))
+  }
+
+  private fun generatedText(group: Generated, side: String, file: String): String =
+    File(group.dir, "core/$side").walkTopDown().filter { it.isFile && it.name == file }.joinToString("\n") { it.readText() }
+
+  /** Item 6: an enum field reads Compose's default before the host's first report, not the enum's first entry. */
+  @Test fun anEnumFieldStartsAtComposesDefaultNotTheFirstEntry() {
+    val remote = generatedText(core, "guest", "GeneratedRemote.kt")
+    val swipe = remote.substringAfter("class SwipeToDismissBoxState(").substringBefore("\n}\n")
+    assertTrue("SwipeToDismissBoxValue.Settled" in swipe && "entries.first()" !in swipe.substringAfter("currentValue").substringBefore("\n\n"), swipe)
+  }
+
+  /** Item 7: `SnackbarHostState()` in a guest is a compile error that names `rememberSnackbarHostState()`. */
+  @Test fun constructingAProxyInAGuestIsAnErrorThatNamesItsFactory() {
+    val remote = generatedText(core, "guest", "GeneratedRemote.kt")
+    val snackbar = remote.substringAfter("class SnackbarHostState(").substringBefore("\n}\n")
+    assertTrue("level = DeprecationLevel.ERROR" in snackbar.substringBefore("public constructor()"), snackbar)
+    assertTrue("Use `rememberSnackbarHostState()`" in snackbar, snackbar)
+    assertTrue("public constructor() : this(" in snackbar, snackbar)
+  }
+
+  /** Each constructor stub names the factory that really returns that proxy, and the factory builds it through the primary constructor. */
+  @Test fun everyProxyConstructorMessageNamesItsOwnFactory() {
+    // The checked-in guest files of every group (core, material3 pickers and overlays hold proxies): the generator wrote them.
+    val files = File("..").walkTopDown().onEnter { it.name !in setOf("build", ".git", ".gradle", "node_modules", "reference") }
+      .filter { it.isFile && Regex("GeneratedRemote\\w*\\.kt").matches(it.name) && "/commonMain/kotlin/dev/keliver/compose/" in it.path && "composeui" !in it.path }.toList()
+    var total = 0
+    for (file in files) {
+      val remote = file.readText()
+      val messages = Regex("Keliver: `(\\w+)\\(\\)` cannot be constructed in a guest.*?Use `(\\w+)\\(\\)`").findAll(remote).map { it.groupValues[1] to it.groupValues[2] }.toList()
+      total += messages.size
+      for ((cls, factory) in messages) {
+        assertTrue(Regex("public fun $factory\\(.*\\): $cls \\{").containsMatchIn(remote), "$cls: `$factory` is not its factory (${file.name})")
+        assertTrue("return remember(remote) { $cls(remote) }" in remote, "$cls: the factory constructs through the primary constructor")
+      }
+    }
+    assertEquals(15, total, "one message per proxy, across the guest files of every group: ${files.map { it.path }}")
+  }
+
+  /** Item 11: a factory argument that was not sent and has no default (a Boolean `enabled`) still runs Compose's factory. */
+  @Test fun aMissingBooleanFactoryArgumentStillRunsComposesFactory() {
+    val host = generatedText(core, "host", "Generated.kt")
+    val line = host.lines().first { "outlinedIconButtonBorder(" in it && " -> run {" in it }
+    // The stand-in is `true` AND the mismatch is still reported (a version-skewed guest).
+    assertTrue("val enabled = call.arg<kotlin.Boolean>(1) ?: run { reportMismatchOnce(\"IconButtonDefaults.outlinedIconButtonBorder: 'enabled' not sent; true instead\"); true };" in line, line)
+    assertTrue("return@run" !in line, line)
+    // Only a Boolean named `enabled` gets a stand-in (another Boolean, `selected`, has no safe one).
+    val standIns = Regex("'(\\w+)' not sent; true instead").findAll(host).map { it.groupValues[1] }.toSet()
+    assertEquals(setOf("enabled"), standIns)
+  }
+
+  /** L-b: the stand-in is for `enabled` only; a Boolean `selected` without a default must NOT get `true` (this fails if the name limit goes). */
+  @Test fun onlyAnEnabledBooleanGetsAStandIn() {
+    val boolean = "kotlin.Boolean"
+    val enabled = hostStandIn("IconButtonDefaults", "outlinedIconButtonBorder", "enabled", boolean)
+    assertTrue(enabled != null && "; true }" in enabled && "reportMismatchOnce" in enabled, enabled)
+    assertEquals(null, hostStandIn("FilterChipDefaults", "filterChipBorder", "selected", boolean))
+    assertEquals(null, hostStandIn("X", "f", "enabled", "kotlin.Int"))
+  }
+
+  /** L1/L5: DrawerState's other same-type field is seeded from the RESTORED value, like the restored field, and the argument otherwise. */
+  @Test fun aSeededEnumFieldFollowsTheRestoredValue() {
+    val remote = generatedText(core, "guest", "GeneratedRemote.kt")
+    val drawer = remote.substringAfter("public fun rememberDrawerState(").substringBefore("return remember(remote)")
+    val seeds = Regex("r\\.seed\\((\\d+), (.*)\\)").findAll(drawer).map { it.groupValues[1] to it.groupValues[2] }.toList()
+    assertEquals(2, seeds.size, drawer)
+    for ((_, expr) in seeds) assertTrue("restore.saved?.get(\"initialValue\") ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name)" == expr, "$expr: every DrawerValue field reads the saved value first")
+    // The state with no restore keeps the plain argument seed.
+    val swipe = remote.substringAfter("public fun rememberSwipeToDismissBoxState(").substringBefore("return remember(remote)")
+    assertTrue("restore" !in swipe, swipe)
+  }
+
+  /** L5 (item 12): a deprecated overload is dropped only when a non-deprecated one returns another type. */
+  @Test fun aDeprecatedOverloadIsDroppedOnlyWhenAModernOneReturnsAnotherType() {
+    class O(val name: String, val ret: String, val deprecated: Boolean = false, val hidden: Boolean = false)
+    fun visible(vararg o: O) = DefaultsMirror.visibleOverloads(o.toList(), { it.hidden }, { it.deprecated }, { it.ret }).map { it.name }
+    // ChipBorder (deprecated) beside BorderStroke (modern): dropped.
+    assertEquals(listOf("new"), visible(O("old", "ChipBorder", deprecated = true), O("new", "BorderStroke")))
+    // A deprecated overload of the same type stays.
+    assertEquals(listOf("old", "new"), visible(O("old", "BorderStroke", deprecated = true), O("new", "BorderStroke")))
+    // Only deprecated overloads: all stay (there is nothing to prefer).
+    assertEquals(listOf("a", "b"), visible(O("a", "X", deprecated = true), O("b", "Y", deprecated = true)))
+    // Hidden ones never.
+    assertEquals(listOf("new"), visible(O("h", "BorderStroke", hidden = true), O("new", "BorderStroke")))
   }
 
   @Test fun coilHasARowForEveryLockEntryAndNoneIsUncovered() {
