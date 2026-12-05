@@ -218,7 +218,9 @@ class CorpusEmitter(
           name.startsWith("max") -> "96.dp"
           // Larger than the 24 dp child the hosted box wraps, so a minimum shows.
           name.startsWith("min") -> "40.dp"
-          name == "thickness" || name == "width" && decl.name == "border" -> "2.dp"
+          // A border's width (the modifier's, or a border factory's: `SegmentedButtonDefaults.borderStroke`, which became every
+          // BorderStroke parameter's representative in MS4-17b) stays thin, so the content it is drawn over still shows.
+          name == "thickness" || name == "width" && (decl.name == "border" || decl.name == "borderStroke") -> "2.dp"
           else -> "16.dp"
         },
         "androidx.compose.ui.unit.dp",

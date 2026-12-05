@@ -112,7 +112,9 @@ class CorpusEmitTest {
       // The overlays group's DropdownMenuItem adds the two MenuDefaults.itemColors overloads, exempt the same way (none): 9.
       // Then core's navigation family: 13 widgets (12 full; NavigationRailItem partial, its colours have no explicit overload)
       // and NavigationRailItemDefaults.colors() (full): 241 full, 8 partial.
-      listOf(241, 8, 0, 9),
+      // MS4-17b (design §31): the scope-receiving widgets, all full: the two segmented rows, the two SegmentedButtons and
+      // NavigationBarItem (5), SegmentedButtonDefaults.colors (2), .borderStroke (1) and NavigationBarItemDefaults.colors (2): 251.
+      listOf(251, 8, 0, 9),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

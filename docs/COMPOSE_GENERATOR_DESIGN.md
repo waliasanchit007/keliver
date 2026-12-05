@@ -1553,3 +1553,60 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   `TextFieldState` fields, the name field's `onKeyboardAction` calls `performDefaultAction()` (the focus moves to the
   PIN) and the PIN's reaches the guest; an unhandled action runs Compose's default with no guest event; the same
   events, in the same order, as natively.
+
+## 31. MS4-17b: scope receivers for extension widgets
+
+Some widgets are extensions of their parent's scope and have no receiver-less overload: `SegmentedButton` on
+`SingleChoiceSegmentedButtonRowScope` and `MultiChoiceSegmentedButtonRowScope`, `NavigationBarItem` on NavigationBar's
+`RowScope`, `PlainTooltip` and `RichTooltip` on `TooltipScope`. Compose's function needs the real scope object (the segmented
+row's scope wrapper carries the row's semantics; `NavigationBarItem` calls `Modifier.weight`), and until this part the host
+passed a parent's scope only to the child's scoped modifiers (`applyScoped`, §9), so they were curated `notYet` stubs.
+
+- **Which widgets.** `ApiReader.find` marks a widget spec named with a receiver (`pkg.Name@Scope(…)`, §22) as needing its
+  scope (`DeclInfo.needsScope`, `scopeReceiver`) when Compose has no receiver-less function of that name with the same
+  parameters. `ColumnScope.AnimatedVisibility` has one, so its renderer keeps calling the plain overload with its own
+  defaults (§22), unchanged; nothing else in the lock changes behaviour.
+- **The guest keeps Compose's shape.** The stub is the extension of the guest's scope mirror
+  (`fun SingleChoiceSegmentedButtonRowScope.SegmentedButton(…)`), as §22's scoped overloads already were, and the scope
+  interface extends the guest's `RowScope` because Compose's does, so `Modifier.weight` resolves inside it and same-source code
+  compiles unchanged. The generation fails when no generated slot (the group's own, or for a group with a base, its base's)
+  gives the receiver: no guest code could call the widget.
+- **The host passes the real scope into the renderer.** Such a renderer implements `ScopeReceiving` (core-composeui's
+  `Runtime.kt`, `@RedwoodCodegenApi`): its body is `RenderIn(scope, incoming)` instead of the `value` lambda, and it calls
+  Compose's extension on `scope as? <Scope>` (imported under an alias, `OnScope<Name>`, because a fully qualified extension
+  call does not resolve against an implicit receiver). `ScopedChildren.Render(scope)`, which already receives the real scope
+  object of the parent's content lambda, calls `RenderIn` for such a child instead of `value`. Every other widget is rendered
+  as before, so this costs nothing where it is not used (no composition local).
+- **What is supported.** A scope-receiving widget is drawn when it is a direct child, in the host's widget tree, of a slot
+  whose receiver is (or extends) its scope. That covers everything Compose's DSL marker lets a screen write: a call in the
+  content lambda, inside `if`/`for`/`key`, and inside the screen's own composable that extends the scope
+  (`@Composable fun MultiChoiceSegmentedButtonRowScope.ItalicButton()`), which emits no host widget of its own.
+  `RowScope.NavigationBarItem` is drawn in any parent whose slot gives a real `RowScope` (NavigationBar, a Row, a segmented
+  row), as natively.
+- **What is not, and why it is not an error stub.** A guest that keeps a scope and uses it inside another container
+  (`val row = this; Box { with(row) { SegmentedButton(…) } }`) compiles: Kotlin cannot tell it from the supported form, so no
+  stub can refuse it (the guest's scope mirrors carry no `@LayoutScopeMarker`, so even an implicit outer receiver compiles in the
+  guest where Compose refuses it; adding the marker to every generated scope is a decision for a later part). The host's button
+  then receives the inner container's scope (or none, at the root or in a retained entry): it draws nothing and reports once
+  (`reportMissingScope`, through the mismatch sink). `ScopeReceiversTest` pins it.
+- **The editor's canvas** cannot pass a scope into `renderGenerated`, so it draws no scope-receiving widget (it reports the
+  node, as for a lazy list); the rows and bars draw.
+- **`SegmentedButtonDefaults.itemShape` is computed in the guest.** Every segmented button takes a `shape` with no default,
+  and Compose's samples pass `itemShape(index, count)`; it is not a factory any default names, so the values run did not write
+  it. The new config key `guestComputedDefaults` (the values owner's) lists `*Defaults` members the guest computes itself, each
+  one the generator knows (`GuestComputedDefaults.kt`): `itemShape` is Compose's arithmetic (the base shape for one button, its
+  start for the first, its end for the last, a rectangle between) over `baseShape`, which is the full-corner token Compose draws
+  as `CircleShape` whatever the theme. The result is an ordinary rounded or cut `Shape`: no factory tag, no host replay.
+- **What the segmented buttons leave to the host.** `border` (its default reads `colors.borderColor(enabled, selected)`, an
+  internal member, `dropParams`), `icon` (its default draws `SegmentedButtonDefaults.Icon`, so the slot is dropped as §29's
+  pickers' titles are: the host draws Compose's checkmark) and `interactionSource`.
+- **Lock.** Core's lock reaches **level 19**, one level for this part's core widgets: `SingleChoiceSegmentedButtonRow`,
+  `MultiChoiceSegmentedButtonRow`, both `SegmentedButton` overloads and `NavigationBarItem` (widget tags 95–99), and the
+  factories `SegmentedButtonDefaults.colors` (both overloads), `borderStroke` and `NavigationBarItemDefaults.colors` (both).
+  No tag changed.
+- **Tests.** `ScopeReceiverTest` (generator): which declarations need a scope, the guest's extension stubs and scope
+  interface, the renderers' `ScopeReceiving` call, the canvas skip, the guest-computed `itemShape`, and the config's checks.
+  `ScopeReceiversTest` (core-composeui, JVM): a screen with both segmented rows (one button drawn by the screen's own
+  extension function) and a navigation bar draws 0 differing pixels from native Compose before and after a tap on a segment,
+  a toggle and an item, each tap reaching the guest; and the captured-scope case draws nothing and reports once. The corpus
+  samples each widget in its parent (CorpusEmit's wrappers).
