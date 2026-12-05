@@ -884,6 +884,17 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
+### U44. A settled transition value retargeted while another value of its transition still runs starts one frame late on the host — OPEN, CAUSE KNOWN (found 2026-12-05, MS4-20e)
+
+In `updateTransition`, a value that has settled while a sibling value of the same transition is still running (alpha
+`tween(100)` done, colour `tween(400)` running), then given a new target, starts its new animation at the last frame's
+time in native Compose (`TransitionAnimationState.updateAnimation` `delayed`s it by the running transition's play
+time) and at the next frame on the host, which runs each value on its own. One frame (16 ms) late: the 96 ms frame of
+`aSettledValueRetargetedWhileItsTransitionStillRunsIsOneFrameLateOnTheHost` differs by the whole box, largest channel
+difference 17 of 255; every other frame agrees. A value that is itself still moving when retargeted matches (MS4-20e).
+Fix: the host's values of one transition share a running state (the reference carries the transition's id,
+`"tr":<id>`, for that), host-only. Design §28.
+
 ### U43. A rounded box drawn with no layer differs by 3 pixels between native Compose and the guest — OPEN, CAUSE NOT INVESTIGATED (found 2026-12-05, MS4-20b)
 
 `Box(Modifier.size(48.dp).background(Color(0xFF6750A4), RoundedCornerShape(12.dp)))`, with no `alpha`, `graphicsLayer` or

@@ -239,7 +239,7 @@ internal fun Float.animated(refs: List<ExtraAnimated>, name: String): Float {
     return rememberInfiniteTransition().animateFloat(target, to.jsonPrimitive.float, infinite, label).value
   }
   // MS4-20e: a transition's value (see the core host).
-  if (ref.transition != 0)return animateTransitionValue(target, Float.VectorConverter, spec, floatInterruption).value
+  if (ref.transition != 0) return animateTransitionValue(target, Float.VectorConverter, spec, floatInterruption).value
   return animateFloatAsState(target, spec, threshold, label).value
 }
 
@@ -250,7 +250,7 @@ internal fun Dp.animated(refs: List<ExtraAnimated>, name: String): Dp {
   val target = this
   val spec = remember(ref.spec) { ref.spec?.toAnimationSpec<Dp>() ?: spring(visibilityThreshold = Dp.VisibilityThreshold) }
   val label = ref.label ?: "DpAnimation"
-  if (ref.transition != 0)return animateTransitionValue(target, Dp.VectorConverter, spec, dpInterruption).value
+  if (ref.transition != 0) return animateTransitionValue(target, Dp.VectorConverter, spec, dpInterruption).value
   return animateDpAsState(target, spec, label).value
 }
 
@@ -265,7 +265,7 @@ internal fun Color.animated(refs: List<ExtraAnimated>, name: String): Color {
     val infinite = remember(ref.spec) { ref.spec.toInfiniteSpec<Color>() }
     return rememberInfiniteTransition().animateColor(target, Color(to.jsonPrimitive.content.toULong()), infinite, label).value
   }
-  if (ref.transition != 0){
+  if (ref.transition != 0) {
     val converter = remember(target.colorSpace) { Color.VectorConverter(target.colorSpace) }
     return animateTransitionValue(target, converter, spec, colorInterruption).value
   }
