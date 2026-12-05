@@ -49,7 +49,7 @@ import kotlinx.serialization.json.JsonArray
  */
 
 /** The block as commands, or null when the guest has not recorded one (the empty string). */
-private fun parseBlock(text: String): JsonArray? =
+internal fun parseBlock(text: String): JsonArray? =
   if (text.isEmpty()) null else Json.parseToJsonElement(text) as JsonArray
 
 /**
@@ -77,7 +77,7 @@ private fun Modifier.reportSize(handle: Int, owner: GeneratedWidget?): Modifier 
  * channel as the other mismatches the host's converters report (M1).
  */
 @Composable
-private fun ReportUnknownCommandsToTheHost() {
+internal fun ReportUnknownCommandsToTheHost() {
   remember { ScopeReplayMismatches.sink = { reportMismatchOnce(it) } }
 }
 

@@ -10,10 +10,12 @@
     "androidx.compose.foundation.text",
     "androidx.compose.material3",
     "androidx.compose.ui",
+    "androidx.compose.ui.autofill",
     "androidx.compose.ui.geometry",
     "androidx.compose.ui.graphics",
     "androidx.compose.ui.graphics.drawscope",
     "androidx.compose.ui.layout",
+    "androidx.compose.ui.semantics",
     "androidx.compose.ui.text",
     "androidx.compose.ui.text.font",
     "androidx.compose.ui.text.input",
@@ -22,6 +24,9 @@
   ],
   "excludeTypes": [
     "androidx.compose.ui.Modifier",
+    "androidx.compose.ui.semantics.Role",
+    "androidx.compose.ui.autofill.AutofillTree",
+    "androidx.compose.ui.autofill.AutofillType",
     "androidx.compose.foundation.ContextMenuState",
     "androidx.compose.foundation.DarkDefaultContextMenuRepresentation",
     "androidx.compose.foundation.DefaultContextMenuRepresentation",
@@ -55,6 +60,7 @@
   "widgetAliases": [
     "androidx.compose.foundation.text.KeyboardOptions",
     "androidx.compose.material3.FabPosition",
+    "androidx.compose.ui.autofill.ContentType",
     "androidx.compose.ui.text.input.ImeAction",
     "androidx.compose.ui.text.input.KeyboardCapitalization",
     "androidx.compose.ui.text.input.KeyboardType",
@@ -106,6 +112,10 @@
     {
       "type": "androidx.compose.ui.graphics.GraphicsLayerScope",
       "hostValues": ["size"]
+    },
+    {
+      "type": "androidx.compose.ui.semantics.SemanticsPropertyReceiver",
+      "apiPackage": "true"
     }
   ],
   "excludeKeys": {

@@ -136,6 +136,7 @@ import dev.keliver.compose.core.modifier.ExtraGraphicsLayer
 import dev.keliver.compose.core.modifier.ExtraOnFocusChanged
 import dev.keliver.compose.core.modifier.ExtraOnFocusEvent
 import dev.keliver.compose.core.modifier.ExtraPress
+import dev.keliver.compose.core.modifier.ExtraSemantics
 import dev.keliver.compose.core.modifier.GenAlpha1
 import dev.keliver.compose.core.modifier.GenAnimateContentSize1
 import dev.keliver.compose.core.modifier.GenAnimateContentSize2
@@ -5308,6 +5309,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraFocusProperties(value: @Composable (Modifier) -> Unit, modifier: ExtraFocusProperties) {}
   override fun ExtraFocusRestorer(value: @Composable (Modifier) -> Unit, modifier: ExtraFocusRestorer) {}
   override fun ExtraFocusManager(value: @Composable (Modifier) -> Unit, modifier: ExtraFocusManager) {}
+  override fun ExtraSemantics(value: @Composable (Modifier) -> Unit, modifier: ExtraSemantics) {}
 }
 
 /** Applies a generated widget's own (unscoped) generated modifiers, in the guest's order. */
@@ -5396,6 +5398,7 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is ExtraFocusProperties -> m.applyExtraFocusProperties(e, owner)
         is ExtraFocusRestorer -> m.applyExtraFocusRestorer(e, owner)
         is ExtraFocusManager -> m.applyExtraFocusManager(e, owner)
+        is ExtraSemantics -> m.applyExtraSemantics(e, owner)
         else -> m
       }
     }
