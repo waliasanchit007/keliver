@@ -49,6 +49,9 @@ class GeneratedCorpusIngestTest {
     "OverlaysPanel.kt" to listOf("M3OpenMenu", "M3SheetCommands"),
     // MS4-18: core's navigation family (app bar, tab row, rail) on one screen.
     "NavigationPanel.kt" to listOf("NavigationPanel"),
+    // MS4-17b: scope-receiving widgets (segmented buttons, a navigation bar's items) and the tooltips.
+    "ScopeReceiversPanel.kt" to listOf("ScopeReceiversPanel", "ItalicButton"),
+    "TooltipsPanel.kt" to listOf("TooltipsPanel"),
   )
 
   /**
@@ -62,16 +65,17 @@ class GeneratedCorpusIngestTest {
     // stubs match no generated overload, and an `onClick = { }` is not an action.
     "GeneratedCorpus.kt" to Totals(
       // 347/566 + the two `#nowrap` samples (Text, BasicText: softWrap = false) + MS4-18's 27.
-      functions = 376,
-      widgets = 641,
+      // MS4-17b adds 15 samples (the scope-receiving widgets and their factories: 391/668).
+      functions = 391,
+      widgets = 668,
       raws = mapOf(
         "has no value type" to 2,
         "is not a String literal, template or binding" to 6,
         "is not a derived local" to 6,
-        "is not an action" to 58,
-        "is not in the ED0 value table" to 89,
+        "is not an action" to 74,
+        "is not in the ED0 value table" to 93,
         "is outside the Compose ingest subset" to 2,
-        "matches no generated overload" to 88,
+        "matches no generated overload" to 89,
         "takes no trailing lambda" to 7,
       ),
     ),
@@ -88,13 +92,13 @@ class GeneratedCorpusIngestTest {
     // MS4-18: the overlays' eight widgets and the item colours joined the two states' samples. A dialog's, sheet's or menu's
     // `onDismissRequest = { }` (and the search bars' `onExpandedChange`) is not an action.
     "GeneratedCorpusOverlays.kt" to Totals(
-      functions = 19,
-      widgets = 27,
+      // MS4-17b adds the tooltips' ten samples (TooltipBox, the two tooltips, their colours and position providers, TooltipState): 29/37.
+      // The raw rows now differ in their causes (the popups' states, factories and scopes are values outside the ED0 table).
+      functions = 29,
+      widgets = 37,
       raws = mapOf(
-        "is not a String literal, template or binding" to 1,
-        "is not a derived local" to 1,
         "is not an action" to 14,
-        "is not in the ED0 value table" to 2,
+        "is not in the ED0 value table" to 13,
         "is outside the Compose ingest subset" to 2,
       ),
     ),
