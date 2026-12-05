@@ -24,6 +24,7 @@ public final class dev/keliver/compose/material3/GeneratedRemoteOverlaysKt {
 
 public final class dev/keliver/compose/material3/SheetState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun expand (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getCurrentValue ()Ldev/keliver/compose/material3/SheetValue;
@@ -53,6 +54,7 @@ public final class dev/keliver/compose/material3/SheetValue : java/lang/Enum {
 
 public final class dev/keliver/compose/material3/TooltipState {
 	public static final field $stable I
+	public fun <init> ()V
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
 	public final fun dismiss ()V
 	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;

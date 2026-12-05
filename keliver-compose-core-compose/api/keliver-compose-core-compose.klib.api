@@ -202,6 +202,7 @@ final class dev.keliver.compose.foundation.layout/FlowRowOverflow // dev.keliver
 final class dev.keliver.compose.foundation.layout/WindowInsets // dev.keliver.compose.foundation.layout/WindowInsets|null[0]
 
 final class dev.keliver.compose.foundation.lazy.grid/LazyGridState { // dev.keliver.compose.foundation.lazy.grid/LazyGridState|null[0]
+    constructor <init>() // dev.keliver.compose.foundation.lazy.grid/LazyGridState.<init>|<init>(){}[0]
     constructor <init>(dev.keliver.compose.remote/RemoteObject) // dev.keliver.compose.foundation.lazy.grid/LazyGridState.<init>|<init>(dev.keliver.compose.remote.RemoteObject){}[0]
 
     final val canScrollBackward // dev.keliver.compose.foundation.lazy.grid/LazyGridState.canScrollBackward|{}canScrollBackward[0]
@@ -238,6 +239,7 @@ final class dev.keliver.compose.foundation.lazy.grid/LazyGridState { // dev.keli
 }
 
 final class dev.keliver.compose.foundation.lazy.staggeredgrid/LazyStaggeredGridState { // dev.keliver.compose.foundation.lazy.staggeredgrid/LazyStaggeredGridState|null[0]
+    constructor <init>() // dev.keliver.compose.foundation.lazy.staggeredgrid/LazyStaggeredGridState.<init>|<init>(){}[0]
     constructor <init>(dev.keliver.compose.remote/RemoteObject) // dev.keliver.compose.foundation.lazy.staggeredgrid/LazyStaggeredGridState.<init>|<init>(dev.keliver.compose.remote.RemoteObject){}[0]
 
     final val canScrollBackward // dev.keliver.compose.foundation.lazy.staggeredgrid/LazyStaggeredGridState.canScrollBackward|{}canScrollBackward[0]
@@ -286,6 +288,7 @@ final class dev.keliver.compose.foundation.lazy/LazyWindow { // dev.keliver.comp
 }
 
 final class dev.keliver.compose.foundation.pager/PagerState { // dev.keliver.compose.foundation.pager/PagerState|null[0]
+    constructor <init>() // dev.keliver.compose.foundation.pager/PagerState.<init>|<init>(){}[0]
     constructor <init>(dev.keliver.compose.remote/RemoteObject) // dev.keliver.compose.foundation.pager/PagerState.<init>|<init>(dev.keliver.compose.remote.RemoteObject){}[0]
 
     final val canScrollBackward // dev.keliver.compose.foundation.pager/PagerState.canScrollBackward|{}canScrollBackward[0]
@@ -467,6 +470,7 @@ final class dev.keliver.compose.internal/SplitModifier { // dev.keliver.compose.
 }
 
 final class dev.keliver.compose.material3.pulltorefresh/PullToRefreshState { // dev.keliver.compose.material3.pulltorefresh/PullToRefreshState|null[0]
+    constructor <init>() // dev.keliver.compose.material3.pulltorefresh/PullToRefreshState.<init>|<init>(){}[0]
     constructor <init>(dev.keliver.compose.remote/RemoteObject) // dev.keliver.compose.material3.pulltorefresh/PullToRefreshState.<init>|<init>(dev.keliver.compose.remote.RemoteObject){}[0]
 
     final val distanceFraction // dev.keliver.compose.material3.pulltorefresh/PullToRefreshState.distanceFraction|{}distanceFraction[0]
@@ -485,6 +489,7 @@ final class dev.keliver.compose.material3.pulltorefresh/PullToRefreshState { // 
 }
 
 final class dev.keliver.compose.material3/DrawerState { // dev.keliver.compose.material3/DrawerState|null[0]
+    constructor <init>() // dev.keliver.compose.material3/DrawerState.<init>|<init>(){}[0]
     constructor <init>(dev.keliver.compose.remote/RemoteObject) // dev.keliver.compose.material3/DrawerState.<init>|<init>(dev.keliver.compose.remote.RemoteObject){}[0]
 
     final val currentOffset // dev.keliver.compose.material3/DrawerState.currentOffset|{}currentOffset[0]
@@ -516,6 +521,7 @@ final class dev.keliver.compose.material3/DrawerState { // dev.keliver.compose.m
 final class dev.keliver.compose.material3/FabPosition // dev.keliver.compose.material3/FabPosition|null[0]
 
 final class dev.keliver.compose.material3/RangeSliderState { // dev.keliver.compose.material3/RangeSliderState|null[0]
+    constructor <init>() // dev.keliver.compose.material3/RangeSliderState.<init>|<init>(){}[0]
     constructor <init>(dev.keliver.compose.remote/RemoteObject) // dev.keliver.compose.material3/RangeSliderState.<init>|<init>(dev.keliver.compose.remote.RemoteObject){}[0]
 
     final val onValueChangeFinished // dev.keliver.compose.material3/RangeSliderState.onValueChangeFinished|{}onValueChangeFinished[0]
@@ -540,6 +546,7 @@ final class dev.keliver.compose.material3/RangeSliderState { // dev.keliver.comp
 }
 
 final class dev.keliver.compose.material3/SliderState { // dev.keliver.compose.material3/SliderState|null[0]
+    constructor <init>() // dev.keliver.compose.material3/SliderState.<init>|<init>(){}[0]
     constructor <init>(dev.keliver.compose.remote/RemoteObject) // dev.keliver.compose.material3/SliderState.<init>|<init>(dev.keliver.compose.remote.RemoteObject){}[0]
 
     final val coercedValueAsFraction // dev.keliver.compose.material3/SliderState.coercedValueAsFraction|{}coercedValueAsFraction[0]
@@ -572,6 +579,7 @@ final class dev.keliver.compose.material3/SliderState { // dev.keliver.compose.m
 }
 
 final class dev.keliver.compose.material3/SnackbarHostState { // dev.keliver.compose.material3/SnackbarHostState|null[0]
+    constructor <init>() // dev.keliver.compose.material3/SnackbarHostState.<init>|<init>(){}[0]
     constructor <init>(dev.keliver.compose.remote/RemoteObject) // dev.keliver.compose.material3/SnackbarHostState.<init>|<init>(dev.keliver.compose.remote.RemoteObject){}[0]
 
     final val currentSnackbarData // dev.keliver.compose.material3/SnackbarHostState.currentSnackbarData|{}currentSnackbarData[0]
@@ -587,6 +595,7 @@ final class dev.keliver.compose.material3/SnackbarHostState { // dev.keliver.com
 }
 
 final class dev.keliver.compose.material3/SwipeToDismissBoxState { // dev.keliver.compose.material3/SwipeToDismissBoxState|null[0]
+    constructor <init>() // dev.keliver.compose.material3/SwipeToDismissBoxState.<init>|<init>(){}[0]
     constructor <init>(dev.keliver.compose.remote/RemoteObject) // dev.keliver.compose.material3/SwipeToDismissBoxState.<init>|<init>(dev.keliver.compose.remote.RemoteObject){}[0]
 
     final val currentValue // dev.keliver.compose.material3/SwipeToDismissBoxState.currentValue|{}currentValue[0]
@@ -618,6 +627,7 @@ final class dev.keliver.compose.material3/TextFieldLabelPosition // dev.keliver.
 final class dev.keliver.compose.material3/TopAppBarScrollBehavior // dev.keliver.compose.material3/TopAppBarScrollBehavior|null[0]
 
 final class dev.keliver.compose.material3/TopAppBarState { // dev.keliver.compose.material3/TopAppBarState|null[0]
+    constructor <init>() // dev.keliver.compose.material3/TopAppBarState.<init>|<init>(){}[0]
     constructor <init>(dev.keliver.compose.remote/RemoteObject) // dev.keliver.compose.material3/TopAppBarState.<init>|<init>(dev.keliver.compose.remote.RemoteObject){}[0]
 
     final val collapsedFraction // dev.keliver.compose.material3/TopAppBarState.collapsedFraction|{}collapsedFraction[0]

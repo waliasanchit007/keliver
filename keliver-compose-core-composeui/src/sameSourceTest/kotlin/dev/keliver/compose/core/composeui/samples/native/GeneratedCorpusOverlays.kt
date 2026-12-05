@@ -40,7 +40,7 @@ private fun S001() {
 
 @Composable
 private fun S002() {
-  AlertDialog(onDismissRequest = { }, confirmButton = { Text("confirmButton") }, modifier = Modifier.padding(4.dp), dismissButton = { Text("dismissButton") }, icon = { Text("icon") }, title = { Text("title") }, text = { Text("text") }, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), iconContentColor = Color(0xFF880E4F), titleContentColor = Color(0xFF3E2723), textContentColor = Color(0xFF4A148C), tonalElevation = 16.dp)
+  AlertDialog(onDismissRequest = { }, confirmButton = { Text("confirmButton") }, modifier = Modifier.padding(4.dp), dismissButton = { Text("dismissButton") }, icon = { Text("icon") }, title = { Text("title") }, text = { Text("text") }, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), iconContentColor = Color(0xFF1B5E20), titleContentColor = Color(0xFF0D47A1), textContentColor = Color(0xFF4A148C), tonalElevation = 16.dp)
 }
 
 @Composable
@@ -60,7 +60,7 @@ private fun S005() {
 
 @Composable
 private fun S006() {
-  BottomSheetScaffold(sheetContent = { Text("sheetContent") }, modifier = Modifier.padding(4.dp), sheetPeekHeight = 16.dp, sheetMaxWidth = 16.dp, sheetShape = RoundedCornerShape(8.dp), sheetContainerColor = Color(0xFFF1F8E9), sheetContentColor = Color(0xFF880E4F), sheetTonalElevation = 16.dp, sheetShadowElevation = 16.dp, sheetSwipeEnabled = false, topBar = { Text("topBar") }, containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), content = { padding -> Column(Modifier.padding(padding)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") } })
+  BottomSheetScaffold(sheetContent = { Text("sheetContent") }, modifier = Modifier.padding(4.dp), sheetPeekHeight = 16.dp, sheetMaxWidth = 16.dp, sheetShape = RoundedCornerShape(8.dp), sheetContainerColor = Color(0xFFFFF9C4), sheetContentColor = Color(0xFF1B5E20), sheetTonalElevation = 16.dp, sheetShadowElevation = 16.dp, sheetSwipeEnabled = false, topBar = { Text("topBar") }, containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), content = { padding -> Column(Modifier.padding(padding)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") } })
 }
 
 @Composable
@@ -90,7 +90,7 @@ private fun S011() {
 
 @Composable
 private fun S012() {
-  DropdownMenuItem(text = { Text("text") }, onClick = { }, modifier = Modifier.padding(4.dp), leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, enabled = false, colors = MenuDefaults.itemColors(textColor = Color(0xFF880E4F), leadingIconColor = Color(0xFF1B5E20), trailingIconColor = Color(0xFF4A148C), disabledTextColor = Color(0xFF1B5E20), disabledLeadingIconColor = Color(0xFF0D47A1), disabledTrailingIconColor = Color(0xFF006064)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
+  DropdownMenuItem(text = { Text("text") }, onClick = { }, modifier = Modifier.padding(4.dp), leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, enabled = false, colors = MenuDefaults.itemColors(textColor = Color(0xFF1B5E20), leadingIconColor = Color(0xFF0D47A1), trailingIconColor = Color(0xFF4A148C), disabledTextColor = Color(0xFF880E4F), disabledLeadingIconColor = Color(0xFF3E2723), disabledTrailingIconColor = Color(0xFF006064)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
 }
 
 @Composable
@@ -100,7 +100,7 @@ private fun S013() {
 
 @Composable
 private fun S014() {
-  ModalBottomSheet(onDismissRequest = { }, modifier = Modifier.padding(4.dp), sheetState = rememberModalBottomSheetState(), sheetMaxWidth = 16.dp, sheetGesturesEnabled = false, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, scrimColor = Color(0xFF006064), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+  ModalBottomSheet(onDismissRequest = { }, modifier = Modifier.padding(4.dp), sheetState = rememberModalBottomSheetState(), sheetMaxWidth = 16.dp, sheetGesturesEnabled = false, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, scrimColor = Color(0xFF1B5E20), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
 }
 
 @Composable
@@ -120,7 +120,7 @@ private fun S017() {
 
 @Composable
 private fun S018() {
-  DropdownMenuItem(colors = MenuDefaults.itemColors(textColor = Color(0xFF880E4F), leadingIconColor = Color(0xFF1B5E20), trailingIconColor = Color(0xFF4A148C), disabledTextColor = Color(0xFF1B5E20), disabledLeadingIconColor = Color(0xFF0D47A1), disabledTrailingIconColor = Color(0xFF006064)), text = { Text("text") }, onClick = { })
+  DropdownMenuItem(colors = MenuDefaults.itemColors(textColor = Color(0xFF1B5E20), leadingIconColor = Color(0xFF0D47A1), trailingIconColor = Color(0xFF4A148C), disabledTextColor = Color(0xFF880E4F), disabledLeadingIconColor = Color(0xFF3E2723), disabledTrailingIconColor = Color(0xFF006064)), text = { Text("text") }, onClick = { })
 }
 
 @Composable

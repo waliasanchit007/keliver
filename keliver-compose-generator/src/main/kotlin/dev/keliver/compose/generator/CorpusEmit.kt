@@ -21,8 +21,8 @@ package dev.keliver.compose.generator
  * one all-explicit sample (a representative argument for every parameter that crosses). Each sample is
  * ONE piece of Kotlin written against Compose's names; the guest copy's imports name the generated
  * guest API (`dev.keliver.compose.*`) and the native copy's name Compose (`androidx.compose.*`), the
- * rewrite the hand-written same-source samples use (SameSourceFilesTest). The oracle (SameSourceTest's
- * corpus test) renders both and counts differing pixels.
+ * rewrite the hand-written same-source samples use (SameSourceFilesTest). The oracle (CorpusTest, in
+ * keliver-compose-core-composeui's sameSourceTest) renders both and counts differing pixels.
  *
  * An entry that cannot have a sample is never skipped silently: its row in the coverage report (in
  * SkipUI's per-API table format) says why. The report's check lists the entries with neither a
@@ -93,17 +93,22 @@ class CorpusEmitter(
    * pale and the colours drawn on them dark, and no two parameters of one declaration share a value
    * (the disabled ones differ from the enabled ones).
    */
-  private fun colorFor(name: String): String = when {
-    name == "containerColor" -> "0xFFFFE0B2"
-    name == "contentColor" -> "0xFF7A1F1F"
-    name == "disabledContainerColor" -> "0xFFD7ECD9"
-    name == "disabledContentColor" -> "0xFF1F4D2B"
-    name == "color" -> "0xFFB3261E"
-    name == "scrolledContainerColor" -> "0xFFC5CAE9"
-    name.endsWith("ContentColor") || name.endsWith("IconColor") || name.endsWith("TitleColor") -> PALETTE_DARK[(name.hashCode() and 0x7fffffff) % PALETTE_DARK.size]
-    name.endsWith("ContainerColor") || name.endsWith("Color") && name.startsWith("clockDial") -> PALETTE_PALE[(name.hashCode() and 0x7fffffff) % PALETTE_PALE.size]
-    else -> PALETTE_DARK[(name.hashCode() and 0x7fffffff) % PALETTE_DARK.size]
+  private fun colorFor(name: String, decl: DeclInfo): String {
+    FIXED_COLORS[name]?.let { return it }
+    // By POSITION in the declaration: the n-th palette-coloured parameter of its class gets the n-th
+    // entry, so two parameters of one declaration never share a value (and the choice is deterministic).
+    val pale = isPaleColor(name)
+    val position = decl.params.filter { it.type.fq == "androidx.compose.ui.graphics.Color" && it.name !in FIXED_COLORS && isPaleColor(it.name) == pale }
+      .indexOfFirst { it.name == name }
+    check(position >= 0) { "corpus colour: `$name` is not a Color parameter of ${decl.spec}" }
+    val palette = if (pale) PALETTE_PALE else PALETTE_DARK
+    // A wrap-around would hand two parameters one value: lengthen the palette instead.
+    check(position < palette.size) { "corpus colour: ${decl.spec} has more than ${palette.size} ${if (pale) "pale" else "dark"} Color parameters: lengthen the palette in CorpusEmit" }
+    return palette[position]
   }
+
+  /** A container (pale); a content colour is drawn ON one, so it is dark whatever else the name says (`clockDialSelectedContentColor`). */
+  private fun isPaleColor(name: String) = !name.endsWith("ContentColor") && (name.endsWith("ContainerColor") || name.endsWith("Color") && name.startsWith("clockDial"))
 
   /** A representative argument for [c] (an explicit call), or null when this generator has none. */
   private fun represent(c: Classified, decl: DeclInfo, explicit: Boolean = true): Arg? {
@@ -168,15 +173,18 @@ class CorpusEmitter(
     return when (t.fq) {
       // The opposite of the default (a parameter with none: true in the defaults sample, false in the explicit one).
       "kotlin.Boolean" -> arg(
-        when (p.defaultText) {
-          "true" -> "false"
-          "false" -> "true"
+        when {
+          // softWrap = false would put the long text on one line and hide maxLines/minLines: keep the wrapping.
+          keepsSoftWrap(decl, name) -> "true"
+          p.defaultText == "true" -> "false"
+          p.defaultText == "false" -> "true"
           else -> if (explicit) "false" else "true"
         },
       )
       "kotlin.Int" -> arg(
         when {
-          // A wrapped, truncated, padded-out text: a three-line text cut at two lines (the long `text` below).
+          // A wrapped, truncated, padded-out text: a several-line text cut at two lines (the long `text` below;
+          // softWrap stays true beside these, or the text would be one line and hide both limits).
           name == "maxLines" -> "2"
           name == "minLines" -> "2"
           // MS4-18: an index into the widget's own children (a tab row's indicator reads the selected tab's position).
@@ -200,7 +208,7 @@ class CorpusEmitter(
           // MS4-18: a date-format skeleton (`DatePickerDefaults.dateFormatter`) must be a valid pattern; none of its defaults.
           name.endsWith("Skeleton") -> "\"yMd\""
           name.contains("escription") -> "\"Description\""
-          // Long enough to wrap onto three lines in the 360 dp slot, so maxLines and minLines show.
+          // Long enough to wrap onto several lines in the 360 dp slot (with softWrap left on), so maxLines and minLines show.
           name == "text" -> "\"Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show\""
           else -> "\"Sample\""
         },
@@ -224,7 +232,7 @@ class CorpusEmitter(
         },
         "androidx.compose.ui.unit.sp",
       )
-      "androidx.compose.ui.graphics.Color" -> arg("Color(${colorFor(name)})", "androidx.compose.ui.graphics.Color")
+      "androidx.compose.ui.graphics.Color" -> arg("Color(${colorFor(name, decl)})", "androidx.compose.ui.graphics.Color")
       "androidx.compose.ui.graphics.Shape" -> arg("RoundedCornerShape(8.dp)", "androidx.compose.foundation.shape.RoundedCornerShape", "androidx.compose.ui.unit.dp")
       "androidx.compose.ui.graphics.FilterQuality" -> arg("FilterQuality.Low", "androidx.compose.ui.graphics.FilterQuality")
       "androidx.compose.ui.text.TextStyle" -> arg("MaterialTheme.typography.titleMedium", "androidx.compose.material3.MaterialTheme")
@@ -282,6 +290,9 @@ class CorpusEmitter(
     imports += "${f.decl.pkg}.$owner"
     return arg("$owner.${f.decl.name}(${args.joinToString(", ")})", *imports.toTypedArray())
   }
+
+  /** `softWrap` of a text widget with a line limit stays true (its explicit value is its default, so the same-as-default check skips it). */
+  private fun keepsSoftWrap(decl: DeclInfo, name: String) = name == "softWrap" && decl.params.any { it.name == "maxLines" }
 
   private fun optInImports(decl: DeclInfo) = decl.optIns.toSet()
 
@@ -361,8 +372,9 @@ class CorpusEmitter(
         omitted += "${c.param.name}: ${c.param.type.canonical()}"
       } else {
         // An explicit argument equal to the parameter's default shows nothing: the sample could not fail on it.
+        // Compared by VALUE for numeric constants of one unit (`16.sp` against `16.0.sp`), by text otherwise.
         // (A factory sample's own argument is the factory under test, whatever its arguments.)
-        if (mode != "defaults" && c.param.name !in override && c.param.hasDefault && a.expr == c.param.defaultText && c.param.type.fq !in SAME_AS_DEFAULT_OK && c.param.type.fq !in remotes) {
+        if (mode != "defaults" && c.param.name !in override && c.param.hasDefault && sameConstant(a.expr, c.param.defaultText) && c.param.type.fq !in SAME_AS_DEFAULT_OK && c.param.type.fq !in remotes && !keepsSoftWrap(decl, c.param.name)) {
           sameAsDefault += "${decl.spec}: `${c.param.name}` = ${a.expr}"
         }
         args += c.param.name to a
@@ -411,12 +423,17 @@ class CorpusEmitter(
         rows += Row(api, kind, Support.DEFAULTS_ONLY, listOf(defaults.id), omitted)
       } else {
         sampleList += explicit
+        // The explicit sample keeps softWrap on so its line limits show; softWrap = false (line limits at their defaults)
+        // is a sample of its own, or the corpus could not see a host that drops `softWrap`.
+        val softWrap = crossing.firstOrNull { it.param.name == "softWrap" && it.param.type.fq == "kotlin.Boolean" && keepsSoftWrap(decl, "softWrap") }
+        val noWrap = softWrap?.let { sw -> write(decl, "nowrap", listOf(sw) + required, override = mapOf("softWrap" to arg("false"))).first }
+        noWrap?.let { sampleList += it }
         val dropped = p.dropped.map { "${it.param.name}: ${it.param.type.canonical()}" }
         val notes = listOfNotNull(
           omitted.takeIf { it.isNotEmpty() }?.let { "no argument for: $it" },
           dropped.takeIf { it.isNotEmpty() }?.let { "not crossing (an error stub): ${it.joinToString("; ")}" },
         ).joinToString("; ")
-        rows += Row(api, kind, if (omitted.isEmpty()) Support.FULL else Support.PARTIAL, listOf(defaults.id, explicit.id), notes)
+        rows += Row(api, kind, if (omitted.isEmpty()) Support.FULL else Support.PARTIAL, listOfNotNull(defaults.id, explicit.id, noWrap?.id), notes)
       }
     }
     // A lock entry no generated plan carries (an error stub now, or an overload Compose hides).
@@ -474,8 +491,11 @@ class CorpusEmitter(
           rows += Row(name, "remote object", Support.NONE, emptyList(), "no same-source form: Compose builds it with `remember { $name() }`, and the guest's proxy with its own `remember$name()`")
           continue
         }
-        // It draws a member read from the state (the guest's proxy reads the host's report; before the
-        // first one, the member's initial value), so a sample whose state did not arrive shows as a difference.
+        // It draws a member read from the state at the FIRST composition: Compose's own class gives its initial
+        // value, the guest's proxy the value it holds before the host's first report. So the sample detects a
+        // proxy whose INITIAL value differs from Compose's (a wrong seed, a missing factory argument); it cannot
+        // detect a state that never updates, or a host report that is wrong or never arrives (nothing is driven:
+        // the host tests, *StatesRemoteTest, drive the members).
         val member = STATE_MEMBER[name] ?: error("corpus: no member to read from the created state $name: add one to STATE_MEMBER")
         val s = Sample(
           "$name#created",
@@ -547,6 +567,22 @@ class CorpusEmitter(
       append("${uncovered(rows).size} uncovered (no sample and no reason).\n")
     }
 
+    private val NUMBER_CONSTANT = Regex("""(-?\d+(?:\.\d+)?)([fFL]?)(?:\.(dp|sp))?""")
+
+    /**
+     * Whether the explicit argument [arg] and the parameter's default text [default] are the same value:
+     * identical text, or two numeric constants of the same unit that are equal (`16.sp` and `16.0.sp`,
+     * `0.5f` and `0.50f`), so a re-spelt default cannot slip through as "explicit".
+     */
+    internal fun sameConstant(arg: String, default: String?): Boolean {
+      if (default == null) return false
+      if (arg == default) return true
+      val a = NUMBER_CONSTANT.matchEntire(arg.trim()) ?: return false
+      val d = NUMBER_CONSTANT.matchEntire(default.trim()) ?: return false
+      if (a.groupValues[3] != d.groupValues[3]) return false
+      return a.groupValues[1].toBigDecimal().compareTo(d.groupValues[1].toBigDecimal()) == 0
+    }
+
     /** Parameter types whose only representative argument IS the default (a state made by its remember function). */
     private val SAME_AS_DEFAULT_OK = setOf(
       "androidx.compose.foundation.lazy.LazyListState",
@@ -557,8 +593,43 @@ class CorpusEmitter(
       "androidx.compose.material3.SwitchColors",
     )
 
-    private val PALETTE_DARK = listOf("0xFF1B5E20", "0xFF0D47A1", "0xFF4A148C", "0xFF880E4F", "0xFF3E2723", "0xFF006064", "0xFFBF360C")
-    private val PALETTE_PALE = listOf("0xFFFFF9C4", "0xFFE1F5FE", "0xFFF3E5F5", "0xFFFCE4EC", "0xFFE0F2F1", "0xFFFBE9E7", "0xFFF1F8E9")
+    /** Colours fixed by parameter name (the palettes below never contain one of them). */
+    internal val FIXED_COLORS = mapOf(
+      "containerColor" to "0xFFFFE0B2",
+      "contentColor" to "0xFF7A1F1F",
+      "disabledContainerColor" to "0xFFD7ECD9",
+      "disabledContentColor" to "0xFF1F4D2B",
+      "color" to "0xFFB3261E",
+      "scrolledContainerColor" to "0xFFC5CAE9",
+    )
+
+    // Each palette must be at least as long as the most Color parameters of one class any declaration has
+    // (TextFieldDefaults.colors has some 30); colorFor fails on an overflow. The first ten entries are written out and the
+    // rest are generated: the hue steps by the golden ratio, so neighbours differ. Every value is distinct (the generator test asserts it).
+    private fun hsv(h: Double, s: Double, v: Double): String {
+      val i = (h * 6).toInt()
+      val f = h * 6 - i
+      val p = v * (1 - s)
+      val q = v * (1 - f * s)
+      val t = v * (1 - (1 - f) * s)
+      val (r, g, b) = when (i % 6) {
+        0 -> Triple(v, t, p)
+        1 -> Triple(q, v, p)
+        2 -> Triple(p, v, t)
+        3 -> Triple(p, q, v)
+        4 -> Triple(t, p, v)
+        else -> Triple(v, p, q)
+      }
+      fun hex(x: Double) = "%02X".format((x * 255).toInt())
+      return "0xFF${hex(r)}${hex(g)}${hex(b)}"
+    }
+
+    private fun generated(count: Int, s: Double, v: Double): List<String> = (0 until count).map { i -> hsv((i * 0.61803398875) % 1.0, s, v - 0.05 * (i % 3)) }
+
+    internal val PALETTE_DARK = listOf("0xFF1B5E20", "0xFF0D47A1", "0xFF4A148C", "0xFF880E4F", "0xFF3E2723", "0xFF006064", "0xFFBF360C", "0xFF263238", "0xFF33691E", "0xFF311B92") +
+      generated(50, 0.85, 0.42)
+    internal val PALETTE_PALE = listOf("0xFFFFF9C4", "0xFFE1F5FE", "0xFFF3E5F5", "0xFFFCE4EC", "0xFFE0F2F1", "0xFFFBE9E7", "0xFFF1F8E9", "0xFFEDE7F6", "0xFFFFF3E0", "0xFFE8EAF6") +
+      generated(50, 0.14, 0.98)
 
     /** The member each created-only state sample draws (a read the guest's proxy and Compose's own class both have). */
     private val STATE_MEMBER = mapOf(

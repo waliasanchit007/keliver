@@ -27,6 +27,9 @@ import kotlinx.serialization.json.longOrNull
  */
 @Stable
 public class SheetState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `SheetState()` cannot be constructed in a guest: the state lives on the host. Use `rememberModalBottomSheetState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 
@@ -107,6 +110,9 @@ public fun rememberModalBottomSheetState(skipPartiallyExpanded: kotlin.Boolean =
  */
 @Stable
 public class TooltipState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `TooltipState()` cannot be constructed in a guest: the state lives on the host. Use `rememberTooltipState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
   /** The property the state's widget sends. */
   public val wire: RemoteObjectWire get() = remote.wire
 

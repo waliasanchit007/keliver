@@ -59,8 +59,9 @@ class GeneratedCorpusIngestTest {
     // MS4-18's navigation family: 13 widgets and a colours factory (27 samples). Their windowInsets / scrollBehavior error
     // stubs match no generated overload, and an `onClick = { }` is not an action.
     "GeneratedCorpus.kt" to Totals(
-      functions = 374,
-      widgets = 639,
+      // 347/566 + the two `#nowrap` samples (Text, BasicText: softWrap = false) + MS4-18's 27.
+      functions = 376,
+      widgets = 641,
       raws = mapOf(
         "has no value type" to 2,
         "is not a String literal, template or binding" to 6,
