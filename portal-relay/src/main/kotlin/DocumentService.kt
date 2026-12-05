@@ -157,6 +157,19 @@ class DocumentService(
     }
   }
 
+  /**
+   * MS4-37: the digest of the source the live document stands for, as `/devstate`
+   * reports it: that of the file's text, or -1 (equal to no stamp) while the
+   * document is AHEAD of the file (write-back refused/failed/discarded) or the
+   * file is unknown — then a device must overlay.
+   */
+  val liveDigest: Int
+    get() {
+      val t = fileText ?: return -1
+      if (writeBack?.written == false) return -1
+      return sourceDigest(t)
+    }
+
   /** The last write-back's status (null = none yet). */
   @Volatile var writeBack: WriteBackStatus? = null
     private set
@@ -816,7 +829,7 @@ class DocumentService(
     val versionFailure = runCatching {
       (PKG_RE.find(plan.text)?.groupValues?.get(1) ?: packageName)?.let { p ->
         val screen = kotlinFile.nameWithoutExtension
-        val stamp = "package $p\n\n// GENERATED (M9) — the doc version this compiled screen reflects.\nconst val COMPILED_VERSION_$screen: Int = ${doc.version}\n"
+        val stamp = stampText(p, screen, sourceDigest(plan.text))
         // E43: an unchanged stamp is not rewritten (no churn for a tool watching the tree).
         if (!compiled.isFile || compiled.readText() != stamp) compiled.writeText(stamp)
       }
@@ -863,14 +876,45 @@ class DocumentService(
     /** M9: the `Compiled_<screen>.kt` stamp beside a screen file. */
     fun compiledStamp(kotlinFile: File): File = File(kotlinFile.parentFile, "Compiled_${kotlinFile.nameWithoutExtension}.kt")
 
+    /** The first digest value; a stamp below it is a legacy doc-version stamp (MS4-37). */
+    const val DIGEST_BASE: Int = 1 shl 30
+
     /**
-     * E43: the version a screen's stamp holds (0 = none). A document read from
-     * its file starts there, so its version — and the stamp written from it —
-     * never goes back on a new relay or store: a stamp that went back from 4 to 1
-     * hid the dev overlay (it shows only while the live version is ahead).
+     * MS4-37: the stamp is a DIGEST of the screen source it stamps, not a doc
+     * version. Why: the doc version moves on every op (an edit and its undo, a
+     * selection-only op, a re-ingest) and restarts per relay/store, so a version
+     * stamp churned in git and differed between machines for the same source.
+     * A digest of the written text (line endings normalised) changes only when
+     * the text does, and two machines stamp the same number for the same source.
+     * It stays an `Int` const in [DIGEST_BASE, 2^31): a 0.4 device guest, which
+     * compares `liveVersion > COMPILED_VERSION_x`, still compiles against it
+     * (and, comparing a small doc version with a big digest, simply never
+     * overlays: it degrades, never breaks). The new guest overlays while the
+     * live digest (`/devstate`'s `digest`) DIFFERS from the stamp, so an old
+     * bundle can never hide a newer live edit and a bundle built from the same
+     * text drops the overlay. A legacy small-`Int` stamp is migrated by the next
+     * write-back that changes the text (or the first one, as the stamp differs).
+     */
+    fun sourceDigest(text: String): Int {
+      var h = 0x811c9dc5.toInt() // FNV-1a, 32 bit, over the UTF-8 of the text with \n line ends
+      for (b in text.replace("\r\n", "\n").replace('\r', '\n').toByteArray(Charsets.UTF_8)) {
+        h = (h xor (b.toInt() and 0xff)) * 0x01000193
+      }
+      return DIGEST_BASE or (h and (DIGEST_BASE - 1))
+    }
+
+    fun stampText(pkg: String, screen: String, digest: Int): String =
+      "package $pkg\n\n// GENERATED (M9/MS4-37) — a digest of the screen source this compiled screen reflects; changes only when the source does.\nconst val COMPILED_VERSION_$screen: Int = $digest\n"
+
+    /**
+     * E43/MS4-37: the legacy doc version a screen's stamp holds (0 = none, or a
+     * digest stamp). A document read from its file starts there, so a legacy
+     * version never goes back; digest stamps say nothing about versions.
      */
     fun stampedVersion(kotlinFile: File): Long = runCatching {
-      compiledStamp(kotlinFile).takeIf { it.isFile }?.readText()?.let { STAMP_RE.find(it)?.groupValues?.get(1)?.toLongOrNull() }
+      compiledStamp(kotlinFile).takeIf { it.isFile }?.readText()
+        ?.let { STAMP_RE.find(it)?.groupValues?.get(1)?.toLongOrNull() }
+        ?.takeIf { it < DIGEST_BASE }
     }.getOrNull() ?: 0L
 
     /**

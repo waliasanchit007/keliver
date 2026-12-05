@@ -74,6 +74,7 @@ private class OverlayTreehouseUi(
   @Composable
   override fun Show() {
     var liveVersion by remember { mutableStateOf(-1) }
+    var liveDigest by remember { mutableStateOf<Int?>(null) }
     var activeScreen by remember { mutableStateOf("") }
     var treeJson by remember { mutableStateOf<String?>(null) }
 
@@ -82,6 +83,7 @@ private class OverlayTreehouseUi(
         runCatching { hostApi.httpCall(DEVSTATE) }.getOrNull()?.let { state ->
           liveVersion =
             Regex("\"version\":(\\d+)").find(state)?.groupValues?.get(1)?.toIntOrNull() ?: liveVersion
+          liveDigest = Regex("\"digest\":(-?\\d+)").find(state)?.groupValues?.get(1)?.toIntOrNull()
           activeScreen =
             Regex("\"screen\":\"([^\"]+)\"").find(state)?.groupValues?.get(1) ?: activeScreen
         }
@@ -91,7 +93,7 @@ private class OverlayTreehouseUi(
     }
 
     val evidenceMode = activeScreen == "layout_evidence"
-    val overlaying = evidenceMode || liveVersion > COMPILED_VERSION_main
+    val overlaying = evidenceMode || shouldOverlay(liveVersion, liveDigest, COMPILED_VERSION_main)
     if (overlaying && treeJson != null && treeJson != "{}") {
       // Fast interpreter overlay for the screen being edited.
       Column(width = Constraint.Fill, horizontalAlignment = CrossAxisAlignment.Stretch) {

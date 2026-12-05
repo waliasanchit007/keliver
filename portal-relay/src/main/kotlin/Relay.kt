@@ -1231,7 +1231,7 @@ fun main(args: Array<String>) {
       val svc = documents["$p/$s"]
       val version = svc?.doc?.version ?: 0L
       val writeBack = svc?.writeBack?.json() ?: "null"
-      respond(ex, 200, "{\"project\":\"$p\",\"screen\":\"$s\",\"version\":$version,\"writeBack\":$writeBack,\"devicesListening\":${bundleEvents.listening}}")
+      respond(ex, 200, "{\"project\":\"$p\",\"screen\":\"$s\",\"version\":$version,\"digest\":${svc?.liveDigest ?: -1},\"writeBack\":$writeBack,\"devicesListening\":${bundleEvents.listening}}")
     }
   }
 
