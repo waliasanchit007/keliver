@@ -218,7 +218,8 @@ fun slotMessage(name: String, t: TypeRef): String? {
     SlotKind.K10 ->
       "`$shape` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) ($DESIGN §10)."
     SlotKind.K5 ->
-      "`$shape` is a slot that takes guest data and keeps the old content for a transition (K5); it comes with AnimatedContent and Crossfade (MS4-20) ($DESIGN §9)."
+      "`$shape` is a slot that takes guest data and keeps the old content for a transition (K5); it needs a host mechanism that keeps the outgoing content alive, which is not built yet (AnimatedContent and Crossfade; MS4-20c, $DESIGN §28). " +
+        "Until then show each state with AnimatedVisibility (enter = fadeIn(), exit = fadeOut()), or animate an alpha per state with animateFloatAsState."
     SlotKind.K11 ->
       "`$shape` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet ($DESIGN §9)."
     else -> null
