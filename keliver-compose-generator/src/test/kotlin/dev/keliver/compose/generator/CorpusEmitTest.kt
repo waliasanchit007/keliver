@@ -105,7 +105,9 @@ class CorpusEmitTest {
       // MS4-18: the four factories core writes for the pickers group's widgets (factoriesOf, design §29) are exempt here (none, sampled in
       // the group's report), and Switch's explicit sample no longer passes `colors = SwitchDefaults.colors()`, its own default (partial).
       // The overlays group's DropdownMenuItem adds the two MenuDefaults.itemColors overloads, exempt the same way (none): 9.
-      listOf(228, 7, 0, 9),
+      // Then core's navigation family: 13 widgets (12 full; NavigationRailItem partial, its colours have no explicit overload)
+      // and NavigationRailItemDefaults.colors() (full): 241 full, 8 partial.
+      listOf(241, 8, 0, 9),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

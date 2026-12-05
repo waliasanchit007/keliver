@@ -45,6 +45,8 @@ class GeneratedCorpusIngestTest {
     "SizeCallbackSamples.kt" to listOf("SizeReadout", "PositionReadout", "PlacedReadout", "VisibilityReadout"),
     // MS4-18: the overlays group's open menu and a sheet driven through its SheetState.
     "OverlaysPanel.kt" to listOf("M3OpenMenu", "M3SheetCommands"),
+    // MS4-18: core's navigation family (app bar, tab row, rail) on one screen.
+    "NavigationPanel.kt" to listOf("NavigationPanel"),
   )
 
   /**
@@ -54,17 +56,19 @@ class GeneratedCorpusIngestTest {
   private data class Totals(val functions: Int, val widgets: Int, val raws: Map<String, Int>)
 
   private val generatedTotals = mapOf(
+    // MS4-18's navigation family: 13 widgets and a colours factory (27 samples). Their windowInsets / scrollBehavior error
+    // stubs match no generated overload, and an `onClick = { }` is not an action.
     "GeneratedCorpus.kt" to Totals(
-      functions = 347,
-      widgets = 566,
+      functions = 374,
+      widgets = 639,
       raws = mapOf(
         "has no value type" to 2,
         "is not a String literal, template or binding" to 6,
         "is not a derived local" to 6,
-        "is not an action" to 54,
-        "is not in the ED0 value table" to 85,
+        "is not an action" to 58,
+        "is not in the ED0 value table" to 89,
         "is outside the Compose ingest subset" to 2,
-        "matches no generated overload" to 84,
+        "matches no generated overload" to 88,
         "takes no trailing lambda" to 7,
       ),
     ),

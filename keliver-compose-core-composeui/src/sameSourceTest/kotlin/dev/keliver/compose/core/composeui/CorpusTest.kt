@@ -239,7 +239,9 @@ class CorpusTest {
     } + mapOf(
       "DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#explicit" to
         "expanded = false is the opposite of the defaults sample's true, so the menu is closed: a host that ignores `expanded` opens it and the sample " +
-        "differs. Its styling arguments are seen by SameSourceTest's open menu (MS4-18)",
+        "differs. Its styling arguments are seen by OverlaysTest's open menu (MS4-18)",
+      "Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)#defaults" to
+        "`text` and `icon` default to null and a Tab draws no background of its own, so the tab is empty; the explicit sample passes both (MS4-18)",
     )
 
     /** The explicit samples whose native image equals their defaults sample's, each with why. Asserted exactly. */

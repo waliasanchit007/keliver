@@ -133,6 +133,16 @@ public fun contentColorFor(backgroundColor: Color): Color {
   return on?.let { Color.reference(it) } ?: LocalContentColor.current
 }
 
+/**
+ * As `androidx.compose.material3.ColorScheme.contentColorFor`: the theme's "on" colour for a theme colour, else
+ * [Color.Unspecified] (not `LocalContentColor.current`, which only the top-level [contentColorFor] falls back to).
+ * `NavigationBar`'s `contentColor` defaults to it (MS4-18); the host evaluates that default itself (design §5).
+ */
+public fun ColorScheme.contentColorFor(backgroundColor: Color): Color {
+  val on = if (backgroundColor.alpha == 1f) contentColorNames[backgroundColor.referenceName] else null
+  return on?.let { Color.reference(it) } ?: Color.Unspecified
+}
+
 private val contentColorNames: Map<String?, String> = buildMap {
   for (n in listOf("primary", "secondary", "tertiary", "background", "error", "surface", "surfaceVariant")) {
     put("colorScheme.$n", "colorScheme.on${n.replaceFirstChar { it.uppercase() }}")

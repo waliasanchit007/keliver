@@ -967,6 +967,15 @@ public final class dev/keliver/compose/material3/BadgeDefaults {
 	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
 }
 
+public final class dev/keliver/compose/material3/BottomAppBarDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/BottomAppBarDefaults;
+	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getContainerElevation-2cwfqtY ()F
+	public final fun getContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun getWindowInsets ()Ljava/lang/Void;
+}
+
 public final class dev/keliver/compose/material3/BottomSheetDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/BottomSheetDefaults;
@@ -1400,6 +1409,7 @@ public final class dev/keliver/compose/material3/MaterialTheme {
 
 public final class dev/keliver/compose/material3/MaterialThemeKt {
 	public static final fun contentColorFor--uiK7iM (JLandroidx/compose/runtime/Composer;I)J
+	public static final fun contentColorFor-gbY6oRs (Ldev/keliver/compose/material3/ColorScheme;J)J
 }
 
 public final class dev/keliver/compose/material3/MenuDefaults {
@@ -1428,6 +1438,44 @@ public final class dev/keliver/compose/material3/MenuItemColors$Codec : dev/keli
 public final class dev/keliver/compose/material3/MenuItemColors$Companion {
 	public final fun getExplicitNull ()Ldev/keliver/compose/material3/MenuItemColors;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/material3/NavigationBarDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationBarDefaults;
+	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getElevation-2cwfqtY ()F
+	public final fun getWindowInsets ()Ljava/lang/Void;
+}
+
+public final class dev/keliver/compose/material3/NavigationRailDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationRailDefaults;
+	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getWindowInsets ()Ljava/lang/Void;
+}
+
+public final class dev/keliver/compose/material3/NavigationRailItemColors : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/NavigationRailItemColors$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/material3/NavigationRailItemColors$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationRailItemColors$Codec;
+}
+
+public final class dev/keliver/compose/material3/NavigationRailItemColors$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/material3/NavigationRailItemColors;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/material3/NavigationRailItemDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationRailItemDefaults;
+	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/NavigationRailItemColors;
+	public final fun colors-eYLPywQ (JJJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/NavigationRailItemColors;
 }
 
 public final class dev/keliver/compose/material3/OutlinedTextFieldDefaults {
@@ -1611,6 +1659,17 @@ public final class dev/keliver/compose/material3/SwitchDefaults {
 	public final fun colors-AmImNEA (JJJJJJJJJJJJJJJJLandroidx/compose/runtime/Composer;III)Ldev/keliver/compose/material3/SwitchColors;
 }
 
+public final class dev/keliver/compose/material3/TabRowDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/TabRowDefaults;
+	public final fun PrimaryIndicator ([Ljava/lang/Object;)Ljava/lang/Void;
+	public final fun SecondaryIndicator ([Ljava/lang/Object;)Ljava/lang/Void;
+	public final fun getPrimaryContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getPrimaryContentColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getSecondaryContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getSecondaryContentColor (Landroidx/compose/runtime/Composer;I)J
+}
+
 public final class dev/keliver/compose/material3/TextFieldColors : dev/keliver/compose/wire/DefaultsValue {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/material3/TextFieldColors$Companion;
@@ -1705,6 +1764,10 @@ public final class dev/keliver/compose/material3/TopAppBarColors$Companion {
 public final class dev/keliver/compose/material3/TopAppBarDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/TopAppBarDefaults;
+	public final fun getLargeAppBarCollapsedHeight-2cwfqtY ()F
+	public final fun getLargeAppBarExpandedHeight-2cwfqtY ()F
+	public final fun getMediumAppBarCollapsedHeight-2cwfqtY ()F
+	public final fun getMediumAppBarExpandedHeight-2cwfqtY ()F
 	public final fun getTopAppBarExpandedHeight-2cwfqtY ()F
 	public final fun getWindowInsets ()Ljava/lang/Void;
 	public final fun topAppBarColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/TopAppBarColors;

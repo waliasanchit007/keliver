@@ -1,7 +1,7 @@
 {
   "group": "core",
-  "level": 16,
-  "nextWidgetTag": 82,
+  "level": 17,
+  "nextWidgetTag": 95,
   "nextModifierTag": 69,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -683,6 +683,52 @@
         "content": 10
       }
     },
+    "androidx.compose.material3/BottomAppBar(actions:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,floatingActionButton:(@Composable ()->kotlin.Unit)?,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,contentPadding:androidx.compose.foundation.layout.PaddingValues,windowInsets:androidx.compose.foundation.layout.WindowInsets)": {
+      "tag": 85,
+      "name": "GenBottomAppBar1",
+      "params": {
+        "actions": 1,
+        "modifier": 2,
+        "floatingActionButton": 3,
+        "containerColor": 4,
+        "contentColor": 5,
+        "tonalElevation": 6,
+        "contentPadding": 7,
+        "windowInsets": 8,
+        "floatingActionButton.present": 9
+      },
+      "since": 17,
+      "wire": {
+        "actions": 17,
+        "floatingActionButton": 17,
+        "containerColor": 17,
+        "contentColor": 17,
+        "tonalElevation": 17,
+        "contentPadding": 17,
+        "floatingActionButton.present": 17
+      }
+    },
+    "androidx.compose.material3/BottomAppBar(modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,contentPadding:androidx.compose.foundation.layout.PaddingValues,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit)": {
+      "tag": 86,
+      "name": "GenBottomAppBar2",
+      "params": {
+        "modifier": 1,
+        "containerColor": 2,
+        "contentColor": 3,
+        "tonalElevation": 4,
+        "contentPadding": 5,
+        "windowInsets": 6,
+        "content": 7
+      },
+      "since": 17,
+      "wire": {
+        "containerColor": 17,
+        "contentColor": 17,
+        "tonalElevation": 17,
+        "contentPadding": 17,
+        "content": 17
+      }
+    },
     "androidx.compose.material3/Button(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ButtonColors,elevation:androidx.compose.material3.ButtonElevation?,border:androidx.compose.foundation.BorderStroke?,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit)": {
       "tag": 18,
       "name": "GenButton1",
@@ -753,6 +799,28 @@
         "elevation": 1,
         "border": 1,
         "content": 1
+      }
+    },
+    "androidx.compose.material3/CenterAlignedTopAppBar(title:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,navigationIcon:@Composable ()->kotlin.Unit,actions:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit,expandedHeight:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,colors:androidx.compose.material3.TopAppBarColors,scrollBehavior:androidx.compose.material3.TopAppBarScrollBehavior?)": {
+      "tag": 82,
+      "name": "GenCenterAlignedTopAppBar1",
+      "params": {
+        "title": 1,
+        "modifier": 2,
+        "navigationIcon": 3,
+        "actions": 4,
+        "expandedHeight": 5,
+        "windowInsets": 6,
+        "colors": 7,
+        "scrollBehavior": 8
+      },
+      "since": 17,
+      "wire": {
+        "title": 17,
+        "navigationIcon": 17,
+        "actions": 17,
+        "expandedHeight": 17,
+        "colors": 17
       }
     },
     "androidx.compose.material3/Checkbox(checked:kotlin.Boolean,onCheckedChange:((kotlin.Boolean)->kotlin.Unit)?,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,colors:androidx.compose.material3.CheckboxColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
@@ -1333,6 +1401,55 @@
         "content": 11
       }
     },
+    "androidx.compose.material3/LargeTopAppBar(title:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,navigationIcon:@Composable ()->kotlin.Unit,actions:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit,collapsedHeight:androidx.compose.ui.unit.Dp,expandedHeight:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,colors:androidx.compose.material3.TopAppBarColors,scrollBehavior:androidx.compose.material3.TopAppBarScrollBehavior?)": {
+      "tag": 84,
+      "name": "GenLargeTopAppBar1",
+      "params": {
+        "title": 1,
+        "modifier": 2,
+        "navigationIcon": 3,
+        "actions": 4,
+        "collapsedHeight": 5,
+        "expandedHeight": 6,
+        "windowInsets": 7,
+        "colors": 8,
+        "scrollBehavior": 9
+      },
+      "since": 17,
+      "wire": {
+        "title": 17,
+        "navigationIcon": 17,
+        "actions": 17,
+        "collapsedHeight": 17,
+        "expandedHeight": 17,
+        "colors": 17
+      }
+    },
+    "androidx.compose.material3/LeadingIconTab(selected:kotlin.Boolean,onClick:()->kotlin.Unit,text:@Composable ()->kotlin.Unit,icon:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,selectedContentColor:androidx.compose.ui.graphics.Color,unselectedContentColor:androidx.compose.ui.graphics.Color,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 94,
+      "name": "GenLeadingIconTab1",
+      "params": {
+        "selected": 1,
+        "onClick": 2,
+        "text": 3,
+        "icon": 4,
+        "modifier": 5,
+        "enabled": 6,
+        "selectedContentColor": 7,
+        "unselectedContentColor": 8,
+        "interactionSource": 9
+      },
+      "since": 17,
+      "wire": {
+        "selected": 17,
+        "onClick": 17,
+        "text": 17,
+        "icon": 17,
+        "enabled": 17,
+        "selectedContentColor": 17,
+        "unselectedContentColor": 17
+      }
+    },
     "androidx.compose.material3/LinearProgressIndicator(modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,trackColor:androidx.compose.ui.graphics.Color,strokeCap:androidx.compose.ui.graphics.StrokeCap,gapSize:androidx.compose.ui.unit.Dp)": {
       "tag": 67,
       "name": "GenLinearProgressIndicator1",
@@ -1382,6 +1499,97 @@
         "supportingContent.present": 5,
         "leadingContent.present": 5,
         "trailingContent.present": 5
+      }
+    },
+    "androidx.compose.material3/MediumTopAppBar(title:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,navigationIcon:@Composable ()->kotlin.Unit,actions:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit,collapsedHeight:androidx.compose.ui.unit.Dp,expandedHeight:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,colors:androidx.compose.material3.TopAppBarColors,scrollBehavior:androidx.compose.material3.TopAppBarScrollBehavior?)": {
+      "tag": 83,
+      "name": "GenMediumTopAppBar1",
+      "params": {
+        "title": 1,
+        "modifier": 2,
+        "navigationIcon": 3,
+        "actions": 4,
+        "collapsedHeight": 5,
+        "expandedHeight": 6,
+        "windowInsets": 7,
+        "colors": 8,
+        "scrollBehavior": 9
+      },
+      "since": 17,
+      "wire": {
+        "title": 17,
+        "navigationIcon": 17,
+        "actions": 17,
+        "collapsedHeight": 17,
+        "expandedHeight": 17,
+        "colors": 17
+      }
+    },
+    "androidx.compose.material3/NavigationBar(modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit)": {
+      "tag": 87,
+      "name": "GenNavigationBar1",
+      "params": {
+        "modifier": 1,
+        "containerColor": 2,
+        "contentColor": 3,
+        "tonalElevation": 4,
+        "windowInsets": 5,
+        "content": 6
+      },
+      "since": 17,
+      "wire": {
+        "containerColor": 17,
+        "contentColor": 17,
+        "tonalElevation": 17,
+        "content": 17
+      }
+    },
+    "androidx.compose.material3/NavigationRail(modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,header:(@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)?,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
+      "tag": 88,
+      "name": "GenNavigationRail1",
+      "params": {
+        "modifier": 1,
+        "containerColor": 2,
+        "contentColor": 3,
+        "header": 4,
+        "windowInsets": 5,
+        "content": 6,
+        "header.present": 7
+      },
+      "since": 17,
+      "wire": {
+        "containerColor": 17,
+        "contentColor": 17,
+        "header": 17,
+        "content": 17,
+        "header.present": 17
+      }
+    },
+    "androidx.compose.material3/NavigationRailItem(selected:kotlin.Boolean,onClick:()->kotlin.Unit,icon:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,label:(@Composable ()->kotlin.Unit)?,alwaysShowLabel:kotlin.Boolean,colors:androidx.compose.material3.NavigationRailItemColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 89,
+      "name": "GenNavigationRailItem1",
+      "params": {
+        "selected": 1,
+        "onClick": 2,
+        "icon": 3,
+        "modifier": 4,
+        "enabled": 5,
+        "label": 6,
+        "alwaysShowLabel": 7,
+        "colors": 8,
+        "interactionSource": 9,
+        "label.present": 10
+      },
+      "since": 17,
+      "wire": {
+        "selected": 17,
+        "onClick": 17,
+        "icon": 17,
+        "enabled": 17,
+        "label": 17,
+        "alwaysShowLabel": 17,
+        "colors": 17,
+        "label.present": 17
       }
     },
     "androidx.compose.material3/OutlinedButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ButtonColors,elevation:androidx.compose.material3.ButtonElevation?,border:androidx.compose.foundation.BorderStroke?,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit)": {
@@ -1635,6 +1843,27 @@
         "value.answered": 14
       }
     },
+    "androidx.compose.material3/PrimaryTabRow(selectedTabIndex:kotlin.Int,modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,indicator:@Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit,divider:@Composable ()->kotlin.Unit,tabs:@Composable ()->kotlin.Unit)": {
+      "tag": 90,
+      "name": "GenPrimaryTabRow1",
+      "params": {
+        "selectedTabIndex": 1,
+        "modifier": 2,
+        "containerColor": 3,
+        "contentColor": 4,
+        "indicator": 5,
+        "divider": 6,
+        "tabs": 7
+      },
+      "since": 17,
+      "wire": {
+        "selectedTabIndex": 17,
+        "containerColor": 17,
+        "contentColor": 17,
+        "divider": 17,
+        "tabs": 17
+      }
+    },
     "androidx.compose.material3/RadioButton(selected:kotlin.Boolean,onClick:(()->kotlin.Unit)?,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,colors:androidx.compose.material3.RadioButtonColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
       "tag": 75,
       "name": "GenRadioButton1",
@@ -1682,6 +1911,27 @@
         "content": 5,
         "content.padding": 5,
         "content.paddingReport": 5
+      }
+    },
+    "androidx.compose.material3/SecondaryTabRow(selectedTabIndex:kotlin.Int,modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,indicator:@Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit,divider:@Composable ()->kotlin.Unit,tabs:@Composable ()->kotlin.Unit)": {
+      "tag": 91,
+      "name": "GenSecondaryTabRow1",
+      "params": {
+        "selectedTabIndex": 1,
+        "modifier": 2,
+        "containerColor": 3,
+        "contentColor": 4,
+        "indicator": 5,
+        "divider": 6,
+        "tabs": 7
+      },
+      "since": 17,
+      "wire": {
+        "selectedTabIndex": 17,
+        "containerColor": 17,
+        "contentColor": 17,
+        "divider": 17,
+        "tabs": 17
       }
     },
     "androidx.compose.material3/Slider(value:kotlin.Float,onValueChange:(kotlin.Float)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,valueRange:kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>,steps:kotlin.Int,onValueChangeFinished:(()->kotlin.Unit)?,colors:androidx.compose.material3.SliderColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource)": {
@@ -1896,6 +2146,58 @@
         "enabled": 12,
         "colors": 12,
         "thumbContent.present": 12
+      }
+    },
+    "androidx.compose.material3/Tab(selected:kotlin.Boolean,onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,selectedContentColor:androidx.compose.ui.graphics.Color,unselectedContentColor:androidx.compose.ui.graphics.Color,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
+      "tag": 93,
+      "name": "GenTab2",
+      "params": {
+        "selected": 1,
+        "onClick": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "selectedContentColor": 5,
+        "unselectedContentColor": 6,
+        "interactionSource": 7,
+        "content": 8
+      },
+      "since": 17,
+      "wire": {
+        "selected": 17,
+        "onClick": 17,
+        "enabled": 17,
+        "selectedContentColor": 17,
+        "unselectedContentColor": 17,
+        "content": 17
+      }
+    },
+    "androidx.compose.material3/Tab(selected:kotlin.Boolean,onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,text:(@Composable ()->kotlin.Unit)?,icon:(@Composable ()->kotlin.Unit)?,selectedContentColor:androidx.compose.ui.graphics.Color,unselectedContentColor:androidx.compose.ui.graphics.Color,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 92,
+      "name": "GenTab1",
+      "params": {
+        "selected": 1,
+        "onClick": 2,
+        "modifier": 3,
+        "enabled": 4,
+        "text": 5,
+        "icon": 6,
+        "selectedContentColor": 7,
+        "unselectedContentColor": 8,
+        "interactionSource": 9,
+        "text.present": 10,
+        "icon.present": 11
+      },
+      "since": 17,
+      "wire": {
+        "selected": 17,
+        "onClick": 17,
+        "enabled": 17,
+        "text": 17,
+        "icon": 17,
+        "selectedContentColor": 17,
+        "unselectedContentColor": 17,
+        "text.present": 17,
+        "icon.present": 17
       }
     },
     "androidx.compose.material3/Text(text:kotlin.String,modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,autoSize:androidx.compose.foundation.text.TextAutoSize?,fontSize:androidx.compose.ui.unit.TextUnit,fontStyle:androidx.compose.ui.text.font.FontStyle?,fontWeight:androidx.compose.ui.text.font.FontWeight?,fontFamily:androidx.compose.ui.text.font.FontFamily?,letterSpacing:androidx.compose.ui.unit.TextUnit,textDecoration:androidx.compose.ui.text.style.TextDecoration?,textAlign:androidx.compose.ui.text.style.TextAlign?,lineHeight:androidx.compose.ui.unit.TextUnit,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,onTextLayout:((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)?,style:androidx.compose.ui.text.TextStyle)": {
@@ -3010,7 +3312,7 @@
       }
     }
   },
-  "nextFactoryTag": 87,
+  "nextFactoryTag": 88,
   "factories": {
     "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
       "tag": 49,
@@ -4043,6 +4345,13 @@
         "disabledLeadingIconColor": 16,
         "disabledTrailingIconColor": 16
       }
+    },
+    "androidx.compose.material3/NavigationRailItemDefaults#colors()": {
+      "tag": 87,
+      "name": "NavigationRailItemDefaults.colors1",
+      "params": {},
+      "since": 17,
+      "wire": {}
     },
     "androidx.compose.material3/OutlinedTextFieldDefaults#colors()": {
       "tag": 78,

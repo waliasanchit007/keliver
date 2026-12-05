@@ -179,6 +179,8 @@ class CorpusEmitter(
           // A wrapped, truncated, padded-out text: a three-line text cut at two lines (the long `text` below).
           name == "maxLines" -> "2"
           name == "minLines" -> "2"
+          // MS4-18: an index into the widget's own children (a tab row's indicator reads the selected tab's position).
+          name.endsWith("Index") -> "0"
           else -> "3"
         },
       )
