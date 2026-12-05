@@ -10,6 +10,35 @@ public abstract class dev/keliver/gradle/FrameRulesExtension {
 	public abstract fun getStrict ()Lorg/gradle/api/provider/Property;
 }
 
+public abstract class dev/keliver/gradle/KeliverAppComponentsExtension {
+	public fun <init> ()V
+	public abstract fun getEditorFile ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getGroup ()Lorg/gradle/api/provider/Property;
+	public abstract fun getGuestDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public abstract fun getHostDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public abstract fun getLock ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getRoot ()Ldev/keliver/gradle/KeliverAppRootExtension;
+	public abstract fun getSchemaDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public abstract fun getSchemaName ()Lorg/gradle/api/provider/Property;
+	public abstract fun getSchemaPackage ()Lorg/gradle/api/provider/Property;
+	public final fun root (Lorg/gradle/api/Action;)V
+}
+
+public final class dev/keliver/gradle/KeliverAppComponentsPlugin : org/gradle/api/Plugin {
+	public fun <init> ()V
+	public synthetic fun apply (Ljava/lang/Object;)V
+	public fun apply (Lorg/gradle/api/Project;)V
+}
+
+public abstract class dev/keliver/gradle/KeliverAppRootExtension {
+	public fun <init> ()V
+	public abstract fun getKeliverGroups ()Lorg/gradle/api/provider/ListProperty;
+	public abstract fun getLock ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getName ()Lorg/gradle/api/provider/Property;
+	public abstract fun getPackageName ()Lorg/gradle/api/provider/Property;
+	public abstract fun getSchemaDir ()Lorg/gradle/api/file/DirectoryProperty;
+}
+
 public final class dev/keliver/gradle/RedwoodComposeGeneratorPlugin : dev/keliver/gradle/RedwoodGeneratorPlugin {
 	public fun <init> ()V
 }

@@ -1,0 +1,15 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, wasmJs]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <dev.keliver:keliver-compose-annotations>
+open annotation class dev.keliver.compose.annotations/ExperimentalKeliverAppComponentsApi : kotlin/Annotation { // dev.keliver.compose.annotations/ExperimentalKeliverAppComponentsApi|null[0]
+    constructor <init>() // dev.keliver.compose.annotations/ExperimentalKeliverAppComponentsApi.<init>|<init>(){}[0]
+}
+
+open annotation class dev.keliver.compose.annotations/KeliverAppComponent : kotlin/Annotation { // dev.keliver.compose.annotations/KeliverAppComponent|null[0]
+    constructor <init>() // dev.keliver.compose.annotations/KeliverAppComponent.<init>|<init>(){}[0]
+}
