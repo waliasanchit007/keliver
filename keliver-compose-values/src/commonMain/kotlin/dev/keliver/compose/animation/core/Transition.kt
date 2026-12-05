@@ -41,7 +41,7 @@ import dev.keliver.compose.wire.KeliverGeneratedApi
  * a `transitionSpec` that branches on `initialState`, retargeted A → B → C mid-flight with spring specs, gives
  * frames identical to native's: AnimationFamilyTest). The one KNOWN divergence is how the host retargets a value
  * that is still moving: Compose's transition replaces a non-spring spec with `spring(visibilityThreshold)` on
- * interruption, and the host's `animate*AsState` keeps the spec (docs/COMPOSE_GENERATOR_DESIGN.md §27).
+ * interruption, and the host's `animate*AsState` keeps the spec (docs/COMPOSE_GENERATOR_DESIGN.md §28).
  *
  * `rememberInfiniteTransition().animateFloat(initial, target, infiniteRepeatable(...))` is the host's: the guest
  * value is [initial] (what Compose's has at time zero), the reference carries the other end, and the host runs

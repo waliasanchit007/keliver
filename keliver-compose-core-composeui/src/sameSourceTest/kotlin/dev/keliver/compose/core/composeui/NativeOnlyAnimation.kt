@@ -35,7 +35,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-// Native-only panels of AnimationFamilyTest (MS4-20b, docs/COMPOSE_GENERATOR_DESIGN.md §27): they have no guest copy, so they are not
+// Native-only panels of AnimationFamilyTest (MS4-20b, docs/COMPOSE_GENERATOR_DESIGN.md §28): they have no guest copy, so they are not
 // in the same-source samples directory (SameSourceFilesTest compares that directory's pairs).
 
 private fun threeStates(step: Int): Float = when (step) {
@@ -60,12 +60,14 @@ fun ThreeStateAsStatePanel(step: Int) {
  */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
-fun ThreeStateInterruptionSpringPanel(step: Int, keepVelocity: Boolean = true) {
+fun ThreeStateInterruptionSpringPanel(step: Int) {
   val anim = remember { Animatable(threeStates(step)) }
   LaunchedEffect(step) {
     val inFlight = anim.value != anim.targetValue
     if (inFlight) {
-      anim.animateTo(threeStates(step), spring(visibilityThreshold = 0.01f), if (keepVelocity) anim.velocity else 0f)
+      // (Whether the velocity is kept makes no difference to the pixels here: LaunchedEffect cancels the previous
+      // animateTo before this body runs, which resets the velocity. See design §28.)
+      anim.animateTo(threeStates(step), spring(visibilityThreshold = 0.01f))
     } else {
       anim.animateTo(threeStates(step), tween(400, easing = LinearEasing))
     }

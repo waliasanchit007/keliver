@@ -80,7 +80,7 @@ fun main(args: Array<String>) {
   }
   val readlog = a["readlog"]
   if (readlog != null) {
-    // MS4-20b: the read log's cost, `readlog=<rows>` (docs/COMPOSE_GENERATOR_DESIGN.md §27).
+    // MS4-20b: the read log's cost, `readlog=<rows>` (docs/COMPOSE_GENERATOR_DESIGN.md §28).
     try {
       runBlocking(dispatcher) { readLogRuns(bundle, manifest, dispatcher, readlog.toInt(), warmup, iterations, File(out, "$label.jsonl")) }
     } finally {

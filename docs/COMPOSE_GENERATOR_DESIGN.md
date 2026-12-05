@@ -1120,7 +1120,7 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
   `scripts/keliver-typing-roundtrip-emulator.sh`; it cannot run until a host app draws the generated API (the
   reference app does after MS4-32), so it is **unverified** here.
 
-## 27. MS4-20b: the animation family
+## 28. MS4-20b: the animation family
 
 What MS4-20b generates, what is an error stub and why, and who owns each value (MS4-20a, §22, built the read log;
 this is the part of MS4-20's row that needs no new host mechanism. `AnimatedContent`, `Crossfade` and
@@ -1164,24 +1164,39 @@ this is the part of MS4-20's row that needs no new host mechanism. `AnimatedCont
 `spring(visibilityThreshold)` (its `interruptionSpec`) when the target changes while the animation is still running.
 The host's `animate*AsState` runs `Animatable.animateTo` and keeps the given spec. Evidence:
 
-- `nativeTransitionAndNativeAnimateAsStateDifferOnAMidFlightRetarget`: native `updateTransition` against native
-  `animateFloatAsState`, same `tween(400)`, same schedule: 9,124, 9,126 and 9,126 differing pixels at 96, 192 and
-  400 ms after a mid-flight change (and 0 before it and at 2 s).
-- `aNativeTransitionIsAnAnimatableThatSwitchesToASpringOnInterruption` (and `…FromRest…`): native `updateTransition`
-  against a native `Animatable` that switches to a spring on interruption. The 192 ms and 400 ms frames now agree
-  (0 px), but the 96 ms frame still differs by 9,124 px, with the velocity kept or zeroed. **So the substitution
-  explains the lasting difference; a one-frame early residual is unexplained** (the spring's own start inside the
-  transition). Both tests pin it as measured and say to turn them into equality tests if the residual goes.
+A differing-pixel count says how much of the box differs, not how much it differs: the whole 96 dp box is about 9,100
+pixels, so "9,1xx px" means "the box's every pixel is off by something". The size of a difference is its largest
+per-channel difference (0 to 255), which the tests now report next to the count.
 
-**Scope.** It shows only for a NON-SPRING spec (`tween`, `keyframes`, `snap`, `repeatable`) whose target changes while
-the value is moving: to the starting state (A to B to A) or to a third state. It does NOT show for a spring, which
-includes the default `transitionSpec` (`theDefaultSpringRetargetedMidFlightMatchesNative`: 0 px, 0 batches) and a
-`transitionSpec` of springs (`aSegmentDependentSpringSpecRetargetedMidFlightMatchesNative`: 0 px). It does not show
-for a change after the animation settled (`aTargetChangedBackAfterTheAnimationSettledMatchesNative`) or for two
-changes inside one guest round trip (`twoTargetChangesInOneGuestRoundTripCollapseLikeNative`). Accepted for 0.5.0
-(maintainer, 2026-12-05); pinned by `aTweenRetargetedMidFlightDiffersFromNativeInTheMiddleOnly` and
-`aTargetChangedBackMidFlightDiffersFromNativeInTheMiddleOnly`, which fail when it goes. No corpus sample covers it, so
-the corpus known-differences list is unchanged.
+- `nativeTransitionAndNativeAnimateAsStateDifferOnAMidFlightRetarget`: native `updateTransition` against native
+  `animateFloatAsState`, same `tween(400)`, same schedule: the whole box differs at 96, 192 and 400 ms after a
+  mid-flight change (0 before it and at 2 s). The tween and the spring it is replaced by travel differently, so the
+  difference is large at 192 ms, where they are furthest apart.
+- `aNativeTransitionIsAnAnimatableThatSwitchesToASpringOnInterruption`: native `updateTransition` against a native
+  `Animatable` that switches to a spring on interruption. The 192 ms and 400 ms frames now agree (0 px). The 96 ms
+  frame still differs: the whole box, with a **largest channel difference of 19 of 255 (about 7.5% alpha)**. So the
+  substitution explains the lasting difference. **The residual is most likely the hand-written model's own start
+  timing (about 1 to 1.5 frames), not a second Compose mechanism: it is unproven, and the host-fix PR, which starts
+  an `Animatable` the same way, has to settle it.** (An earlier variant that kept or zeroed the velocity gave
+  byte-identical pixels, because `LaunchedEffect` cancels the previous `animateTo` and Animatable resets its velocity
+  before the new body reads it; so "the velocity is kept" is NOT shown, and that variant was dropped.) The test pins
+  the residual as measured and says to make it an equality test if it goes.
+
+**Scope.** What decides is the spec of the NEW segment (Compose tests the spec the target change would use): a
+spring-to-tween change diverges, a tween-to-spring one does not. It shows for a non-spring spec whose target changes
+while the animation is running, including during its delay; only `tween` is tested, and `keyframes`, `repeatable` and
+`snap` (with a delay: a `snap` with none ends at once) follow from Compose's rule, not from a test. The target may go
+to the starting state (A to B to A) or to a third state. It does NOT show for a spring spec. The default
+`transitionSpec` is a spring: `theDefaultSpringRetargetedMidFlightMatchesNative` retargets it at 64 ms, where the
+test checks the native value is mid-way, and gets 0 px and 0 batches; but Compose's `interruptionSpec` for a `Float`
+equals that default spring, so this test cannot tell "kept" from "replaced by an equal spring". **The proof for a
+spring is test (c)**: `aSegmentDependentSpringSpecRetargetedMidFlightMatchesNative`, two springs of different
+stiffness chosen by the segment, retargeted while the slower one is still moving, 0 px (it would fail if the segment
+were A to C, or if a spring were swapped on interruption). It does not show for a change after the animation settled
+(`aTargetChangedBackAfterTheAnimationSettledMatchesNative`) or for two changes inside one guest round trip
+(`twoTargetChangesInOneGuestRoundTripCollapseLikeNative`). Accepted for 0.5.0 (maintainer, 2026-12-05); pinned by
+`aTweenRetargetedMidFlightDiffersFromNativeInTheMiddleOnly` and `aTargetChangedBackMidFlightDiffersFromNativeInTheMiddleOnly`,
+which fail when it goes. No corpus sample covers it, so the corpus known-differences list is unchanged.
 
 **The fix, if wanted (not built here).** Host-only, no segment and no `currentState` crossing: one more optional
 `AnimatedRef` key (for example `"tr":1`, like `infiniteTo`) marks a reference as a transition's. For those the host
@@ -1198,8 +1213,8 @@ above would remain until explained): **0.5 to 1 day**, a separate small PR.
 | `transition.currentState`, `isRunning`, `playTimeNanos` | the settled state, running flag, play time: they change as the animation runs | host-owned and not reported: **error stubs** | the stubs' deprecation |
 | `segment.initialState`, `targetState` | previous target to new target | the same | `aSegmentDependentSpringSpecRetargetedMidFlightMatchesNative` (0 px) |
 | two target changes within one guest round trip | the composition sees the last | the guest is not pumped between the two: it sends only the last target | `twoTargetChangesInOneGuestRoundTripCollapseLikeNative` |
-| target changed mid-animation, spring spec (the default) | the spring is kept, with its velocity | the same (`animateTo`) | `theDefaultSpringRetargetedMidFlightMatchesNative` |
-| target changed mid-animation, non-spring spec (A to B to A, or a third state) | the spec becomes `interruptionSpec` | **accepted divergence**: the host keeps the spec; about 9,100 px at 96 to 400 ms, equal before the change and at the end | the two pins; the mechanism tests |
+| target changed mid-animation, spring spec | the spring is kept | the same (`animateTo`) | `aSegmentDependentSpringSpecRetargetedMidFlightMatchesNative` (the proof: two different springs, 0 px); `theDefaultSpringRetargetedMidFlightMatchesNative` (the default spring, retargeted at 64 ms while it is mid-way, 0 px; it cannot tell kept from replaced by an equal spring) |
+| target changed mid-animation (or during its delay), non-spring spec (A to B to A, or a third state) | the new segment's non-spring spec becomes `interruptionSpec` | **accepted divergence**: the host keeps the spec; the whole box differs at 96 to 400 ms (the largest per-channel difference is large, about the tween-to-spring gap), equal before the change and at the end | the two pins; the mechanism tests |
 | target changed after the animation settled | animates | animates | `aTargetChangedBackAfterTheAnimationSettledMatchesNative` |
 | a transition value read, kept, used in a later pass | the live animated value | a missing animation (read log); reported when read in a composition pass | `aTransitionValueReadInASideEffectAndKeptDoesNotAnimate` |
 | a transition value in arithmetic | animates | plain target; reported by the audit | `aTransitionValueInArithmeticIsReported` |
@@ -1215,6 +1230,12 @@ simulator, with 0 differing pixels and 0 change batches while the host animates:
 an `atFraction` entry and a FastOutSlowIn entry easing; `Dp` and `Color` values), `repeatable` (Restart; Reverse with
 a tween delay and a FastForward `StartOffset`) and infinite transitions (Reverse; with a Delay `StartOffset`).
 
-**A finding left open:** a rounded box drawn with no layer (`Modifier.size(48.dp).background(color, RoundedCornerShape(12.dp))`,
-no `alpha`) differs by 3 pixels between native and guest at rest. It is unrelated to animation (the static frame
-differs), so the Dp panels carry a constant `alpha(0.9f)`; the cause was not investigated.
+**A finding, bisected, not from this PR:** a rounded box drawn with no layer
+(`Modifier.size(48.dp).background(color, RoundedCornerShape(12.dp))`, no `alpha`) differs by 3 pixels (largest channel
+difference 8 of 255) between native and guest. The bisect (`aStaticRoundedBoxWithoutALayerDiffersByThreePixels` and
+`aRoundedBoxSizedByAnAnimatedDpAtRestDiffersByTheSameThreePixels`): a STATIC box with no animation at all differs by
+the same 3 pixels, and so does one sized by an animated `Dp` at rest. So animation is not the cause, and nothing in
+this PR touches background, shape or size; the corpus's static rounded backgrounds pass at other sizes. It is
+recorded in docs/KNOWN_BUGS.md. The two Dp panels keep a constant `alpha(0.9f)` (a layer draws both the same), each
+with a comment saying why, and the two bisect tests fail when the difference is fixed, which is the signal to remove
+the alpha.

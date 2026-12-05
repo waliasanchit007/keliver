@@ -28,7 +28,7 @@ import dev.keliver.compose.ui.graphics.Color
 import dev.keliver.compose.ui.unit.dp
 
 /*
- * MS4-20b: the read log's cost on a list-heavy pass (docs/COMPOSE_GENERATOR_DESIGN.md §27). The animated
+ * MS4-20b: the read log's cost on a list-heavy pass (docs/COMPOSE_GENERATOR_DESIGN.md §28). The animated
  * rows each read one `animateFloatAsState` value and pass it to `Modifier.alpha` (a read, then a matched
  * stub); the plain rows are the control, with the same widgets and a plain alpha. The difference of the
  * two in QuickJS is the log's cost. QuickJsProfile.kt `readlog=<rows>` runs them.

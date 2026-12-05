@@ -48,7 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// MS4-20b's animation family samples (docs/COMPOSE_GENERATOR_DESIGN.md §27): the guest copy differs only in its imports.
+// MS4-20b's animation family samples (docs/COMPOSE_GENERATOR_DESIGN.md §28): the guest copy differs only in its imports.
 
 /** `updateTransition` with `animateFloat` and `animateColor`, one linear segment spec each. */
 @Suppress("ktlint:compose:modifier-missing-check")
@@ -125,8 +125,28 @@ fun TransitionDpPanel(expanded: Boolean) {
   val transition = updateTransition(expanded, label = "dp")
   val size: Dp by transition.animateDp(transitionSpec = { tween(400, easing = LinearEasing) }, label = "size") { if (it) 96.dp else 48.dp }
   Column(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
-    // A constant alpha: a rounded box drawn without a layer differs by 3 pixels from the guest's even at rest (design §27).
+    // The constant alpha is NOT animation's: a rounded box drawn with no layer differs by 3 pixels from the guest's even
+    // when static (StaticRoundedBoxPanel, docs/KNOWN_BUGS.md). A layer draws both the same. Remove it when that is fixed.
     Box(Modifier.size(size).alpha(0.9f).background(Color(0xFF6750A4), RoundedCornerShape(12.dp)))
+  }
+}
+
+/** Bisect of the 3-pixel rounded-box difference (design §28): a static rounded box, no layer, no animation. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun StaticRoundedBoxPanel() {
+  Column(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
+    Box(Modifier.size(48.dp).background(Color(0xFF6750A4), RoundedCornerShape(12.dp)))
+  }
+}
+
+/** Bisect: the same box sized by an animated `Dp` at rest (`animateDpAsState` to a constant), no layer. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun AnimatedSizeAtRestPanel() {
+  val size by animateDpAsState(48.dp, label = "size")
+  Column(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
+    Box(Modifier.size(size).background(Color(0xFF6750A4), RoundedCornerShape(12.dp)))
   }
 }
 
@@ -194,6 +214,7 @@ fun KeyframesDpColorPanel(expanded: Boolean) {
     label = "color",
   )
   Column(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
+    // Constant alpha: see TransitionDpPanel (the static 3-pixel rounded-box difference).
     Box(Modifier.size(size).alpha(0.9f).background(color, RoundedCornerShape(12.dp)))
   }
 }
