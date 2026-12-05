@@ -118,6 +118,107 @@ fun SegmentSpecPanel(step: Int) {
   }
 }
 
+/** MS4-20e: a transition's `Dp` and `Color` between three states, linear tweens (each takes its own interruption spring mid-flight). */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun ThreeStateDpColorPanel(step: Int) {
+  val transition = updateTransition(step, label = "three-dp-color")
+  val size: Dp by transition.animateDp(transitionSpec = { tween(400, easing = LinearEasing) }, label = "size") {
+    when (it) {
+      0 -> 48.dp
+      1 -> 72.dp
+      else -> 96.dp
+    }
+  }
+  val color by transition.animateColor(transitionSpec = { tween(400, easing = LinearEasing) }, label = "color") {
+    when (it) {
+      0 -> Color(0xFF7D5260)
+      1 -> Color(0xFF2E7D32)
+      else -> Color(0xFF6750A4)
+    }
+  }
+  Column(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
+    // Constant alpha: see TransitionDpPanel (the static 3-pixel rounded-box difference).
+    Box(Modifier.size(size).alpha(0.9f).background(color, RoundedCornerShape(12.dp)))
+  }
+}
+
+/** MS4-20e: `animateFloatAsState`, not a transition, between three states with a linear tween: a mid-flight retarget keeps the tween. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun ThreeStateAsStatePanel(step: Int) {
+  val target = when (step) {
+    0 -> 0.2f
+    1 -> 0.6f
+    else -> 1f
+  }
+  val alpha by animateFloatAsState(target, tween(400, easing = LinearEasing), label = "alpha")
+  Column(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
+    Box(Modifier.size(96.dp).alpha(alpha).background(Color(0xFF6750A4), RoundedCornerShape(12.dp)))
+  }
+}
+
+/** MS4-20e: one transition, two durations (alpha `tween(100)`, colour `tween(400)`), for a retarget after alpha settled while the colour still runs. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun TwoSpeedPanel(step: Int) {
+  val transition = updateTransition(step, label = "two-speed")
+  val alpha by transition.animateFloat(transitionSpec = { tween(100, easing = LinearEasing) }, label = "alpha") {
+    when (it) {
+      0 -> 0.2f
+      1 -> 0.6f
+      else -> 1f
+    }
+  }
+  val color by transition.animateColor(transitionSpec = { tween(400, easing = LinearEasing) }, label = "color") {
+    when (it) {
+      0 -> Color(0xFF7D5260)
+      1 -> Color(0xFF2E7D32)
+      else -> Color(0xFF6750A4)
+    }
+  }
+  Column(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
+    Box(Modifier.size(96.dp).alpha(alpha).background(color, RoundedCornerShape(12.dp)))
+  }
+}
+
+/** M1 of #402's review: alpha is the SAME in states 1 and 2 (a common button pattern), a linear tween; only the colour differs. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun SameInBAndCPanel(step: Int) {
+  val transition = updateTransition(step, label = "same-in-b-and-c")
+  val alpha by transition.animateFloat(transitionSpec = { tween(400, easing = LinearEasing) }, label = "alpha") {
+    when (it) {
+      0 -> 0.2f
+      else -> 0.6f
+    }
+  }
+  val color by transition.animateColor(transitionSpec = { tween(400, easing = LinearEasing) }, label = "color") {
+    when (it) {
+      0 -> Color(0xFF7D5260)
+      1 -> Color(0xFF2E7D32)
+      else -> Color(0xFF6750A4)
+    }
+  }
+  Column(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
+    Box(Modifier.size(96.dp).alpha(alpha).background(color, RoundedCornerShape(12.dp)))
+  }
+}
+
+/** MS4-20e: a linear tween out of state 0 and a slow spring back: the spring starts after the tween settled. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun TweenThenSpringPanel(step: Int) {
+  val transition = updateTransition(step, label = "tween-then-spring")
+  val alpha by transition.animateFloat(
+    transitionSpec = { if (initialState == 0) tween(400, easing = LinearEasing) else spring(stiffness = Spring.StiffnessLow) },
+    label = "alpha",
+  ) { if (it == 0) 0.2f else 0.6f }
+  Column(Modifier.size(200.dp, 240.dp).padding(16.dp)) {
+    Box(Modifier.size(96.dp).alpha(alpha).background(Color(0xFF6750A4), RoundedCornerShape(12.dp)))
+  }
+}
+
 /** `transition.animateDp` into `Modifier.size`. */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable

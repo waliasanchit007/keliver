@@ -123,13 +123,15 @@ public final class dev/keliver/compose/animation/core/AnimatedReadLog {
 public final class dev/keliver/compose/animation/core/AnimatedRef {
 	public static final field $stable I
 	public static final field Companion Ldev/keliver/compose/animation/core/AnimatedRef$Companion;
-	public fun <init> (ILdev/keliver/compose/animation/core/AnimationSpecWire;Ljava/lang/Float;Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;)V
-	public synthetic fun <init> (ILdev/keliver/compose/animation/core/AnimationSpecWire;Ljava/lang/Float;Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (ILdev/keliver/compose/animation/core/AnimationSpecWire;Ljava/lang/Float;Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;II)V
+	public synthetic fun <init> (ILdev/keliver/compose/animation/core/AnimationSpecWire;Ljava/lang/Float;Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getId ()I
 	public final fun getInfiniteTo ()Lkotlinx/serialization/json/JsonElement;
 	public final fun getLabel ()Ljava/lang/String;
+	public final fun getSegment ()I
 	public final fun getSpec ()Ldev/keliver/compose/animation/core/AnimationSpecWire;
+	public final fun getTransition ()I
 	public final fun getVisibilityThreshold ()Ljava/lang/Float;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;

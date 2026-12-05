@@ -884,6 +884,28 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
+### U47. A running transition value whose OWN target does not change is not re-created when the transition's state changes — OPEN, RECORDED; HOST-ONLY FIX LATER (0.5.x) (found 2026-12-05, MS4-20e review)
+
+Compose's `Transition.updateTarget` resets every child animation on a target-STATE change, so a child whose own target
+is unchanged is still re-created (with `interruptionSpec` when it was running and its spec is not a spring). The host
+runs each value on its own and sees only its value's target, so it does nothing when that target is unchanged (a value
+that is the same in B and C, A to B then to C mid-tween: native switches it to the interruption spring toward the same
+target, the host keeps the tween). The guest now also sends a per-transition target-state counter (`"seg"`, beside
+`"tr"`; the host decodes it and ignores it). Fix: a per-GUEST registry of transitions keyed by `"tr"`, using `"seg"` to
+re-create every value on a state change; it also fixes U46. Design §28 ("What still differs"), pinned by
+`aRunningValueWhoseTargetIsUnchangedKeepsItsTweenOnTheHost` (native against native: `...NativeRecreatesAnUnchangedTarget...`).
+
+### U46. A settled transition value retargeted while another value of its transition still runs starts one frame late on the host — OPEN, CAUSE KNOWN (found 2026-12-05, MS4-20e)
+
+In `updateTransition`, a value that has settled while a sibling value of the same transition is still running (alpha
+`tween(100)` done, colour `tween(400)` running), then given a new target, starts its new animation at the last frame's
+time in native Compose (`TransitionAnimationState.updateAnimation` `delayed`s it by the running transition's play
+time) and at the next frame on the host, which runs each value on its own. One frame (16 ms) late: the 96 ms frame of
+`aSettledValueRetargetedWhileItsTransitionStillRunsIsOneFrameLateOnTheHost` differs by the whole box, largest channel
+difference 17 of 255; every other frame agrees. A value that is itself still moving when retargeted matches (MS4-20e).
+Fix: the host's values of one transition share a running state (a per-guest registry keyed by `"tr":<id>`, which also
+fixes U47), host-only. Design §28.
+
 ### U45. A guest's default keyboard action (`defaultKeyboardAction`, `performDefaultAction`) runs a message late and can order against `LocalFocusManager` calls — OPEN, ACCEPTED FOR 0.5.0 (found 2026-12-05, MS4-17d review)
 
 A handler's request for Compose's default (`defaultKeyboardAction(ImeAction.Next)`, `performDefaultAction()`) crosses
