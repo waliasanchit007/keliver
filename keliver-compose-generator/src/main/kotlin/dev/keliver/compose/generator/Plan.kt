@@ -360,8 +360,10 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
       for (c in params) {
         val text = c.param.defaultText ?: continue
         // Non-public values (`FilledButtonTokens.ContainerElevation`, `DisabledAlpha`) become literals.
-        val guest = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = true)
-        val host = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = false)
+        val ownerFq = o.owner?.let { "${o.pkg}.$it" }
+        val locals = o.params.map { it.name }.toSet()
+        val guest = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = true, factoryOwnerFq = ownerFq, locals = locals)
+        val host = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = false, factoryOwnerFq = ownerFq, locals = locals)
         if (guest == null || host == null) {
           // The ERROR stub then has no default here (the text would not compile in the guest).
           problem = problem ?: "Keliver: '${c.param.name}': its default `$text` names a value that could not be read ($DESIGN §5)."

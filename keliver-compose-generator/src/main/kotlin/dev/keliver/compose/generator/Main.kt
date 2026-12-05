@@ -184,6 +184,18 @@ fun siblingRoots(value: String): List<File> = value.split(File.pathSeparator).fi
 /** A group's corpus file: core's is [CORPUS_FILE]; a group that shares core's sample folders has its own (`GeneratedCorpusPickers.kt`, from its `guestFileSuffix`). */
 fun corpusFile(config: Config) = "GeneratedCorpus${config.guestFileSuffix}.kt"
 
+private val FACTORY_MADE_CLASS = Regex("""^public class (\w+)\(call: dev\.keliver\.compose\.wire\.DefaultsCall\) : dev\.keliver\.compose\.wire\.DefaultsValue\(call\)""", RegexOption.MULTILINE)
+
+/** The Compose types whose mirrors the base's values (`GeneratedDefaults.kt` under [roots]) make from a factory call (design §29). */
+fun baseFactoryMadeTypes(roots: List<File>): Set<String> = roots.flatMap { root ->
+  root.walk().filter { it.name == GENERATED_DEFAULTS }.flatMap { f ->
+    val pkg = Regex("""^package ([\w.]+)""", RegexOption.MULTILINE).find(f.readText())?.groupValues?.get(1).orEmpty()
+    if (!pkg.startsWith("dev.keliver.compose.")) return@flatMap emptySequence()
+    val composePkg = "androidx." + pkg.removePrefix("dev.keliver.")
+    FACTORY_MADE_CLASS.findAll(f.readText()).map { "$composePkg.${it.groupValues[1]}" }
+  }.toList()
+}.toSet()
+
 /** The file a group's remote objects are generated into, in its guest and host modules (MS4-43, G2). */
 const val REMOTE_FILE = "GeneratedRemote.kt"
 
@@ -208,6 +220,8 @@ fun generate(
   /** The guest source roots of the other groups that write into this group's guest packages (`--sibling-guest`). */
   siblingGuestRoots: List<File> = emptyList(),
   valuesRoots: List<File> = emptyList(),
+  /** MS4-18 (design §29): a based group's base guest source roots (`--base-guest`), whose scopes and placeholder types it uses; null to write its own. */
+  baseGuestRoots: List<File>? = null,
 ): Output {
   val api = ApiReader(classpath)
   val src = SourceReader(sources)
@@ -221,7 +235,11 @@ fun generate(
   TypeMap.handWrittenRemote.clear()
   TypeMap.handWrittenRemote += config.handWrittenRemoteObjects
   TypeMap.remoteState += config.handWrittenRemoteObjects
-  val decls = config.declarations.map { api.find(it).also(src::complete) }
+  // MS4-18 (design §29): a based group knows its base's factory-made types (`TextFieldColors`, which only core's own
+  // widgets resolve), so a factory overload that takes one (`DatePickerDefaults.colors(…, dateTextFieldColors)`) is the
+  // same plan, with the same wire, as the owner's, and the group's corpus can sample it.
+  if (config.base != null && baseGuestRoots != null) TypeMap.opaque += baseFactoryMadeTypes(baseGuestRoots)
+  val decls =config.declarations.map { api.find(it).also(src::complete) }
   val errorDecls = config.errors.map { (spec, message) -> api.find(spec).also(src::complete) to message }
   val defaults = DefaultsMirror(api, src, classpath, config.typeMessages)
   // Every *Defaults member a configured default names (this also registers the factory-made types),
@@ -289,6 +307,10 @@ fun generate(
     for ((pkg, n) in siblingNames) names.getOrPut(pkg) { mutableSetOf() }.addAll(n)
     e.declaredElsewhere = names
     e.siblingNames = siblingNames
+  }
+  if (baseGuestRoots != null) {
+    require(config.base != null) { "${config.group}: --base-guest is for a group with a base" }
+    e.baseNames = scanDeclaredNames(baseGuestRoots, emptySet())
   }
   val guest = e.guest()
   val built = lock.build()
@@ -360,6 +382,13 @@ fun runGroup(args: List<String>): List<String> {
     guestRoots = listOf(File(arg("--out-guest"))),
     siblingGuestRoots = if ("--sibling-guest" in args) siblingRoots(arg("--sibling-guest")) else emptyList(),
     valuesRoots = if ("--out-values" in args) listOf(File(arg("--out-values"))) else emptyList(),
+    // A based group reads its base's guest (design §29): the build passes it for every such group.
+    baseGuestRoots = if (config.base == null) {
+      null
+    } else {
+      require("--base-guest" in args) { "${config.group}: a group with a base needs --base-guest (its base's guest source root)" }
+      siblingRoots(arg("--base-guest"))
+    },
   )
 
   // A group's generation and check touch only that group's own files (MS4-41, G0). Each root names

@@ -1,0 +1,89 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.generator
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * MS4-18, design §29: what a group with a base (the optional material3 groups, coil) writes into a guest package it shares with
+ * core, and the generator fixes the pickers family needed. Read from the checked-in generated files (checkComposeApi keeps them fresh).
+ */
+class BasedGroupTest {
+  private val pickers = File("../keliver-compose-material3-pickers-compose/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedPickers.kt").readText()
+  private val values = File("../keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedDefaults.kt").readText()
+
+  /** The group writes only into `dev.keliver.compose.material3`: no scope interface or placeholder in another package. */
+  @Test fun theGroupWritesNoScopeOrPlaceholderOfItsOwnInComposesMirrorSpace() {
+    val files = File("../keliver-compose-material3-pickers-compose/src/commonMain/kotlin").walk().filter { it.isFile && it.name.startsWith("Generated") }.map { it.relativeTo(File("../keliver-compose-material3-pickers-compose/src/commonMain/kotlin")).path }.toSet()
+    assertEquals(setOf("dev/keliver/compose/material3/GeneratedPickers.kt", "dev/keliver/compose/material3/GeneratedRemotePickers.kt"), files)
+    assertFalse("public interface" in pickers, "a scope interface is the base's")
+    assertFalse("Placeholder: Compose's" in pickers, "a placeholder in Compose's mirror space is the base's (or the parameter is Any?)")
+  }
+
+  /** The base's `<Scope>Instance` is internal to core: the group implements the base's scope in a file-private object of its own. */
+  @Test fun aSlotsScopeIsAFilePrivateObjectNamedWithTheGroupsSuffix() {
+    assertTrue("private object ColumnScopeInstancePickers : dev.keliver.compose.foundation.layout.ColumnScope" in pickers, pickers)
+    assertTrue("ColumnScopeInstancePickers.content()" in pickers)
+    assertFalse("import dev.keliver.compose.foundation.layout.ColumnScopeInstance" in pickers)
+  }
+
+  /** An error stub's parameter of a type the base declares keeps it (`FocusRequester`); one the base lacks is `Any?` (`DialogProperties`). */
+  @Test fun anErrorStubTypesAParameterByWhatTheBaseDeclares() {
+    assertTrue("focusRequester: dev.keliver.compose.ui.focus.FocusRequester? = null," in pickers)
+    assertTrue("properties: Any? = null," in pickers)
+    assertFalse("dev.keliver.compose.ui.window.DialogProperties" in pickers)
+  }
+
+  /** Coil's own library types are not in Compose's mirror space, so coil keeps its placeholders. */
+  @Test fun coilKeepsThePlaceholdersOfItsOwnPackage() {
+    val coil = File("../keliver-compose-coil-compose/src/commonMain/kotlin/dev/keliver/coil3/compose/Generated.kt").readText()
+    assertTrue("public class AsyncImagePainter private constructor()" in coil)
+  }
+
+  /** A `*Defaults` function that returns Unit draws (DatePicker's default `title`): it is an error stub, not a factory of `kotlin.Unit`. */
+  @Test fun aDefaultsFunctionThatDrawsIsNotAFactory() {
+    assertFalse(File("../keliver-compose-values/src/commonMain/kotlin/dev/keliver/kotlin").exists(), "no mirror of kotlin.Unit")
+    assertTrue("`DatePickerDefaults.DatePickerTitle`: it is a composable that draws, not a value" in values)
+  }
+
+  /** A factory default naming a member of its own `*Defaults` object is snapshotted (`YearMonthSkeleton` is `"yMMMM"`). */
+  @Test fun aFactoryDefaultNamingItsOwnersMemberIsSnapshotted() {
+    assertTrue("yearSelectionSkeleton: kotlin.String = \"yMMMM\"," in values, values.substringAfter("fun dateFormatter(").take(400))
+    assertFalse("YearMonthSkeleton" in values)
+  }
+
+  /**
+   * A slot whose default names a `*Defaults` member the guest has not got (`DatePicker`'s `title`: `{ DatePickerDefaults.DatePickerTitle(…) }`)
+   * is left to Compose's default: the generated function has no such parameter, and passing one is the error stub with the reason.
+   * (A guest's own title needs MS4-08's presence split.)
+   */
+  @Test fun aSlotWhoseDefaultTheGuestCannotWriteIsLeftToTheHost() {
+    val generated = pickers.substringAfter("public fun DatePicker(\n").substringBefore(") {")
+    assertFalse("title" in generated || "headline" in generated, generated)
+    assertTrue("'title': its default: `DatePickerDefaults.DatePickerTitle`: it is a composable that draws, not a value" in pickers)
+  }
+
+  /** The base's factory-made types are read from its values (so the group's plan of `DatePickerDefaults.colors(…, dateTextFieldColors)` is the owner's). */
+  @Test fun theBasesFactoryMadeTypesAreReadFromItsValues() {
+    val made = baseFactoryMadeTypes(listOf(File("../keliver-compose-values/src/commonMain/kotlin")))
+    assertTrue("androidx.compose.material3.TextFieldColors" in made && "androidx.compose.material3.ButtonColors" in made, made.toString())
+    assertFalse(made.any { it.endsWith("Defaults") }, "the `*Defaults` objects are not factory-made types")
+  }
+}

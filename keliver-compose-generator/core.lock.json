@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 14,
+  "level": 15,
   "nextWidgetTag": 82,
   "nextModifierTag": 69,
   "widgets": {
@@ -3010,7 +3010,7 @@
       }
     }
   },
-  "nextFactoryTag": 81,
+  "nextFactoryTag": 85,
   "factories": {
     "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
       "tag": 49,
@@ -3478,6 +3478,87 @@
         "disabledCheckedColor": 12,
         "disabledUncheckedColor": 12,
         "disabledIndeterminateColor": 12
+      }
+    },
+    "androidx.compose.material3/DatePickerDefaults#colors()": {
+      "tag": 83,
+      "name": "DatePickerDefaults.colors1",
+      "params": {},
+      "since": 15,
+      "wire": {}
+    },
+    "androidx.compose.material3/DatePickerDefaults#colors(containerColor:androidx.compose.ui.graphics.Color,titleContentColor:androidx.compose.ui.graphics.Color,headlineContentColor:androidx.compose.ui.graphics.Color,weekdayContentColor:androidx.compose.ui.graphics.Color,subheadContentColor:androidx.compose.ui.graphics.Color,navigationContentColor:androidx.compose.ui.graphics.Color,yearContentColor:androidx.compose.ui.graphics.Color,disabledYearContentColor:androidx.compose.ui.graphics.Color,currentYearContentColor:androidx.compose.ui.graphics.Color,selectedYearContentColor:androidx.compose.ui.graphics.Color,disabledSelectedYearContentColor:androidx.compose.ui.graphics.Color,selectedYearContainerColor:androidx.compose.ui.graphics.Color,disabledSelectedYearContainerColor:androidx.compose.ui.graphics.Color,dayContentColor:androidx.compose.ui.graphics.Color,disabledDayContentColor:androidx.compose.ui.graphics.Color,selectedDayContentColor:androidx.compose.ui.graphics.Color,disabledSelectedDayContentColor:androidx.compose.ui.graphics.Color,selectedDayContainerColor:androidx.compose.ui.graphics.Color,disabledSelectedDayContainerColor:androidx.compose.ui.graphics.Color,todayContentColor:androidx.compose.ui.graphics.Color,todayDateBorderColor:androidx.compose.ui.graphics.Color,dayInSelectionRangeContentColor:androidx.compose.ui.graphics.Color,dayInSelectionRangeContainerColor:androidx.compose.ui.graphics.Color,dividerColor:androidx.compose.ui.graphics.Color,dateTextFieldColors:androidx.compose.material3.TextFieldColors?)": {
+      "tag": 84,
+      "name": "DatePickerDefaults.colors2",
+      "params": {
+        "containerColor": 1,
+        "titleContentColor": 2,
+        "headlineContentColor": 3,
+        "weekdayContentColor": 4,
+        "subheadContentColor": 5,
+        "navigationContentColor": 6,
+        "yearContentColor": 7,
+        "disabledYearContentColor": 8,
+        "currentYearContentColor": 9,
+        "selectedYearContentColor": 10,
+        "disabledSelectedYearContentColor": 11,
+        "selectedYearContainerColor": 12,
+        "disabledSelectedYearContainerColor": 13,
+        "dayContentColor": 14,
+        "disabledDayContentColor": 15,
+        "selectedDayContentColor": 16,
+        "disabledSelectedDayContentColor": 17,
+        "selectedDayContainerColor": 18,
+        "disabledSelectedDayContainerColor": 19,
+        "todayContentColor": 20,
+        "todayDateBorderColor": 21,
+        "dayInSelectionRangeContentColor": 22,
+        "dayInSelectionRangeContainerColor": 23,
+        "dividerColor": 24,
+        "dateTextFieldColors": 25
+      },
+      "since": 15,
+      "wire": {
+        "containerColor": 15,
+        "titleContentColor": 15,
+        "headlineContentColor": 15,
+        "weekdayContentColor": 15,
+        "subheadContentColor": 15,
+        "navigationContentColor": 15,
+        "yearContentColor": 15,
+        "disabledYearContentColor": 15,
+        "currentYearContentColor": 15,
+        "selectedYearContentColor": 15,
+        "disabledSelectedYearContentColor": 15,
+        "selectedYearContainerColor": 15,
+        "disabledSelectedYearContainerColor": 15,
+        "dayContentColor": 15,
+        "disabledDayContentColor": 15,
+        "selectedDayContentColor": 15,
+        "disabledSelectedDayContentColor": 15,
+        "selectedDayContainerColor": 15,
+        "disabledSelectedDayContainerColor": 15,
+        "todayContentColor": 15,
+        "todayDateBorderColor": 15,
+        "dayInSelectionRangeContentColor": 15,
+        "dayInSelectionRangeContainerColor": 15,
+        "dividerColor": 15,
+        "dateTextFieldColors": 15
+      }
+    },
+    "androidx.compose.material3/DatePickerDefaults#dateFormatter(yearSelectionSkeleton:kotlin.String,selectedDateSkeleton:kotlin.String,selectedDateDescriptionSkeleton:kotlin.String)": {
+      "tag": 82,
+      "name": "DatePickerDefaults.dateFormatter1",
+      "params": {
+        "yearSelectionSkeleton": 1,
+        "selectedDateSkeleton": 2,
+        "selectedDateDescriptionSkeleton": 3
+      },
+      "since": 15,
+      "wire": {
+        "yearSelectionSkeleton": 15,
+        "selectedDateSkeleton": 15,
+        "selectedDateDescriptionSkeleton": 15
       }
     },
     "androidx.compose.material3/FilterChipDefaults#elevatedFilterChipColors()": {
@@ -4345,6 +4426,13 @@
         "timeSelectorSelectedContentColor": 2,
         "timeSelectorUnselectedContentColor": 2
       }
+    },
+    "androidx.compose.material3/TimePickerDefaults#layoutType()": {
+      "tag": 81,
+      "name": "TimePickerDefaults.layoutType1",
+      "params": {},
+      "since": 15,
+      "wire": {}
     },
     "androidx.compose.material3/TopAppBarDefaults#topAppBarColors()": {
       "tag": 14,

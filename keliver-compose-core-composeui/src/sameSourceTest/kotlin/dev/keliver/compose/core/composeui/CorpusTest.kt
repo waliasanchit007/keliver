@@ -29,9 +29,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpus as guestCorpus
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusOverlays as guestCorpusOverlays
@@ -137,7 +137,10 @@ class CorpusTest {
 
   private fun differences(index: Int, native: CorpusEntry, guest: CorpusEntry, fault: HostFault? = null): Outcome {
     var outcome = Outcome(0, true, 0)
-    runComposeUiTest {
+    // MS4-18: the window is the slot (360 x 640 at density 1) and the whole scene is captured, so an overlay a sample opens
+    // (a dialog, a sheet, a menu: a layer of the scene, placed in the window, not inside the slot's node) is compared too.
+    // For a sample without one the picture is the slot's, as before.
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
       // The test's clock drives every frame, so an infinite animation cannot keep it from idling.
       mainClock.autoAdvance = false
       val host = guestOnHost(fault = fault) { guest.content() }
@@ -145,7 +148,7 @@ class CorpusTest {
         var showGuest by mutableStateOf(false)
         setContent {
           Theme {
-            Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
+            Box(Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp).testTag("slot")) {
               if (showGuest) {
                 Box(Modifier.testTag("guest")) { host.root.Render(null) }
               } else {
@@ -156,13 +159,13 @@ class CorpusTest {
         }
         // Each side runs SETTLE frames, so a finite animation (a focus border, a ripple) has ended when it is captured.
         repeat(SETTLE) { mainClock.advanceTimeByFrame() }
-        val nativeImage = onNodeWithTag("slot").captureToImage()
+        val nativeImage = captureToImage()
         showGuest = true
         repeat(SETTLE) {
           mainClock.advanceTimeByFrame()
           host.pump(mainClock.currentTime * 1_000_000)
         }
-        val guestImage = onNodeWithTag("slot").captureToImage()
+        val guestImage = captureToImage()
         val pixels = if (nativeImage.width to nativeImage.height != guestImage.width to guestImage.height) {
           -1
         } else {
@@ -195,6 +198,8 @@ class CorpusTest {
 
   private companion object {
     const val SETTLE = 40
+    const val SLOT_WIDTH = 360
+    const val SLOT_HEIGHT = 640
 
     /**
      * MS4-16's indeterminate progress indicators run an infinite animation, so the picture depends on the phase

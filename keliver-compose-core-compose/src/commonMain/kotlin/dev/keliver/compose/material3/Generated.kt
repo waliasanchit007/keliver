@@ -2511,18 +2511,6 @@ public fun CircularProgressIndicator(progress: Any?, modifier: Any? = null, colo
 @dev.keliver.compose.KeliverErrorStub
 public fun CircularProgressIndicator(progress: Any?, modifier: Any? = null, color: Any? = null, strokeWidth: Any? = null, trackColor: Any? = null, strokeCap: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `DatePicker` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun DatePicker(state: Any?, modifier: Any? = null, dateFormatter: Any? = null, colors: Any? = null, title: Any? = null, headline: Any? = null, showModeToggle: Any? = null, focusRequester: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DatePickerDialog` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun DatePickerDialog(onDismissRequest: Any?, confirmButton: Any?, modifier: Any? = null, dismissButton: Any? = null, shape: Any? = null, tonalElevation: Any? = null, colors: Any? = null, properties: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `DateRangePicker` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun DateRangePicker(state: Any?, modifier: Any? = null, dateFormatter: Any? = null, colors: Any? = null, title: Any? = null, headline: Any? = null, showModeToggle: Any? = null, focusRequester: Any? = null): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `DismissibleDrawerSheet` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun DismissibleDrawerSheet(modifier: Any? = null, drawerShape: Any? = null, drawerContainerColor: Any? = null, drawerContentColor: Any? = null, drawerTonalElevation: Any? = null, windowInsets: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
@@ -2759,14 +2747,6 @@ public fun TabRow(selectedTabIndex: Any?, modifier: Any? = null, containerColor:
 @dev.keliver.compose.KeliverErrorStub
 public fun Text(text: Any?, modifier: Any? = null, color: Any? = null, autoSize: Any? = null, fontSize: Any? = null, fontStyle: Any? = null, fontWeight: Any? = null, fontFamily: Any? = null, letterSpacing: Any? = null, textDecoration: Any? = null, textAlign: Any? = null, lineHeight: Any? = null, overflow: Any? = null, softWrap: Any? = null, maxLines: Any? = null, minLines: Any? = null, inlineContent: Any? = null, onTextLayout: Any? = null, style: Any? = null): Unit = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `TimePicker` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun TimePicker(state: Any?, modifier: Any? = null, colors: Any? = null, layoutType: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `TimePickerDialog` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun TimePickerDialog(onDismissRequest: Any?, confirmButton: Any?, title: Any?, modifier: Any? = null, properties: Any? = null, modeToggleButton: Any? = null, dismissButton: Any? = null, shape: Any? = null, containerColor: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `TooltipBox` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun TooltipBox(positionProvider: Any?, tooltip: Any?, state: Any?, modifier: Any? = null, onDismissRequest: Any? = null, focusable: Any? = null, enableUserInput: Any? = null, hasAction: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
@@ -2927,22 +2907,6 @@ public class BottomSheetScaffoldState private constructor()
 @Deprecated("Keliver: `ChipBorder` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class ChipBorder private constructor()
-
-@Deprecated("Keliver: `DatePickerColors` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class DatePickerColors private constructor()
-
-@Deprecated("Keliver: `DatePickerDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object DatePickerDefaults
-
-@Deprecated("Keliver: `DatePickerFormatter` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface DatePickerFormatter
-
-@Deprecated("Keliver: `DateRangePickerDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object DateRangePickerDefaults
 
 @Deprecated("Keliver: `DefaultTooltipCaretShape` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -3144,17 +3108,9 @@ public class TabPosition private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public object TabRowDefaults
 
-@Deprecated("Keliver: `TimePickerDialogDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object TimePickerDialogDefaults
-
 @Deprecated("Keliver: `TimePickerDisplayMode` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class TimePickerDisplayMode private constructor()
-
-@Deprecated("Keliver: `TimePickerLayoutType` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class TimePickerLayoutType private constructor()
 
 @Deprecated("Keliver: `TimePickerSelectionMode` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

@@ -4193,6 +4193,23 @@ internal fun dev.keliver.compose.material3.ChipElevation.toCompose(): androidx.c
   else -> { reportMismatchOnce("ChipElevation: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
+/** Makes the guest's recorded `DatePickerColors` by calling the real factory. */
+@Composable
+@dev.keliver.RedwoodCodegenApi
+public fun dev.keliver.compose.material3.DatePickerColors.toCompose(): androidx.compose.material3.DatePickerColors? = when (call.factory) {
+  83 -> androidx.compose.material3.DatePickerDefaults.colors()
+  84 -> run { val containerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val titleContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val headlineContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val weekdayContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; val subheadContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: Color.Unspecified; val navigationContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: Color.Unspecified; val yearContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: Color.Unspecified; val disabledYearContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(8)?.toCompose() ?: Color.Unspecified; val currentYearContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(9)?.toCompose() ?: Color.Unspecified; val selectedYearContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(10)?.toCompose() ?: Color.Unspecified; val disabledSelectedYearContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(11)?.toCompose() ?: Color.Unspecified; val selectedYearContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(12)?.toCompose() ?: Color.Unspecified; val disabledSelectedYearContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(13)?.toCompose() ?: Color.Unspecified; val dayContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(14)?.toCompose() ?: Color.Unspecified; val disabledDayContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(15)?.toCompose() ?: Color.Unspecified; val selectedDayContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(16)?.toCompose() ?: Color.Unspecified; val disabledSelectedDayContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(17)?.toCompose() ?: Color.Unspecified; val selectedDayContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(18)?.toCompose() ?: Color.Unspecified; val disabledSelectedDayContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(19)?.toCompose() ?: Color.Unspecified; val todayContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(20)?.toCompose() ?: Color.Unspecified; val todayDateBorderColor = call.arg<dev.keliver.compose.ui.graphics.Color>(21)?.toCompose() ?: Color.Unspecified; val dayInSelectionRangeContentColor = call.arg<dev.keliver.compose.ui.graphics.Color>(22)?.toCompose() ?: Color.Unspecified; val dayInSelectionRangeContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(23)?.toCompose() ?: Color.Unspecified; val dividerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(24)?.toCompose() ?: Color.Unspecified; val dateTextFieldColors = call.arg<dev.keliver.compose.material3.TextFieldColors>(25)?.toCompose() ?: null; androidx.compose.material3.DatePickerDefaults.colors(containerColor = containerColor, titleContentColor = titleContentColor, headlineContentColor = headlineContentColor, weekdayContentColor = weekdayContentColor, subheadContentColor = subheadContentColor, navigationContentColor = navigationContentColor, yearContentColor = yearContentColor, disabledYearContentColor = disabledYearContentColor, currentYearContentColor = currentYearContentColor, selectedYearContentColor = selectedYearContentColor, disabledSelectedYearContentColor = disabledSelectedYearContentColor, selectedYearContainerColor = selectedYearContainerColor, disabledSelectedYearContainerColor = disabledSelectedYearContainerColor, dayContentColor = dayContentColor, disabledDayContentColor = disabledDayContentColor, selectedDayContentColor = selectedDayContentColor, disabledSelectedDayContentColor = disabledSelectedDayContentColor, selectedDayContainerColor = selectedDayContainerColor, disabledSelectedDayContainerColor = disabledSelectedDayContainerColor, todayContentColor = todayContentColor, todayDateBorderColor = todayDateBorderColor, dayInSelectionRangeContentColor = dayInSelectionRangeContentColor, dayInSelectionRangeContainerColor = dayInSelectionRangeContainerColor, dividerColor = dividerColor, dateTextFieldColors = dateTextFieldColors) }
+  else -> { reportMismatchOnce("DatePickerColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
+/** Makes the guest's recorded `DatePickerFormatter` by calling the real factory. */
+@Composable
+@dev.keliver.RedwoodCodegenApi
+public fun dev.keliver.compose.material3.DatePickerFormatter.toCompose(): androidx.compose.material3.DatePickerFormatter? = when (call.factory) {
+  82 -> run { val yearSelectionSkeleton = call.arg<kotlin.String>(1) ?: "yMMMM"; val selectedDateSkeleton = call.arg<kotlin.String>(2) ?: "yMMMd"; val selectedDateDescriptionSkeleton = call.arg<kotlin.String>(3) ?: "yMMMMEEEEd"; androidx.compose.material3.DatePickerDefaults.dateFormatter(yearSelectionSkeleton = yearSelectionSkeleton, selectedDateSkeleton = selectedDateSkeleton, selectedDateDescriptionSkeleton = selectedDateDescriptionSkeleton) }
+  else -> { reportMismatchOnce("DatePickerFormatter: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
 /** Makes the guest's recorded `FloatingActionButtonElevation` by calling the real factory. */
 @Composable
 internal fun dev.keliver.compose.material3.FloatingActionButtonElevation.toCompose(): androidx.compose.material3.FloatingActionButtonElevation? = when (call.factory) {
@@ -4299,6 +4316,14 @@ public fun dev.keliver.compose.material3.TimePickerColors.toCompose(): androidx.
   else -> { reportMismatchOnce("TimePickerColors: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
+/** Makes the guest's recorded `TimePickerLayoutType` by calling the real factory. */
+@Composable
+@dev.keliver.RedwoodCodegenApi
+public fun dev.keliver.compose.material3.TimePickerLayoutType.toCompose(): androidx.compose.material3.TimePickerLayoutType? = when (call.factory) {
+  81 -> androidx.compose.material3.TimePickerDefaults.layoutType()
+  else -> { reportMismatchOnce("TimePickerLayoutType: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
 /** Makes the guest's recorded `TopAppBarColors` by calling the real factory. */
 @Composable
 internal fun dev.keliver.compose.material3.TopAppBarColors.toCompose(): androidx.compose.material3.TopAppBarColors? = when (call.factory) {
@@ -4326,6 +4351,7 @@ internal fun defaultsColor(name: String): androidx.compose.ui.graphics.Color? = 
   "ProgressIndicatorDefaults.circularIndeterminateTrackColor" -> androidx.compose.material3.ProgressIndicatorDefaults.circularIndeterminateTrackColor
   "ProgressIndicatorDefaults.linearColor" -> androidx.compose.material3.ProgressIndicatorDefaults.linearColor
   "ProgressIndicatorDefaults.linearTrackColor" -> androidx.compose.material3.ProgressIndicatorDefaults.linearTrackColor
+  "TimePickerDialogDefaults.containerColor" -> androidx.compose.material3.TimePickerDialogDefaults.containerColor
   else -> null
 }
 
@@ -4353,6 +4379,8 @@ internal fun defaultsShape(name: String): androidx.compose.ui.graphics.Shape? = 
   "FloatingActionButtonDefaults.smallShape" -> androidx.compose.material3.FloatingActionButtonDefaults.smallShape
   "FloatingActionButtonDefaults.largeShape" -> androidx.compose.material3.FloatingActionButtonDefaults.largeShape
   "FloatingActionButtonDefaults.extendedFabShape" -> androidx.compose.material3.FloatingActionButtonDefaults.extendedFabShape
+  "DatePickerDefaults.shape" -> androidx.compose.material3.DatePickerDefaults.shape
+  "TimePickerDialogDefaults.shape" -> androidx.compose.material3.TimePickerDialogDefaults.shape
   else -> null
 }
 

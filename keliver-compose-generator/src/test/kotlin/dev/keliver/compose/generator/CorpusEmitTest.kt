@@ -54,7 +54,8 @@ class CorpusEmitTest {
   private fun generateGroup(group: String, withValues: Boolean): Generated {
     val out = scratch()
     for (name in listOf("core", "coil")) File("$name.lock.json").copyTo(File(out, "$name.lock.json"), overwrite = true)
-    val own = if (withValues) listOf("--out-values", File(out, "values").path) else listOf("--factories-lock", File(out, "core.lock.json").path)
+    // A based group reads its base's checked-in guest (design §29), as build.gradle passes it.
+    val own = if (withValues) listOf("--out-values", File(out, "values").path) else listOf("--factories-lock", File(out, "core.lock.json").path, "--base-guest", BASE_GUEST)
     val problems = runGroup(
       listOf(
         "--config", File("$group.json").absolutePath,
@@ -101,7 +102,9 @@ class CorpusEmitTest {
       // Main had 212 full, 10 partial, 1 none (223): TimeInput, TimePickerState and the two TimePickerDefaults.colors (4 full) and the
       // four moved states (4 partial) are sampled by the groups now (their reports: 6 + 2 entries, the colours in both).
       // Then MS4-17's inputs: 10 widgets and 11 colour factories, all full (21): 208 + 21 = 229 (#385's core 217 + 21 = 238 entries).
-      listOf(229, 6, 0, 3),
+      // MS4-18: the four factories core writes for the pickers group's widgets (factoriesOf, design §29) are exempt here (none, sampled in
+      // the group's report), and Switch's explicit sample no longer passes `colors = SwitchDefaults.colors()`, its own default (partial).
+      listOf(228, 7, 0, 7),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
@@ -113,6 +116,10 @@ class CorpusEmitTest {
     val colors = none.filter { it[0].startsWith("TimePickerDefaults.colors(") }
     assertEquals(2, colors.size, none.toString())
     assertTrue(colors.all { "material3-pickers" in it[4] }, colors.toString())
+    // MS4-18: the factories of core's factoriesOf (the pickers' widgets) are exempt with the config's reason, which names the group.
+    val forGroups = none.filter { it[0].startsWith("DatePickerDefaults.") || it[0].startsWith("TimePickerDefaults.layoutType(") }
+    assertEquals(4, forGroups.size, none.toString())
+    assertTrue(forGroups.all { "factoriesOf" in it[4] && "material3-pickers" in it[4] }, forGroups.toString())
     // Every created-only state draws a member read from the state, not a bare box.
     for (state in listOf("DrawerState", "SliderState")) {
       assertTrue(core.native(CORPUS_FILE).lines().any { "Text(\"$state \${state." in it }, "$state#created draws a member of the state")
@@ -130,8 +137,14 @@ class CorpusEmitTest {
     assertEquals("full", row("TimeInput(")[2])
     assertEquals("full", row("TimePickerState")[2])
     assertEquals(2, p.count { it[0].startsWith("TimePickerDefaults.colors(") && it[2] == "full" })
-    assertEquals("partial", row("DatePickerState")[2])
-    assertEquals("partial", row("DateRangePickerState")[2])
+    // MS4-18: the picker states are driven by their widgets now (DatePicker, DateRangePicker), and each new widget has its samples.
+    assertEquals("full", row("DatePickerState")[2])
+    assertEquals("full", row("DateRangePickerState")[2])
+    for (w in listOf("TimePicker(", "DatePicker(", "DateRangePicker(", "DatePickerDialog(", "TimePickerDialog(")) {
+      assertTrue(row(w)[2] in setOf("full", "partial"), "$w: ${row(w)}")
+    }
+    // The core-owned factories they take are sampled here, as their argument.
+    assertTrue(p.any { it[0].startsWith("DatePickerDefaults.colors(") && it[2] == "full" }, p.toString())
     val o = rows(overlays.report("material3-overlays"))
     assertEquals(listOf("SheetState", "TooltipState"), o.map { it[0] }.sorted())
     assertTrue(o.all { it[2] == "partial" })

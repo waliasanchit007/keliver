@@ -72,6 +72,10 @@ def composeInputVersions = "Compose Multiplatform ${libs.versions.jbCompose.get(
 //   history (levels 1-5) and is not reset.
 def siblingGuestGroups = projectDir.listFiles({ f -> f.name.endsWith('.json') && !f.name.endsWith('.lock.json') } as FileFilter)
   .findAll { new groovy.json.JsonSlurper().parse(it).guestFileSuffix }.collect { it.name - '.json' }.sort()
+// MS4-18 (design §29): a group with a base (core) takes the scope interfaces and placeholder types its widgets name from
+// the base's guest (core's guest module and keliver-compose-values), and writes none of its own.
+def coreGuestRoots = ['keliver-compose-core-compose', 'keliver-compose-values']
+  .collect { rootProject.file("${it}/src/commonMain/kotlin").absolutePath }.join(File.pathSeparator)
 def groups = [
   [
     name: 'core',
@@ -95,6 +99,7 @@ def groups = [
     name: 'coil',
     args: [
       '--factories-lock', file('core.lock.json').absolutePath,
+      '--base-guest', coreGuestRoots,
       '--out-schema', rootProject.file('keliver-compose-coil-schema/src/main/kotlin').absolutePath,
       '--out-guest', rootProject.file('keliver-compose-coil-compose/src/commonMain/kotlin').absolutePath,
       '--out-host', rootProject.file('keliver-compose-coil-composeui/src/commonMain/kotlin').absolutePath,
@@ -109,6 +114,7 @@ def groups = [
     task: 'Material3Pickers',
     args: [
       '--factories-lock', file('core.lock.json').absolutePath,
+      '--base-guest', coreGuestRoots,
       '--out-schema', rootProject.file('keliver-compose-material3-pickers-schema/src/main/kotlin').absolutePath,
       '--out-guest', rootProject.file('keliver-compose-material3-pickers-compose/src/commonMain/kotlin').absolutePath,
       '--out-host', rootProject.file('keliver-compose-material3-pickers-composeui/src/commonMain/kotlin').absolutePath,
@@ -123,6 +129,7 @@ def groups = [
     task: 'Material3Overlays',
     args: [
       '--factories-lock', file('core.lock.json').absolutePath,
+      '--base-guest', coreGuestRoots,
       '--out-schema', rootProject.file('keliver-compose-material3-overlays-schema/src/main/kotlin').absolutePath,
       '--out-guest', rootProject.file('keliver-compose-material3-overlays-compose/src/commonMain/kotlin').absolutePath,
       '--out-host', rootProject.file('keliver-compose-material3-overlays-composeui/src/commonMain/kotlin').absolutePath,

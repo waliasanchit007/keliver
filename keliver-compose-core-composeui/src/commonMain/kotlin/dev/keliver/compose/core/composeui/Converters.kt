@@ -106,16 +106,21 @@ import dev.keliver.compose.wire.DefaultsValue
  * under the host's MaterialTheme, where the widget renders.
  */
 
-internal fun K_Dp.toCompose(): Dp = Dp(value)
+// The value converters an app group's renderers call (MS4-11: an app component taking a Color, a Dp, a Shape, …) are
+// public for generated code only, as coil's are: @RedwoodCodegenApi is a non-public marker, so no API dump changes.
+@RedwoodCodegenApi
+public fun K_Dp.toCompose(): Dp = Dp(value)
 
-internal fun K_TextUnit.toCompose(): TextUnit = when (type) {
+@RedwoodCodegenApi
+public fun K_TextUnit.toCompose(): TextUnit = when (type) {
   K_TextUnitType.Sp -> value.sp
   K_TextUnitType.Em -> value.em
   else -> TextUnit.Unspecified
 }
 
 @Composable
-internal fun K_Color.toCompose(): Color {
+@RedwoodCodegenApi
+public fun K_Color.toCompose(): Color {
   val ref = referenceName ?: return if (this == K_Color.Unspecified) Color.Unspecified else Color(argb)
   val base = resolveColor(ref)
   return if (alpha == 1f) base else base.copy(alpha = alpha)
@@ -170,7 +175,8 @@ private fun resolveColor(name: String): Color {
 private fun K_CornerSize.toCompose(): CornerSize = percentOrNull()?.let { CornerSize(it) } ?: CornerSize(dpOrNull()!!.toCompose())
 
 @Composable
-internal fun K_Shape.toCompose(): Shape = when (this) {
+@RedwoodCodegenApi
+public fun K_Shape.toCompose(): Shape = when (this) {
   is K_CutCornerShape -> CutCornerShape(topStart.toCompose(), topEnd.toCompose(), bottomEnd.toCompose(), bottomStart.toCompose())
   is K_CornerBasedShape -> RoundedCornerShape(topStart.toCompose(), topEnd.toCompose(), bottomEnd.toCompose(), bottomStart.toCompose())
   is K_ShapeReference -> if (!name.startsWith("shapes.")) {
@@ -191,7 +197,8 @@ internal fun K_Shape.toCompose(): Shape = when (this) {
 }
 
 @Composable
-internal fun K_TextStyle.toCompose(): TextStyle {
+@RedwoodCodegenApi
+public fun K_TextStyle.toCompose(): TextStyle {
   val base = when (val r = reference) {
     null -> TextStyle.Default
     "LocalTextStyle" -> LocalTextStyle.current
@@ -231,9 +238,14 @@ internal fun K_TextStyle.toCompose(): TextStyle {
   )
 }
 
-internal fun K_FontWeight.toCompose(): FontWeight = FontWeight(weight)
-internal fun K_FontStyle.toCompose(): FontStyle = if (this == K_FontStyle.Italic) FontStyle.Italic else FontStyle.Normal
-internal fun K_FontFamily.toCompose(): FontFamily = when (name) {
+@RedwoodCodegenApi
+public fun K_FontWeight.toCompose(): FontWeight = FontWeight(weight)
+
+@RedwoodCodegenApi
+public fun K_FontStyle.toCompose(): FontStyle = if (this == K_FontStyle.Italic) FontStyle.Italic else FontStyle.Normal
+
+@RedwoodCodegenApi
+public fun K_FontFamily.toCompose(): FontFamily = when (name) {
   "sans" -> FontFamily.SansSerif
   "serif" -> FontFamily.Serif
   "mono" -> FontFamily.Monospace
@@ -241,7 +253,8 @@ internal fun K_FontFamily.toCompose(): FontFamily = when (name) {
   else -> HostResources.fontFamily(name) // a family the host registered by name (MS4-13)
 }
 
-internal fun K_TextAlign.toCompose(): TextAlign = when (this) {
+@RedwoodCodegenApi
+public fun K_TextAlign.toCompose(): TextAlign = when (this) {
   K_TextAlign.Left -> TextAlign.Left
   K_TextAlign.Right -> TextAlign.Right
   K_TextAlign.Center -> TextAlign.Center
@@ -251,7 +264,8 @@ internal fun K_TextAlign.toCompose(): TextAlign = when (this) {
   else -> TextAlign.Unspecified
 }
 
-internal fun K_TextOverflow.toCompose(): TextOverflow = when (this) {
+@RedwoodCodegenApi
+public fun K_TextOverflow.toCompose(): TextOverflow = when (this) {
   K_TextOverflow.Ellipsis -> TextOverflow.Ellipsis
   K_TextOverflow.Visible -> TextOverflow.Visible
   K_TextOverflow.StartEllipsis -> TextOverflow.StartEllipsis
@@ -259,7 +273,8 @@ internal fun K_TextOverflow.toCompose(): TextOverflow = when (this) {
   else -> TextOverflow.Clip
 }
 
-internal fun K_TextDecoration.toCompose(): TextDecoration = TextDecoration.combine(
+@RedwoodCodegenApi
+public fun K_TextDecoration.toCompose(): TextDecoration = TextDecoration.combine(
   buildList {
     if (K_TextDecoration.Underline in this@toCompose) add(TextDecoration.Underline)
     if (K_TextDecoration.LineThrough in this@toCompose) add(TextDecoration.LineThrough)
@@ -269,10 +284,15 @@ internal fun K_TextDecoration.toCompose(): TextDecoration = TextDecoration.combi
 // The converters a based group's renderers call (coil's, MS4-03) are public for generated code only.
 @RedwoodCodegenApi
 public fun K_Alignment.toCompose(): Alignment = BiasAlignment(horizontalBias, verticalBias)
-internal fun K_Alignment.Horizontal.toCompose(): Alignment.Horizontal = BiasAlignment.Horizontal(bias)
-internal fun K_Alignment.Vertical.toCompose(): Alignment.Vertical = BiasAlignment.Vertical(bias)
 
-internal fun K_Arrangement.Horizontal.toCompose(): Arrangement.Horizontal = when (code) {
+@RedwoodCodegenApi
+public fun K_Alignment.Horizontal.toCompose(): Alignment.Horizontal = BiasAlignment.Horizontal(bias)
+
+@RedwoodCodegenApi
+public fun K_Alignment.Vertical.toCompose(): Alignment.Vertical = BiasAlignment.Vertical(bias)
+
+@RedwoodCodegenApi
+public fun K_Arrangement.Horizontal.toCompose(): Arrangement.Horizontal = when (code) {
   "end" -> Arrangement.End
   "center" -> Arrangement.Center
   "se" -> Arrangement.SpaceEvenly
@@ -284,7 +304,8 @@ internal fun K_Arrangement.Horizontal.toCompose(): Arrangement.Horizontal = when
   else -> Arrangement.Start
 }
 
-internal fun K_Arrangement.Vertical.toCompose(): Arrangement.Vertical = when (code) {
+@RedwoodCodegenApi
+public fun K_Arrangement.Vertical.toCompose(): Arrangement.Vertical = when (code) {
   "bottom" -> Arrangement.Bottom
   "center" -> Arrangement.Center
   "se" -> Arrangement.SpaceEvenly
@@ -298,7 +319,8 @@ internal fun K_Arrangement.Vertical.toCompose(): Arrangement.Vertical = when (co
 
 @Composable
 @OptIn(dev.keliver.compose.wire.KeliverGeneratedApi::class)
-internal fun K_PaddingValues.toCompose(): PaddingValues = if (this is dev.keliver.compose.foundation.layout.HostPaddingValues) {
+@RedwoodCodegenApi
+public fun K_PaddingValues.toCompose(): PaddingValues = if (this is dev.keliver.compose.foundation.layout.HostPaddingValues) {
   // MS4-09: Scaffold's innerPadding, resolved in the slot that was passed it (Slots.kt); none in scope: reported, zero padding.
   resolveHostPadding(handle)
 } else {

@@ -325,11 +325,30 @@
     {"remote": "androidx.compose.material3.SheetState", "to": "material3-overlays"},
     {"remote": "androidx.compose.material3.TooltipState", "to": "material3-overlays"}
   ],
+  "factoriesOf": [
+    "androidx.compose.material3.TimePicker(state,modifier,colors,layoutType)",
+    "androidx.compose.material3.DatePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)",
+    "androidx.compose.material3.DateRangePicker(state,modifier,dateFormatter,colors,title,headline,showModeToggle,focusRequester)",
+    "androidx.compose.material3.DatePickerDialog(onDismissRequest,confirmButton,modifier,dismissButton,shape,tonalElevation,colors,properties,content)",
+    "androidx.compose.material3.TimePickerDialog(onDismissRequest,confirmButton,title,modifier,properties,modeToggleButton,dismissButton,shape,containerColor,content)"
+  ],
   "corpus": {
     "exempt": [
       {
         "spec": "androidx.compose.material3.TimePickerDefaults.colors",
         "reason": "its only consumer, TimeInput, moved to the optional group material3-pickers (SIZE_OPTIONS step 3), and is sampled there with these factories (corpus.material3-pickers.report.md, written into this module's sameSourceTest as GeneratedCorpusPickers.kt, whose test root installs the group's renderer); the factory stays core's (the values owner's lock and the shared call-record replay)"
+      },
+      {
+        "spec": "androidx.compose.material3.DatePickerDefaults.colors",
+        "reason": "its consumers (DatePicker, DateRangePicker, DatePickerDialog) are the optional group material3-pickers' (SIZE_OPTIONS step 3; core's factoriesOf, design §29), and are sampled there with this factory (corpus.material3-pickers.report.md); the factory stays core's (the values owner's lock and the shared call-record replay)"
+      },
+      {
+        "spec": "androidx.compose.material3.DatePickerDefaults.dateFormatter",
+        "reason": "its consumers (DatePicker, DateRangePicker) are the optional group material3-pickers' (SIZE_OPTIONS step 3; core's factoriesOf, design §29), and are sampled there with this factory (corpus.material3-pickers.report.md); the factory stays core's (the values owner's lock and the shared call-record replay)"
+      },
+      {
+        "spec": "androidx.compose.material3.TimePickerDefaults.layoutType",
+        "reason": "its consumer, TimePicker, is the optional group material3-pickers' (SIZE_OPTIONS step 3; core's factoriesOf, design §29), and is sampled there with this factory (corpus.material3-pickers.report.md); the host replays the call where the picker renders, so the layout follows the host's window; the factory stays core's (the values owner's lock and the shared call-record replay)"
       },
       {
         "spec": "androidx.compose.material3.SnackbarHostState",

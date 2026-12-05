@@ -5,15 +5,23 @@
 
 package dev.keliver.compose.material3pickers.composeui
 
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.TimePickerDefaults
+import androidx.compose.material3.TimePickerDialogDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.keliver.Modifier as KeliverModifier
 import dev.keliver.compose.core.composeui.*
+import dev.keliver.compose.material3pickers.widget.GenDatePicker1
+import dev.keliver.compose.material3pickers.widget.GenDatePickerDialog1
+import dev.keliver.compose.material3pickers.widget.GenDateRangePicker1
 import dev.keliver.compose.material3pickers.widget.GenTimeInput1
+import dev.keliver.compose.material3pickers.widget.GenTimePicker1
+import dev.keliver.compose.material3pickers.widget.GenTimePickerDialog1
 import dev.keliver.compose.material3pickers.widget.KeliverComposeMaterial3PickersWidgetFactory
 
 /** Calls the real `androidx.compose.material3.TimeInput`. */
@@ -44,7 +52,202 @@ internal class ComposeUiGenTimeInput1 : GenTimeInput1<@Composable (Modifier) -> 
   }
 }
 
+/** Calls the real `androidx.compose.material3.TimePicker`. */
+internal class ComposeUiGenTimePicker1 : GenTimePicker1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.TimePickerColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_layoutType: Any? = null
+  override fun layoutType(layoutType: dev.keliver.compose.material3.TimePickerLayoutType?) { if (p_layoutType != layoutType) { p_layoutType = layoutType; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset) {
+      val state = GeneratedRemoteObjects.hostTimePickerState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.TimePickerState
+      val colors = (p_colors as dev.keliver.compose.material3.TimePickerColors?)?.toCompose() ?: TimePickerDefaults.colors()
+      val layoutType = (p_layoutType as dev.keliver.compose.material3.TimePickerLayoutType?)?.toCompose() ?: TimePickerDefaults.layoutType()
+      androidx.compose.material3.TimePicker(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTimePicker1),
+        colors = colors,
+        layoutType = layoutType,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.DatePicker`. */
+internal class ComposeUiGenDatePicker1 : GenDatePicker1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_dateFormatter: Any? = null
+  override fun dateFormatter(dateFormatter: dev.keliver.compose.material3.DatePickerFormatter?) { if (p_dateFormatter != dateFormatter) { p_dateFormatter = dateFormatter; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.DatePickerColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_showModeToggle: Any? = null
+  override fun showModeToggle(showModeToggle: kotlin.Boolean) { if (p_showModeToggle != showModeToggle) { p_showModeToggle = showModeToggle; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset) {
+      val state = GeneratedRemoteObjects.hostDatePickerState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.DatePickerState
+      val dateFormatter = (p_dateFormatter as dev.keliver.compose.material3.DatePickerFormatter?)?.toCompose() ?: remember { DatePickerDefaults.dateFormatter() }
+      val colors = (p_colors as dev.keliver.compose.material3.DatePickerColors?)?.toCompose() ?: DatePickerDefaults.colors()
+      val showModeToggle = (p_showModeToggle as kotlin.Boolean?) ?: true
+      androidx.compose.material3.DatePicker(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDatePicker1),
+        dateFormatter = dateFormatter,
+        colors = colors,
+        showModeToggle = showModeToggle,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.DateRangePicker`. */
+internal class ComposeUiGenDateRangePicker1 : GenDateRangePicker1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_dateFormatter: Any? = null
+  override fun dateFormatter(dateFormatter: dev.keliver.compose.material3.DatePickerFormatter?) { if (p_dateFormatter != dateFormatter) { p_dateFormatter = dateFormatter; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.DatePickerColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  private var p_showModeToggle: Any? = null
+  override fun showModeToggle(showModeToggle: kotlin.Boolean) { if (p_showModeToggle != showModeToggle) { p_showModeToggle = showModeToggle; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset) {
+      val state = GeneratedRemoteObjects.hostDateRangePickerState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.DateRangePickerState
+      val dateFormatter = (p_dateFormatter as dev.keliver.compose.material3.DatePickerFormatter?)?.toCompose() ?: remember { DatePickerDefaults.dateFormatter() }
+      val colors = (p_colors as dev.keliver.compose.material3.DatePickerColors?)?.toCompose() ?: DatePickerDefaults.colors()
+      val showModeToggle = (p_showModeToggle as kotlin.Boolean?) ?: true
+      androidx.compose.material3.DateRangePicker(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDateRangePicker1),
+        dateFormatter = dateFormatter,
+        colors = colors,
+        showModeToggle = showModeToggle,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.DatePickerDialog`. */
+internal class ComposeUiGenDatePickerDialog1 : GenDatePickerDialog1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_onDismissRequest: Any? = null
+  override fun onDismissRequest(onDismissRequest: (() -> Unit)?) { if (p_onDismissRequest != onDismissRequest) { p_onDismissRequest = onDismissRequest; version++ } }
+  override val confirmButton: ScopedChildren = ScopedChildren()
+  override val dismissButton: ScopedChildren = ScopedChildren()
+  private var p_dismissButtonPresent: Boolean? = null
+  override fun dismissButtonPresent(dismissButtonPresent: kotlin.Boolean) { if (p_dismissButtonPresent != dismissButtonPresent) { p_dismissButtonPresent = dismissButtonPresent; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_tonalElevation: Any? = null
+  override fun tonalElevation(tonalElevation: dev.keliver.compose.ui.unit.Dp?) { if (p_tonalElevation != tonalElevation) { p_tonalElevation = tonalElevation; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.DatePickerColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val onDismissRequest = (p_onDismissRequest as (() -> Unit)?) ?: {}
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: DatePickerDefaults.shape
+      val tonalElevation = (p_tonalElevation as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: DatePickerDefaults.TonalElevation
+      val colors = (p_colors as dev.keliver.compose.material3.DatePickerColors?)?.toCompose() ?: DatePickerDefaults.colors()
+      androidx.compose.material3.DatePickerDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = { this@ComposeUiGenDatePickerDialog1.confirmButton.Render(null) },
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenDatePickerDialog1),
+        dismissButton = if (p_dismissButtonPresent == true) ({ this@ComposeUiGenDatePickerDialog1.dismissButton.Render(null) }) else null,
+        shape = shape,
+        tonalElevation = tonalElevation,
+        colors = colors,
+        content = { this@ComposeUiGenDatePickerDialog1.content.Render(this) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.TimePickerDialog`. */
+internal class ComposeUiGenTimePickerDialog1 : GenTimePickerDialog1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_onDismissRequest: Any? = null
+  override fun onDismissRequest(onDismissRequest: (() -> Unit)?) { if (p_onDismissRequest != onDismissRequest) { p_onDismissRequest = onDismissRequest; version++ } }
+  override val confirmButton: ScopedChildren = ScopedChildren()
+  override val title: ScopedChildren = ScopedChildren()
+  override val modeToggleButton: ScopedChildren = ScopedChildren()
+  private var p_modeToggleButtonPresent: Boolean? = null
+  override fun modeToggleButtonPresent(modeToggleButtonPresent: kotlin.Boolean) { if (p_modeToggleButtonPresent != modeToggleButtonPresent) { p_modeToggleButtonPresent = modeToggleButtonPresent; version++ } }
+  override val dismissButton: ScopedChildren = ScopedChildren()
+  private var p_dismissButtonPresent: Boolean? = null
+  override fun dismissButtonPresent(dismissButtonPresent: kotlin.Boolean) { if (p_dismissButtonPresent != dismissButtonPresent) { p_dismissButtonPresent = dismissButtonPresent; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_containerColor: Any? = null
+  override fun containerColor(containerColor: dev.keliver.compose.ui.graphics.Color?) { if (p_containerColor != containerColor) { p_containerColor = containerColor; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val onDismissRequest = (p_onDismissRequest as (() -> Unit)?) ?: {}
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: TimePickerDialogDefaults.shape
+      val containerColor = (p_containerColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: TimePickerDialogDefaults.containerColor
+      androidx.compose.material3.TimePickerDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = { this@ComposeUiGenTimePickerDialog1.confirmButton.Render(null) },
+        title = { this@ComposeUiGenTimePickerDialog1.title.Render(null) },
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenTimePickerDialog1),
+        modeToggleButton = if (p_modeToggleButtonPresent == true) ({ this@ComposeUiGenTimePickerDialog1.modeToggleButton.Render(null) }) else null,
+        dismissButton = if (p_dismissButtonPresent == true) ({ this@ComposeUiGenTimePickerDialog1.dismissButton.Render(null) }) else null,
+        shape = shape,
+        containerColor = containerColor,
+        content = { this@ComposeUiGenTimePickerDialog1.content.Render(this) },
+      )
+    }
+  }
+}
+
 /** The generated widgets' factory; extras (hand-written) are the only hand-written renderers. */
 public class ComposeUiKeliverComposeMaterial3PickersWidgetFactory : KeliverComposeMaterial3PickersWidgetFactory<@Composable (Modifier) -> Unit> {
   override fun GenTimeInput1(): GenTimeInput1<@Composable (Modifier) -> Unit> = ComposeUiGenTimeInput1()
+  override fun GenTimePicker1(): GenTimePicker1<@Composable (Modifier) -> Unit> = ComposeUiGenTimePicker1()
+  override fun GenDatePicker1(): GenDatePicker1<@Composable (Modifier) -> Unit> = ComposeUiGenDatePicker1()
+  override fun GenDateRangePicker1(): GenDateRangePicker1<@Composable (Modifier) -> Unit> = ComposeUiGenDateRangePicker1()
+  override fun GenDatePickerDialog1(): GenDatePickerDialog1<@Composable (Modifier) -> Unit> = ComposeUiGenDatePickerDialog1()
+  override fun GenTimePickerDialog1(): GenTimePickerDialog1<@Composable (Modifier) -> Unit> = ComposeUiGenTimePickerDialog1()
 }

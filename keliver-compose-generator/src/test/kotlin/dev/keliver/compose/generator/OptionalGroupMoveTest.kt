@@ -117,8 +117,9 @@ class OptionalGroupMoveTest {
       }
       assertFalse(inCore, "$record is still in core's lock")
     }
-    // What moved: TimeInput and the picker states to the pickers, the sheet and tooltip states to the overlays.
-    assertEquals(1, pickers.widgets.size)
+    // What moved: TimeInput and the picker states to the pickers, the sheet and tooltip states to the overlays. (MS4-18 added the
+    // pickers' other five widgets to the group directly: TimePicker, DatePicker, DateRangePicker and the two dialogs.)
+    assertEquals(6, pickers.widgets.size)
     assertEquals(
       setOf("androidx.compose.material3.DatePickerState", "androidx.compose.material3.DateRangePickerState", "androidx.compose.material3.TimePickerState"),
       pickers.remotes.keys,

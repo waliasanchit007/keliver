@@ -160,7 +160,11 @@ class CorpusEmitter(
       return arg("rememberTextFieldState(\"Sample\")", "androidx.compose.foundation.text.input.rememberTextFieldState")
     }
     // The factory with the most parameters: its call has arguments, so it is not the parameter's own default.
-    factoryByReturn[t.fq]?.maxByOrNull { f -> f.params.count { it.kind == ParamKind.VALUE } }?.let { f -> return factoryCall(f) }
+    // MS4-18: a factory with no parameter to set (`TimePickerDefaults.layoutType()`) has one call, the default's own; the
+    // parameter then gets no explicit argument (the row says so) rather than one equal to its default.
+    factoryByReturn[t.fq]?.maxByOrNull { f -> f.params.count { it.kind == ParamKind.VALUE } }?.let { f ->
+      return factoryCall(f).takeIf { it.expr != p.defaultText?.trim() }
+    }
     return when (t.fq) {
       // The opposite of the default (a parameter with none: true in the defaults sample, false in the explicit one).
       "kotlin.Boolean" -> arg(
@@ -191,6 +195,8 @@ class CorpusEmitter(
       )
       "kotlin.String" -> arg(
         when {
+          // MS4-18: a date-format skeleton (`DatePickerDefaults.dateFormatter`) must be a valid pattern; none of its defaults.
+          name.endsWith("Skeleton") -> "\"yMd\""
           name.contains("escription") -> "\"Description\""
           // Long enough to wrap onto three lines in the 360 dp slot, so maxLines and minLines show.
           name == "text" -> "\"Sample text that is long enough to wrap onto several lines when it is drawn in the narrow slot, so that the line limits show\""
