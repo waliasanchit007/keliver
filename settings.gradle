@@ -64,6 +64,9 @@ include ':keliver-bom'
 include ':keliver-compose'
 // Gate A prototype (docs/COMPOSE_GENERATOR_DESIGN.md): new, isolated modules.
 include ':keliver-compose-generator'
+// MS4-05b: Google's Compose samples (vendored), their manifest, the generator of their same-source copies
+// and the probe. Not published.
+include ':keliver-compose-google-samples'
 include ':keliver-compose-values'
 // MS4-11 (docs/COMPOSE_GENERATOR_DESIGN.md §27): the annotation an app puts on its own composable to
 // export it as an app component, and a fixture app (not published) whose build generates them with

@@ -49,6 +49,7 @@ class CorpusEmitter(
   private class Sample(val id: String, val optIns: Set<String>, val body: String, val imports: Set<String>)
 
   private val exempt: Map<String, String> = config.corpusExempt.toMap()
+  private val coveredBy: Map<String, CorpusCoveredBy> = config.corpusCoveredBy.associateBy { it.spec }
   private val factoryByReturn: Map<String, List<FactoryPlan>> =
     factories.filter { it.entry != null && it.error == null }.groupBy { it.decl.returns.fq }
   private val remotes: Map<String, String> = config.remoteObjects.associate { spec ->
@@ -412,6 +413,13 @@ class CorpusEmitter(
       val api = label(decl)
       if (key !in locked) continue
       accounted += key
+      val elsewhere = coveredBy[decl.spec]
+      if (elsewhere != null) {
+        // MS4-05b: hand-written same-source samples in another module's tests (coil's own set).
+        val support = if (elsewhere.samples.any { it.endsWith("#explicit") }) Support.FULL else Support.DEFAULTS_ONLY
+        rows += Row(api, kind, support, elsewhere.samples, "hand-written samples ${elsewhere.samples.joinToString()} in ${elsewhere.by}")
+        continue
+      }
       val reason = exempt[decl.spec]
       if (reason != null) {
         rows += Row(api, kind, Support.NONE, emptyList(), reason, exempt = true)

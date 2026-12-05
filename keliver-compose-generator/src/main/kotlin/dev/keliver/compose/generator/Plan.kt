@@ -170,6 +170,12 @@ class Config(
   val corpus: Boolean = false,
   /** MS4-05a: declarations (by spec) that get no sample, each with its reason (a row of the report). */
   val corpusExempt: List<Pair<String, String>> = emptyList(),
+  /**
+   * MS4-05b: declarations (by spec) whose same-source samples are hand-written in another module's tests
+   * (coil's: keliver-compose-coil-composeui's CoilSameSourceTest, with a fake image loader), not generated
+   * into core's corpus. The report names the test and its sample ids; the row is covered, not exempt.
+   */
+  val corpusCoveredBy: List<CorpusCoveredBy> = emptyList(),
 ) {
   /** The Compose versions read (for the schema's header), or null. */
   var input: String? = null
@@ -181,6 +187,9 @@ class Config(
   var publicConverterTypes: Set<String> = emptySet()
     get() = field + publicConverters
 }
+
+/** See [Config.corpusCoveredBy]: [spec]'s samples are [samples] (ids, `#defaults` and `#explicit`) in the test [by]. */
+data class CorpusCoveredBy(val spec: String, val by: String, val samples: List<String>)
 
 /** A declaration this group gave to group [to] (see [Config.moved]): a widget by its spec, or a remote object by its class. */
 data class MovedDecl(val kind: String, val id: String, val to: String)

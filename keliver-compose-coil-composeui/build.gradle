@@ -28,6 +28,26 @@ kotlin {
         implementation libs.jetbrains.compose.ui
       }
     }
+    // MS4-05b: coil's own same-source set (CoilSameSourceTest): each AsyncImage lock entry, native Coil
+    // against the guest through the real protocol, with a fake image loader (no network).
+    jvmTest {
+      dependencies {
+        implementation libs.kotlin.test
+        implementation libs.jetbrains.compose.ui.test
+        implementation libs.jetbrains.compose.foundation
+        implementation libs.coil.core
+        implementation rootProject.ext.skikoHostRuntime()
+        implementation projects.keliverComposeCoilCompose
+        implementation projects.keliverComposeCoreCompose
+        implementation projects.keliverComposeRootWidget
+        implementation projects.keliverComposeRootProtocolGuest
+        implementation projects.keliverComposeRootProtocolHost
+        implementation projects.keliverProtocolGuest
+        implementation projects.keliverProtocolHost
+        implementation projects.keliverCompose
+        implementation projects.keliverLeakDetector
+      }
+    }
   }
 }
 

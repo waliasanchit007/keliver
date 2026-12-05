@@ -87,7 +87,20 @@ fun loadConfig(file: File): Config {
     corpusExempt = o["corpus"]?.jsonObject?.get("exempt")?.jsonArray?.map {
       it.jsonObject.getValue("spec").jsonPrimitive.content to it.jsonObject.getValue("reason").jsonPrimitive.content
     }.orEmpty(),
+    corpusCoveredBy = o["corpus"]?.jsonObject?.get("coveredBy")?.jsonArray?.map {
+      val e = it.jsonObject
+      CorpusCoveredBy(
+        e.getValue("spec").jsonPrimitive.content,
+        e.getValue("by").jsonPrimitive.content,
+        e.getValue("samples").jsonArray.map { s -> s.jsonPrimitive.content },
+      )
+    }.orEmpty(),
   ).also { c ->
+    val unknownCovered = c.corpusCoveredBy.map { it.spec }.filter { it !in c.declarations }
+    require(unknownCovered.isEmpty()) { "corpus.coveredBy: not in declarations: $unknownCovered" }
+    val coveredAndExempt = c.corpusCoveredBy.map { it.spec }.filter { s -> c.corpusExempt.any { it.first == s } }
+    require(coveredAndExempt.isEmpty()) { "corpus: both coveredBy and exempt: $coveredAndExempt" }
+    require(c.corpusCoveredBy.all { it.samples.isNotEmpty() }) { "corpus.coveredBy: an entry names no sample" }
     // MS4-17 (L3): keys that name something must name something that exists, or the entry is silently ignored.
     for (e in c.dropParams) {
       val spec = e.substringBeforeLast('#')

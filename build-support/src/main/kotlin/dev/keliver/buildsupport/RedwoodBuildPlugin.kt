@@ -114,13 +114,21 @@ private const val LINK_WITHOUT_BUILD_CACHE_ENV = "KELIVER_CI_LINK_WITHOUT_BUILD_
  * given the Keliver header. Upstream is still active: before porting an upstream file dated 2026
  * or later, widen this exemption, or Spotless replaces Square's notice (a section 4(c) breach).
  *
+ * A file that starts with The Android Open Source Project's notice keeps it too (MS4-05b: Google's
+ * Compose samples, vendored unchanged under `keliver-compose-google-samples/vendored/`, which is
+ * outside every `src/` so ktlint never reformats them either; this rule keeps their notice if one
+ * is ever copied into a source set). **This exemption is repo-wide, not scoped to that folder**: any
+ * Kotlin or Java file anywhere in the repository that begins with an AOSP notice keeps it and gets no
+ * Keliver header (legally the right default for copied code; a Keliver-authored file must not start with one).
+ *
  * Spotless replaces everything before the first [KELIVER_HEADER_DELIMITER] line with the header,
  * so a short Keliver notice is made the full one, and a comment written above the package line
  * is replaced: a file's own documentation goes below its package/import block, or into the KDoc
  * of its main declaration.
  */
 internal const val GETS_KELIVER_HEADER =
-  """\A(?!/\*\n \* Copyright \(C\) 20(1\d|2[0-5])(-20(1\d|2[0-5]))? Square, Inc\.\n)"""
+  """\A(?!/\*\n \* Copyright \(C\) 20(1\d|2[0-5])(-20(1\d|2[0-5]))? Square, Inc\.\n)""" +
+    """(?!/\*\n \* Copyright (\(C\) )?\d{4}(-\d{4})? The Android Open Source Project\n)"""
 
 /**
  * Where a Kotlin file's license header ends: its first `package`, `@file` or `import` line
