@@ -282,7 +282,9 @@ identity only for export, not for a phone).
    **Done (2026-12-04, feat/size-m3-optional-groups):** `material3-pickers` (tag 18: `TimeInput`, `TimePickerState`,
    `DatePickerState`, `DateRangePickerState`) and `material3-overlays` (tag 19: `SheetState`, `TooltipState`; widgets
    with MS4-18, see its row). Core's lock records the move (`moved`, accepted only while unfrozen). **Measured**
-   (iOS arm64 release, stripped, `scripts/keliver-compose-size.sh --only ios`): the Product row (optional groups
+   (at `3019d89aa`, **before #385 merged #377 and #383**, so the row has none of their widgets and the l10n tables are not
+   in it; the l10n return is attributed in PR #399 and `docs/size/`; iOS arm64 release, stripped,
+   `scripts/keliver-compose-size.sh --only ios`): the Product row (optional groups
    absent) went from 33,332,216 (step 2's result) to **30,724,624 bytes, −2.61 MB**; Product − Native from +11.53 MB to
    **+8.92 MB**, still over the +5 MB budget. The new ProductGroups row (both groups) is 33,332,368, equal to the
    state before the move (+152 bytes): the groups cost what they cost before, and an app without them no longer pays.

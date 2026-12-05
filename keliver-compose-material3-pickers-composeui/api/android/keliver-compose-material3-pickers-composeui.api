@@ -1,6 +1,11 @@
 public final class dev/keliver/compose/material3pickers/composeui/ComposeUiKeliverComposeMaterial3PickersWidgetFactory : dev/keliver/compose/material3pickers/widget/KeliverComposeMaterial3PickersWidgetFactory {
 	public static final field $stable I
 	public fun <init> ()V
+	public fun GenDatePicker1 ()Ldev/keliver/compose/material3pickers/widget/GenDatePicker1;
+	public fun GenDatePickerDialog1 ()Ldev/keliver/compose/material3pickers/widget/GenDatePickerDialog1;
+	public fun GenDateRangePicker1 ()Ldev/keliver/compose/material3pickers/widget/GenDateRangePicker1;
 	public fun GenTimeInput1 ()Ldev/keliver/compose/material3pickers/widget/GenTimeInput1;
+	public fun GenTimePicker1 ()Ldev/keliver/compose/material3pickers/widget/GenTimePicker1;
+	public fun GenTimePickerDialog1 ()Ldev/keliver/compose/material3pickers/widget/GenTimePickerDialog1;
 }
 

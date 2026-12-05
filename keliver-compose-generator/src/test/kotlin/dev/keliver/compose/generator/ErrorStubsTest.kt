@@ -42,6 +42,7 @@ class ErrorStubsTest {
   private val sources = (System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")).split(File.pathSeparator).map(::File)
   private val guestRoot = File("../keliver-compose-core-compose/src/commonMain/kotlin")
   private val valuesRoot = File("../keliver-compose-values/src/commonMain/kotlin")
+  private val callsRoot = File("../keliver-compose-calls/src/commonMain/kotlin")
 
   private val config by lazy { loadConfig(File("core.json")) }
   private val index by lazy { GenericIndex(classpath) }
@@ -49,7 +50,7 @@ class ErrorStubsTest {
   /** The core group, generated as `generateComposeApiCore` does (the lock is only read). */
   private val core by lazy {
     val lock = lockJson.decodeFromString(Lock.serializer(), File("core.lock.json").readText())
-    generate(config, lock, classpath, sources, guestRoots = listOf(guestRoot), valuesRoots = listOf(valuesRoot))
+    generate(config, lock, classpath, sources, guestRoots = listOf(guestRoot), valuesRoots = listOf(valuesRoot), callsRoots = listOf(callsRoot))
   }
 
   private class Snippet(val code: String, val imports: List<String>, val message: String)
@@ -218,6 +219,8 @@ class ErrorStubsTest {
     val declared = mutableMapOf<String, MutableSet<String>>()
     for (text in core.guest.values) declaredNames(text, declared)
     for ((pkg, names) in scanDeclaredNames(listOf(guestRoot, valuesRoot), setOf("Generated.kt", GENERATED_DEFAULTS))) declared.getOrPut(pkg) { mutableSetOf() } += names
+    // MS4-17d: the call-record types' widget-API names (`KeyboardOptions`) are the values module's aliases.
+    for ((pkg, names) in scanDeclaredNames(listOf(callsRoot), emptySet())) declared.getOrPut(pkg) { mutableSetOf() } += names
     for (text in core.values.values) declaredNames(text, declared)
     val missing = mutableListOf<String>()
     for (pkg in config.includePackages) {

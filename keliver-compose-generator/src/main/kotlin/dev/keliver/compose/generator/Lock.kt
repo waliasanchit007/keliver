@@ -138,7 +138,10 @@ class LockBuilder(
   fun factory(decl: DeclInfo, wire: List<String>): LockEntry {
     if (factoryOwner != null) {
       val owned = factoryOwner.factories[decl.key]
-        ?: error("${decl.key}: not in the ${factoryOwner.group} lock, which owns the factory tags; generate group ${factoryOwner.group} first")
+        ?: error(
+          "${decl.key}: not in the ${factoryOwner.group} lock, which owns the factory tags; list the widget in " +
+            "its `factoriesOf` and generate group ${factoryOwner.group} first (design §29)",
+        )
       require(owned.wire == null || owned.wire.keys == wire.toSet()) {
         "${decl.key}: the ${factoryOwner.group} lock sends ${owned.wire?.keys}, this group would send $wire"
       }

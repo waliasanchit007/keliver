@@ -39,11 +39,11 @@ kotlin {
   }
 }
 
-// GeneratedCalls.kt is compared byte for byte by checkComposeApiValues: no spotless.
+// GeneratedCalls.kt (and GeneratedCallAliases.kt, MS4-17d) is compared byte for byte by checkComposeApiValues: no spotless.
 afterEvaluate {
   spotless {
     kotlin {
-      targetExclude("src/**/GeneratedCalls.kt", "src/**/GeneratedRecording.kt")
+      targetExclude("src/**/GeneratedCalls.kt", "src/**/GeneratedRecording.kt", "src/**/GeneratedCallAliases.kt")
     }
   }
 }

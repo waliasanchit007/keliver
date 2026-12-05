@@ -120,7 +120,13 @@ class Material3Part2Test {
     val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
     val lock = lockJson.decodeFromString(Lock.serializer(), File("core.lock.json").readText())
     val failure = runCatching {
-      generate(loadConfig(typo), lock, classpath.split(File.pathSeparator).map(::File), sources.split(File.pathSeparator).map(::File))
+      generate(
+        loadConfig(typo),
+        lock,
+        classpath.split(File.pathSeparator).map(::File),
+        sources.split(File.pathSeparator).map(::File),
+        callsRoots = listOf(File("../keliver-compose-calls/src/commonMain/kotlin")),
+      )
     }.exceptionOrNull()?.message.orEmpty()
     assertTrue("no defaulted, non-crossing factory parameter matches" in failure && "colours#selectionColors" in failure, failure)
   }
