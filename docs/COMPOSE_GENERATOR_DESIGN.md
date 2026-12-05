@@ -1677,10 +1677,30 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   action *now* must not offer it (state-driven: build the list from state), exactly as on a native screen where `false` is a
   rarely-used refusal. What an accessibility service sees is therefore always success, never a stale tree. The same rule serves
   every Boolean-returning semantics callback. The event path is the modifier-event path (MS4-44's, `ModifierEventElement`).
-- **Scope of the first slice.** Property setters (String, Int, Boolean, enums and call-record values such as `Role`,
-  `ContentType`) and Unit functions with crossing parameters (`heading()`, `error(text)`, `disabled()`…), the two modifiers and
-  the oracle gate. Callback-valued properties and `onClick`-style functions with event handlers (the K13 rule above) and
-  `FillableData` follow as the second slice if the first does not carry them; the PR body says which.
+- **Built in the first slice.** Property setters (String, Int, Float, Boolean, call-record values such as `ContentType`,
+  `LiveRegionMode`, `ImeAction`, `AnnotatedString`) and Unit functions with crossing parameters (`heading()`, `error(text)`,
+  `disabled()`, …) are generated from Compose (about 40 members, lock tags in the shared `values` lock at level 2); the
+  two modifiers, `testTag` (Compose's own definition, `semantics { testTag = … }`) and `Modifier.contentType`.
+- **Where the guest's names live (`apiPackage`).** The same-source rewrite turns `import androidx.compose.ui.semantics.contentDescription`
+  into `dev.keliver.compose.ui.semantics.contentDescription`, while a recorded scope's mirror sits under the calls root
+  (`dev.keliver.calls.compose.…`). A scope configured with `apiPackage` keeps the interface and its recorder in the calls
+  root and writes its extension properties and functions, plus a typealias of the interface, in the widget API's package.
+  A getter's failure is `kotlin.error(…)`: the same package has the recorded `SemanticsPropertyReceiver.error(text)`, which an
+  unqualified `error(…)` inside an extension property would call.
+- **`Role` is the hand mirror.** `dev.keliver.compose.ui.semantics.Role` (an int on the wire, what `clickable(role = …)` takes)
+  is the guest's one `Role`; the call-record emitter excludes `androidx.compose.ui.semantics.Role` so a second class does not
+  shadow it, and the scope's `Hand` table decodes the int on the host (`decodeRole`). The five other Role constants Compose has
+  (`ValuePicker`, `Carousel`) are not in the hand mirror: adding them is a values-module change of its own.
+- **`progressSemantics` is its own wire element** (`ExtraProgressSemantics`, tag 512): Compose sets `progressBarRangeInfo` from a
+  `ProgressBarRangeInfo` whose range is not a call record, so the guest sends the numbers and the host calls Compose's
+  `progressSemantics`. The two overloads are the two Google samples' gate.
+- **No host-feature flag.** Unlike the draw modifiers (`keliver.recordedDraw@1`), an old host that does not know tag 511 or 512
+  skips the modifier, reports it as any unknown modifier, and draws the rest: a missing semantics node is not a wrong picture.
+- **Not built (second slice, costed in the PR).** The callback members (`onClick`, `onLongClick`, `customActions`, `onFillData`,
+  `setText`, the scroll and page actions: every `(…) -> Boolean` the K13 rule above decides) and `FillableData`, which needs a
+  string-carrying event (the modifier-event words are ints). They stay error stubs with the reason; Google's
+  `AutofillableTextFieldWithFillableDataSemantics` waits for them. A semantics block is recorded where the modifier is
+  written, so a state it reads recomposes that writer (not the widget's stub, as `drawBehind`'s `RecordedBlock` does).
 
 ## 31. MS4-17b: scope receivers for extension widgets
 

@@ -41,6 +41,8 @@ import dev.keliver.compose.material3.Text
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.autofill.ContentType
 import dev.keliver.compose.ui.autofill.contentType
+import dev.keliver.compose.ui.platform.testTag as guestTestTag
+import dev.keliver.compose.ui.semantics.Role as GuestRole
 import dev.keliver.compose.ui.semantics.clearAndSetSemantics
 import dev.keliver.compose.ui.semantics.contentDescription
 import dev.keliver.compose.ui.semantics.error
@@ -53,8 +55,6 @@ import dev.keliver.compose.ui.semantics.testTag
 import dev.keliver.compose.ui.semantics.traversalIndex
 import kotlin.test.AfterTest
 import kotlin.test.Test
-import dev.keliver.compose.ui.platform.testTag as guestTestTag
-import dev.keliver.compose.ui.semantics.Role as GuestRole
 
 /**
  * MS4-45 (docs/COMPOSE_GENERATOR_DESIGN.md §33): what a guest's `Modifier.semantics {}`, `clearAndSetSemantics {}`,
@@ -114,7 +114,13 @@ class SemanticsTest {
     val host = guestOnHost {
       var on by remember { mutableStateOf(false) }
       Column {
-        Text("toggle", modifier = Modifier.semantics { stateDescription = if (on) "Expanded" else "Collapsed"; testTag = "state" })
+        Text(
+          "toggle",
+          modifier = Modifier.semantics {
+            stateDescription = if (on) "Expanded" else "Collapsed"
+            testTag = "state"
+          },
+        )
         dev.keliver.compose.material3.TextButton(onClick = { on = !on }) { Text("flip") }
       }
     }.also { hosts += it }
