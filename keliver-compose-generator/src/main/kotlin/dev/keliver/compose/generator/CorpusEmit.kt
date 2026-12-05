@@ -233,7 +233,12 @@ class CorpusEmitter(
         "androidx.compose.ui.unit.sp",
       )
       "androidx.compose.ui.graphics.Color" -> arg("Color(${colorFor(name, decl)})", "androidx.compose.ui.graphics.Color")
-      "androidx.compose.ui.graphics.Shape" -> arg("RoundedCornerShape(8.dp)", "androidx.compose.foundation.shape.RoundedCornerShape", "androidx.compose.ui.unit.dp")
+      // MS4-17b: a segmented button's required shape is, in the defaults sample, the one Compose's samples pass.
+      "androidx.compose.ui.graphics.Shape" -> if (decl.name == "SegmentedButton" && !explicit) {
+        arg("SegmentedButtonDefaults.itemShape(index = 0, count = 2)", "androidx.compose.material3.SegmentedButtonDefaults")
+      } else {
+        arg("RoundedCornerShape(8.dp)", "androidx.compose.foundation.shape.RoundedCornerShape", "androidx.compose.ui.unit.dp")
+      }
       "androidx.compose.ui.graphics.FilterQuality" -> arg("FilterQuality.Low", "androidx.compose.ui.graphics.FilterQuality")
       "androidx.compose.ui.text.TextStyle" -> arg("MaterialTheme.typography.titleMedium", "androidx.compose.material3.MaterialTheme")
       "androidx.compose.ui.text.font.FontWeight" -> arg("FontWeight.Bold", "androidx.compose.ui.text.font.FontWeight")
@@ -346,7 +351,19 @@ class CorpusEmitter(
     return when (decl.kind) {
       DeclKind.WIDGET -> when (decl.widgetReceiver?.simpleName) {
         "ColumnScope" -> "Column { $call }" to setOf("androidx.compose.foundation.layout.Column")
-        "RowScope" -> "Row { $call }" to setOf("androidx.compose.foundation.layout.Row")
+        "RowScope" -> when (decl.name) {
+          // MS4-17b (§31): an item of a navigation bar sits in the bar it is drawn for, beside a second item.
+          "NavigationBarItem" -> "NavigationBar { $call; NavigationBarItem(selected = false, onClick = { }, icon = { Text(\"B\") }) }" to
+            setOf("androidx.compose.material3.NavigationBar", "androidx.compose.material3.NavigationBarItem", "androidx.compose.material3.Text")
+          else -> "Row { $call }" to setOf("androidx.compose.foundation.layout.Row")
+        }
+        // MS4-17b (§31): a segmented button in its own row (the scope it extends), as the first of two, so its shape and the row's spacing show.
+        "SingleChoiceSegmentedButtonRowScope" ->
+          "SingleChoiceSegmentedButtonRow { $call; SegmentedButton(selected = false, onClick = { }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)) { Text(\"B\") } }" to
+            setOf("androidx.compose.material3.SingleChoiceSegmentedButtonRow", "androidx.compose.material3.SegmentedButton", "androidx.compose.material3.SegmentedButtonDefaults", "androidx.compose.material3.Text")
+        "MultiChoiceSegmentedButtonRowScope" ->
+          "MultiChoiceSegmentedButtonRow { $call; SegmentedButton(checked = false, onCheckedChange = { }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)) { Text(\"B\") } }" to
+            setOf("androidx.compose.material3.MultiChoiceSegmentedButtonRow", "androidx.compose.material3.SegmentedButton", "androidx.compose.material3.SegmentedButtonDefaults", "androidx.compose.material3.Text")
         null -> call to emptySet()
         else -> error("${decl.spec}: no wrapper for the receiver ${decl.widgetReceiver}")
       }

@@ -48,6 +48,31 @@ public interface GeneratedWidget {
 }
 
 /**
+ * MS4-17b (docs/COMPOSE_GENERATOR_DESIGN.md §31): a generated renderer of a widget that is an extension of its parent's
+ * scope (`SingleChoiceSegmentedButtonRowScope.SegmentedButton`, `RowScope.NavigationBarItem`, `TooltipScope.PlainTooltip`).
+ * [ScopedChildren.Render] calls [RenderIn] with the real scope object the parent's content lambda received, and the
+ * renderer calls Compose's function on it. Called anywhere else (`value`: the root, a retained entry), the scope is
+ * null and the renderer draws nothing and reports once ([reportMissingScope]).
+ */
+@RedwoodCodegenApi
+public interface ScopeReceiving {
+  @Composable
+  public fun RenderIn(scope: Any?, incoming: Modifier)
+}
+
+/**
+ * §31: a scope-receiving widget was composed where its parent's slot does not give the scope it extends (a guest that
+ * captured a scope and used it inside another container, or a widget outside any parent). Nothing is drawn; reported once.
+ */
+@RedwoodCodegenApi
+public fun reportMissingScope(widget: String, scope: String, got: Any?) {
+  reportMismatchOnce(
+    "$widget: composed where its parent's slot gives ${got?.let { it::class.simpleName } ?: "no scope"}, not a $scope " +
+      "(a scope-receiving widget is drawn only as a direct child of a slot with that scope, design §31); nothing drawn",
+  )
+}
+
+/**
  * What NF5's recorder asks of a generated renderer at the `ready` edge (docs/SHOW_BEFORE_COMPUTE.md
  * 2.3, 5.2): [ScrollOrigin] (the scrollers the renderer carries: its own lazy list, or a
  * `verticalScroll` or `horizontalScroll` modifier; none registered means nothing scrolls, so at its
@@ -283,7 +308,10 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
       val widget = _widgets[index]
       key(widget) {
         val scoped = Modifier.applyScoped(widget.modifier, scope)
-        if (widget is GeneratedWidget) {
+        if (widget is ScopeReceiving) {
+          // §31: an extension widget is called on the parent's real scope.
+          widget.RenderIn(scope, scoped)
+        } else if (widget is GeneratedWidget) {
           widget.value(scoped)
         } else {
           widget.value(keliverVisualModifierApplier(scoped, widget.modifier))

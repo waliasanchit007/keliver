@@ -108,6 +108,11 @@ import dev.keliver.schema.Widget
     GenTab1::class,
     GenTab2::class,
     GenLeadingIconTab1::class,
+    GenSingleChoiceSegmentedButtonRow1::class,
+    GenMultiChoiceSegmentedButtonRow1::class,
+    GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1::class,
+    GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1::class,
+    GenRowScopeNavigationBarItem1::class,
     ExtraShimmer::class,
     ExtraLazyItem::class,
     ExtraRetained::class,
@@ -227,6 +232,12 @@ public object GenLazyGridItemScope
 
 /** The schema's marker for `androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope`. */
 public object GenLazyStaggeredGridItemScope
+
+/** The schema's marker for `androidx.compose.material3.MultiChoiceSegmentedButtonRowScope`. */
+public object GenMultiChoiceSegmentedButtonRowScope
+
+/** The schema's marker for `androidx.compose.material3.SingleChoiceSegmentedButtonRowScope`. */
+public object GenSingleChoiceSegmentedButtonRowScope
 
 /** The schema's marker for `androidx.compose.material3.TextFieldLabelScope`. */
 public object GenTextFieldLabelScope
@@ -1501,6 +1512,62 @@ public data class GenLeadingIconTab1(
   @Property(6) val enabled: kotlin.Boolean,
   @Property(7) val selectedContentColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(8) val unselectedContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SingleChoiceSegmentedButtonRow`: [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) A Layout to correctly position and size [SegmentedButton]s in a Row. */
+@Widget(95)
+public data class GenSingleChoiceSegmentedButtonRow1(
+  @Property(2) val space: dev.keliver.compose.ui.unit.Dp?,
+  @Children(3) val content: GenSingleChoiceSegmentedButtonRowScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.MultiChoiceSegmentedButtonRow`: [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) A Layout to correctly position, size, and add semantics to [SegmentedButton]s in a Row. */
+@Widget(96)
+public data class GenMultiChoiceSegmentedButtonRow1(
+  @Property(2) val space: dev.keliver.compose.ui.unit.Dp?,
+  @Children(3) val content: GenMultiChoiceSegmentedButtonRowScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SegmentedButton`: [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) Segmented buttons help people select options, switch views, or sort elements. */
+@Widget(97)
+public data class GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(5) val enabled: kotlin.Boolean,
+  @Property(6) val colors: dev.keliver.compose.material3.SegmentedButtonColors?,
+  @Property(8) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(11) val label: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SegmentedButton`: [Material Design segmented Button](https://m3.material.io/components/segmented-buttons/overview) Segmented buttons help people select options, switch views, or sort elements. */
+@Widget(98)
+public data class GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1(
+  @Property(1) val checked: kotlin.Boolean,
+  @Property(2) val onCheckedChange: ((kotlin.Boolean) -> Unit)?,
+  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(5) val enabled: kotlin.Boolean,
+  @Property(6) val colors: dev.keliver.compose.material3.SegmentedButtonColors?,
+  @Property(8) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(11) val label: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.NavigationBarItem`: Material Design navigation bar item. */
+@Widget(99)
+public data class GenRowScopeNavigationBarItem1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Children(3) val icon: () -> Unit,
+  @Property(5) val enabled: kotlin.Boolean,
+  @Children(6) val label: () -> Unit,
+  @Property(10) val labelPresent: kotlin.Boolean,
+  @Property(7) val alwaysShowLabel: kotlin.Boolean,
+  @Property(8) val colors: dev.keliver.compose.material3.NavigationBarItemColors?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

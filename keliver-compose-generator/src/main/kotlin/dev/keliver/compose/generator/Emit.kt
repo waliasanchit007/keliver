@@ -295,6 +295,12 @@ class Emitter(
       val missing = scopes.filterNot(::inBaseGuest)
       require(missing.isEmpty()) { "${config.group}: the base's guest declares no scope ${missing.joinToString()}; a group with a base uses the base's scopes (design §29)" }
     }
+    // MS4-17b (§31): an extension widget's scope must be one a generated slot gives (here, or the base's), or no guest code could call it.
+    val unscoped = widgets.mapNotNull { it.decl.scopeReceiver?.fq }.distinct().filterNot { if (base != null) inBaseGuest(it) else it in scopes }
+    require(unscoped.isEmpty()) {
+      "${config.group}: ${unscoped.joinToString()} is the receiver of a scope-receiving widget, but no generated slot " +
+        "${if (base != null) "of the base (core's own or factoriesOf widgets) " else ""}gives it (design §31)"
+    }
     // MS4-07: the generic stubs' own list of names this guest already declares: the scopes, the placeholders and what is elsewhere.
     val generic = if (index != null && (config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty())) {
       val taken = declaredElsewhere.mapValues { it.value.toMutableSet() }.toMutableMap()
@@ -715,7 +721,9 @@ class Emitter(
           "/** Calls the real `${d.pkg}.${d.name}`. */\n"
         },
       )
-      body.append("internal class $cls : ${w.entry.name}<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {\n")
+      // MS4-17b (§31): an extension widget's renderer is called on the parent's real scope (ScopedChildren.Render).
+      val scopeReceiver = d.scopeReceiver
+      body.append("internal class $cls : ${w.entry.name}<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting${if (scopeReceiver != null) ", ScopeReceiving" else ""} {\n")
       // NF1: one snapshot state per widget, plus a lazy list's two counts (below). The properties,
       // events and the modifier are plain fields (`p_`); a setter that changes one (by ==, as mutableStateOf's structural policy compared) bumps
       // `version`, which the renderer reads first. Compose then records one read per widget, not one
@@ -817,7 +825,13 @@ class Emitter(
       }
       body.append("  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }\n")
       val required = w.wire.filter { it.kind == ParamKind.VALUE && !it.param.hasDefault }
-      body.append("  override val value: @Composable (Modifier) -> Unit = { incoming ->\n")
+      if (scopeReceiver != null) {
+        // Outside a parent's slot there is no scope: RenderIn draws nothing and reports once.
+        body.append("  override val value: @Composable (Modifier) -> Unit = { incoming -> RenderIn(null, incoming) }\n")
+        body.append("  @Composable\n  override fun RenderIn(scope: Any?, incoming: Modifier) {\n")
+      } else {
+        body.append("  override val value: @Composable (Modifier) -> Unit = { incoming ->\n")
+      }
       // The one read: every field below is read after it, in this scope.
       body.append("    version\n")
       if (required.isNotEmpty()) body.append("    if (${required.joinToString(" && ") { "p_${it.param.name} !== Unset" }}) {\n") else body.append("    run {\n")
@@ -875,7 +889,15 @@ class Emitter(
       if (reconcile) {
         body.append("      val reconciled = rememberReconciledText(value, p_valueAnswered, onValueChange)\n")
       }
-      body.append("      ${d.pkg}.${d.name}(\n")
+      if (scopeReceiver != null) {
+        // Compose's extension, imported under an alias (the widget's schema class may share its name), called on the scope.
+        val alias = "OnScope${d.name}"
+        imports += "${d.pkg}.${d.name} as $alias"
+        body.append("      val receiver = scope as? ${scopeReceiver.fq}\n")
+        body.append("      if (receiver == null) reportMissingScope(\"${d.pkg}.${d.name}\", \"${scopeReceiver.fq}\", scope) else receiver.$alias(\n")
+      } else {
+        body.append("      ${d.pkg}.${d.name}(\n")
+      }
       for (c in w.called) {
         val n = c.param.name
         if (reconcile && (n == "value" || n == "onValueChange")) {
@@ -1309,9 +1331,20 @@ class Emitter(
           }
         }
       }
+      // MS4-17b (§31): members the guest computes itself (GuestComputedDefaults.kt), after the generated ones.
+      for (key in config.guestComputedDefaults.filter { it.substringBeforeLast('.') == ownerFq }) {
+        for ((name, text) in GuestComputedDefaults.known.getValue(key)) {
+          require(group.none { it.name == name }) { "guestComputedDefaults: $ownerFq.$name is already a generated member" }
+          sb.append(text.prependIndent("  ")).append("\n\n")
+        }
+      }
       sb.setLength(sb.length - 1)
       sb.append("}\n\n")
     }
+    // An owner with no generated member has no object to write a computed member into.
+    val owners = members.map { it.ownerFq }.toSet()
+    val orphanComputed = config.guestComputedDefaults.filter { it.substringBeforeLast('.') !in owners }
+    require(orphanComputed.isEmpty()) { "guestComputedDefaults: no generated widget names a member of the owner of $orphanComputed" }
     return files.mapKeys { (pkg, _) -> "${pkg.replace('.', '/')}/$GENERATED_DEFAULTS" }.mapValues { (path, sb) ->
       val pkg = path.substringBeforeLast('/').replace('/', '.')
       buildString {
@@ -1497,6 +1530,8 @@ class Emitter(
       if (w.params.any { it.kind == ParamKind.EVENT && it.param.type.functionParams.any { a -> a.fq in TypeMap.reverse } }) continue
       // Nor does a widget that takes a remote object's state (MS4-43): the canvas has no host to own it.
       if (w.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }) continue
+      // Nor an extension widget that needs its parent's scope (MS4-17b, §31): the canvas's renderGenerated takes no scope.
+      if (w.decl.scopeReceiver != null) continue
       val d = w.decl
       currentDecl = d
       body.append("    \"${d.mirrorPkg}.${d.name}#${w.entry.tag}\" -> {\n")

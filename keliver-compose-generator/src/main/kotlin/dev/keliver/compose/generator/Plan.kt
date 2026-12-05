@@ -170,6 +170,11 @@ class Config(
   val corpus: Boolean = false,
   /** MS4-05a: declarations (by spec) that get no sample, each with its reason (a row of the report). */
   val corpusExempt: List<Pair<String, String>> = emptyList(),
+  /**
+   * MS4-17b (design §31): `*Defaults` members the guest computes itself (`SegmentedButtonDefaults.itemShape`), by
+   * `<owner fq>.<member>`, each one of [GuestComputedDefaults.known]; the values owner writes them into the owner's object.
+   */
+  val guestComputedDefaults: List<String> = emptyList(),
 ) {
   /** The Compose versions read (for the schema's header), or null. */
   var input: String? = null

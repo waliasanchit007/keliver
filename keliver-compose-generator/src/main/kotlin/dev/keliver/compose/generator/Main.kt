@@ -87,7 +87,12 @@ fun loadConfig(file: File): Config {
     corpusExempt = o["corpus"]?.jsonObject?.get("exempt")?.jsonArray?.map {
       it.jsonObject.getValue("spec").jsonPrimitive.content to it.jsonObject.getValue("reason").jsonPrimitive.content
     }.orEmpty(),
+    guestComputedDefaults = strings("guestComputedDefaults"),
   ).also { c ->
+    // MS4-17b (§31): a guest-computed member is one the generator knows, written by the values owner.
+    val unknownComputed = c.guestComputedDefaults.filter { it !in GuestComputedDefaults.known }
+    require(unknownComputed.isEmpty()) { "guestComputedDefaults: not known to the generator (GuestComputedDefaults.kt): $unknownComputed" }
+    require(c.base == null || c.guestComputedDefaults.isEmpty()) { "${c.group}: guestComputedDefaults is the values owner's (a group without a base)" }
     // MS4-17 (L3): keys that name something must name something that exists, or the entry is silently ignored.
     for (e in c.dropParams) {
       val spec = e.substringBeforeLast('#')
