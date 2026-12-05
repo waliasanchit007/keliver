@@ -332,3 +332,40 @@ identity only for export, not for a phone).
 1. **Yes to (b):** pickers, dialogs and sheets go into optional groups before the v0.5.0 freeze, TimeInput first. Steps 1 (linker map) and 2 (type-directed remote objects) are in progress.
 2. **The iOS budget is decided after the measured result** (after steps 1–3).
 3. **Yes to a QuickJS size pass in the next Zipline fork release**; publishing stays on the owner's go.
+
+## Attribution: l10n is back in core (2026-12-05)
+
+**Finding.** `androidx.compose.material3.l10n` is in the iOS Product link again at main `8f835d5c3`: 84 symbols
+(14,900 bytes each, 1,251,600 bytes) plus `androidx.compose.material3.internal#getString`. #385 had measured Product
+without it; the next merge that touched renderers, #383 (MS4-17, inputs, `250082ac9`), brought it back.
+
+**Culprit: Material 3 `TextField` / `OutlinedTextField` (core widgets 77–80: `GenTextField1`,
+`GenOutlinedTextField1`, `GenTextField2`, `GenOutlinedTextField2`).** Evidence is a controlled experiment, not a
+guess: at `8f835d5c3`, one release link of `keliver-compose-size-ios` `Product` (iosArm64, fresh daemon `-Xmx7g`)
+gave 84 l10n symbols and `getString` in the map. The same link with only those four widget factories in
+`ComposeUiGeneratedFactory` replaced by `TODO()` (nothing else changed) gave **0** l10n symbols and no
+`getString`. Checkbox, TriStateCheckbox, Switch, RadioButton, Slider and BasicTextField were still linked in that
+second run, so none of them reaches `getString`. No core renderer calls `getString` itself; the likely path is
+Material 3's default error semantics in the text fields (`Strings.DefaultErrorMessage`), which the experiment does not
+isolate from the other strings those composables read. What the experiment did not do: name the exact call chain
+(ld64's `-why_live` printed nothing through Kotlin/Native, which hides the linker's output; a disassembly was not
+run), or tell `TextField` from `OutlinedTextField` (both were stubbed together). The stubbed Product measured
+44,213,952 bytes as linked; the unstubbed as-linked size was not kept, so the stripped before/after pair is not
+recorded here (the l10n symbols alone are 1,251,600 bytes in the map).
+
+**Not fixed here.** A text field is core by any measure (SIZE_OPTIONS step 3 moves peripheral widgets, never the
+ones every form needs), so no optional group was made. Options for the owner, with their costs:
+
+1. **Accept it.** +1.25 MB iOS (stripped, about the l10n symbols), no work; iOS stays further over the +5 MB budget.
+2. **Host renderer avoids the default.** Material 3 reads the string only when it builds the default error
+   semantics; a renderer that sets its own `semantics { error(...) }` does not change which composable runs, so this
+   likely does NOT drop `getString` unless the text field is replaced by a Keliver copy built on `BasicTextField` and
+   `TextFieldDefaults` pieces. Cost: days, and a fork of text-field behaviour that must follow Material 3 updates.
+3. **Optional group `material3-text-strings` or `material3-text-fields`.** Moves the four widgets out of core; an app
+   without them saves the bytes, an app with them pays. Cost: an `@Widget` move through `moved` (locks append-only),
+   and every form screen needs the group, so most apps would link it anyway.
+4. **Trim l10n (option (c), section 5).** A fork of Material 3's tables for a chosen locale list; the biggest saving
+   for any app that needs text fields, the most upkeep.
+
+**Decision needed:** which of 1–4. Recommendation: 4 if text fields stay in core (it is the only option that
+removes the bytes for apps that use them), else 1 until the QuickJS pass has measured.
