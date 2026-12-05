@@ -96,34 +96,47 @@ Every arm was valid, 10 of 10 launches. The owner reads these before (A) is on b
   confirm), a timing requirement for A4b/A5:** the guest's code load starts before the frame's
   store read and composition, and the read does not sit on the main thread's critical path. The
   bench re-run (arms `prestart`, `loadfirst`, `ioread`) is being built in a separate PR and runs
-  at the next A12 checkpoint with A-3, A-4, A-7 and A-8.
+  at the next A12 checkpoint with A-3, A-4, A-7 and A-8. **(rv-394, 2026-12-05: adopt as is, bars
+  stay; A4b targets the +19–27 ms between main() end and codeLoadSuccess with a Perfetto pair, and
+  re-measures A-4 at N=20) — OWNER TO CONFIRM.** Not adopted.
 
-**A6b on the A12 (2026-12-05; the ordering arms of the kit in [PR #392](nf5-a6/README.md) at
+**A6b on the A12 (2026-12-05; the ordering arms of the kit in [PR #392](https://github.com/waliasanchit007/keliver/pull/392) at
 `62be74234`; [`THREE_WAY_BENCHMARK.md`, "NF5 A6b"](THREE_WAY_BENCHMARK.md#nf5-a6b-the-ordering-arms-a12-2026-12-05)).**
 Each arm is judged against its own interleaved guest (medians of 10; every arm valid, the frame drew
 in 10 of 10; the primed prestart arms are compared within their stage).
 
 | Arm | A-1[arm] | A-3[arm] (took over vs reference guest) | A-4[arm] (no frame vs guest + 10) |
 |---|---|---|---|
-| `loadfirst` | **MET** 667.5 | **NOT MET** +36 ms (1,733.5 vs 1,697.5; guest spread 51) | **NOT MET** +17.5 ms (1,718 vs 1,700.5 + 10; spread 31) |
-| `ioread` | **MET** 599.5 | **NOT MET** +15 ms (1,823.5 vs 1,808.5; spread 54) | **NOT MET** +29 ms (1,834 vs 1,805 + 10; spread 91) |
-| `loadfirst` + `ioread` | **MET** 624 | **NOT MET** +26 ms (1,723.5 vs 1,697.5) | **NOT MET** +12 ms (1,712.5 vs 1,700.5 + 10) |
-| `prestart` | **MET** 701 | **NOT MET** +39.5 ms (1,705.5 vs 1,666; spread 196, one 1,841 outlier) | **NOT MET** +23 ms (1,689 vs 1,666 + 10) |
-| A-5 (the three `a5` arms) | | | **INVALID** (0 to 2 of 5 launches gave a pixel result, in the run and in the rerun) |
+| `loadfirst` | **MET** 667.5 | **NOT MET** +36 ms over the guest (1,733.5 vs 1,697.5; guest spread 51) | **NOT MET**, **+7.5 ms past the bar** (+17.5 over the guest: 1,718 vs 1,700.5; spread 31) |
+| `ioread` | **MET** 599.5 | **NOT MET** +15 ms over the guest (1,823.5 vs 1,808.5; spread 54) | **NOT MET**, **+19 ms past the bar** (+29 over the guest: 1,834 vs 1,805; spread 91) |
+| `loadfirst` + `ioread` | **MET** 624 | **NOT MET** +26 ms over the guest (1,723.5 vs 1,697.5) | **NOT MET**, **+2 ms past the bar** (+12 over the guest: 1,712.5 vs 1,700.5) |
+| `prestart` | **MET** 701 | **NOT MET** +39.5 ms over the guest (1,705.5 vs 1,666; spread 196, one 1,841 outlier) | **NOT MET**, **+13 ms past the bar** (+23 over the guest: 1,689 vs 1,666) |
+| A-5 (the three `a5` arms) | | | **INVALID** (0 to 2 of 5 launches gave a pixel result, in the run and in the rerun); a kit issue, being fixed on PR #392's branch |
 | A-7 (`night=flip`) | | | **MET** (7 of 7; the dark case flipped for real) |
 
-- **No ordering closes A-3 or A-4 at the bars as written.** The closest are `loadfirst` + `ioread`
-  (A-4 +12 ms, A-3 +26 ms) and `ioread` alone (A-3 +15 ms). `ioread` removes about 47 ms of main-thread
-  a6 work (75.6 to 28 ms) but leaves A-3 at +15; `loadfirst` pulls the guest's code load earlier
-  (about 290 ms against 449) yet leaves A-3 at +36 (its contentSet is 312 ms against the guest's 260.5; the cause is not
-  separated). The remaining gap is 12 to 40 ms, as large as the
-  references' own spreads (31 to 196 ms).
+The bar for A-4 is the guest + 10; A6's cache-first reference overshot it by 31.5 ms. A-8 on the
+simulator: **MET on this run** (one run; its A-4 part moved from +21.5 to +4.5; the iPhone is
+pending; the ordering arms were not run on iOS). This phone ran about 45 ms slower than in A6's own
+run (native 690.5 vs 650.5), and A-2 moved +174 ms (796.5 vs 622.5), **UNEXPLAINED** and being
+checked against the kit's changes on
+[PR #392](https://github.com/waliasanchit007/keliver/pull/392).
+
+- **No ordering closes A-3 or A-4 at the bars as written.** The closest is `loadfirst` + `ioread`
+  (A-4 +2 ms past the bar, A-3 +26 ms); `ioread` alone is +15 ms on A-3. Same-setup guest medians
+  reproduce within about 3 to 7 ms, and rank tests (Mann-Whitney) say A-3's gaps are real
+  (`loadfirst` p<0.001, `prestart` p about 0.004, `loadfirst` + `ioread` p about 0.003, `ioread`
+  borderline at p about 0.04, interval -2 to +32), while A-4 is within noise of its bar
+  (`loadfirst` + `ioread`: interval -12 to +19 past it). The remaining A-3 gap sits in the guest's
+  step from `main()` ending to `codeLoadSuccess`: 68.5 ms against 49.5 (+19), while the hit launch
+  composes (about 118 ms) and draws the stored frame on the main thread; nothing differs after
+  `codeLoadSuccess`. `loadfirst`'s load starts only 12.5 ms earlier than the interleaved guest's
+  (the "290 vs 449" is against the plain guest).
 - **For the proposed timing requirement:** it holds in direction (the load starts earlier, the read
-  leaves the main thread) but not as "A-3 ≤ guest, A-4 ≤ guest + 10". The owner decides whether
-  the requirement carries a tolerance (the best arm's numbers are +12 to +26 ms) or whether a
-  further step is needed; this run does not decide it.
-- **A-5 for the ordering arms is not established** (INVALID after the rerun); the kit's pixel check
-  needs a look first (THREE_WAY_BENCHMARK has the rows).
+  leaves the main thread) but not as "A-3 ≤ guest, A-4 ≤ guest + 10". See the dated note on the
+  PROPOSED row above; it is not adopted.
+- **A-5 for the ordering arms is not established** (INVALID after the rerun): the valid launches
+  drew the frame late and the missed ones early with an empty first draw. It is a kit issue being
+  fixed on PR #392's branch; A-5[arm] is re-run at the next A12 checkpoint.
 
 **(B) Pre-composed destinations: three steps before any (B) PR.** Changing a hidden detail's
 arguments is 2.6–7.5× cheaper than composing it fresh on the Mac. But on the A12 every guest step
