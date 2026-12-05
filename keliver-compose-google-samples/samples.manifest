@@ -336,8 +336,8 @@ foundation/PagerSamples.kt/ScrollToPageSample	compiles
 foundation/PagerSamples.kt/SimpleHorizontalPagerSample	compiles
 foundation/PagerSamples.kt/SimpleVerticalPagerSample	compiles
 foundation/PagerSamples.kt/UsingPagerLayoutInfoForSideEffectSample	ms4	stub: `PagerState.layoutInfo` (PagerLayoutInfo) is a type that does not cros [PagerState.layoutInfo]
-foundation/ProgressSemanticsSamples.kt/DeterminateProgressSemanticsSample	ms4	stub: `progressSemantics` (modifier in `androidx.compose.foundation`) is not [progressSemantics]
-foundation/ProgressSemanticsSamples.kt/IndeterminateProgressSemanticsSample	ms4	stub: `progressSemantics` (modifier in `androidx.compose.foundation`) is not [progressSemantics]
+foundation/ProgressSemanticsSamples.kt/DeterminateProgressSemanticsSample	compiles
+foundation/ProgressSemanticsSamples.kt/IndeterminateProgressSemanticsSample	compiles
 foundation/ReceiveContentSamples.kt/ReceiveContentBasicSample	android-only	unresolved reference 'android'.
 foundation/ReceiveContentSamples.kt/ReceiveContentFullSample	android-only	unresolved reference 'android'.
 foundation/Scrollable2DSample.kt/Scrollable2DSample	nopr	gesture state with guest callbacks (MS4-47) [scrollable2D]
@@ -561,9 +561,9 @@ ui/AndroidViewSample.kt/AndroidDrawableInDrawScopeSample	android-only	unresolved
 ui/AndroidViewSample.kt/AndroidViewSample	android-only	unresolved reference 'android'.
 ui/AndroidViewSample.kt/AndroidViewWithReleaseSample	android-only	unresolved reference 'android'.
 ui/AndroidViewSample.kt/ReusableAndroidViewInLazyColumnSample	android-only	unresolved reference 'android'.
-ui/AutofillSamples.kt/AutofillableTextFieldWithAutofillModifier	nopr	semantics (MS4-45) [contentType]
-ui/AutofillSamples.kt/AutofillableTextFieldWithContentTypeSemantics	nopr	semantics (MS4-45) [contentType]
-ui/AutofillSamples.kt/AutofillableTextFieldWithFillableDataSemantics	nopr	semantics (MS4-45) [contentType]
+ui/AutofillSamples.kt/AutofillableTextFieldWithAutofillModifier	compiles
+ui/AutofillSamples.kt/AutofillableTextFieldWithContentTypeSemantics	compiles
+ui/AutofillSamples.kt/AutofillableTextFieldWithFillableDataSemantics	nopr	semantics (MS4-45) [FillableData, createFromText]
 ui/BlurSample.kt/BlurSample	ms4	stub: `blur` (modifier in `androidx.compose.ui.draw`) is not in the generate [blur]; stub: `BlurredEdgeTreatment` (class in `androidx.compose.ui.draw`) is not in [BlurredEdgeTreatment]
 ui/BlurSample.kt/ImageBlurSample	android-only	unresolved reference 'R'.
 ui/ComposeViewContextSample.kt/ComposeViewContextPrewarmSample	android-only	unresolved reference 'android'.

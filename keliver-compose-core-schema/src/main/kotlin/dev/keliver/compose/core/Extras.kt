@@ -230,3 +230,16 @@ public data class ExtraSemantics(
   val mergeDescendants: Boolean,
   val clear: Boolean,
 )
+
+/**
+ * `Modifier.progressSemantics(value, valueRange, steps)` ([indeterminate] false) and `progressSemantics()`
+ * ([indeterminate] true; the other fields are then ignored). The host calls Compose's own modifier.
+ */
+@Modifier(512)
+public data class ExtraProgressSemantics(
+  val value: Float,
+  val rangeStart: Float,
+  val rangeEnd: Float,
+  val steps: Int,
+  val indeterminate: Boolean,
+)

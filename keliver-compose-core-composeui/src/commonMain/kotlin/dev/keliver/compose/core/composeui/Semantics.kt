@@ -17,10 +17,12 @@ package dev.keliver.compose.core.composeui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import dev.keliver.calls.composeui.replaySemanticsPropertyReceiver
+import dev.keliver.compose.core.modifier.ExtraProgressSemantics
 import dev.keliver.compose.core.modifier.ExtraSemantics
 
 /**
@@ -28,6 +30,11 @@ import dev.keliver.compose.core.modifier.ExtraSemantics
  * `clearAndSetSemantics {}`. The guest's recorded block is parsed once per change and replayed inside Compose's
  * own `semantics {}`, so the node's semantics are what Compose gives the same properties set natively.
  */
+/** `Modifier.progressSemantics`: Compose's own modifier, called with the guest's values. */
+@Composable
+internal fun Modifier.applyExtraProgressSemantics(p: ExtraProgressSemantics, owner: GeneratedWidget?): Modifier =
+  if (p.indeterminate) progressSemantics() else progressSemantics(p.value, p.rangeStart..p.rangeEnd, p.steps)
+
 @Composable
 internal fun Modifier.applyExtraSemantics(s: ExtraSemantics, owner: GeneratedWidget?): Modifier {
   ReportUnknownCommandsToTheHost()
