@@ -43,6 +43,10 @@ class GeneratedCorpusIngestTest {
     "SlotSamples.kt" to listOf("ScaffoldScreen", "ConstraintsPanel", "ListItems", "DecoratedField", "ScaffoldList", "ScaffoldArithmetic"),
     "LongList.kt" to listOf("LongList", "LongRow"),
     "SizeCallbackSamples.kt" to listOf("SizeReadout", "PositionReadout", "PlacedReadout", "VisibilityReadout"),
+    // MS4-18: the overlays group's open menu and a sheet driven through its SheetState.
+    "OverlaysPanel.kt" to listOf("M3OpenMenu", "M3SheetCommands"),
+    // MS4-18: core's navigation family (app bar, tab row, rail) on one screen.
+    "NavigationPanel.kt" to listOf("NavigationPanel"),
   )
 
   /**
@@ -52,34 +56,45 @@ class GeneratedCorpusIngestTest {
   private data class Totals(val functions: Int, val widgets: Int, val raws: Map<String, Int>)
 
   private val generatedTotals = mapOf(
+    // MS4-18's navigation family: 13 widgets and a colours factory (27 samples). Their windowInsets / scrollBehavior error
+    // stubs match no generated overload, and an `onClick = { }` is not an action.
     "GeneratedCorpus.kt" to Totals(
-      // 347/566 + the two `#nowrap` samples (Text, BasicText: softWrap = false); the RawCode reasons are unchanged.
-      functions = 349,
-      widgets = 568,
+      // 347/566 + the two `#nowrap` samples (Text, BasicText: softWrap = false) + MS4-18's 27.
+      functions = 376,
+      widgets = 641,
       raws = mapOf(
         "has no value type" to 2,
         "is not a String literal, template or binding" to 6,
         "is not a derived local" to 6,
-        "is not an action" to 54,
-        "is not in the ED0 value table" to 85,
+        "is not an action" to 58,
+        "is not in the ED0 value table" to 89,
         "is outside the Compose ingest subset" to 2,
-        "matches no generated overload" to 84,
+        "matches no generated overload" to 88,
         "takes no trailing lambda" to 7,
       ),
     ),
+    // MS4-18: the pickers' five widgets (TimePicker, DatePicker, DateRangePicker, the two dialogs) joined TimeInput. The picker
+    // states, colours and formatters are values outside the ED0 table, and a dialog's `onDismissRequest = { }` is not an action.
     "GeneratedCorpusPickers.kt" to Totals(
-      functions = 6,
-      widgets = 6,
+      functions = 18,
+      widgets = 18,
       raws = mapOf(
-        "is not a String literal, template or binding" to 2,
-        "is not a derived local" to 2,
-        "is not in the ED0 value table" to 4,
+        "is not an action" to 4,
+        "is not in the ED0 value table" to 14,
       ),
     ),
+    // MS4-18: the overlays' eight widgets and the item colours joined the two states' samples. A dialog's, sheet's or menu's
+    // `onDismissRequest = { }` (and the search bars' `onExpandedChange`) is not an action.
     "GeneratedCorpusOverlays.kt" to Totals(
-      functions = 2,
-      widgets = 2,
-      raws = mapOf("is not a String literal, template or binding" to 2, "is not a derived local" to 2),
+      functions = 19,
+      widgets = 27,
+      raws = mapOf(
+        "is not a String literal, template or binding" to 1,
+        "is not a derived local" to 1,
+        "is not an action" to 14,
+        "is not in the ED0 value table" to 2,
+        "is outside the Compose ingest subset" to 2,
+      ),
     ),
     "GeneratedIconCorpus.kt" to Totals(functions = 48, widgets = 48, raws = emptyMap()),
   )

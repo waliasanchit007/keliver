@@ -16,6 +16,7 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
@@ -24,14 +25,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpus as guestCorpus
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusOverlays as guestCorpusOverlays
@@ -165,7 +166,10 @@ class CorpusTest {
 
   private fun differences(index: Int, native: CorpusEntry, guest: CorpusEntry, fault: HostFault? = null): Outcome {
     var outcome = Outcome(0, true, 0)
-    runComposeUiTest {
+    // MS4-18: the window is the slot (360 x 640 at density 1) and the whole scene is captured, so an overlay a sample opens
+    // (a dialog, a sheet, a menu: a layer of the scene, placed in the window, not inside the slot's node) is compared too.
+    // For a sample without one the picture is the slot's, as before.
+    runSkikoComposeUiTest(size = Size(SLOT_WIDTH.toFloat(), SLOT_HEIGHT.toFloat()), density = Density(1f)) {
       // The test's clock drives every frame, so an infinite animation cannot keep it from idling.
       mainClock.autoAdvance = false
       val host = guestOnHost(fault = fault) { guest.content() }
@@ -173,9 +177,11 @@ class CorpusTest {
         var showGuest by mutableStateOf(false)
         setContent {
           Theme {
-            Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
+            Box(Modifier.size(SLOT_WIDTH.dp, SLOT_HEIGHT.dp).testTag("slot")) {
               if (showGuest) {
-                Box(Modifier.testTag("guest")) { host.root.Render(null) }
+                // The guest's box fills the slot as the slot itself does for the native sample: a popup (DropdownMenu) is placed
+                // against the layout it is anchored in, so a wrap-content box would move it.
+                Box(Modifier.fillMaxSize().testTag("guest")) { host.root.Render(null) }
               } else {
                 native.content()
               }
@@ -184,13 +190,13 @@ class CorpusTest {
         }
         // Each side runs SETTLE frames, so a finite animation (a focus border, a ripple) has ended when it is captured.
         repeat(SETTLE) { mainClock.advanceTimeByFrame() }
-        val nativeImage = onNodeWithTag("slot").captureToImage()
+        val nativeImage = captureToImage()
         showGuest = true
         repeat(SETTLE) {
           mainClock.advanceTimeByFrame()
           host.pump(mainClock.currentTime * 1_000_000)
         }
-        val guestImage = onNodeWithTag("slot").captureToImage()
+        val guestImage = captureToImage()
         val pixels = if (nativeImage.width to nativeImage.height != guestImage.width to guestImage.height) {
           -1
         } else {
@@ -223,6 +229,8 @@ class CorpusTest {
 
   private companion object {
     const val SETTLE = 40
+    const val SLOT_WIDTH = 360
+    const val SLOT_HEIGHT = 640
 
     /**
      * MS4-16's indeterminate progress indicators run an infinite animation, so the picture depends on the phase
@@ -253,7 +261,13 @@ class CorpusTest {
     ).associateWith {
       "visible = false is the opposite of the defaults sample's true, so the content is hidden: a host that ignores `visible` draws it and the sample differs. " +
         "The enter and exit transitions are not run (a follow-up: a sample that toggles visibility)"
-    }
+    } + mapOf(
+      "DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#explicit" to
+        "expanded = false is the opposite of the defaults sample's true, so the menu is closed: a host that ignores `expanded` opens it and the sample " +
+        "differs. Its styling arguments are seen by OverlaysTest's open menu (MS4-18)",
+      "Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)#defaults" to
+        "`text` and `icon` default to null and a Tab draws no background of its own, so the tab is empty; the explicit sample passes both (MS4-18)",
+    )
 
     /** The explicit samples whose native image equals their defaults sample's, each with why. Asserted exactly. */
     val UNOBSERVABLE: Map<String, String> = run {
@@ -262,6 +276,8 @@ class CorpusTest {
       val scroll = "the content fits, so it does not scroll; a scrolling sample is a follow-up (MS4-05b)"
       val animation = "no size change happens, so the animation spec and the alignment have nothing to animate; a follow-up that changes the size"
       mapOf(
+        "BasicAlertDialog(onDismissRequest,modifier,properties,content)#explicit" to "its only crossing argument is the modifier (`properties` does not cross), and the " +
+          "dialog centres its content, so a padding with no background moves nothing; a follow-up with a background modifier (MS4-05b)",
         "animateContentSize(animationSpec,alignment,finishedListener)#explicit" to animation,
         "animateContentSize(animationSpec,finishedListener)#explicit" to animation,
         "aspectRatio(ratio,matchHeightConstraintsFirst)#explicit" to layout,

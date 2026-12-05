@@ -137,6 +137,15 @@ class Config(
    */
   val moved: List<MovedDecl> = emptyList(),
   /**
+   * MS4-18 (design §29): widgets of an optional group based on this one (`DatePicker(…)` in material3-pickers), by
+   * their spec as the group lists them. This group (the values owner, core) resolves their parameters' defaults as it
+   * does a [moved] widget's, so it writes the `*Defaults` factories they name (the guest stubs in keliver-compose-values,
+   * the host replay, the lock entries) and the group only names them (`--factories-lock`). Every factory-made type such a
+   * widget takes gets a public converter (as [publicConverters] lists by hand). A factory that no widget of this group takes
+   * must then have a [corpusExempt] entry with its reason: its samples are the group's.
+   */
+  val factoriesOf: List<String> = emptyList(),
+  /**
    * A suffix for the guest's file names (`Generated<suffix>.kt`, `GeneratedRemote<suffix>.kt`) when the
    * group writes into a guest package another group's module also writes (the optional material3 groups
    * and core, both in `dev.keliver.compose.material3`): two modules with the same file name in one
@@ -158,6 +167,13 @@ class Config(
 ) {
   /** The Compose versions read (for the schema's header), or null. */
   var input: String? = null
+
+  /**
+   * The factory-made types whose host converter is public: [publicConverters], and every such type a [factoriesOf] or
+   * [moved] widget takes (set by [generate] once the defaults are resolved).
+   */
+  var publicConverterTypes: Set<String> = emptySet()
+    get() = field + publicConverters
 }
 
 /** A declaration this group gave to group [to] (see [Config.moved]): a widget by its spec, or a remote object by its class. */
@@ -209,7 +225,8 @@ fun slotMessage(name: String, t: TypeRef): String? {
     SlotKind.K10 ->
       "`$shape` is a block that records drawing, layer or semantics commands (K10); recorded scopes come with G3 (MS4-22) ($DESIGN §10)."
     SlotKind.K5 ->
-      "`$shape` is a slot that takes guest data and keeps the old content for a transition (K5); it comes with AnimatedContent and Crossfade (MS4-20) ($DESIGN §9)."
+      "`$shape` is a slot that takes guest data and keeps the old content for a transition (K5); it needs a host mechanism that keeps the outgoing content alive, which is not built yet (AnimatedContent and Crossfade; MS4-20c, $DESIGN §28). " +
+        "Until then show each state with AnimatedVisibility (enter = fadeIn(), exit = fadeOut()), or animate an alpha per state with animateFloatAsState."
     SlotKind.K11 ->
       "`$shape` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet ($DESIGN §9)."
     else -> null
@@ -344,8 +361,10 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
       for (c in params) {
         val text = c.param.defaultText ?: continue
         // Non-public values (`FilledButtonTokens.ContainerElevation`, `DisabledAlpha`) become literals.
-        val guest = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = true)
-        val host = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = false)
+        val ownerFq = o.owner?.let { "${o.pkg}.$it" }
+        val locals = o.params.map { it.name }.toSet()
+        val guest = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = true, factoryOwnerFq = ownerFq, locals = locals)
+        val host = defaults.snapshotTokens(text, o.imports, o.pkg, mirror = false, factoryOwnerFq = ownerFq, locals = locals)
         if (guest == null || host == null) {
           // The ERROR stub then has no default here (the text would not compile in the guest).
           problem = problem ?: "Keliver: '${c.param.name}': its default `$text` names a value that could not be read ($DESIGN §5)."

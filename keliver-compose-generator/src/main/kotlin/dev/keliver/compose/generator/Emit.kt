@@ -122,6 +122,16 @@ class Emitter(
   /** What the sibling groups' guest modules declare (`--sibling-guest`); [ErrorStubs] takes none of these names. */
   var siblingNames: Map<String, Set<String>> = emptyMap()
 
+  /**
+   * MS4-18 (design §29): what the base's guest module declares (`--base-guest`), for a group with a base. The scope
+   * interfaces and placeholder types the group's widgets name are the base's (two optional groups declaring one name in
+   * one package would clash in an app that links both), so the group writes none of them; null when not given.
+   */
+  var baseNames: Map<String, Set<String>>? = null
+
+  /** A based group's scope instances, by the guest file (package) that uses them: `private object <Scope>Instance<Suffix>`. */
+  private val baseScopeInstances = sortedMapOf<String, java.util.SortedSet<String>>()
+
   /** MS4-07: the generic and curated error stubs of the last [guest] call, for the counts. */
   var errorStubs: List<ErrorStubs.Stub> = emptyList()
 
@@ -265,13 +275,22 @@ class Emitter(
     fun imports(pkg: String): MutableSet<String> = importsByPkg.getOrPut(pkg) { mutableSetOf() }
 
     // Placeholders for the types only error stubs name (§11).
-    val placeholders = plans.flatMap { p ->
+    val allPlaceholders = plans.flatMap { p ->
       val names = when (p) {
         is Plan.ErrorStub -> p.params
         is Plan.Generated -> p.dropped
       }.flatMap { unmappedTypes(it.param.type) }
       names
     }.distinct().sorted()
+    // MS4-18 (design §29): a based group's placeholders and scopes are its base's; one the base lacks is refused.
+    // MS4-18 (design §29): a based group writes no placeholder in Compose's mirror space (two optional groups would declare one
+    // name in one package): a type its base's guest declares is the base's, and a parameter of any other is typed `Any?`.
+    val base = baseNames
+    val placeholders = allPlaceholders.filterNot(::sharedPlaceholder)
+    if (base != null) {
+      val missing = scopes.filterNot(::inBaseGuest)
+      require(missing.isEmpty()) { "${config.group}: the base's guest declares no scope ${missing.joinToString()}; a group with a base uses the base's scopes (design §29)" }
+    }
     // MS4-07: the generic stubs' own list of names this guest already declares: the scopes, the placeholders and what is elsewhere.
     val generic = if (index != null && (config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty())) {
       val taken = declaredElsewhere.mapValues { it.value.toMutableSet() }.toMutableMap()
@@ -301,8 +320,15 @@ class Emitter(
       }
     }
     val memberStubs = mutableListOf<ErrorStubs.Stub>()
-    // Scope interfaces, with their member modifiers (RowScope.weight …).
-    for (scope in scopes) {
+    // A based group implements its base's scopes in file-private objects (see widgetStub); measured scopes are not supported there.
+    for ((pkg, used) in baseScopeInstances) {
+      for (scope in used) {
+        require(scope != BOX_WITH_CONSTRAINTS_SCOPE) { "${config.group}: a group with a base cannot take a measured scope ($scope) yet" }
+        out(pkg).append("private object ${scope.substringAfterLast('.')}Instance${config.guestFileSuffix} : ${mirrorFq(scope)}\n\n")
+      }
+    }
+    // Scope interfaces, with their member modifiers (RowScope.weight …); a based group's are its base's.
+    for (scope in scopes.filter { base == null }) {
       val pkg = mirrorPackage(packageOf(scope))
       val simple = scope.substringAfterLast('.')
       val sb = out(pkg)
@@ -393,12 +419,34 @@ class Emitter(
     return root.children.entries.joinToString("") { (n, c) -> render(n, c, "") + "\n" }
   }
 
+  /** The base's error-stub classes (`@KeliverErrorStub`, deprecated at ERROR level): mirror package → names. A signature cannot name one. */
+  var baseErrorStubs: Map<String, Set<String>> = emptyMap()
+
+  /** Whether the base's guest declares Compose type [fq]'s mirror (its outermost class) as a usable type, for a group with a base. */
+  private fun inBaseGuest(fq: String): Boolean {
+    val pkg = mirrorPackage(packageOf(fq))
+    val name = fq.removePrefix(packageOf(fq) + ".").substringBefore('.')
+    return baseNames?.get(pkg)?.contains(name) == true && baseErrorStubs[pkg]?.contains(name) != true
+  }
+
+  /**
+   * Whether a based group leaves Compose type [fq]'s placeholder to others: a type of Compose's own packages, whose mirror package
+   * (`dev.keliver.compose.*`) core and every optional material3 group write into, so two of them must not both declare it. A
+   * type of the group's own library (coil's `AsyncImagePainter`) keeps its placeholder in the group (design §29).
+   */
+  private fun sharedPlaceholder(fq: String): Boolean = baseNames != null && fq.startsWith("androidx.compose.")
+
+  /** A based group's error-stub parameter whose shared-space type its base does not declare: typed `Any?`, as the generic stubs are. */
+  private fun untypedInBase(c: Classified): Boolean =
+    baseNames != null && c.kind == ParamKind.DROP && unmappedTypes(c.param.type).any { sharedPlaceholder(it) && !inBaseGuest(it) }
+
   private fun paramDecl(c: Classified, imports: MutableSet<String>, errorOverload: Boolean): String {
     val p = c.param
-    val type = guestType(p.type)
+    val untyped = untypedInBase(c)
+    val type = if (untyped) "Any?" else guestType(p.type)
     val default = when {
       !p.hasDefault -> null
-      c.kind == ParamKind.DROP -> if (p.type.nullable) "null" else "TODO(\"unreachable\")"
+      c.kind == ParamKind.DROP -> if (p.type.nullable || untyped) "null" else "TODO(\"unreachable\")"
       p.name == "modifier" -> "dev.keliver.compose.ui.Modifier"
       else -> p.defaultText!!.also { imports += expressionImports(it, c.param.let { _ -> currentDecl!! }, mirror = true) }
     }
@@ -465,9 +513,12 @@ class Emitter(
       when (c.kind) {
         ParamKind.SLOT -> {
           val recv = c.param.type.receiver
-          recv?.let { imports += mirrorFq(it.fq) + "Instance" }
+          // A based group cannot reach its base's internal `<Scope>Instance`: it implements the base's scope interface in a
+          // file-private object of its own, named with its file suffix so no two groups' classes share a name (design §29).
+          val own = config.base != null
+          if (own) recv?.let { baseScopeInstances.getOrPut(p.decl.mirrorPkg) { sortedSetOf() } += it.fq } else recv?.let { imports += mirrorFq(it.fq) + "Instance" }
           // The body of the children lambda: the guest's slot, called with what the host would pass it.
-          val inst = recv?.let { "${it.simpleName}Instance" }
+          val inst = recv?.let { "${it.simpleName}Instance${if (own) config.guestFileSuffix else ""}" }
           fun invoke(f: String) = when (c.slotArg) {
             SlotArg.NONE -> if (inst != null) "$f($inst)" else "$f()"
             SlotArg.PADDING -> "$f(${n}Values)"
@@ -1298,9 +1349,10 @@ class Emitter(
       // Null for a factory appended after this host was built (a newer guest): reported once, and the
       // parameter then takes Compose's own default where it renders (a TextButton's colours are
       // `textButtonColors()`), as an unknown icon renders a placeholder. Never a crash in composition.
-      // A type a based group's renderer takes (config `publicConverters`: SIZE_OPTIONS step 3, TimeInput's colours) is
-      // public behind @RedwoodCodegenApi, so that group's host module can call it; the others stay internal.
-      val visibility = if (fq in config.publicConverters) "@dev.keliver.RedwoodCodegenApi\npublic" else "internal"
+      // A type a based group's renderer takes (config `publicConverters`, or derived from `factoriesOf` and `moved`: SIZE_OPTIONS
+      // step 3, TimeInput's colours, design §29) is public behind @RedwoodCodegenApi, so that group's host module can call it;
+      // the others stay internal.
+      val visibility = if (fq in config.publicConverterTypes) "@dev.keliver.RedwoodCodegenApi\npublic" else "internal"
       append("@Composable\n$visibility fun ${mirrorFq(fq)}.toCompose(): $fq? = when (call.factory) {\n")
       for (f in made.filter { it.decl.returns.fq == fq }) append("  ${f.entry!!.tag} -> ${factoryCall(f, imports)}\n")
       append("  else -> { reportMismatchOnce(\"${fq.substringAfterLast('.')}: unknown factory \${call.factory}; Compose's default instead\"); null }\n}\n\n")

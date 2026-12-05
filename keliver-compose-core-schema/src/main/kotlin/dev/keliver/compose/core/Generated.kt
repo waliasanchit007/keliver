@@ -95,6 +95,19 @@ import dev.keliver.schema.Widget
     GenAnimatedVisibility1::class,
     GenColumnScopeAnimatedVisibility1::class,
     GenRowScopeAnimatedVisibility1::class,
+    GenCenterAlignedTopAppBar1::class,
+    GenMediumTopAppBar1::class,
+    GenLargeTopAppBar1::class,
+    GenBottomAppBar1::class,
+    GenBottomAppBar2::class,
+    GenNavigationBar1::class,
+    GenNavigationRail1::class,
+    GenNavigationRailItem1::class,
+    GenPrimaryTabRow1::class,
+    GenSecondaryTabRow1::class,
+    GenTab1::class,
+    GenTab2::class,
+    GenLeadingIconTab1::class,
     ExtraShimmer::class,
     ExtraLazyItem::class,
     ExtraRetained::class,
@@ -1308,6 +1321,162 @@ public data class GenRowScopeAnimatedVisibility1(
   @Property(4) val exit: dev.keliver.compose.animation.ExitTransition?,
   @Property(5) val label: kotlin.String?,
   @Children(6) val content: GenAnimatedVisibilityScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.CenterAlignedTopAppBar`: [Material Design center-aligned small top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
+@Widget(82)
+public data class GenCenterAlignedTopAppBar1(
+  @Children(1) val title: () -> Unit,
+  @Children(3) val navigationIcon: () -> Unit,
+  @Children(4) val actions: GenRowScope.() -> Unit,
+  @Property(5) val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
+  @Property(7) val colors: dev.keliver.compose.material3.TopAppBarColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.MediumTopAppBar`: [Material Design medium top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
+@Widget(83)
+public data class GenMediumTopAppBar1(
+  @Children(1) val title: () -> Unit,
+  @Children(3) val navigationIcon: () -> Unit,
+  @Children(4) val actions: GenRowScope.() -> Unit,
+  @Property(5) val collapsedHeight: dev.keliver.compose.ui.unit.Dp?,
+  @Property(6) val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
+  @Property(8) val colors: dev.keliver.compose.material3.TopAppBarColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.LargeTopAppBar`: [Material Design large top app bar](https://m3.material.io/components/top-app-bar/overview) Top app bars display information and actions at the top of a screen. */
+@Widget(84)
+public data class GenLargeTopAppBar1(
+  @Children(1) val title: () -> Unit,
+  @Children(3) val navigationIcon: () -> Unit,
+  @Children(4) val actions: GenRowScope.() -> Unit,
+  @Property(5) val collapsedHeight: dev.keliver.compose.ui.unit.Dp?,
+  @Property(6) val expandedHeight: dev.keliver.compose.ui.unit.Dp?,
+  @Property(8) val colors: dev.keliver.compose.material3.TopAppBarColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.BottomAppBar`: [Material Design bottom app bar](https://m3.material.io/components/bottom-app-bar/overview) A bottom app bar displays navigation and key actions at the bottom of small screens. */
+@Widget(85)
+public data class GenBottomAppBar1(
+  @Children(1) val actions: GenRowScope.() -> Unit,
+  @Children(3) val floatingActionButton: () -> Unit,
+  @Property(9) val floatingActionButtonPresent: kotlin.Boolean,
+  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(7) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.BottomAppBar`: [Material Design bottom app bar](https://m3.material.io/components/bottom-app-bar/overview) A bottom app bar displays navigation and key actions at the bottom of small screens. */
+@Widget(86)
+public data class GenBottomAppBar2(
+  @Property(2) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(3) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(5) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(7) val content: GenRowScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.NavigationBar`: [Material Design bottom navigation bar](https://m3.material.io/components/navigation-bar/overview) Navigation bars offer a persistent and convenient way to switch between primary destinations in an app. */
+@Widget(87)
+public data class GenNavigationBar1(
+  @Property(2) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(3) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Children(6) val content: GenRowScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.NavigationRail`: [Material Design bottom navigation rail](https://m3.material.io/components/navigation-rail/overview) Navigation rails provide access to primary destinations in apps when using tablet and desktop screens. */
+@Widget(88)
+public data class GenNavigationRail1(
+  @Property(2) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(3) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(4) val header: GenColumnScope.() -> Unit,
+  @Property(7) val headerPresent: kotlin.Boolean,
+  @Children(6) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.NavigationRailItem`: Material Design navigation rail item. */
+@Widget(89)
+public data class GenNavigationRailItem1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Children(3) val icon: () -> Unit,
+  @Property(5) val enabled: kotlin.Boolean,
+  @Children(6) val label: () -> Unit,
+  @Property(10) val labelPresent: kotlin.Boolean,
+  @Property(7) val alwaysShowLabel: kotlin.Boolean,
+  @Property(8) val colors: dev.keliver.compose.material3.NavigationRailItemColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.PrimaryTabRow`: [Material Design fixed primary tabs](https://m3.material.io/components/tabs/overview) Primary tabs are placed at the top of the content pane under a top app bar. */
+@Widget(90)
+public data class GenPrimaryTabRow1(
+  @Property(1) val selectedTabIndex: kotlin.Int,
+  @Property(3) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(6) val divider: () -> Unit,
+  @Children(7) val tabs: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SecondaryTabRow`: [Material Design fixed secondary tabs](https://m3.material.io/components/tabs/overview) Secondary tabs are used within a content area to further separate related content and establish hierarchy. */
+@Widget(91)
+public data class GenSecondaryTabRow1(
+  @Property(1) val selectedTabIndex: kotlin.Int,
+  @Property(3) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(6) val divider: () -> Unit,
+  @Children(7) val tabs: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.Tab`: [Material Design tab](https://m3.material.io/components/tabs/overview) A default Tab, also known as a Primary Navigation Tab. */
+@Widget(92)
+public data class GenTab1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Children(5) val text: () -> Unit,
+  @Property(10) val textPresent: kotlin.Boolean,
+  @Children(6) val icon: () -> Unit,
+  @Property(11) val iconPresent: kotlin.Boolean,
+  @Property(7) val selectedContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) val unselectedContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.Tab`: [Material Design tab](https://m3.material.io/components/tabs/overview) Tabs organize content across different screens, data sets, and other interactions. */
+@Widget(93)
+public data class GenTab2(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Property(4) val enabled: kotlin.Boolean,
+  @Property(5) val selectedContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val unselectedContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(8) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.LeadingIconTab`: [Material Design tab](https://m3.material.io/components/tabs/overview) Tabs organize content across different screens, data sets, and other interactions. */
+@Widget(94)
+public data class GenLeadingIconTab1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Children(3) val text: () -> Unit,
+  @Children(4) val icon: () -> Unit,
+  @Property(6) val enabled: kotlin.Boolean,
+  @Property(7) val selectedContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) val unselectedContentColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

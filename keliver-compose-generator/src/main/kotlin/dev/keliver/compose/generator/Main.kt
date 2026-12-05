@@ -79,6 +79,7 @@ fun loadConfig(file: File): Config {
         else -> error("moved: an entry names a widget or a remote object: $m")
       }
     }.orEmpty(),
+    factoriesOf = strings("factoriesOf"),
     guestFileSuffix = o["guestFileSuffix"]?.jsonPrimitive?.content.orEmpty(),
     publicConverters = strings("publicConverters"),
     corpus = o["corpus"] != null,
@@ -118,6 +119,15 @@ fun loadConfig(file: File): Config {
       if (m.kind == "widget") m.id in c.declarations else c.remoteObjects.any { it.substringBefore('|').substringBefore('#') == m.id }
     }
     require(stillHere.isEmpty()) { "${c.group}: moved but still listed in declarations or remoteObjects: ${stillHere.map { it.id }}" }
+    // MS4-18 (design §29): `factoriesOf` names another group's widgets; one of this group's own, or a moved one (whose
+    // defaults are already resolved), listed there too is a mistake, and only the values owner (no base) writes factories.
+    require(c.base == null || c.factoriesOf.isEmpty()) {
+      "${c.group}: factoriesOf is the values owner's (a group without a base); a group with a base names the owner's factories"
+    }
+    val ownOrMoved = c.factoriesOf.filter { s -> s in c.declarations || c.moved.any { it.kind == "widget" && it.id == s } }
+    require(ownOrMoved.isEmpty()) { "${c.group}: factoriesOf lists its own or a moved widget: $ownOrMoved" }
+    val twice = c.factoriesOf.groupBy { it }.filter { it.value.size > 1 }.keys
+    require(twice.isEmpty()) { "${c.group}: factoriesOf lists a widget twice: $twice" }
     val unknown = c.animated.filter { it !in c.declarations }
     require(unknown.isEmpty()) { "animated: not in declarations: $unknown" }
     val unknownScroll = c.scrollContainers.filter { it !in c.declarations }
@@ -174,6 +184,33 @@ fun siblingRoots(value: String): List<File> = value.split(File.pathSeparator).fi
 /** A group's corpus file: core's is [CORPUS_FILE]; a group that shares core's sample folders has its own (`GeneratedCorpusPickers.kt`, from its `guestFileSuffix`). */
 fun corpusFile(config: Config) = "GeneratedCorpus${config.guestFileSuffix}.kt"
 
+private val FACTORY_MADE_CLASS = Regex("""^public class (\w+)\(call: dev\.keliver\.compose\.wire\.DefaultsCall\) : dev\.keliver\.compose\.wire\.DefaultsValue\(call\)""", RegexOption.MULTILINE)
+
+/** The Compose types whose mirrors the base's values (`GeneratedDefaults.kt` under [roots]) make from a factory call (design §29). */
+fun baseFactoryMadeTypes(roots: List<File>): Set<String> = roots.flatMap { root ->
+  root.walk().filter { it.name == GENERATED_DEFAULTS }.flatMap { f ->
+    val pkg = Regex("""^package ([\w.]+)""", RegexOption.MULTILINE).find(f.readText())?.groupValues?.get(1).orEmpty()
+    if (!pkg.startsWith("dev.keliver.compose.")) return@flatMap emptySequence()
+    val composePkg = "androidx." + pkg.removePrefix("dev.keliver.")
+    FACTORY_MADE_CLASS.findAll(f.readText()).map { "$composePkg.${it.groupValues[1]}" }
+  }.toList()
+}.toSet()
+
+private val ERROR_STUB_CLASS = Regex("""^@dev\.keliver\.compose\.KeliverErrorStub\npublic (?:class|object|interface) (\w+)""", RegexOption.MULTILINE)
+
+/** The base's error-stub classes under [roots] (mirror package → names): a based group's signature names none of them (design §29). */
+fun baseErrorStubClasses(roots: List<File>): Map<String, Set<String>> {
+  val out = mutableMapOf<String, MutableSet<String>>()
+  for (root in roots) {
+    for (f in root.walk().filter { it.isFile && it.name.endsWith(".kt") }) {
+      val text = f.readText()
+      val pkg = Regex("""^package ([\w.]+)""", RegexOption.MULTILINE).find(text)?.groupValues?.get(1) ?: continue
+      ERROR_STUB_CLASS.findAll(text).forEach { out.getOrPut(pkg) { mutableSetOf() } += it.groupValues[1] }
+    }
+  }
+  return out
+}
+
 /** The file a group's remote objects are generated into, in its guest and host modules (MS4-43, G2). */
 const val REMOTE_FILE = "GeneratedRemote.kt"
 
@@ -198,6 +235,8 @@ fun generate(
   /** The guest source roots of the other groups that write into this group's guest packages (`--sibling-guest`). */
   siblingGuestRoots: List<File> = emptyList(),
   valuesRoots: List<File> = emptyList(),
+  /** MS4-18 (design §29): a based group's base guest source roots (`--base-guest`), whose scopes and placeholder types it uses; null to write its own. */
+  baseGuestRoots: List<File>? = null,
 ): Output {
   val api = ApiReader(classpath)
   val src = SourceReader(sources)
@@ -211,23 +250,29 @@ fun generate(
   TypeMap.handWrittenRemote.clear()
   TypeMap.handWrittenRemote += config.handWrittenRemoteObjects
   TypeMap.remoteState += config.handWrittenRemoteObjects
+  // MS4-18 (design §29): a based group knows its base's factory-made types (`TextFieldColors`, which only core's own
+  // widgets resolve), so a factory overload that takes one (`DatePickerDefaults.colors(…, dateTextFieldColors)`) is the
+  // same plan, with the same wire, as the owner's, and the group's corpus can sample it.
+  if (config.base != null && baseGuestRoots != null) TypeMap.opaque += baseFactoryMadeTypes(baseGuestRoots)
   val decls = config.declarations.map { api.find(it).also(src::complete) }
   val errorDecls = config.errors.map { (spec, message) -> api.find(spec).also(src::complete) to message }
   val defaults = DefaultsMirror(api, src, classpath, config.typeMessages)
   // Every *Defaults member a configured default names (this also registers the factory-made types),
   // then what those factories' own defaults name.
   for (d in decls) for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }
-  // A widget this group gave to another still has its `*Defaults` factories generated here: the group that owns the
-  // values (core) writes every factory's guest stub and host replay, and the other group only names them.
-  for (m in config.moved.filter { it.kind == "widget" }) {
-    val d = api.find(m.id).also(src::complete)
-    for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }
-  }
+  // A widget this group gave to another (`moved`), or another group's widget it writes the factories of (`factoriesOf`,
+  // design §29), still has its `*Defaults` factories generated here: the group that owns the values (core) writes every
+  // factory's guest stub and host replay, and the other group only names them.
+  val othersWidgets = (config.moved.filter { it.kind == "widget" }.map { it.id } + config.factoriesOf).map { api.find(it).also(src::complete) }
+  for (d in othersWidgets) for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }
   repeat(2) {
     for (f in defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().toList()) {
       for (o in f.overloads) for (p in o.params) p.defaultText?.let { defaults.resolve(it, o.imports, o.pkg) }
     }
   }
+  // Their factory-made types are taken by the other group's renderers, so those types' converters are public.
+  val madeTypes = defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().flatMap { f -> f.overloads.map { it.returns.fq } }.toSet()
+  config.publicConverterTypes = othersWidgets.flatMap { d -> d.params.map { it.type.fq } }.filter { it in madeTypes }.toSet()
   // A hidden overload needs its visible successor configured: say which overloads Compose has now.
   val orphans = decls.filter { it.isHidden && successorOf(it, decls) == null }.map { d ->
     val visible = api.overloadSpecs(d.pkg, d.owner, d.name).filter { spec ->
@@ -250,7 +295,10 @@ fun generate(
     // the owner's (SIZE_OPTIONS step 3: TimeInput's `TimePickerDefaults.colors`). One it does not have would need a group of its own.
     val made = factories.filter { it.error == null && (factoryOwner == null || it.decl.key !in factoryOwner.factories) }
       .map { "${it.decl.owner}.${it.decl.name}" }.distinct()
-    require(made.isEmpty()) { "${config.group}: a group with a base cannot name *Defaults factories the values owner's lock lacks: $made" }
+    require(made.isEmpty()) {
+      "${config.group}: a group with a base cannot name *Defaults factories the values owner's lock lacks: $made. List the widget " +
+        "in the owner's `factoriesOf` (core.json) and generate the owner first (design §29)"
+    }
   }
   FrameRuleEmitter(config, plans.filterIsInstance<Plan.Generated>()).checkExceptions()
   // MS4-07: the generic error stubs read the whole Compose index, and skip names the guest already declares
@@ -274,6 +322,11 @@ fun generate(
     for ((pkg, n) in siblingNames) names.getOrPut(pkg) { mutableSetOf() }.addAll(n)
     e.declaredElsewhere = names
     e.siblingNames = siblingNames
+  }
+  if (baseGuestRoots != null) {
+    require(config.base != null) { "${config.group}: --base-guest is for a group with a base" }
+    e.baseNames = scanDeclaredNames(baseGuestRoots, emptySet())
+    e.baseErrorStubs = baseErrorStubClasses(baseGuestRoots)
   }
   val guest = e.guest()
   val built = lock.build()
@@ -299,6 +352,8 @@ fun main(argv: Array<String>) {
     println(run.summary)
     return
   }
+  // MS4-11: an app's own components, from the dev.keliver.app-components plugin (AppComponents.kt).
+  if ("--app-components" in args) exitProcess(appComponentsMain(args))
   if ("--editor-dispatcher" in args) return editorDispatcherMain(arg("--editor-dispatcher").split(',').filter { it.isNotEmpty() }, File(arg("--out-editor-render")), check)
   val problems = when {
     "--values" in args -> runValues(args).problems
@@ -345,6 +400,13 @@ fun runGroup(args: List<String>): List<String> {
     guestRoots = listOf(File(arg("--out-guest"))),
     siblingGuestRoots = if ("--sibling-guest" in args) siblingRoots(arg("--sibling-guest")) else emptyList(),
     valuesRoots = if ("--out-values" in args) listOf(File(arg("--out-values"))) else emptyList(),
+    // A based group reads its base's guest (design §29): the build passes it for every such group.
+    baseGuestRoots = if (config.base == null) {
+      null
+    } else {
+      require("--base-guest" in args) { "${config.group}: a group with a base needs --base-guest (its base's guest source root)" }
+      siblingRoots(arg("--base-guest"))
+    },
   )
 
   // A group's generation and check touch only that group's own files (MS4-41, G0). Each root names

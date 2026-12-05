@@ -1,9 +1,94 @@
 {
   "group": "material3-pickers",
-  "level": 1,
-  "nextWidgetTag": 2,
+  "level": 2,
+  "nextWidgetTag": 7,
   "nextModifierTag": 1,
   "widgets": {
+    "androidx.compose.material3/DatePicker(state:androidx.compose.material3.DatePickerState,modifier:androidx.compose.ui.Modifier,dateFormatter:androidx.compose.material3.DatePickerFormatter,colors:androidx.compose.material3.DatePickerColors,title:(@Composable ()->kotlin.Unit)?,headline:(@Composable ()->kotlin.Unit)?,showModeToggle:kotlin.Boolean,focusRequester:androidx.compose.ui.focus.FocusRequester?)": {
+      "tag": 3,
+      "name": "GenDatePicker1",
+      "params": {
+        "state": 1,
+        "modifier": 2,
+        "dateFormatter": 3,
+        "colors": 4,
+        "title": 5,
+        "headline": 6,
+        "showModeToggle": 7,
+        "focusRequester": 8,
+        "state.report": 9,
+        "title.present": 10,
+        "headline.present": 11
+      },
+      "since": 2,
+      "wire": {
+        "state": 2,
+        "dateFormatter": 2,
+        "colors": 2,
+        "title": 2,
+        "headline": 2,
+        "showModeToggle": 2,
+        "state.report": 2,
+        "title.present": 2,
+        "headline.present": 2
+      }
+    },
+    "androidx.compose.material3/DatePickerDialog(onDismissRequest:()->kotlin.Unit,confirmButton:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,dismissButton:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,tonalElevation:androidx.compose.ui.unit.Dp,colors:androidx.compose.material3.DatePickerColors,properties:androidx.compose.ui.window.DialogProperties,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
+      "tag": 5,
+      "name": "GenDatePickerDialog1",
+      "params": {
+        "onDismissRequest": 1,
+        "confirmButton": 2,
+        "modifier": 3,
+        "dismissButton": 4,
+        "shape": 5,
+        "tonalElevation": 6,
+        "colors": 7,
+        "properties": 8,
+        "content": 9,
+        "dismissButton.present": 10
+      },
+      "since": 2,
+      "wire": {
+        "onDismissRequest": 2,
+        "confirmButton": 2,
+        "dismissButton": 2,
+        "shape": 2,
+        "tonalElevation": 2,
+        "colors": 2,
+        "content": 2,
+        "dismissButton.present": 2
+      }
+    },
+    "androidx.compose.material3/DateRangePicker(state:androidx.compose.material3.DateRangePickerState,modifier:androidx.compose.ui.Modifier,dateFormatter:androidx.compose.material3.DatePickerFormatter,colors:androidx.compose.material3.DatePickerColors,title:(@Composable ()->kotlin.Unit)?,headline:(@Composable ()->kotlin.Unit)?,showModeToggle:kotlin.Boolean,focusRequester:androidx.compose.ui.focus.FocusRequester?)": {
+      "tag": 4,
+      "name": "GenDateRangePicker1",
+      "params": {
+        "state": 1,
+        "modifier": 2,
+        "dateFormatter": 3,
+        "colors": 4,
+        "title": 5,
+        "headline": 6,
+        "showModeToggle": 7,
+        "focusRequester": 8,
+        "state.report": 9,
+        "title.present": 10,
+        "headline.present": 11
+      },
+      "since": 2,
+      "wire": {
+        "state": 2,
+        "dateFormatter": 2,
+        "colors": 2,
+        "title": 2,
+        "headline": 2,
+        "showModeToggle": 2,
+        "state.report": 2,
+        "title.present": 2,
+        "headline.present": 2
+      }
+    },
     "androidx.compose.material3/TimeInput(state:androidx.compose.material3.TimePickerState,modifier:androidx.compose.ui.Modifier,colors:androidx.compose.material3.TimePickerColors)": {
       "tag": 1,
       "name": "GenTimeInput1",
@@ -18,6 +103,55 @@
         "state": 1,
         "colors": 1,
         "state.report": 1
+      }
+    },
+    "androidx.compose.material3/TimePicker(state:androidx.compose.material3.TimePickerState,modifier:androidx.compose.ui.Modifier,colors:androidx.compose.material3.TimePickerColors,layoutType:androidx.compose.material3.TimePickerLayoutType)": {
+      "tag": 2,
+      "name": "GenTimePicker1",
+      "params": {
+        "state": 1,
+        "modifier": 2,
+        "colors": 3,
+        "layoutType": 4,
+        "state.report": 5
+      },
+      "since": 2,
+      "wire": {
+        "state": 2,
+        "colors": 2,
+        "layoutType": 2,
+        "state.report": 2
+      }
+    },
+    "androidx.compose.material3/TimePickerDialog(onDismissRequest:()->kotlin.Unit,confirmButton:@Composable ()->kotlin.Unit,title:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,properties:androidx.compose.ui.window.DialogProperties,modeToggleButton:(@Composable ()->kotlin.Unit)?,dismissButton:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
+      "tag": 6,
+      "name": "GenTimePickerDialog1",
+      "params": {
+        "onDismissRequest": 1,
+        "confirmButton": 2,
+        "title": 3,
+        "modifier": 4,
+        "properties": 5,
+        "modeToggleButton": 6,
+        "dismissButton": 7,
+        "shape": 8,
+        "containerColor": 9,
+        "content": 10,
+        "modeToggleButton.present": 11,
+        "dismissButton.present": 12
+      },
+      "since": 2,
+      "wire": {
+        "onDismissRequest": 2,
+        "confirmButton": 2,
+        "title": 2,
+        "modeToggleButton": 2,
+        "dismissButton": 2,
+        "shape": 2,
+        "containerColor": 2,
+        "content": 2,
+        "modeToggleButton.present": 2,
+        "dismissButton.present": 2
       }
     }
   },
