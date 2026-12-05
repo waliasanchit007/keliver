@@ -82,8 +82,9 @@ Changes since:
   - `BundleIndex.kt` (both hosts): `compose` joins the known constraints; the host's levels
     (`composeLevelsOf(HostFeatures.implemented)`), the lookup skip in `admits`, the manifest check
     in `ManifestPinningHttpClient`, and the `compose-missing` reason in `reportReason`;
-  - `KeliverHost.kt` and `MainViewController.kt`: the kept-copy check (`AcceptCachedBundle`) reads
-    `keliver.compose` too, and a compose refusal marks the bundle unloadable.
+  - `KeliverHost.kt` and `MainViewController.kt`: the cache-start and fall-back check
+    (`AcceptCachedBundle`) reads `keliver.compose` too, and a compose refusal marks the bundle
+    unloadable. (The crash rollback's kept copy is checked in `ManifestPinningHttpClient`, above.)
   The behaviour change on the 0.4 line: a 0.4 host declares no generated group
   (`HostFeatures.kt` is `emptySet()`), so it skips and refuses every bundle whose manifest carries
   `keliver.compose`. A bundle built for the 0.4 line has no such field and loads as before; a

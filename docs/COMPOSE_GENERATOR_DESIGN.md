@@ -1797,6 +1797,24 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
   happen on a host that declares its levels. `AbsentGroupTest` now pins that the gate refuses such a bundle, and
   keeps its pins of what happens inside the gate (a host that renders without the gate: a test, or the editor's
   canvas).
-- **Not in the first slice** (MS4-23's PR lists the rest, costed): the reference app's scenarios on MS4-35's route,
-  and a bundle-level guard that a guest which uses a generated group but has no plugin applied names nothing
-  (today such a bundle is admitted, and the second line is MS4-04's mismatch report).
+- **Over-claiming.** The plugin reads the classpath, not the code that runs. Any generated-group klib on the
+  resolved classpath, even an unused transitive one, puts its key into `keliver.compose`, so a host built without
+  that optional group refuses the bundle. This fails safe. An adopter who chooses size options (SIZE_OPTIONS) must
+  keep an unused group's klib off the guest's classpath.
+- **When the field is safe to use: after the freeze.** The comparison (host level at least the bundle's) is sound
+  only for frozen, append-only locks (§12). Before `v0.5.0` sets `"frozen": true`, a declaration can move to
+  another group (the lock drops it) and a pre-freeze reset can put levels back to 1, so a bundle at core N could be
+  admitted by a later host at core N or above that no longer has what the bundle uses. Until the freeze, **no
+  bundle carrying `keliver.compose` goes to a channel a 0.5 host reads.** The alternative, if one is ever needed
+  before the freeze, is a lock identity in the field (a digest of the lock beside each level), at the cost of a
+  format change and of every host knowing the digests it renders.
+- **Not in the first slice** (MS4-23's PR lists the rest, costed; the plan has "MS4-23's remainder after PR #404"):
+  the reference app's scenarios on MS4-35's route, and a way out of the gap that a marker which is not found reads
+  as "not needed", so a guest without the plugin is admitted ungated (today a 0.4-era bundle needs that, and a
+  generated-API guest after MS4-32 must not have it). A guard that refuses a JS module holding a marker would
+  probably find nothing, because dead-code elimination in a production compile likely removes a marker nothing
+  references (unconfirmed; check on a production compile). The design to land before MS4-32's declarations:
+  - the plugin **fails the build** when the resolved JS classpath holds a known Keliver generated-group klib (by
+    its `unique_name`), or the project applies `dev.keliver.app-components`, and the expected key is missing;
+  - for a guest built without the plugin, either the marker is made reachable from code the group always runs, or
+    the Keliver guest setup applies the plugin itself (the second looks cheaper; both are left open for the row).
