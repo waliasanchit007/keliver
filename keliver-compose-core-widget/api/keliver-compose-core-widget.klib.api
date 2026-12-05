@@ -1144,6 +1144,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenScaffold1
     abstract fun contentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenScaffold1.contentColor|contentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
     abstract fun contentPadding(kotlin/Int) // dev.keliver.compose.core.widget/GenScaffold1.contentPadding|contentPadding(kotlin.Int){}[0]
     abstract fun contentPaddingReport(kotlin/Function4<kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Float, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenScaffold1.contentPaddingReport|contentPaddingReport(kotlin.Function4<kotlin.Float,kotlin.Float,kotlin.Float,kotlin.Float,kotlin.Unit>?){}[0]
+    abstract fun floatingActionButtonPosition(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenScaffold1.floatingActionButtonPosition|floatingActionButtonPosition(dev.keliver.compose.wire.CallRecordWire?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenScaffold1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
 }
 

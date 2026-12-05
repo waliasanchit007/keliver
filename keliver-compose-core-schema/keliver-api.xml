@@ -243,6 +243,7 @@
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
   </widget>
   <widget tag="30" type="dev.keliver.compose.core.GenScaffold1">
+    <property tag="6" name="floatingActionButtonPosition" type="dev.keliver.compose.wire.CallRecordWire?" />
     <property tag="7" name="containerColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="8" name="contentColor" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="11" name="contentPadding" type="kotlin.Int" />

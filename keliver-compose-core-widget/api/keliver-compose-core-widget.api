@@ -933,6 +933,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenScaffold1 : d
 	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun contentPadding (I)V
 	public abstract fun contentPaddingReport (Lkotlin/jvm/functions/Function4;)V
+	public abstract fun floatingActionButtonPosition (Ldev/keliver/compose/wire/CallRecordWire;)V
 	public abstract fun getBottomBar ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getFloatingActionButton ()Ldev/keliver/widget/Widget$Children;
