@@ -744,6 +744,7 @@
     <property tag="5" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
     <property tag="14" name="isError" type="kotlin.Boolean" />
     <property tag="17" name="keyboardOptions" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="19" name="lineLimits" type="dev.keliver.compose.foundation.text.input.TextFieldLineLimits?" />
     <property tag="21" name="scrollState" type="dev.keliver.compose.foundation.ScrollStateWire" />
     <property tag="22" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
     <property tag="23" name="colors" type="dev.keliver.compose.material3.TextFieldColors?" />
@@ -771,6 +772,7 @@
     <property tag="5" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
     <property tag="14" name="isError" type="kotlin.Boolean" />
     <property tag="17" name="keyboardOptions" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="19" name="lineLimits" type="dev.keliver.compose.foundation.text.input.TextFieldLineLimits?" />
     <property tag="21" name="scrollState" type="dev.keliver.compose.foundation.ScrollStateWire" />
     <property tag="22" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
     <property tag="23" name="colors" type="dev.keliver.compose.material3.TextFieldColors?" />
@@ -863,6 +865,7 @@
     <property tag="4" name="readOnly" type="kotlin.Boolean" />
     <property tag="6" name="textStyle" type="dev.keliver.compose.ui.text.TextStyle?" />
     <property tag="7" name="keyboardOptions" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="9" name="lineLimits" type="dev.keliver.compose.foundation.text.input.TextFieldLineLimits?" />
     <property tag="15" name="scrollState" type="dev.keliver.compose.foundation.ScrollStateWire" />
     <event tag="16" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />

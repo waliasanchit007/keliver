@@ -301,6 +301,33 @@ sealed interface dev.keliver.compose.foundation.pager/PageSize { // dev.keliver.
     }
 }
 
+sealed interface dev.keliver.compose.foundation.text.input/TextFieldLineLimits { // dev.keliver.compose.foundation.text.input/TextFieldLineLimits|null[0]
+    final class MultiLine : dev.keliver.compose.foundation.text.input/TextFieldLineLimits { // dev.keliver.compose.foundation.text.input/TextFieldLineLimits.MultiLine|null[0]
+        constructor <init>(kotlin/Int = ..., kotlin/Int = ...) // dev.keliver.compose.foundation.text.input/TextFieldLineLimits.MultiLine.<init>|<init>(kotlin.Int;kotlin.Int){}[0]
+
+        final val maxHeightInLines // dev.keliver.compose.foundation.text.input/TextFieldLineLimits.MultiLine.maxHeightInLines|{}maxHeightInLines[0]
+            final fun <get-maxHeightInLines>(): kotlin/Int // dev.keliver.compose.foundation.text.input/TextFieldLineLimits.MultiLine.maxHeightInLines.<get-maxHeightInLines>|<get-maxHeightInLines>(){}[0]
+        final val minHeightInLines // dev.keliver.compose.foundation.text.input/TextFieldLineLimits.MultiLine.minHeightInLines|{}minHeightInLines[0]
+            final fun <get-minHeightInLines>(): kotlin/Int // dev.keliver.compose.foundation.text.input/TextFieldLineLimits.MultiLine.minHeightInLines.<get-minHeightInLines>|<get-minHeightInLines>(){}[0]
+
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.foundation.text.input/TextFieldLineLimits.MultiLine.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.keliver.compose.foundation.text.input/TextFieldLineLimits.MultiLine.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.keliver.compose.foundation.text.input/TextFieldLineLimits.MultiLine.toString|toString(){}[0]
+    }
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // dev.keliver.compose.foundation.text.input/TextFieldLineLimits.Companion|null[0]
+        final val Default // dev.keliver.compose.foundation.text.input/TextFieldLineLimits.Companion.Default|{}Default[0]
+            final fun <get-Default>(): dev.keliver.compose.foundation.text.input/TextFieldLineLimits // dev.keliver.compose.foundation.text.input/TextFieldLineLimits.Companion.Default.<get-Default>|<get-Default>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.foundation.text.input/TextFieldLineLimits> // dev.keliver.compose.foundation.text.input/TextFieldLineLimits.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // dev.keliver.compose.foundation.text.input/TextFieldLineLimits.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+
+    final object SingleLine : dev.keliver.compose.foundation.text.input/TextFieldLineLimits { // dev.keliver.compose.foundation.text.input/TextFieldLineLimits.SingleLine|null[0]
+        final fun toString(): kotlin/String // dev.keliver.compose.foundation.text.input/TextFieldLineLimits.SingleLine.toString|toString(){}[0]
+    }
+}
+
 abstract class <#A: kotlin/Any?> dev.keliver.compose.wire/JsonCodec : kotlinx.serialization/KSerializer<#A> { // dev.keliver.compose.wire/JsonCodec|null[0]
     constructor <init>(kotlin/String) // dev.keliver.compose.wire/JsonCodec.<init>|<init>(kotlin.String){}[0]
 
@@ -2133,6 +2160,11 @@ final object dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes { 
         final fun <get-TextFieldState>(): kotlin/Int // dev.keliver.compose.foundation.text.input/HandWrittenRemoteTypes.TextFieldState.<get-TextFieldState>|<get-TextFieldState>(){}[0]
 }
 
+final object dev.keliver.compose.foundation.text.input/TextFieldLineLimitsCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.foundation.text.input/TextFieldLineLimits> { // dev.keliver.compose.foundation.text.input/TextFieldLineLimitsCodec|null[0]
+    final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.foundation.text.input/TextFieldLineLimits // dev.keliver.compose.foundation.text.input/TextFieldLineLimitsCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+    final fun toJson(dev.keliver.compose.foundation.text.input/TextFieldLineLimits): kotlinx.serialization.json/JsonElement // dev.keliver.compose.foundation.text.input/TextFieldLineLimitsCodec.toJson|toJson(dev.keliver.compose.foundation.text.input.TextFieldLineLimits){}[0]
+}
+
 final object dev.keliver.compose.foundation.text.input/TextFieldStateMembers { // dev.keliver.compose.foundation.text.input/TextFieldStateMembers|null[0]
     final const val ClearText // dev.keliver.compose.foundation.text.input/TextFieldStateMembers.ClearText|{}ClearText[0]
         final fun <get-ClearText>(): kotlin/Int // dev.keliver.compose.foundation.text.input/TextFieldStateMembers.ClearText.<get-ClearText>|<get-ClearText>(){}[0]
@@ -2830,6 +2862,9 @@ final val dev.keliver.compose.foundation.shape/dev_keliver_compose_foundation_sh
 final val dev.keliver.compose.foundation.shape/dev_keliver_compose_foundation_shape_CutCornerShape$stableprop // dev.keliver.compose.foundation.shape/dev_keliver_compose_foundation_shape_CutCornerShape$stableprop|#static{}dev_keliver_compose_foundation_shape_CutCornerShape$stableprop[0]
 final val dev.keliver.compose.foundation.shape/dev_keliver_compose_foundation_shape_RoundedCornerShape$stableprop // dev.keliver.compose.foundation.shape/dev_keliver_compose_foundation_shape_RoundedCornerShape$stableprop|#static{}dev_keliver_compose_foundation_shape_RoundedCornerShape$stableprop[0]
 final val dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_HandWrittenRemoteTypes$stableprop // dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_HandWrittenRemoteTypes$stableprop|#static{}dev_keliver_compose_foundation_text_input_HandWrittenRemoteTypes$stableprop[0]
+final val dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldLineLimitsCodec$stableprop // dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldLineLimitsCodec$stableprop|#static{}dev_keliver_compose_foundation_text_input_TextFieldLineLimitsCodec$stableprop[0]
+final val dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldLineLimits_MultiLine$stableprop // dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldLineLimits_MultiLine$stableprop|#static{}dev_keliver_compose_foundation_text_input_TextFieldLineLimits_MultiLine$stableprop[0]
+final val dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldLineLimits_SingleLine$stableprop // dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldLineLimits_SingleLine$stableprop|#static{}dev_keliver_compose_foundation_text_input_TextFieldLineLimits_SingleLine$stableprop[0]
 final val dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldState$stableprop // dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldState$stableprop|#static{}dev_keliver_compose_foundation_text_input_TextFieldState$stableprop[0]
 final val dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldStateMembers$stableprop // dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldStateMembers$stableprop|#static{}dev_keliver_compose_foundation_text_input_TextFieldStateMembers$stableprop[0]
 final val dev.keliver.compose.foundation.text/dev_keliver_compose_foundation_text_BasicTextFieldDefaults$stableprop // dev.keliver.compose.foundation.text/dev_keliver_compose_foundation_text_BasicTextFieldDefaults$stableprop|#static{}dev_keliver_compose_foundation_text_BasicTextFieldDefaults$stableprop[0]
@@ -3106,6 +3141,9 @@ final fun dev.keliver.compose.foundation.shape/dev_keliver_compose_foundation_sh
 final fun dev.keliver.compose.foundation.shape/dev_keliver_compose_foundation_shape_CutCornerShape$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.shape/dev_keliver_compose_foundation_shape_CutCornerShape$stableprop_getter|dev_keliver_compose_foundation_shape_CutCornerShape$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.shape/dev_keliver_compose_foundation_shape_RoundedCornerShape$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.shape/dev_keliver_compose_foundation_shape_RoundedCornerShape$stableprop_getter|dev_keliver_compose_foundation_shape_RoundedCornerShape$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_HandWrittenRemoteTypes$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_HandWrittenRemoteTypes$stableprop_getter|dev_keliver_compose_foundation_text_input_HandWrittenRemoteTypes$stableprop_getter(){}[0]
+final fun dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldLineLimitsCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldLineLimitsCodec$stableprop_getter|dev_keliver_compose_foundation_text_input_TextFieldLineLimitsCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldLineLimits_MultiLine$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldLineLimits_MultiLine$stableprop_getter|dev_keliver_compose_foundation_text_input_TextFieldLineLimits_MultiLine$stableprop_getter(){}[0]
+final fun dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldLineLimits_SingleLine$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldLineLimits_SingleLine$stableprop_getter|dev_keliver_compose_foundation_text_input_TextFieldLineLimits_SingleLine$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldState$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldState$stableprop_getter|dev_keliver_compose_foundation_text_input_TextFieldState$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldStateMembers$stableprop_getter(): kotlin/Int // dev.keliver.compose.foundation.text.input/dev_keliver_compose_foundation_text_input_TextFieldStateMembers$stableprop_getter|dev_keliver_compose_foundation_text_input_TextFieldStateMembers$stableprop_getter(){}[0]
 final fun dev.keliver.compose.foundation.text.input/rememberTextFieldState(kotlin/String?, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.keliver.compose.foundation.text.input/TextFieldState // dev.keliver.compose.foundation.text.input/rememberTextFieldState|rememberTextFieldState(kotlin.String?;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]

@@ -28,6 +28,7 @@ import dev.keliver.compose.foundation.layout.padding
 import dev.keliver.compose.foundation.text.BasicTextField
 import dev.keliver.compose.foundation.text.KeyboardActions
 import dev.keliver.compose.foundation.text.KeyboardOptions
+import dev.keliver.compose.foundation.text.input.TextFieldLineLimits
 import dev.keliver.compose.foundation.text.input.rememberTextFieldState
 import dev.keliver.compose.material3.OutlinedTextField
 import dev.keliver.compose.material3.Text
@@ -42,7 +43,8 @@ import dev.keliver.compose.ui.unit.dp
 /**
  * MS4-17d: a login form. A single-line email field with an email keyboard and IME "Next", a password field
  * drawn as bullets with a password keyboard and IME "Done", a name field on a `TextFieldState` that capitalises
- * words, and a PIN on a `BasicTextField` with a number-password keyboard. [onEvent] reports each change.
+ * words on a single line, and a PIN on a `BasicTextField` with a number-password keyboard, two to three lines tall.
+ * [onEvent] reports each change and IME action.
  */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
@@ -86,11 +88,13 @@ fun M3LoginForm(onEvent: (String) -> Unit) {
       state = name,
       label = { Text("Name") },
       keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Next),
+      lineLimits = TextFieldLineLimits.SingleLine,
       modifier = Modifier.fillMaxWidth(),
     )
     BasicTextField(
       state = pin,
       keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Go),
+      lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 3),
       modifier = Modifier.fillMaxWidth(),
     )
   }

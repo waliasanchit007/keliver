@@ -1092,6 +1092,7 @@ public data class GenTextField1(
   @Property(33) val supportingTextPresent: kotlin.Boolean,
   @Property(14) val isError: kotlin.Boolean,
   @Property(17) val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(19) val lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?,
   @Property(21) val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
   @Property(22) val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(23) val colors: dev.keliver.compose.material3.TextFieldColors?,
@@ -1122,6 +1123,7 @@ public data class GenOutlinedTextField1(
   @Property(33) val supportingTextPresent: kotlin.Boolean,
   @Property(14) val isError: kotlin.Boolean,
   @Property(17) val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(19) val lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?,
   @Property(21) val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
   @Property(22) val shape: dev.keliver.compose.ui.graphics.Shape?,
   @Property(23) val colors: dev.keliver.compose.material3.TextFieldColors?,
@@ -1209,6 +1211,7 @@ public data class GenBasicTextField2(
   @Property(4) val readOnly: kotlin.Boolean,
   @Property(6) val textStyle: dev.keliver.compose.ui.text.TextStyle?,
   @Property(7) val keyboardOptions: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(9) val lineLimits: dev.keliver.compose.foundation.text.input.TextFieldLineLimits?,
   @Property(15) val scrollState: dev.keliver.compose.foundation.ScrollStateWire,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )

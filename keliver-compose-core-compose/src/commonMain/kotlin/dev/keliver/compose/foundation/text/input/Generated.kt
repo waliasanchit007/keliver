@@ -17,6 +17,3 @@ public class OutputTransformation private constructor()
 /** Placeholder: Compose's `TextFieldDecorator` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class TextFieldDecorator private constructor()
 
-/** Placeholder: Compose's `TextFieldLineLimits` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
-public class TextFieldLineLimits private constructor()
-

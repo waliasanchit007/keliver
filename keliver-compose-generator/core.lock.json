@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 16,
+  "level": 17,
   "nextWidgetTag": 82,
   "nextModifierTag": 69,
   "widgets": {
@@ -536,7 +536,8 @@
         "textStyle": 12,
         "scrollState": 12,
         "state.report": 12,
-        "keyboardOptions": 15
+        "keyboardOptions": 15,
+        "lineLimits": 17
       }
     },
     "androidx.compose.foundation.text/BasicTextField(value:kotlin.String,onValueChange:(kotlin.String)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,keyboardActions:androidx.compose.foundation.text.KeyboardActions,singleLine:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,visualTransformation:androidx.compose.ui.text.input.VisualTransformation,onTextLayout:(androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,cursorBrush:androidx.compose.ui.graphics.Brush,decorationBox:@Composable (@Composable ()->kotlin.Unit)->kotlin.Unit)": {
@@ -1573,7 +1574,8 @@
         "prefix.present": 12,
         "suffix.present": 12,
         "supportingText.present": 12,
-        "keyboardOptions": 15
+        "keyboardOptions": 15,
+        "lineLimits": 17
       }
     },
     "androidx.compose.material3/OutlinedTextField(value:kotlin.String,onValueChange:(kotlin.String)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,label:(@Composable ()->kotlin.Unit)?,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,prefix:(@Composable ()->kotlin.Unit)?,suffix:(@Composable ()->kotlin.Unit)?,supportingText:(@Composable ()->kotlin.Unit)?,isError:kotlin.Boolean,visualTransformation:androidx.compose.ui.text.input.VisualTransformation,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,keyboardActions:androidx.compose.foundation.text.KeyboardActions,singleLine:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.TextFieldColors)": {
@@ -2042,7 +2044,8 @@
         "prefix.present": 12,
         "suffix.present": 12,
         "supportingText.present": 12,
-        "keyboardOptions": 15
+        "keyboardOptions": 15,
+        "lineLimits": 17
       }
     },
     "androidx.compose.material3/TextField(value:kotlin.String,onValueChange:(kotlin.String)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,readOnly:kotlin.Boolean,textStyle:androidx.compose.ui.text.TextStyle,label:(@Composable ()->kotlin.Unit)?,placeholder:(@Composable ()->kotlin.Unit)?,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,prefix:(@Composable ()->kotlin.Unit)?,suffix:(@Composable ()->kotlin.Unit)?,supportingText:(@Composable ()->kotlin.Unit)?,isError:kotlin.Boolean,visualTransformation:androidx.compose.ui.text.input.VisualTransformation,keyboardOptions:androidx.compose.foundation.text.KeyboardOptions,keyboardActions:androidx.compose.foundation.text.KeyboardActions,singleLine:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.TextFieldColors)": {

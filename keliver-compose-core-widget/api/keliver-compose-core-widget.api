@@ -92,6 +92,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenBasicTextFiel
 public abstract interface class dev/keliver/compose/core/widget/GenBasicTextField2 : dev/keliver/widget/Widget {
 	public abstract fun enabled (Z)V
 	public abstract fun keyboardOptions (Ldev/keliver/compose/wire/CallRecordWire;)V
+	public abstract fun lineLimits (Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits;)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun readOnly (Z)V
 	public abstract fun scrollState (Ldev/keliver/compose/foundation/ScrollStateWire;)V
@@ -657,6 +658,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenOutlinedTextF
 	public abstract fun keyboardOptions (Ldev/keliver/compose/wire/CallRecordWire;)V
 	public abstract fun labelPresent (Z)V
 	public abstract fun leadingIconPresent (Z)V
+	public abstract fun lineLimits (Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits;)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun placeholderPresent (Z)V
 	public abstract fun prefixPresent (Z)V
@@ -885,6 +887,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenTextField1 : 
 	public abstract fun keyboardOptions (Ldev/keliver/compose/wire/CallRecordWire;)V
 	public abstract fun labelPresent (Z)V
 	public abstract fun leadingIconPresent (Z)V
+	public abstract fun lineLimits (Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits;)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun placeholderPresent (Z)V
 	public abstract fun prefixPresent (Z)V

@@ -1163,14 +1163,22 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   later, after the handler returns (each increment of the count runs Compose's default on the scope of the field's
   last action, in a `SideEffect`), where Compose runs it inside the handler; the focus still moves to the next field
   (`TextFieldOptionsTest.anImeActionRunsTheGuestsHandler`). A modifier's handler parameter is not generated.
+- **`TextFieldLineLimits` is a mirror, not a record.** Its producers are nested (`TextFieldLineLimits.SingleLine`,
+  `TextFieldLineLimits.MultiLine(min, max)`), which the values run does not mirror, so it is a hand-written mirror in
+  keliver-compose-values (`foundation/text/input/TextFieldLineLimits.kt`, wire `["single"]` or
+  `["multi",min,max]`, Compose's own `require` on the bounds) with a host converter (core-composeui's
+  `Converters.kt`), like `PageSize`. `lineLimits` on the three `TextFieldState` fields is case 3 of §5 (null for
+  `TextFieldLineLimits.Default`).
 - **Lock.** Core's lock reaches level 15: `keyboardOptions` starts to travel on the six text fields and
   `visualTransformation` on the three `String` ones, at the tags their parameter position already had (no tag
   changed, nothing removed). The values lock is unchanged (the aliases call existing producers). Level 16:
   `keyboardActions` and its synthetic `keyboardActions.event` (appended after the field's last tag) on the three
-  `String` fields.
+  `String` fields. Level 17: `lineLimits` on the three `TextFieldState` fields.
 - **Tests.** `CallRecordParamTest` (generator): the aliases, the wire on the six fields, the guest's and host's
   expressions, the drops and the config's checks. `TextFieldOptionsTest` (JVM and iOS-simulator host): a login form
   draws 0 differing pixels from the guest; each composed field's IME action and password flag (its semantics) is what
   native Compose gives the same source; a guest record replays, through JSON text, to the value Compose builds; an
   IME action on the email field runs the guest's `onNext` (which asks for the default: the focus moves to the
-  password field) and "Done" on the password field reaches the guest's `onDone`, the same events as natively.
+  password field) and "Done" on the password field reaches the guest's `onDone`, the same events as natively; each
+  field's height is native's (the name field on one line, the PIN two to three lines tall); the line-limits mirror
+  converts to the values Compose builds.

@@ -867,6 +867,42 @@ public final class dev/keliver/compose/foundation/text/input/HandWrittenRemoteTy
 	public static final field TextFieldState I
 }
 
+public abstract interface class dev/keliver/compose/foundation/text/input/TextFieldLineLimits {
+	public static final field Companion Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits$Companion;
+}
+
+public final class dev/keliver/compose/foundation/text/input/TextFieldLineLimits$Companion {
+	public final fun getDefault ()Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/foundation/text/input/TextFieldLineLimits$MultiLine : dev/keliver/compose/foundation/text/input/TextFieldLineLimits {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (II)V
+	public synthetic fun <init> (IIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMaxHeightInLines ()I
+	public final fun getMinHeightInLines ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/text/input/TextFieldLineLimits$SingleLine : dev/keliver/compose/foundation/text/input/TextFieldLineLimits {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits$SingleLine;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/foundation/text/input/TextFieldLineLimitsCodec : dev/keliver/compose/wire/JsonCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/foundation/text/input/TextFieldLineLimitsCodec;
+	public fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits;
+	public synthetic fun fromJson (Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public fun toJson (Ldev/keliver/compose/foundation/text/input/TextFieldLineLimits;)Lkotlinx/serialization/json/JsonElement;
+	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+}
+
 public final class dev/keliver/compose/foundation/text/input/TextFieldState {
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V

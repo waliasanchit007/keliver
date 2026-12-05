@@ -342,6 +342,13 @@ internal fun dev.keliver.compose.foundation.pager.PageSize.toCompose(): androidx
   is dev.keliver.compose.foundation.pager.PageSize.Fixed -> androidx.compose.foundation.pager.PageSize.Fixed(pageSize.toCompose())
 }
 
+/** MS4-17d: a `TextFieldState` field's line limits. */
+internal fun dev.keliver.compose.foundation.text.input.TextFieldLineLimits.toCompose(): androidx.compose.foundation.text.input.TextFieldLineLimits = when (this) {
+  dev.keliver.compose.foundation.text.input.TextFieldLineLimits.SingleLine -> androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine
+  is dev.keliver.compose.foundation.text.input.TextFieldLineLimits.MultiLine ->
+    androidx.compose.foundation.text.input.TextFieldLineLimits.MultiLine(minHeightInLines, maxHeightInLines)
+}
+
 @RedwoodCodegenApi
 public fun K_ToggleableState.toCompose(): ToggleableState = when (this) {
   K_ToggleableState.On -> ToggleableState.On

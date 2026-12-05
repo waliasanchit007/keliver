@@ -274,6 +274,8 @@ class CorpusEmitter(
         "androidx.compose.ui.text.input.ImeAction",
       )
       "androidx.compose.ui.text.input.VisualTransformation" -> arg("PasswordVisualTransformation()", "androidx.compose.ui.text.input.PasswordVisualTransformation")
+      "androidx.compose.foundation.text.input.TextFieldLineLimits" ->
+        arg("TextFieldLineLimits.SingleLine", "androidx.compose.foundation.text.input.TextFieldLineLimits")
       // MS4-17d: IME-action handlers, bound to the widget.
       "androidx.compose.foundation.text.KeyboardActions" -> arg("KeyboardActions(onDone = { })", "androidx.compose.foundation.text.KeyboardActions")
       "androidx.compose.foundation.text.input.KeyboardActionHandler" ->

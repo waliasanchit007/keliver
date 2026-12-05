@@ -60,6 +60,8 @@ object TypeMap {
     "androidx.compose.foundation.lazy.grid.GridCells",
     "androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells",
     "androidx.compose.foundation.pager.PageSize",
+    // MS4-17d: a `TextFieldState` field's line limits (single line, or between a minimum and a maximum).
+    "androidx.compose.foundation.text.input.TextFieldLineLimits",
   )
 
   /**

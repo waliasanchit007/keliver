@@ -124,8 +124,39 @@ class TextFieldOptionsTest {
 
   /** What the guest's records replay to reaches the composed widgets: the same semantics as native Compose's. */
   @Test fun theReplayedOptionsReachTheRealFields() = runComposeUiTest {
-    samePixels({ }) { assertOptions("native") }
+    var nativeHeights = emptyList<Int>()
+    samePixels({ }) {
+      assertOptions("native")
+      nativeHeights = heights("native")
+    }
     assertOptions("guest")
+    // The line limits: the name field is one line, the PIN at least two (taller than its one line of text).
+    assertEquals(nativeHeights, heights("guest"), "each field's height")
+  }
+
+  private fun ComposeUiTest.heights(under: String): List<Int> {
+    val fields = fields(under)
+    return (0 until 4).map { fields[it].fetchSemanticsNode().size.height }
+  }
+
+  /** The mirror's line limits convert to the values Compose builds. */
+  @Test fun lineLimitsConvertToComposes() {
+    assertEquals(
+      androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
+      dev.keliver.compose.foundation.text.input.TextFieldLineLimits.SingleLine.toCompose(),
+    )
+    assertEquals(
+      androidx.compose.foundation.text.input.TextFieldLineLimits.MultiLine(2, 3),
+      dev.keliver.compose.foundation.text.input.TextFieldLineLimits.MultiLine(2, 3).toCompose(),
+    )
+    assertEquals(
+      androidx.compose.foundation.text.input.TextFieldLineLimits.Default,
+      dev.keliver.compose.foundation.text.input.TextFieldLineLimits.Default.toCompose(),
+    )
+    val codec = dev.keliver.compose.foundation.text.input.TextFieldLineLimitsCodec
+    for (v in listOf(dev.keliver.compose.foundation.text.input.TextFieldLineLimits.SingleLine, dev.keliver.compose.foundation.text.input.TextFieldLineLimits.MultiLine(2, 3))) {
+      assertEquals(v, codec.fromJson(codec.toJson(v)))
+    }
   }
 
   /**
