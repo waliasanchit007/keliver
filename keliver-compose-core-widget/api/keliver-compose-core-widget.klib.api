@@ -788,6 +788,27 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenMediumTop
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenMediumTopAppBar1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRow1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRow1|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRow1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRow1.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRow1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun space(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRow1.space|space(dev.keliver.compose.ui.unit.Dp?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1|null[0]
+    abstract val label // dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1.label|{}label[0]
+        abstract fun <get-label>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1.label.<get-label>|<get-label>(){}[0]
+
+    abstract fun checked(kotlin/Boolean) // dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1.checked|checked(kotlin.Boolean){}[0]
+    abstract fun colors(dev.keliver.compose.material3/SegmentedButtonColors?) // dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1.colors|colors(dev.keliver.compose.material3.SegmentedButtonColors?){}[0]
+    abstract fun contentPadding(dev.keliver.compose.foundation.layout/PaddingValues?) // dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1.contentPadding|contentPadding(dev.keliver.compose.foundation.layout.PaddingValues?){}[0]
+    abstract fun enabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1.enabled|enabled(kotlin.Boolean){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun onCheckedChange(kotlin/Function1<kotlin/Boolean, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1.onCheckedChange|onCheckedChange(kotlin.Function1<kotlin.Boolean,kotlin.Unit>?){}[0]
+    abstract fun shape(dev.keliver.compose.ui.graphics/Shape) // dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1.shape|shape(dev.keliver.compose.ui.graphics.Shape){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenNavigationBar1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenNavigationBar1|null[0]
     abstract val content // dev.keliver.compose.core.widget/GenNavigationBar1.content|{}content[0]
         abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenNavigationBar1.content.<get-content>|<get-content>(){}[0]
@@ -1008,6 +1029,21 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenRowScopeA
     abstract fun visible(kotlin/Boolean) // dev.keliver.compose.core.widget/GenRowScopeAnimatedVisibility1.visible|visible(kotlin.Boolean){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenRowScopeNavigationBarItem1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenRowScopeNavigationBarItem1|null[0]
+    abstract val icon // dev.keliver.compose.core.widget/GenRowScopeNavigationBarItem1.icon|{}icon[0]
+        abstract fun <get-icon>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenRowScopeNavigationBarItem1.icon.<get-icon>|<get-icon>(){}[0]
+    abstract val label // dev.keliver.compose.core.widget/GenRowScopeNavigationBarItem1.label|{}label[0]
+        abstract fun <get-label>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenRowScopeNavigationBarItem1.label.<get-label>|<get-label>(){}[0]
+
+    abstract fun alwaysShowLabel(kotlin/Boolean) // dev.keliver.compose.core.widget/GenRowScopeNavigationBarItem1.alwaysShowLabel|alwaysShowLabel(kotlin.Boolean){}[0]
+    abstract fun colors(dev.keliver.compose.material3/NavigationBarItemColors?) // dev.keliver.compose.core.widget/GenRowScopeNavigationBarItem1.colors|colors(dev.keliver.compose.material3.NavigationBarItemColors?){}[0]
+    abstract fun enabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenRowScopeNavigationBarItem1.enabled|enabled(kotlin.Boolean){}[0]
+    abstract fun labelPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenRowScopeNavigationBarItem1.labelPresent|labelPresent(kotlin.Boolean){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenRowScopeNavigationBarItem1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun onClick(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.core.widget/GenRowScopeNavigationBarItem1.onClick|onClick(kotlin.Function0<kotlin.Unit>?){}[0]
+    abstract fun selected(kotlin/Boolean) // dev.keliver.compose.core.widget/GenRowScopeNavigationBarItem1.selected|selected(kotlin.Boolean){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenScaffold1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenScaffold1|null[0]
     abstract val bottomBar // dev.keliver.compose.core.widget/GenScaffold1.bottomBar|{}bottomBar[0]
         abstract fun <get-bottomBar>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenScaffold1.bottomBar.<get-bottomBar>|<get-bottomBar>(){}[0]
@@ -1037,6 +1073,27 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenSecondary
     abstract fun contentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenSecondaryTabRow1.contentColor|contentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenSecondaryTabRow1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun selectedTabIndex(kotlin/Int) // dev.keliver.compose.core.widget/GenSecondaryTabRow1.selectedTabIndex|selectedTabIndex(kotlin.Int){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRow1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRow1|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRow1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRow1.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRow1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun space(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRow1.space|space(dev.keliver.compose.ui.unit.Dp?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1|null[0]
+    abstract val label // dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1.label|{}label[0]
+        abstract fun <get-label>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1.label.<get-label>|<get-label>(){}[0]
+
+    abstract fun colors(dev.keliver.compose.material3/SegmentedButtonColors?) // dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1.colors|colors(dev.keliver.compose.material3.SegmentedButtonColors?){}[0]
+    abstract fun contentPadding(dev.keliver.compose.foundation.layout/PaddingValues?) // dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1.contentPadding|contentPadding(dev.keliver.compose.foundation.layout.PaddingValues?){}[0]
+    abstract fun enabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1.enabled|enabled(kotlin.Boolean){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun onClick(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1.onClick|onClick(kotlin.Function0<kotlin.Unit>?){}[0]
+    abstract fun selected(kotlin/Boolean) // dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1.selected|selected(kotlin.Boolean){}[0]
+    abstract fun shape(dev.keliver.compose.ui.graphics/Shape) // dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1.shape|shape(dev.keliver.compose.ui.graphics.Shape){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenSlider1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenSlider1|null[0]
@@ -1434,6 +1491,8 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun GenLinearProgressIndicator1(): dev.keliver.compose.core.widget/GenLinearProgressIndicator1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenLinearProgressIndicator1|GenLinearProgressIndicator1(){}[0]
     abstract fun GenListItem1(): dev.keliver.compose.core.widget/GenListItem1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenListItem1|GenListItem1(){}[0]
     abstract fun GenMediumTopAppBar1(): dev.keliver.compose.core.widget/GenMediumTopAppBar1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenMediumTopAppBar1|GenMediumTopAppBar1(){}[0]
+    abstract fun GenMultiChoiceSegmentedButtonRow1(): dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRow1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenMultiChoiceSegmentedButtonRow1|GenMultiChoiceSegmentedButtonRow1(){}[0]
+    abstract fun GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1(): dev.keliver.compose.core.widget/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1|GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1(){}[0]
     abstract fun GenNavigationBar1(): dev.keliver.compose.core.widget/GenNavigationBar1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenNavigationBar1|GenNavigationBar1(){}[0]
     abstract fun GenNavigationRail1(): dev.keliver.compose.core.widget/GenNavigationRail1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenNavigationRail1|GenNavigationRail1(){}[0]
     abstract fun GenNavigationRailItem1(): dev.keliver.compose.core.widget/GenNavigationRailItem1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenNavigationRailItem1|GenNavigationRailItem1(){}[0]
@@ -1468,12 +1527,15 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun GenRotate1(#A, dev.keliver.compose.core.modifier/GenRotate1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenRotate1|GenRotate1(1:0;dev.keliver.compose.core.modifier.GenRotate1){}[0]
     abstract fun GenRow1(): dev.keliver.compose.core.widget/GenRow1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenRow1|GenRow1(){}[0]
     abstract fun GenRowScopeAnimatedVisibility1(): dev.keliver.compose.core.widget/GenRowScopeAnimatedVisibility1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenRowScopeAnimatedVisibility1|GenRowScopeAnimatedVisibility1(){}[0]
+    abstract fun GenRowScopeNavigationBarItem1(): dev.keliver.compose.core.widget/GenRowScopeNavigationBarItem1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenRowScopeNavigationBarItem1|GenRowScopeNavigationBarItem1(){}[0]
     abstract fun GenScaffold1(): dev.keliver.compose.core.widget/GenScaffold1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenScaffold1|GenScaffold1(){}[0]
     abstract fun GenScale1(#A, dev.keliver.compose.core.modifier/GenScale1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenScale1|GenScale1(1:0;dev.keliver.compose.core.modifier.GenScale1){}[0]
     abstract fun GenSecondaryTabRow1(): dev.keliver.compose.core.widget/GenSecondaryTabRow1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSecondaryTabRow1|GenSecondaryTabRow1(){}[0]
     abstract fun GenSelectable1(#A, dev.keliver.compose.core.modifier/GenSelectable1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSelectable1|GenSelectable1(1:0;dev.keliver.compose.core.modifier.GenSelectable1){}[0]
     abstract fun GenSelectableGroup1(#A, dev.keliver.compose.core.modifier/GenSelectableGroup1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSelectableGroup1|GenSelectableGroup1(1:0;dev.keliver.compose.core.modifier.GenSelectableGroup1){}[0]
     abstract fun GenShadow1(#A, dev.keliver.compose.core.modifier/GenShadow1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenShadow1|GenShadow1(1:0;dev.keliver.compose.core.modifier.GenShadow1){}[0]
+    abstract fun GenSingleChoiceSegmentedButtonRow1(): dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRow1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSingleChoiceSegmentedButtonRow1|GenSingleChoiceSegmentedButtonRow1(){}[0]
+    abstract fun GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1(): dev.keliver.compose.core.widget/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1|GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1(){}[0]
     abstract fun GenSize1(#A, dev.keliver.compose.core.modifier/GenSize1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSize1|GenSize1(1:0;dev.keliver.compose.core.modifier.GenSize1){}[0]
     abstract fun GenSize2(#A, dev.keliver.compose.core.modifier/GenSize2) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSize2|GenSize2(1:0;dev.keliver.compose.core.modifier.GenSize2){}[0]
     abstract fun GenSizeIn1(#A, dev.keliver.compose.core.modifier/GenSizeIn1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenSizeIn1|GenSizeIn1(1:0;dev.keliver.compose.core.modifier.GenSizeIn1){}[0]

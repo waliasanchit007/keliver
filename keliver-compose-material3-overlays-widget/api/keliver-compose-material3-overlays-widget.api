@@ -107,6 +107,44 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Gen
 	public abstract fun tonalElevation-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
 }
 
+public abstract interface class dev/keliver/compose/material3overlays/widget/GenTooltipBox1 : dev/keliver/widget/Widget {
+	public abstract fun enableUserInput (Z)V
+	public abstract fun focusable (Z)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getTooltip ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun hasAction (Z)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onDismissRequest (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun positionProvider (Ldev/keliver/compose/ui/window/PopupPositionProvider;)V
+	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+}
+
+public abstract interface class dev/keliver/compose/material3overlays/widget/GenTooltipScopePlainTooltip1 : dev/keliver/widget/Widget {
+	public abstract fun caretShape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun maxWidth-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun shadowElevation-Gh-9aM4 (F)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun tonalElevation-Gh-9aM4 (F)V
+}
+
+public abstract interface class dev/keliver/compose/material3overlays/widget/GenTooltipScopeRichTooltip1 : dev/keliver/widget/Widget {
+	public abstract fun actionPresent (Z)V
+	public abstract fun caretShape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun colors (Ldev/keliver/compose/material3/RichTooltipColors;)V
+	public abstract fun getAction ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getText ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getTitle ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun maxWidth-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun titlePresent (Z)V
+}
+
 public abstract interface class dev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetFactory {
 	public abstract fun GenAlertDialog1 ()Ldev/keliver/compose/material3overlays/widget/GenAlertDialog1;
 	public abstract fun GenBasicAlertDialog1 ()Ldev/keliver/compose/material3overlays/widget/GenBasicAlertDialog1;
@@ -116,6 +154,9 @@ public abstract interface class dev/keliver/compose/material3overlays/widget/Kel
 	public abstract fun GenDropdownMenuItem1 ()Ldev/keliver/compose/material3overlays/widget/GenDropdownMenuItem1;
 	public abstract fun GenModalBottomSheet1 ()Ldev/keliver/compose/material3overlays/widget/GenModalBottomSheet1;
 	public abstract fun GenSearchBar1 ()Ldev/keliver/compose/material3overlays/widget/GenSearchBar1;
+	public abstract fun GenTooltipBox1 ()Ldev/keliver/compose/material3overlays/widget/GenTooltipBox1;
+	public abstract fun GenTooltipScopePlainTooltip1 ()Ldev/keliver/compose/material3overlays/widget/GenTooltipScopePlainTooltip1;
+	public abstract fun GenTooltipScopeRichTooltip1 ()Ldev/keliver/compose/material3overlays/widget/GenTooltipScopeRichTooltip1;
 }
 
 public final class dev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetSystem : dev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetFactoryOwner, dev/keliver/widget/WidgetSystem {

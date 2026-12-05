@@ -87,6 +87,8 @@ fun loadConfig(file: File): Config {
     corpusExempt = o["corpus"]?.jsonObject?.get("exempt")?.jsonArray?.map {
       it.jsonObject.getValue("spec").jsonPrimitive.content to it.jsonObject.getValue("reason").jsonPrimitive.content
     }.orEmpty(),
+    guestComputedDefaults = strings("guestComputedDefaults"),
+    extraFactories = strings("extraFactories"),
     corpusCoveredBy = o["corpus"]?.jsonObject?.get("coveredBy")?.jsonArray?.map {
       val e = it.jsonObject
       CorpusCoveredBy(
@@ -96,6 +98,12 @@ fun loadConfig(file: File): Config {
       )
     }.orEmpty(),
   ).also { c ->
+    val notDefaults = c.extraFactories.filterNot { Regex("""[\w.]+\.\w+Defaults\.\w+""").matches(it) }
+    require(notDefaults.isEmpty()) { "extraFactories: each entry is <package>.<Owner>Defaults.<function>: $notDefaults" }
+    // MS4-17b (§31): a guest-computed member is one the generator knows, written by the values owner.
+    val unknownComputed = c.guestComputedDefaults.filter { it !in GuestComputedDefaults.known }
+    require(unknownComputed.isEmpty()) { "guestComputedDefaults: not known to the generator (GuestComputedDefaults.kt): $unknownComputed" }
+    require(c.base == null || c.guestComputedDefaults.isEmpty()) { "${c.group}: guestComputedDefaults is the values owner's (a group without a base)" }
     val unknownCovered = c.corpusCoveredBy.map { it.spec }.filter { it !in c.declarations }
     require(unknownCovered.isEmpty()) { "corpus.coveredBy: not in declarations: $unknownCovered" }
     val coveredAndExempt = c.corpusCoveredBy.map { it.spec }.filter { s -> c.corpusExempt.any { it.first == s } }
@@ -289,6 +297,13 @@ fun generate(
   // factory's guest stub and host replay, and the other group only names them.
   val othersWidgets = (config.moved.filter { it.kind == "widget" }.map { it.id } + config.factoriesOf).map { api.find(it).also(src::complete) }
   for (d in othersWidgets) for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }
+  // MS4-17b (design §31): factories no default names, the only makers of a required parameter's type (TooltipBox's
+  // `positionProvider`), as if a default called them with no arguments.
+  for (f in config.extraFactories) {
+    val owner = f.substringBeforeLast('.')
+    val resolved = defaults.resolve("${owner.substringAfterLast('.')}.${f.substringAfterLast('.')}()", emptyMap(), packageOf(owner))
+    require(resolved.singleOrNull() is DefaultsMirror.Member.Factory) { "extraFactories: $f is not a factory callable with no arguments: $resolved" }
+  }
   repeat(2) {
     for (f in defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().toList()) {
       for (o in f.overloads) for (p in o.params) p.defaultText?.let { defaults.resolve(it, o.imports, o.pkg) }
@@ -357,6 +372,9 @@ fun generate(
     e.baseNames = scanDeclaredNames(baseGuestRoots, emptySet())
     e.baseErrorStubs = baseErrorStubClasses(baseGuestRoots)
   }
+  // MS4-17b (design §31): the slot scopes of the widgets this group writes the factories of are declared in its guest, so
+  // the optional group's slots and scope-receiving widgets (`TooltipScope.PlainTooltip`) name them.
+  e.guestOnlyScopes = config.factoriesOf.map(api::find).flatMap { d -> d.params.mapNotNull { it.type.receiver?.fq } }.distinct()
   val guest = e.guest()
   val built = lock.build()
   val corpus = if (config.corpus) CorpusEmitter(config, plans, factories, built).emit() else null

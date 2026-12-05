@@ -130,6 +130,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenLinearProgressIndicator1 ()Ldev/keliver/compose/core/widget/GenLinearProgressIndicator1;
 	public fun GenListItem1 ()Ldev/keliver/compose/core/widget/GenListItem1;
 	public fun GenMediumTopAppBar1 ()Ldev/keliver/compose/core/widget/GenMediumTopAppBar1;
+	public fun GenMultiChoiceSegmentedButtonRow1 ()Ldev/keliver/compose/core/widget/GenMultiChoiceSegmentedButtonRow1;
+	public fun GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1 ()Ldev/keliver/compose/core/widget/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1;
 	public fun GenNavigationBar1 ()Ldev/keliver/compose/core/widget/GenNavigationBar1;
 	public fun GenNavigationRail1 ()Ldev/keliver/compose/core/widget/GenNavigationRail1;
 	public fun GenNavigationRailItem1 ()Ldev/keliver/compose/core/widget/GenNavigationRailItem1;
@@ -184,6 +186,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenRotate1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenRotate1;)V
 	public fun GenRow1 ()Ldev/keliver/compose/core/widget/GenRow1;
 	public fun GenRowScopeAnimatedVisibility1 ()Ldev/keliver/compose/core/widget/GenRowScopeAnimatedVisibility1;
+	public fun GenRowScopeNavigationBarItem1 ()Ldev/keliver/compose/core/widget/GenRowScopeNavigationBarItem1;
 	public fun GenScaffold1 ()Ldev/keliver/compose/core/widget/GenScaffold1;
 	public synthetic fun GenScale1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenScale1;)V
 	public fun GenScale1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenScale1;)V
@@ -194,6 +197,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenSelectableGroup1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenSelectableGroup1;)V
 	public synthetic fun GenShadow1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenShadow1;)V
 	public fun GenShadow1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenShadow1;)V
+	public fun GenSingleChoiceSegmentedButtonRow1 ()Ldev/keliver/compose/core/widget/GenSingleChoiceSegmentedButtonRow1;
+	public fun GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1 ()Ldev/keliver/compose/core/widget/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1;
 	public synthetic fun GenSize1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSize1;)V
 	public fun GenSize1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenSize1;)V
 	public synthetic fun GenSize2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSize2;)V

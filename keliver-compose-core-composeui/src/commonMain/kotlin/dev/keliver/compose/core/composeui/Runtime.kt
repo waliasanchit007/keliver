@@ -21,10 +21,13 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
@@ -41,10 +44,76 @@ import dev.keliver.widget.TextLines
 import dev.keliver.widget.Widget
 import dev.keliver.widget.compose.FrameListening
 import dev.keliver.widget.compose.keliverVisualModifierApplier
+import kotlin.reflect.KClass
 
 /** A generated renderer: it applies its own generated modifiers and serves lambda modifiers' events. */
 public interface GeneratedWidget {
   public var modifierEventSink: ((Int) -> Unit)?
+}
+
+/**
+ * MS4-17b (docs/COMPOSE_GENERATOR_DESIGN.md §31): a generated renderer of a widget that is an extension of its parent's
+ * scope (`SingleChoiceSegmentedButtonRowScope.SegmentedButton`, `RowScope.NavigationBarItem`, `TooltipScope.PlainTooltip`).
+ * [ScopedChildren.Render] calls [RenderIn] with the real scope object the parent's content lambda received, and the
+ * renderer calls Compose's function on it; with no such parent it takes the nearest enclosing scope of its type
+ * ([nearestScope]), as Kotlin resolves an implicit receiver. With none at all (the root, a retained entry, no slot
+ * above it that gives that scope) the scope is null and the renderer draws nothing and reports once
+ * ([reportMissingScope]).
+ */
+@RedwoodCodegenApi
+public interface ScopeReceiving {
+  @Suppress("ktlint:compose:modifier-naming")
+  @Composable
+  public fun RenderIn(scope: Any?, incoming: Modifier)
+}
+
+/**
+ * §31: a scope-receiving widget was composed where its parent's slot does not give the scope it extends (a guest that
+ * captured a scope and used it inside another container, or a widget outside any parent). Nothing is drawn; reported once.
+ */
+@RedwoodCodegenApi
+public fun reportMissingScope(widget: String, scope: String, got: Any?) {
+  reportMismatchOnce(
+    "$widget: composed where no enclosing slot gives a $scope (its direct parent's gives ${got?.let { it::class.simpleName } ?: "no scope"}; " +
+      "a scope-receiving widget takes the nearest enclosing one, design §31); nothing drawn",
+  )
+}
+
+/** One link of the chain of scopes the slots above a widget gave (nearest first). */
+private class ScopeNode(val scope: Any, val parent: ScopeNode?)
+
+private val LocalScopeChain = compositionLocalOf<ScopeNode?> { null }
+
+/**
+ * The scope types some scope-receiving renderer needs (each group's widget factory registers its own). Only a slot whose
+ * scope is one of these provides it down the composition ([ScopedChildren.Render]); every other slot adds nothing.
+ */
+@RedwoodCodegenApi
+public object ScopeChain {
+  private var needed: List<KClass<*>> = emptyList()
+
+  public fun need(vararg types: KClass<*>) {
+    needed = (needed + types).distinct()
+  }
+
+  internal fun isNeeded(scope: Any): Boolean = needed.any { it.isInstance(scope) }
+}
+
+/**
+ * The scope a scope-receiving widget is called on: [scope] (its parent's slot's) when it is a [type], else the nearest
+ * enclosing slot's that is one, as Kotlin resolves an implicit receiver (`NavigationBar { AnimatedVisibility(v) {
+ * NavigationBarItem(…) } }` calls the item on the bar's `RowScope`). Null when no enclosing slot gives one.
+ */
+@RedwoodCodegenApi
+@Composable
+public fun nearestScope(scope: Any?, type: KClass<*>): Any? {
+  if (scope != null && type.isInstance(scope)) return scope
+  var node = LocalScopeChain.current
+  while (node != null) {
+    if (type.isInstance(node.scope)) return node.scope
+    node = node.parent
+  }
+  return null
 }
 
 /**
@@ -278,12 +347,27 @@ public class ScopedChildren : Widget.Children<@Composable (Modifier) -> Unit> {
 
   @Composable
   public fun Render(scope: Any?) {
+    // §31: a scope some scope-receiving renderer needs is also given to the widgets nested below this slot's own children.
+    if (scope != null && ScopeChain.isNeeded(scope)) {
+      val parent = LocalScopeChain.current
+      val node = remember(scope, parent) { ScopeNode(scope, parent) }
+      CompositionLocalProvider(LocalScopeChain provides node) { RenderChildren(scope) }
+    } else {
+      RenderChildren(scope)
+    }
+  }
+
+  @Composable
+  private fun RenderChildren(scope: Any?) {
     modifierTick
     for (index in _widgets.indices) {
       val widget = _widgets[index]
       key(widget) {
         val scoped = Modifier.applyScoped(widget.modifier, scope)
-        if (widget is GeneratedWidget) {
+        if (widget is ScopeReceiving) {
+          // §31: an extension widget is called on the parent's real scope.
+          widget.RenderIn(scope, scoped)
+        } else if (widget is GeneratedWidget) {
           widget.value(scoped)
         } else {
           widget.value(keliverVisualModifierApplier(scoped, widget.modifier))

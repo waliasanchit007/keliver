@@ -12,7 +12,15 @@
     "androidx.compose.material3.DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)",
     "androidx.compose.material3.DropdownMenuItem(text,onClick,modifier,leadingIcon,trailingIcon,enabled,colors,contentPadding,interactionSource)",
     "androidx.compose.material3.SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)",
-    "androidx.compose.material3.DockedSearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,content)"
+    "androidx.compose.material3.DockedSearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,content)",
+    "androidx.compose.material3.TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)",
+    "androidx.compose.material3.PlainTooltip@TooltipScope(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)",
+    "androidx.compose.material3.RichTooltip@TooltipScope(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)"
+  ],
+  "extraFactories": [
+    "androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
+    "androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
+    "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider"
   ],
   "corpus": {},
   "remoteObjects": [

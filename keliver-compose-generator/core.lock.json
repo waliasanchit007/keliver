@@ -1,7 +1,7 @@
 {
   "group": "core",
-  "level": 18,
-  "nextWidgetTag": 95,
+  "level": 19,
+  "nextWidgetTag": 100,
   "nextModifierTag": 69,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -1535,6 +1535,47 @@
         "colors": 17
       }
     },
+    "androidx.compose.material3/MultiChoiceSegmentedButtonRow(modifier:androidx.compose.ui.Modifier,space:androidx.compose.ui.unit.Dp,content:@Composable androidx.compose.material3.MultiChoiceSegmentedButtonRowScope.()->kotlin.Unit)": {
+      "tag": 96,
+      "name": "GenMultiChoiceSegmentedButtonRow1",
+      "params": {
+        "modifier": 1,
+        "space": 2,
+        "content": 3
+      },
+      "since": 19,
+      "wire": {
+        "space": 19,
+        "content": 19
+      }
+    },
+    "androidx.compose.material3/MultiChoiceSegmentedButtonRowScope.SegmentedButton(checked:kotlin.Boolean,onCheckedChange:(kotlin.Boolean)->kotlin.Unit,shape:androidx.compose.ui.graphics.Shape,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,colors:androidx.compose.material3.SegmentedButtonColors,border:androidx.compose.foundation.BorderStroke,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,icon:@Composable ()->kotlin.Unit,label:@Composable ()->kotlin.Unit)": {
+      "tag": 98,
+      "name": "GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1",
+      "params": {
+        "checked": 1,
+        "onCheckedChange": 2,
+        "shape": 3,
+        "modifier": 4,
+        "enabled": 5,
+        "colors": 6,
+        "border": 7,
+        "contentPadding": 8,
+        "interactionSource": 9,
+        "icon": 10,
+        "label": 11
+      },
+      "since": 19,
+      "wire": {
+        "checked": 19,
+        "onCheckedChange": 19,
+        "shape": 19,
+        "enabled": 19,
+        "colors": 19,
+        "contentPadding": 19,
+        "label": 19
+      }
+    },
     "androidx.compose.material3/NavigationBar(modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,tonalElevation:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit)": {
       "tag": 87,
       "name": "GenNavigationBar1",
@@ -1903,6 +1944,33 @@
         "colors": 12
       }
     },
+    "androidx.compose.material3/RowScope.NavigationBarItem(selected:kotlin.Boolean,onClick:()->kotlin.Unit,icon:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,label:(@Composable ()->kotlin.Unit)?,alwaysShowLabel:kotlin.Boolean,colors:androidx.compose.material3.NavigationBarItemColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 99,
+      "name": "GenRowScopeNavigationBarItem1",
+      "params": {
+        "selected": 1,
+        "onClick": 2,
+        "icon": 3,
+        "modifier": 4,
+        "enabled": 5,
+        "label": 6,
+        "alwaysShowLabel": 7,
+        "colors": 8,
+        "interactionSource": 9,
+        "label.present": 10
+      },
+      "since": 19,
+      "wire": {
+        "selected": 19,
+        "onClick": 19,
+        "icon": 19,
+        "enabled": 19,
+        "label": 19,
+        "alwaysShowLabel": 19,
+        "colors": 19,
+        "label.present": 19
+      }
+    },
     "androidx.compose.material3/Scaffold(modifier:androidx.compose.ui.Modifier,topBar:@Composable ()->kotlin.Unit,bottomBar:@Composable ()->kotlin.Unit,snackbarHost:@Composable ()->kotlin.Unit,floatingActionButton:@Composable ()->kotlin.Unit,floatingActionButtonPosition:androidx.compose.material3.FabPosition,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,contentWindowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable (androidx.compose.foundation.layout.PaddingValues)->kotlin.Unit)": {
       "tag": 30,
       "name": "GenScaffold1",
@@ -1952,6 +2020,47 @@
         "contentColor": 17,
         "divider": 17,
         "tabs": 17
+      }
+    },
+    "androidx.compose.material3/SingleChoiceSegmentedButtonRow(modifier:androidx.compose.ui.Modifier,space:androidx.compose.ui.unit.Dp,content:@Composable androidx.compose.material3.SingleChoiceSegmentedButtonRowScope.()->kotlin.Unit)": {
+      "tag": 95,
+      "name": "GenSingleChoiceSegmentedButtonRow1",
+      "params": {
+        "modifier": 1,
+        "space": 2,
+        "content": 3
+      },
+      "since": 19,
+      "wire": {
+        "space": 19,
+        "content": 19
+      }
+    },
+    "androidx.compose.material3/SingleChoiceSegmentedButtonRowScope.SegmentedButton(selected:kotlin.Boolean,onClick:()->kotlin.Unit,shape:androidx.compose.ui.graphics.Shape,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,colors:androidx.compose.material3.SegmentedButtonColors,border:androidx.compose.foundation.BorderStroke,contentPadding:androidx.compose.foundation.layout.PaddingValues,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,icon:@Composable ()->kotlin.Unit,label:@Composable ()->kotlin.Unit)": {
+      "tag": 97,
+      "name": "GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1",
+      "params": {
+        "selected": 1,
+        "onClick": 2,
+        "shape": 3,
+        "modifier": 4,
+        "enabled": 5,
+        "colors": 6,
+        "border": 7,
+        "contentPadding": 8,
+        "interactionSource": 9,
+        "icon": 10,
+        "label": 11
+      },
+      "since": 19,
+      "wire": {
+        "selected": 19,
+        "onClick": 19,
+        "shape": 19,
+        "enabled": 19,
+        "colors": 19,
+        "contentPadding": 19,
+        "label": 19
       }
     },
     "androidx.compose.material3/Slider(value:kotlin.Float,onValueChange:(kotlin.Float)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,valueRange:kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>,steps:kotlin.Int,onValueChangeFinished:(()->kotlin.Unit)?,colors:androidx.compose.material3.SliderColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource)": {
@@ -3342,7 +3451,7 @@
       }
     }
   },
-  "nextFactoryTag": 88,
+  "nextFactoryTag": 98,
   "factories": {
     "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
       "tag": 49,
@@ -4376,6 +4485,36 @@
         "disabledTrailingIconColor": 16
       }
     },
+    "androidx.compose.material3/NavigationBarItemDefaults#colors()": {
+      "tag": 91,
+      "name": "NavigationBarItemDefaults.colors1",
+      "params": {},
+      "since": 19,
+      "wire": {}
+    },
+    "androidx.compose.material3/NavigationBarItemDefaults#colors(selectedIconColor:androidx.compose.ui.graphics.Color,selectedTextColor:androidx.compose.ui.graphics.Color,indicatorColor:androidx.compose.ui.graphics.Color,unselectedIconColor:androidx.compose.ui.graphics.Color,unselectedTextColor:androidx.compose.ui.graphics.Color,disabledIconColor:androidx.compose.ui.graphics.Color,disabledTextColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 92,
+      "name": "NavigationBarItemDefaults.colors2",
+      "params": {
+        "selectedIconColor": 1,
+        "selectedTextColor": 2,
+        "indicatorColor": 3,
+        "unselectedIconColor": 4,
+        "unselectedTextColor": 5,
+        "disabledIconColor": 6,
+        "disabledTextColor": 7
+      },
+      "since": 19,
+      "wire": {
+        "selectedIconColor": 19,
+        "selectedTextColor": 19,
+        "indicatorColor": 19,
+        "unselectedIconColor": 19,
+        "unselectedTextColor": 19,
+        "disabledIconColor": 19,
+        "disabledTextColor": 19
+      }
+    },
     "androidx.compose.material3/NavigationRailItemDefaults#colors()": {
       "tag": 87,
       "name": "NavigationRailItemDefaults.colors1",
@@ -4506,6 +4645,59 @@
         "unselectedColor": 12,
         "disabledSelectedColor": 12,
         "disabledUnselectedColor": 12
+      }
+    },
+    "androidx.compose.material3/SegmentedButtonDefaults#borderStroke(color:androidx.compose.ui.graphics.Color,width:androidx.compose.ui.unit.Dp)": {
+      "tag": 90,
+      "name": "SegmentedButtonDefaults.borderStroke1",
+      "params": {
+        "color": 1,
+        "width": 2
+      },
+      "since": 19,
+      "wire": {
+        "color": 19,
+        "width": 19
+      }
+    },
+    "androidx.compose.material3/SegmentedButtonDefaults#colors()": {
+      "tag": 88,
+      "name": "SegmentedButtonDefaults.colors1",
+      "params": {},
+      "since": 19,
+      "wire": {}
+    },
+    "androidx.compose.material3/SegmentedButtonDefaults#colors(activeContainerColor:androidx.compose.ui.graphics.Color,activeContentColor:androidx.compose.ui.graphics.Color,activeBorderColor:androidx.compose.ui.graphics.Color,inactiveContainerColor:androidx.compose.ui.graphics.Color,inactiveContentColor:androidx.compose.ui.graphics.Color,inactiveBorderColor:androidx.compose.ui.graphics.Color,disabledActiveContainerColor:androidx.compose.ui.graphics.Color,disabledActiveContentColor:androidx.compose.ui.graphics.Color,disabledActiveBorderColor:androidx.compose.ui.graphics.Color,disabledInactiveContainerColor:androidx.compose.ui.graphics.Color,disabledInactiveContentColor:androidx.compose.ui.graphics.Color,disabledInactiveBorderColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 89,
+      "name": "SegmentedButtonDefaults.colors2",
+      "params": {
+        "activeContainerColor": 1,
+        "activeContentColor": 2,
+        "activeBorderColor": 3,
+        "inactiveContainerColor": 4,
+        "inactiveContentColor": 5,
+        "inactiveBorderColor": 6,
+        "disabledActiveContainerColor": 7,
+        "disabledActiveContentColor": 8,
+        "disabledActiveBorderColor": 9,
+        "disabledInactiveContainerColor": 10,
+        "disabledInactiveContentColor": 11,
+        "disabledInactiveBorderColor": 12
+      },
+      "since": 19,
+      "wire": {
+        "activeContainerColor": 19,
+        "activeContentColor": 19,
+        "activeBorderColor": 19,
+        "inactiveContainerColor": 19,
+        "inactiveContentColor": 19,
+        "inactiveBorderColor": 19,
+        "disabledActiveContainerColor": 19,
+        "disabledActiveContentColor": 19,
+        "disabledActiveBorderColor": 19,
+        "disabledInactiveContainerColor": 19,
+        "disabledInactiveContentColor": 19,
+        "disabledInactiveBorderColor": 19
       }
     },
     "androidx.compose.material3/SliderDefaults#colors()": {
@@ -4800,6 +4992,63 @@
       "params": {},
       "since": 15,
       "wire": {}
+    },
+    "androidx.compose.material3/TooltipDefaults#rememberPlainTooltipPositionProvider(spacingBetweenTooltipAndAnchor:androidx.compose.ui.unit.Dp)": {
+      "tag": 95,
+      "name": "TooltipDefaults.rememberPlainTooltipPositionProvider1",
+      "params": {
+        "spacingBetweenTooltipAndAnchor": 1
+      },
+      "since": 19,
+      "wire": {
+        "spacingBetweenTooltipAndAnchor": 19
+      }
+    },
+    "androidx.compose.material3/TooltipDefaults#rememberRichTooltipPositionProvider(spacingBetweenTooltipAndAnchor:androidx.compose.ui.unit.Dp)": {
+      "tag": 96,
+      "name": "TooltipDefaults.rememberRichTooltipPositionProvider1",
+      "params": {
+        "spacingBetweenTooltipAndAnchor": 1
+      },
+      "since": 19,
+      "wire": {
+        "spacingBetweenTooltipAndAnchor": 19
+      }
+    },
+    "androidx.compose.material3/TooltipDefaults#rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor:androidx.compose.ui.unit.Dp)": {
+      "tag": 97,
+      "name": "TooltipDefaults.rememberTooltipPositionProvider1",
+      "params": {
+        "spacingBetweenTooltipAndAnchor": 1
+      },
+      "since": 19,
+      "wire": {
+        "spacingBetweenTooltipAndAnchor": 19
+      }
+    },
+    "androidx.compose.material3/TooltipDefaults#richTooltipColors()": {
+      "tag": 93,
+      "name": "TooltipDefaults.richTooltipColors1",
+      "params": {},
+      "since": 19,
+      "wire": {}
+    },
+    "androidx.compose.material3/TooltipDefaults#richTooltipColors(containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,titleContentColor:androidx.compose.ui.graphics.Color,actionContentColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 94,
+      "name": "TooltipDefaults.richTooltipColors2",
+      "params": {
+        "containerColor": 1,
+        "contentColor": 2,
+        "titleContentColor": 3,
+        "actionContentColor": 4
+      },
+      "since": 19,
+      "wire": {
+        "containerColor": 19,
+        "contentColor": 19,
+        "titleContentColor": 19,
+        "actionContentColor": 19
+      }
     },
     "androidx.compose.material3/TopAppBarDefaults#topAppBarColors()": {
       "tag": 14,

@@ -171,6 +171,19 @@ class Config(
   /** MS4-05a: declarations (by spec) that get no sample, each with its reason (a row of the report). */
   val corpusExempt: List<Pair<String, String>> = emptyList(),
   /**
+   * MS4-17b (design §31): `*Defaults` members the guest computes itself (`SegmentedButtonDefaults.itemShape`), by
+   * `<owner fq>.<member>`, each one of [GuestComputedDefaults.known]; the values owner writes them into the owner's object.
+   */
+  val guestComputedDefaults: List<String> = emptyList(),
+  /**
+   * MS4-17b (design §31): `*Defaults` factories no parameter default names, by `<owner fq>.<function>`, generated as if one
+   * did: the only makers of a required parameter's type (TooltipBox's `positionProvider`, which
+   * `TooltipDefaults.rememberPlainTooltipPositionProvider()` makes). The values owner writes them; a group with a base
+   * that takes the type lists them too, to name the owner's (its corpus samples them), and may list only ones the owner's
+   * lock has (`--factories-lock`, as for any factory it names).
+   */
+  val extraFactories: List<String> = emptyList(),
+  /**
    * MS4-05b: declarations (by spec) whose same-source samples are hand-written in another module's tests
    * (coil's: keliver-compose-coil-composeui's CoilSameSourceTest, with a fake image loader), not generated
    * into core's corpus. The report names the test and its sample ids; the row is covered, not exempt.
@@ -420,7 +433,12 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
 fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: DefaultsMirror? = null): List<Plan> {
   val seen = mutableSetOf<String>()
   return decls.map { decl ->
-    val params = classify(decl) { expr -> defaultsProblem(defaults, expr, decl) }
+    // MS4-17b: a widget's default naming Compose's non-public API (RichTooltip's `ElevationTokens.Level0`) cannot be written
+    // by the guest or the host's renderer (a factory's is snapshotted instead, FactoryPlan); the host's own default applies.
+    val params = classify(decl) { expr ->
+      defaultsProblem(defaults, expr, decl)
+        ?: defaults?.nonPublicOwner(expr, decl.imports, decl.pkg)?.let { "`$expr` names Compose's non-public `$it`; the host's default applies" }
+    }
     val blocking = params.firstOrNull { it.kind == ParamKind.BLOCK }
     if (decl.isHidden) {
       // Compose kept this overload for binary compatibility only. An old guest may still send its

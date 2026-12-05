@@ -2068,6 +2068,52 @@ public final class dev/keliver/compose/core/GenMediumTopAppBar1 {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/GenMultiChoiceSegmentedButtonRow1 {
+	public synthetic fun <init> (Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
+	public final fun component2 ()Lkotlin/jvm/functions/Function1;
+	public final fun component3 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy-ATopCFk (Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenMultiChoiceSegmentedButtonRow1;
+	public static synthetic fun copy-ATopCFk$default (Ldev/keliver/compose/core/GenMultiChoiceSegmentedButtonRow1;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenMultiChoiceSegmentedButtonRow1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlin/jvm/functions/Function1;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getSpace-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenMultiChoiceSegmentedButtonRowScope {
+	public static final field INSTANCE Ldev/keliver/compose/core/GenMultiChoiceSegmentedButtonRowScope;
+}
+
+public final class dev/keliver/compose/core/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1 {
+	public fun <init> (ZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;ZLdev/keliver/compose/material3/SegmentedButtonColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (ZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;ZLdev/keliver/compose/material3/SegmentedButtonColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Lkotlin/jvm/functions/Function1;
+	public final fun component3 ()Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun component4 ()Z
+	public final fun component5 ()Ldev/keliver/compose/material3/SegmentedButtonColors;
+	public final fun component6 ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun component7 ()Lkotlin/jvm/functions/Function0;
+	public final fun component8 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (ZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;ZLdev/keliver/compose/material3/SegmentedButtonColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1;ZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;ZLdev/keliver/compose/material3/SegmentedButtonColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getChecked ()Z
+	public final fun getColors ()Ldev/keliver/compose/material3/SegmentedButtonColors;
+	public final fun getContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun getEnabled ()Z
+	public final fun getLabel ()Lkotlin/jvm/functions/Function0;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getOnCheckedChange ()Lkotlin/jvm/functions/Function1;
+	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/GenNavigationBar1 {
 	public synthetic fun <init> (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -2747,6 +2793,34 @@ public final class dev/keliver/compose/core/GenRowScopeAnimatedVisibility1 {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/keliver/compose/core/GenRowScopeNavigationBarItem1 {
+	public fun <init> (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/material3/NavigationBarItemColors;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/material3/NavigationBarItemColors;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Lkotlin/jvm/functions/Function0;
+	public final fun component3 ()Lkotlin/jvm/functions/Function0;
+	public final fun component4 ()Z
+	public final fun component5 ()Lkotlin/jvm/functions/Function0;
+	public final fun component6 ()Z
+	public final fun component7 ()Z
+	public final fun component8 ()Ldev/keliver/compose/material3/NavigationBarItemColors;
+	public final fun component9 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/material3/NavigationBarItemColors;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenRowScopeNavigationBarItem1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenRowScopeNavigationBarItem1;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/material3/NavigationBarItemColors;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenRowScopeNavigationBarItem1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAlwaysShowLabel ()Z
+	public final fun getColors ()Ldev/keliver/compose/material3/NavigationBarItemColors;
+	public final fun getEnabled ()Z
+	public final fun getIcon ()Lkotlin/jvm/functions/Function0;
+	public final fun getLabel ()Lkotlin/jvm/functions/Function0;
+	public final fun getLabelPresent ()Z
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public final fun getSelected ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/core/GenRowScopeWeight1 {
 	public fun <init> (FZ)V
 	public synthetic fun <init> (FZILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -2865,6 +2939,52 @@ public final class dev/keliver/compose/core/GenShadow1 {
 	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getSpotColor-G4xQfSE ()J
 	public final fun getSpotColorIsDefault ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenSingleChoiceSegmentedButtonRow1 {
+	public synthetic fun <init> (Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
+	public final fun component2 ()Lkotlin/jvm/functions/Function1;
+	public final fun component3 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy-ATopCFk (Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenSingleChoiceSegmentedButtonRow1;
+	public static synthetic fun copy-ATopCFk$default (Ldev/keliver/compose/core/GenSingleChoiceSegmentedButtonRow1;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenSingleChoiceSegmentedButtonRow1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlin/jvm/functions/Function1;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getSpace-f_ZEbYQ ()Ldev/keliver/compose/ui/unit/Dp;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/keliver/compose/core/GenSingleChoiceSegmentedButtonRowScope {
+	public static final field INSTANCE Ldev/keliver/compose/core/GenSingleChoiceSegmentedButtonRowScope;
+}
+
+public final class dev/keliver/compose/core/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1 {
+	public fun <init> (ZLkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;ZLdev/keliver/compose/material3/SegmentedButtonColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (ZLkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;ZLdev/keliver/compose/material3/SegmentedButtonColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Lkotlin/jvm/functions/Function0;
+	public final fun component3 ()Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun component4 ()Z
+	public final fun component5 ()Ldev/keliver/compose/material3/SegmentedButtonColors;
+	public final fun component6 ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun component7 ()Lkotlin/jvm/functions/Function0;
+	public final fun component8 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (ZLkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;ZLdev/keliver/compose/material3/SegmentedButtonColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1;ZLkotlin/jvm/functions/Function0;Ldev/keliver/compose/ui/graphics/Shape;ZLdev/keliver/compose/material3/SegmentedButtonColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getColors ()Ldev/keliver/compose/material3/SegmentedButtonColors;
+	public final fun getContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun getEnabled ()Z
+	public final fun getLabel ()Lkotlin/jvm/functions/Function0;
+	public final fun getModifierEvent ()Lkotlin/jvm/functions/Function1;
+	public final fun getOnClick ()Lkotlin/jvm/functions/Function0;
+	public final fun getSelected ()Z
+	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

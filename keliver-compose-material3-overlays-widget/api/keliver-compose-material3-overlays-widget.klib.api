@@ -141,6 +141,53 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget
     abstract fun tonalElevation(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.material3overlays.widget/GenSearchBar1.tonalElevation|tonalElevation(dev.keliver.compose.ui.unit.Dp?){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget/GenTooltipBox1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.material3overlays.widget/GenTooltipBox1|null[0]
+    abstract val content // dev.keliver.compose.material3overlays.widget/GenTooltipBox1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3overlays.widget/GenTooltipBox1.content.<get-content>|<get-content>(){}[0]
+    abstract val tooltip // dev.keliver.compose.material3overlays.widget/GenTooltipBox1.tooltip|{}tooltip[0]
+        abstract fun <get-tooltip>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3overlays.widget/GenTooltipBox1.tooltip.<get-tooltip>|<get-tooltip>(){}[0]
+
+    abstract fun enableUserInput(kotlin/Boolean) // dev.keliver.compose.material3overlays.widget/GenTooltipBox1.enableUserInput|enableUserInput(kotlin.Boolean){}[0]
+    abstract fun focusable(kotlin/Boolean) // dev.keliver.compose.material3overlays.widget/GenTooltipBox1.focusable|focusable(kotlin.Boolean){}[0]
+    abstract fun hasAction(kotlin/Boolean) // dev.keliver.compose.material3overlays.widget/GenTooltipBox1.hasAction|hasAction(kotlin.Boolean){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenTooltipBox1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun onDismissRequest(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenTooltipBox1.onDismissRequest|onDismissRequest(kotlin.Function0<kotlin.Unit>?){}[0]
+    abstract fun positionProvider(dev.keliver.compose.ui.window/PopupPositionProvider) // dev.keliver.compose.material3overlays.widget/GenTooltipBox1.positionProvider|positionProvider(dev.keliver.compose.ui.window.PopupPositionProvider){}[0]
+    abstract fun state(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.material3overlays.widget/GenTooltipBox1.state|state(dev.keliver.compose.remote.RemoteObjectWire){}[0]
+    abstract fun stateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenTooltipBox1.stateReport|stateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget/GenTooltipScopePlainTooltip1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.material3overlays.widget/GenTooltipScopePlainTooltip1|null[0]
+    abstract val content // dev.keliver.compose.material3overlays.widget/GenTooltipScopePlainTooltip1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3overlays.widget/GenTooltipScopePlainTooltip1.content.<get-content>|<get-content>(){}[0]
+
+    abstract fun caretShape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.material3overlays.widget/GenTooltipScopePlainTooltip1.caretShape|caretShape(dev.keliver.compose.ui.graphics.Shape?){}[0]
+    abstract fun containerColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.material3overlays.widget/GenTooltipScopePlainTooltip1.containerColor|containerColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun contentColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.material3overlays.widget/GenTooltipScopePlainTooltip1.contentColor|contentColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun maxWidth(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.material3overlays.widget/GenTooltipScopePlainTooltip1.maxWidth|maxWidth(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenTooltipScopePlainTooltip1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun shadowElevation(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.material3overlays.widget/GenTooltipScopePlainTooltip1.shadowElevation|shadowElevation(dev.keliver.compose.ui.unit.Dp){}[0]
+    abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.material3overlays.widget/GenTooltipScopePlainTooltip1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
+    abstract fun tonalElevation(dev.keliver.compose.ui.unit/Dp) // dev.keliver.compose.material3overlays.widget/GenTooltipScopePlainTooltip1.tonalElevation|tonalElevation(dev.keliver.compose.ui.unit.Dp){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1|null[0]
+    abstract val action // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.action|{}action[0]
+        abstract fun <get-action>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.action.<get-action>|<get-action>(){}[0]
+    abstract val text // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.text|{}text[0]
+        abstract fun <get-text>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.text.<get-text>|<get-text>(){}[0]
+    abstract val title // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.title|{}title[0]
+        abstract fun <get-title>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.title.<get-title>|<get-title>(){}[0]
+
+    abstract fun actionPresent(kotlin/Boolean) // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.actionPresent|actionPresent(kotlin.Boolean){}[0]
+    abstract fun caretShape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.caretShape|caretShape(dev.keliver.compose.ui.graphics.Shape?){}[0]
+    abstract fun colors(dev.keliver.compose.material3/RichTooltipColors?) // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.colors|colors(dev.keliver.compose.material3.RichTooltipColors?){}[0]
+    abstract fun maxWidth(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.maxWidth|maxWidth(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
+    abstract fun titlePresent(kotlin/Boolean) // dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1.titlePresent|titlePresent(kotlin.Boolean){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory { // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory|null[0]
     abstract fun GenAlertDialog1(): dev.keliver.compose.material3overlays.widget/GenAlertDialog1<#A> // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory.GenAlertDialog1|GenAlertDialog1(){}[0]
     abstract fun GenBasicAlertDialog1(): dev.keliver.compose.material3overlays.widget/GenBasicAlertDialog1<#A> // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory.GenBasicAlertDialog1|GenBasicAlertDialog1(){}[0]
@@ -150,6 +197,9 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget
     abstract fun GenDropdownMenuItem1(): dev.keliver.compose.material3overlays.widget/GenDropdownMenuItem1<#A> // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory.GenDropdownMenuItem1|GenDropdownMenuItem1(){}[0]
     abstract fun GenModalBottomSheet1(): dev.keliver.compose.material3overlays.widget/GenModalBottomSheet1<#A> // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory.GenModalBottomSheet1|GenModalBottomSheet1(){}[0]
     abstract fun GenSearchBar1(): dev.keliver.compose.material3overlays.widget/GenSearchBar1<#A> // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory.GenSearchBar1|GenSearchBar1(){}[0]
+    abstract fun GenTooltipBox1(): dev.keliver.compose.material3overlays.widget/GenTooltipBox1<#A> // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory.GenTooltipBox1|GenTooltipBox1(){}[0]
+    abstract fun GenTooltipScopePlainTooltip1(): dev.keliver.compose.material3overlays.widget/GenTooltipScopePlainTooltip1<#A> // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory.GenTooltipScopePlainTooltip1|GenTooltipScopePlainTooltip1(){}[0]
+    abstract fun GenTooltipScopeRichTooltip1(): dev.keliver.compose.material3overlays.widget/GenTooltipScopeRichTooltip1<#A> // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactory.GenTooltipScopeRichTooltip1|GenTooltipScopeRichTooltip1(){}[0]
 }
 
 final class <#A: kotlin/Any> dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetSystem : dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetFactoryOwner<#A>, dev.keliver.widget/WidgetSystem<#A> { // dev.keliver.compose.material3overlays.widget/KeliverComposeMaterial3OverlaysWidgetSystem|null[0]

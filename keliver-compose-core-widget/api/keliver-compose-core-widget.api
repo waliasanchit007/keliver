@@ -654,6 +654,23 @@ public abstract interface class dev/keliver/compose/core/widget/GenMediumTopAppB
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/GenMultiChoiceSegmentedButtonRow1 : dev/keliver/widget/Widget {
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun space-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1 : dev/keliver/widget/Widget {
+	public abstract fun checked (Z)V
+	public abstract fun colors (Ldev/keliver/compose/material3/SegmentedButtonColors;)V
+	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun enabled (Z)V
+	public abstract fun getLabel ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onCheckedChange (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/GenNavigationBar1 : dev/keliver/widget/Widget {
 	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
@@ -833,6 +850,18 @@ public abstract interface class dev/keliver/compose/core/widget/GenRowScopeAnima
 	public abstract fun visible (Z)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/GenRowScopeNavigationBarItem1 : dev/keliver/widget/Widget {
+	public abstract fun alwaysShowLabel (Z)V
+	public abstract fun colors (Ldev/keliver/compose/material3/NavigationBarItemColors;)V
+	public abstract fun enabled (Z)V
+	public abstract fun getIcon ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getLabel ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun labelPresent (Z)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onClick (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun selected (Z)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/GenScaffold1 : dev/keliver/widget/Widget {
 	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun contentColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
@@ -853,6 +882,23 @@ public abstract interface class dev/keliver/compose/core/widget/GenSecondaryTabR
 	public abstract fun getTabs ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun selectedTabIndex (I)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenSingleChoiceSegmentedButtonRow1 : dev/keliver/widget/Widget {
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun space-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1 : dev/keliver/widget/Widget {
+	public abstract fun colors (Ldev/keliver/compose/material3/SegmentedButtonColors;)V
+	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun enabled (Z)V
+	public abstract fun getLabel ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onClick (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun selected (Z)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenSlider1 : dev/keliver/widget/Widget {
@@ -1206,6 +1252,8 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenLinearProgressIndicator1 ()Ldev/keliver/compose/core/widget/GenLinearProgressIndicator1;
 	public abstract fun GenListItem1 ()Ldev/keliver/compose/core/widget/GenListItem1;
 	public abstract fun GenMediumTopAppBar1 ()Ldev/keliver/compose/core/widget/GenMediumTopAppBar1;
+	public abstract fun GenMultiChoiceSegmentedButtonRow1 ()Ldev/keliver/compose/core/widget/GenMultiChoiceSegmentedButtonRow1;
+	public abstract fun GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1 ()Ldev/keliver/compose/core/widget/GenMultiChoiceSegmentedButtonRowScopeSegmentedButton1;
 	public abstract fun GenNavigationBar1 ()Ldev/keliver/compose/core/widget/GenNavigationBar1;
 	public abstract fun GenNavigationRail1 ()Ldev/keliver/compose/core/widget/GenNavigationRail1;
 	public abstract fun GenNavigationRailItem1 ()Ldev/keliver/compose/core/widget/GenNavigationRailItem1;
@@ -1240,12 +1288,15 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenRotate1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenRotate1;)V
 	public abstract fun GenRow1 ()Ldev/keliver/compose/core/widget/GenRow1;
 	public abstract fun GenRowScopeAnimatedVisibility1 ()Ldev/keliver/compose/core/widget/GenRowScopeAnimatedVisibility1;
+	public abstract fun GenRowScopeNavigationBarItem1 ()Ldev/keliver/compose/core/widget/GenRowScopeNavigationBarItem1;
 	public abstract fun GenScaffold1 ()Ldev/keliver/compose/core/widget/GenScaffold1;
 	public abstract fun GenScale1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenScale1;)V
 	public abstract fun GenSecondaryTabRow1 ()Ldev/keliver/compose/core/widget/GenSecondaryTabRow1;
 	public abstract fun GenSelectable1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectable1;)V
 	public abstract fun GenSelectableGroup1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSelectableGroup1;)V
 	public abstract fun GenShadow1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenShadow1;)V
+	public abstract fun GenSingleChoiceSegmentedButtonRow1 ()Ldev/keliver/compose/core/widget/GenSingleChoiceSegmentedButtonRow1;
+	public abstract fun GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1 ()Ldev/keliver/compose/core/widget/GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1;
 	public abstract fun GenSize1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSize1;)V
 	public abstract fun GenSize2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSize2;)V
 	public abstract fun GenSizeIn1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenSizeIn1;)V

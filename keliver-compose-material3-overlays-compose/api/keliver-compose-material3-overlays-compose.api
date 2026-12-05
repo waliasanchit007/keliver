@@ -13,8 +13,12 @@ public final class dev/keliver/compose/material3/GeneratedOverlaysKt {
 	public static final fun DropdownMenuItem (Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/compose/material3/MenuItemColors;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 	public static final fun ModalBottomSheet-TZ4DulY (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/SheetState;FZLdev/keliver/compose/ui/graphics/Shape;JJFJLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ljava/lang/Object;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
 	public static final fun ModalBottomSheet-mnK6SnE (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/SheetState;FZLdev/keliver/compose/ui/graphics/Shape;JJFJLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;III)V
+	public static final fun PlainTooltip-M_58UhE (Ldev/keliver/compose/material3/TooltipScope;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;FLdev/keliver/compose/ui/graphics/Shape;JJFFLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun RichTooltip-Dprd-bI (Ldev/keliver/compose/material3/TooltipScope;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Shape;FLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/RichTooltipColors;FFLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
+	public static final fun RichTooltip-JvoyPQk (Ldev/keliver/compose/material3/TooltipScope;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Shape;FLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/RichTooltipColors;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun SearchBar-54LSi_A (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;FFLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun SearchBar-YTNR0Q0 (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/SearchBarColors;FFLdev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun TooltipBox (Ldev/keliver/compose/ui/window/PopupPositionProvider;Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/material3/TooltipState;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function0;ZZZLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/material3/GeneratedRemoteOverlaysKt {
@@ -100,5 +104,20 @@ public final class dev/keliver/compose/material3overlays/compose/GenModalBottomS
 
 public final class dev/keliver/compose/material3overlays/compose/GenSearchBar1Kt {
 	public static final fun GenSearchBar1-dbnz0-Y (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/material3overlays/compose/GenTooltipBox1Kt {
+	public static final fun GenTooltipBox1 (Ldev/keliver/compose/ui/window/PopupPositionProvider;Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;ZZZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+}
+
+public abstract interface class dev/keliver/compose/material3overlays/compose/GenTooltipScope {
+}
+
+public final class dev/keliver/compose/material3overlays/compose/GenTooltipScopePlainTooltip1Kt {
+	public static final fun GenTooltipScopePlainTooltip1-eHog0wo (Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;FFLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/material3overlays/compose/GenTooltipScopeRichTooltip1Kt {
+	public static final fun GenTooltipScopeRichTooltip1-s19_JLU (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/unit/Dp;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/RichTooltipColors;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 

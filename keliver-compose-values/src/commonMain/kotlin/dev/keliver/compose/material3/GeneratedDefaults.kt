@@ -176,6 +176,18 @@ public class MenuItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.k
   }
 }
 
+/** Compose's `androidx.compose.material3.NavigationBarItemColors`, made only by `NavigationBarItemDefaults.colors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = NavigationBarItemColors.Codec::class)
+public class NavigationBarItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<NavigationBarItemColors>("dev.keliver.compose.material3.NavigationBarItemColors", ::NavigationBarItemColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: NavigationBarItemColors = NavigationBarItemColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
 /** Compose's `androidx.compose.material3.NavigationRailItemColors`, made only by `NavigationRailItemDefaults.colors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = NavigationRailItemColors.Codec::class)
@@ -200,6 +212,18 @@ public class RadioButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : de
   }
 }
 
+/** Compose's `androidx.compose.material3.RichTooltipColors`, made only by `TooltipDefaults.richTooltipColors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = RichTooltipColors.Codec::class)
+public class RichTooltipColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<RichTooltipColors>("dev.keliver.compose.material3.RichTooltipColors", ::RichTooltipColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: RichTooltipColors = RichTooltipColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
 /** Compose's `androidx.compose.material3.SearchBarColors`, made only by `SearchBarDefaults.colors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = SearchBarColors.Codec::class)
@@ -209,6 +233,18 @@ public class SearchBarColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.
   public companion object {
     /** An explicit `null` where the parameter's default is not null. */
     public val ExplicitNull: SearchBarColors = SearchBarColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
+/** Compose's `androidx.compose.material3.SegmentedButtonColors`, made only by `SegmentedButtonDefaults.colors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = SegmentedButtonColors.Codec::class)
+public class SegmentedButtonColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<SegmentedButtonColors>("dev.keliver.compose.material3.SegmentedButtonColors", ::SegmentedButtonColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: SegmentedButtonColors = SegmentedButtonColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
   }
 }
 
@@ -1590,6 +1626,36 @@ public object NavigationBarDefaults {
     get() = throw UnsupportedOperationException("Keliver: `NavigationBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
+/** The guest's `androidx.compose.material3.NavigationBarItemDefaults`: the members the generated API names (design §5–§7). */
+public object NavigationBarItemDefaults {
+  /** Creates a [NavigationBarItemColors] with the provided colors according to the Material specification. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+  ): dev.keliver.compose.material3.NavigationBarItemColors = dev.keliver.compose.material3.NavigationBarItemColors(dev.keliver.compose.wire.DefaultsCall(91))
+
+  /** Creates a [NavigationBarItemColors] with the provided colors according to the Material specification. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    selectedIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    selectedTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    indicatorColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unselectedIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    unselectedTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledIconColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledTextColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.NavigationBarItemColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (selectedIconColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(selectedIconColor)
+    if (selectedTextColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(selectedTextColor)
+    if (indicatorColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(indicatorColor)
+    if (unselectedIconColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(unselectedIconColor)
+    if (unselectedTextColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(unselectedTextColor)
+    if (disabledIconColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(disabledIconColor)
+    if (disabledTextColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledTextColor)
+    return dev.keliver.compose.material3.NavigationBarItemColors(dev.keliver.compose.wire.DefaultsCall(92, args))
+  }
+}
+
 /** The guest's `androidx.compose.material3.NavigationRailDefaults`: the members the generated API names (design §5–§7). */
 public object NavigationRailDefaults {
   /** A reference: the host reads `NavigationRailDefaults.ContainerColor` where the widget renders. */
@@ -1838,6 +1904,93 @@ public object SearchBarDefaults {
   @Deprecated("Keliver: `SearchBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val windowInsets: Nothing
     get() = throw UnsupportedOperationException("Keliver: `SearchBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+}
+
+/** The guest's `androidx.compose.material3.SegmentedButtonDefaults`: the members the generated API names (design §5–§7). */
+public object SegmentedButtonDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val BorderWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val ContentPadding: dev.keliver.compose.foundation.layout.PaddingValues = dev.keliver.compose.foundation.layout.PaddingValues(start = dev.keliver.compose.ui.unit.Dp(12f), top = dev.keliver.compose.ui.unit.Dp(8f), end = dev.keliver.compose.ui.unit.Dp(12f), bottom = dev.keliver.compose.ui.unit.Dp(8f))
+
+  @Deprecated("Keliver: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public fun Icon(vararg args: Any?): Nothing = throw UnsupportedOperationException("Keliver: `SegmentedButtonDefaults.Icon`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** Default factory for Segmented Button [BorderStroke] can be customized through [width], and [color]. */
+  public fun borderStroke(
+    color: dev.keliver.compose.ui.graphics.Color,
+    width: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f),
+  ): dev.keliver.compose.foundation.BorderStroke {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    args[1] = dev.keliver.compose.wire.defaultsArg(color)
+    if (width != (dev.keliver.compose.ui.unit.Dp(1f))) args[2] = dev.keliver.compose.wire.defaultsArg(width)
+    return dev.keliver.compose.foundation.BorderStroke.ofCall(dev.keliver.compose.wire.DefaultsCall(90, args))
+  }
+
+  /** Creates a [SegmentedButtonColors] that represents the different colors used in a [SegmentedButton] in different states. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+  ): dev.keliver.compose.material3.SegmentedButtonColors = dev.keliver.compose.material3.SegmentedButtonColors(dev.keliver.compose.wire.DefaultsCall(88))
+
+  /** Creates a [SegmentedButtonColors] that represents the different colors used in a [SegmentedButton] in different states. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    activeContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    activeContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    activeBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    inactiveContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    inactiveContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    inactiveBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledActiveContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledActiveContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledActiveBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledInactiveContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledInactiveContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    disabledInactiveBorderColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.SegmentedButtonColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (activeContainerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(activeContainerColor)
+    if (activeContentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(activeContentColor)
+    if (activeBorderColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(activeBorderColor)
+    if (inactiveContainerColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(inactiveContainerColor)
+    if (inactiveContentColor != (Color.Unspecified)) args[5] = dev.keliver.compose.wire.defaultsArg(inactiveContentColor)
+    if (inactiveBorderColor != (Color.Unspecified)) args[6] = dev.keliver.compose.wire.defaultsArg(inactiveBorderColor)
+    if (disabledActiveContainerColor != (Color.Unspecified)) args[7] = dev.keliver.compose.wire.defaultsArg(disabledActiveContainerColor)
+    if (disabledActiveContentColor != (Color.Unspecified)) args[8] = dev.keliver.compose.wire.defaultsArg(disabledActiveContentColor)
+    if (disabledActiveBorderColor != (Color.Unspecified)) args[9] = dev.keliver.compose.wire.defaultsArg(disabledActiveBorderColor)
+    if (disabledInactiveContainerColor != (Color.Unspecified)) args[10] = dev.keliver.compose.wire.defaultsArg(disabledInactiveContainerColor)
+    if (disabledInactiveContentColor != (Color.Unspecified)) args[11] = dev.keliver.compose.wire.defaultsArg(disabledInactiveContentColor)
+    if (disabledInactiveBorderColor != (Color.Unspecified)) args[12] = dev.keliver.compose.wire.defaultsArg(disabledInactiveBorderColor)
+    return dev.keliver.compose.material3.SegmentedButtonColors(dev.keliver.compose.wire.DefaultsCall(89, args))
+  }
+
+  /** Compose's `baseShape` (`OutlinedSegmentedButtonTokens.Shape`, the full-corner token, drawn as `CircleShape`). */
+  public val baseShape: dev.keliver.compose.foundation.shape.CornerBasedShape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.foundation.shape.CircleShape
+
+  /** Compose's `itemShape`, computed in the guest: [baseShape] for one button, its start for the first, its end for the last, a rectangle between. */
+  @androidx.compose.runtime.Composable
+  public fun itemShape(
+    index: Int,
+    count: Int,
+    baseShape: dev.keliver.compose.foundation.shape.CornerBasedShape = this.baseShape,
+  ): dev.keliver.compose.ui.graphics.Shape {
+    if (count == 1) return baseShape
+    val zero = dev.keliver.compose.foundation.shape.CornerSize(dev.keliver.compose.ui.unit.Dp(0f))
+    fun copy(topStart: dev.keliver.compose.foundation.shape.CornerSize, topEnd: dev.keliver.compose.foundation.shape.CornerSize, bottomEnd: dev.keliver.compose.foundation.shape.CornerSize, bottomStart: dev.keliver.compose.foundation.shape.CornerSize): dev.keliver.compose.ui.graphics.Shape =
+      if (baseShape is dev.keliver.compose.foundation.shape.CutCornerShape) {
+        dev.keliver.compose.foundation.shape.CutCornerShape(topStart, topEnd, bottomEnd, bottomStart)
+      } else {
+        dev.keliver.compose.foundation.shape.RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)
+      }
+    return when (index) {
+      0 -> copy(baseShape.topStart, zero, zero, baseShape.bottomStart)
+      count - 1 -> copy(zero, baseShape.topEnd, baseShape.bottomEnd, zero)
+      else -> dev.keliver.compose.ui.graphics.RectangleShape
+    }
+  }
 }
 
 /** The guest's `androidx.compose.material3.SliderDefaults`: the members the generated API names (design §5–§7). */
@@ -2226,6 +2379,94 @@ public object TimePickerDialogDefaults {
   public val shape: dev.keliver.compose.ui.graphics.Shape
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TimePickerDialogDefaults.shape")
+}
+
+/** The guest's `androidx.compose.material3.TooltipDefaults`: the members the generated API names (design §5–§7). */
+public object TooltipDefaults {
+  /** A reference: the host reads `TooltipDefaults.plainTooltipContainerColor` where the widget renders. */
+  public val plainTooltipContainerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("TooltipDefaults.plainTooltipContainerColor")
+
+  /** A reference: the host reads `TooltipDefaults.plainTooltipContainerShape` where the widget renders. */
+  public val plainTooltipContainerShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TooltipDefaults.plainTooltipContainerShape")
+
+  /** A reference: the host reads `TooltipDefaults.plainTooltipContentColor` where the widget renders. */
+  public val plainTooltipContentColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("TooltipDefaults.plainTooltipContentColor")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val plainTooltipMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(200f)
+
+  /** [PopupPositionProvider] that should be used with [PlainTooltip]. */
+  @androidx.compose.runtime.Composable
+  public fun rememberPlainTooltipPositionProvider(
+    spacingBetweenTooltipAndAnchor: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f),
+  ): dev.keliver.compose.ui.window.PopupPositionProvider {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (spacingBetweenTooltipAndAnchor != (dev.keliver.compose.ui.unit.Dp(4f))) args[1] = dev.keliver.compose.wire.defaultsArg(spacingBetweenTooltipAndAnchor)
+    return dev.keliver.compose.ui.window.PopupPositionProvider(dev.keliver.compose.wire.DefaultsCall(95, args))
+  }
+
+  /** [PopupPositionProvider] that should be used with [RichTooltip]. */
+  @androidx.compose.runtime.Composable
+  public fun rememberRichTooltipPositionProvider(
+    spacingBetweenTooltipAndAnchor: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f),
+  ): dev.keliver.compose.ui.window.PopupPositionProvider {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (spacingBetweenTooltipAndAnchor != (dev.keliver.compose.ui.unit.Dp(4f))) args[1] = dev.keliver.compose.wire.defaultsArg(spacingBetweenTooltipAndAnchor)
+    return dev.keliver.compose.ui.window.PopupPositionProvider(dev.keliver.compose.wire.DefaultsCall(96, args))
+  }
+
+  /** [PopupPositionProvider] that should be used with either [RichTooltip] or [PlainTooltip]. */
+  @androidx.compose.runtime.Composable
+  public fun rememberTooltipPositionProvider(
+    spacingBetweenTooltipAndAnchor: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f),
+  ): dev.keliver.compose.ui.window.PopupPositionProvider {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (spacingBetweenTooltipAndAnchor != (dev.keliver.compose.ui.unit.Dp(4f))) args[1] = dev.keliver.compose.wire.defaultsArg(spacingBetweenTooltipAndAnchor)
+    return dev.keliver.compose.ui.window.PopupPositionProvider(dev.keliver.compose.wire.DefaultsCall(97, args))
+  }
+
+  /** [PopupPositionProvider] that should be used with either [RichTooltip] or [PlainTooltip]. */
+  @Deprecated("Keliver: 'positioning': androidx.compose.material3.TooltipAnchorPosition cannot cross to the host (docs/COMPOSE_GENERATOR_DESIGN.md §6).", level = DeprecationLevel.ERROR)
+  @androidx.compose.runtime.Composable
+  public fun rememberTooltipPositionProvider(
+    positioning: Any?,
+    spacingBetweenTooltipAndAnchor: dev.keliver.compose.ui.unit.Dp = TODO("unreachable"),
+  ): dev.keliver.compose.ui.window.PopupPositionProvider = throw UnsupportedOperationException("Keliver: 'positioning': androidx.compose.material3.TooltipAnchorPosition cannot cross to the host (docs/COMPOSE_GENERATOR_DESIGN.md §6).")
+
+  /** Method to create a [RichTooltipColors] for [RichTooltip] using [RichTooltipTokens] to obtain the default colors. */
+  @androidx.compose.runtime.Composable
+  public fun richTooltipColors(
+  ): dev.keliver.compose.material3.RichTooltipColors = dev.keliver.compose.material3.RichTooltipColors(dev.keliver.compose.wire.DefaultsCall(93))
+
+  /** Method to create a [RichTooltipColors] for [RichTooltip] using [RichTooltipTokens] to obtain the default colors. */
+  @androidx.compose.runtime.Composable
+  public fun richTooltipColors(
+    containerColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    contentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    titleContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+    actionContentColor: dev.keliver.compose.ui.graphics.Color = Color.Unspecified,
+  ): dev.keliver.compose.material3.RichTooltipColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (containerColor != (Color.Unspecified)) args[1] = dev.keliver.compose.wire.defaultsArg(containerColor)
+    if (contentColor != (Color.Unspecified)) args[2] = dev.keliver.compose.wire.defaultsArg(contentColor)
+    if (titleContentColor != (Color.Unspecified)) args[3] = dev.keliver.compose.wire.defaultsArg(titleContentColor)
+    if (actionContentColor != (Color.Unspecified)) args[4] = dev.keliver.compose.wire.defaultsArg(actionContentColor)
+    return dev.keliver.compose.material3.RichTooltipColors(dev.keliver.compose.wire.DefaultsCall(94, args))
+  }
+
+  /** A reference: the host reads `TooltipDefaults.richTooltipContainerShape` where the widget renders. */
+  public val richTooltipContainerShape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("TooltipDefaults.richTooltipContainerShape")
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val richTooltipMaxWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(320f)
 }
 
 /** The guest's `androidx.compose.material3.TopAppBarDefaults`: the members the generated API names (design §5–§7). */

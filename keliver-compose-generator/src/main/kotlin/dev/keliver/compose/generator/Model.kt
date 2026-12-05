@@ -113,6 +113,16 @@ data class DeclInfo(
    */
   val widgetReceiver: TypeRef? get() = receiver?.takeIf { returns.fq != MODIFIER }
 
+  /**
+   * MS4-17b (design §31): set by [ApiReader.find] when this widget extends a scope and Compose has no receiver-less
+   * overload with the same parameters (`SingleChoiceSegmentedButtonRowScope.SegmentedButton`, `RowScope.NavigationBarItem`,
+   * `TooltipScope.PlainTooltip`), unlike `ColumnScope.AnimatedVisibility`, whose plain overload the renderer calls.
+   */
+  var needsScope: Boolean = false
+
+  /** The scope whose real host object the renderer is called on (§31), or null for every other declaration. */
+  val scopeReceiver: TypeRef? get() = widgetReceiver?.takeIf { needsScope }
+
   /** The guest's package for this declaration: `dev.keliver.` + the package without `androidx.`. */
   val mirrorPkg: String get() = mirrorPackage(pkg)
 }

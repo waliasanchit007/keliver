@@ -112,7 +112,11 @@ class CorpusEmitTest {
       // The overlays group's DropdownMenuItem adds the two MenuDefaults.itemColors overloads, exempt the same way (none): 9.
       // Then core's navigation family: 13 widgets (12 full; NavigationRailItem partial, its colours have no explicit overload)
       // and NavigationRailItemDefaults.colors() (full): 241 full, 8 partial.
-      listOf(241, 8, 0, 9),
+      // MS4-17b (design §31): the scope-receiving widgets, all full: the two segmented rows, the two SegmentedButtons and
+      // NavigationBarItem (5), SegmentedButtonDefaults.colors (2), .borderStroke (1) and NavigationBarItemDefaults.colors (2): 251.
+      // The factories core writes for the overlays' tooltips are exempt here (sampled in that group's report): the two
+      // TooltipDefaults.richTooltipColors overloads and the three position providers (extraFactories): 14 none.
+      listOf(251, 8, 0, 14),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
@@ -158,13 +162,16 @@ class CorpusEmitTest {
     assertTrue(p.any { it[0].startsWith("DatePickerDefaults.colors(") && it[2] == "full" }, p.toString())
     val o = rows(overlays.report("material3-overlays"))
     fun orow(name: String) = o.first { it[0].startsWith(name) }
-    // MS4-18: the overlays' eight widgets each have their samples, SheetState is driven by ModalBottomSheet (full), and TooltipState
-    // stays created-only until the tooltips come (MS4-17b's TooltipScope receivers).
-    for (w in listOf("ModalBottomSheet(", "BottomSheetScaffold(", "AlertDialog(", "BasicAlertDialog(", "DropdownMenu(", "DropdownMenuItem(", "SearchBar(", "DockedSearchBar(")) {
+    // MS4-18: the overlays' eight widgets each have their samples, SheetState is driven by ModalBottomSheet (full); MS4-17b's
+    // tooltips (TooltipScope receivers, design §31) drive TooltipState through TooltipBox (full).
+    for (w in listOf(
+      "ModalBottomSheet(", "BottomSheetScaffold(", "AlertDialog(", "BasicAlertDialog(", "DropdownMenu(", "DropdownMenuItem(", "SearchBar(", "DockedSearchBar(",
+      "TooltipBox(", "TooltipScope.PlainTooltip(", "TooltipScope.RichTooltip(",
+    )) {
       assertTrue(orow(w)[2] in setOf("full", "partial"), "$w: ${orow(w)}")
     }
     assertEquals("full", orow("SheetState")[2])
-    assertEquals("partial", orow("TooltipState")[2])
+    assertEquals("full", orow("TooltipState")[2])
     assertEquals(2, o.count { it[0].startsWith("MenuDefaults.itemColors(") && it[2] == "full" }, "the core-owned item colours, sampled as DropdownMenuItem's argument")
     for (report in listOf(pickers.report("material3-pickers"), overlays.report("material3-overlays"))) {
       assertTrue("0 uncovered (no sample and no reason)" in report, report.lines().last { it.isNotBlank() })
