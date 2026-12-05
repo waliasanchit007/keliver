@@ -16,11 +16,19 @@ import dev.keliver.schema.Widget
 @Schema(
   members = [
     GenTimeInput1::class,
+    GenTimePicker1::class,
+    GenDatePicker1::class,
+    GenDateRangePicker1::class,
+    GenDatePickerDialog1::class,
+    GenTimePickerDialog1::class,
   ],
   dependencies = [
   ],
 )
 public interface KeliverComposeMaterial3Pickers
+
+/** The schema's marker for `androidx.compose.foundation.layout.ColumnScope`. */
+public object GenColumnScope
 
 /** `androidx.compose.material3.TimeInput`: Time pickers help users select and set a specific time. */
 @Widget(1)
@@ -28,6 +36,68 @@ public data class GenTimeInput1(
   @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(4) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(3) val colors: dev.keliver.compose.material3.TimePickerColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.TimePicker`: [Material Design time picker](https://m3.material.io/components/time-pickers/overview) Time pickers help users select and set a specific time. */
+@Widget(2)
+public data class GenTimePicker1(
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(5) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val colors: dev.keliver.compose.material3.TimePickerColors?,
+  @Property(4) val layoutType: dev.keliver.compose.material3.TimePickerLayoutType?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.DatePicker`: [Material Design date picker](https://m3.material.io/components/date-pickers/overview) Date pickers let people select a date and preferably should be embedded into Dialogs. */
+@Widget(3)
+public data class GenDatePicker1(
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(9) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val dateFormatter: dev.keliver.compose.material3.DatePickerFormatter?,
+  @Property(4) val colors: dev.keliver.compose.material3.DatePickerColors?,
+  @Property(7) val showModeToggle: kotlin.Boolean,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.DateRangePicker`: [Material Design date range picker](https://m3.material.io/components/date-pickers/overview) Date range pickers let people select a range of dates and can be embedded into Dialogs. */
+@Widget(4)
+public data class GenDateRangePicker1(
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(9) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val dateFormatter: dev.keliver.compose.material3.DatePickerFormatter?,
+  @Property(4) val colors: dev.keliver.compose.material3.DatePickerColors?,
+  @Property(7) val showModeToggle: kotlin.Boolean,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.DatePickerDialog`: [Material Design date picker dialog](https://m3.material.io/components/date-pickers/overview) A dialog for displaying a [DatePicker]. */
+@Widget(5)
+public data class GenDatePickerDialog1(
+  @Property(1) val onDismissRequest: (() -> Unit)?,
+  @Children(2) val confirmButton: () -> Unit,
+  @Children(4) val dismissButton: () -> Unit,
+  @Property(10) val dismissButtonPresent: kotlin.Boolean,
+  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(6) val tonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Property(7) val colors: dev.keliver.compose.material3.DatePickerColors?,
+  @Children(9) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.TimePickerDialog`: [Material Design time picker dialog](https://m3.material.io/components/time-pickers/overview) A dialog for displaying a [TimePicker]. */
+@Widget(6)
+public data class GenTimePickerDialog1(
+  @Property(1) val onDismissRequest: (() -> Unit)?,
+  @Children(2) val confirmButton: () -> Unit,
+  @Children(3) val title: () -> Unit,
+  @Children(6) val modeToggleButton: () -> Unit,
+  @Property(11) val modeToggleButtonPresent: kotlin.Boolean,
+  @Children(7) val dismissButton: () -> Unit,
+  @Property(12) val dismissButtonPresent: kotlin.Boolean,
+  @Property(8) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(9) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(10) val content: GenColumnScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

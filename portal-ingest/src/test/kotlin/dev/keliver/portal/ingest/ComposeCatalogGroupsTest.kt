@@ -63,11 +63,11 @@ class ComposeCatalogGroupsTest {
     assertEquals(setOf("core", "coil", "material3-pickers", "material3-overlays"), rootGroups)
     // The catalog loads every one of those groups' files (a group missing its file would fail the load)...
     assertEquals(rootGroups, ComposeCatalog.declaredProductGroups(root))
-    // ...but only groups that HAVE entries show in widgets/modifiers: the overlays group has no widget yet
-    // (SIZE_OPTIONS step 3), and TimeInput is the pickers group's.
+    // ...and each has entries in widgets/modifiers: TimeInput and MS4-18's pickers are the pickers group's, MS4-18's sheets,
+    // dialogs, menus and search bars the overlays group's (SIZE_OPTIONS step 3).
     val withEntries = (catalog.widgets + catalog.modifiers).map { it.group }.toSet()
-    assertEquals(setOf("coil", "core", "material3-pickers"), withEntries)
-    assertEquals(rootGroups - "material3-overlays", withEntries)
+    assertEquals(setOf("coil", "core", "material3-overlays", "material3-pickers"), withEntries)
+    assertEquals(rootGroups, withEntries)
     assertTrue(rootGroups.isNotEmpty())
   }
 

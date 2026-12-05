@@ -6,23 +6,210 @@
 package dev.keliver.compose.core.composeui.samples.guest
 
 import androidx.compose.runtime.Composable
+import dev.keliver.compose.foundation.BorderStroke
+import dev.keliver.compose.foundation.background
+import dev.keliver.compose.foundation.layout.Box
+import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.layout.PaddingValues
+import dev.keliver.compose.foundation.layout.padding
+import dev.keliver.compose.foundation.layout.size
+import dev.keliver.compose.foundation.rememberScrollState
+import dev.keliver.compose.foundation.shape.RoundedCornerShape
+import dev.keliver.compose.material3.AlertDialog
+import dev.keliver.compose.material3.BasicAlertDialog
+import dev.keliver.compose.material3.BottomSheetScaffold
+import dev.keliver.compose.material3.DockedSearchBar
+import dev.keliver.compose.material3.DropdownMenu
+import dev.keliver.compose.material3.DropdownMenuItem
 import dev.keliver.compose.material3.ExperimentalMaterial3Api
+import dev.keliver.compose.material3.MenuDefaults
+import dev.keliver.compose.material3.ModalBottomSheet
+import dev.keliver.compose.material3.PlainTooltip
+import dev.keliver.compose.material3.RichTooltip
+import dev.keliver.compose.material3.SearchBar
 import dev.keliver.compose.material3.Text
+import dev.keliver.compose.material3.TooltipBox
+import dev.keliver.compose.material3.TooltipDefaults
 import dev.keliver.compose.material3.rememberModalBottomSheetState
 import dev.keliver.compose.material3.rememberTooltipState
+import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.CorpusEntry
 
 @Composable
 private fun S001() {
-  val state = rememberModalBottomSheetState(); Text("SheetState ${state.currentValue}")
+  AlertDialog(onDismissRequest = { }, confirmButton = { Text("confirmButton") })
 }
 
 @Composable
 private fun S002() {
-  val state = rememberTooltipState(); Text("TooltipState ${state.isVisible}")
+  AlertDialog(onDismissRequest = { }, confirmButton = { Text("confirmButton") }, modifier = Modifier.padding(4.dp), dismissButton = { Text("dismissButton") }, icon = { Text("icon") }, title = { Text("title") }, text = { Text("text") }, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), iconContentColor = Color(0xFF1B5E20), titleContentColor = Color(0xFF0D47A1), textContentColor = Color(0xFF4A148C), tonalElevation = 16.dp)
+}
+
+@Composable
+private fun S003() {
+  BasicAlertDialog(onDismissRequest = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S004() {
+  BasicAlertDialog(onDismissRequest = { }, modifier = Modifier.padding(4.dp), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S005() {
+  BottomSheetScaffold(sheetContent = { Text("sheetContent") }, content = { padding -> Column(Modifier.padding(padding)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") } })
+}
+
+@Composable
+private fun S006() {
+  BottomSheetScaffold(sheetContent = { Text("sheetContent") }, modifier = Modifier.padding(4.dp), sheetPeekHeight = 16.dp, sheetMaxWidth = 16.dp, sheetShape = RoundedCornerShape(8.dp), sheetContainerColor = Color(0xFFFFF9C4), sheetContentColor = Color(0xFF1B5E20), sheetTonalElevation = 16.dp, sheetShadowElevation = 16.dp, sheetSwipeEnabled = false, topBar = { Text("topBar") }, containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), content = { padding -> Column(Modifier.padding(padding)) { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") } })
+}
+
+@Composable
+private fun S007() {
+  DockedSearchBar(inputField = { Text("inputField") }, expanded = true, onExpandedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S008() {
+  DockedSearchBar(inputField = { Text("inputField") }, expanded = false, onExpandedChange = { _ -> }, modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), tonalElevation = 16.dp, shadowElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S009() {
+  DropdownMenu(expanded = true, onDismissRequest = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S010() {
+  DropdownMenu(expanded = false, onDismissRequest = { }, modifier = Modifier.padding(4.dp), scrollState = rememberScrollState(), shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), tonalElevation = 16.dp, shadowElevation = 16.dp, border = BorderStroke(1.dp, Color(0xFF3366CC)), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S011() {
+  DropdownMenuItem(text = { Text("text") }, onClick = { })
+}
+
+@Composable
+private fun S012() {
+  DropdownMenuItem(text = { Text("text") }, onClick = { }, modifier = Modifier.padding(4.dp), leadingIcon = { Text("leadingIcon") }, trailingIcon = { Text("trailingIcon") }, enabled = false, colors = MenuDefaults.itemColors(textColor = Color(0xFF1B5E20), leadingIconColor = Color(0xFF0D47A1), trailingIconColor = Color(0xFF4A148C), disabledTextColor = Color(0xFF880E4F), disabledLeadingIconColor = Color(0xFF3E2723), disabledTrailingIconColor = Color(0xFF006064)), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp))
+}
+
+@Composable
+private fun S013() {
+  ModalBottomSheet(onDismissRequest = { }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S014() {
+  ModalBottomSheet(onDismissRequest = { }, modifier = Modifier.padding(4.dp), sheetState = rememberModalBottomSheetState(), sheetMaxWidth = 16.dp, sheetGesturesEnabled = false, shape = RoundedCornerShape(8.dp), containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), tonalElevation = 16.dp, scrimColor = Color(0xFF1B5E20), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S015() {
+  SearchBar(inputField = { Text("inputField") }, expanded = true, onExpandedChange = { _ -> }, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S016() {
+  SearchBar(inputField = { Text("inputField") }, expanded = false, onExpandedChange = { _ -> }, modifier = Modifier.padding(4.dp), shape = RoundedCornerShape(8.dp), tonalElevation = 16.dp, shadowElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S017() {
+  TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(spacingBetweenTooltipAndAnchor = 16.dp), tooltip = { Text("tooltip") }, state = rememberTooltipState(), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S018() {
+  TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(spacingBetweenTooltipAndAnchor = 16.dp), tooltip = { Text("tooltip") }, state = rememberTooltipState(), modifier = Modifier.padding(4.dp), onDismissRequest = { }, focusable = true, enableUserInput = false, hasAction = true, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S019() {
+  TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { PlainTooltip(content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") }) }, state = rememberTooltipState(initialIsVisible = true, isPersistent = true)) { Text("Anchor") }
+}
+
+@Composable
+private fun S020() {
+  TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { PlainTooltip(modifier = Modifier.padding(4.dp), caretShape = RoundedCornerShape(8.dp), maxWidth = 96.dp, shape = RoundedCornerShape(8.dp), contentColor = Color(0xFF7A1F1F), containerColor = Color(0xFFFFE0B2), tonalElevation = 16.dp, shadowElevation = 16.dp, content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") }) }, state = rememberTooltipState(initialIsVisible = true, isPersistent = true)) { Text("Anchor") }
+}
+
+@Composable
+private fun S021() {
+  TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { RichTooltip(text = { Text("text") }) }, state = rememberTooltipState(initialIsVisible = true, isPersistent = true)) { Text("Anchor") }
+}
+
+@Composable
+private fun S022() {
+  TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { RichTooltip(modifier = Modifier.padding(4.dp), title = { Text("title") }, action = { Text("action") }, caretShape = RoundedCornerShape(8.dp), maxWidth = 96.dp, shape = RoundedCornerShape(8.dp), colors = TooltipDefaults.richTooltipColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), titleContentColor = Color(0xFF1B5E20), actionContentColor = Color(0xFF0D47A1)), text = { Text("text") }) }, state = rememberTooltipState(initialIsVisible = true, isPersistent = true)) { Text("Anchor") }
+}
+
+@Composable
+private fun S023() {
+  DropdownMenuItem(colors = MenuDefaults.itemColors(), text = { Text("text") }, onClick = { })
+}
+
+@Composable
+private fun S024() {
+  DropdownMenuItem(colors = MenuDefaults.itemColors(textColor = Color(0xFF1B5E20), leadingIconColor = Color(0xFF0D47A1), trailingIconColor = Color(0xFF4A148C), disabledTextColor = Color(0xFF880E4F), disabledLeadingIconColor = Color(0xFF3E2723), disabledTrailingIconColor = Color(0xFF006064)), text = { Text("text") }, onClick = { })
+}
+
+@Composable
+private fun S025() {
+  TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(spacingBetweenTooltipAndAnchor = 16.dp), tooltip = { Text("tooltip") }, state = rememberTooltipState(), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S026() {
+  TooltipBox(positionProvider = TooltipDefaults.rememberRichTooltipPositionProvider(spacingBetweenTooltipAndAnchor = 16.dp), tooltip = { Text("tooltip") }, state = rememberTooltipState(), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S027() {
+  TooltipBox(positionProvider = TooltipDefaults.rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor = 16.dp), tooltip = { Text("tooltip") }, state = rememberTooltipState(), content = { Box(Modifier.size(24.dp, 16.dp).background(Color(0xFFCC6633))); Box(Modifier.size(12.dp, 28.dp).background(Color(0xFF33AA66))); Text("content") })
+}
+
+@Composable
+private fun S028() {
+  TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { RichTooltip(colors = TooltipDefaults.richTooltipColors(), text = { Text("text") }) }, state = rememberTooltipState(initialIsVisible = true, isPersistent = true)) { Text("Anchor") }
+}
+
+@Composable
+private fun S029() {
+  TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(), tooltip = { RichTooltip(colors = TooltipDefaults.richTooltipColors(containerColor = Color(0xFFFFE0B2), contentColor = Color(0xFF7A1F1F), titleContentColor = Color(0xFF1B5E20), actionContentColor = Color(0xFF0D47A1)), text = { Text("text") }) }, state = rememberTooltipState(initialIsVisible = true, isPersistent = true)) { Text("Anchor") }
 }
 
 internal val generatedCorpusOverlays: List<CorpusEntry> = listOf(
-  CorpusEntry("SheetState#created") { S001() },
-  CorpusEntry("TooltipState#created") { S002() },
+  CorpusEntry("AlertDialog(onDismissRequest,confirmButton,modifier,dismissButton,icon,title,text,shape,containerColor,iconContentColor,titleContentColor,textContentColor,tonalElevation,properties)#defaults") { S001() },
+  CorpusEntry("AlertDialog(onDismissRequest,confirmButton,modifier,dismissButton,icon,title,text,shape,containerColor,iconContentColor,titleContentColor,textContentColor,tonalElevation,properties)#explicit") { S002() },
+  CorpusEntry("BasicAlertDialog(onDismissRequest,modifier,properties,content)#defaults") { S003() },
+  CorpusEntry("BasicAlertDialog(onDismissRequest,modifier,properties,content)#explicit") { S004() },
+  CorpusEntry("BottomSheetScaffold(sheetContent,modifier,scaffoldState,sheetPeekHeight,sheetMaxWidth,sheetShape,sheetContainerColor,sheetContentColor,sheetTonalElevation,sheetShadowElevation,sheetDragHandle,sheetSwipeEnabled,topBar,snackbarHost,containerColor,contentColor,content)#defaults") { S005() },
+  CorpusEntry("BottomSheetScaffold(sheetContent,modifier,scaffoldState,sheetPeekHeight,sheetMaxWidth,sheetShape,sheetContainerColor,sheetContentColor,sheetTonalElevation,sheetShadowElevation,sheetDragHandle,sheetSwipeEnabled,topBar,snackbarHost,containerColor,contentColor,content)#explicit") { S006() },
+  CorpusEntry("DockedSearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,content)#defaults") { S007() },
+  CorpusEntry("DockedSearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,content)#explicit") { S008() },
+  CorpusEntry("DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#defaults") { S009() },
+  CorpusEntry("DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#explicit") { S010() },
+  CorpusEntry("DropdownMenuItem(text,onClick,modifier,leadingIcon,trailingIcon,enabled,colors,contentPadding,interactionSource)#defaults") { S011() },
+  CorpusEntry("DropdownMenuItem(text,onClick,modifier,leadingIcon,trailingIcon,enabled,colors,contentPadding,interactionSource)#explicit") { S012() },
+  CorpusEntry("ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)#defaults") { S013() },
+  CorpusEntry("ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)#explicit") { S014() },
+  CorpusEntry("SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)#defaults") { S015() },
+  CorpusEntry("SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)#explicit") { S016() },
+  CorpusEntry("TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)#defaults") { S017() },
+  CorpusEntry("TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)#explicit") { S018() },
+  CorpusEntry("TooltipScope.PlainTooltip(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)#defaults") { S019() },
+  CorpusEntry("TooltipScope.PlainTooltip(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)#explicit") { S020() },
+  CorpusEntry("TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#defaults") { S021() },
+  CorpusEntry("TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#explicit") { S022() },
+  CorpusEntry("DropdownMenuItem(text,onClick,modifier,leadingIcon,trailingIcon,enabled,colors,contentPadding,interactionSource)#factory MenuDefaults.itemColors()") { S023() },
+  CorpusEntry("DropdownMenuItem(text,onClick,modifier,leadingIcon,trailingIcon,enabled,colors,contentPadding,interactionSource)#factory MenuDefaults.itemColors(textColor,leadingIconColor,trailingIconColor,disabledTextColor,disabledLeadingIconColor,disabledTrailingIconColor)") { S024() },
+  CorpusEntry("TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)#factory TooltipDefaults.rememberPlainTooltipPositionProvider(spacingBetweenTooltipAndAnchor)") { S025() },
+  CorpusEntry("TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)#factory TooltipDefaults.rememberRichTooltipPositionProvider(spacingBetweenTooltipAndAnchor)") { S026() },
+  CorpusEntry("TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)#factory TooltipDefaults.rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor)") { S027() },
+  CorpusEntry("TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#factory TooltipDefaults.richTooltipColors()") { S028() },
+  CorpusEntry("TooltipScope.RichTooltip(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)#factory TooltipDefaults.richTooltipColors(containerColor,contentColor,titleContentColor,actionContentColor)") { S029() },
 )

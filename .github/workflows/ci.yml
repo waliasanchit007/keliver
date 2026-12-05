@@ -242,17 +242,24 @@ jobs:
       # host built without coil) and the Gate A/B prototype beside them. Each group's checked-in
       # sources and lock must match a fresh generation from Compose, and each lock may only grow.
       # Regenerate with `./gradlew :keliver-compose-generator:generateComposeApi` and commit.
+      # MS4-11's fixture app generates its app components in its own build (dev.keliver.app-components):
+      # its check fails on a stale file, a removed component or a hand-edited lock, and its jvmTest is
+      # the same-source pixel test on the app's root. Regenerate with
+      # `./gradlew :app-components-fixture-components:generateKeliverAppComponents`.
       # portal-compose-render is the ED0 spike's canvas (docs/ED0_SPIKE.md): its golden document
       # is what portal-ingest reads from Gate A's sample, so an ingest change that moves it fails here.
       - name: Compose-generated group is fresh
         run: >
           ./gradlew
           :keliver-compose-generator:checkComposeApi
+          :app-components-fixture-components:checkKeliverAppComponents
+          :app-components-fixture-composeui:jvmTest
           :keliver-compose-generator:test
           :keliver-compose-values:jvmTest
           :keliver-compose-values:jsTest
           :keliver-compose-core-compose:jvmTest
           :keliver-compose-core-composeui:jvmTest
+          :keliver-compose-coil-composeui:jvmTest
           :keliver-compose-root-composeui:jvmTest
           :keliver-compose-gatea-compose:jvmTest
           :keliver-compose-gatea-composeui:jvmTest

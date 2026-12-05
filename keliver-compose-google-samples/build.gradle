@@ -1,0 +1,115 @@
+// MS4-05b: Google's Compose samples as the realistic half of the same-source corpus (README.md here).
+// - vendored/: AndroidX's @Sampled sources, unchanged (Apache-2.0, The Android Open Source Project).
+// - samples.manifest: the expected status of every @Sampled function (the ratchet).
+// - generateGoogleSamples: the guest and native copies of the manifest's `compiles` set (the same-source
+//   rewrite, the Material 2 -> 3 swap in both), and their registry; keliver-compose-core-composeui's
+//   jvmTest compiles them (so a sample of the set that stops compiling fails the build) and renders them.
+// - probeGoogleSamples: compiles every sample, guest and native, and prints what newly compiles (and what
+//   regressed); never in CI's check. `-PgoogleSamples.writeManifest` writes the probe's result to the manifest.
+// Not published.
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
+
+apply plugin: 'org.jetbrains.kotlin.jvm'
+
+dependencies {
+  implementation libs.kotlin.compilerEmbeddable // PSI (the samples' declarations) and K2JVMCompiler (the probe)
+  testImplementation libs.junit
+  testImplementation libs.kotlin.test.junit
+}
+
+// The two compile classpaths of the probe, as JVM jars: the guest copy against the product groups (core,
+// the optional Material 3 groups and the icon groups: never the prototype keliver-compose-gatea-*), the
+// native copy against real Compose Multiplatform (desktop).
+def jvmRuntime = { Configuration c ->
+  c.canBeConsumed = false
+  c.attributes {
+    attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+    attribute(KotlinPlatformType.attribute, KotlinPlatformType.jvm)
+  }
+}
+configurations {
+  guestClasspath { jvmRuntime(it) }
+  nativeClasspath { jvmRuntime(it) }
+  composePlugin { canBeConsumed = false; transitive = false }
+  // What keliver-compose-core-composeui's jvmTest compiles: the generated copies and registry.
+  googleSamplesSources { canBeResolved = false; canBeConsumed = true }
+}
+dependencies {
+  guestClasspath projects.keliverComposeCoreCompose
+  guestClasspath projects.keliverComposeMaterial3PickersCompose
+  guestClasspath projects.keliverComposeMaterial3OverlaysCompose
+  guestClasspath projects.keliverComposeIconsCoreCompose
+  guestClasspath projects.keliverComposeIconsExtendedCompose
+  nativeClasspath libs.jetbrains.compose.foundation
+  nativeClasspath libs.jetbrains.compose.animation
+  nativeClasspath libs.jetbrains.compose.material3
+  nativeClasspath libs.jetbrains.compose.material.icons.core
+  nativeClasspath libs.jetbrains.compose.material.icons.extended
+  nativeClasspath libs.jetbrains.compose.ui
+  nativeClasspath libs.jetbrains.compose.ui.tooling.preview
+  composePlugin "org.jetbrains.kotlin:kotlin-compose-compiler-plugin-embeddable:${libs.versions.kotlin.get()}"
+}
+
+def vendored = layout.projectDirectory.dir('vendored')
+def manifest = layout.projectDirectory.file('samples.manifest')
+def expectedDifferences = layout.projectDirectory.file('expected-differences.txt')
+def generatedOut = layout.buildDirectory.dir('generated/googleSamples')
+
+def generate = tasks.register('generateGoogleSamples', JavaExec) {
+  description = "Writes the guest and native copies of the manifest's compiling Google samples, and their registry."
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass = 'dev.keliver.compose.googlesamples.GenerateKt'
+  inputs.dir(vendored).withPropertyName('vendored').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.file(manifest).withPropertyName('manifest').withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.file(expectedDifferences).withPropertyName('expectedDifferences').withPathSensitivity(PathSensitivity.RELATIVE)
+  outputs.dir(generatedOut).withPropertyName('out')
+  // The registry's package and entry type are the consumer's (core-composeui's same-source harness).
+  argumentProviders.add({
+    [
+      vendored.asFile.absolutePath,
+      manifest.asFile.absolutePath,
+      expectedDifferences.asFile.absolutePath,
+      generatedOut.get().asFile.absolutePath,
+      'dev.keliver.compose.core.composeui.googlesamples',
+      'dev.keliver.compose.core.composeui.CorpusEntry',
+    ]
+  } as CommandLineArgumentProvider)
+}
+artifacts {
+  googleSamplesSources(generatedOut) { builtBy generate }
+}
+
+tasks.register('googleSamplesReport', JavaExec) {
+  description = "Writes report.md: per module, how many of Google's samples compile, render and match."
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass = 'dev.keliver.compose.googlesamples.ReportKt'
+  def report = layout.projectDirectory.file('report.md')
+  argumentProviders.add({
+    [vendored.asFile.absolutePath, manifest.asFile.absolutePath, expectedDifferences.asFile.absolutePath, report.asFile.absolutePath]
+  } as CommandLineArgumentProvider)
+}
+
+tasks.register('probeGoogleSamples', JavaExec) {
+  description = 'Compiles every Google sample (guest and native) and lists what newly compiles and what regressed.'
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass = 'dev.keliver.compose.googlesamples.ProbeKt'
+  maxHeapSize = '3g'
+  def guest = configurations.guestClasspath
+  def nativeCp = configurations.nativeClasspath
+  def plugin = configurations.composePlugin
+  def work = layout.buildDirectory.dir('google-samples-probe')
+  def write = providers.gradleProperty('googleSamples.writeManifest').present
+  inputs.files(guest, nativeCp, plugin)
+  argumentProviders.add({
+    [
+      vendored.asFile.absolutePath,
+      manifest.asFile.absolutePath,
+      work.get().asFile.absolutePath,
+      guest.files.join(File.pathSeparator),
+      nativeCp.files.join(File.pathSeparator),
+      plugin.singleFile.absolutePath,
+      write ? 'write' : 'check',
+    ]
+  } as CommandLineArgumentProvider)
+  outputs.upToDateWhen { false }
+}

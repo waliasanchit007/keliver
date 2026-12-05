@@ -120,7 +120,13 @@ class Material3Part2Test {
     val sources = System.getProperty("keliver.composeSources") ?: error("the test task passes keliver.composeSources")
     val lock = lockJson.decodeFromString(Lock.serializer(), File("core.lock.json").readText())
     val failure = runCatching {
-      generate(loadConfig(typo), lock, classpath.split(File.pathSeparator).map(::File), sources.split(File.pathSeparator).map(::File))
+      generate(
+        loadConfig(typo),
+        lock,
+        classpath.split(File.pathSeparator).map(::File),
+        sources.split(File.pathSeparator).map(::File),
+        callsRoots = listOf(File("../keliver-compose-calls/src/commonMain/kotlin")),
+      )
     }.exceptionOrNull()?.message.orEmpty()
     assertTrue("no defaulted, non-crossing factory parameter matches" in failure && "colours#selectionColors" in failure, failure)
   }
@@ -143,11 +149,14 @@ class Material3Part2Test {
   }
 
   /**
-   * The segmented rows and `Slider(state)` stay curated stubs that name the follow-up. `SegmentedButton` itself is an
-   * extension of the row's scope, which has no guest type, so it has no stub of its own: the row's stub is the first error.
+   * `RangeSlider` and `Slider(state)` stay curated stubs that name the follow-up. The segmented rows and buttons were curated
+   * stubs too until MS4-17b generated them (design §31, ScopeReceiverTest).
    */
-  @Test fun segmentedButtonsAndSliderStateAreCuratedStubs() {
-    for (name in listOf("SingleChoiceSegmentedButtonRow", "MultiChoiceSegmentedButtonRow", "RangeSlider")) {
+  @Test fun rangeSliderAndSliderStateAreCuratedStubs() {
+    for (name in listOf("SingleChoiceSegmentedButtonRow", "MultiChoiceSegmentedButtonRow")) {
+      assertTrue(name in generated, "$name is generated since MS4-17b")
+    }
+    for (name in listOf("RangeSlider")) {
       val stubs = Regex("""@Deprecated\("([^"\n]*(?:\\"[^"\n]*)*)", level = DeprecationLevel\.ERROR\)\s+@dev\.keliver\.compose\.KeliverErrorStub\s+public fun (?:[\w.]+\.)?$name\(""")
         .findAll(guest).toList()
       assertTrue(stubs.isNotEmpty(), "$name is an error stub")

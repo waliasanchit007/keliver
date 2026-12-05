@@ -1,5 +1,16 @@
 public final class dev/keliver/compose/material3overlays/composeui/ComposeUiKeliverComposeMaterial3OverlaysWidgetFactory : dev/keliver/compose/material3overlays/widget/KeliverComposeMaterial3OverlaysWidgetFactory {
 	public static final field $stable I
 	public fun <init> ()V
+	public fun GenAlertDialog1 ()Ldev/keliver/compose/material3overlays/widget/GenAlertDialog1;
+	public fun GenBasicAlertDialog1 ()Ldev/keliver/compose/material3overlays/widget/GenBasicAlertDialog1;
+	public fun GenBottomSheetScaffold1 ()Ldev/keliver/compose/material3overlays/widget/GenBottomSheetScaffold1;
+	public fun GenDockedSearchBar1 ()Ldev/keliver/compose/material3overlays/widget/GenDockedSearchBar1;
+	public fun GenDropdownMenu1 ()Ldev/keliver/compose/material3overlays/widget/GenDropdownMenu1;
+	public fun GenDropdownMenuItem1 ()Ldev/keliver/compose/material3overlays/widget/GenDropdownMenuItem1;
+	public fun GenModalBottomSheet1 ()Ldev/keliver/compose/material3overlays/widget/GenModalBottomSheet1;
+	public fun GenSearchBar1 ()Ldev/keliver/compose/material3overlays/widget/GenSearchBar1;
+	public fun GenTooltipBox1 ()Ldev/keliver/compose/material3overlays/widget/GenTooltipBox1;
+	public fun GenTooltipScopePlainTooltip1 ()Ldev/keliver/compose/material3overlays/widget/GenTooltipScopePlainTooltip1;
+	public fun GenTooltipScopeRichTooltip1 ()Ldev/keliver/compose/material3overlays/widget/GenTooltipScopeRichTooltip1;
 }
 

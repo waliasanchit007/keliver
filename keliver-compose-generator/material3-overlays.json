@@ -4,7 +4,24 @@
   "schemaName": "KeliverComposeMaterial3Overlays",
   "base": "dev.keliver.compose.core",
   "guestFileSuffix": "Overlays",
-  "declarations": [],
+  "declarations": [
+    "androidx.compose.material3.ModalBottomSheet(onDismissRequest,modifier,sheetState,sheetMaxWidth,sheetGesturesEnabled,shape,containerColor,contentColor,tonalElevation,scrimColor,dragHandle,contentWindowInsets,properties,content)",
+    "androidx.compose.material3.BottomSheetScaffold(sheetContent,modifier,scaffoldState,sheetPeekHeight,sheetMaxWidth,sheetShape,sheetContainerColor,sheetContentColor,sheetTonalElevation,sheetShadowElevation,sheetDragHandle,sheetSwipeEnabled,topBar,snackbarHost,containerColor,contentColor,content)",
+    "androidx.compose.material3.AlertDialog(onDismissRequest,confirmButton,modifier,dismissButton,icon,title,text,shape,containerColor,iconContentColor,titleContentColor,textContentColor,tonalElevation,properties)",
+    "androidx.compose.material3.BasicAlertDialog(onDismissRequest,modifier,properties,content)",
+    "androidx.compose.material3.DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)",
+    "androidx.compose.material3.DropdownMenuItem(text,onClick,modifier,leadingIcon,trailingIcon,enabled,colors,contentPadding,interactionSource)",
+    "androidx.compose.material3.SearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,windowInsets,content)",
+    "androidx.compose.material3.DockedSearchBar(inputField,expanded,onExpandedChange,modifier,shape,colors,tonalElevation,shadowElevation,content)",
+    "androidx.compose.material3.TooltipBox(positionProvider,tooltip,state,modifier,onDismissRequest,focusable,enableUserInput,hasAction,content)",
+    "androidx.compose.material3.PlainTooltip@TooltipScope(modifier,caretShape,maxWidth,shape,contentColor,containerColor,tonalElevation,shadowElevation,content)",
+    "androidx.compose.material3.RichTooltip@TooltipScope(modifier,title,action,caretShape,maxWidth,shape,colors,tonalElevation,shadowElevation,text)"
+  ],
+  "extraFactories": [
+    "androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
+    "androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
+    "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider"
+  ],
   "corpus": {},
   "remoteObjects": [
     "androidx.compose.material3.SheetState#rememberModalBottomSheetState",
