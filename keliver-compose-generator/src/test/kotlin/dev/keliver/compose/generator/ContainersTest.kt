@@ -68,6 +68,38 @@ class ContainersTest {
     assertTrue("typealias FabPosition" in aliases, "the widget API's FabPosition is the recorded mirror")
   }
 
+  /**
+   * A wire entry in the lock says "this parameter is sent from this level": the schema must have a property, event or children
+   * with that tag, or a frozen lock would claim a parameter that no host implements (rv-403 M1: NavigationDrawerItem.shape and
+   * PullToRefreshBox.indicator were once recorded by a generator run before the token and Defaults fixes).
+   */
+  @Test fun everyWireParameterInTheCoreLockHasASchemaTag() {
+    val lock = kotlinx.serialization.json.Json.parseToJsonElement(File("core.lock.json").readText()).let { it as kotlinx.serialization.json.JsonObject }
+    val widgets = lock["widgets"] as kotlinx.serialization.json.JsonObject
+    val xml = File("../keliver-compose-core-schema/keliver-api.xml").readText()
+    val tagsByWidget = Regex("""<widget tag="(\d+)"[^>]*>(.*?)</widget>""", RegexOption.DOT_MATCHES_ALL).findAll(xml).associate { m ->
+      m.groupValues[1].toInt() to Regex("""<(?:property|event|children) tag="(\d+)"""").findAll(m.groupValues[2]).map { it.groupValues[1].toInt() }.toSet()
+    }
+    val problems = mutableListOf<String>()
+    for ((signature, entry) in widgets) {
+      entry as kotlinx.serialization.json.JsonObject
+      val tag = (entry["tag"] as kotlinx.serialization.json.JsonPrimitive).content.toInt()
+      val params = entry["params"] as kotlinx.serialization.json.JsonObject
+      val wire = entry["wire"] as? kotlinx.serialization.json.JsonObject ?: continue
+      val schema = tagsByWidget[tag] ?: continue // a hidden predecessor's tag is not in the current schema's widget list
+      for (name in wire.keys) {
+        val id = (params[name] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toInt()
+        if (id == null || id !in schema) problems += "${signature.substringBefore('(')} (tag $tag): wire parameter '$name' has no schema tag"
+      }
+    }
+    // Found by this guard (rv-403): five older wire entries (a `border` parameter of the chips and OutlinedIconToggleButton) have no schema
+    // tag under that name (a BorderStroke is sent as its parts). They predate this slice and are frozen in the lock; a follow-up decides
+    // whether the lock entries are an artefact of the name or a real mismatch. The list is exact: a new mismatch fails, and so does a fixed one.
+    val knownOlder = listOf("AssistChip" to 56, "FilterChip" to 58, "InputChip" to 60, "OutlinedIconToggleButton" to 55, "SuggestionChip" to 61)
+      .map { (name, tag) -> "androidx.compose.material3/$name (tag $tag): wire parameter 'border' has no schema tag" }
+    assertEquals(knownOlder, problems)
+  }
+
   /** The widgets this slice adds are in core's lock, and the states they drive are driven by them. */
   @Test fun theContainersAreGenerated() {
     val lock = File("core.lock.json").readText()
