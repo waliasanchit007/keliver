@@ -52,6 +52,8 @@ class GeneratedCorpusIngestTest {
     // MS4-17b: scope-receiving widgets (segmented buttons, a navigation bar's items) and the tooltips.
     "ScopeReceiversPanel.kt" to listOf("ScopeReceiversPanel", "ItalicButton"),
     "TooltipsPanel.kt" to listOf("TooltipsPanel"),
+    // MS4-17b (fix round): scope-receiving widgets under a wrapper with a scope of its own.
+    "NestedScopesPanel.kt" to listOf("NestedScopesPanel"),
   )
 
   /**

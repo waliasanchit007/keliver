@@ -78,8 +78,7 @@ public fun reportMissingScope(widget: String, scope: String, got: Any?) {
 }
 
 /** One link of the chain of scopes the slots above a widget gave (nearest first). */
-@PublishedApi
-internal class ScopeNode(val scope: Any, val parent: ScopeNode?)
+private class ScopeNode(val scope: Any, val parent: ScopeNode?)
 
 private val LocalScopeChain = compositionLocalOf<ScopeNode?> { null }
 
