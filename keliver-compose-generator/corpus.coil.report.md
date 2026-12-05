@@ -5,7 +5,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 
 | API | Kind | Support | Samples | Notes |
 | --- | --- | --- | --- | --- |
-| `AsyncImage(model,contentDescription,modifier,placeholder,error,fallback,onLoading,onSuccess,onError,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)` | widget | none | 0 | the renderer lives in keliver-compose-coil-composeui, which core's test classpath does not have (it depends on core); a sample needs an image loader that answers without a network. A follow-up (MS4-05b) in the coil module's own tests |
-| `AsyncImage(model,contentDescription,modifier,transform,onState,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)` | widget | none | 0 | the same as the other overload: its renderer is in keliver-compose-coil-composeui and needs an image loader that answers without a network (MS4-05b, a same-source set of the coil module's own with a fake image loader) |
+| `AsyncImage(model,contentDescription,modifier,placeholder,error,fallback,onLoading,onSuccess,onError,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)` | widget | full | 2 | hand-written samples AsyncImage(placeholder,error)#defaults, AsyncImage(placeholder,error)#explicit in keliver-compose-coil-composeui's CoilSameSourceTest (a fake image loader; the callbacks and fallback do not cross) |
+| `AsyncImage(model,contentDescription,modifier,transform,onState,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)` | widget | full | 2 | hand-written samples AsyncImage#defaults, AsyncImage#explicit in keliver-compose-coil-composeui's CoilSameSourceTest (a fake image loader; transform and onState do not cross) |
 
-2 entries: 0 full, 0 partial, 0 defaults only, 2 none (each with its reason); 0 uncovered (no sample and no reason).
+2 entries: 2 full, 0 partial, 0 defaults only, 0 none (each with its reason); 0 uncovered (no sample and no reason).

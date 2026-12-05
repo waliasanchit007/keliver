@@ -145,10 +145,23 @@ class CorpusEmitTest {
     assertTrue(rows(core.report("core")).none { it[0].startsWith("TimeInput(") || it[0] == "TimePickerState" })
   }
 
-  @Test fun coilsOnlyEntriesAreTheTwoExemptAsyncImages() {
+  @Test fun coilsTwoAsyncImagesAreCoveredByTheCoilModulesOwnSamples() {
+    // MS4-05b: no longer exempt; keliver-compose-coil-composeui's CoilSameSourceTest has a defaults and an explicit sample of each.
     val rows = rows(coil.report("coil"))
-    assertEquals(listOf("none", "none"), rows.map { it[2] })
-    assertTrue(rows.all { "MS4-05b" in it[4] }, "both overloads carry the config's reason")
+    assertEquals(listOf("full", "full"), rows.map { it[2] })
+    assertEquals(listOf("2", "2"), rows.map { it[3] })
+    assertTrue(rows.all { "CoilSameSourceTest" in it[4] }, "both rows name the test that holds their samples")
+  }
+
+  @Test fun aCoveredByEntryMustNameADeclarationAndNotAlsoBeExempt() {
+    val spec = "coil3.compose.AsyncImage(model,contentDescription,modifier,transform,onState,alignment,contentScale,alpha,colorFilter,filterQuality,clipToBounds)"
+    val base = File("coil.json").readText()
+    val unknown = scratch().resolve("unknown.json").apply { writeText(base.replace("\"spec\": \"$spec\"", "\"spec\": \"coil3.compose.Nothing()\"")) }
+    assertTrue(runCatching { loadConfig(unknown) }.exceptionOrNull()?.message.orEmpty().contains("corpus.coveredBy: not in declarations"))
+    val both = scratch().resolve("both.json").apply {
+      writeText(base.replace("\"coveredBy\": [", "\"exempt\": [{\"spec\": \"$spec\", \"reason\": \"r\"}],\n    \"coveredBy\": ["))
+    }
+    assertTrue(runCatching { loadConfig(both) }.exceptionOrNull()?.message.orEmpty().contains("both coveredBy and exempt"))
   }
 
   @Test fun aReasonTheGeneratorWroteItselfDoesNotCountAsCovered() {
