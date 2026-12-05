@@ -33,12 +33,15 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasImeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -123,6 +126,45 @@ class TextFieldOptionsTest {
   @Test fun theReplayedOptionsReachTheRealFields() = runComposeUiTest {
     samePixels({ }) { assertOptions("native") }
     assertOptions("guest")
+  }
+
+  /**
+   * An IME action runs the guest's handler, as natively: the email field's "Next" reports and asks for Compose's
+   * default (the focus moves to the password field), the password field's "Done" reports.
+   */
+  @Test fun anImeActionRunsTheGuestsHandler() = runComposeUiTest {
+    val nativeEvents = mutableListOf<String>()
+    val guestEvents = mutableListOf<String>()
+    val host = guestOnHost { GuestM3LoginForm(onEvent = { guestEvents += it }) }.also { hosts += it }
+    var showGuest by mutableStateOf(false)
+    setContent {
+      Theme {
+        Box(Modifier.size(360.dp, 640.dp)) {
+          if (showGuest) {
+            Box(Modifier.testTag("guest")) { host.root.Render(null) }
+          } else {
+            Box(Modifier.testTag("native")) { NativeM3LoginForm(onEvent = { nativeEvents += it }) }
+          }
+        }
+      }
+    }
+    fun press(under: String, settle: () -> Unit) {
+      val fields = fields(under)
+      fields[0].requestFocus()
+      settle()
+      fields[0].performImeAction()
+      settle()
+      fields[1].assertIsFocused()
+      fields[1].performImeAction()
+      settle()
+    }
+    waitForIdle()
+    press("native") { waitForIdle() }
+    showGuest = true
+    pump(host, 5)
+    press("guest") { pump(host, 5) }
+    assertEquals(listOf("email:next", "password:done"), nativeEvents)
+    assertEquals(nativeEvents, guestEvents)
   }
 
   /** A record the guest builds replays, through JSON text, to the value Compose builds from the same source. */

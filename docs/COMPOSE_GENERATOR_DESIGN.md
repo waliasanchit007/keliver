@@ -1149,10 +1149,28 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   guest knows, or a value of another type). Compose's default then applies, as for an unknown `*Defaults` factory.
 - **Not generated.** A call record as a modifier's parameter, as a nullable widget parameter, or as a `*Defaults`
   factory's argument: dropped or an error stub with a message naming this section.
+- **IME-action handlers are bound, not recorded (`keyboardActions`).** A handler is guest code, so it cannot ride in a
+  record. `TypeMap.actionBinding` makes the parameter a binding, as a remote object's state is (MS4-43): the guest's
+  stub binds the value (`rememberKeyboardActionsBinding`, core-compose's `KeyboardActionBindings.kt`) and sends
+  `KeyboardActionsWire` (keliver-compose-values): a bit per IME action that has a handler, plus a count of the
+  default actions the guest's handlers asked for and the last one's code. The host's action comes back as the
+  widget's own event, `<parameter>Event` (`(Int) -> Unit`, the lock's synthetic `<parameter>.event`), carrying the
+  action's code. The host's renderer (`rememberHostKeyboardActions`, core-composeui's `KeyboardActionParams.kt`) makes
+  Compose's `KeyboardActions` with a handler for each handled action only, so an action without one runs Compose's own
+  behaviour, as natively; the value is the same while the handled set is, so a guest's new lambdas do not recompose
+  the field. The guest's `KeyboardActions` and `KeyboardActionScope` are hand-written (Compose's names and
+  constructor). **The one difference:** `defaultKeyboardAction(ImeAction.Next)` in a guest handler runs a message
+  later, after the handler returns (each increment of the count runs Compose's default on the scope of the field's
+  last action, in a `SideEffect`), where Compose runs it inside the handler; the focus still moves to the next field
+  (`TextFieldOptionsTest.anImeActionRunsTheGuestsHandler`). A modifier's handler parameter is not generated.
 - **Lock.** Core's lock reaches level 15: `keyboardOptions` starts to travel on the six text fields and
   `visualTransformation` on the three `String` ones, at the tags their parameter position already had (no tag
-  changed, nothing removed). The values lock is unchanged (the aliases call existing producers).
+  changed, nothing removed). The values lock is unchanged (the aliases call existing producers). Level 16:
+  `keyboardActions` and its synthetic `keyboardActions.event` (appended after the field's last tag) on the three
+  `String` fields.
 - **Tests.** `CallRecordParamTest` (generator): the aliases, the wire on the six fields, the guest's and host's
   expressions, the drops and the config's checks. `TextFieldOptionsTest` (JVM and iOS-simulator host): a login form
   draws 0 differing pixels from the guest; each composed field's IME action and password flag (its semantics) is what
-  native Compose gives the same source; a guest record replays, through JSON text, to the value Compose builds.
+  native Compose gives the same source; a guest record replays, through JSON text, to the value Compose builds; an
+  IME action on the email field runs the guest's `onNext` (which asks for the default: the focus moves to the
+  password field) and "Done" on the password field reaches the guest's `onDone`, the same events as natively.

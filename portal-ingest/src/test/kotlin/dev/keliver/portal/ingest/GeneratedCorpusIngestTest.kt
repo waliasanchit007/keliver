@@ -43,6 +43,8 @@ class GeneratedCorpusIngestTest {
     "SlotSamples.kt" to listOf("ScaffoldScreen", "ConstraintsPanel", "ListItems", "DecoratedField", "ScaffoldList", "ScaffoldArithmetic"),
     "LongList.kt" to listOf("LongList", "LongRow"),
     "SizeCallbackSamples.kt" to listOf("SizeReadout", "PositionReadout", "PlacedReadout", "VisibilityReadout"),
+    // MS4-17d: a login form (text-field input options; stateful, like MS4-17's screens).
+    "M3LoginForm.kt" to listOf("M3LoginForm"),
   )
 
   /**

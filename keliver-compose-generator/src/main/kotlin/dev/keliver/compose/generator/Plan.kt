@@ -262,6 +262,8 @@ fun syntheticNames(params: List<Classified>, decl: DeclInfo): List<String> = par
   listOfNotNull("value.answered".takeIf { decl.spec in TypeMap.reconciled }) +
   // A remote object's state (MS4-43): the event its host report comes back by.
   params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { "${it.param.name}.report" } +
+  // MS4-17d: IME-action handlers (design §30): the event the host's action comes back by.
+  params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.actionBinding }.map { "${it.param.name}.event" } +
   // MS4-09: a nullable slot's "present" flag, and a slot's measured argument (a padding handle, the constraints event).
   params.filter { it.kind == ParamKind.SLOT }.flatMap { c ->
     listOfNotNull(

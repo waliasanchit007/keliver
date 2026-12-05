@@ -402,26 +402,30 @@ public final class dev/keliver/compose/core/GenBasicText1 {
 }
 
 public final class dev/keliver/compose/core/GenBasicTextField1 {
-	public fun <init> (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/wire/CallRecordWire;ZLjava/lang/Integer;ILdev/keliver/compose/wire/CallRecordWire;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/wire/CallRecordWire;ZLjava/lang/Integer;ILdev/keliver/compose/wire/CallRecordWire;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/KeyboardActionsWire;Lkotlin/jvm/functions/Function1;ZLjava/lang/Integer;ILdev/keliver/compose/wire/CallRecordWire;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/KeyboardActionsWire;Lkotlin/jvm/functions/Function1;ZLjava/lang/Integer;ILdev/keliver/compose/wire/CallRecordWire;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
-	public final fun component10 ()I
-	public final fun component11 ()Ldev/keliver/compose/wire/CallRecordWire;
-	public final fun component12 ()Lkotlin/jvm/functions/Function0;
-	public final fun component13 ()Lkotlin/jvm/functions/Function1;
+	public final fun component10 ()Z
+	public final fun component11 ()Ljava/lang/Integer;
+	public final fun component12 ()I
+	public final fun component13 ()Ldev/keliver/compose/wire/CallRecordWire;
+	public final fun component14 ()Lkotlin/jvm/functions/Function0;
+	public final fun component15 ()Lkotlin/jvm/functions/Function1;
 	public final fun component2 ()I
 	public final fun component3 ()Lkotlin/jvm/functions/Function1;
 	public final fun component4 ()Z
 	public final fun component5 ()Z
 	public final fun component6 ()Ldev/keliver/compose/ui/text/TextStyle;
 	public final fun component7 ()Ldev/keliver/compose/wire/CallRecordWire;
-	public final fun component8 ()Z
-	public final fun component9 ()Ljava/lang/Integer;
-	public final fun copy (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/wire/CallRecordWire;ZLjava/lang/Integer;ILdev/keliver/compose/wire/CallRecordWire;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenBasicTextField1;
-	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenBasicTextField1;Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/wire/CallRecordWire;ZLjava/lang/Integer;ILdev/keliver/compose/wire/CallRecordWire;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenBasicTextField1;
+	public final fun component8 ()Ldev/keliver/compose/wire/KeyboardActionsWire;
+	public final fun component9 ()Lkotlin/jvm/functions/Function1;
+	public final fun copy (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/KeyboardActionsWire;Lkotlin/jvm/functions/Function1;ZLjava/lang/Integer;ILdev/keliver/compose/wire/CallRecordWire;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenBasicTextField1;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenBasicTextField1;Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/KeyboardActionsWire;Lkotlin/jvm/functions/Function1;ZLjava/lang/Integer;ILdev/keliver/compose/wire/CallRecordWire;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenBasicTextField1;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDecorationBox ()Lkotlin/jvm/functions/Function0;
 	public final fun getEnabled ()Z
+	public final fun getKeyboardActions ()Ldev/keliver/compose/wire/KeyboardActionsWire;
+	public final fun getKeyboardActionsEvent ()Lkotlin/jvm/functions/Function1;
 	public final fun getKeyboardOptions ()Ldev/keliver/compose/wire/CallRecordWire;
 	public final fun getMaxLines ()Ljava/lang/Integer;
 	public final fun getMinLines ()I
@@ -2175,8 +2179,8 @@ public final class dev/keliver/compose/core/GenOutlinedTextField1 {
 }
 
 public final class dev/keliver/compose/core/GenOutlinedTextField2 {
-	public fun <init> (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/CallRecordWire;ZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/CallRecordWire;ZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/KeyboardActionsWire;Lkotlin/jvm/functions/Function1;ZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/KeyboardActionsWire;Lkotlin/jvm/functions/Function1;ZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Z
 	public final fun component11 ()Lkotlin/jvm/functions/Function0;
@@ -2193,24 +2197,28 @@ public final class dev/keliver/compose/core/GenOutlinedTextField2 {
 	public final fun component21 ()Z
 	public final fun component22 ()Ldev/keliver/compose/wire/CallRecordWire;
 	public final fun component23 ()Ldev/keliver/compose/wire/CallRecordWire;
-	public final fun component24 ()Z
-	public final fun component25 ()Ljava/lang/Integer;
-	public final fun component26 ()I
-	public final fun component27 ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun component28 ()Ldev/keliver/compose/material3/TextFieldColors;
-	public final fun component29 ()Lkotlin/jvm/functions/Function1;
+	public final fun component24 ()Ldev/keliver/compose/wire/KeyboardActionsWire;
+	public final fun component25 ()Lkotlin/jvm/functions/Function1;
+	public final fun component26 ()Z
+	public final fun component27 ()Ljava/lang/Integer;
+	public final fun component28 ()I
+	public final fun component29 ()Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun component3 ()Lkotlin/jvm/functions/Function1;
+	public final fun component30 ()Ldev/keliver/compose/material3/TextFieldColors;
+	public final fun component31 ()Lkotlin/jvm/functions/Function1;
 	public final fun component4 ()Z
 	public final fun component5 ()Z
 	public final fun component6 ()Ldev/keliver/compose/ui/text/TextStyle;
 	public final fun component7 ()Lkotlin/jvm/functions/Function0;
 	public final fun component8 ()Z
 	public final fun component9 ()Lkotlin/jvm/functions/Function0;
-	public final fun copy (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/CallRecordWire;ZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenOutlinedTextField2;
-	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenOutlinedTextField2;Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/CallRecordWire;ZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenOutlinedTextField2;
+	public final fun copy (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/KeyboardActionsWire;Lkotlin/jvm/functions/Function1;ZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenOutlinedTextField2;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenOutlinedTextField2;Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/KeyboardActionsWire;Lkotlin/jvm/functions/Function1;ZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenOutlinedTextField2;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getColors ()Ldev/keliver/compose/material3/TextFieldColors;
 	public final fun getEnabled ()Z
+	public final fun getKeyboardActions ()Ldev/keliver/compose/wire/KeyboardActionsWire;
+	public final fun getKeyboardActionsEvent ()Lkotlin/jvm/functions/Function1;
 	public final fun getKeyboardOptions ()Ldev/keliver/compose/wire/CallRecordWire;
 	public final fun getLabel ()Lkotlin/jvm/functions/Function0;
 	public final fun getLabelPresent ()Z
@@ -2996,8 +3004,8 @@ public final class dev/keliver/compose/core/GenTextField1 {
 }
 
 public final class dev/keliver/compose/core/GenTextField2 {
-	public fun <init> (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/CallRecordWire;ZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;)V
-	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/CallRecordWire;ZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/KeyboardActionsWire;Lkotlin/jvm/functions/Function1;ZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/KeyboardActionsWire;Lkotlin/jvm/functions/Function1;ZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Z
 	public final fun component11 ()Lkotlin/jvm/functions/Function0;
@@ -3014,24 +3022,28 @@ public final class dev/keliver/compose/core/GenTextField2 {
 	public final fun component21 ()Z
 	public final fun component22 ()Ldev/keliver/compose/wire/CallRecordWire;
 	public final fun component23 ()Ldev/keliver/compose/wire/CallRecordWire;
-	public final fun component24 ()Z
-	public final fun component25 ()Ljava/lang/Integer;
-	public final fun component26 ()I
-	public final fun component27 ()Ldev/keliver/compose/ui/graphics/Shape;
-	public final fun component28 ()Ldev/keliver/compose/material3/TextFieldColors;
-	public final fun component29 ()Lkotlin/jvm/functions/Function1;
+	public final fun component24 ()Ldev/keliver/compose/wire/KeyboardActionsWire;
+	public final fun component25 ()Lkotlin/jvm/functions/Function1;
+	public final fun component26 ()Z
+	public final fun component27 ()Ljava/lang/Integer;
+	public final fun component28 ()I
+	public final fun component29 ()Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun component3 ()Lkotlin/jvm/functions/Function1;
+	public final fun component30 ()Ldev/keliver/compose/material3/TextFieldColors;
+	public final fun component31 ()Lkotlin/jvm/functions/Function1;
 	public final fun component4 ()Z
 	public final fun component5 ()Z
 	public final fun component6 ()Ldev/keliver/compose/ui/text/TextStyle;
 	public final fun component7 ()Lkotlin/jvm/functions/Function0;
 	public final fun component8 ()Z
 	public final fun component9 ()Lkotlin/jvm/functions/Function0;
-	public final fun copy (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/CallRecordWire;ZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenTextField2;
-	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenTextField2;Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/CallRecordWire;ZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenTextField2;
+	public final fun copy (Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/KeyboardActionsWire;Lkotlin/jvm/functions/Function1;ZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;)Ldev/keliver/compose/core/GenTextField2;
+	public static synthetic fun copy$default (Ldev/keliver/compose/core/GenTextField2;Ljava/lang/String;ILkotlin/jvm/functions/Function1;ZZLdev/keliver/compose/ui/text/TextStyle;Lkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZLkotlin/jvm/functions/Function0;ZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/wire/KeyboardActionsWire;Lkotlin/jvm/functions/Function1;ZLjava/lang/Integer;ILdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/TextFieldColors;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/compose/core/GenTextField2;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getColors ()Ldev/keliver/compose/material3/TextFieldColors;
 	public final fun getEnabled ()Z
+	public final fun getKeyboardActions ()Ldev/keliver/compose/wire/KeyboardActionsWire;
+	public final fun getKeyboardActionsEvent ()Lkotlin/jvm/functions/Function1;
 	public final fun getKeyboardOptions ()Ldev/keliver/compose/wire/CallRecordWire;
 	public final fun getLabel ()Lkotlin/jvm/functions/Function0;
 	public final fun getLabelPresent ()Z

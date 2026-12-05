@@ -2739,6 +2739,20 @@ public class dev/keliver/compose/wire/DefaultsValueCodec : dev/keliver/compose/w
 	public synthetic fun toJson (Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
 }
 
+public final class dev/keliver/compose/wire/ImeActionCode {
+	public static final field $stable I
+	public static final field ALL I
+	public static final field DONE I
+	public static final field GO I
+	public static final field INSTANCE Ldev/keliver/compose/wire/ImeActionCode;
+	public static final field NEXT I
+	public static final field NONE I
+	public static final field PREVIOUS I
+	public static final field SEARCH I
+	public static final field SEND I
+	public final fun bit (I)I
+}
+
 public abstract class dev/keliver/compose/wire/JsonCodec : kotlinx/serialization/KSerializer {
 	public static final field $stable I
 	public fun <init> (Ljava/lang/String;)V
@@ -2750,5 +2764,39 @@ public abstract class dev/keliver/compose/wire/JsonCodec : kotlinx/serialization
 }
 
 public abstract interface annotation class dev/keliver/compose/wire/KeliverGeneratedApi : java/lang/annotation/Annotation {
+}
+
+public final class dev/keliver/compose/wire/KeyboardActionsWire {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/wire/KeyboardActionsWire$Companion;
+	public fun <init> ()V
+	public fun <init> (III)V
+	public synthetic fun <init> (IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun copy (III)Ldev/keliver/compose/wire/KeyboardActionsWire;
+	public static synthetic fun copy$default (Ldev/keliver/compose/wire/KeyboardActionsWire;IIIILjava/lang/Object;)Ldev/keliver/compose/wire/KeyboardActionsWire;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDefaultAction ()I
+	public final fun getDefaultRequests ()I
+	public final fun getHandled ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class dev/keliver/compose/wire/KeyboardActionsWire$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/wire/KeyboardActionsWire$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ldev/keliver/compose/wire/KeyboardActionsWire;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Ldev/keliver/compose/wire/KeyboardActionsWire;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
+public final class dev/keliver/compose/wire/KeyboardActionsWire$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 

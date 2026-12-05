@@ -1572,6 +1572,38 @@ final class dev.keliver.compose.wire/DefaultsCall { // dev.keliver.compose.wire/
     }
 }
 
+final class dev.keliver.compose.wire/KeyboardActionsWire { // dev.keliver.compose.wire/KeyboardActionsWire|null[0]
+    constructor <init>(kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...) // dev.keliver.compose.wire/KeyboardActionsWire.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+
+    final val defaultAction // dev.keliver.compose.wire/KeyboardActionsWire.defaultAction|{}defaultAction[0]
+        final fun <get-defaultAction>(): kotlin/Int // dev.keliver.compose.wire/KeyboardActionsWire.defaultAction.<get-defaultAction>|<get-defaultAction>(){}[0]
+    final val defaultRequests // dev.keliver.compose.wire/KeyboardActionsWire.defaultRequests|{}defaultRequests[0]
+        final fun <get-defaultRequests>(): kotlin/Int // dev.keliver.compose.wire/KeyboardActionsWire.defaultRequests.<get-defaultRequests>|<get-defaultRequests>(){}[0]
+    final val handled // dev.keliver.compose.wire/KeyboardActionsWire.handled|{}handled[0]
+        final fun <get-handled>(): kotlin/Int // dev.keliver.compose.wire/KeyboardActionsWire.handled.<get-handled>|<get-handled>(){}[0]
+
+    final fun component1(): kotlin/Int // dev.keliver.compose.wire/KeyboardActionsWire.component1|component1(){}[0]
+    final fun component2(): kotlin/Int // dev.keliver.compose.wire/KeyboardActionsWire.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // dev.keliver.compose.wire/KeyboardActionsWire.component3|component3(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...): dev.keliver.compose.wire/KeyboardActionsWire // dev.keliver.compose.wire/KeyboardActionsWire.copy|copy(kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.wire/KeyboardActionsWire.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.wire/KeyboardActionsWire.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.wire/KeyboardActionsWire.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<dev.keliver.compose.wire/KeyboardActionsWire> { // dev.keliver.compose.wire/KeyboardActionsWire.$serializer|null[0]
+        final val descriptor // dev.keliver.compose.wire/KeyboardActionsWire.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // dev.keliver.compose.wire/KeyboardActionsWire.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // dev.keliver.compose.wire/KeyboardActionsWire.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): dev.keliver.compose.wire/KeyboardActionsWire // dev.keliver.compose.wire/KeyboardActionsWire.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, dev.keliver.compose.wire/KeyboardActionsWire) // dev.keliver.compose.wire/KeyboardActionsWire.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;dev.keliver.compose.wire.KeyboardActionsWire){}[0]
+    }
+
+    final object Companion { // dev.keliver.compose.wire/KeyboardActionsWire.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.wire/KeyboardActionsWire> // dev.keliver.compose.wire/KeyboardActionsWire.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final value class dev.keliver.compose.ui.graphics/BlendMode { // dev.keliver.compose.ui.graphics/BlendMode|null[0]
     final val value // dev.keliver.compose.ui.graphics/BlendMode.value|{}value[0]
         final fun <get-value>(): kotlin/Int // dev.keliver.compose.ui.graphics/BlendMode.value.<get-value>|<get-value>(){}[0]
@@ -2693,6 +2725,27 @@ final object dev.keliver.compose.ui/VerticalAlignmentCodec : dev.keliver.compose
     final fun toJson(dev.keliver.compose.ui/Alignment.Vertical): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui/VerticalAlignmentCodec.toJson|toJson(dev.keliver.compose.ui.Alignment.Vertical){}[0]
 }
 
+final object dev.keliver.compose.wire/ImeActionCode { // dev.keliver.compose.wire/ImeActionCode|null[0]
+    final const val ALL // dev.keliver.compose.wire/ImeActionCode.ALL|{}ALL[0]
+        final fun <get-ALL>(): kotlin/Int // dev.keliver.compose.wire/ImeActionCode.ALL.<get-ALL>|<get-ALL>(){}[0]
+    final const val DONE // dev.keliver.compose.wire/ImeActionCode.DONE|{}DONE[0]
+        final fun <get-DONE>(): kotlin/Int // dev.keliver.compose.wire/ImeActionCode.DONE.<get-DONE>|<get-DONE>(){}[0]
+    final const val GO // dev.keliver.compose.wire/ImeActionCode.GO|{}GO[0]
+        final fun <get-GO>(): kotlin/Int // dev.keliver.compose.wire/ImeActionCode.GO.<get-GO>|<get-GO>(){}[0]
+    final const val NEXT // dev.keliver.compose.wire/ImeActionCode.NEXT|{}NEXT[0]
+        final fun <get-NEXT>(): kotlin/Int // dev.keliver.compose.wire/ImeActionCode.NEXT.<get-NEXT>|<get-NEXT>(){}[0]
+    final const val NONE // dev.keliver.compose.wire/ImeActionCode.NONE|{}NONE[0]
+        final fun <get-NONE>(): kotlin/Int // dev.keliver.compose.wire/ImeActionCode.NONE.<get-NONE>|<get-NONE>(){}[0]
+    final const val PREVIOUS // dev.keliver.compose.wire/ImeActionCode.PREVIOUS|{}PREVIOUS[0]
+        final fun <get-PREVIOUS>(): kotlin/Int // dev.keliver.compose.wire/ImeActionCode.PREVIOUS.<get-PREVIOUS>|<get-PREVIOUS>(){}[0]
+    final const val SEARCH // dev.keliver.compose.wire/ImeActionCode.SEARCH|{}SEARCH[0]
+        final fun <get-SEARCH>(): kotlin/Int // dev.keliver.compose.wire/ImeActionCode.SEARCH.<get-SEARCH>|<get-SEARCH>(){}[0]
+    final const val SEND // dev.keliver.compose.wire/ImeActionCode.SEND|{}SEND[0]
+        final fun <get-SEND>(): kotlin/Int // dev.keliver.compose.wire/ImeActionCode.SEND.<get-SEND>|<get-SEND>(){}[0]
+
+    final fun bit(kotlin/Int): kotlin/Int // dev.keliver.compose.wire/ImeActionCode.bit|bit(kotlin.Int){}[0]
+}
+
 final const val dev.keliver.compose.ui.graphics/DefaultAlpha // dev.keliver.compose.ui.graphics/DefaultAlpha|{}DefaultAlpha[0]
     final fun <get-DefaultAlpha>(): kotlin/Float // dev.keliver.compose.ui.graphics/DefaultAlpha.<get-DefaultAlpha>|<get-DefaultAlpha>(){}[0]
 
@@ -2953,7 +3006,10 @@ final val dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire_Codec
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsCall$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsCall$stableprop|#static{}dev_keliver_compose_wire_DefaultsCall$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValue$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValue$stableprop|#static{}dev_keliver_compose_wire_DefaultsValue$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$stableprop|#static{}dev_keliver_compose_wire_DefaultsValueCodec$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_ImeActionCode$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_ImeActionCode$stableprop|#static{}dev_keliver_compose_wire_ImeActionCode$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop|#static{}dev_keliver_compose_wire_JsonCodec$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire$stableprop|#static{}dev_keliver_compose_wire_KeyboardActionsWire$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire_$serializer$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire_$serializer$stableprop|#static{}dev_keliver_compose_wire_KeyboardActionsWire_$serializer$stableprop[0]
 
 final fun (dev.keliver.compose.animation.core/AnimationSpecWire).dev.keliver.compose.animation.core/decode(): dev.keliver.compose.animation.core/DecodedSpec // dev.keliver.compose.animation.core/decode|decode@dev.keliver.compose.animation.core.AnimationSpecWire(){}[0]
 final fun (kotlin/Float).dev.keliver.compose.ui.unit/times(dev.keliver.compose.ui.unit/Dp): dev.keliver.compose.ui.unit/Dp // dev.keliver.compose.ui.unit/times|times@kotlin.Float(dev.keliver.compose.ui.unit.Dp){}[0]
@@ -3203,6 +3259,9 @@ final fun dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire_Codec
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsCall$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsCall$stableprop_getter|dev_keliver_compose_wire_DefaultsCall$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValue$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValue$stableprop_getter|dev_keliver_compose_wire_DefaultsValue$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsValueCodec$stableprop_getter|dev_keliver_compose_wire_DefaultsValueCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_ImeActionCode$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_ImeActionCode$stableprop_getter|dev_keliver_compose_wire_ImeActionCode$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_JsonCodec$stableprop_getter|dev_keliver_compose_wire_JsonCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire$stableprop_getter|dev_keliver_compose_wire_KeyboardActionsWire$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire_$serializer$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_KeyboardActionsWire_$serializer$stableprop_getter|dev_keliver_compose_wire_KeyboardActionsWire_$serializer$stableprop_getter(){}[0]
 final inline fun <#A: reified kotlin/Any?> (dev.keliver.compose.wire/DefaultsCall).dev.keliver.compose.wire/arg(kotlin/Int): #A? // dev.keliver.compose.wire/arg|arg@dev.keliver.compose.wire.DefaultsCall(kotlin.Int){0§<kotlin.Any?>}[0]
 final inline fun <#A: reified kotlin/Any?> dev.keliver.compose.wire/defaultsArg(#A): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/defaultsArg|defaultsArg(0:0){0§<kotlin.Any?>}[0]

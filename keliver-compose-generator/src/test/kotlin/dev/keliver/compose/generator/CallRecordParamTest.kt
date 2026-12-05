@@ -68,6 +68,28 @@ class CallRecordParamTest {
     assertEquals(3, Regex("""replayAs<androidx\.compose\.ui\.text\.input\.VisualTransformation>\(\) \?: VisualTransformation\.None""").findAll(host).count())
   }
 
+  /**
+   * `keyboardActions` (the three `String` fields) is bound to its widget: the guest sends which actions have a
+   * handler, the host's action comes back as the widget's own event (a synthetic lock name), and the host makes
+   * Compose's `KeyboardActions` from the binding.
+   */
+  @Test fun keyboardActionsAreBoundToTheirWidget() {
+    assertEquals(3, Regex("""val keyboardActions: dev\.keliver\.compose\.wire\.KeyboardActionsWire\?,""").findAll(schema).count())
+    assertEquals(3, Regex("""val keyboardActionsEvent: \(\(kotlin\.Int\) -> Unit\)\?,""").findAll(schema).count())
+    assertEquals(3, Regex("""val keyboardActionsBinding = dev\.keliver\.compose\.internal\.rememberKeyboardActionsBinding\(keyboardActions\)""").findAll(guest).count())
+    assertEquals(3, Regex("""keyboardActions = keyboardActionsBinding\.wire,\n {4}keyboardActionsEvent = keyboardActionsBinding::onEvent,""").findAll(guest).count())
+    assertEquals(3, Regex("""val keyboardActions = rememberHostKeyboardActions\(p_keyboardActions as dev\.keliver\.compose\.wire\.KeyboardActionsWire\?\) \{ code -> p_keyboardActionsEvent\?\.invoke\(code\) \}""").findAll(host).count())
+    // No `String` field's stub fails on it any more, and the placeholder class is gone (the hand-written one replaces it).
+    assertTrue("'keyboardActions': a androidx.compose.foundation.text.KeyboardActions cannot cross" !in guest)
+    assertTrue("public class KeyboardActions private constructor()" !in guest)
+    // The event is appended to the lock (the parameter's own tag is Compose's index): a tag and a level for each field.
+    val lock = File("core.lock.json").readText()
+    assertEquals(6, Regex(""""keyboardActions\.event": \d+""").findAll(lock).count())
+    val record = TypeRef("androidx.compose.foundation.text.KeyboardActions")
+    val modifier = DeclInfo("x.m(a)", "x", "m", null, null, listOf(ParamInfo("a", record, hasDefault = true, defaultText = "KeyboardActions.Default")), TypeRef(MODIFIER), false)
+    assertEquals(ParamKind.DROP, classify(modifier).single().kind)
+  }
+
   /** A modifier's or a nullable call-record parameter is not generated: dropped, with its own message. */
   @Test fun onlyAWidgetsNonNullParameterCrosses() {
     TypeMap.callRecord += "androidx.compose.foundation.text.KeyboardOptions"

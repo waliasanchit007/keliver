@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 15,
+  "level": 16,
   "nextWidgetTag": 82,
   "nextModifierTag": 69,
   "widgets": {
@@ -559,7 +559,8 @@
         "interactionSource": 14,
         "cursorBrush": 15,
         "decorationBox": 16,
-        "value.answered": 17
+        "value.answered": 17,
+        "keyboardActions.event": 18
       },
       "since": 5,
       "wire": {
@@ -574,7 +575,9 @@
         "decorationBox": 5,
         "value.answered": 14,
         "keyboardOptions": 15,
-        "visualTransformation": 15
+        "visualTransformation": 15,
+        "keyboardActions": 16,
+        "keyboardActions.event": 16
       }
     },
     "androidx.compose.foundation/Image(imageVector:androidx.compose.ui.graphics.vector.ImageVector,contentDescription:kotlin.String?,modifier:androidx.compose.ui.Modifier,alignment:androidx.compose.ui.Alignment,contentScale:androidx.compose.ui.layout.ContentScale,alpha:kotlin.Float,colorFilter:androidx.compose.ui.graphics.ColorFilter?)": {
@@ -1607,7 +1610,8 @@
         "prefix.present": 28,
         "suffix.present": 29,
         "supportingText.present": 30,
-        "value.answered": 31
+        "value.answered": 31,
+        "keyboardActions.event": 32
       },
       "since": 12,
       "wire": {
@@ -1638,7 +1642,9 @@
         "supportingText.present": 12,
         "value.answered": 14,
         "visualTransformation": 15,
-        "keyboardOptions": 15
+        "keyboardOptions": 15,
+        "keyboardActions": 16,
+        "keyboardActions.event": 16
       }
     },
     "androidx.compose.material3/RadioButton(selected:kotlin.Boolean,onClick:(()->kotlin.Unit)?,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,colors:androidx.compose.material3.RadioButtonColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
@@ -2073,7 +2079,8 @@
         "prefix.present": 28,
         "suffix.present": 29,
         "supportingText.present": 30,
-        "value.answered": 31
+        "value.answered": 31,
+        "keyboardActions.event": 32
       },
       "since": 12,
       "wire": {
@@ -2104,7 +2111,9 @@
         "supportingText.present": 12,
         "value.answered": 14,
         "visualTransformation": 15,
-        "keyboardOptions": 15
+        "keyboardOptions": 15,
+        "keyboardActions": 16,
+        "keyboardActions.event": 16
       }
     },
     "androidx.compose.material3/TopAppBar(title:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,navigationIcon:@Composable ()->kotlin.Unit,actions:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit,expandedHeight:androidx.compose.ui.unit.Dp,windowInsets:androidx.compose.foundation.layout.WindowInsets,colors:androidx.compose.material3.TopAppBarColors,scrollBehavior:androidx.compose.material3.TopAppBarScrollBehavior?)": {

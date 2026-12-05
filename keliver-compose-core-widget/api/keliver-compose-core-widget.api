@@ -74,6 +74,8 @@ public abstract interface class dev/keliver/compose/core/widget/GenBasicText1 : 
 public abstract interface class dev/keliver/compose/core/widget/GenBasicTextField1 : dev/keliver/widget/Widget {
 	public abstract fun enabled (Z)V
 	public abstract fun getDecorationBox ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun keyboardActions (Ldev/keliver/compose/wire/KeyboardActionsWire;)V
+	public abstract fun keyboardActionsEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun keyboardOptions (Ldev/keliver/compose/wire/CallRecordWire;)V
 	public abstract fun maxLines (Ljava/lang/Integer;)V
 	public abstract fun minLines (I)V
@@ -680,6 +682,8 @@ public abstract interface class dev/keliver/compose/core/widget/GenOutlinedTextF
 	public abstract fun getSupportingText ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getTrailingIcon ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun isError (Z)V
+	public abstract fun keyboardActions (Ldev/keliver/compose/wire/KeyboardActionsWire;)V
+	public abstract fun keyboardActionsEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun keyboardOptions (Ldev/keliver/compose/wire/CallRecordWire;)V
 	public abstract fun labelPresent (Z)V
 	public abstract fun leadingIconPresent (Z)V
@@ -906,6 +910,8 @@ public abstract interface class dev/keliver/compose/core/widget/GenTextField2 : 
 	public abstract fun getSupportingText ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getTrailingIcon ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun isError (Z)V
+	public abstract fun keyboardActions (Ldev/keliver/compose/wire/KeyboardActionsWire;)V
+	public abstract fun keyboardActionsEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun keyboardOptions (Ldev/keliver/compose/wire/CallRecordWire;)V
 	public abstract fun labelPresent (Z)V
 	public abstract fun leadingIconPresent (Z)V

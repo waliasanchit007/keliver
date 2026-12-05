@@ -132,9 +132,22 @@ object TypeMap {
   val callRecord: MutableSet<String> = sortedSetOf()
   const val CALL_RECORD_WIRE = "dev.keliver.compose.wire.CallRecordWire"
 
+  /**
+   * MS4-17d (design §30): a text field's IME-action handlers, guest code that cannot ride in a record. The widget's
+   * parameter binds them (the guest's binder, here) and sends [ACTION_BINDING_WIRE] (which actions have a handler,
+   * and the default actions the handlers asked for); the host's action comes back as the widget's event
+   * (`<name>Event`, the lock's synthetic `<name>.event`) carrying the action's code, and the host's factory
+   * (the value) makes Compose's `KeyboardActions` or `KeyboardActionHandler` that sends it.
+   */
+  val actionBinding: Map<String, Pair<String, String>> = mapOf(
+    "androidx.compose.foundation.text.KeyboardActions" to
+      ("dev.keliver.compose.internal.rememberKeyboardActionsBinding" to "rememberHostKeyboardActions"),
+  )
+  const val ACTION_BINDING_WIRE = "dev.keliver.compose.wire.KeyboardActionsWire"
+
   fun isMapped(t: TypeRef): Boolean = !t.isFunction &&
     (
-      (t.args.isEmpty() && (t.fq in mirrored || t.fq in primitives || t.fq == IMAGE_MODEL || t.fq in opaque || t.fq in callRecord)) ||
+      (t.args.isEmpty() && (t.fq in mirrored || t.fq in primitives || t.fq == IMAGE_MODEL || t.fq in opaque || t.fq in callRecord || t.fq in actionBinding)) ||
         (t.fq in generic && t.args.all { isMapped(it) || it.fq in genericArgs })
       )
   fun isPrimitive(t: TypeRef): Boolean = t.fq in primitives
@@ -211,6 +224,7 @@ object TypeMap {
     IMAGE_MODEL -> "kotlin.String?"
     in remoteState -> REMOTE_WIRE + if (nullable) "?" else ""
     in callRecord -> CALL_RECORD_WIRE + if (nullable) "?" else ""
+    in actionBinding -> "$ACTION_BINDING_WIRE?"
     else -> (wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
   }
 
@@ -353,6 +367,10 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
     // MS4-17d: a call record crosses as a widget's own parameter only (design §30); a modifier's or a nullable
     // one is not generated yet.
     t.fq in TypeMap.callRecord && (decl.kind != DeclKind.WIDGET || t.nullable) -> if (p.hasDefault) ParamKind.DROP else ParamKind.BLOCK
+    // MS4-17d: IME-action handlers are bound to a widget (nullable or not: `onKeyboardAction` is nullable).
+    t.fq in TypeMap.actionBinding && t.args.isEmpty() && decl.kind == DeclKind.WIDGET -> ParamKind.VALUE
+    // A modifier's are not generated.
+    t.fq in TypeMap.actionBinding -> if (p.hasDefault) ParamKind.DROP else ParamKind.BLOCK
     // Redwood's modifier serializers cannot take a nullable property (KotlinPoet writes `T?::class`).
     TypeMap.isMapped(t) && t.nullable && decl.kind != DeclKind.WIDGET && p.hasDefault -> ParamKind.DROP
     defaultProblem != null -> ParamKind.DROP
@@ -367,6 +385,7 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
   val case = when {
     kind != ParamKind.VALUE || !p.hasDefault -> DefaultCase.NONE
     t.fq in TypeMap.hostState || t.fq in TypeMap.remoteState -> DefaultCase.LITERAL // a handle: always sent
+    t.fq in TypeMap.actionBinding -> DefaultCase.LITERAL // a binding: always sent
     isLiteralDefault(p.defaultText ?: error("${decl.spec}: ${p.name} has a default but no source text")) -> DefaultCase.LITERAL
     else -> DefaultCase.EXPRESSION
   }

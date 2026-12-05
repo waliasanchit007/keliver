@@ -208,6 +208,10 @@ class Emitter(
               if (t.fq in TypeMap.remoteState) {
                 append("  @Property(${w.entry.params.getValue("${c.param.name}.report")}) ${frameRules.reportAnnotation()}val ${c.param.name}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)?,\n")
               }
+              // MS4-17d (§30): the IME action the host's field ran comes back as this widget's event.
+              if (t.fq in TypeMap.actionBinding) {
+                append("  @Property(${w.entry.params.getValue("${c.param.name}.event")}) val ${c.param.name}Event: ((kotlin.Int) -> Unit)?,\n")
+              }
             }
           }
         }
@@ -434,6 +438,9 @@ class Emitter(
     for (c in p.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }) {
       append("  val ${c.param.name}Wire = ${c.param.name}.remote.bind()\n")
     }
+    for (c in p.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.actionBinding }) {
+      append("  val ${c.param.name}Binding = ${TypeMap.actionBinding.getValue(c.param.type.fq).first}(${c.param.name})\n")
+    }
     // MS4-17 (review N1): the count of value-change events this field's handler has run, sent with `value`: the guest
     // redraws (and the host learns it answered) even when the handler left the state as it was (a filter, a cap).
     val acknowledges = d.spec in TypeMap.reconciled
@@ -503,6 +510,8 @@ class Emitter(
           // A remote object's state (MS4-43): bound to this widget from its first composition (the wire is the
           // property, the host's report the event), so the screen never names the binding.
           c.param.type.fq in TypeMap.remoteState -> append("    $n = ${n}Wire,\n    ${n}Report = $n::onHostReport,\n")
+          // MS4-17d (§30): IME-action handlers stay in the guest; what crosses is which actions have one.
+          c.param.type.fq in TypeMap.actionBinding -> append("    $n = ${n}Binding.wire,\n    ${n}Event = ${n}Binding::onEvent,\n")
           c.param.type.fq == TypeMap.IMAGE_MODEL -> append("    $n = dev.keliver.compose.internal.imageModel($n),\n")
           c.explicitNull -> append("    $n = if ($n == default_$n) null else ($n ?: ${mirrorFq(c.param.type.fq)}.ExplicitNull),\n")
           c.defaultCase == DefaultCase.EXPRESSION -> append("    $n = if ($n == default_$n) null else ${TypeMap.sendExpr(c.param.type, n)},\n")
@@ -746,6 +755,11 @@ class Emitter(
             if (c.param.type.fq in TypeMap.remoteState) {
               body.append("  private var p_${n}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)? = null\n")
               body.append("  override fun ${n}Report(${n}Report: ((${TypeMap.REMOTE_REPORT}) -> Unit)?) { p_${n}Report = ${n}Report }\n")
+            }
+            if (c.param.type.fq in TypeMap.actionBinding) {
+              // Read when the field runs an action, not while drawing: a new lambda does not redraw.
+              body.append("  private var p_${n}Event: ((kotlin.Int) -> Unit)? = null\n")
+              body.append("  override fun ${n}Event(${n}Event: ((kotlin.Int) -> Unit)?) { p_${n}Event = ${n}Event }\n")
             }
           }
         }
@@ -1061,6 +1075,12 @@ class Emitter(
       // A hand-written class (MS4-17: TextFieldState) comes from handWrittenRemoteHost instead.
       val factory = if (t.fq in TypeMap.handWrittenRemote) "handWrittenRemoteHost" else "GeneratedRemoteObjects.host${t.fq.substringAfterLast('.')}"
       return "val $n = $factory(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq}"
+    }
+    // MS4-17d (§30): Compose's handlers, made for the actions the guest handles; each sends its action back. Not sent
+    // (an old guest): Compose's default.
+    if (c.kind == ParamKind.VALUE && t.fq in TypeMap.actionBinding) {
+      val factory = TypeMap.actionBinding.getValue(t.fq).second
+      return "val $n = $factory(p_$n as ${TypeMap.ACTION_BINDING_WIRE}?) { code -> p_${n}Event?.invoke(code) }"
     }
     return when (c.kind) {
       ParamKind.VALUE -> {
@@ -1504,8 +1524,8 @@ class Emitter(
     // A host-state handle that travels as its wire value (`LazyListState`) is never a document
     // value: the canvas always takes the stub's default (a fresh state), as a new screen does.
     // So is an animation spec (Gate B-e): the canvas draws the start state, with the stub's default.
-    // A call record (MS4-17d) has no document codec yet: the stub's default.
-    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord) {
+    // A call record (MS4-17d) has no document codec yet: the stub's default. Nor IME-action handlers (guest code).
+    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord || t.fq in TypeMap.actionBinding) {
       if (default == null) return missing
       imports += expressionImports(default, d, mirror = true)
       return "($default)"

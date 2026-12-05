@@ -26,6 +26,7 @@ import dev.keliver.compose.foundation.layout.fillMaxSize
 import dev.keliver.compose.foundation.layout.fillMaxWidth
 import dev.keliver.compose.foundation.layout.padding
 import dev.keliver.compose.foundation.text.BasicTextField
+import dev.keliver.compose.foundation.text.KeyboardActions
 import dev.keliver.compose.foundation.text.KeyboardOptions
 import dev.keliver.compose.foundation.text.input.rememberTextFieldState
 import dev.keliver.compose.material3.OutlinedTextField
@@ -60,6 +61,12 @@ fun M3LoginForm(onEvent: (String) -> Unit) {
       label = { Text("Email") },
       singleLine = true,
       keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+      keyboardActions = KeyboardActions(
+        onNext = {
+          onEvent("email:next")
+          defaultKeyboardAction(ImeAction.Next)
+        },
+      ),
       modifier = Modifier.fillMaxWidth(),
     )
     TextField(
@@ -72,6 +79,7 @@ fun M3LoginForm(onEvent: (String) -> Unit) {
       singleLine = true,
       visualTransformation = PasswordVisualTransformation(),
       keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+      keyboardActions = KeyboardActions(onDone = { onEvent("password:done") }),
       modifier = Modifier.fillMaxWidth(),
     )
     TextField(

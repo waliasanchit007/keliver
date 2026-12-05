@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.OutlinedTextField
@@ -60,6 +61,12 @@ fun M3LoginForm(onEvent: (String) -> Unit) {
       label = { Text("Email") },
       singleLine = true,
       keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+      keyboardActions = KeyboardActions(
+        onNext = {
+          onEvent("email:next")
+          defaultKeyboardAction(ImeAction.Next)
+        },
+      ),
       modifier = Modifier.fillMaxWidth(),
     )
     TextField(
@@ -72,6 +79,7 @@ fun M3LoginForm(onEvent: (String) -> Unit) {
       singleLine = true,
       visualTransformation = PasswordVisualTransformation(),
       keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+      keyboardActions = KeyboardActions(onDone = { onEvent("password:done") }),
       modifier = Modifier.fillMaxWidth(),
     )
     TextField(

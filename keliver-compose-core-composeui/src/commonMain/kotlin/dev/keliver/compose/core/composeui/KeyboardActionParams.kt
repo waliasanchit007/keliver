@@ -1,0 +1,98 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.foundation.text.KeyboardActionScope
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.text.input.ImeAction
+import dev.keliver.compose.wire.ImeActionCode
+import dev.keliver.compose.wire.KeyboardActionsWire
+
+/**
+ * MS4-17d (docs/COMPOSE_GENERATOR_DESIGN.md §30): a `String` field's `keyboardActions` on the host. A handler for
+ * each action the guest handles ([KeyboardActionsWire.handled]) sends the action's code to the guest ([send], the
+ * widget's event); an action the guest does not handle has no handler, so Compose runs its own, as it does for
+ * `KeyboardActions.Default`. Each increment of [KeyboardActionsWire.defaultRequests] (the guest's handler called
+ * `defaultKeyboardAction`) runs Compose's default for the action it names, on the scope of the last action, after
+ * the frame that carried it. The same `KeyboardActions` while the handled actions are the same, so a guest's new
+ * lambdas do not recompose the field. Not sent (a guest from before MS4-17d): `KeyboardActions.Default`.
+ */
+@Composable
+internal fun rememberHostKeyboardActions(wire: KeyboardActionsWire?, send: (Int) -> Unit): KeyboardActions {
+  val latestSend by rememberUpdatedState(send)
+  val last = remember { LastScope() }
+  val handled = wire?.handled ?: 0
+  val actions = remember(handled) {
+    if (handled == 0) {
+      KeyboardActions.Default
+    } else {
+      fun on(code: Int): (KeyboardActionScope.() -> Unit)? = if (handled and ImeActionCode.bit(code) == 0) {
+        null
+      } else {
+        {
+          last.scope = this
+          latestSend(code)
+        }
+      }
+      KeyboardActions(
+        onDone = on(ImeActionCode.DONE),
+        onGo = on(ImeActionCode.GO),
+        onNext = on(ImeActionCode.NEXT),
+        onPrevious = on(ImeActionCode.PREVIOUS),
+        onSearch = on(ImeActionCode.SEARCH),
+        onSend = on(ImeActionCode.SEND),
+      )
+    }
+  }
+  RunDefaultRequests(wire, last)
+  return actions
+}
+
+/** The scope the field passed its last action's handler: Compose's defaults run on it (focus, keyboard). */
+private class LastScope {
+  var scope: KeyboardActionScope? = null
+
+  /** The request count already run; the first one seen is never replayed (a guest's count from before this field). */
+  var seen: Int = -1
+}
+
+@Composable
+private fun RunDefaultRequests(wire: KeyboardActionsWire?, last: LastScope) {
+  val requests = wire?.defaultRequests ?: 0
+  val action = wire?.defaultAction ?: ImeActionCode.NONE
+  SideEffect {
+    val before = last.seen
+    last.seen = requests
+    if (before < 0 || requests <= before) return@SideEffect
+    imeActionOf(action)?.let { last.scope?.defaultKeyboardAction(it) }
+  }
+}
+
+/** The Compose action of a wire code, or null for one with no default behaviour. */
+internal fun imeActionOf(code: Int): ImeAction? = when (code) {
+  ImeActionCode.DONE -> ImeAction.Done
+  ImeActionCode.GO -> ImeAction.Go
+  ImeActionCode.NEXT -> ImeAction.Next
+  ImeActionCode.PREVIOUS -> ImeAction.Previous
+  ImeActionCode.SEARCH -> ImeAction.Search
+  ImeActionCode.SEND -> ImeAction.Send
+  else -> null
+}
