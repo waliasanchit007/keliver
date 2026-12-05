@@ -1176,6 +1176,12 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   `["multi",min,max]`, Compose's own `require` on the bounds) with a host converter (core-composeui's
   `Converters.kt`), like `PageSize`. `lineLimits` on the three `TextFieldState` fields is case 3 of §5 (null for
   `TextFieldLineLimits.Default`).
+- **`inputTransformation` and `outputTransformation` do not cross, by design.** Compose runs an
+  `InputTransformation` synchronously inside each edit and an `OutputTransformation` each time the text is drawn; the
+  guest answers a message later. Core's `typeMessages` give every overload that takes one a message saying so and
+  naming the alternative: the guest's own filter in a `String` field's `onValueChange`, or reading `state.text` and
+  correcting it with `setTextAndPlaceCursorAtEnd` (the field shows the typed text until the guest answers), and
+  `visualTransformation` for display on a `String` field.
 - **Lock.** Core's lock reaches level 15: `keyboardOptions` starts to travel on the six text fields and
   `visualTransformation` on the three `String` ones, at the tags their parameter position already had (no tag
   changed, nothing removed). The values lock is unchanged (the aliases call existing producers). Level 16:

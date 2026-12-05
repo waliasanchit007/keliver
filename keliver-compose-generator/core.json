@@ -285,7 +285,9 @@
     "androidx.compose.material3.TopAppBarScrollBehavior": "scroll behaviours connect the bar to the host's nested scrolling (Gate B, part b).",
     "androidx.compose.foundation.layout.WindowInsets": "window insets are the host's (Gate B, part b); the default applies.",
     "androidx.compose.ui.unit.IntSize": "sizes are measured on the host, and the end of the host's animation is not reported to the guest yet (Gate B-e). Leave it out.",
-    "androidx.compose.ui.layout.LayoutBoundsHolder": "a LayoutBoundsHolder is a host object another node's visibility is measured against, and not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window."
+    "androidx.compose.ui.layout.LayoutBoundsHolder": "a LayoutBoundsHolder is a host object another node's visibility is measured against, and not yet a guest handle (0.5.x). Leave viewportBounds out: visibility is then measured against the window.",
+    "androidx.compose.foundation.text.input.InputTransformation": "an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers).",
+    "androidx.compose.foundation.text.input.OutputTransformation": "an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation)."
   },
   "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry", "SlotPlaceholder"],
   "remoteObjects": [

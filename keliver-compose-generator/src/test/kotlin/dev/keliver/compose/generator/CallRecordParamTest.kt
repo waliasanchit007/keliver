@@ -96,6 +96,19 @@ class CallRecordParamTest {
     assertEquals(ParamKind.DROP, classify(modifier).single().kind)
   }
 
+  /**
+   * `inputTransformation` and `outputTransformation` stay out (they run synchronously on every keystroke or draw):
+   * every overload that takes one says so and names the guest's own filter instead.
+   */
+  @Test fun transformationsSayWhyTheyDoNotCrossAndWhatToDo() {
+    val input = Regex("""Keliver: 'inputTransformation': an InputTransformation runs synchronously on every keystroke[^"]*onValueChange""")
+    val output = Regex("""Keliver: 'outputTransformation': an OutputTransformation runs synchronously every time the host draws the text[^"]*onValueChange""")
+    // The three TextFieldState fields' error overloads: in the annotation and in the body.
+    assertEquals(6, input.findAll(guest).count())
+    assertEquals(6, output.findAll(guest).count())
+    assertTrue("cannot cross to the host in this version of the generated API" !in Regex("""'(in|out)putTransformation': [^.]*\.""").findAll(guest).joinToString { it.value })
+  }
+
   /** A modifier's or a nullable call-record parameter is not generated: dropped, with its own message. */
   @Test fun onlyAWidgetsNonNullParameterCrosses() {
     TypeMap.callRecord += "androidx.compose.foundation.text.KeyboardOptions"
