@@ -396,6 +396,77 @@ class WriteBackStatusRelayTest {
     assertEquals(mtime, stampOf(dir).lastModified())
   }
 
+  private fun digestOf(stamp: File) = Regex("""= (\d+)""").find(stamp.readText())!!.groupValues[1].toInt()
+
+  /** H1: an edit made in code (IDE) while the relay runs makes an EXISTING digest stamp follow the file; /devstate then agrees with it. */
+  @Test fun anEditMadeInCodeMakesTheStampFollow() {
+    val dir = Files.createTempDirectory("ms4-37e").toFile().apply { deleteOnExit() }
+    val f = fixture(dir = dir)
+    setText(f, 1, "A")
+    val stamp = stampOf(dir)
+    val edited = f.file.readText().replace("\"b\"", "\"IDE\"")
+    f.file.writeText(edited)
+    assertEquals(DocumentService.FileChange.INGESTED, f.svc.fileChanged(edited))
+    assertEquals(DocumentService.sourceDigest(edited), digestOf(stamp))
+    assertEquals(digestOf(stamp), f.svc.liveDigest, "no overlay: the live digest is the stamp")
+    assertTrue("\"digest\":${digestOf(stamp)}," in devStateJson("p", "home", f.svc, 0), devStateJson("p", "home", f.svc, 0))
+  }
+
+  /** H1: never create a missing stamp on a read, and leave a legacy (version) stamp to the write path. */
+  @Test fun aReadNeitherCreatesAStampNorTouchesALegacyOne() {
+    val none = Files.createTempDirectory("ms4-37f").toFile().apply { deleteOnExit() }
+    val f = fixture(dir = none)
+    val edited = f.file.readText().replace("\"b\"", "\"IDE\"")
+    f.file.writeText(edited)
+    f.svc.fileChanged(edited)
+    assertFalse(stampOf(none).exists())
+    val legacyDir = Files.createTempDirectory("ms4-37g").toFile().apply { deleteOnExit() }
+    val legacy = "package app.screens\n\nconst val COMPILED_VERSION_home: Int = 4\n"
+    stampOf(legacyDir).writeText(legacy)
+    val g = fixture(dir = legacyDir)
+    val edited2 = g.file.readText().replace("\"b\"", "\"IDE\"")
+    g.file.writeText(edited2)
+    g.svc.fileChanged(edited2)
+    assertEquals(legacy, stampOf(legacyDir).readText())
+  }
+
+  /** H1: a boot (another machine, or a relay that was not running) on a file edited in code with a stale committed stamp shows no overlay. */
+  @Test fun aBootOnAFileEditedInCodeFollowsTheStaleStamp() {
+    val dir = Files.createTempDirectory("ms4-37h").toFile().apply { deleteOnExit() }
+    stampOf(dir).writeText(DocumentService.stampText("app.screens", "home", DocumentService.sourceDigest(home)))
+    val edited = home.replace("\"b\"", "\"IDE\"")
+    val f = fixture(text = edited, dir = dir)
+    assertEquals(DocumentService.sourceDigest(edited), digestOf(stampOf(dir)))
+    assertEquals(digestOf(stampOf(dir)), f.svc.liveDigest)
+    // An untouched file with its matching stamp is left byte-identical.
+    val mtime = stampOf(dir).lastModified()
+    Thread.sleep(1100)
+    fixture(text = edited, dir = dir)
+    assertEquals(mtime, stampOf(dir).lastModified())
+  }
+
+  /** M1: /devstate's digest is -1 only while the document is ahead of its file (refused, failed); a discard brings the digest back. */
+  @Test fun theLiveDigestIsMinusOneOnlyWhileTheDocumentIsAheadOfTheFile() {
+    val r = fixture(separate)
+    assertEquals(DocumentService.sourceDigest(separate), r.svc.liveDigest)
+    assertEquals("refused", refusedAtWrite(r).second.outcome)
+    assertEquals(-1, r.svc.liveDigest, "refused")
+    assertTrue("\"digest\":-1," in devStateJson("p", "home", r.svc, 0))
+    assertTrue(reingestWhenIdle(r.svc))
+    assertEquals("discarded", r.svc.writeBack?.outcome)
+    assertEquals(DocumentService.sourceDigest(home), r.svc.liveDigest, "discarded: the document is the file again")
+
+    val w = fixture()
+    assertTrue(w.file.setWritable(false))
+    try {
+      val ack = w.svc.submit(w.svc.batch(DocOp.SetProp(w.svc.children()[1].handle, "text", lit("A"))))
+      assertEquals("failed", awaitStatus(w.svc, ack.version).outcome)
+      assertEquals(-1, w.svc.liveDigest, "failed")
+    } finally {
+      w.file.setWritable(true)
+    }
+  }
+
   /** A legacy `Int` stamp keeps the version continuing, and the first write-back migrates it to a digest. */
   @Test fun aLegacyStampContinuesTheVersionAndIsMigratedByTheNextWrite() {
     val dir = Files.createTempDirectory("e43").toFile().apply { deleteOnExit() }

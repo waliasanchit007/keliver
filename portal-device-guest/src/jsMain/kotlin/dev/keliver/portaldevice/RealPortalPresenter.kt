@@ -60,11 +60,12 @@ class RealPortalPresenter(
 
 /**
  * V2 M9 — the OVERLAY dev runtime (design §10). The COMPILED screen
- * ([PublishedEntry]) is always primary. When the live doc version of the
- * active screen is AHEAD of the version this bundle was compiled from, we
- * overlay the interpreter (RenderNode over the live tree) for instant (~1s)
- * feedback. Once the dev bundle recompiles (serve --continuous) and its baked
- * [COMPILED_VERSION_main] catches up, the overlay is auto-discarded. One
+ * ([PublishedEntry]) is always primary. When the live source digest of the
+ * active screen DIFFERS from the digest of the source this bundle was compiled
+ * from, we overlay the interpreter (RenderNode over the live tree) for instant
+ * (~1s) feedback. Once the dev bundle recompiles (serve --continuous) and its
+ * baked [COMPILED_VERSION_main] digest matches, the overlay is auto-discarded
+ * (see [shouldOverlay] for the legacy stamp and the no-digest cases). One
  * Zipline instance; "overlay" is purely a routing decision.
  */
 private class OverlayTreehouseUi(
@@ -100,7 +101,7 @@ private class OverlayTreehouseUi(
         if (!evidenceMode) {
           StyledBox(fillWidth = true, colorArgb = 0xFF3A2E00.toInt(), paddingDp = 6) {
             StyledText(
-              text = "⚡ live overlay — doc v$liveVersion (compiled v$COMPILED_VERSION_main, catching up…)",
+              text = "⚡ live overlay — live ${liveDigest?.toString(16) ?: "v$liveVersion"} ≠ compiled ${COMPILED_VERSION_main.toString(16)}, catching up…",
               fontSize = 11,
               colorArgb = 0xFFFFD770.toInt(),
             )

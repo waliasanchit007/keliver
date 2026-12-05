@@ -24,6 +24,12 @@ package dev.keliver.portaldevice
  * built from the same text drops the overlay). A legacy stamp (a small doc
  * version, before the first write-back migrates it) and a relay that reports no
  * digest are compared as before: the overlay shows while the live version is ahead.
+ *
+ * Known window: a bundle still built with a legacy stamp N, after the stamp was
+ * migrated and the relay restarted (a document's version starts at 0 again),
+ * shows no overlay until the live version passes N; the continuous dev rebuild
+ * closes it. Follow-up (not here): the guest compares ANY active screen with
+ * `COMPILED_VERSION_main`.
  */
 internal const val DIGEST_BASE: Int = 1 shl 30
 

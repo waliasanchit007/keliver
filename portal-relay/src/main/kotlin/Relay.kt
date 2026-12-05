@@ -1135,6 +1135,13 @@ private fun reingestScreens(project: String, force: Boolean = false) {
     .forEach { f -> runCatching { if (force) forceReingest(project, f.nameWithoutExtension) else ingestFile(f) } }
 }
 
+/** The `/devstate` response body for the active screen [screen] of [project] ([svc] null = no document yet). */
+internal fun devStateJson(project: String, screen: String, svc: DocumentService?, devicesListening: Int): String {
+  val version = svc?.doc?.version ?: 0L
+  val writeBack = svc?.writeBack?.json() ?: "null"
+  return "{\"project\":\"$project\",\"screen\":\"$screen\",\"version\":$version,\"digest\":${svc?.liveDigest ?: -1},\"writeBack\":$writeBack,\"devicesListening\":$devicesListening}"
+}
+
 fun main(args: Array<String>) {
   // P2-9: repoDir resolves BEFORE main (top-level state), so a positional arg
   // cannot be honored — fail loudly instead of silently serving the wrong repo.
@@ -1221,17 +1228,16 @@ fun main(args: Array<String>) {
     }
   }
 
-  // M9: the overlay dev runtime polls this for the active screen's live doc
-  // version — if it's ahead of the bundle's baked COMPILED_VERSION, overlay.
+  // M9/MS4-37: the overlay dev runtime polls this for the active screen's live
+  // source `digest` (-1 while the document is ahead of its file) — if it differs
+  // from the bundle's baked COMPILED_VERSION_<screen> digest, overlay.
   // K3: `writeBack` is that screen's last write-back status (null = none yet):
   // a `refused` or `failed` one means the document is ahead of its .kt file.
   server.createContext("/devstate") { ex ->
     handle(ex) {
       val (p, s) = activeScreen()
       val svc = documents["$p/$s"]
-      val version = svc?.doc?.version ?: 0L
-      val writeBack = svc?.writeBack?.json() ?: "null"
-      respond(ex, 200, "{\"project\":\"$p\",\"screen\":\"$s\",\"version\":$version,\"digest\":${svc?.liveDigest ?: -1},\"writeBack\":$writeBack,\"devicesListening\":${bundleEvents.listening}}")
+      respond(ex, 200, devStateJson(p, s, svc, bundleEvents.listening))
     }
   }
 

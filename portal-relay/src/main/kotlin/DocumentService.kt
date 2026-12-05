@@ -159,14 +159,16 @@ class DocumentService(
 
   /**
    * MS4-37: the digest of the source the live document stands for, as `/devstate`
-   * reports it: that of the file's text, or -1 (equal to no stamp) while the
-   * document is AHEAD of the file (write-back refused/failed/discarded) or the
-   * file is unknown — then a device must overlay.
+   * reports it: that of the file's text, or -1 (equal to no stamp) only while the
+   * document is AHEAD of the file (its change not written yet, or refused or
+   * failed) or the file is unknown — then a device must overlay. After a discard
+   * or a re-read the document IS the file again, so the digest returns.
    */
   val liveDigest: Int
     get() {
       val t = fileText ?: return -1
-      if (writeBack?.written == false) return -1
+      val onFile = fileDoc ?: return -1
+      if (!sameDocument(doc, onFile)) return -1
       return sourceDigest(t)
     }
 
@@ -614,6 +616,7 @@ class DocumentService(
     }
     undoStacks.clear()
     redoStacks.clear()
+    text?.let { followStamp(it) }
     changed(writeBack = false)
   }
 
@@ -821,9 +824,9 @@ class DocumentService(
     val how = plan.how.name.lowercase()
     // E43: a component has no compiled-version stamp (only a screen is routed by one).
     if (asComponent) return WriteBackStatus(doc.version, how, "written to ${kotlinFile.name} ($how)")
-    // M9 versioned catch-up: bake the doc version this screen was written at
-    // into a sibling const. Rebuilding the dev bundle (serve --continuous)
-    // picks it up; the device router compares it to the live doc version.
+    // M9/MS4-37 catch-up: stamp a digest of the screen source just written into
+    // a sibling const. Rebuilding the dev bundle (serve --continuous) picks it
+    // up; the device overlays while the live digest differs from it.
     val compiled = compiledStamp(kotlinFile)
     // The screen IS written now: a failure below is reported as that, never as "not in the file".
     val versionFailure = runCatching {
@@ -839,10 +842,30 @@ class DocumentService(
       return WriteBackStatus(
         doc.version,
         how,
-        "written to ${kotlinFile.name} ($how); but ${compiled.name} (the version a device build compares) could not be written: $versionFailure",
+        "written to ${kotlinFile.name} ($how); but ${compiled.name} (the source digest a device build compares) could not be written: $versionFailure",
       )
     }
     return WriteBackStatus(doc.version, how, "written to ${kotlinFile.name} ($how)")
+  }
+
+  /**
+   * MS4-37 (H1): the screen file was READ as [text] (an edit made in code, or the
+   * boot read). An EXISTING digest stamp that no longer matches it is rewritten,
+   * so the stamp follows the source (a stale one would make every device overlay
+   * until the next portal edit, on every machine via git). A missing stamp is
+   * never created here and a legacy (below [DIGEST_BASE]) one is left to the
+   * write path. Best effort: a failure leaves the stamp, and the overlay shows.
+   */
+  private fun followStamp(text: String) {
+    if (asComponent) return
+    runCatching {
+      val stamp = compiledStamp(kotlinFile)
+      val held = stampedDigest(stamp) ?: return
+      val digest = sourceDigest(text)
+      if (held == digest.toLong()) return
+      val p = PKG_RE.find(text)?.groupValues?.get(1) ?: packageName ?: return
+      stamp.writeText(stampText(p, kotlinFile.nameWithoutExtension, digest))
+    }
   }
 
   /**
@@ -916,6 +939,11 @@ class DocumentService(
         ?.let { STAMP_RE.find(it)?.groupValues?.get(1)?.toLongOrNull() }
         ?.takeIf { it < DIGEST_BASE }
     }.getOrNull() ?: 0L
+
+    /** The digest an existing stamp file holds (null = no file, unreadable, or a legacy version stamp). */
+    private fun stampedDigest(stamp: File): Long? = runCatching {
+      stamp.takeIf { it.isFile }?.readText()?.let { STAMP_RE.find(it)?.groupValues?.get(1)?.toLongOrNull() }?.takeIf { it >= DIGEST_BASE }
+    }.getOrNull()
 
     /**
      * E14: a component's document, read from its file (a component is never
@@ -997,6 +1025,7 @@ class DocumentService(
               it.readText = text
               it.remember(doc, text)
             } // the file IS this document
+            .also { it.followStamp(text) } // MS4-37: an edit made in code while no relay ran
             .also { it.onProjected(doc.toWidgetTree()) } // draft mirror catches up
         }
       }
