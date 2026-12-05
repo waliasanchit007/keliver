@@ -1602,3 +1602,24 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   `TextFieldState` fields, the name field's `onKeyboardAction` calls `performDefaultAction()` (the focus moves to the
   PIN) and the PIN's reaches the guest; an unhandled action runs Compose's default with no guest event; the same
   events, in the same order, as natively.
+
+## 32. MS4-18 slice 2: containers (drawers, snackbar, swipe to dismiss, pull to refresh)
+
+(§31 is MS4-17b's scope receivers.)
+
+- **A based group stubs the other overloads of its widgets (rv-395 M1).** Core's generic error stubs skip every name a
+  sibling group's guest declares (a second declaration would be a duplicate on JS, wasm and iOS). That also dropped the
+  overloads of a group widget that the group does not generate, so `SearchBar(state, inputField, …)`,
+  `SearchBar(query, …)`, `DockedSearchBar(query, …)` and `AlertDialog(onDismissRequest, modifier, properties, content)`
+  were "unresolved reference". The group now writes them (`ErrorStubs.overloadsOf`: `pkg|name` of every widget a
+  group with a base declares; each overload of that name the group's own plans do not cover becomes the usual ERROR-level
+  stub). Chosen over a by-signature rule in core because core cannot know which overloads a group generates (it would
+  stub the generated one too), and the stub should sit beside the widget that owns the name. A stub's first parameter is
+  required once its name is taken, so a real overload always wins on specificity. Coil's two non-generated `AsyncImage`
+  overloads gain stubs by the same rule.
+- **A widget parameter whose default names a non-public design token is left to the host.** `NavigationDrawerItem`'s
+  `shape = NavigationDrawerTokens.ActiveIndicatorShape.value` has no text a guest can write (the token object is
+  internal, `.value` is a composable), and the generator copied it into the stub, which did not compile. A parameter
+  whose default names a member of a non-public class (`DefaultsMirror.privateTokenIn`) is now classed like `windowInsets`:
+  the main overload leaves it out, Compose's default applies on the host, and passing it is the error overload with the
+  reason. (A factory's token defaults are snapshotted as before.)

@@ -411,7 +411,10 @@ fun planFactories(config: Config, defaults: DefaultsMirror, lock: LockBuilder): 
 fun plan(config: Config, decls: List<DeclInfo>, lock: LockBuilder, defaults: DefaultsMirror? = null): List<Plan> {
   val seen = mutableSetOf<String>()
   return decls.map { decl ->
-    val params = classify(decl) { expr -> defaultsProblem(defaults, expr, decl) }
+    val params = classify(decl) { expr ->
+      defaultsProblem(defaults, expr, decl)
+        ?: defaults?.privateTokenIn(expr, decl.imports, decl.pkg)?.let { "`$it`: a design token inside Compose, which the guest cannot name; Compose's default applies" }
+    }
     val blocking = params.firstOrNull { it.kind == ParamKind.BLOCK }
     if (decl.isHidden) {
       // Compose kept this overload for binary compatibility only. An old guest may still send its

@@ -176,6 +176,18 @@ public class MenuItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.k
   }
 }
 
+/** Compose's `androidx.compose.material3.NavigationDrawerItemColors`, made only by `NavigationDrawerItemDefaults.colors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = NavigationDrawerItemColors.Codec::class)
+public class NavigationDrawerItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<NavigationDrawerItemColors>("dev.keliver.compose.material3.NavigationDrawerItemColors", ::NavigationDrawerItemColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: NavigationDrawerItemColors = NavigationDrawerItemColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
 /** Compose's `androidx.compose.material3.NavigationRailItemColors`, made only by `NavigationRailItemDefaults.colors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = NavigationRailItemColors.Codec::class)
@@ -1010,6 +1022,42 @@ public object DividerDefaults {
     get() = dev.keliver.compose.ui.graphics.Color.reference("DividerDefaults.color")
 }
 
+/** The guest's `androidx.compose.material3.DrawerDefaults`: the members the generated API names (design §5–§7). */
+public object DrawerDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val DismissibleDrawerElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val ModalDrawerElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val PermanentDrawerElevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
+
+  /** A reference: the host reads `DrawerDefaults.modalContainerColor` where the widget renders. */
+  public val modalContainerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("DrawerDefaults.modalContainerColor")
+
+  /** A reference: the host reads `DrawerDefaults.scrimColor` where the widget renders. */
+  public val scrimColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("DrawerDefaults.scrimColor")
+
+  /** A reference: the host reads `DrawerDefaults.shape` where the widget renders. */
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("DrawerDefaults.shape")
+
+  /** A reference: the host reads `DrawerDefaults.standardContainerColor` where the widget renders. */
+  public val standardContainerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("DrawerDefaults.standardContainerColor")
+
+  @Deprecated("Keliver: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val windowInsets: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `DrawerDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+}
+
 /** The guest's `androidx.compose.material3.FilterChipDefaults`: the members the generated API names (design §5–§7). */
 public object FilterChipDefaults {
   /** Creates a [SelectableChipColors] that represents the default container and content colors used in an elevated [FilterChip]. */
@@ -1588,6 +1636,23 @@ public object NavigationBarDefaults {
   @Deprecated("Keliver: `NavigationBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val windowInsets: Nothing
     get() = throw UnsupportedOperationException("Keliver: `NavigationBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+}
+
+/** The guest's `androidx.compose.material3.NavigationDrawerItemDefaults`: the members the generated API names (design §5–§7). */
+public object NavigationDrawerItemDefaults {
+  /** Creates a [NavigationDrawerItemColors] with the provided colors according to the Material specification. */
+  @Deprecated("Keliver: 'selectedContainerColor': its default `NavigationDrawerTokens.ActiveIndicatorColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    selectedContainerColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    unselectedContainerColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    selectedIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    unselectedIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    selectedTextColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    unselectedTextColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    selectedBadgeColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    unselectedBadgeColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+  ): dev.keliver.compose.material3.NavigationDrawerItemColors = throw UnsupportedOperationException("Keliver: 'selectedContainerColor': its default `NavigationDrawerTokens.ActiveIndicatorColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }
 
 /** The guest's `androidx.compose.material3.NavigationRailDefaults`: the members the generated API names (design §5–§7). */

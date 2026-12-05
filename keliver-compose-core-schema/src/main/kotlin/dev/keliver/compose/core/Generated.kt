@@ -108,6 +108,15 @@ import dev.keliver.schema.Widget
     GenTab1::class,
     GenTab2::class,
     GenLeadingIconTab1::class,
+    GenModalNavigationDrawer1::class,
+    GenDismissibleNavigationDrawer1::class,
+    GenPermanentNavigationDrawer1::class,
+    GenModalDrawerSheet1::class,
+    GenModalDrawerSheet2::class,
+    GenDismissibleDrawerSheet1::class,
+    GenDismissibleDrawerSheet2::class,
+    GenPermanentDrawerSheet1::class,
+    GenNavigationDrawerItem1::class,
     ExtraShimmer::class,
     ExtraLazyItem::class,
     ExtraRetained::class,
@@ -1501,6 +1510,109 @@ public data class GenLeadingIconTab1(
   @Property(6) val enabled: kotlin.Boolean,
   @Property(7) val selectedContentColor: dev.keliver.compose.ui.graphics.Color?,
   @Property(8) val unselectedContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ModalNavigationDrawer`: [Material Design navigation drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
+@Widget(95)
+public data class GenModalNavigationDrawer1(
+  @Children(1) val drawerContent: () -> Unit,
+  @Property(3) val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(7) val drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(4) val gesturesEnabled: kotlin.Boolean,
+  @Property(5) val scrimColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(6) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.DismissibleNavigationDrawer`: [Material Design navigation drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
+@Widget(96)
+public data class GenDismissibleNavigationDrawer1(
+  @Children(1) val drawerContent: () -> Unit,
+  @Property(3) val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(6) val drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(4) val gesturesEnabled: kotlin.Boolean,
+  @Children(5) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.PermanentNavigationDrawer`: [Material Design navigation permanent drawer](https://m3.material.io/components/navigation-drawer/overview) Navigation drawers provide ergonomic access to destinations in an app. */
+@Widget(97)
+public data class GenPermanentNavigationDrawer1(
+  @Children(1) val drawerContent: () -> Unit,
+  @Children(3) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ModalDrawerSheet`: Content inside of a modal navigation drawer. */
+@Widget(98)
+public data class GenModalDrawerSheet1(
+  @Property(2) val drawerShape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(3) val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Children(7) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.ModalDrawerSheet`: Content inside of a modal navigation drawer. */
+@Widget(99)
+public data class GenModalDrawerSheet2(
+  @Property(1) val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(9) val drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val drawerShape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Children(8) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.DismissibleDrawerSheet`: Content inside of a dismissible navigation drawer. */
+@Widget(100)
+public data class GenDismissibleDrawerSheet1(
+  @Property(2) val drawerShape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(3) val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Children(7) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.DismissibleDrawerSheet`: Content inside of a dismissible navigation drawer. */
+@Widget(101)
+public data class GenDismissibleDrawerSheet2(
+  @Property(1) val drawerState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(9) val drawerStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val drawerShape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(4) val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Children(8) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.PermanentDrawerSheet`: Content inside of a permanent navigation drawer. */
+@Widget(102)
+public data class GenPermanentDrawerSheet1(
+  @Property(2) val drawerShape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(3) val drawerContainerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(4) val drawerContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val drawerTonalElevation: dev.keliver.compose.ui.unit.Dp?,
+  @Children(7) val content: GenColumnScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.NavigationDrawerItem`: Material Design navigation drawer item. */
+@Widget(103)
+public data class GenNavigationDrawerItem1(
+  @Children(1) val label: () -> Unit,
+  @Property(2) val selected: kotlin.Boolean,
+  @Property(3) val onClick: (() -> Unit)?,
+  @Children(5) val icon: () -> Unit,
+  @Property(10) val iconPresent: kotlin.Boolean,
+  @Children(6) val badge: () -> Unit,
+  @Property(11) val badgePresent: kotlin.Boolean,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

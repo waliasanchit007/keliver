@@ -188,6 +188,17 @@ class DefaultsMirror(
     return if (failed) null else out
   }
 
+  /**
+   * MS4-18 slice 2: the first `Owner.member` of [expr] whose owner is a non-public class (`NavigationDrawerTokens.ActiveIndicatorShape`),
+   * or null. A widget's parameter whose default names one has no text the guest can write (the token's `.value` is a composable
+   * the guest has no mirror for), so the parameter is left to the host like `windowInsets`.
+   */
+  fun privateTokenIn(expr: String, imports: Map<String, String>, pkg: String): String? = TOKEN.findAll(expr).firstNotNullOfOrNull { m ->
+    val (dot, owner, member, _) = m.destructured
+    if (dot.isNotEmpty() || member.isEmpty()) return@firstNotNullOfOrNull null
+    if (api.isPublicClass(imports[owner] ?: "$pkg.$owner") == false) "$owner.$member" else null
+  }
+
   private fun snapshot(ownerFq: String, name: String, type: TypeRef, mirror: Boolean = true): String? {
     val value = runCatching {
       val cls = loader.loadClass(binaryName(ownerFq))

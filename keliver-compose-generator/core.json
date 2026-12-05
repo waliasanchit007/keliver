@@ -172,7 +172,16 @@
     "androidx.compose.material3.SecondaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)",
     "androidx.compose.material3.Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)",
     "androidx.compose.material3.Tab(selected,onClick,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource,content)",
-    "androidx.compose.material3.LeadingIconTab(selected,onClick,text,icon,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource)"
+    "androidx.compose.material3.LeadingIconTab(selected,onClick,text,icon,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource)",
+    "androidx.compose.material3.ModalNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,scrimColor,content)",
+    "androidx.compose.material3.DismissibleNavigationDrawer(drawerContent,modifier,drawerState,gesturesEnabled,content)",
+    "androidx.compose.material3.PermanentNavigationDrawer(drawerContent,modifier,content)",
+    "androidx.compose.material3.ModalDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)",
+    "androidx.compose.material3.ModalDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)",
+    "androidx.compose.material3.DismissibleDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)",
+    "androidx.compose.material3.DismissibleDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)",
+    "androidx.compose.material3.PermanentDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)",
+    "androidx.compose.material3.NavigationDrawerItem(label,selected,onClick,modifier,icon,badge,shape,colors,interactionSource)"
   ],
   "animated": [
     "androidx.compose.ui.draw.alpha(alpha)",
