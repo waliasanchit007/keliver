@@ -346,7 +346,8 @@ class CoilSameSourceTest {
     val FakeImages = FakeImageInterceptor()
 
     class FakeImageInterceptor : Interceptor {
-      val requests = mutableListOf<String>()
+      // Coil's coroutine appends while the test thread reads and clears: a thread-safe list.
+      val requests = java.util.concurrent.CopyOnWriteArrayList<String>()
       private val image = Bitmap().apply {
         allocPixels(ImageInfo.makeS32(60, 40, ColorAlphaType.PREMUL))
         for (y in 0 until 40) for (x in 0 until 60) erase(if (x < 30) 0xFFE53935.toInt() else 0xFF43A047.toInt(), org.jetbrains.skia.IRect.makeXYWH(x, y, 1, 1))

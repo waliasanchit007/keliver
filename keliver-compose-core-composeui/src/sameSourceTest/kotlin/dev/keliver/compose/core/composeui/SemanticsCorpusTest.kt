@@ -29,9 +29,10 @@ import kotlin.test.assertTrue
 
 /**
  * MS4-05b, the semantics oracle over the generated corpus: every sample's native and guest UNMERGED
- * semantics trees ([SemanticsOracle]) must be equal, or the sample is in [EXPECTED_SEMANTICS_DIFFERENCES]
- * with its cause (a ratchet: a listed sample that now matches fails until it leaves the list). Beside the
- * pixel oracle (CorpusTest), which cannot see a dropped accessibility label or click action.
+ * semantics trees ([SemanticsOracle]) must be equal, or the sample is in CorpusTest's
+ * EXPECTED_SEMANTICS_DIFFERENCES with its cause (a ratchet: a listed sample that now matches fails until it
+ * leaves the list). Beside the pixel oracle (CorpusTest), which cannot see a dropped accessibility label or
+ * click action.
  */
 class SemanticsCorpusTest {
   private val native = nativeCorpus + nativeCorpusPickers + nativeCorpusOverlays + nativeIconCorpus

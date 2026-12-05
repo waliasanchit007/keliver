@@ -27,8 +27,12 @@ import androidx.compose.ui.semantics.getOrNull
  * wrapper, as one canonical text a native and a guest rendering can be compared by (both are Compose UI in
  * the same process, so both trees are read the same way). Structure-matched: one line per node, indented by
  * depth, children in order; a node lists only the properties it sets, of the ones accessibility and tests
- * read: role, content description, state description, text and editable text, the actions present (by name),
- * toggleable and selected state, disabled, test tag, heading and traversal index.
+ * read: role, content description, state description, text and editable text, the actions present (by name)
+ * and custom actions (by label), toggleable and selected state, disabled, test tag, heading, traversal index
+ * and group, error, max text length, content type and data type, sensitive data, progress range, password,
+ * live region, pane title, hidden from accessibility and the collection info. SemanticsOracleCoverageTest
+ * keeps this list complete: every SemanticsProperties and SemanticsActions key is either compared or ignored
+ * with a reason.
  *
  * Layout and bounds are the pixel oracle's, not this one's.
  */

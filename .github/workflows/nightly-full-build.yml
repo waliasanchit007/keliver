@@ -80,13 +80,13 @@ jobs:
       # keliver-compose-google-samples/samples.manifest) goes to the job summary. Never per pull request.
       # Shard 0 only: one run a night is enough.
       - name: Google samples probe (newly compiling, regressed, unmapped)
-        if: always() && matrix.shard == 0
+        if: ${{ !cancelled() && matrix.shard == 0 }}
         run: |
           set -o pipefail
           ./gradlew :keliver-compose-google-samples:probeGoogleSamples -DRELEASE_SIGNING_ENABLED=false | tee probe.txt
         # The summary is written even when the probe failed.
       - name: Google samples probe summary
-        if: always() && matrix.shard == 0
+        if: ${{ !cancelled() && matrix.shard == 0 }}
         run: |
           {
             echo '### Google samples probe'

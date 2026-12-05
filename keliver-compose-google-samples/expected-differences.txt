@@ -1,6 +1,6 @@
 # The compiling Google samples whose native and guest renderings differ (MS4-05b; README.md), each with the
 # EXACT difference and its cause: <sample id><TAB><pixels|semantics><TAB><expected><TAB><cause>. For semantics
-# the expected text is the oracle's own difference (first differing line, native and guest); for pixels it is
+# the expected text is the oracle's own difference (every differing line, native and guest, joined); for pixels it is
 # <=N, at most N differing pixels. A ratchet: GoogleSamplesTest (core-composeui jvmTest) fails on a difference
 # not listed here, on a listed one that is gone, and on a listed sample whose difference is another one.
 google:foundation/SelectableSample	pixels	<=17000	the sample shows Color.toString(): the guest Color mirror prints Color(0xFFFF0000), Compose prints Color(1.0, 0.0, 0.0, 1.0, sRGB IEC61966-2.1). KNOWN DIVERGENCE, not to be fixed (maintainer 2026-12-05): a JVM-only debug string, and Kotlin/JS prints 1.0f as "1", so the guest in QuickJS would still differ

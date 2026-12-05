@@ -39,8 +39,8 @@ fun main(args: Array<String>) {
  * with the EXACT difference and its cause, as `<sample id><TAB><pixels|semantics><TAB><expected><TAB><cause>`.
  * A ratchet: the oracles fail on a difference not listed, on a listed one that is gone, and on a listed
  * sample whose difference is not the listed one (so a new difference inside a listed sample is caught).
- * `expected` is, for `semantics`, the oracle's own difference text (the first differing line, native and
- * guest) and, for `pixels`, `<=N`: at most N differing pixels (at least one).
+ * `expected` is, for `semantics`, the oracle's own difference text (every differing line, native and
+ * guest, joined) and, for `pixels`, `<=N`: at most N differing pixels (at least one).
  */
 object ExpectedDifferences {
   val KINDS = setOf("pixels", "semantics")
