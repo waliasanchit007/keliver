@@ -24,7 +24,7 @@ A portal project is a real Gradle project in git:
 ```
 portal-app-lib/src/commonMain/kotlin/
 ├── screens/     main.kt          ← canonical, portal-editable (edit here OR in the portal — both sync)
-│                Compiled_main.kt  ← generated version stamp (M9 overlay catch-up); don't edit
+│                Compiled_main.kt  ← generated source-digest stamp (M9 overlay catch-up; MS4-37); don't edit
 │                capabilities.txt  ← host capabilities this app needs (e.g. HostSqlDriver@1)
 ├── logic/       MainPresenter.kt  ← hand-owned presenter → produces the screen's Bindings (Style B)
 │                TapStore.kt        ← hand-owned data layer (schema + queries ship OTA)

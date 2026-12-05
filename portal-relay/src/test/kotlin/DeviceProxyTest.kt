@@ -297,7 +297,8 @@ class DeviceProxyTest {
     assertTrue("HttpServer.create(InetSocketAddress(bindAddress, PORT), 0)" in relay)
     // M1: the proxy has its own listeners; the relay's (and its devices count) are not shared.
     assertTrue("DeviceProxy(bundlesDir, deviceProxyEvents).start(proxyAddress, proxyPort)" in relay)
-    assertTrue("\\\"devicesListening\\\":\${bundleEvents.listening}" in relay)
+    assertTrue("devStateJson(p, s, svc, bundleEvents.listening)" in relay) // /devstate counts the relay's own listeners
+    assertTrue("\\\"devicesListening\\\":\$devicesListening" in relay)
     // /device-proxy counts the proxy's own listeners, apart (and only when the proxy is on).
     assertTrue("DeviceProxy.statusJson(proxyUrls, if (proxyUrls != null) deviceProxyEvents.listening else 0, appLinkScheme())" in relay)
     // A port taken on the proxy's own address is exit 64, before the relay serves.
