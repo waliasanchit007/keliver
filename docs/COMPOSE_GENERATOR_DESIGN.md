@@ -978,16 +978,19 @@ staleness guard (`checkComposeApi`) covers the samples and the report like any g
 - **A type only a deprecated overload returns is not mirrored.** `ChipBorder` (what the deprecated
   `assistChipBorder(borderColor, …)` overloads return; Compose replaced it by `BorderStroke?`) has no
   host converter and no use, so `DefaultsMirror` leaves those overloads out and no `ChipBorder` class
-  exists in the values module.
+  exists in the values module. The rule is general in the code: a deprecated overload is left out when
+  a non-deprecated overload of the same name returns another type.
 - **A factory argument the guest did not send does not crash the host.** A mirrored factory parameter
   with no Compose default the host can write (such as `enabled` of `outlinedIconButtonBorder`) used to
-  be `error("… not sent")`; it now reports one mismatch (`reportMismatchOnce`) and the factory result is
-  null, so Compose's own default applies, as for an unknown factory tag.
+  be `error("… not sent")`; it now runs the factory with a stand-in: `true` for a Boolean (`enabled`), so
+  Compose's own factory still returns its value (a border). A parameter of another type with no default
+  reports one mismatch (`reportMismatchOnce`) and the factory result is null (as for an unknown factory
+  tag), which the border converter turns into no border.
 - **The double-tap limit of §23 applies here too.** `IconToggleButton` and its filled, tonal and
   outlined forms, and `Surface(checked)`, send `!old` from the value the guest last composed with: two
   taps before the guest recomposes send the negation twice, and the second is lost (as in
   `toggleable`, MS4-12).
-- **Lock:** `core.lock.json` reaches level 11, appended (no tag changed).
+- **Lock:** `core.lock.json` is appended, no tag changed (the lock files are the record of the level).
 - **Samples:** `M3Panel` and `M3PanelMore` (same-source pairs, 0 differing pixels) draw every generated
   widget of this PR except the determinate indicators; `M3PanelMore` includes an explicit
   `ButtonDefaults.elevatedButtonColors(containerColor = …)` call, the three other floating action

@@ -83,6 +83,7 @@ data class Recognized(
   internal val bindingsParam: String? = null,
   /** Why each RawCode node is not grammar, in source order — the screen's diagnostics. */
   val rawReasons: List<String> = emptyList(),
+  internal val rawReasonByHandle: Map<Long, String> = emptyMap(),
 )
 
 /**
@@ -137,6 +138,7 @@ data class RecognizedComponent(
   internal val tokenLookup: TokenLookup? = null,
   internal val condParser: CondParser? = null,
   internal val rawReasons: List<String> = emptyList(),
+  internal val rawReasonByHandle: Map<Long, String> = emptyMap(),
 )
 
 object Recognizer {
@@ -199,7 +201,7 @@ object Recognizer {
       CondParser { t ->
         (CondReader(screenCtx, lookup, { f -> if ('.' in f) null else screenCtx.fieldTypes[f] ?: screenCtx.undeclared }).read(t) as? CondRead.Ok)?.cond
       },
-      bindingsParam, walk.rawReasons.toList(),
+      bindingsParam, walk.rawReasons.toList(), walk.rawReasonByHandle.toMap(),
     )
   }
 
@@ -227,7 +229,7 @@ object Recognizer {
     )
     return Recognized(
       root, contract, rc.functionName, rc.psiByHandle, rc.file, null, rc.tokenLookup, rc.condParser,
-      COMPONENT_PARAMS, rc.rawReasons,
+      COMPONENT_PARAMS, rc.rawReasons, rc.rawReasonByHandle,
     )
   }
 
@@ -245,11 +247,25 @@ object Recognizer {
     source: String,
     components: ComponentRegistry = EmptyComponentRegistry,
     tokens: TokenTable = TokenTable.EMPTY,
+  ): RecognizedComponent? = recognizeComponent(fileName, source, components, tokens, null)
+
+  internal fun recognizeComponentNamed(fileName: String, source: String, functionName: String): RecognizedComponent? =
+    recognizeComponent(fileName, source, EmptyComponentRegistry, TokenTable.EMPTY, functionName)
+
+  private fun recognizeComponent(
+    fileName: String,
+    source: String,
+    components: ComponentRegistry,
+    tokens: TokenTable,
+    functionName: String?,
   ): RecognizedComponent? {
     val file = PsiEnv.parse(fileName, LineEndings.toLf(source))
     val pkg = file.packageFqName.asString().takeIf { it.isNotEmpty() }
     val fn = file.declarations.filterIsInstance<KtNamedFunction>()
-      .firstOrNull { f -> f.annotationEntries.any { it.shortName?.asString() == "Composable" } }
+      .firstOrNull { f ->
+        (functionName == null || f.name == functionName) &&
+          f.annotationEntries.any { it.shortName?.asString() == "Composable" }
+      }
       ?: return null
     val lookup = tokens.lookupFor(file, fileName, TokenTable.shadowedNames(fn))
     val name = fn.name ?: return null
@@ -389,7 +405,7 @@ object Recognizer {
     }
     val acceptsModifier = paramTypes["modifier"]?.let(::isModifierType) == true
     val compose = composeContext(file)
-    // ED0: a List parameter is a binding a Repeat iterates (`for (tag in tags)`).
+    // ED0: a List parameter is a binding a Repeat iterates (`tags.forEach { ... }`).
     if (compose != null) paramTypes.filter { (n, t) -> t.trim().startsWith("List<") && n !in eventParams }.keys.forEach { valueParams += it }
     val ctx = NameCtx.Component(
       valueParams,
@@ -438,12 +454,25 @@ object Recognizer {
       diagnostic = invalidSlotUse ?: if (hasRaw) rawDiagnostic else null,
       packageName = pkg,
     )
-    return RecognizedComponent(spec, root, name, walk.psiByHandle, file, lookup, walk.condParser(), walk.rawReasons.toList())
+    return RecognizedComponent(
+      spec,
+      root,
+      name,
+      walk.psiByHandle,
+      file,
+      lookup,
+      walk.condParser(),
+      walk.rawReasons.toList(),
+      walk.rawReasonByHandle.toMap(),
+    )
   }
 
-  /** ED0 (docs/ED0_SPIKE.md): the Compose-shaped reading of [file], only while its flag is on. */
-  private fun composeContext(file: org.jetbrains.kotlin.psi.KtFile): ComposeContext? =
-    ComposeIngest.catalog()?.let { ComposeContext(it, file) }
+  /** ED0 (MS4-29): generated calls resolve only from this file's imports. */
+  private fun composeContext(file: org.jetbrains.kotlin.psi.KtFile): ComposeContext? {
+    if (!ComposeContext.mayImportGenerated(file)) return null
+    val catalog = ComposeIngest.catalog()
+    return ComposeContext(catalog, file)
+  }
 
   private fun containsRawCode(n: DocNode): Boolean = when (n) {
     is DocNode.RawCode -> true
@@ -490,7 +519,7 @@ object Recognizer {
     private val tokens: TokenLookup = TokenLookup { null },
     /** K4: the file's top-level classes and interfaces — a Repeat's item type is read here. */
     private val typeDecls: Map<String, KtClass> = emptyMap(),
-    /** ED0: the generated catalog and the file's imports when the flag is on; null = today's grammar. */
+    /** The generated catalog and imports that resolve into it; null = today's grammar. */
     private val compose: ComposeContext? = null,
   ) {
     private val componentNames = components.names()
@@ -500,6 +529,7 @@ object Recognizer {
      * type is not declared in this file: its members' types are not read).
      */
     private val itemTypes = HashMap<String, MemberTypes?>()
+    private val itemValueTypes = HashMap<String, String>()
 
     /** K4: why the last template was refused for a reference's type — the argument's RawCode reason. */
     private var templateWhy: String? = null
@@ -538,6 +568,7 @@ object Recognizer {
 
     /** K3: why each RawCode node is not grammar, in source order (component diagnostics). */
     val rawReasons = mutableListOf<String>()
+    val rawReasonByHandle = mutableMapOf<Long, String>()
     private fun nextTemp() = Handle(temp--)
     private fun track(h: Handle, e: KtExpression): Handle {
       psiByHandle[h.v] = e
@@ -547,7 +578,10 @@ object Recognizer {
     /** [expr] verbatim as RawCode, recording [reason]. */
     private fun raw(expr: KtExpression, reason: String): DocNode.RawCode {
       rawReasons += reason
-      return rawNode(expr, ::nextTemp).let { it.copy(handle = track(it.handle, expr)) }
+      return rawNode(expr, ::nextTemp).let {
+        rawReasonByHandle[it.handle.v] = reason
+        it.copy(handle = track(it.handle, expr))
+      }
     }
 
     fun rootOf(body: KtBlockExpression): DocNode.Widget {
@@ -738,35 +772,19 @@ object Recognizer {
       return DocNode.Widget(track(nextTemp(), expr), type, props, modifiers, children)
     }
 
-    // ── ED0 spike (docs/ED0_SPIKE.md): Compose-shaped code, only while its flag is on ──────────
+    // ── ED0 (docs/ED0_SPIKE.md): Compose-shaped code ────────────────────────────────────────────
 
     /** Why the last Compose argument or chain did not read (the RawCode reason). */
     private var composeWhy: String? = null
 
     /**
-     * A statement the generated catalog claims: a `for` loop (a Repeat), a call the file's imports
-     * resolve to a generated widget (a Compose node, or RawCode with the reason), or a call whose
+     * A statement the generated catalog claims: a call the file's imports resolve to a generated
+     * widget (a Compose node, or RawCode with the reason), or a call whose
      * resolution is not certain ([ComposeContext.callee]: RawCode, since read by its simple name it
      * could be taken for a legacy widget). Null = today's grammar reads it.
      */
     private fun composeStatement(expr: KtExpression, itemScope: Set<String>, parentType: String?): DocNode? {
       val cc = compose ?: return null
-      recognizeFor(expr)?.let { (items, itemVar, bodyStmts) ->
-        val had = itemVar in itemTypes
-        val outer = itemTypes[itemVar]
-        itemTypes[itemVar] = itemMemberTypes(items)
-        val children = try {
-          bodyStmts.map { statementToNode(it, itemScope + itemVar, parentType) }
-        } finally {
-          if (had) itemTypes[itemVar] = outer else itemTypes.remove(itemVar)
-        }
-        return DocNode.Widget(
-          track(nextTemp(), expr),
-          "Repeat",
-          mapOf("items" to PropValue.Lit("s", s = items), "item" to PropValue.Lit("s", s = itemVar)),
-          children = children,
-        )
-      }
       val call = expr as? KtCallExpression ?: return null
       val simple = (call.calleeExpression as? org.jetbrains.kotlin.psi.KtNameReferenceExpression)?.getReferencedName() ?: return null
       return when (val c = cc.callee(simple, componentNames)) {
@@ -776,29 +794,15 @@ object Recognizer {
       }
     }
 
-    /** `for (x in items) { … }` over a list binding — the Repeat `items.forEach { x -> … }` is. */
-    private fun recognizeFor(expr: KtExpression): Triple<String, String, List<KtExpression>>? {
-      val f = expr as? org.jetbrains.kotlin.psi.KtForExpression ?: return null
-      val param = f.loopParameter ?: return null
-      if (param.destructuringDeclaration != null || param.typeReference != null) return null
-      val itemVar = param.name ?: return null
-      val range = f.loopRange?.text?.trim() ?: return null
-      val items = when (ctx) {
-        is NameCtx.Screen -> ctx.bindingsParam?.let {
-          Regex("^${Regex.escape(it)}\\.([A-Za-z_][A-Za-z0-9_]*)$").find(range)?.groupValues?.get(1)
-        }
-        is NameCtx.Component -> range.takeIf { it in ctx.valueParams }
-      } ?: return null
-      val body = (f.body as? KtBlockExpression)?.statements ?: return null
-      return Triple(items, itemVar, body)
-    }
-
     /** A call to the generated widget [fq]: its overload, arguments, modifier list and slots. */
     private fun composeNode(call: KtCallExpression, fq: String, itemScope: Set<String>, parentType: String?): DocNode {
       val cc = compose!!
       val scope = cc.scopeOf(parentType)
       composeWhy = null
-      val bound = ComposeSyntax.bind(call, cc.catalog.widgetOverloads(fq)) { p, arg -> composeFits(p, arg, scope, itemScope) }
+      val allOverloads = cc.catalog.widgetOverloads(fq)
+      val scopedOverloads = allOverloads.filter { it.receiverScope != null && it.receiverScope == scope }
+      val overloads = scopedOverloads.ifEmpty { allOverloads.filter { it.receiverScope == null } }
+      val bound = ComposeSyntax.bind(call, overloads) { p, arg -> composeFits(p, arg, scope, itemScope) }
       val b = when (bound) {
         is ComposeSyntax.Bound.Ok -> bound.binding
         is ComposeSyntax.Bound.No -> return raw(call, bound.why)
@@ -816,16 +820,23 @@ object Recognizer {
       }
       val single = e.singleContentSlot
       val slotArgs = b.args.filterKeys { e.param(it)?.kind == "slot" }.entries.sortedBy { it.value.textOffset }
+      fun slotChildren(name: String, arg: org.jetbrains.kotlin.psi.KtValueArgument, parentType: String): List<DocNode> {
+        val lambda = ComposeSyntax.lambdaOf(arg)!!
+        val slotVariable = lambda.valueParameters.firstOrNull()?.name
+        if (slotVariable != null) {
+          return listOf(raw(lambda, "slot parameter `$slotVariable` is outside the Compose ingest subset"))
+        }
+        return lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, itemScope, parentType) }
+      }
       val children = if (single != null) {
-        ComposeSyntax.lambdaOf(b.args.getValue(single.name))!!.bodyExpression?.statements.orEmpty()
-          .map { statementToNode(it, itemScope, e.type) }
+        slotChildren(single.name, b.args.getValue(single.name), e.type)
       } else {
         slotArgs.map { (name, arg) ->
           val lambda = ComposeSyntax.lambdaOf(arg)!!
           DocNode.Widget(
             track(nextTemp(), lambda),
             "slot:$name",
-            children = lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, itemScope, "${e.type}/$name") },
+            children = slotChildren(name, arg, "${e.type}/$name"),
           )
         }
       }
@@ -857,7 +868,14 @@ object Recognizer {
           ?: no("`${t.oneLine()}` is not an action (`{ b.x() }`, `b::x`, or a component's event parameter)")
       }
       if (t == "null") return if (p.nullable) PropValue.Lit("c", s = "null") else no("`null` for the non-null `${p.name}`")
-      if (t in itemScope) return PropValue.Bind(t)
+      if (t in itemScope) {
+        val actualType = itemValueTypes[t]
+        return if (actualType == null || actualType == p.type) {
+          PropValue.Bind(t)
+        } else {
+          no("`$t` is a ${actualType.substringAfterLast('.')} binding, not a ${p.type?.substringAfterLast('.')}")
+        }
+      }
       when (val v = parseValue(ve, ctx, itemScope, componentNames)) {
         is PropValue.Bind -> return v
         is PropValue.Action -> return no("an action is not a ${p.type?.substringAfterLast('.')}")

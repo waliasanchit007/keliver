@@ -36,8 +36,8 @@ import kotlinx.serialization.json.JsonObject
 
 // Remote objects on the host (MS4-43, G2; docs/COMPOSE_GENERIC_MECHANISMS.md section 1.2): the part
 // written once. GeneratedRemote.kt writes, per state class, the dispatcher and the factory call; the
-// renderer of a widget that takes the state (Generated.kt) calls `GeneratedRemoteObjects.host`, so the
-// widget draws with the very state the guest's commands run on.
+// renderer of a widget that takes the state (Generated.kt) calls the creator of that state's class
+// (`GeneratedRemoteObjects.host<Class>`), so the widget draws with the very state the guest's commands run on.
 
 /**
  * What the generator writes per state class: field reads and command calls by lock tag. A tag this

@@ -4312,7 +4312,7 @@ internal fun dev.keliver.compose.material3.TopAppBarColors.toCompose(): androidx
 internal fun defaultsBorderStroke(call: dev.keliver.compose.wire.DefaultsCall): androidx.compose.foundation.BorderStroke? = when (call.factory) {
   11 -> run { val enabled = call.arg<kotlin.Boolean>(1) ?: true; androidx.compose.material3.ButtonDefaults.outlinedButtonBorder(enabled = enabled) }
   27 -> run { val enabled = call.arg<kotlin.Boolean>(1) ?: true; androidx.compose.material3.CardDefaults.outlinedCardBorder(enabled = enabled) }
-  40 -> run { val enabled = call.arg<kotlin.Boolean>(1) ?: return@run reportMismatchOnce("IconButtonDefaults.outlinedIconButtonBorder: 'enabled' not sent; Compose's default instead").let { null }; androidx.compose.material3.IconButtonDefaults.outlinedIconButtonBorder(enabled = enabled) }
+  40 -> run { val enabled = call.arg<kotlin.Boolean>(1) ?: run { reportMismatchOnce("IconButtonDefaults.outlinedIconButtonBorder: 'enabled' not sent; true instead"); true }; androidx.compose.material3.IconButtonDefaults.outlinedIconButtonBorder(enabled = enabled) }
   else -> null
 }
 

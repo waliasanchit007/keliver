@@ -75,8 +75,8 @@ internal object TextFieldStateRemote : RemoteDispatcher<TextFieldState> {
 
 /**
  * The real state for a hand-written class's [wire], or null for a class this host does not know. A widget
- * that takes such a state (MS4-17's text fields) calls it as the generated renderers call
- * `GeneratedRemoteObjects.host`.
+ * that takes such a state (MS4-17's text fields) calls it as the generated renderers call the creator of
+ * their state's class (`GeneratedRemoteObjects.host<Class>`).
  */
 @Composable
 internal fun handWrittenRemoteHost(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): Any? = when (wire.type) {

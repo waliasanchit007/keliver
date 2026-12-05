@@ -1,0 +1,187 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.portal.ingest
+
+import dev.keliver.portal.document.DocOp
+import dev.keliver.portal.document.PropValue
+import dev.keliver.portal.document.UiDocument
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
+
+/** MS4-29: every top-level composable in the same-source corpus is checked against the D6 subset. */
+class GeneratedCorpusIngestTest {
+  private val corpus = java.io.File(System.getProperty("dev.keliver.portal.ms429.corpus"))
+  private val functions = linkedMapOf(
+    "M3Panel.kt" to listOf("M3Panel", "M3PanelMore", "M3Progress"),
+    // MS4-17 (#383): stateful hand-written screens (`var by remember`, a TextFieldState, event lambdas that
+    // mutate local state), every row a known limit of the grammar: see the PR body.
+    "M3HiddenField.kt" to listOf("M3HiddenField"),
+    "M3InputsMore.kt" to listOf("M3StringFields", "M3NoopField"),
+    "M3InputsPanel.kt" to listOf("M3InputsPanel"),
+    "SampleCard.kt" to listOf("SampleCard"),
+    "SampleOrders.kt" to listOf("SampleOrders"),
+    "ItemDetail.kt" to listOf("ItemDetail", "StatCard"),
+    "AnimatedPanel.kt" to listOf("AnimatedPanel", "FrameClockPanel", "InsertedModifierPanel"),
+    "FoundationPanel.kt" to listOf("FoundationPanel"),
+    "SlotSamples.kt" to listOf("ScaffoldScreen", "ConstraintsPanel", "ListItems", "DecoratedField", "ScaffoldList", "ScaffoldArithmetic"),
+    "LongList.kt" to listOf("LongList", "LongRow"),
+    "SizeCallbackSamples.kt" to listOf("SizeReadout", "PositionReadout", "PlacedReadout", "VisibilityReadout"),
+  )
+
+  /**
+   * The two machine-generated files (hundreds of one-widget functions): pinned by totals, because
+   * their row list would be unreviewable. Each is (functions, widget nodes, RawCode rows by cause).
+   */
+  private data class Totals(val functions: Int, val widgets: Int, val raws: Map<String, Int>)
+
+  private val generatedTotals = mapOf(
+    "GeneratedCorpus.kt" to Totals(
+      // 347/566 + the two `#nowrap` samples (Text, BasicText: softWrap = false); the RawCode reasons are unchanged.
+      functions = 349,
+      widgets = 568,
+      raws = mapOf(
+        "has no value type" to 2,
+        "is not a String literal, template or binding" to 6,
+        "is not a derived local" to 6,
+        "is not an action" to 54,
+        "is not in the ED0 value table" to 85,
+        "is outside the Compose ingest subset" to 2,
+        "matches no generated overload" to 84,
+        "takes no trailing lambda" to 7,
+      ),
+    ),
+    "GeneratedCorpusPickers.kt" to Totals(
+      functions = 6,
+      widgets = 6,
+      raws = mapOf(
+        "is not a String literal, template or binding" to 2,
+        "is not a derived local" to 2,
+        "is not in the ED0 value table" to 4,
+      ),
+    ),
+    "GeneratedCorpusOverlays.kt" to Totals(
+      functions = 2,
+      widgets = 2,
+      raws = mapOf("is not a String literal, template or binding" to 2, "is not a derived local" to 2),
+    ),
+    "GeneratedIconCorpus.kt" to Totals(functions = 48, widgets = 48, raws = emptyMap()),
+  )
+
+  private data class RawExpectation(val file: String, val function: String, val text: String, val reason: String)
+
+  private data class ReadComponent(val file: String, val component: RecognizedComponent)
+
+  private fun topLevelComposables(name: String, source: String): List<String> =
+    PsiEnv.parse(name, source).declarations.filterIsInstance<org.jetbrains.kotlin.psi.KtNamedFunction>()
+      .filter { function -> function.annotationEntries.any { it.shortName?.asString() == "Composable" } }
+      .mapNotNull { it.name }
+
+  private fun readFile(name: String, names: List<String>): List<ReadComponent> {
+    val source = java.io.File(corpus, name).readText()
+    assertEquals(names, topLevelComposables(name, source), "$name top-level composables")
+    return names.map { function ->
+      ReadComponent(
+        name,
+        Recognizer.recognizeComponentNamed(name, source, function) ?: error("could not recognize $name::$function"),
+      )
+    }
+  }
+
+  private fun readCorpus(): List<ReadComponent> = functions.flatMap { (name, expectedNames) -> readFile(name, expectedNames) }
+
+  /** The outermost cause of a RawCode row, so a generated file's rows group without listing each one. */
+  private fun cause(reason: String): String = listOf(
+    "matches no generated overload",
+    "is not in the ED0 value table",
+    "is not an action",
+    "is not a String literal, template or binding",
+    "is not a derived local",
+    "takes no trailing lambda",
+    "has no value type",
+    "is outside the Compose ingest subset",
+    "is ambiguous",
+  ).firstOrNull { it in reason } ?: "other: $reason"
+
+  /** M3: a new sample file can never be skipped: the directory's files are exactly the ones checked. */
+  @Test fun theCorpusDirectoryHoldsExactlyTheFilesThisTestChecks() {
+    val onDisk = corpus.listFiles()!!.map { it.name }.filter { it.endsWith(".kt") }.toSet()
+    assertEquals(functions.keys + generatedTotals.keys, onDisk, "files in $corpus")
+  }
+
+  @Test fun generatedFilesKeepTheirTotals() {
+    for ((name, expected) in generatedTotals) {
+      val source = java.io.File(corpus, name).readText()
+      val names = topLevelComposables(name, source)
+      // One function at a time: a RecognizedComponent keeps its whole parsed file alive.
+      var widgets = 0
+      val raws = sortedMapOf<String, Int>()
+      for (function in names) {
+        val component = Recognizer.recognizeComponentNamed(name, source, function) ?: error("could not recognize $name::$function")
+        val root = component.root ?: error("$name::$function has no body")
+        widgets += ComposeFixtures.widgets(root).size
+        for (raw in ComposeFixtures.raws(root)) {
+          raws.merge(cause(component.rawReasonByHandle[raw.handle.v] ?: error("missing RawCode reason for ${raw.text}")), 1, Int::plus)
+        }
+      }
+      val actual = Totals(names.size, widgets, raws)
+      assertEquals(expected, actual, "$name totals")
+    }
+  }
+
+  @Test fun everyTopLevelComposableHasOnlyTheExactKnownRawCodeGaps() {
+    val reads = readCorpus()
+    val actual = reads.flatMap { (file, component) ->
+      ComposeFixtures.raws(component.root ?: error("$file::${component.functionName} has no body")).map { raw ->
+        RawExpectation(
+          file,
+          component.functionName,
+          raw.text,
+          component.rawReasonByHandle[raw.handle.v] ?: error("missing RawCode reason for ${raw.text}"),
+        )
+      }
+    }
+    val expected = javaClass.getResourceAsStream("/dev/keliver/portal/ingest/generated-compose-raw-expectations.json")!!
+      .bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonArray }
+      .map { row -> row.jsonArray.map { it.jsonPrimitive.content }.let { RawExpectation(it[0], it[1], it[2], it[3]) } }
+    // Row by row first, so a failure names the first changed row instead of dumping both lists.
+    for (i in 0 until minOf(expected.size, actual.size)) assertEquals(expected[i], actual[i], "RawCode row $i changed")
+    assertEquals(expected.size, actual.size, "number of RawCode rows")
+    assertEquals(expected, actual, "exact RawCode (file, function, text, reason) inventory changed")
+  }
+
+  @Test fun composeValueEditWritesBackAndUndoRestoresTheOriginalBytes() {
+    val file = "InboxScreen.kt"
+    val source = ComposeFixtures.INBOX_SCREEN
+    val recognized = assertNotNull(Recognizer.recognize(file, source))
+    val original = UiDocument("inbox", recognized.root, recognized.contract, version = 0, nextHandle = 1000)
+    val text = ComposeFixtures.widgets(recognized.root).single {
+      it.type.startsWith("dev.keliver.compose.material3.Text#") && it.props["fontSize"] == PropValue.Lit("c", s = "\"16sp\"")
+    }
+    val edited = original.apply(DocOp.SetProp(text.handle, "fontSize", PropValue.Lit("c", s = "\"20sp\""))).doc
+
+    val outcome = WriteBack.attempt(source, edited, fileName = file, base = original)
+    val merged = (outcome as? WriteBack.Outcome.Merged)?.text ?: error("Compose value write-back refused: $outcome")
+    assertEquals(source.replace("fontSize = 16.sp", "fontSize = 20.sp"), merged)
+
+    val undo = WriteBack.attempt(merged, original, fileName = file, base = edited)
+    val restored = (undo as? WriteBack.Outcome.Merged)?.text ?: error("Compose value undo refused: $undo")
+    assertEquals(source, restored)
+  }
+}

@@ -711,9 +711,13 @@ class SameSourceTest {
     val native = onNodeWithTag("slot").captureToImage()
     mode = 0
     mainClock.advanceTimeByFrame()
+    // The empty slot: two blank captures would also match at 0 differing pixels, so the native one must differ from this.
+    val empty = onNodeWithTag("slot").captureToImage()
     mode = 2
     repeat(4) { mainClock.advanceTimeByFrame() }
     val guest = onNodeWithTag("slot").captureToImage()
+    assertTrue(differingPixels(native, empty, "ms4-16/m3progress-vs-empty.png") > 0, "the native capture draws something (it differs from an empty slot)")
+    assertTrue(differingPixels(guest, empty, "ms4-16/m3progress-guest-vs-empty.png") > 0, "the guest capture draws something (it differs from an empty slot)")
     saveImage("ms4-16/m3progress-native.png", native)
     saveImage("ms4-16/m3progress-guest.png", guest)
     assertEquals(native.width to native.height, guest.width to guest.height, "sizes")
