@@ -1610,3 +1610,37 @@ passed a parent's scope only to the child's scoped modifiers (`applyScoped`, §9
   extension function) and a navigation bar draws 0 differing pixels from native Compose before and after a tap on a segment,
   a toggle and an item, each tap reaching the guest; and the captured-scope case draws nothing and reports once. The corpus
   samples each widget in its parent (CorpusEmit's wrappers).
+
+### Tooltips (material3-overlays; core level 20, overlays level 2)
+
+`TooltipBox` takes `tooltip: @Composable TooltipScope.() -> Unit`, and `PlainTooltip` and `RichTooltip` are extensions of
+`TooltipScope`, so the same mechanism applies; three things are new.
+
+- **The scope's guest declaration is core's, with no schema marker.** The overlays group has widgets only and its base's
+  scopes, but no core widget has a `TooltipScope` slot, so core's guest would not declare it. `factoriesOf` (§29) lists the
+  three tooltip widgets, and the generator now also declares in core's guest the slot receivers of the `factoriesOf` widgets
+  (`Emitter.guestOnlyScopes`: the interface and its instance, no `Gen…` marker, since no core slot uses it). The overlays
+  guest implements it in a file-private object, as for `ColumnScope`. Compose's scope is a sealed interface whose members
+  (`obtainPositionProvider`, `obtainAnchorBounds`) need the host's layout; they are error stubs.
+- **`extraFactories` (core.json, the values owner's; overlays names the same ones).** `TooltipBox.positionProvider` is
+  required, and no default names its makers, so no factory was generated and the widget had no way to be called. The new key
+  lists `*Defaults` factories to generate as if a default named them: the three `TooltipDefaults.remember…PositionProvider`
+  overloads (spacing only; the modern one takes a `TooltipAnchorPosition` call record, which factories do not take, §30, so
+  it stays an error stub). All three are deprecated at WARNING level in Compose. `PopupPositionProvider` becomes an opaque
+  factory-made type (`dev.keliver.compose.ui.window`). A required factory-made parameter whose factory the host does not know
+  draws nothing (its converter reports once), since it has no default to fall back on.
+- **Non-public defaults.** `RichTooltip`'s `tonalElevation = ElevationTokens.Level0` and `shadowElevation` name Compose's
+  non-public tokens, which neither side can import. `defaultsProblem` now drops a widget parameter whose default names a
+  non-public class (the host's default applies); a factory's are snapshotted as before. `RichTooltip`'s two elevations are
+  therefore error stubs for a guest that passes them.
+- **A quirk of Compose, kept.** `rememberTooltipState(initialIsVisible = true)` shows a tooltip whose transition has not
+  run, so it stays transparent; `show()` runs it. Only one tooltip is shown at a time (a shared mutex), and a persistent
+  tooltip's `show()` stays until it is dismissed. The corpus's samples use `initialIsVisible = true` (a popup is not in
+  their capture; the two `#explicit` samples are listed as unobservable); `TooltipsTest` (core-composeui, JVM) shows the rich
+  tooltip, taps its action (which reaches the guest, which dismisses the real state and shows the plain one) and compares both
+  images with native Compose: 0 differing pixels.
+- **Not done: `ExposedDropdownMenuBox`.** Its content scope is a sealed class whose menu is a *member* composable
+  (`ExposedDropdownMenuBoxScope.ExposedDropdownMenu`; member widgets are not supported), its `Modifier.menuAnchor` is a scoped
+  modifier of a based group (a based group has widgets only; core's `applyScoped` would have to dispatch to the group), and
+  both take the `ExposedDropdownMenuAnchorType` call record, which factories do not. Each is a generator change of its own
+  (member widgets; cross-group scoped modifiers; call records as widget arguments). It stays an error stub with its reason.

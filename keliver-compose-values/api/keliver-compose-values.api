@@ -1740,6 +1740,22 @@ public final class dev/keliver/compose/material3/RadioButtonDefaults {
 	public final fun colors-YakAjMo (JJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/RadioButtonColors;
 }
 
+public final class dev/keliver/compose/material3/RichTooltipColors : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/RichTooltipColors$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/material3/RichTooltipColors$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/RichTooltipColors$Codec;
+}
+
+public final class dev/keliver/compose/material3/RichTooltipColors$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/material3/RichTooltipColors;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class dev/keliver/compose/material3/ScaffoldDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/ScaffoldDefaults;
@@ -1988,6 +2004,23 @@ public final class dev/keliver/compose/material3/TimePickerLayoutType$Codec : de
 public final class dev/keliver/compose/material3/TimePickerLayoutType$Companion {
 	public final fun getExplicitNull ()Ldev/keliver/compose/material3/TimePickerLayoutType;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/material3/TooltipDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/TooltipDefaults;
+	public final fun getPlainTooltipContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getPlainTooltipContainerShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getPlainTooltipContentColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getPlainTooltipMaxWidth-2cwfqtY ()F
+	public final fun getRichTooltipContainerShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getRichTooltipMaxWidth-2cwfqtY ()F
+	public final fun rememberPlainTooltipPositionProvider-JM_epJo (FLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/ui/window/PopupPositionProvider;
+	public final fun rememberRichTooltipPositionProvider-JM_epJo (FLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/ui/window/PopupPositionProvider;
+	public final fun rememberTooltipPositionProvider-JM_epJo (FLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/ui/window/PopupPositionProvider;
+	public final fun rememberTooltipPositionProvider-PpmZWRY (Ljava/lang/Object;FLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/ui/window/PopupPositionProvider;
+	public final fun richTooltipColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/RichTooltipColors;
+	public final fun richTooltipColors-YakAjMo (JJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/RichTooltipColors;
 }
 
 public final class dev/keliver/compose/material3/TopAppBarColors : dev/keliver/compose/wire/DefaultsValue {
@@ -3135,6 +3168,22 @@ public final class dev/keliver/compose/ui/unit/TextUnitType$Companion {
 	public final fun getEm-tqtlrow ()I
 	public final fun getSp-tqtlrow ()I
 	public final fun getUnspecified-tqtlrow ()I
+}
+
+public final class dev/keliver/compose/ui/window/PopupPositionProvider : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/ui/window/PopupPositionProvider$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/ui/window/PopupPositionProvider$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/ui/window/PopupPositionProvider$Codec;
+}
+
+public final class dev/keliver/compose/ui/window/PopupPositionProvider$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/ui/window/PopupPositionProvider;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
 public final class dev/keliver/compose/wire/CallRecordWire {

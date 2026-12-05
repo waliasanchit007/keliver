@@ -1601,6 +1601,14 @@ public final class dev/keliver/compose/material3/TextFieldLabelScopeInstance : d
 	public static final field INSTANCE Ldev/keliver/compose/material3/TextFieldLabelScopeInstance;
 }
 
+public abstract interface class dev/keliver/compose/material3/TooltipScope {
+}
+
+public final class dev/keliver/compose/material3/TooltipScopeInstance : dev/keliver/compose/material3/TooltipScope {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/TooltipScopeInstance;
+}
+
 public final class dev/keliver/compose/material3/TopAppBarScrollBehavior {
 	public static final field $stable I
 }
