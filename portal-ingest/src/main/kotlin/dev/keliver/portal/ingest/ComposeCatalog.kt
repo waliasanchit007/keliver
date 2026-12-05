@@ -30,8 +30,8 @@ import kotlinx.serialization.json.jsonPrimitive
  * (`keliver-compose-gatea-schema/gatea.editor.json`): each widget overload and modifier with its
  * guest name, lock tag and every parameter in Compose's order.
  *
- * Nothing reads it unless [ComposeIngest] is on: with the flag off (the default) ingest is what
- * it was, and D6/D9 stand.
+ * The generated product root's groups are loaded by [ComposeIngest] by default. Calls are still
+ * routed by their imports, so screens without generated-group imports keep the legacy grammar.
  */
 class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
   /** One generated widget overload or modifier. */
@@ -51,6 +51,9 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
     /** Compose's opt-in markers a caller of the declaration needs (`…ExperimentalMaterial3Api`). */
     val optIn: List<String> = emptyList(),
   ) {
+    /** Receiver scope for a generated scoped widget overload. */
+    internal var receiverScope: String? = null
+
     /** A widget node's type: the guest name and the overload's tag (`…material3.Text#10`). */
     val type: String get() = "$guest#$tag"
 
@@ -137,20 +140,46 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
 
     fun load(files: List<File>): ComposeCatalog = parse(*files.map { it.readText() }.toTypedArray())
 
+    internal fun loadProductResources(): ComposeCatalog {
+      val resource = ComposeCatalog::class.java.getResourceAsStream("/compose-editor/catalog.json")
+        ?: error("generated Compose catalog is missing from the portal-ingest classpath")
+      val documents = resource.bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonArray }
+      return parse(*documents.map { it.toString() }.toTypedArray())
+    }
+
     /**
      * The editor metadata of every group under [root] (MS4-10): each `keliver-compose-<group>-schema`
-     * directory's `<group>.editor.json`, in group-name order. Reading only one group's file (gatea's,
-     * as the spike did) leaves the other groups' widgets unknown to the recogniser. By default the
-     * prototype group [PROTOTYPE_GROUP] is left out: it mirrors `core` and `coil` under the same guest
-     * names (MS4-40 deletes it), so the combination would be ambiguous. Pass [groups] to choose.
+     * directory's `<group>.editor.json`, in group-name order. The default groups come from the
+     * generated root schema; [groups] exists for tests that exercise an explicit group combination.
      */
-    fun loadGroups(root: File, groups: Set<String>? = null): ComposeCatalog =
-      load(
-        groupFiles(root).filter { f ->
-          val g = f.name.removeSuffix(".editor.json")
-          if (groups != null) g in groups else g != PROTOTYPE_GROUP
-        },
-      )
+    fun loadGroups(root: File, groups: Set<String>? = null): ComposeCatalog {
+      val selected = groups ?: declaredProductGroups(root)
+      return load(groupFiles(root).filter { it.name.removeSuffix(".editor.json") in selected })
+    }
+
+    /**
+     * The groups the generated root declares. A group's name may carry hyphens (`material3-pickers`)
+     * that its package segment drops (`material3pickers`): a root dependency
+     * `dev.keliver.compose.<segment>.<Class>` names the ONE group whose name, hyphens removed, is
+     * `<segment>`. No match, or several, fails loudly. (portal-ingest/build.gradle applies the same rule.)
+     */
+    internal fun declaredProductGroups(root: File): Set<String> {
+      val rootJson = File(root, "keliver-compose-generator/root.json").readText()
+      val dependencies = Json.parseToJsonElement(rootJson).jsonObject["dependencies"]?.jsonArray
+        ?: error("generated root schema has no dependencies")
+      val available = groupFiles(root).map { it.name.removeSuffix(".editor.json") }
+      return dependencies.map { dependency ->
+        val type = dependency.jsonObject["type"]?.jsonPrimitive?.content
+          ?: error("generated root schema dependency has no type")
+        val prefix = "dev.keliver.compose."
+        require(type.startsWith(prefix)) { "unexpected generated root dependency: $type" }
+        val segment = type.removePrefix(prefix).substringBefore('.')
+        require(segment.isNotBlank()) { "generated root dependency has no group: $type" }
+        val matches = available.filter { it.replace("-", "") == segment }
+        check(matches.size == 1) { "root dependency $type names package segment '$segment', which matches $matches among groups $available" }
+        matches.single()
+      }.toSet()
+    }
 
     /** The spike group whose widgets repeat the product groups' under other tags. */
     const val PROTOTYPE_GROUP = "gatea"
@@ -184,47 +213,24 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
             doc = s(po, "doc"),
           )
         },
-      )
+      ).also { it.receiverScope = s(o, "receiverScope") }
     }
   }
 }
 
 /**
- * The ED0 flag. Off by default: [catalog] is null and the recogniser and write-back behave exactly
- * as before. On when a test (or a tool) sets a catalog for its thread with [with], or when the
- * system property `keliver.portal.ed0.catalog` names editor-metadata files (path-separated).
+ * The generated product catalog used by default. Recognition and write-back select generated
+ * entries only when the screen imports their guest declarations; other screens keep legacy routing.
  */
 object ComposeIngest {
-  const val PROPERTY: String = "keliver.portal.ed0.catalog"
-
   private val override = ThreadLocal<ComposeCatalog?>()
 
-  private val fromProperty: ComposeCatalog? by lazy {
-    System.getProperty(PROPERTY)?.takeIf { it.isNotBlank() }
-      ?.split(File.pathSeparator)?.map(::File)?.let(ComposeCatalog::load)
-  }
+  private val productCatalog by lazy(ComposeCatalog::loadProductResources)
 
-  /**
-   * The catalog when ED0's Compose-shaped ingest is on, else null. On, it needs the prototype
-   * `keliver-compose-values` on the classpath, which no shipped consumer has (portal-ingest takes it
-   * `compileOnly`): there it fails here, with that reason, rather than partway through a read.
-   */
-  fun catalog(): ComposeCatalog? = (override.get() ?: fromProperty)?.also { check(valuesPresent) { MISSING_VALUES } }
+  /** The product catalog, optionally overridden inside a test for a fixture catalog. */
+  fun catalog(): ComposeCatalog = override.get() ?: productCatalog
 
-  private const val MISSING_VALUES: String =
-    "ED0's Compose-shaped ingest is on, but the prototype keliver-compose-values is not on the classpath " +
-      "(portal-ingest takes it compileOnly, so no shipped tool carries it)"
-
-  private val valuesPresent: Boolean by lazy {
-    try {
-      Class.forName("dev.keliver.compose.ui.graphics.Color", false, ComposeIngest::class.java.classLoader)
-      true
-    } catch (_: ClassNotFoundException) {
-      false
-    }
-  }
-
-  /** Runs [block] with ED0 on for this thread, reading against [catalog]. */
+  /** Runs [block] with a fixture catalog for this thread. */
   fun <T> with(catalog: ComposeCatalog, block: () -> T): T {
     val before = override.get()
     override.set(catalog)

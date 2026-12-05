@@ -228,22 +228,6 @@ internal object ComposeValues {
     else -> null
   }
 
-  private fun themeReference(e: KtExpression, type: String): Any? {
-    val p = path(e)
-    if (type == SHAPE && p != null && p.size == 3 && p[0] == "MaterialTheme" && p[1] == "shapes" && p[2] in THEME_SHAPES) {
-      return ShapeReference.of("shapes.${p[2]}")
-    }
-    if (type == TEXT_STYLE) {
-      val copySource = call(e)?.takeIf { it.name == "copy" }?.receiver?.let(::path)
-      val isThemeSource = p == listOf("LocalTextStyle", "current") ||
-        (p?.size == 3 && p[0] == "MaterialTheme" && p[1] == "typography" && p[2] in TYPE_SCALE) ||
-        copySource == listOf("LocalTextStyle", "current") ||
-        (copySource?.size == 3 && copySource[0] == "MaterialTheme" && copySource[1] == "typography" && copySource[2] in TYPE_SCALE)
-      if (isThemeSource) return textStyle(e)
-    }
-    return null
-  }
-
   private data class ParsedCall(val receiver: KtExpression?, val name: String, val args: List<KtValueArgument>)
 
   private fun parsedCall(e: KtExpression): ParsedCall? = when (val x = unparen(e)) {
