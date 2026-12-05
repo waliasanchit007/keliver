@@ -4880,3 +4880,249 @@ compiled `speed-profile`. Removed:
 - `/data/local/tmp/nf5a6`;
 - the earlier Keliver run's `/data/local/tmp/nf1g2`;
 - the one temporary file step 9 left there.
+
+## NF5 A6b: the ordering arms (A12, 2026-12-05)
+
+This section records the run of [PR #392](https://github.com/waliasanchit007/keliver/pull/392)'s kit at commit `62be74234` (the reviewed
+head; run sheet "The next phone checkpoint"): `run.sh stageA stageB stageC stageD a5b stageP a7`
+at N=10, NA5=5, then `a5b` once more (the kit's rule for an arm that does not count). Raw
+results and the analysis are in [`nf5-a6/results-a12-b/`](nf5-a6/results-a12-b/).
+
+**The question:** do the ordering arms (`loadfirst`, `ioread`, both, and NF4's `prestart`) MEET A-3
+and A-4 where cache-first did not? **Answer: no. None does.** Every arm's A-3 and A-4 is NOT MET
+against its own interleaved guest. A-4 misses the bar (guest + 10) by +2 to +19 ms (A6's
+cache-first: +31.5); A-3 misses by +15 to +39.5 ms (cache-first: +162.5).
+
+### The run
+
+| Item | Value |
+|---|---|
+| Phone | Samsung Galaxy A12 (SM-A125F), Android 12 |
+| Kit | PR #392 at `62be742344f3b3d29869e39630efe6d6f9174c7b`, built from a detached checkout |
+| APK | `host-android-benchmark.apk`, 20,826,547 bytes, sha256 `13df39d6ab7e4cb7dbc5beabc340cf05e303a64d3d301afeef7883f2b43784bb` (taken on the phone from the installed `base.apk`); compiled `speed-profile` |
+| Power / thermal | start 05:08 and every stage start (05:10 to 06:10): level 100%, AC, 21.1 to 24.2 °C, thermal status 0 |
+| Run | 05:10 to 06:06 (305 launches), `a5b` rerun 06:08 to 06:13 |
+| Lost launches | 8 TIMEOUTs in run.log, all unmeasured launches (a stage's first launch, a prime or a primer): 6 in the main pass (guest-nf, guest-c, cf-a5-loadfirst, cf-a5-ioread, a stageP primer, a7 `prime-1`) and 2 in the `a5b` rerun (cf-a5-ioread, cf-a5-loadfirst-ioread). In the first `a5b` pass the lost first launch of `cf-a5-loadfirst` meant its next launch had to write the stored frame (`miss:Absent`), so that row (row 1) could never show a frame; it is excluded but still counts in the "of 5". Each arm kept 10 of 10 measured rows (a5b's: below) |
+| Order | The order inside each round was fixed, not rotated (guest-c, guest-cl, cf-loadfirst, cf-ioread, cf-loadfirst-ioread). Same-setup guests agree across stages within about 3 to 7 ms (guest-cl 1,697.5 and guest-dl 1,700.5; guest 1,811.5, guest-c 1,808.5, guest-d 1,805), so an effect of position looks small |
+
+### Validity
+
+All of A6's and A6b's arms are valid: 10 of 10 measured launches each, the frame drew in 10 of 10
+(cf-ioread and cf-loadfirst-ioread had one or two late-drawing frames, 754 to 777 ms, still frames),
+hand-off `Ready` in every `cf-*` arm and `Discarded` in the no-frame arms. The three A-5 arms are
+INVALID (below).
+
+### Verdicts, each against its interleaved guest
+
+A6's references (same day; the bars are section 7's, unchanged):
+
+| Gate | Verdict | Reading |
+|---|---|---|
+| A-1 | MET | cache-first frame at 678.5 ms against native 690.5 (+ 400) |
+| A-2 | MET | 796.5 |
+| A-2b | NOT MET | lead 297 ms against 300 (decision 8's option (c)) |
+| A-3 | NOT MET | cache-first took over at 1,974 against guest 1,811.5: +162.5 ms (guest spread 52) |
+| A-4 | NOT MET | cf-noframe 1,840 against guest-nf 1,798.5 + 10: **+31.5 ms past the bar** (+41.5 ms over guest-nf; guest-nf spread 62) |
+
+**This phone ran slower today than in A6's own run (about 45 ms phone-wide):** native 690.5 against
+650.5, plain guest 1,811.5 against 1,765, cache-first first content 678.5 against 633. **A-2 moved
++174 ms (796.5 against 622.5), far more than that shift, and it is UNEXPLAINED**: the frame now
+draws about 260 ms after the lookup finishes against about 120 before. It is being checked against
+the kit's changes on PR #392. A-2 is still MET.
+
+The ordering arms (medians, ms from the process start; `A-1[arm]` counts only when the frame drew,
+and it did in 10 of 10 launches in every arm, so none is INVALID under rr-392's L-a):
+
+| Arm | Reference guest (median, spread) | A-1[arm] first content | A-3[arm] took over | A-3 difference from the guest | A-4[arm] no-frame | A-4 past the bar (guest + 10) | A-4 difference from the guest |
+|---|---|---|---|---|---|---|---|
+| cf-loadfirst | guest-cl 1,697.5 (1,684 to 1,735: 51) | **MET** 667.5 | 1,733.5, **NOT MET** | +36 | nf 1,718 vs guest-dl 1,700.5 (1,686 to 1,717: 31), **NOT MET** | **+7.5** | +17.5 |
+| cf-ioread | guest-c 1,808.5 (1,783 to 1,837: 54) | **MET** 599.5 | 1,823.5, **NOT MET** | +15 | nf 1,834 vs guest-d 1,805 (1,731 to 1,822: 91), **NOT MET** | **+19** | +29 |
+| cf-loadfirst-ioread | guest-cl 1,697.5 / guest-dl 1,700.5 | **MET** 624 | 1,723.5, **NOT MET** | +26 | nf 1,712.5, **NOT MET** | **+2** | +12 |
+| cf-prestart (primed; compared within stageP) | guest-prestart 1,666 (1,645 to 1,841: 196; 9 of 10 within 1,645 to 1,692) | **MET** 701 | 1,705.5, **NOT MET** | +39.5 | nf 1,689, **NOT MET** | **+13** | +23 |
+
+Against the plain guest / guest-nf (reported only, not the bar): the loadfirst arms are 78 to 88 ms
+EARLIER than the plain guest (A-3) and 80 to 86 ms earlier than guest-nf (A-4), because `loadfirst`
+itself shortens every guest's start (codeLoadStart about 290 to 300 against 449 ms for the plain
+guest); against guest-cl, which also starts its load first, loadfirst's load starts only 12.5 ms
+earlier (290.5 against 303). The gap to the interleaved guests is what the bar measures. cf-ioread is +12 against plain guest (A-3) and +35.5
+against guest-nf (A-4). Prestart arms are 106 and 109.5 ms earlier than the plain ones.
+
+**Which ordering closes the gap?** None meets either bar; loadfirst+ioread is closest (A-3 +26,
+A-4 +2 past the bar).
+
+**How much of this is noise (rv-394's reading).** A guest's single launches vary by 31 to 196 ms,
+but a median is much steadier: same-setup guest medians reproduce within about 3 to 7 ms across
+stages. Rough intervals for each median gap use the 3rd to 8th ranked values (about 89% each); the
+p-values are Mann-Whitney rank tests of the arm's 10 launches against its guest's 10:
+
+| Gap | Rough interval | Test |
+|---|---|---|
+| A-3 loadfirst | +24 to +59 | U=5, p<0.001 |
+| A-3 ioread | -2 to +32 | U=21.5, p about 0.04 |
+| A-3 loadfirst+ioread | +2 to +39 | U=11, p about 0.003 |
+| A-3 prestart | +25 to +65 | U=12, p about 0.004 |
+| A-4 past the bar, loadfirst+ioread | -12 to +19 | |
+| A-4 past the bar, loadfirst | -11 to +20 | |
+| A-4 past the bar, ioread / prestart | about -3 to +37 / +33 | |
+
+So A-3's gaps are real (ioread's is borderline, and more launches would narrow loadfirst+ioread's
+interval around +25, not bring it to zero), and A-4 is within noise of its bar (loadfirst+ioread is
+2 ms past it, which is a coin flip).
+
+**Where the remaining A-3 gap is (the marks, loadfirst+ioread against guest-cl, medians).** The load
+starts earlier (296 against 303) and `contentSet` is level (264.5 against 260.5). The guest's
+`main()` ends 6.5 ms later (791.5 against 785), and the step from `main()` ending to
+`codeLoadSuccess` takes 68.5 ms against 49.5 (**+19**); after `codeLoadSuccess` nothing differs
+(to dataDrawn: 862.5 against 863.5). During exactly that step the hit launch composes the stored
+frame on the main thread (about 118 ms, against about 91 without a concurrent load) and draws its
+first full screen (frameDrawn about 620, frame end about 775), while a guest launch draws only a
+spinner. The cost is therefore not the a6 block's size (ioread cuts a6Total from 75.6 to 28 ms)
+but this overlap. Whether the timing requirement carries a tolerance is the owner's call: see
+SHOW_BEFORE_COMPUTE section 0.
+
+### A-5[arm] (a5b; rerun once as the kit says)
+
+All three arms **INVALID**, in the first run and in the rerun: `cf-a5-loadfirst` 0 of 5 valid
+launches (each row `no pixel result (missed:frames=37 or 38)`, the launches saw 37 to 38 frames and
+the check gave no pixel result); `cf-a5-ioread` 2 of 5 then 1 of
+5, `cf-a5-loadfirst-ioread` 0 of 5 then 1 of 5 (need 4). The valid launches had `differing=0`,
+`bad=0` (frames 38 to 40, 18 to 19 after the swap, ink 224293/224293), so nothing seen was wrong,
+but A-5 for the ordering arms is **not established**.
+
+What the rows show (rv-394): every missed row says `missed:frames=36 to 40`, so the capture ran
+fully and the final check rejected it; the post-swap frame counts are the same in valid and
+missed launches. The split is by when the frame drew. The 4 valid launches drew the frame late
+(758 to 845 ms, 4 `F` draws, about 300 ms after an empty first draw); all 22 missed launches
+drew it early (591 to 677 ms, once 770; 7 to 9 `F` draws, about 170 ms after the first). A6's plain
+`cf-a5` drew early too and passed 5 of 5, but it had no empty first draw (the frame was in the very
+first composition). **This was a KIT issue** (the pixel capture's start; the kit's check also
+discarded the evidence on a miss), fixed on PR #392's branch and re-run below ("A-5 rerun and A-2
+check").
+
+### A-7 (night=flip)
+
+**MET** (7 of 7 cases). The `dark` case flipped for real: its cold line has `night=no` (the phone
+is in dark mode, so the kit's `night=flip` changed the key), a `miss:Absent` and
+`keyDiff=configuration.night`; the following `dark-clear` and `dark-back` launches were hits. The
+other cases: fontscale, locale, signout, deeplink missed and named their field; release missed with
+`KeyMismatch`; the control hit. The seven recordings (`a7-*.mp4`) were not decoded here (no video
+tool in the session); each case was read from its cold line's draw trace instead: every missed case
+has only `L@` and `D@` draws (no `F@`, so no frame before the guest's loading state).
+
+### A-6 (reported)
+
+Same as A6: store construction 6.75 ms, open 9.15 (16.15 with a session change), read 38.1, compose
+91.3; main-thread a6 block 75.55 ms (46.55 without a frame). With `ioread`: a6Total 27 to 28 ms.
+
+### iOS A-8
+
+The simulator script was rerun with its default arms and runs, after the phone stages (kit
+`62be74234`'s `scripts/keliver-nf5-a6-ios-sim.sh`; its output is in
+`nf5-a6/results-a12-b/ios-analysis.txt`). **A-8: MET on this run.** It is one simulator run: its
+A-4 part moved from +21.5 (A6's run) to +4.5, the Mac's state was not recorded, the iPhone is still
+pending and the ordering arms were not run on iOS. (The guest's spread, 177 to 368 ms, affects only
+the reported A-3; the A-4 part's spreads are tight, 167 to 184 and 172 to 184.)
+
+| Reading | Value |
+|---|---|
+| native first frame | 128 ms |
+| cf first content (frame drawn) | 159.5 ms (A-1: +400 bar, yes); drew before the take-over in 10 of 10 |
+| cf took over | 270 ms against guest 234.5 (A-3: no, reported) |
+| A-4: noframe first frame | 180 against guestnf 175.5 + 10: yes (last time it missed: 262 against 240.5 + 10) |
+| A-5 by pixels (cfpx) | 0 of 5 launches with a frame that is not the settled screen (95 to 97 frames, 90 to 93 after the swap) |
+| store | read 0.9 ms, open 0.5 ms |
+
+The ordering arms were not run on iOS.
+
+### Not run
+
+`cf-shell` and `cf-a5` (A6's, not in this run sheet), `ThreewayStartupBenchmark` (step 9; the
+benchmarks APK was not installed), B1's stage.
+
+### Left on the phone
+
+`dev.keliver.sample`, the build above (kit `62be74234`, sha256 `13df39d6…`), compiled `speed-profile`.
+Removed: Keliver's `/data/local/tmp/nf5a6` folder. The benchmarks APK was never installed.
+
+### A-5 rerun and A-2 check (2026-12-05)
+
+A second short checkpoint on the same A12, with the fixed kit (PR #392 at `ed4ea7086`; its
+`run.sh` and `analyse.sh` for every run). Raw analysis: [`nf5-a6/results-a12-c/`](nf5-a6/results-a12-c/).
+
+**Builds** (each from its own worktree and scratch Maven repository; sizes and sha256 taken on the
+phone after each install; the Mac-side hash was not taken):
+
+| Build | Commit | APK bytes | sha256 on the phone |
+|---|---|---|---|
+| B | kit head `ed4ea7086` | 20,843,415 | `f11448dd4e71bf1fb8beef9039ec95da29e1863298978d1a558809be5d5a4472` (both installs) |
+| A | `01ec823b8e17`, A6's own run build | 20,826,303 | `2ca9903450cc116e59ba07ad49c9155fae58f924ff87c7f9aeabe10cd3b664e5` |
+
+Each install was compiled `speed-profile` afterwards. Order: B (`a5b`), B (`stageA`), A (`stageA`),
+B (`stageA`): the README's B → A → B. **Power and thermal** at every stage start (07:09 to 07:39):
+level 100%, AC, 22.1 to 23.6 °C, thermal status 0. Build C (`d34de2422`) was not built: the A and B
+readings agree (below).
+
+**A-5[arm], build B** (`run.sh a5b`, NA5=5; 15 measured launches, hand-off `Ready` in all; one lost
+unmeasured first launch in `cf-a5-loadfirst-ioread`):
+
+| Arm | Verdict | Launches with a clean pixel result | Launches that changed size |
+|---|---|---|---|
+| cf-a5-loadfirst | **NOT MET (size)** | 1 of 5 (`differing=0`, `bad=0`, 37 frames) | 4 of 5 |
+| cf-a5-ioread | **NOT MET (size)** | 0 of 5 | 5 of 5 |
+| cf-a5-loadfirst-ioread | **NOT MET (size)** | 2 of 5 (`differing=0`, `bad=0`, 38 frames) | 3 of 5 |
+
+The capture bug is fixed: every launch now gives a result (last time 0 to 2 of 5 did). The size
+evidence, the same in all 12 changed launches: `size0=720x1555` (the first captured image) against
+`of=720x1527` (the settled screen), `sizeChangeAt` 1 or 2 (the change comes in the first one or two
+captured frames), `sizeChangePost=false` (never after the swap), `bad` 1 or 2, `firstBad=0`,
+`ink=229320/224293` in all 12. The clean launches are the ones whose capture began late
+(`firstFms` 523 to 564, against 357 to 453 for the changed ones).
+
+**What the saved PNGs show** (one pair read: `cf-a5-ioread`'s first launch; the other 11 changed
+launches have the same numbers, their PNGs were not opened): the first image is the same screen as
+the settled one, the same title, buttons and list rows at the same positions, with 28 more pixels at
+the bottom (the settled image ends in the middle of "Order #10010", the first one shows its second
+line and the next row's top). That reads as the window being 28 px taller for the first one or two
+frames, before an inset (a bottom system bar) is applied, not as the frame drawing differently. The
+kit's rule says such a miss "does not count until the PNGs are read"; having read one pair, this is
+my reading and it is not established for the other 11. **So A-5[arm] stays NOT MET as the check
+defines it, with the cause read as a window/inset change unrelated to the frame (one pair read).**
+The owner decides whether A-5 should compare the overlapping rows only; the kit does not do so.
+
+**Maintainer ruling and check (2026-12-05, after the run; a definition fix, not a new bar).** A-5
+asks whether the swap from the stored frame to the live content is pixel-identical. A window that
+is 28 px taller for its first one or two frames, before the bottom inset applies and before any
+swap, is not a property of the frame, so A-5 compares the **overlapping rows** when the window's
+height changes before the swap; any differing pixel in the overlap, or a size change after the
+swap, stays BAD. Every saved pair was then compared byte for byte over its overlapping 1,527 rows
+([`a5-overlap.txt`](nf5-a6/results-a12-c/a5-overlap.txt)): all 16 first-image pairs and all 13
+saved "bad" images are **identical to the settled screen in every overlapping row**. Under this
+reading **A-5[arm] is MET for all three arms** (15 of 15 measured launches: no differing pixel; the
+only change is the window's height, 1,555 to 1,527, in the first one or two captured frames). The
+kit (PR #392) carries the ruling in its README; implementing the overlap in `FrameCapture` is a
+follow-up for whichever kit measures A-5 next.
+
+**A-2's comparability** (`stageA`, N=10 each; frame drawn minus lookup done, medians, ms):
+
+| Run | native | guest | cf-parallel first content | lookupDone | frame minus lookupDone |
+|---|---|---|---|---|---|
+| A6's own run (build A) | 650.5 | 1,765 | 622.5 | 500 | 122.5 |
+| A6b's run (kit `62be74234`) | 690.5 | 1,811.5 | 796.5 | 533 | 263.5 |
+| today, B (first) | 690.5 | 1,810.5 | 798 | 535 | 263 |
+| today, A | 684.5 | 1,803.5 | 793 | 531.5 | 261.5 |
+| today, B (second) | 685.5 | 1,804.5 | 800 | 535 | 265 |
+
+The README's rule (fixed before the run): the shift is the phone's if the two same-build runs sit
+within about 20 ms of the other build on that difference; the kit's or the libraries' if A and B
+differ by more than about 60 ms with the same-build runs agreeing. Here A sits 1.5 ms from the first
+B and 3.5 ms from the second, and B's two runs are 2 ms apart. **Verdict: not the kit and not the
+libraries. A's build, A6's own, does not reproduce its A6 numbers today** (793 against 622.5, a
+gap after the lookup of 261.5 against 122.5), so the shift came from the phone or its state between
+the A6 run and today. **The mechanism is not found**: native and the plain guest moved only about 35 ms,
+while the frame's wait after the lookup more than doubled, and I did not test the phone's state
+(app data, other apps, background load) beyond the load averages of 22 to 25 that run.sh logs. A-2
+stays MET on today's phone (798 against native 690.5 + 400), but A6's A-2 number (622.5) is not
+comparable to today's.
+
+**Left on the phone:** `dev.keliver.sample`, build B (sha256 `f11448dd…`), compiled `speed-profile`,
+force-stopped. Removed: `/data/local/tmp/nf5a6` (the benchmarks APK was not installed).

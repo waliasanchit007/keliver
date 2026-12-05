@@ -1,0 +1,71 @@
+== NF5 A6 analysis of /Users/sanchit.walia/NonWork/keliver-scratch/nf5/a6b-a12/a6-ios (N=10, NA5=5)
+== run.log TIMEOUTs (launches that wrote no cold line), LATEST run of each stage: 0 (run.log holds 0 in all, with the discarded runs')
+-- native: not run
+-- guest: not run
+-- guest-nf: not run
+-- cf-cachefirst: not run
+-- cf-parallel: not run
+-- cf-throttle: not run
+-- cf-throttle-items: not run
+-- cf-noframe: not run
+-- cf-shell: not run
+-- cf-a5: not run
+== the bar (pre-registered; README, "The bar, fixed before the run"). ms from the process start
+native: NO DATA (no native.txt)
+guest: NO DATA (no guest.txt)
+guest-nf: NO DATA (no guest-nf.txt)
+native dataDrawn: -
+guest dataDrawn (today, alternating with cf-cachefirst): -
+guest-nf dataDrawn (today, alternating with cf-noframe): -
+cf-cachefirst: NO DATA (no cf-cachefirst.txt)
+cf-cachefirst first content (frameDrawn, else tookOver, else a miss): -
+cf-cachefirst tookOver (none = a miss): -
+A-1: NO DATA: first content (median of frameDrawn, else tookOver, else a miss)  <= native's list-data frame (median dataDrawn)  + 400: no data
+cf-parallel: NO DATA (no cf-parallel.txt)
+cf-parallel first content: -; frame drawn in 0 launches; lookupDone -
+A-2: NO DATA: first content (median)  <= native's  + 400: no data
+cf-throttle: NO DATA (no cf-throttle.txt)
+cf-throttle lead (tookOver - frameDrawn, 0 without a frame): -; frame drawn in 0 launches; lookupDone -; tookOver -
+A-2b: NO DATA: median lead  >= 300: no data
+A-3: NO DATA: took over (median tookOver, cf-cachefirst)  <= today's data frame (median guest dataDrawn) : no data; difference - ms; guest's own spread  ms, cf-cachefirst's tookOver spread  ms (reported beside it: cf-parallel's tookOver )
+cf-noframe: NO DATA (no cf-noframe.txt)
+cf-noframe dataDrawn: -
+A-4: NO DATA: no frame (median dataDrawn, cf-noframe)  <= today's (median guest-nf dataDrawn)  + 10: no data; difference - ms, guest-nf's own spread  ms
+cf-a5: NO DATA (no cf-a5.txt)
+A-5 pixels (cf-a5, per launch: differing / bad frames of frames): 
+A-5 draws (cf-a5's rows; reported only; from the hand-off's state): 
+A-5: NO DATA: 0 of 0 launches differ (first vs settled: ; bad frames: )
+A-6 (reported): store construction (n_frameStoreInitMs, cf-cachefirst): -
+A-6 (reported): frame read, hit (n_frameReadMs, cf-cachefirst): -
+A-6 (reported): store open (n_frameOpenMs, cf-cachefirst): -
+A-6 (reported): the frame's prepare and first composition (n_frameComposeMs, cf-cachefirst): -
+A-6 (reported): store open after a session change, every frame deleted (n_frameOpenMs, cf-noframe): -
+A-6 (reported): main-thread a6 block (n_a6TotalMs, cf-cachefirst): -; cf-noframe: -
+A-6 (reported): a6 start (n_a6StartMs) -; configuration (n_a6ConfigMs) -; recorder (n_a6RecorderMs) -; prefs (n_a6PrefsMs) -
+A-6 (reported, cf-noframe): a6 start -; configuration -; recorder -; prefs -
+A-7: NO DATA
+A-8 iOS: native first-frame 128 / p90 139 / 115-205 (n=10) [ 115 120 123 124 128 128 129 132 139 205 ]
+A-8 iOS: guest first-frame (today, alternating with cf) 234.5 / p90 298 / 177-368 (n=10) [ 177 192 205 223 232 237 241 263 298 368 ]
+A-8 iOS: guestnf first-frame (today, alternating with noframe) 175.5 / p90 183 / 167-184 (n=10) [ 167 170 172 173 173 178 182 182 183 184 ]
+A-8 iOS: cf first content (frameDrawn, else tookOver, else a miss) 159.5 / p90 168 / 145-218 (n=10) [ 145 152 158 158 159 160 161 164 168 218 ]
+A-8 iOS: cf tookOver (none = a miss) 270 / p90 302 / 193-309 (n=10) [ 193 226 244 252 264 276 277 285 302 309 ]
+A-8 iOS: cf frame never drew in 0, no tookOver in 0
+A-8 iOS: noframe first-frame 180 / p90 183 / 172-184 (n=10) [ 172 173 176 179 180 180 181 182 183 184 ]
+A-8 iOS: cf read (readMs) 0.9 / p90 1.0 / 0.9-1.0 (n=10) [ 0.9 0.9 0.9 0.9 0.9 0.9 0.9 0.9 1.0 1.0 ]; open (openMs) 0.5 / p90 0.6 / 0.5-0.6 (n=10) [ 0.5 0.5 0.5 0.5 0.5 0.5 0.6 0.6 0.6 0.6 ]
+A-8 iOS: cf handOff:   10 Ready 
+A-8 ordering: the frame drawn before the guest took over in 10 of 10 hit launches
+A-8 A-4: noframe first-frame 180 <= guestnf 175.5 + 10: yes
+A-8 A-5 (pixels, cfpx): differing=0;frames=95;post=90;bad=0;firstBad=-1;of=1260x2430 differing=0;frames=97;post=92;bad=0;firstBad=-1;of=1260x2430 differing=0;frames=97;post=93;bad=0;firstBad=-1;of=1260x2430 differing=0;frames=96;post=93;bad=0;firstBad=-1;of=1260x2430 differing=0;frames=96;post=93;bad=0;firstBad=-1;of=1260x2430 
+A-8 A-5: 0 of 5 cfpx launches have a frame that is not the settled screen
+A-8 reported: A-1 frameDrawn 159.5 vs native first-frame 128 (+400: yes); A-3 tookOver 270 vs guest first-frame 234.5 (no)
+A-8: MET
+== verdicts
+A-1 NO DATA
+A-2 NO DATA
+A-2b NO DATA
+A-3 NO DATA
+A-4 NO DATA
+A-5 NO DATA
+A-6 NO DATA
+A-7 NO DATA
+A-8 MET

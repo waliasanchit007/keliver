@@ -1,0 +1,44 @@
+STATE stageA 05:10:59 up=1133989.96 load=23.49 22.13 21.97 level=100 ac=true usb=false temp=21 thermal=0
+START stageA 05:10:59
+DONE stageA 05:21:51 cold lines: stageA= native=11 guest=11 cf-cachefirst=11 cf-parallel=11 cf-throttle=11 cf-throttle-items=11
+STATE stageB 05:21:56 up=1134646.44 load=23.05 22.77 22.41 level=100 ac=true usb=false temp=23 thermal=0
+START stageB 05:21:56
+TIMEOUT 05:22:37 guest-nf -e form guest --es a6cfg -
+DONE stageB 05:26:00 cold lines: stageB= guest-nf=10 cf-noframe=11
+STATE stageC 05:26:05 up=1134896.02 load=22.54 22.86 22.54 level=100 ac=true usb=false temp=23.1 thermal=0
+START stageC 05:26:06
+TIMEOUT 05:26:54 guest-c -e form guest --es a6cfg -
+DONE stageC 05:35:44 cold lines: stageC= guest-c=10 guest-cl=11 cf-loadfirst=11 cf-ioread=11 cf-loadfirst-ioread=11
+STATE stageD 05:35:49 up=1135480.02 load=24.03 23.15 22.78 level=100 ac=true usb=false temp=23.5 thermal=0
+START stageD 05:35:50
+DONE stageD 05:44:44 cold lines: stageD= guest-d=11 guest-dl=11 cf-loadfirst-nf=11 cf-ioread-nf=11 cf-loadfirst-ioread-nf=11
+STATE cf-a5-loadfirst 05:44:50 up=1136020.09 load=23.10 22.98 22.91 level=100 ac=true usb=false temp=23.7 thermal=0
+START cf-a5-loadfirst 05:44:50
+TIMEOUT 05:45:29 cf-a5-loadfirst -e form guest -e x cachedframe,loadfirst,a5px --es a6arm cf-a5-loadfirst --es a6cfg -
+DONE cf-a5-loadfirst 05:46:24 cold lines: cf-a5-loadfirst=5 cf-a5-loadfirst=5
+STATE cf-a5-ioread 05:46:29 up=1136119.91 load=23.39 23.20 23.00 level=100 ac=true usb=false temp=23.5 thermal=0
+START cf-a5-ioread 05:46:29
+TIMEOUT 05:47:14 cf-a5-ioread -e form guest -e x cachedframe,ioread,a5px --es a6arm cf-a5-ioread --es a6cfg -
+DONE cf-a5-ioread 05:48:13 cold lines: cf-a5-ioread=5 cf-a5-ioread=5
+STATE cf-a5-loadfirst-ioread 05:48:18 up=1136229.07 load=22.69 22.95 22.92 level=100 ac=true usb=false temp=23.4 thermal=0
+START cf-a5-loadfirst-ioread 05:48:19
+DONE cf-a5-loadfirst-ioread 05:49:22 cold lines: cf-a5-loadfirst-ioread=6 cf-a5-loadfirst-ioread=6
+STATE stageP 05:49:27 up=1136297.81 load=23.00 22.93 22.91 level=100 ac=true usb=false temp=23.5 thermal=0
+START stageP 05:49:27
+TIMEOUT 05:50:14 _primer -e form guest -e x prestart
+DONE stageP 06:00:58 cold lines: stageP= guest-prestart=11 cf-prestart=11 cf-prestart-nf=11
+STATE a7 06:01:03 up=1136993.99 load=22.10 22.72 22.84 level=100 ac=true usb=false temp=24.2 thermal=0
+START a7 06:01:03
+TIMEOUT 06:01:52 a7 -e form guest -e x cachedframe --es a6case prime-1 --es a6cfg -
+DONE a7 06:06:03 cold lines: a7=22 a7=22
+STATE cf-a5-loadfirst 06:06:59 up=1137349.69 load=23.04 22.85 22.86 level=100 ac=true usb=false temp=23.5 thermal=0
+START cf-a5-loadfirst 06:06:59
+DONE cf-a5-loadfirst 06:08:04 cold lines: cf-a5-loadfirst=6 cf-a5-loadfirst=6
+STATE cf-a5-ioread 06:08:09 up=1137419.38 load=23.14 22.93 22.89 level=100 ac=true usb=false temp=23.8 thermal=0
+START cf-a5-ioread 06:08:09
+TIMEOUT 06:08:53 cf-a5-ioread -e form guest -e x cachedframe,ioread,a5px --es a6arm cf-a5-ioread --es a6cfg -
+DONE cf-a5-ioread 06:09:54 cold lines: cf-a5-ioread=5 cf-a5-ioread=5
+STATE cf-a5-loadfirst-ioread 06:09:59 up=1137529.45 load=23.33 23.02 22.92 level=100 ac=true usb=false temp=23.3 thermal=0
+START cf-a5-loadfirst-ioread 06:09:59
+TIMEOUT 06:10:45 cf-a5-loadfirst-ioread -e form guest -e x cachedframe,loadfirst,ioread,a5px --es a6arm cf-a5-loadfirst-ioread --es a6cfg -
+DONE cf-a5-loadfirst-ioread 06:11:44 cold lines: cf-a5-loadfirst-ioread=5 cf-a5-loadfirst-ioread=5
