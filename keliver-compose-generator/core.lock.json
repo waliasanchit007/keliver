@@ -1,7 +1,7 @@
 {
   "group": "core",
-  "level": 19,
-  "nextWidgetTag": 104,
+  "level": 20,
+  "nextWidgetTag": 108,
   "nextModifierTag": 69,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -626,6 +626,30 @@
         "contentScale": 1,
         "alpha": 1,
         "colorFilter": 1
+      }
+    },
+    "androidx.compose.material3.pulltorefresh/PullToRefreshBox(isRefreshing:kotlin.Boolean,onRefresh:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,state:androidx.compose.material3.pulltorefresh.PullToRefreshState,contentAlignment:androidx.compose.ui.Alignment,indicator:@Composable androidx.compose.foundation.layout.BoxScope.()->kotlin.Unit,content:@Composable androidx.compose.foundation.layout.BoxScope.()->kotlin.Unit)": {
+      "tag": 107,
+      "name": "GenPullToRefreshBox1",
+      "params": {
+        "isRefreshing": 1,
+        "onRefresh": 2,
+        "modifier": 3,
+        "state": 4,
+        "contentAlignment": 5,
+        "indicator": 6,
+        "content": 7,
+        "state.report": 8
+      },
+      "since": 20,
+      "wire": {
+        "isRefreshing": 20,
+        "onRefresh": 20,
+        "state": 20,
+        "contentAlignment": 20,
+        "indicator": 20,
+        "content": 20,
+        "state.report": 20
       }
     },
     "androidx.compose.material3/AssistChip(onClick:()->kotlin.Unit,label:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,leadingIcon:(@Composable ()->kotlin.Unit)?,trailingIcon:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ChipColors,elevation:androidx.compose.material3.ChipElevation?,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
@@ -2198,6 +2222,53 @@
         "content": 11
       }
     },
+    "androidx.compose.material3/Snackbar(modifier:androidx.compose.ui.Modifier,action:(@Composable ()->kotlin.Unit)?,dismissAction:(@Composable ()->kotlin.Unit)?,actionOnNewLine:kotlin.Boolean,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,actionContentColor:androidx.compose.ui.graphics.Color,dismissActionContentColor:androidx.compose.ui.graphics.Color,content:@Composable ()->kotlin.Unit)": {
+      "tag": 105,
+      "name": "GenSnackbar1",
+      "params": {
+        "modifier": 1,
+        "action": 2,
+        "dismissAction": 3,
+        "actionOnNewLine": 4,
+        "shape": 5,
+        "containerColor": 6,
+        "contentColor": 7,
+        "actionContentColor": 8,
+        "dismissActionContentColor": 9,
+        "content": 10,
+        "action.present": 11,
+        "dismissAction.present": 12
+      },
+      "since": 20,
+      "wire": {
+        "action": 20,
+        "dismissAction": 20,
+        "actionOnNewLine": 20,
+        "shape": 20,
+        "containerColor": 20,
+        "contentColor": 20,
+        "actionContentColor": 20,
+        "dismissActionContentColor": 20,
+        "content": 20,
+        "action.present": 20,
+        "dismissAction.present": 20
+      }
+    },
+    "androidx.compose.material3/SnackbarHost(hostState:androidx.compose.material3.SnackbarHostState,modifier:androidx.compose.ui.Modifier,snackbar:@Composable (androidx.compose.material3.SnackbarData)->kotlin.Unit)": {
+      "tag": 104,
+      "name": "GenSnackbarHost1",
+      "params": {
+        "hostState": 1,
+        "modifier": 2,
+        "snackbar": 3,
+        "hostState.report": 4
+      },
+      "since": 20,
+      "wire": {
+        "hostState": 20,
+        "hostState.report": 20
+      }
+    },
     "androidx.compose.material3/SuggestionChip(onClick:()->kotlin.Unit,label:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,icon:(@Composable ()->kotlin.Unit)?,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.ChipColors,elevation:androidx.compose.material3.ChipElevation?,border:androidx.compose.foundation.BorderStroke?,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
       "tag": 61,
       "name": "GenSuggestionChip1",
@@ -2340,6 +2411,31 @@
         "shadowElevation": 10,
         "border": 10,
         "content": 10
+      }
+    },
+    "androidx.compose.material3/SwipeToDismissBox(state:androidx.compose.material3.SwipeToDismissBoxState,backgroundContent:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enableDismissFromStartToEnd:kotlin.Boolean,enableDismissFromEndToStart:kotlin.Boolean,gesturesEnabled:kotlin.Boolean,onDismiss:(androidx.compose.material3.SwipeToDismissBoxValue)->kotlin.Unit,content:@Composable androidx.compose.foundation.layout.RowScope.()->kotlin.Unit)": {
+      "tag": 106,
+      "name": "GenSwipeToDismissBox1",
+      "params": {
+        "state": 1,
+        "backgroundContent": 2,
+        "modifier": 3,
+        "enableDismissFromStartToEnd": 4,
+        "enableDismissFromEndToStart": 5,
+        "gesturesEnabled": 6,
+        "onDismiss": 7,
+        "content": 8,
+        "state.report": 9
+      },
+      "since": 20,
+      "wire": {
+        "state": 20,
+        "backgroundContent": 20,
+        "enableDismissFromStartToEnd": 20,
+        "enableDismissFromEndToStart": 20,
+        "gesturesEnabled": 20,
+        "content": 20,
+        "state.report": 20
       }
     },
     "androidx.compose.material3/Switch(checked:kotlin.Boolean,onCheckedChange:((kotlin.Boolean)->kotlin.Unit)?,modifier:androidx.compose.ui.Modifier,thumbContent:(@Composable ()->kotlin.Unit)?,enabled:kotlin.Boolean,colors:androidx.compose.material3.SwitchColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {

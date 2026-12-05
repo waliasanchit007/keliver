@@ -290,7 +290,11 @@ class Emitter(
     // MS4-18 (design §29): a based group writes no placeholder in Compose's mirror space (two optional groups would declare one
     // name in one package): a type its base's guest declares is the base's, and a parameter of any other is typed `Any?`.
     val base = baseNames
-    val placeholders = allPlaceholders.filterNot(::sharedPlaceholder)
+    // MS4-18 slice 2: nor one the guest already declares as something real (a remote object's value enum such as `SwipeToDismissBoxValue`,
+    // written by the remote file this run, or a generated scope such as `BoxScope`): a placeholder beside it is a redeclaration.
+    val placeholders = allPlaceholders.filterNot(::sharedPlaceholder).filterNot { fq ->
+      fq in scopes || fq.removePrefix(packageOf(fq) + ".").substringBefore('.') in declaredElsewhere[mirrorPackage(packageOf(fq))].orEmpty()
+    }
     if (base != null) {
       val missing = scopes.filterNot(::inBaseGuest)
       require(missing.isEmpty()) { "${config.group}: the base's guest declares no scope ${missing.joinToString()}; a group with a base uses the base's scopes (design §29)" }

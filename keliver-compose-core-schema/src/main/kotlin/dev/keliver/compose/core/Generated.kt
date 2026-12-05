@@ -117,6 +117,10 @@ import dev.keliver.schema.Widget
     GenDismissibleDrawerSheet2::class,
     GenPermanentDrawerSheet1::class,
     GenNavigationDrawerItem1::class,
+    GenSnackbarHost1::class,
+    GenSnackbar1::class,
+    GenSwipeToDismissBox1::class,
+    GenPullToRefreshBox1::class,
     ExtraShimmer::class,
     ExtraLazyItem::class,
     ExtraRetained::class,
@@ -1613,6 +1617,56 @@ public data class GenNavigationDrawerItem1(
   @Property(10) val iconPresent: kotlin.Boolean,
   @Children(6) val badge: () -> Unit,
   @Property(11) val badgePresent: kotlin.Boolean,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SnackbarHost`: Host for [Snackbar]s to be used in [Scaffold] to properly show, hide and dismiss items based on Material specification and the [hostState]. */
+@Widget(104)
+public data class GenSnackbarHost1(
+  @Property(1) val hostState: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(4) val hostStateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.Snackbar`: [Material Design snackbar](https://m3.material.io/components/snackbar/overview) Snackbars provide brief messages about app processes at the bottom of the screen. */
+@Widget(105)
+public data class GenSnackbar1(
+  @Children(2) val action: () -> Unit,
+  @Property(11) val actionPresent: kotlin.Boolean,
+  @Children(3) val dismissAction: () -> Unit,
+  @Property(12) val dismissActionPresent: kotlin.Boolean,
+  @Property(4) val actionOnNewLine: kotlin.Boolean,
+  @Property(5) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(6) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(7) val contentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(8) val actionContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(9) val dismissActionContentColor: dev.keliver.compose.ui.graphics.Color?,
+  @Children(10) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.SwipeToDismissBox`: A composable that can be dismissed by swiping left or right. */
+@Widget(106)
+public data class GenSwipeToDismissBox1(
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(9) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Children(2) val backgroundContent: GenRowScope.() -> Unit,
+  @Property(4) val enableDismissFromStartToEnd: kotlin.Boolean,
+  @Property(5) val enableDismissFromEndToStart: kotlin.Boolean,
+  @Property(6) val gesturesEnabled: kotlin.Boolean,
+  @Children(8) val content: GenRowScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.pulltorefresh.PullToRefreshBox`: [PullToRefreshBox] is a container that expects a scrollable layout as content and adds gesture support for manually refreshing when the user swipes downward at the beginning of the content. */
+@Widget(107)
+public data class GenPullToRefreshBox1(
+  @Property(1) val isRefreshing: kotlin.Boolean,
+  @Property(2) val onRefresh: (() -> Unit)?,
+  @Property(4) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(8) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(5) val contentAlignment: dev.keliver.compose.ui.Alignment,
+  @Children(7) val content: GenBoxScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

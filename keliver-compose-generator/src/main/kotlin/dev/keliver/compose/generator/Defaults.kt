@@ -65,7 +65,13 @@ class DefaultsMirror(
 
   /** The members [expr] names, resolved (and their factories' defaults, recursively). */
   fun resolve(expr: String, imports: Map<String, String>, pkg: String): List<Member> =
-    DEFAULTS_REF.findAll(expr).map<MatchResult, Member> { m ->
+    // MS4-18 slice 2: a bare call of a member the source imports from a `*Defaults` object (`PullToRefreshBox`'s default
+    // `indicator = { Indicator(...) }` is `PullToRefreshDefaults.Indicator`, imported by name).
+    BARE_CALL.findAll(expr).mapNotNull<MatchResult, Member> { m ->
+      val fq = imports[m.groupValues[1]] ?: return@mapNotNull null
+      val owner = fq.substringBeforeLast('.', "")
+      if (owner.substringAfterLast('.').endsWith("Defaults") && fq.substringAfterLast('.') == m.groupValues[1]) member(owner, m.groupValues[1], isCall = true) else null
+    }.toList() + DEFAULTS_REF.findAll(expr).map<MatchResult, Member> { m ->
       val obj = m.groupValues[1]
       val ownerFq = imports[obj] ?: "$pkg.$obj"
       val resolved = member(ownerFq, m.groupValues[2], isCall = m.groupValues[3].isNotEmpty())
@@ -311,6 +317,8 @@ class DefaultsMirror(
       val named = args.mapNotNull { Regex("""^([A-Za-z_][A-Za-z0-9_]*)\s*=[^=]""").find(it)?.groupValues?.get(1) }.toSet()
       return (args.size - named.size) to named
     }
+
+    private val BARE_CALL = Regex("""(?<![.\w])([A-Z][A-Za-z0-9_]*)\s*\(""")
 
     val DEFAULTS_REF = Regex("""\b([A-Z][A-Za-z0-9]*Defaults)\.([A-Za-z_][A-Za-z0-9_]*)(\s*\()?""")
 

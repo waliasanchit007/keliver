@@ -16,16 +16,26 @@
 package dev.keliver.compose.core.composeui.samples.guest
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.lazy.LazyColumn
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.DrawerValue
 import dev.keliver.compose.material3.ExperimentalMaterial3Api
 import dev.keliver.compose.material3.ModalDrawerSheet
 import dev.keliver.compose.material3.ModalNavigationDrawer
 import dev.keliver.compose.material3.NavigationDrawerItem
+import dev.keliver.compose.material3.SnackbarHost
+import dev.keliver.compose.material3.SwipeToDismissBox
 import dev.keliver.compose.material3.Text
+import dev.keliver.compose.material3.pulltorefresh.PullToRefreshBox
 import dev.keliver.compose.material3.rememberDrawerState
+import dev.keliver.compose.material3.rememberSnackbarHostState
+import dev.keliver.compose.material3.rememberSwipeToDismissBoxState
 import kotlinx.coroutines.launch
 
 /**
@@ -50,6 +60,58 @@ fun M3DrawerCommands() {
     Column {
       Text("drawer: ${state.currentValue}")
       Button(onClick = { scope.launch { state.open() } }) { Text("Open") }
+    }
+  }
+}
+
+/**
+ * MS4-18: a `SnackbarHost` on a `SnackbarHostState` the screen holds. The button sends `showSnackbar` (with an action)
+ * through the state and waits for its result; the host draws the real snackbar, and the action's tap comes back as the
+ * result the page shows.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3SnackbarCommands() {
+  val host = rememberSnackbarHostState()
+  val scope = rememberCoroutineScope()
+  var result by remember { mutableStateOf("none") }
+  Column {
+    Text("result: $result")
+    Button(onClick = { scope.launch { result = host.showSnackbar("Saved", actionLabel = "Undo").name } }) { Text("Save") }
+    SnackbarHost(hostState = host)
+  }
+}
+
+/**
+ * MS4-18: a `SwipeToDismissBox` on a `SwipeToDismissBoxState` the screen holds. A swipe from the start settles on the
+ * state's `StartToEnd` value, which the page shows.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3SwipeToDismiss() {
+  val state = rememberSwipeToDismissBoxState()
+  Column {
+    Text("swipe: ${state.currentValue}")
+    SwipeToDismissBox(state = state, backgroundContent = { Text("Dismissing") }) { Text("Swipe me") }
+  }
+}
+
+/**
+ * MS4-18: a `PullToRefreshBox` around a `LazyColumn`. A pull reaches `onRefresh`, which the screen answers by showing
+ * `isRefreshing`; the screen's button ends the refresh (`isRefreshing = false`), which hides the indicator.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3PullToRefresh() {
+  var refreshing by remember { mutableStateOf(false) }
+  Column {
+    Text("refreshing: $refreshing")
+    Button(onClick = { refreshing = false }) { Text("Done") }
+    PullToRefreshBox(isRefreshing = refreshing, onRefresh = { refreshing = true }) {
+      LazyColumn {
+        items(20) { index -> Text("Row $index") }
+      }
     }
   }
 }

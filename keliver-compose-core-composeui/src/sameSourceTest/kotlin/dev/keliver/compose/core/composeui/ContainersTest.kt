@@ -31,11 +31,31 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefresh as GuestM3PullToRefresh
+import dev.keliver.compose.core.composeui.samples.native.M3PullToRefresh as NativeM3PullToRefresh
 import dev.keliver.compose.core.composeui.samples.guest.M3DrawerCommands as GuestM3DrawerCommands
+import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarCommands as GuestM3SnackbarCommands
+import dev.keliver.compose.core.composeui.samples.guest.M3SwipeToDismiss as GuestM3SwipeToDismiss
 import dev.keliver.compose.core.composeui.samples.native.M3DrawerCommands as NativeM3DrawerCommands
+import dev.keliver.compose.core.composeui.samples.native.M3SnackbarCommands as NativeM3SnackbarCommands
+import dev.keliver.compose.core.composeui.samples.native.M3SwipeToDismiss as NativeM3SwipeToDismiss
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * MS4-18, core's containers (drawers, snackbar, swipe to dismiss, pull to refresh): each gate drives the real widget the
@@ -85,6 +105,157 @@ class ContainersTest {
     assertEquals(expected, guest, "the guest's steps, through the generated ModalNavigationDrawer and the host's real DrawerState")
   }
 
+  /** The steps of [M3SnackbarCommands]: nothing shown, `showSnackbar` (with an action) shows the real snackbar, the action's tap comes back as the result. */
+  private fun ComposeUiTest.snackbarSteps(host: GuestOnHost?): List<String> {
+    val steps = mutableListOf<String>()
+    fun shown(text: String) = onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    settle(host)
+    steps += "start: ${if (shown("result: none")) "none" else "?"}, snackbar shown: ${shown("Saved")}"
+    onNodeWithText("Save").performSemanticsAction(SemanticsActions.OnClick)
+    settle(host)
+    steps += "after showSnackbar(): snackbar shown: ${shown("Saved")}, action shown: ${shown("Undo")}"
+    onNodeWithText("Undo").performSemanticsAction(SemanticsActions.OnClick)
+    settle(host)
+    steps += "after the action: ${listOf("result: ActionPerformed", "result: Dismissed", "result: none").first { shown(it) }}"
+    return steps
+  }
+
+  @Test fun aSnackbarHostStateCommandShowsTheRealSnackbarAndTheResultComesBack() {
+    val expected = listOf(
+      "start: none, snackbar shown: false",
+      "after showSnackbar(): snackbar shown: true, action shown: true",
+      "after the action: result: ActionPerformed",
+    )
+    val native = mutableListOf<String>()
+    runComposeUiTest {
+      setContent { Theme { NativeM3SnackbarCommands() } }
+      native += snackbarSteps(null)
+    }
+    assertEquals(expected, native, "the native sample's steps")
+    val guest = mutableListOf<String>()
+    runComposeUiTest {
+      val host = guestOnHost { GuestM3SnackbarCommands() }.also { hosts += it }
+      setContent { Theme { Box(Modifier.fillMaxSize().testTag("guest")) { host.root.Render(null) } } }
+      guest += snackbarSteps(host)
+    }
+    assertEquals(expected, guest, "the guest's steps, through the generated SnackbarHost and the host's real SnackbarHostState")
+  }
+
+  /** The steps of [M3SwipeToDismiss]: a swipe from the start settles on `StartToEnd`, in the state the guest reads. */
+  private fun ComposeUiTest.swipeSteps(host: GuestOnHost?): List<String> {
+    val steps = mutableListOf<String>()
+    fun value() = listOf("Settled", "StartToEnd", "EndToStart").singleOrNull { onAllNodesWithText("swipe: $it").fetchSemanticsNodes().size == 1 } ?: "?"
+    settle(host)
+    steps += "start: ${value()}"
+    onNodeWithText("Swipe me").performTouchInput { swipeRight() }
+    settle(host)
+    steps += "after swipeRight(): ${value()}"
+    return steps
+  }
+
+  @Test fun aSwipeSettlesTheRealStateAndTheGuestReadsIt() {
+    val expected = listOf("start: Settled", "after swipeRight(): StartToEnd")
+    val native = mutableListOf<String>()
+    runComposeUiTest {
+      setContent { Theme { NativeM3SwipeToDismiss() } }
+      native += swipeSteps(null)
+    }
+    assertEquals(expected, native, "the native sample's steps")
+    val guest = mutableListOf<String>()
+    runComposeUiTest {
+      val host = guestOnHost { GuestM3SwipeToDismiss() }.also { hosts += it }
+      setContent { Theme { Box(Modifier.fillMaxSize().testTag("guest")) { host.root.Render(null) } } }
+      guest += swipeSteps(host)
+    }
+    assertEquals(expected, guest, "the guest's steps, through the generated SwipeToDismissBox and the host's real state")
+  }
+
+  /**
+   * The frames and steps of [M3PullToRefresh] on one side, with the clock under the test's hand (the indicator animates):
+   * the screen before a pull, with the pointer held mid-pull (the indicator follows the finger), after the release (the
+   * pull crossed the threshold, so `onRefresh` reached the screen and the indicator is refreshing), and after the screen's
+   * `isRefreshing = false` (the indicator is hidden). A progress node is the indicator's semantics.
+   */
+  private class PullRun(val steps: List<String>, val frames: List<ImageBitmap>)
+
+  @OptIn(ExperimentalTestApi::class)
+  private fun pullRun(host: GuestOnHost?): PullRun {
+    val steps = mutableListOf<String>()
+    val frames = mutableListOf<ImageBitmap>()
+    runSkikoComposeUiTest(size = Size(360f, 640f), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      setContent {
+        Theme {
+          Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
+            if (host != null) Box(Modifier.fillMaxSize().testTag("guest")) { host.root.Render(null) } else NativeM3PullToRefresh()
+          }
+        }
+      }
+      fun advance(n: Int) = repeat(n) {
+        mainClock.advanceTimeByFrame()
+        host?.pump(mainClock.currentTime * 1_000_000)
+      }
+      fun indicators() = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).fetchSemanticsNodes().size
+      fun refreshing() = listOf("true", "false").singleOrNull { onAllNodesWithText("refreshing: $it").fetchSemanticsNodes().size == 1 } ?: "?"
+      advance(SETTLE)
+      steps += "start: refreshing ${refreshing()}, indicators ${indicators()}"
+      frames += captureToImage()
+      // The gesture detectors run on the test clock: it runs with the events (the indicator is still, nothing loops yet).
+      mainClock.autoAdvance = true
+      onNodeWithTag("slot").performTouchInput {
+        down(Offset(28f, 156f))
+        repeat(6) { moveBy(Offset(0f, 40f), delayMillis = 50) }
+      }
+      mainClock.autoAdvance = false
+      advance(2)
+      steps += "mid-pull: refreshing ${refreshing()}"
+      frames += captureToImage()
+      // Back to where the finger started and up: the pull never crossed the threshold at release, so nothing refreshes.
+      mainClock.autoAdvance = true
+      onNodeWithTag("slot").performTouchInput {
+        repeat(6) { moveBy(Offset(0f, -40f)) }
+        up()
+      }
+      mainClock.autoAdvance = false
+      advance(SETTLE)
+      steps += "after a pull taken back: refreshing ${refreshing()}"
+      // A full swipe down (the clock runs with the gesture, so the release has a velocity): the pull crosses the threshold.
+      mainClock.autoAdvance = true
+      onNodeWithText("Row 3").performTouchInput { swipeDown(startY = centerY, endY = centerY + 400f) }
+      mainClock.autoAdvance = false
+      advance(SETTLE)
+      steps += "after the release: refreshing ${refreshing()}, indicator shown ${indicators() > 0}"
+      onNodeWithText("Done").performSemanticsAction(SemanticsActions.OnClick)
+      advance(SETTLE * 3)
+      steps += "after isRefreshing = false: refreshing ${refreshing()}, indicator shown ${indicators() > 0}"
+      frames += captureToImage()
+    }
+    return PullRun(steps, frames)
+  }
+
+  @Test fun aPullReachesOnRefreshAndEndingTheRefreshHidesTheIndicator() {
+    val expected = listOf(
+      "start: refreshing false, indicators 0",
+      "mid-pull: refreshing false",
+      "after a pull taken back: refreshing false",
+      "after the release: refreshing true, indicator shown true",
+      "after isRefreshing = false: refreshing false, indicator shown false",
+    )
+    val native = pullRun(null)
+    assertEquals(expected, native.steps, "the native sample's steps")
+    val guest = pullRun(guestOnHost { GuestM3PullToRefresh() }.also { hosts += it })
+    assertEquals(expected, guest.steps, "the guest's steps, through the generated PullToRefreshBox and the host's real state")
+    for ((i, name) in listOf("start", "mid-pull", "end").withIndex()) {
+      saveImage("ms4-18/pull-$name-native.png", native.frames[i])
+      saveImage("ms4-18/pull-$name-guest.png", guest.frames[i])
+    }
+    // The held pull drew an indicator: the frame differs from the one before the pull (else the comparison below proves nothing).
+    assertTrue(differingPixels(native.frames[0], native.frames[1], "ms4-18/pull-moved-diff.png") > 0, "the native mid-pull frame shows the pull")
+    for ((i, name) in listOf("start", "mid-pull", "end").withIndex()) {
+      assertEquals(0, differingPixels(native.frames[i], guest.frames[i], "ms4-18/pull-$name-diff.png"), "$name: pixels that differ between native Compose and the guest")
+    }
+  }
+
   private fun ComposeUiTest.observeDrawer(): String {
     val value = listOf("Closed", "Open").singleOrNull { onAllNodesWithText("drawer: $it").fetchSemanticsNodes().size == 1 } ?: "?"
     val shown = try {
@@ -111,5 +282,6 @@ class ContainersTest {
 
   private companion object {
     const val PUMPS = 12
+    const val SETTLE = 40
   }
 }

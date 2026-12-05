@@ -1941,6 +1941,34 @@ public object SliderDefaults {
   }
 }
 
+/** The guest's `androidx.compose.material3.SnackbarDefaults`: the members the generated API names (design §5–§7). */
+public object SnackbarDefaults {
+  /** A reference: the host reads `SnackbarDefaults.actionContentColor` where the widget renders. */
+  public val actionContentColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("SnackbarDefaults.actionContentColor")
+
+  /** A reference: the host reads `SnackbarDefaults.color` where the widget renders. */
+  public val color: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("SnackbarDefaults.color")
+
+  /** A reference: the host reads `SnackbarDefaults.contentColor` where the widget renders. */
+  public val contentColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("SnackbarDefaults.contentColor")
+
+  /** A reference: the host reads `SnackbarDefaults.dismissActionContentColor` where the widget renders. */
+  public val dismissActionContentColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("SnackbarDefaults.dismissActionContentColor")
+
+  /** A reference: the host reads `SnackbarDefaults.shape` where the widget renders. */
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("SnackbarDefaults.shape")
+}
+
 /** The guest's `androidx.compose.material3.SuggestionChipDefaults`: the members the generated API names (design §5–§7). */
 public object SuggestionChipDefaults {
   /** Creates a [ChipColors] that represents the default container, label, and icon colors used in an elevated [SuggestionChip]. */

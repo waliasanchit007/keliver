@@ -69,11 +69,14 @@ import dev.keliver.compose.core.compose.GenScaffold1
 import dev.keliver.compose.core.compose.GenSecondaryTabRow1
 import dev.keliver.compose.core.compose.GenSlider1
 import dev.keliver.compose.core.compose.GenSmallFloatingActionButton1
+import dev.keliver.compose.core.compose.GenSnackbar1
+import dev.keliver.compose.core.compose.GenSnackbarHost1
 import dev.keliver.compose.core.compose.GenSuggestionChip1
 import dev.keliver.compose.core.compose.GenSurface1
 import dev.keliver.compose.core.compose.GenSurface2
 import dev.keliver.compose.core.compose.GenSurface3
 import dev.keliver.compose.core.compose.GenSurface4
+import dev.keliver.compose.core.compose.GenSwipeToDismissBox1
 import dev.keliver.compose.core.compose.GenSwitch1
 import dev.keliver.compose.core.compose.GenTab1
 import dev.keliver.compose.core.compose.GenTab2
@@ -3304,6 +3307,106 @@ public fun NavigationDrawerItem(
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ): Unit = throw UnsupportedOperationException("Keliver: 'shape': its default: `NavigationDrawerTokens.ActiveIndicatorShape`: a design token inside Compose, which the guest cannot name; Compose's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'colors': its default: `NavigationDrawerItemDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
+/** Host for [Snackbar]s to be used in [Scaffold] to properly show, hide and dismiss items based on Material specification and the [hostState]. */
+@androidx.compose.runtime.Composable
+public fun SnackbarHost(
+  hostState: dev.keliver.compose.material3.SnackbarHostState,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val hostStateWire = hostState.remote.bind()
+  GenSnackbarHost1(
+    hostState = hostStateWire,
+    hostStateReport = hostState::onHostReport,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'snackbar': `@Composable (androidx.compose.material3.SnackbarData)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun SnackbarHost(
+  hostState: dev.keliver.compose.material3.SnackbarHostState,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  snackbar: @androidx.compose.runtime.Composable (dev.keliver.compose.material3.SnackbarData) -> kotlin.Unit = TODO("unreachable"),
+): Unit = throw UnsupportedOperationException("Keliver: 'snackbar': `@Composable (androidx.compose.material3.SnackbarData)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).")
+
+/** [Material Design snackbar](https://m3.material.io/components/snackbar/overview) Snackbars provide brief messages about app processes at the bottom of the screen. */
+@androidx.compose.runtime.Composable
+public fun Snackbar(
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  action: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  dismissAction: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  actionOnNewLine: kotlin.Boolean = false,
+  shape: dev.keliver.compose.ui.graphics.Shape = SnackbarDefaults.shape,
+  containerColor: dev.keliver.compose.ui.graphics.Color = SnackbarDefaults.color,
+  contentColor: dev.keliver.compose.ui.graphics.Color = SnackbarDefaults.contentColor,
+  actionContentColor: dev.keliver.compose.ui.graphics.Color = SnackbarDefaults.actionContentColor,
+  dismissActionContentColor: dev.keliver.compose.ui.graphics.Color = SnackbarDefaults.dismissActionContentColor,
+  content: @androidx.compose.runtime.Composable () -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_shape = SnackbarDefaults.shape
+  val default_containerColor = SnackbarDefaults.color
+  val default_contentColor = SnackbarDefaults.contentColor
+  val default_actionContentColor = SnackbarDefaults.actionContentColor
+  val default_dismissActionContentColor = SnackbarDefaults.dismissActionContentColor
+  GenSnackbar1(
+    action = { action?.let { f -> f() } },
+    actionPresent = action != null,
+    dismissAction = { dismissAction?.let { f -> f() } },
+    dismissActionPresent = dismissAction != null,
+    actionOnNewLine = actionOnNewLine,
+    shape = if (shape == default_shape) null else shape,
+    containerColor = if (containerColor == default_containerColor) null else containerColor,
+    contentColor = if (contentColor == default_contentColor) null else contentColor,
+    actionContentColor = if (actionContentColor == default_actionContentColor) null else actionContentColor,
+    dismissActionContentColor = if (dismissActionContentColor == default_dismissActionContentColor) null else dismissActionContentColor,
+    content = { content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+/** A composable that can be dismissed by swiping left or right. */
+@androidx.compose.runtime.Composable
+public fun SwipeToDismissBox(
+  state: dev.keliver.compose.material3.SwipeToDismissBoxState,
+  backgroundContent: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enableDismissFromStartToEnd: kotlin.Boolean = true,
+  enableDismissFromEndToStart: kotlin.Boolean = true,
+  gesturesEnabled: kotlin.Boolean = true,
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val stateWire = state.remote.bind()
+  GenSwipeToDismissBox1(
+    state = stateWire,
+    stateReport = state::onHostReport,
+    backgroundContent = { RowScopeInstance.backgroundContent() },
+    enableDismissFromStartToEnd = enableDismissFromStartToEnd,
+    enableDismissFromEndToStart = enableDismissFromEndToStart,
+    gesturesEnabled = gesturesEnabled,
+    content = { RowScopeInstance.content() },
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'onDismiss': `(androidx.compose.material3.SwipeToDismissBoxValue)->kotlin.Unit` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun SwipeToDismissBox(
+  state: dev.keliver.compose.material3.SwipeToDismissBoxState,
+  backgroundContent: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  enableDismissFromStartToEnd: kotlin.Boolean = true,
+  enableDismissFromEndToStart: kotlin.Boolean = true,
+  gesturesEnabled: kotlin.Boolean = true,
+  onDismiss: (dev.keliver.compose.material3.SwipeToDismissBoxValue) -> kotlin.Unit = TODO("unreachable"),
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'onDismiss': `(androidx.compose.material3.SwipeToDismissBoxValue)->kotlin.Unit` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §9).")
+
 /** The guest's `androidx.compose.material3.TextFieldLabelScope`. */
 @androidx.compose.runtime.Immutable
 public interface TextFieldLabelScope {
@@ -3319,6 +3422,9 @@ internal object TextFieldLabelScopeInstance : TextFieldLabelScope
 
 /** Placeholder: Compose's `FabPosition` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class FabPosition private constructor()
+
+/** Placeholder: Compose's `SnackbarData` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
+public class SnackbarData private constructor()
 
 /** Placeholder: Compose's `TabIndicatorScope` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class TabIndicatorScope private constructor()
@@ -3467,19 +3573,7 @@ public fun Slider(state: Any?, modifier: Any? = null, enabled: Any? = null, colo
 
 @Deprecated("Keliver: `Snackbar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun Snackbar(modifier: Any? = null, action: Any? = null, dismissAction: Any? = null, actionOnNewLine: Any? = null, shape: Any? = null, containerColor: Any? = null, contentColor: Any? = null, actionContentColor: Any? = null, dismissActionContentColor: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `Snackbar` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
 public fun Snackbar(snackbarData: Any?, modifier: Any? = null, actionOnNewLine: Any? = null, shape: Any? = null, containerColor: Any? = null, contentColor: Any? = null, actionColor: Any? = null, actionContentColor: Any? = null, dismissActionContentColor: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `SnackbarHost` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'snackbar': `@Composable (androidx.compose.material3.SnackbarData)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun SnackbarHost(hostState: Any?, modifier: Any? = null, snackbar: Any? = null): Unit = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `SwipeToDismissBox` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun SwipeToDismissBox(state: Any?, backgroundContent: Any?, modifier: Any? = null, enableDismissFromStartToEnd: Any? = null, enableDismissFromEndToStart: Any? = null, gesturesEnabled: Any? = null, onDismiss: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `TabRow` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'indicator': `@Composable (kotlin.collections.List<androidx.compose.material3.TabPosition>)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -3761,14 +3855,6 @@ public interface SingleChoiceSegmentedButtonRowScope
 @Deprecated("Keliver: `SliderPositions` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class SliderPositions private constructor()
-
-@Deprecated("Keliver: `SnackbarData` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface SnackbarData
-
-@Deprecated("Keliver: `SnackbarDefaults` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public object SnackbarDefaults
 
 @Deprecated("Keliver: `SnackbarDuration` (class in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
