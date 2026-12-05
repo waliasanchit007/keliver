@@ -1,0 +1,3 @@
+# The compiling Google samples whose native and guest renderings differ (MS4-05b; README.md), each with its
+# cause: <sample id><TAB><pixels|semantics><TAB><cause>. A ratchet: GoogleSamplesTest (core-composeui jvmTest)
+# fails on a difference not listed here, and on a listed one that is gone.

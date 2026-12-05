@@ -64,6 +64,9 @@ include ':keliver-bom'
 include ':keliver-compose'
 // Gate A prototype (docs/COMPOSE_GENERATOR_DESIGN.md): new, isolated modules.
 include ':keliver-compose-generator'
+// MS4-05b: Google's Compose samples (vendored), their manifest, the generator of their same-source copies
+// and the probe. Not published.
+include ':keliver-compose-google-samples'
 include ':keliver-compose-values'
 // G1, call records (MS4-42): the shared values' guest mirrors and the host's replay, generated from
 // values.json and the shared values lock.

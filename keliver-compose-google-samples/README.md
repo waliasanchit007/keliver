@@ -37,3 +37,62 @@ appears first in a file (`GETS_KELIVER_HEADER`, build-support).
    two commits from github.com/androidx/androidx; `--from <dir>` copies from an existing fetch with
    `<dir>/m3` and `<dir>/fdn` instead). It replaces each `vendored/<module>` directory.
 3. Regenerate the manifest and review what moved (see "The ratchet").
+
+## The copies, the manifest and the ratchet
+
+**The rewrite** (`Rewrite`, applied to the whole text, so every line stays where it was): in BOTH copies,
+Material 2 (`androidx.compose.material.`, which the foundation, animation and ui samples use, except
+`material.icons`) becomes Material 3, so the two copies stay pixel-comparable; in the guest copy,
+`androidx.compose.` becomes `dev.keliver.compose.` except `androidx.compose.runtime.` (the real runtime
+runs in the guest) and `androidx.compose.ui.util.` (the pure-Kotlin library the guest's real ui-geometry
+already brings).
+
+**Stand-ins** (`src/main/resources/standins/`, written beside the copies): `androidx.annotation.Sampled`
+(documentation only, both copies) and, in the guest copy, `dev.keliver.compose.ui.tooling.preview.Preview`
+(the guest API has no generated `@Preview` yet: delete the stand-in when MS4-07 generates one). The opt-in
+markers (`ExperimentalFoundationApi`, `ExperimentalMaterial3Api`, …) are the product's own, generated.
+
+**[`samples.manifest`](samples.manifest)**: one line per `@Sampled` function, `module/File.kt/name`, its
+class and the reason: `compiles`; `ms4` (API a named MS4 pull request was to generate: the reason names it and
+the missing names); `experimental` (Compose 1.12's experimental FlexBox, Grid, Style, …); `nopr` (no pull
+request names it, or one of MS4-44…51); `never` (by design: custom layouts, pointer input, `Modifier.Node`,
+synchronous host reads); `jvm-only` (uses `java.*`); `android-only` (the native copy fails against Compose
+Multiplatform: Android-only API, or the Material 2 swap); `unmapped` (the classifier needs a line). The
+classes and the classifier's tables are the research spike's (`origin/research/google-samples`).
+
+**How one failing sample cannot break the others: the build compiles only the manifest's `compiles` set.**
+`generateGoogleSamples` writes, for those samples and every top-level declaration they reach (by name: a
+private one only from its own file), a guest and a native copy of each vendored file holding only those
+declarations and the imports they use, plus a registry; `keliver-compose-core-composeui`'s jvmTest compiles
+them. So:
+- a sample of the set that stops compiling **fails that compile** (the ratchet's failure; the generated
+  file names its vendored source): fix the regression, or demote the line with its reason;
+- the samples outside the set are never compiled by the build, so a widget pull request (MS4-18, …) that
+  makes more of them compile never goes red: **`probeGoogleSamples` lists them** (information) and the
+  maintainer promotes them, by hand or with `-PgoogleSamples.writeManifest`.
+
+Chosen over one compilation unit per sample (about 700 compilations, minutes each build) and over compiling
+everything with errors tolerated (Kotlin fails a compilation on the first file's error; diagnostics cannot be
+ignored per file in a Gradle compile task).
+
+**The probe** (`./gradlew :keliver-compose-google-samples:probeGoogleSamples`, not part of `check` or CI): it
+compiles the native copy of every sample against Compose Multiplatform (desktop) and the guest copy of what is
+left against the product groups' JVM jars (core, material3-pickers, material3-overlays, icons-core,
+icons-extended; never the prototype `keliver-compose-gatea-*`), in-process with the Compose compiler plugin.
+Each error is attributed by its line to a declaration or an import; the samples whose closure has one are
+dropped and the rest compiled again until it compiles. It prints the newly compiling, the regressed and the
+class changes, and writes the derived manifest to `build/google-samples-probe/probe.manifest`. The JVM stands
+in for the guest's JS (the groups are multiplatform; `java.*` users are `jvm-only`).
+
+**[`report.md`](report.md)** (`googleSamplesReport`; `ManifestTest` checks it is fresh): per module, how many
+samples compile, are rendered and match, and the other classes: the corpus's outside measure.
+
+## The oracles
+
+`GoogleSamplesTest` (core-composeui jvmTest) renders every compiling sample a harness can call with no
+arguments, natively and as a guest through the real protocol (the generated corpus's harness,
+`CorpusHarness.kt`), and compares the pixels (0 differing) and the unmerged semantics trees
+(`SemanticsOracle`: roles, content and state descriptions, text, the actions present, toggleable and
+selected state, disabled, test tag, heading, traversal index; structure-matched). A difference is allowed only
+when [`expected-differences.txt`](expected-differences.txt) lists it with its cause, and a listed one that is
+gone fails too. JVM on every pull request; the iOS simulator is a follow-up.

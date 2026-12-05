@@ -15,24 +15,7 @@
  */
 package dev.keliver.compose.core.composeui
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.runComposeUiTest
-import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpus as guestCorpus
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusOverlays as guestCorpusOverlays
 import dev.keliver.compose.core.composeui.samples.guest.generatedCorpusPickers as guestCorpusPickers
@@ -59,8 +42,6 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class CorpusTest {
-  private class Outcome(val pixels: Int, val drew: Boolean, val nativeHash: Int, val guestHash: Int = 0)
-
   @Test fun everySampleRendersTheSamePixelsAsNativeCompose() {
     if (!corpusEnabled()) return println("corpus: skipped on this platform (the nightly runs it; KELIVER_IOS_CORPUS=1)")
     // Core's samples, then the optional groups' (SIZE_OPTIONS step 3: what moved out of core is sampled in the group's own file), then the icons'.
@@ -163,66 +144,10 @@ class CorpusTest {
     assertEquals(emptyList(), problems)
   }
 
-  private fun differences(index: Int, native: CorpusEntry, guest: CorpusEntry, fault: HostFault? = null): Outcome {
-    var outcome = Outcome(0, true, 0)
-    runComposeUiTest {
-      // The test's clock drives every frame, so an infinite animation cannot keep it from idling.
-      mainClock.autoAdvance = false
-      val host = guestOnHost(fault = fault) { guest.content() }
-      try {
-        var showGuest by mutableStateOf(false)
-        setContent {
-          Theme {
-            Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
-              if (showGuest) {
-                Box(Modifier.testTag("guest")) { host.root.Render(null) }
-              } else {
-                native.content()
-              }
-            }
-          }
-        }
-        // Each side runs SETTLE frames, so a finite animation (a focus border, a ripple) has ended when it is captured.
-        repeat(SETTLE) { mainClock.advanceTimeByFrame() }
-        val nativeImage = onNodeWithTag("slot").captureToImage()
-        showGuest = true
-        repeat(SETTLE) {
-          mainClock.advanceTimeByFrame()
-          host.pump(mainClock.currentTime * 1_000_000)
-        }
-        val guestImage = onNodeWithTag("slot").captureToImage()
-        val pixels = if (nativeImage.width to nativeImage.height != guestImage.width to guestImage.height) {
-          -1
-        } else {
-          differingPixels(nativeImage, guestImage, "corpus/$index-diff.png")
-        }
-        outcome = Outcome(pixels, drewSomething(nativeImage), nativeImage.toPixelMap().buffer.contentHashCode(), guestImage.toPixelMap().buffer.contentHashCode())
-        if (pixels != 0) {
-          saveImage("corpus/$index-native.png", nativeImage)
-          saveImage("corpus/$index-guest.png", guestImage)
-        }
-      } finally {
-        host.close()
-      }
-    }
-    return outcome
-  }
-
-  /** More than one colour in the image. */
-  private fun drewSomething(image: ImageBitmap): Boolean {
-    val map = image.toPixelMap()
-    val first = map[0, 0]
-    for (y in 0 until image.height) for (x in 0 until image.width) if (map[x, y] != first) return true
-    return false
-  }
-
-  @Composable
-  private fun Theme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF6750A4), secondaryContainer = Color(0xFFE8DEF8)), content = content)
-  }
+  // The harness is shared with the semantics oracle and Google's samples (CorpusHarness.kt, MS4-05b).
+  private fun differences(index: Int, native: CorpusEntry, guest: CorpusEntry, fault: HostFault? = null): PairOutcome = renderPair(index, native, guest, fault)
 
   private companion object {
-    const val SETTLE = 40
 
     /**
      * MS4-16's indeterminate progress indicators run an infinite animation, so the picture depends on the phase
