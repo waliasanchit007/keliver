@@ -921,8 +921,8 @@ Plan: docs/MS4_PLAN.md, "MS4-23's remainder after PR #404".
   `WideNavigationRail`). Both stay in `samples.manifest` with their reasons.
 - K13's rule for adopters (§34): a semantics action's Boolean answer is dropped (always `true`), so an action the guest cannot
   perform must be LEFT OUT of the block, e.g. `pageUp`/`pageDown` at a list's edge, where Compose itself answers `false`.
-- A screen with `Modifier.semantics { … }` is RawCode in the editor (`.semantics(…)` is not a generated modifier;
-  `ComposeIngestTest.aScreenWithSemanticsIsRawCodeInTheEditorToday`): an editor gap owned by MS4-17i.
+- FIXED by MS4-17i: a screen with `Modifier.semantics { … }`, `clearAndSetSemantics { … }` or `testTag(…)` ingests with 0 RawCode
+  (the block is kept as its recorded commands, `SemanticsBlocks`; a callback member or a read stays RawCode with its reason).
 - A semantics block is recorded where `Modifier.semantics {}` is written (not on the widget's stub), so a state it reads
   recomposes the writer.
 

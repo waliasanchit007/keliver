@@ -1810,7 +1810,11 @@ passed a parent's scope only to the child's scoped modifiers (`applyScoped`, §9
   slot left): the renderer draws nothing and reports once (`reportMissingScope`, through the mismatch sink). The guest's scope
   mirrors carry no `@LayoutScopeMarker`, so an outer receiver behind a same-marker scope compiles in the guest where Compose
   refuses it (the host then draws it): copying each Compose scope's own marker is MS4_PLAN's small row.
-- **The editor.** Not at the D14 "0 raw code" bar for these families: every `TooltipBox` is raw code (`positionProvider`: a
+- **The editor (MS4-17i update).** The ingest now reads `itemShape` (Int literals), `*Defaults` factory calls (the generator's editor
+  metadata lists `factories` with the lock's tags; the document keeps the `DefaultsCall` wire), a scoped function's receiver, and
+  scope-receiving widgets nested under wrappers (the recognizer matches the nearest enclosing scope, as Kotlin does). Only the
+  canvas scope chain is open (below, as written at PR #401). The paragraph that follows is the state before that PR:
+- **The editor (before MS4-17i).** Not at the D14 "0 raw code" bar for these families: every `TooltipBox` is raw code (`positionProvider`: a
   PopupPositionProvider value is not in the ED0 value table); `SegmentedButtonDefaults.itemShape(…)` is not a shape form the
   editor's value table reads, so an idiomatic segmented row is raw code; a scoped widget at the top of a screen's own scoped
   function does not match an overload; and the canvas cannot pass a scope into `renderGenerated`, so it draws no

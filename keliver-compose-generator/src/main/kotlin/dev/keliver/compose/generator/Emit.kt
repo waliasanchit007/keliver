@@ -1534,7 +1534,31 @@ class Emitter(
     append(widgets.filter { !it.hidden }.joinToString(",\n") { w -> entryJson(w) })
     append("\n  ],\n  \"modifiers\": [\n")
     append(modifiers.filter { !it.hidden }.joinToString(",\n") { m -> entryJson(m) })
-    append("\n  ]\n}\n")
+    append("\n  ]")
+    // MS4-17i (§31): the `*Defaults` factories a screen may call, with the lock's tags, so the editor reads
+    // `ButtonDefaults.buttonColors(containerColor = …)` into the wire value `{"f":<tag>,"a":{"<param tag>":…}}` (DefaultsCall).
+    val made = factories.filter { it.error == null && it.decl.returns.fq in TypeMap.opaque }
+    if (made.isNotEmpty()) {
+      append(",\n  \"factories\": [\n")
+      append(made.joinToString(",\n") { f -> factoryJson(f) })
+      append("\n  ]")
+    }
+    append("\n}\n")
+  }
+
+  private fun factoryJson(f: FactoryPlan): String = buildString {
+    val d = f.decl
+    append("    {\"owner\": \"${mirrorPackage(d.pkg)}.${d.owner}\", \"name\": \"${d.name}\", \"tag\": ${f.entry!!.tag}, ")
+    append("\"returns\": \"${mirrorFq(d.returns.fq)}\", \"params\": [")
+    append(
+      f.params.joinToString(", ") { c ->
+        val t = c.param.type
+        val type = if (t.fq.startsWith("kotlin.")) t.fq else mirrorFq(t.fq)
+        "{\"name\": \"${c.param.name}\", \"tag\": ${f.entry.params.getValue(c.param.name)}, \"type\": \"$type\", " +
+          "\"nullable\": ${t.nullable}, \"optional\": ${c.param.hasDefault}}"
+      },
+    )
+    append("]}")
   }
 
   /**

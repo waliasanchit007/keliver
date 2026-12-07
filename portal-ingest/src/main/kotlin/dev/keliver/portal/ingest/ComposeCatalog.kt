@@ -33,7 +33,32 @@ import kotlinx.serialization.json.jsonPrimitive
  * The generated product root's groups are loaded by [ComposeIngest] by default. Calls are still
  * routed by their imports, so screens without generated-group imports keep the legacy grammar.
  */
-class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
+class ComposeCatalog(
+  val widgets: List<Entry>,
+  val modifiers: List<Entry>,
+  /** MS4-17i: the `*Defaults` factories a screen may call (`ButtonDefaults.buttonColors`), with their lock tags. */
+  val factories: List<Factory> = emptyList(),
+) {
+  /** One generated `*Defaults` factory overload: it makes the opaque guest type [returns]. */
+  class Factory(
+    /** The guest object (`dev.keliver.compose.material3.ButtonDefaults`). */
+    val owner: String,
+    val name: String,
+    /** The factory's tag in the group's lock: the `f` of the wire value. */
+    val tag: Int,
+    val returns: String,
+    val params: List<FactoryParam>,
+  )
+
+  class FactoryParam(val name: String, val tag: Int, val type: String, val nullable: Boolean, val optional: Boolean)
+
+  private val factoriesByReturn: Map<String, List<Factory>> = factories.groupBy { it.returns }
+
+  /** The factories whose result is the guest type [type]. */
+  fun factoriesMaking(type: String): List<Factory> = factoriesByReturn[type.removeSuffix("?")].orEmpty()
+
+  fun factoryByTag(tag: Int): Factory? = factories.firstOrNull { it.tag == tag }
+
   /** One generated widget overload or modifier. */
   class Entry(
     val name: String,
@@ -120,11 +145,13 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
     fun parse(vararg texts: String): ComposeCatalog {
       val widgets = mutableListOf<Entry>()
       val modifiers = mutableListOf<Entry>()
+      val factories = mutableListOf<Factory>()
       for (text in texts) {
         val o = Json.parseToJsonElement(text).jsonObject
         val group = o["group"]?.jsonPrimitive?.content.orEmpty()
         o["widgets"]?.jsonArray?.forEach { widgets += entry(it.jsonObject, group) }
         o["modifiers"]?.jsonArray?.forEach { modifiers += entry(it.jsonObject, group) }
+        o["factories"]?.jsonArray?.forEach { factories += factory(it.jsonObject) }
       }
       // Two groups defining one guest name would make every call to it ambiguous (and `guest#tag` lookups collide).
       fun refuse(kind: String, entries: List<Entry>, id: (Entry) -> String) {
@@ -135,8 +162,26 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
       }
       refuse("widget", widgets) { it.guest }
       refuse("modifier", modifiers) { it.key }
-      return ComposeCatalog(widgets, modifiers)
+      // A group with a base lists no factories of its own; the prototype lists core's again (the lock's tags are shared).
+      return ComposeCatalog(widgets, modifiers, factories.distinctBy { it.tag })
     }
+
+    private fun factory(o: JsonObject): Factory = Factory(
+      owner = o["owner"]!!.jsonPrimitive.content,
+      name = o["name"]!!.jsonPrimitive.content,
+      tag = o["tag"]!!.jsonPrimitive.int,
+      returns = o["returns"]!!.jsonPrimitive.content,
+      params = o["params"]!!.jsonArray.map { p ->
+        val po = p.jsonObject
+        FactoryParam(
+          po["name"]!!.jsonPrimitive.content,
+          po["tag"]!!.jsonPrimitive.int,
+          po["type"]!!.jsonPrimitive.content,
+          po["nullable"]?.jsonPrimitive?.booleanOrNull == true,
+          po["optional"]?.jsonPrimitive?.booleanOrNull == true,
+        )
+      },
+    )
 
     fun load(files: List<File>): ComposeCatalog = parse(*files.map { it.readText() }.toTypedArray())
 
@@ -146,7 +191,7 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
       val documents = resource.bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonArray }
       val generated = parse(*documents.map { it.toString() }.toTypedArray())
       // MS4-17i: the guest's hand-written semantics modifiers (the generator lists only what it generates).
-      return ComposeCatalog(generated.widgets, generated.modifiers + HandModifiers.entries)
+      return ComposeCatalog(generated.widgets, generated.modifiers + HandModifiers.entries, generated.factories)
     }
 
     /**

@@ -178,7 +178,7 @@ internal object SemanticsBlocks {
     return ComposeValues.Spelled(if (statements.isEmpty()) "{}" else "{ ${statements.joinToString("; ")} }", imports)
   }
 
-  private fun value(type: String, json: JsonElement, imports: MutableSet<String>): String = when (type) {
+  internal fun value(type: String, json: JsonElement, imports: MutableSet<String>): String = when (type) {
     "kotlin.String" -> kotlinStringLiteral(json.jsonPrimitive.content)
     "kotlin.Boolean" -> json.jsonPrimitive.boolean.toString()
     "kotlin.Int" -> json.jsonPrimitive.int.toString()

@@ -147,7 +147,58 @@ internal object ComposeValues {
         Read.No("`${x.text.oneLine()}`: ${e.message}")
       }
     }
+    val factories = ComposeIngest.catalog().factoriesMaking(type)
+    if (factories.isNotEmpty()) return readFactory(x, type, factories)
     return Read.No("a ${type.substringAfterLast('.')} value is not in the ED0 value table")
+  }
+
+  /**
+   * MS4-17i: `ButtonDefaults.buttonColors(containerColor = …)`, a value only a `*Defaults` factory makes, as the guest's
+   * recorded call `{"f":<factory tag>,"a":{"<parameter tag>":<value>}}` (DefaultsCall): the arguments the source writes, each in
+   * its type's wire form. The generator's editor metadata lists the factories (`factories`), so a new factory needs no change here.
+   */
+  private fun readFactory(x: KtExpression, type: String, factories: List<ComposeCatalog.Factory>): Read {
+    val simple = type.substringAfterLast('.')
+    val shown = "`${x.text.oneLine()}`"
+    val parsed = parsedCall(x)
+    val owner = parsed?.receiver?.let { path(it) }?.lastOrNull()
+    if (parsed == null || owner == null) return Read.No("$shown is not a $simple (a call of one of ${factories.map { it.owner.substringAfterLast('.') + "." + it.name }.distinct().joinToString()})")
+    val named = factories.filter { it.name == parsed.name && it.owner.substringAfterLast('.') == owner }
+    if (named.isEmpty()) return Read.No("$shown is not a $simple a generated `*Defaults` factory makes")
+    for (f in named) {
+      val params = f.params.map { GeneratedComposeValueTable.Parameter(it.name, it.type, it.optional, false) }
+      val values = sourceArgs(parsed, params) ?: continue
+      val args = linkedMapOf<String, JsonElement>()
+      var fits = true
+      for (p in f.params) {
+        val expression = values[p.name]?.singleOrNull()?.getArgumentExpression() ?: continue
+        val encoded = encodeArgument(expression, p.type + if (p.nullable) "?" else "")
+        if (encoded == null) {
+          fits = false
+          break
+        }
+        args[p.tag.toString()] = encoded
+      }
+      if (!fits) continue
+      val wire = buildJsonObject {
+        put("f", JsonPrimitive(f.tag))
+        if (args.isNotEmpty()) put("a", JsonObject(args))
+      }
+      return Read.Ok(Json.encodeToString(JsonElement.serializer(), wire))
+    }
+    return Read.No("$shown matches no overload of ${owner}.${parsed.name} with arguments the ED0 value table reads")
+  }
+
+  /** The Kotlin of the recorded factory call [wire] (`{"f":…}`), or null when [type] has no such factory. */
+  private fun spellFactory(type: String, wire: JsonObject): Spelled? {
+    val f = ComposeIngest.catalog().factoryByTag(wire["f"]?.jsonPrimitive?.int ?: return null)?.takeIf { it.returns == type.removeSuffix("?") } ?: return null
+    val args = wire["a"] as? JsonObject ?: JsonObject(emptyMap())
+    val imports = linkedSetOf(f.owner)
+    val parts = f.params.mapNotNull { p ->
+      val v = args[p.tag.toString()] ?: return@mapNotNull null
+      "${p.name} = " + if (v is JsonNull) "null" else SemanticsBlocks.value(p.type, v, imports)
+    }
+    return Spelled("${f.owner.substringAfterLast('.')}.${f.name}(${parts.joinToString(", ")})", imports)
   }
 
   /** A Float literal (`1f`, `0.5f`, `1.0F`), or null. */
@@ -167,6 +218,7 @@ internal object ComposeValues {
     handValueAlias(type)?.let { return spell(it, json) }
     val j = Json.parseToJsonElement(json)
     if (j is JsonNull) return Spelled("null", emptySet())
+    if (j is JsonObject && "f" in j) spellFactory(type, j)?.let { return it }
     if (GeneratedComposeValueTable.supports(type) && type !in HAND_VALUE_TYPES) {
       return GeneratedComposeValueTable.spell(type, json) ?: error("no spelling for $type")
     }
