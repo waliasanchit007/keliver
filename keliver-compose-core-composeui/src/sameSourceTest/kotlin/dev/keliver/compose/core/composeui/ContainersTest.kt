@@ -359,6 +359,40 @@ class ContainersTest {
     assertTrue(differingPixels(plain.frames[1], guest.frames[1], "ms4-18/indicator-colour-diff.png") > 0, "the guest's colours reached the host: its held-pull frame is not the default indicator's")
   }
 
+  /**
+   * One side of a MOVING pull, frame by frame: after each frame (the finger moves 12 px, then one frame of the clock), the branch the
+   * indicator shows from the state's `distanceFraction` and the slot's picture.
+   */
+  private fun branchingTrace(host: GuestOnHost?, native: @Composable () -> Unit): List<Pair<String, ImageBitmap>> {
+    val trace = mutableListOf<Pair<String, ImageBitmap>>()
+    runSkikoComposeUiTest(size = Size(360f, 640f), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      setContent {
+        Theme {
+          Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
+            if (host != null) Box(Modifier.fillMaxSize().testTag("guest")) { host.root.Render(null) } else native()
+          }
+        }
+      }
+      fun advance(n: Int) = repeat(n) {
+        mainClock.advanceTimeByFrame()
+        host?.pump(mainClock.currentTime * 1_000_000)
+      }
+      fun shown() = listOf("indicator: idle", "indicator: pulling").singleOrNull { onAllNodesWithText(it).fetchSemanticsNodes().size == 1 } ?: "?"
+      advance(SETTLE)
+      onNodeWithTag("slot").performTouchInput { down(Offset(28f, 156f)) }
+      repeat(BRANCH_FRAMES) {
+        onNodeWithTag("slot").performTouchInput { moveBy(Offset(0f, 12f)) }
+        advance(1)
+        trace += shown() to onNodeWithTag("slot").captureToImage()
+      }
+      // Release the pointer before the run ends (a drag still held when the content is disposed is Compose's own teardown failure).
+      mainClock.autoAdvance = true
+      onNodeWithTag("slot").performTouchInput { up() }
+    }
+    return trace
+  }
+
   /** The text a custom indicator shows from the state's `distanceFraction`, before and during a held pull, on one side. */
   private fun branchingSteps(host: GuestOnHost?, native: @Composable () -> Unit): List<String> {
     val steps = mutableListOf<String>()
@@ -402,6 +436,26 @@ class ContainersTest {
     val expected = listOf("start: indicator: idle", "mid-pull: indicator: pulling")
     assertEquals(expected, branchingSteps(null) { NativeM3PullToRefreshBranching() }, "the native sample's steps")
     assertEquals(expected, branchingSteps(guestOnHost { GuestM3PullToRefreshBranching() }.also { hosts += it }) { }, "the guest's steps")
+  }
+
+  /**
+   * PR #408 M1 (maintainer's ruling 2026-12-07): the branch follows the real pull WITH A LAG, because the guest reads an observed
+   * field (G2 reports at most once a frame). Measured here, frame by frame during a moving pull: the frames on which native and
+   * guest differ (the branch text, and the slot's pixels). KNOWN_BUGS U51 records the number; a pull that must track the finger every
+   * frame uses the host's default `Indicator`, which is drawn by the host from its own state (the gate above: 0 differing pixels).
+   */
+  @Test fun aBranchOnAnObservedFieldLagsTheMovingPullByAtMostOneFrame() {
+    val native = branchingTrace(null) { NativeM3PullToRefreshBranching() }
+    val guest = branchingTrace(guestOnHost { GuestM3PullToRefreshBranching() }.also { hosts += it }) { }
+    assertEquals(BRANCH_FRAMES, native.size)
+    val flip = native.indexOfFirst { it.first == "indicator: pulling" }
+    assertTrue(flip >= 0 && flip < BRANCH_FRAMES - 2, "the native branch flips during the pull (frame $flip)")
+    val textDiffs = native.indices.count { native[it].first != guest[it].first }
+    val pixelDiffs = native.indices.count { differingPixels(native[it].second, guest[it].second, "ms4-18/branch-frame-diff.png") > 0 }
+    println("MS4-18 branch lag: native flips at frame $flip, guest at ${guest.indexOfFirst { it.first == "indicator: pulling" }}; frames differing: text $textDiffs, pixels $pixelDiffs of $BRANCH_FRAMES")
+    assertEquals("indicator: pulling", guest.last().first, "the guest catches up")
+    assertTrue(textDiffs <= 1, "the branch text lags the native one by at most one frame (measured $textDiffs)")
+    assertTrue(pixelDiffs <= 1, "the picture lags the native one by at most one frame (measured $pixelDiffs)")
   }
 
   /** The text [M3SwipeToDismissCallback] shows after a swipe, on one side: the value `onDismiss` was called with. */
@@ -532,5 +586,6 @@ class ContainersTest {
   private companion object {
     const val PUMPS = 12
     const val SETTLE = 40
+    const val BRANCH_FRAMES = 14
   }
 }
