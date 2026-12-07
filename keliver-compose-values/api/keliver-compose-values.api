@@ -2756,12 +2756,14 @@ public final class dev/keliver/compose/ui/semantics/Role {
 
 public final class dev/keliver/compose/ui/semantics/Role$Companion {
 	public final fun getButton-46242-M ()I
+	public final fun getCarousel-46242-M ()I
 	public final fun getCheckbox-46242-M ()I
 	public final fun getDropdownList-46242-M ()I
 	public final fun getImage-46242-M ()I
 	public final fun getRadioButton-46242-M ()I
 	public final fun getSwitch-46242-M ()I
 	public final fun getTab-46242-M ()I
+	public final fun getValuePicker-46242-M ()I
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
