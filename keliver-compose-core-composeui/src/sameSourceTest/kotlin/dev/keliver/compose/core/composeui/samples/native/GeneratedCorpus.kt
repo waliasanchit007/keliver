@@ -1791,7 +1791,7 @@ private fun S314() {
 
 @Composable
 private fun S315() {
-  WideNavigationRailItem(selected = false, onClick = { }, icon = { Text("icon") }, label = { Text("label") }, railExpanded = false, modifier = Modifier.padding(4.dp), enabled = false, iconPosition = WideNavigationRailItemDefaults.iconPositionFor(railExpanded = false))
+  WideNavigationRailItem(selected = false, onClick = { }, icon = { Text("icon") }, label = { Text("label") }, railExpanded = false, modifier = Modifier.padding(4.dp), enabled = false)
 }
 
 @Composable
@@ -2301,21 +2301,16 @@ private fun S416() {
 
 @Composable
 private fun S417() {
-  WideNavigationRailItem(iconPosition = WideNavigationRailItemDefaults.iconPositionFor(railExpanded = false), selected = false, onClick = { }, icon = { Text("icon") }, label = { Text("label") }, railExpanded = false)
-}
-
-@Composable
-private fun S418() {
   val state = rememberRangeSliderState(); Text("RangeSliderState ${state.activeRangeStart}")
 }
 
 @Composable
-private fun S419() {
+private fun S418() {
   val state = rememberSliderState(); Text("SliderState ${state.value}")
 }
 
 @Composable
-private fun S420() {
+private fun S419() {
   val state = rememberTopAppBarState(); Text("TopAppBarState ${state.heightOffset}")
 }
 
@@ -2736,8 +2731,7 @@ internal val generatedCorpus: List<CorpusEntry> = listOf(
   CorpusEntry("TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)#factory TopAppBarDefaults.topAppBarColors(containerColor,scrolledContainerColor,navigationIconContentColor,titleContentColor,actionIconContentColor,subtitleContentColor)") { S414() },
   CorpusEntry("WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)#factory WideNavigationRailDefaults.colors()") { S415() },
   CorpusEntry("WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)#factory WideNavigationRailItemDefaults.colors()") { S416() },
-  CorpusEntry("WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)#factory WideNavigationRailItemDefaults.iconPositionFor(railExpanded)") { S417() },
-  CorpusEntry("RangeSliderState#created") { S418() },
-  CorpusEntry("SliderState#created") { S419() },
-  CorpusEntry("TopAppBarState#created") { S420() },
+  CorpusEntry("RangeSliderState#created") { S417() },
+  CorpusEntry("SliderState#created") { S418() },
+  CorpusEntry("TopAppBarState#created") { S419() },
 )

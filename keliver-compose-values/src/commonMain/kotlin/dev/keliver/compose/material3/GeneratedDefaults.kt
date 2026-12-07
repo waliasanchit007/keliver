@@ -212,18 +212,6 @@ public class NavigationItemColors(call: dev.keliver.compose.wire.DefaultsCall) :
   }
 }
 
-/** Compose's `androidx.compose.material3.NavigationItemIconPosition`, made only by `WideNavigationRailItemDefaults.iconPositionFor`: the call, made by the host. */
-@androidx.compose.runtime.Immutable
-@kotlinx.serialization.Serializable(with = NavigationItemIconPosition.Codec::class)
-public class NavigationItemIconPosition(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
-  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<NavigationItemIconPosition>("dev.keliver.compose.material3.NavigationItemIconPosition", ::NavigationItemIconPosition)
-
-  public companion object {
-    /** An explicit `null` where the parameter's default is not null. */
-    public val ExplicitNull: NavigationItemIconPosition = NavigationItemIconPosition(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
-  }
-}
-
 /** Compose's `androidx.compose.material3.NavigationRailItemColors`, made only by `NavigationRailItemDefaults.colors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = NavigationRailItemColors.Codec::class)
@@ -2712,11 +2700,8 @@ public object WideNavigationRailItemDefaults {
   ): dev.keliver.compose.material3.NavigationItemColors = throw UnsupportedOperationException("Keliver: 'selectedIconColor': its default `NavigationRailColorTokens.ItemActiveIcon.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** The default icon position of a [WideNavigationRailItem] given whether the associated [WideNavigationRail] is collapsed or expanded. */
+  @Deprecated("Keliver: a factory of androidx.compose.material3.NavigationItemIconPosition is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).", level = DeprecationLevel.ERROR)
   public fun iconPositionFor(
     railExpanded: kotlin.Boolean,
-  ): dev.keliver.compose.material3.NavigationItemIconPosition {
-    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
-    args[1] = dev.keliver.compose.wire.defaultsArg(railExpanded)
-    return dev.keliver.compose.material3.NavigationItemIconPosition(dev.keliver.compose.wire.DefaultsCall(100, args))
-  }
+  ): dev.keliver.compose.material3.NavigationItemIconPosition = throw UnsupportedOperationException("Keliver: a factory of androidx.compose.material3.NavigationItemIconPosition is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).")
 }

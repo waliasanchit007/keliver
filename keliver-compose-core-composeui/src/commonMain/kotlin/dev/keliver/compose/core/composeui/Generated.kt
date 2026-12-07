@@ -4330,7 +4330,7 @@ internal class ComposeUiGenWideNavigationRailItem1 : GenWideNavigationRailItem1<
   private var p_enabled: Any? = null
   override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
   private var p_iconPosition: Any? = null
-  override fun iconPosition(iconPosition: dev.keliver.compose.material3.NavigationItemIconPosition?) { if (p_iconPosition != iconPosition) { p_iconPosition = iconPosition; version++ } }
+  override fun iconPosition(iconPosition: dev.keliver.compose.wire.CallRecordWire?) { if (p_iconPosition != iconPosition) { p_iconPosition = iconPosition; version++ } }
   private var p_colors: Any? = null
   override fun colors(colors: dev.keliver.compose.material3.NavigationItemColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
@@ -4341,7 +4341,7 @@ internal class ComposeUiGenWideNavigationRailItem1 : GenWideNavigationRailItem1<
       val onClick = (p_onClick as (() -> Unit)?) ?: {}
       val railExpanded = (p_railExpanded as kotlin.Boolean)
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
-      val iconPosition = (p_iconPosition as dev.keliver.compose.material3.NavigationItemIconPosition?)?.toCompose() ?: WideNavigationRailItemDefaults.iconPositionFor(railExpanded)
+      val iconPosition = (p_iconPosition as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.material3.NavigationItemIconPosition>() ?: WideNavigationRailItemDefaults.iconPositionFor(railExpanded)
       val colors = (p_colors as dev.keliver.compose.material3.NavigationItemColors?)?.toCompose() ?: WideNavigationRailItemDefaults.colors()
       androidx.compose.material3.WideNavigationRailItem(
         selected = selected,
@@ -5753,13 +5753,6 @@ internal fun dev.keliver.compose.material3.NavigationDrawerItemColors.toCompose(
 internal fun dev.keliver.compose.material3.NavigationItemColors.toCompose(): androidx.compose.material3.NavigationItemColors? = when (call.factory) {
   101 -> androidx.compose.material3.WideNavigationRailItemDefaults.colors()
   else -> { reportMismatchOnce("NavigationItemColors: unknown factory ${call.factory}; Compose's default instead"); null }
-}
-
-/** Makes the guest's recorded `NavigationItemIconPosition` by calling the real factory. */
-@Composable
-internal fun dev.keliver.compose.material3.NavigationItemIconPosition.toCompose(): androidx.compose.material3.NavigationItemIconPosition? = when (call.factory) {
-  100 -> run { val railExpanded = call.arg<kotlin.Boolean>(1) ?: return@run reportMismatchOnce("WideNavigationRailItemDefaults.iconPositionFor: 'railExpanded' not sent; Compose's default instead").let { null }; androidx.compose.material3.WideNavigationRailItemDefaults.iconPositionFor(railExpanded = railExpanded) }
-  else -> { reportMismatchOnce("NavigationItemIconPosition: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
 /** Makes the guest's recorded `NavigationRailItemColors` by calling the real factory. */

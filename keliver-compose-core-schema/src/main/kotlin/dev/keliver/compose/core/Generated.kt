@@ -1495,7 +1495,7 @@ public data class GenWideNavigationRailItem1(
   @Property(11) val labelPresent: kotlin.Boolean,
   @Property(5) val railExpanded: kotlin.Boolean,
   @Property(7) val enabled: kotlin.Boolean,
-  @Property(8) val iconPosition: dev.keliver.compose.material3.NavigationItemIconPosition?,
+  @Property(8) val iconPosition: dev.keliver.compose.wire.CallRecordWire?,
   @Property(9) val colors: dev.keliver.compose.material3.NavigationItemColors?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )

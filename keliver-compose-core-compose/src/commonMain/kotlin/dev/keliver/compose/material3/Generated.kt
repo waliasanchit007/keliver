@@ -2887,7 +2887,7 @@ public fun WideNavigationRailItem(
     labelPresent = label != null,
     railExpanded = railExpanded,
     enabled = enabled,
-    iconPosition = if (iconPosition == default_iconPosition) null else iconPosition,
+    iconPosition = if (iconPosition == default_iconPosition) null else dev.keliver.compose.internal.callRecordWire(iconPosition),
     colors = if (colors == default_colors) null else colors,
     modifierEvent = split.events,
     modifier = split.modifier,
@@ -3918,10 +3918,6 @@ public fun rememberSwipeToDismissBoxState(initialValue: Any?, confirmValueChange
 @Deprecated("Keliver: `rememberTopAppBarState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberTopAppBarState(initialHeightOffsetLimit: Any?, initialHeightOffset: Any? = null, initialContentOffset: Any? = null): Nothing = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `rememberWideNavigationRailState` (composable function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun rememberWideNavigationRailState(initialValue: Any?): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `ripple` (function in `androidx.compose.material3`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
