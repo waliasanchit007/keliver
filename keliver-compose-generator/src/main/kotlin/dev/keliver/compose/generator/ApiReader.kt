@@ -71,6 +71,7 @@ class ApiReader(jars: List<File>) {
     val pkgPath = pkg.replace('.', '/')
     val entries = byPackage[pkgPath] ?: error("$spec: no classes in package $pkg on the classpath")
     val candidates = mutableListOf<KmFunction>()
+    val sameName = mutableListOf<String>()
     for (e in entries) {
       val simple = e.name.substringAfterLast('/').removeSuffix(".class")
       if (owner != null && simple != owner) continue
@@ -81,6 +82,8 @@ class ApiReader(jars: List<File>) {
         is KotlinClassMetadata.Class -> if (owner != null) m.kmClass.functions else emptyList()
         else -> emptyList()
       }
+      sameName += functions.filter { it.name == name && it.visibility == Visibility.PUBLIC }
+        .map { fn -> "(" + fn.valueParameters.joinToString(",") { it.name } + ")" }
       candidates += functions.filter { f ->
         f.name == name &&
           f.visibility == Visibility.PUBLIC &&
@@ -94,6 +97,9 @@ class ApiReader(jars: List<File>) {
         .flatMap { (KotlinClassMetadata.readLenient(it) as? KotlinClassMetadata.Class)?.kmClass?.functions.orEmpty() }
         .filter { it.name == name }.map { fn -> fn.visibility.toString() + " (" + fn.valueParameters.joinToString(",") { it.name } + ")" }
       error("$spec: no public $owner.$name with these parameters (the class has: ${have.ifEmpty { listOf("none") }.joinToString("; ")})")
+    }
+    if (candidates.isEmpty()) {
+      error("$spec: no public $name with these parameters in $pkg (the package has: ${sameName.ifEmpty { listOf("none") }.joinToString("; ")})")
     }
     val byReceiver = if (receiverName != null) {
       candidates.filter { it.receiverParameterType?.toRef()?.simpleName == receiverName }
