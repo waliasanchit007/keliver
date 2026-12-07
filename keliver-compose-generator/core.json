@@ -319,7 +319,7 @@
     "androidx.compose.foundation.text.input.InputTransformation": "an InputTransformation runs synchronously on every keystroke, inside the host's edit, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out and filter in the guest: a String field's onValueChange keeps only what you accept (`onValueChange = { text = it.filter(Char::isDigit).take(4) }`); for a TextFieldState, read state.text and correct it with state.setTextAndPlaceCursorAtEnd (the field shows the typed text until the guest answers).",
     "androidx.compose.foundation.text.input.OutputTransformation": "an OutputTransformation runs synchronously every time the host draws the text, and the guest answers a message later, so it does not cross (docs/COMPOSE_GENERATOR_DESIGN.md §30). Leave it out: format the text in the guest (in a String field's onValueChange, or with state.setTextAndPlaceCursorAtEnd), or use visualTransformation on a String field (PasswordVisualTransformation)."
   },
-  "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry", "SlotPlaceholder"],
+  "extras": ["Shimmer", "LazyItem", "Retained", "RetainedEntry", "SlotPlaceholder", "AnimatedContent", "Crossfade"],
   "remoteObjects": [
     "androidx.compose.foundation.pager.PagerState|initialPage=currentPage,initialPageOffsetFraction=currentPageOffsetFraction",
     "androidx.compose.foundation.lazy.grid.LazyGridState|initialFirstVisibleItemIndex=firstVisibleItemIndex,initialFirstVisibleItemScrollOffset=firstVisibleItemScrollOffset",

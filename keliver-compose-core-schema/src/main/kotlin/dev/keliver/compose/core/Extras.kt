@@ -243,3 +243,32 @@ public data class ExtraProgressSemantics(
   val steps: Int,
   val indeterminate: Boolean,
 )
+
+/*
+ * MS4-20c, AnimatedContent and Crossfade (docs/COMPOSE_GENERATOR_DESIGN.md §36). The guest composes only the TARGET's
+ * content: [key] names the target it is the content of (the guest's `contentKey`, typed as a lazy item's key) and the
+ * children are that content. The host keeps the children it was given for each key and hands them to the real
+ * `AnimatedContent` (or `Crossfade`), which keeps the outgoing content on screen until its exit has run. D2: a host
+ * that does not render them throws on the unknown widget tag, as for tags 502 and 503; a guest sends them only to a
+ * host that declares the host feature `keliver.animatedContent@1`.
+ */
+
+/**
+ * `AnimatedContent`. [transition] is the `ContentTransform` the guest's `transitionSpec` returned for the change to
+ * [key] (JSON; empty for the first content, which has no transition).
+ */
+@Widget(504)
+public data class ExtraAnimatedContent(
+  @Property(1) val key: String,
+  @Property(2) val transition: String,
+  @Property(3) val contentAlignment: dev.keliver.compose.ui.Alignment,
+  @Children(1) val content: () -> Unit,
+)
+
+/** `Crossfade`: [animationSpec] is its float spec. */
+@Widget(505)
+public data class ExtraCrossfade(
+  @Property(1) val key: String,
+  @Property(2) val animationSpec: dev.keliver.compose.animation.core.AnimationSpecWire,
+  @Children(1) val content: () -> Unit,
+)

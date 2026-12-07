@@ -184,7 +184,7 @@ public fun SharedTransitionScope(content: Any?): Unit = throw UnsupportedOperati
 
 @Deprecated("Keliver: `SizeTransform` (function in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11). If you pass 'sizeAnimationSpec': `(androidx.compose.ui.unit.IntSize,androidx.compose.ui.unit.IntSize)->androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntSize>` must answer the host at once (K13), and the guest runs a message away. Handle the change in an event that does not need an answer, and decide in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
-public fun SizeTransform(clip: Any? = null, sizeAnimationSpec: Any? = null): Nothing = throw UnsupportedOperationException()
+public fun SizeTransform(clip: Any?, sizeAnimationSpec: Any? = null): Nothing = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `animateBounds` (modifier in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -282,21 +282,9 @@ public fun unveilIn(animationSpec: Any? = null, initialColor: Any? = null, match
 @dev.keliver.compose.KeliverErrorStub
 public fun veilOut(animationSpec: Any? = null, targetColor: Any? = null, matchParentSize: Any? = null): Nothing = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `AnimatedContentScope` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface AnimatedContentScope
-
-@Deprecated("Keliver: `AnimatedContentTransitionScope` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface AnimatedContentTransitionScope<S>
-
 @Deprecated("Keliver: `BoundsTransform` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface BoundsTransform
-
-@Deprecated("Keliver: `ContentTransform` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class ContentTransform private constructor()
 
 @Deprecated("Keliver: `EnterExitState` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
@@ -329,10 +317,6 @@ public object SharedTransitionDefaults
 @Deprecated("Keliver: `SharedTransitionScope` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public interface SharedTransitionScope
-
-@Deprecated("Keliver: `SizeTransform` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public interface SizeTransform
 
 @Deprecated("Keliver: `SplineBasedFloatDecayAnimationSpec` (class in `androidx.compose.animation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
