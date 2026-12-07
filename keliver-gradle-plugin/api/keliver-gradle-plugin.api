@@ -39,6 +39,11 @@ public abstract class dev/keliver/gradle/KeliverAppRootExtension {
 	public abstract fun getSchemaDir ()Lorg/gradle/api/file/DirectoryProperty;
 }
 
+public abstract class dev/keliver/gradle/KeliverComposeManifestExtension {
+	public fun <init> ()V
+	public abstract fun getRequiredKeys ()Lorg/gradle/api/provider/SetProperty;
+}
+
 public final class dev/keliver/gradle/KeliverComposeManifestPlugin : org/gradle/api/Plugin {
 	public fun <init> ()V
 	public synthetic fun apply (Ljava/lang/Object;)V
@@ -47,9 +52,9 @@ public final class dev/keliver/gradle/KeliverComposeManifestPlugin : org/gradle/
 
 public abstract class dev/keliver/gradle/KeliverComposeManifestTask : org/gradle/api/DefaultTask {
 	public fun <init> ()V
-	public abstract fun getAppComponents ()Lorg/gradle/api/provider/Property;
 	public abstract fun getClasspath ()Lorg/gradle/api/file/ConfigurableFileCollection;
 	public abstract fun getOutputFile ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getRequiredKeys ()Lorg/gradle/api/provider/SetProperty;
 }
 
 public final class dev/keliver/gradle/RedwoodComposeGeneratorPlugin : dev/keliver/gradle/RedwoodGeneratorPlugin {
