@@ -121,6 +121,25 @@ fun Theme(
 }
 
 /**
+ * Legacy `GradientBackground` modifier (MS4-31's recipe): a vertical two-colour gradient, top to bottom, as the legacy
+ * host drew it. A wrapper, because the generated `Modifier.background(brush)` does not take a guest-made gradient
+ * (`Brush.verticalGradient` returns the recorded-call Brush; the modifier takes the value one). [cornerRadiusDp] is the
+ * legacy chain's `CornerRadius`, which shaped the gradient.
+ */
+@KeliverAppComponent
+@Composable
+fun GradientBackground(
+  startArgb: Int,
+  endArgb: Int,
+  cornerRadiusDp: Int = 0,
+  modifier: Modifier = Modifier,
+  content: @Composable () -> Unit,
+) {
+  val brush = Brush.verticalGradient(listOf(Color(startArgb), Color(endArgb)))
+  Box(modifier = modifier.background(brush, RoundedCornerShape(cornerRadiusDp.dp))) { content() }
+}
+
+/**
  * Legacy `Blur` modifier (MS4-31's recipe `BlurBox`): `Modifier.blur` is not in the generated API, so the content is
  * wrapped in a Box that applies the real one.
  */

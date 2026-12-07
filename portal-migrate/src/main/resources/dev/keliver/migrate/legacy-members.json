@@ -500,11 +500,10 @@
       "rule": "pct (0..100 Int) -> alpha(pct / 100f)."
     },
     {
-      "schema": "KeliverMaterial", "member": "GradientBackground", "kind": "modifier", "route": "generated",
-      "imports": ["dev.keliver.calls.compose.ui.graphics.Brush", "dev.keliver.compose.foundation.background", "dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.graphics.Color"],
-      "generated": ["Box(Modifier.background(Brush.verticalGradient(listOf(Color(-1), Color(-16777216)))))"],
-      "convert": {"modifier": "background", "imports": ["dev.keliver.calls.compose.ui.graphics.Brush", "dev.keliver.compose.foundation.background", "dev.keliver.compose.ui.graphics.Color"], "args": [{"from": "startArgb", "to": "gradient"}, {"from": "endArgb", "to": "gradient"}], "gradient": true, "shape": true},
-      "rule": "startArgb, endArgb -> background(Brush.verticalGradient(listOf(Color(start), Color(end))), shape): vertical top to bottom, as the legacy host drew it. Brush crosses as a generated value, so this needs no recipe."
+      "schema": "KeliverMaterial", "member": "GradientBackground", "kind": "modifier", "route": "recipe", "recipe": "GradientBackground",
+      "imports": [],
+      "generated": ["GradientBackground(startArgb = -1, endArgb = -16777216, cornerRadiusDp = 8) { }"],
+      "rule": "Verified NOT generated: `Brush.verticalGradient(..)` returns the recorded-call Brush (dev.keliver.calls...), while the generated `Modifier.background(brush)` takes the value Brush, so a gradient background does not compile in a guest today. The recipe wraps its content in a Box drawn with the real vertical gradient (startArgb to endArgb, top to bottom, as the legacy host drew it); cornerRadiusDp carries the chain's CornerRadius (the legacy host shaped it). The tool reports it (a wrapper changes the tree)."
     },
     {
       "schema": "KeliverMaterial", "member": "CornerRadiusEach", "kind": "modifier", "route": "generated",

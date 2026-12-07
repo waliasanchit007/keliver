@@ -1,7 +1,7 @@
 {
   "group": "legacyrecipes",
   "level": 1,
-  "nextWidgetTag": 10,
+  "nextWidgetTag": 11,
   "nextModifierTag": 1,
   "widgets": {
     "legacy.recipes/AnimatedBorder(cornerRadiusDp:kotlin.Int,strokeWidthDp:kotlin.Int,baseColorArgb:kotlin.Int,cometColorArgb:kotlin.Int,durationMs:kotlin.Int,segmentLenDp:kotlin.Int,onClick:(()->kotlin.Unit)?,effect:kotlin.Int,colorsArgb:kotlin.String,modifier:androidx.compose.ui.Modifier,children:@Composable ()->kotlin.Unit)": {
@@ -35,7 +35,7 @@
       }
     },
     "legacy.recipes/BlurBox(radiusDp:kotlin.Int,modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)": {
-      "tag": 7,
+      "tag": 8,
       "name": "GenBlurBox1",
       "params": {
         "radiusDp": 1,
@@ -48,8 +48,26 @@
         "content": 1
       }
     },
+    "legacy.recipes/GradientBackground(startArgb:kotlin.Int,endArgb:kotlin.Int,cornerRadiusDp:kotlin.Int,modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)": {
+      "tag": 7,
+      "name": "GenGradientBackground1",
+      "params": {
+        "startArgb": 1,
+        "endArgb": 2,
+        "cornerRadiusDp": 3,
+        "modifier": 4,
+        "content": 5
+      },
+      "since": 1,
+      "wire": {
+        "startArgb": 1,
+        "endArgb": 1,
+        "cornerRadiusDp": 1,
+        "content": 1
+      }
+    },
     "legacy.recipes/Reuse(modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)": {
-      "tag": 8,
+      "tag": 9,
       "name": "GenReuse1",
       "params": {
         "modifier": 1,
@@ -85,7 +103,7 @@
       }
     },
     "legacy.recipes/SelectionTag(handle:kotlin.Int,modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)": {
-      "tag": 9,
+      "tag": 10,
       "name": "GenSelectionTag1",
       "params": {
         "handle": 1,
