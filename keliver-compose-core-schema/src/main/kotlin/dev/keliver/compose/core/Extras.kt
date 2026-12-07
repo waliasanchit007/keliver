@@ -213,3 +213,33 @@ public data class ExtraFocusManager(
   val manager: dev.keliver.compose.remote.RemoteObjectWire,
   val onReport: Int,
 )
+
+/*
+ * MS4-45, semantics (docs/COMPOSE_GENERATOR_DESIGN.md §34). `Modifier.semantics {}` and `clearAndSetSemantics {}`
+ * carry the guest's recorded block as JSON text ([block], an array of commands in the shared values lock's
+ * `scopes` tags, as G3's draw modifiers); the host replays it inside Compose's own `semantics {}`, so the host's
+ * semantics tree is built by Compose from the guest's values. No size and no event: the block is recorded
+ * when the modifier is written and sent with the chain. A host that does not know the tag skips the modifier
+ * (every host reports an unknown modifier and draws the rest), so an old host simply has no guest semantics.
+ */
+
+/** `Modifier.semantics(mergeDescendants) {}` ([clear] false) and `Modifier.clearAndSetSemantics {}` ([clear] true). */
+@Modifier(511)
+public data class ExtraSemantics(
+  val block: String,
+  val mergeDescendants: Boolean,
+  val clear: Boolean,
+)
+
+/**
+ * `Modifier.progressSemantics(value, valueRange, steps)` ([indeterminate] false) and `progressSemantics()`
+ * ([indeterminate] true; the other fields are then ignored). The host calls Compose's own modifier.
+ */
+@Modifier(512)
+public data class ExtraProgressSemantics(
+  val value: Float,
+  val rangeStart: Float,
+  val rangeEnd: Float,
+  val steps: Int,
+  val indeterminate: Boolean,
+)

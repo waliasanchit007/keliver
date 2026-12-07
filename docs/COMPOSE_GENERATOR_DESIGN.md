@@ -1654,6 +1654,117 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   `*Defaults` object (`DatePickerDefaults.YearMonthSkeleton`) is `Owner.member` in the host's replay (so a Compose that
   changes the skeleton is followed), and the value snapshotted when generated in the guest's mirror, which has no such member.
 
+### Remainder (PR #408)
+
+What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
+
+- **A composable member of an object is a widget (`PullToRefreshDefaults#Indicator`).** A config spec `pkg.Owner#member(…)` whose
+  owner is an `object` and whose member returns Unit is a widget (`DeclInfo.objectOwner`); the same spec form for a scope's
+  member modifier is unchanged. General, not a one-off: any `*Defaults` composable member can be listed.
+  - *Guest.* The member is declared in an object of the owner's name, so a call reads as Compose's (`PullToRefreshDefaults.Indicator(…)`;
+    an extension would need its own import, which same-source code does not have). One object cannot be declared in two modules, so
+    the group that has the widget writes the whole object into its guest, including the `*Defaults` members its defaults name
+    (`indicatorColor` references, `IndicatorMaxDistance`), and keliver-compose-values no longer declares it (its `vararg` error stub
+    is gone from the API dump). Inside the object, Compose names its own members bare or as `this.x`; the default texts are rewritten
+    to `Owner.x` (`DefaultsMirror.qualifyOwnerMembers`) so the ordinary `*Defaults` scan mirrors them.
+  - *The slot.* `PullToRefreshBox`'s `indicator` default is `{ Indicator(…) }`, now guest-writable text, so the slot crosses (K3) and
+    the error overload is gone. A guest that passes no indicator composes the default one as a child, which the host draws.
+    A guest built before this level (core 20) sent no indicator and now draws none: the lock is unfrozen until 0.5.0.
+  - *Host.* The member's renderer calls `Owner.member(…)`. It takes a `PullToRefreshState`, which must be the state of the box it sits
+    in (a second real state would not follow the gesture), so a widget that takes a state class an object-member widget also takes hands
+    its real state down its slots (`ProvideHostedState`, a composition local keyed by the guest's id: two guests in one process both
+    have an `r1`) and the member finds it (`hostedState`), or makes its own when stray. Only `PullToRefreshBox`'s output changed.
+  - *A branching indicator is no K7 error.* The task text expected one; `indicator` is Compose's plain `BoxScope.() -> Unit` (K3), and a
+    guest reading `state.distanceFraction` in it is an observed field of the remote state (one frame behind). Gated
+    (`aCustomIndicatorThatBranchesOnTheStateFollowsTheRealPull`). A slot parameterised by a state (Slider's `thumb`) stays K7.
+- **Drawer item colours and shape (`themeTokenDefaults`).** The defaults name `NavigationDrawerTokens.ActiveIndicatorShape.value`
+  and `…Color.value`, internal tokens whose theme values the old rule left to the host. A config entry (`spec#param`, or
+  `pkg.Owner.factory#param`) now rewrites such a default, read from the jar, to the public theme value it stands for:
+  `MaterialTheme.colorScheme.<token>`, `MaterialTheme.shapes.<size>`, `CircleShape` or `RectangleShape`; anything else (a typography
+  or one-sided shape token) is a generation error. The text means the same in the guest (its theme references) and on the host, so no
+  second default is written. The guest can pass explicit values and `NavigationDrawerItemDefaults.colors(selectedContainerColor = …)`
+  with the rest defaulted (the factory records only differing arguments; the host replays Compose's own defaults). Without a
+  listing a token default stays the host's, so no other widget changed.
+- **Enum events and enum factory defaults (U48).** `eventEnums` lists public enums a widget's event may carry (K11): the host sends
+  the entry's name (`a.name`), the schema's event is `(kotlin.String) -> Unit`, and the guest stub reads the guest's copy back by name
+  (an unknown name, an entry of a newer host, calls nothing). The copy is the one a remote object of the group already declares
+  (G2: a state's enum field); generation fails if none does. `enumDefaultFactories` lists `remember*` factories that also send an enum
+  argument whose default is one of its entries (`rememberSwipeToDismissBoxState(initialValue = Settled)`); elsewhere such a
+  parameter is left to the host as before (pickers and overlays unchanged). The state's enum fields are seeded from `initialValue`,
+  so a state created at `StartToEnd` reads it from the first frame. `confirmValueChange` and `positionalThreshold` (K13/K12)
+  stay host-only: passing one is a compile error. §34's K13 rule (a semantics action answers `true`) does not carry over: a
+  `confirmValueChange` that always said yes is no veto, so deciding the change in the guest stays the advice.
+
+(§33 is MS4-23's gate and §34 MS4-45's semantics; this remainder belongs to §32.)
+
+## 34. MS4-45: semantics (`Modifier.semantics {}`, `clearAndSetSemantics {}`)
+
+(Placed after §32, MS4-18 slice 2; §31 follows it in this file; §33 is MS4-23's gate, further down.)
+
+- **A recorded scope, G3's mechanism.** `SemanticsPropertyReceiver` is a configured scope (`values.json`'s `scopes`): the guest
+  mirror records every call and the host replays it on the real receiver inside Compose's own `Modifier.semantics {}`. The block
+  runs once per recomposition in the guest (no size: unlike `drawBehind`, a semantics block never reads layout), is sent as the
+  recorded commands, and the host replays it from `semantics { … }`, so the host's semantics tree is built by Compose's own
+  code from the guest's values. `clearAndSetSemantics {}` is the same element with the "clear" flag.
+- **What is new in the emitter: extension properties.** Every semantics property is an extension `var` on the receiver
+  (`var SemanticsPropertyReceiver.contentDescription: String`), declared in a package-level file, not a member, so the scope
+  emitter (members and extension *functions* only) saw none of them. It now also reads the public extension properties on a
+  configured scope in the scope's own package. A `var` whose type crosses is a recorded setter (`contentDescription = "…"` is one
+  command, as `GraphicsLayerScope.alpha = …`); a read is the same deprecated-error getter. Its guest declaration is a top-level
+  extension property in the guest mirror's package, so same-source `import androidx.compose.ui.semantics.contentDescription`
+  resolves after the usual import rewrite. A `val` or a property whose type does not cross is an error stub with the reason.
+- **K13, custom actions (decided): answer `true` and send the action as an event.** Compose's callers of a semantics action
+  (`CustomAccessibilityAction(label) { Boolean }`, `onClick(label) { Boolean }`, `onFillData`, …) are the accessibility
+  services' `performAction`: they call the lambda *synchronously* and hand its Boolean back to the service as "the action was
+  performed" (TalkBack announces a failure for `false`, and may also hide an action whose handler throws). The guest runs in
+  another thread behind a bridge, so the host cannot ask it, and an error would make every custom action a failing one, which is
+  worse for a screen-reader user than an action that sometimes does nothing visible. So the host's handler sends an event and
+  returns `true`; the guest's own Boolean result is dropped (documented on the guest's declaration). A guest that cannot perform an
+  action *now* must not offer it (state-driven: build the list from state), exactly as on a native screen where `false` is a
+  rarely-used refusal. What an accessibility service sees is therefore always success, never a stale tree. The same rule serves
+  every Boolean-returning semantics callback. The event path is the modifier-event path (MS4-44's, `ModifierEventElement`).
+- **Built in the first slice.** Property setters (String, Int, Float, Boolean, call-record values such as `ContentType`,
+  `LiveRegionMode`, `ImeAction`, `AnnotatedString`) and Unit functions with crossing parameters (`heading()`, `error(text)`,
+  `disabled()`, …) are generated from Compose (39 setters and functions); the
+  two modifiers, `testTag` (Compose's own definition, `semantics { testTag = … }`) and `Modifier.contentType`.
+- **Where the guest's names live (`apiPackage`).** The same-source rewrite turns `import androidx.compose.ui.semantics.contentDescription`
+  into `dev.keliver.compose.ui.semantics.contentDescription`, while a recorded scope's mirror sits under the calls root
+  (`dev.keliver.calls.compose.…`). A scope configured with `apiPackage` keeps the interface and its recorder in the calls
+  root and writes its extension properties and functions, plus a typealias of the interface, in the widget API's package.
+  A getter's failure is `kotlin.error(…)`: the same package has the recorded `SemanticsPropertyReceiver.error(text)`, which an
+  unqualified `error(…)` inside an extension property would call.
+- **`Role` is the hand mirror.** `dev.keliver.compose.ui.semantics.Role` (an int on the wire, what `clickable(role = …)` takes)
+  is the guest's one `Role`; the call-record emitter excludes `androidx.compose.ui.semantics.Role` so a second class does not
+  shadow it, and the scope's `Hand` table decodes the int on the host (`decodeRole`). The hand mirror has all nine roles
+  Compose has (0 `Button` … 6 `DropdownList`, 7 `ValuePicker`, 8 `Carousel`), and the host decodes an int it does not know to
+  NO role (never `Button`): a newer guest's role on an older host is left unset, not announced wrongly.
+- **The record of the lock (level 2 of `values.lock.json`).** It adds 87 entries: the 39 recorded setters and functions, and 48
+  call records from adding `androidx.compose.ui.autofill` and `androidx.compose.ui.semantics` to `values.json`'s packages
+  (the 36 `ContentType` and 5 `ContentDataType` constants and `ContentType.plus`, `CollectionInfo`, `CollectionItemInfo` and
+  `InputTextSuggestionState` constructors, the two `LiveRegionMode` constants, `ProgressBarRangeInfo.Indeterminate`). Each
+  is something a guest may construct; the legacy `AutofillTree` and `AutofillType` and the generated `Role` are excluded
+  (entries are never dropped later). `awtRole` (desktop-only) is excluded from the guest API (`excluded` in the scope's config).
+- **K13 for adopters: the Boolean answer is dropped.** A semantics action's answer to the accessibility service is always
+  `true`, so an action the guest cannot perform must be LEFT OUT of the block, not answered `false`. Example: Compose's
+  `pageUp`/`pageDown` answer `false` at a list's edge; a guest that always offers them has TalkBack announce success at the edge.
+  State-driven availability (`if (canPageDown) pageDown { … }`) is the rule.
+- **Slice 2's wire shape.** Actions route through the modifier-event path (an event handle per action), and `ExtraSemantics`
+  (511) has no event field. `redwoodApiGenerate` accepts a property added to an existing modifier (it refuses removals), so
+  slice 2 adds the field to 511 before the 0.5.0 freeze; after the freeze it must take a new tag (an old bundle would
+  not send the field). MS4_PLAN's MS4-45 row carries this as the remainder's freeze condition.
+- **The editor.** A screen with `Modifier.semantics { … }` is RawCode today (`ComposeIngestTest.aScreenWithSemanticsIsRawCodeInTheEditorToday`:
+  "`.semantics(…)` is not a generated modifier"): an editor gap owned by MS4-17i, not fixed here.
+- **`progressSemantics` is its own wire element** (`ExtraProgressSemantics`, tag 512): Compose sets `progressBarRangeInfo` from a
+  `ProgressBarRangeInfo` whose range is not a call record, so the guest sends the numbers and the host calls Compose's
+  `progressSemantics`. The two overloads are the two Google samples' gate.
+- **No host-feature flag.** Unlike the draw modifiers (`keliver.recordedDraw@1`), an old host that does not know tag 511 or 512
+  skips the modifier, reports it as any unknown modifier, and draws the rest: a missing semantics node is not a wrong picture.
+- **Not built (second slice, costed in the PR).** The callback members (`onClick`, `onLongClick`, `customActions`, `onFillData`,
+  `setText`, the scroll and page actions: every `(…) -> Boolean` the K13 rule above decides) and `FillableData`, which needs a
+  string-carrying event (the modifier-event words are ints). They stay error stubs with the reason; Google's
+  `AutofillableTextFieldWithFillableDataSemantics` waits for them. A semantics block is recorded where the modifier is
+  written, so a state it reads recomposes that writer (not the widget's stub, as `drawBehind`'s `RecordedBlock` does).
+
 ## 31. MS4-17b: scope receivers for extension widgets
 
 Some widgets are extensions of their parent's scope and have no receiver-less overload: `SegmentedButton` on
@@ -1863,3 +1974,62 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
     its `unique_name`), or the project applies `dev.keliver.app-components`, and the expected key is missing;
   - for a guest built without the plugin, either the marker is made reachable from code the group always runs, or
     the Keliver guest setup applies the plugin itself (the second looks cheaper; both are left open for the row).
+
+  The first of these, and the confirmation of the DCE worry, landed in R3 (§33.1).
+
+### 33.1 R3: the plugin's cross-check, and a guest built without the plugin
+
+- **The fact (confirmed on a production compile).** The plugin's functional fixture (a guest on a stand-in group
+  klib plus an app-components-style `ComposeApi` of its own module) compiled both ways:
+
+  | output searched for `keliver.compose[` | development | production |
+  |---|---|---|
+  | the group klib's compiled JS and its `.zipline` | 0 | 0 |
+  | the guest's own module's JS and its `.zipline` (an app's components group) | 1 + 1 | 0 + 0 |
+  | the signed manifest's `keliver.compose` (the plugin reads klibs, not output) | present | present |
+
+  Nothing references `ComposeApi`, so a production compile removes the marker, and even a development compile
+  removes the one of a dependency's klib. So **a check on the compiled output cannot work**, and a guest without the
+  plugin cannot be detected from its output. `FixtureTest.theMarkerDoesNotSurviveAProductionCompile…` pins it.
+- **The cross-check (fails closed).** `keliverComposeManifest` fails the build when:
+  - the resolved JS classpath holds a klib whose `unique_name` is a known Keliver generated-group klib
+    (`keliver-compose-core-compose` 10, `-coil-compose` 17, `-material3-pickers-compose` 18,
+    `-material3-overlays-compose` 19, `keliver-compose-calls` `values`; the name is the part after the last `:`, with
+    an optional `-js`), and no `keliver.compose[<key>@<level>]` item was found anywhere on the classpath;
+  - a key the bundle module **requires** was found nowhere. The setting is `keliverComposeManifest { requiredKeys.add("100") }`
+    (a `SetProperty<String>`: a dependency tag or `values`; a malformed key fails the build). It exists because the
+    app's group has an arbitrary klib name, so no list can know it, and because the documented layout (USAGE.md)
+    applies `dev.keliver.app-components` to the host-side module while the generated key-100 group lives in a
+    sibling guest module that the Zipline bundle module depends on: the bundle module never applies the app
+    components plugin. A project that DOES apply `dev.keliver.app-components` adds `100` itself (a second source of
+    the same requirement). **The scaffolder writes `requiredKeys.add("100")` into the guest build for an app with
+    components** (R1's job, the MS4-32 row); until then an app names it by hand (USAGE.md).
+
+  The message names the klib or the key (and where the item should have come from) and what to do. A guest that
+  uses no known group and requires no key is unaffected. The check asks that the key was found on the classpath,
+  not in which klib: `crossCheck` accepts it from any klib, and the highest level wins.
+  The list of known klibs is in the plugin (`ComposeManifest.KNOWN_GROUPS`), and unit tests hold it from both
+  sides: the modules that carry a generated item (found by walking `keliver-*/src/commonMain`, not listed) are
+  exactly its artifacts with their keys, and its numeric keys are exactly `root.json`'s dependency tags. A new group
+  that ships a `ComposeApi` without a line there fails those tests. The files they read are declared inputs of the
+  plugin's test task.
+- **The scan reads what it needs.** Of a klib only `ir/strings.knt`, `linkdata/` and the manifest are read.
+- **A guest built without the plugin: choice (b), and what it still leaves.** Choice (a) (the marker reachable from
+  code the group always runs) would change generated code in every group and the generator, and it puts the string
+  in the guest's JS (another copy to inline), for a case (b) covers more cheaply. But "the Keliver guest setup"
+  is not a Gradle plugin today: a guest applies third-party plugins and `app.cash.zipline` (or
+  `dev.keliver.zipline`) and the scaffolders (`keliver-new-publish-target`) append only the signing block. So (b)
+  is **having the scaffolders and the docs add `id 'dev.keliver.compose-manifest'` to the guest build**; that
+  edit reaches adopters through MS5's tools release and belongs with R1/R5 (MS4-32's templates), not here. Until
+  then **a guest that does not apply the plugin gets no `keliver.compose`, and a host admits it ungated** (KNOWN_BUGS
+  U50). The closure is MS4-32's (R1), in two parts: the scaffolder and docs apply the plugin to the guest and write
+  `requiredKeys.add("100")` for an app with components; and a host that serves only generated groups refuses a
+  bundle without `keliver.compose` (it can render nothing of it), while a host that also serves the legacy schema
+  limits such a bundle to the legacy schema (tied to the open question of retiring it).
+- **Not done: always writing the field.** The plugin could write an explicit empty value, so "plugin applied" is
+  distinguishable from "plugin not applied". The hosts' parser accepts it (`parseCompose("")` is an empty need), but
+  the publisher's and the relay's readings of `constraints.compose` for an empty value are unchecked, and it would
+  change the signed metadata of every bundle, including a guest that uses no generated group. Left for MS4-32, which
+  can ask for it if its refusal needs the distinction.
+- **The plugin follows both IDs.** `withId("app.cash.zipline")` fires for the fork's `dev.keliver.zipline` too (the
+  fork's jar declares both); `FixtureTest.theForksPluginIdWiresTheManifestToo` applies the adopters' ID.

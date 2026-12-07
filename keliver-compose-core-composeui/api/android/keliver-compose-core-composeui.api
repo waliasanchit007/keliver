@@ -28,8 +28,12 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun ExtraOnFocusEvent (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraOnFocusEvent;)V
 	public synthetic fun ExtraPress (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraPress;)V
 	public fun ExtraPress (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraPress;)V
+	public synthetic fun ExtraProgressSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraProgressSemantics;)V
+	public fun ExtraProgressSemantics (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraProgressSemantics;)V
 	public fun ExtraRetained ()Ldev/keliver/compose/core/widget/ExtraRetained;
 	public fun ExtraRetainedEntry ()Ldev/keliver/compose/core/widget/ExtraRetainedEntry;
+	public synthetic fun ExtraSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
+	public fun ExtraSemantics (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
 	public fun ExtraShimmer ()Ldev/keliver/compose/core/widget/ExtraShimmer;
 	public fun ExtraSlotPlaceholder ()Ldev/keliver/compose/core/widget/ExtraSlotPlaceholder;
 	public synthetic fun GenAlpha1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAlpha1;)V
@@ -173,6 +177,7 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenPermanentNavigationDrawer1 ()Ldev/keliver/compose/core/widget/GenPermanentNavigationDrawer1;
 	public fun GenPrimaryTabRow1 ()Ldev/keliver/compose/core/widget/GenPrimaryTabRow1;
 	public fun GenPullToRefreshBox1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshBox1;
+	public fun GenPullToRefreshDefaultsIndicator1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshDefaultsIndicator1;
 	public fun GenRadioButton1 ()Ldev/keliver/compose/core/widget/GenRadioButton1;
 	public synthetic fun GenRequiredHeight1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenRequiredHeight1;)V
 	public fun GenRequiredHeight1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenRequiredHeight1;)V

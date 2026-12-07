@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+#
+# Run a command; if it fails AND its output carries the signature of a transient
+# Gradle Plugin Portal / repository resolution failure, run it once more.
+# Any other failure fails at once, and a second failure fails for good.
+#
+#   scripts/ci-retry-on-resolution-flake.sh <command> [args...]
+#
+# Why: on 2026-12-05 two ci.yml jobs (embed-floor, production-host-build) failed on
+# PRs #393 and #403 with "Plugin [id: 'app.cash.zipline', version: '1.22.0'] was not
+# found in any of the following sources" (the Plugin Portal did not answer); a
+# re-run of the job passed both times. This is the ONLY retry in ci.yml: it is for
+# that signature, not for flaky tests.
+#
+# The signature (extended regex, matched against the command's combined output):
+#   - Gradle's "Plugin [id: ...] was not found in any of the following sources"
+#   - a timeout or connection failure on one line that names plugins.gradle.org or
+#     repo*.maven.org ("Could not GET ...", "Read timed out", "Connect to ... failed").
+#
+# Environment: RETRY_LOG (default $RUNNER_TEMP or the temp dir) names the directory
+# for the attempt logs; RETRY_SIGNATURE overrides the regex (the self-test uses it).
+set -uo pipefail
+
+[ $# -gt 0 ] || { echo "usage: $0 <command> [args...]" >&2; exit 2; }
+
+# grep is line-based: each alternative below must match within one line.
+DEFAULT_SIGNATURE='was not found in any of the following sources'
+DEFAULT_SIGNATURE+='|(Could not (resolve|GET|HEAD)|Read timed out|Connect timed out|Connection (reset|timed out)|Connect to [^ ]+ failed|SocketTimeoutException).*(plugins\.gradle\.org|repo[0-9]*\.maven\.org)'
+DEFAULT_SIGNATURE+='|(plugins\.gradle\.org|repo[0-9]*\.maven\.org).*(Read timed out|Connect timed out|Connection (reset|timed out)|SocketTimeoutException)'
+SIGNATURE="${RETRY_SIGNATURE:-$DEFAULT_SIGNATURE}"
+DIR="${RETRY_LOG:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}}"
+LOG="$(mktemp "${DIR%/}/ci-retry.XXXXXX")" || exit 2
+
+"$@" 2>&1 | tee "$LOG"
+status=${PIPESTATUS[0]}
+[ "$status" -eq 0 ] && { rm -f "$LOG"; exit 0; }
+
+if grep -Eq "$SIGNATURE" "$LOG"; then
+  echo "::warning::resolution flake (exit $status): the output matches a Plugin Portal / repository resolution failure; running \`$*\` once more"
+  rm -f "$LOG"
+  "$@"
+  exit $?
+fi
+
+echo "not a resolution flake (exit $status); not retrying. Output kept in $LOG" >&2
+exit "$status"

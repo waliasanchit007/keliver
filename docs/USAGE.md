@@ -479,6 +479,21 @@ declares. Then point `keliverAppComponents { … }` at four modules of yours:
 Name your root as well (`root { packageName; name; schemaDir }`). Keliver's groups keep Keliver's
 tags in it (core at 10), and your group takes **100**.
 
+The bundle module (the one that applies `app.cash.zipline` or `dev.keliver.zipline`) is usually not the module
+that applies `dev.keliver.app-components`: it depends on your guest module. It applies
+`dev.keliver.compose-manifest`, which writes the generated groups and levels the guest compiled against into
+the signed manifest (`keliver.compose`; design §33), and **names your group's key itself**:
+
+```
+keliverComposeManifest {
+  requiredKeys.add("100")
+}
+```
+
+If no klib on the bundle module's JS classpath carries the key-100 item, the build fails and says where the
+item should have come from, instead of producing a bundle that no host can gate. (`keliver-new-publish-target`
+does not write this yet: the scaffolder will, for an app with components, with the 0.5.0 templates.)
+
 `generateKeliverAppComponents` writes the group and appends to its lock, `keliver-app.lock.json`,
 which you commit beside the module. `checkKeliverAppComponents` runs as part of `check`. It fails
 when a generated file is stale, when a component was removed or its signature changed (old bundles
@@ -1791,6 +1806,12 @@ silent failures here. The TL;DR:
    `adb reverse tcp:8080 tcp:8080`. Physical iOS → LAN IP or ngrok HTTPS.
    iOS additionally needs `NSExceptionDomains` in `Info.plist` for
    IP-literal URLs.
+6. **A visual that must track a gesture every frame: use the host widget**
+   (e.g. the default `PullToRefreshDefaults.Indicator`) **rather than branching
+   on a remote state's observed field** (`state.distanceFraction`,
+   `state.dismissDirection`). The guest reads the host's value as last
+   reported (at most once a frame), so a branch lags a moving gesture by one
+   frame ([KNOWN_BUGS.md](KNOWN_BUGS.md) U51).
 
 For anything mysterious, grep [KNOWN_BUGS.md](KNOWN_BUGS.md) for the symptom
 before debugging.

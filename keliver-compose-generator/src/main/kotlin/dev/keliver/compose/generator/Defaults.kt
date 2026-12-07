@@ -44,6 +44,14 @@ class DefaultsMirror(
    * out of the stub with that message, as a parameter of that type would be.
    */
   private val refused: Map<String, String> = emptyMap(),
+  /**
+   * MS4-18 remainder (design §32): `<owner fq>.<member>` of every composable member of an `object` the config generates as a widget
+   * (`PullToRefreshDefaults.Indicator`). A default that calls one is a call of that widget, which the guest can write: it is no
+   * `*Defaults` member to mirror, so it resolves to nothing (and the guest has no error stub of that name beside the widget).
+   */
+  private val widgetMembers: Set<String> = emptySet(),
+  /** MS4-18 remainder (§32): the config's `themeTokenDefaults`, for the factories' parameters ([applyThemeTokens]). */
+  private val themeTokenDefaults: Set<String> = emptySet(),
 ) {
   sealed interface Member {
     val ownerFq: String
@@ -70,10 +78,15 @@ class DefaultsMirror(
     BARE_CALL.findAll(expr).mapNotNull<MatchResult, Member> { m ->
       val fq = imports[m.groupValues[1]] ?: return@mapNotNull null
       val owner = fq.substringBeforeLast('.', "")
-      if (owner.substringAfterLast('.').endsWith("Defaults") && fq.substringAfterLast('.') == m.groupValues[1]) member(owner, m.groupValues[1], isCall = true) else null
-    }.toList() + DEFAULTS_REF.findAll(expr).map<MatchResult, Member> { m ->
+      if (owner.substringAfterLast('.').endsWith("Defaults") && fq.substringAfterLast('.') == m.groupValues[1] && fq !in widgetMembers) {
+        member(owner, m.groupValues[1], isCall = true)
+      } else {
+        null
+      }
+    }.toList() + DEFAULTS_REF.findAll(expr).mapNotNull<MatchResult, Member> { m ->
       val obj = m.groupValues[1]
       val ownerFq = imports[obj] ?: "$pkg.$obj"
+      if ("$ownerFq.${m.groupValues[2]}" in widgetMembers) return@mapNotNull null
       val resolved = member(ownerFq, m.groupValues[2], isCall = m.groupValues[3].isNotEmpty())
       if (resolved is Member.Factory && m.groupValues[3].isNotEmpty()) {
         val (positional, named) = callArguments(expr, m.range.last + 1)
@@ -82,7 +95,7 @@ class DefaultsMirror(
           // other parameters default to theme tokens; the mirror has no such overload (a mirrored
           // parameter without a snapshot has no default), and a factory returning null is not mirrored.
           // The parameter is left out, and the host's own default applies.
-          return@map Member.Unsupported(
+          return@mapNotNull Member.Unsupported(
             ownerFq,
             resolved.name,
             "its default calls ${resolved.name} with ($positional positional arguments), which needs the theme's tokens or may return null; the host's default applies",
@@ -94,6 +107,84 @@ class DefaultsMirror(
     }.toList()
 
   private fun callArguments(expr: String, open: Int): Pair<Int, Set<String>> = Companion.callArguments(expr, open)
+
+  /** The `themeTokenDefaults` entries that matched a parameter (Main refuses one that did not). */
+  val appliedThemeTokens = mutableSetOf<String>()
+
+  /**
+   * MS4-18 remainder (§32): [expr]'s `XTokens.Member.value` (a design token of the theme, which Compose keeps internal:
+   * `NavigationDrawerTokens.ActiveIndicatorColor.value`) written as the public theme value it stands for, read from the jar:
+   * `MaterialTheme.colorScheme.secondaryContainer`, `MaterialTheme.shapes.small`, `CircleShape`. The text means the same in the
+   * guest (its theme references) and on the host (Compose's), so the declaration needs no separate guest default. Null when a token
+   * is not one of those (a typography or elevation token), or its value cannot be read; the second is the imports the text needs.
+   */
+  fun themeTokens(expr: String, imports: Map<String, String>, pkg: String): Pair<String, Map<String, String>>? {
+    val added = mutableMapOf<String, String>()
+    var failed = false
+    val out = THEME_TOKEN.replace(expr) { m ->
+      val ownerFq = imports[m.groupValues[1]] ?: "$pkg.${m.groupValues[1]}"
+      val value = runCatching {
+        val cls = loader.loadClass(binaryName(ownerFq))
+        getter(cls, m.groupValues[2])!!.invoke(cls.getField("INSTANCE").get(null))
+      }.getOrNull()
+      val enum = value?.javaClass?.let { if (it.isEnum) it else it.superclass }
+      val name = (value as? Enum<*>)?.name
+      val text = when (enum?.simpleName) {
+        "ColorSchemeKeyTokens" -> name!!.replaceFirstChar { it.lowercase() }.takeIf { it in api.propertyNames("androidx.compose.material3.ColorScheme") }
+          ?.let {
+            added["MaterialTheme"] = "androidx.compose.material3.MaterialTheme"
+            "MaterialTheme.colorScheme.$it"
+          }
+        "ShapeKeyTokens" -> when (name) {
+          "CornerNone" -> "RectangleShape".also { added[it] = "androidx.compose.ui.graphics.RectangleShape" }
+          "CornerFull" -> "CircleShape".also { added[it] = "androidx.compose.foundation.shape.CircleShape" }
+          "CornerExtraSmall", "CornerSmall", "CornerMedium", "CornerLarge", "CornerExtraLarge" ->
+            "MaterialTheme.shapes.${name.removePrefix("Corner").replaceFirstChar { it.lowercase() }}".also { added["MaterialTheme"] = "androidx.compose.material3.MaterialTheme" }
+          else -> null // the one-sided shapes (`CornerLargeTop`) are built from a corner size
+        }
+        else -> null
+      }
+      if (text == null) failed = true
+      text ?: m.value
+    }
+    return if (failed) null else out to added
+  }
+
+  /**
+   * MS4-18 remainder (§32): the entries of the config's `themeTokenDefaults` that name a parameter of [d] ([key] gives each one's
+   * entry) have their default rewritten by [themeTokens], so the parameter can be passed (and defaulted by the host) instead of
+   * being left to it. A default that cannot be rewritten is the config's mistake.
+   */
+  fun applyThemeTokens(d: DeclInfo, key: (ParamInfo) -> String) {
+    for (p in d.params) {
+      if (key(p) !in themeTokenDefaults) continue
+      appliedThemeTokens += key(p)
+      val text = p.defaultText ?: error("themeTokenDefaults: ${key(p)} has no default")
+      val (rewritten, imports) = themeTokens(text, d.imports, d.pkg) ?: error("themeTokenDefaults: ${key(p)}: `$text` names a design token that is not a theme colour or shape")
+      p.defaultText = rewritten
+      d.imports = d.imports + imports
+    }
+  }
+
+  /**
+   * MS4-18 remainder (§32): inside an object, Compose's source names the object's own members bare or as `this.member`
+   * (`containerColor: Color = this.indicatorContainerColor`, `maxDistance: Dp = IndicatorMaxDistance`). Neither reads outside the
+   * object, so the default texts of an object-member widget say `Owner.member`, which the `*Defaults` scan then mirrors.
+   */
+  fun qualifyOwnerMembers(d: DeclInfo) {
+    val ownerFq = d.objectOwnerFq ?: return
+    val owner = d.objectOwner!!
+    val names = api.propertyNames(ownerFq)
+    val params = d.params.map { it.name }.toSet()
+    for (p in d.params) {
+      var text = p.defaultText ?: continue
+      text = text.replace(Regex("""\bthis\.([A-Za-z_]\w*)""")) { "$owner.${it.groupValues[1]}" }
+      text = text.replace(Regex("""(?<![.\w"])([A-Za-z_]\w*)\b(?!\s*[(=:])""")) { m ->
+        if (m.groupValues[1] in names && m.groupValues[1] !in params) "$owner.${m.groupValues[1]}" else m.value
+      }
+      p.defaultText = text
+    }
+  }
 
   /**
    * MS4-17b: the first class [expr] names as `Owner.member` that Compose does not make public (RichTooltip's
@@ -142,6 +233,7 @@ class DefaultsMirror(
   private fun factory(ownerFq: String, name: String): Member {
     // Overloads the sources do not show (platform-specific ones) are left out.
     val overloads = api.functions(ownerFq, name).filter { runCatching { src.complete(it) }.isSuccess }
+      .onEach { o -> applyThemeTokens(o) { p -> "${o.pkg}.${o.owner}.${o.name}#${p.name}" } }
     if (overloads.isEmpty()) return Member.Unsupported(ownerFq, name, "no public function $name", call = true)
     // A type only a deprecated overload returns (material3's `ChipBorder`, which Compose replaced by
     // `BorderStroke?`) is not mirrored: the host has no converter for it and the guest could not use it.
@@ -317,6 +409,9 @@ class DefaultsMirror(
       val named = args.mapNotNull { Regex("""^([A-Za-z_][A-Za-z0-9_]*)\s*=[^=]""").find(it)?.groupValues?.get(1) }.toSet()
       return (args.size - named.size) to named
     }
+
+    /** A design token's value: `NavigationDrawerTokens.ActiveIndicatorColor.value`. */
+    private val THEME_TOKEN = Regex("""\b([A-Z][A-Za-z0-9]*Tokens)\.([A-Za-z_]\w*)\.value\b""")
 
     private val BARE_CALL = Regex("""(?<![.\w])([A-Z][A-Za-z0-9_]*)\s*\(""")
 

@@ -1,0 +1,20 @@
+// The documented layout (docs/USAGE.md): the app's components module applies dev.keliver.app-components and holds
+// the generated key-100 guest group; the Zipline bundle module (the root project) depends on it and never applies
+// the plugin itself.
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'dev.keliver.app-components'
+
+kotlin {
+  js {
+    browser()
+  }
+
+  sourceSets {
+    jsMain {
+      // FixtureTest's "key missing" cases: the sibling's klib without its ComposeApi.
+      if (providers.gradleProperty('noAppMarker').isPresent()) {
+        kotlin.exclude('**/api/**')
+      }
+    }
+  }
+}

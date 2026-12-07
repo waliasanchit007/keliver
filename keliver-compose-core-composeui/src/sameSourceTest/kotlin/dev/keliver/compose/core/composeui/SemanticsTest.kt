@@ -1,0 +1,173 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.compose.core.composeui
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.text.AnnotatedString
+import dev.keliver.compose.foundation.layout.Column
+import dev.keliver.compose.foundation.progressSemantics
+import dev.keliver.compose.material3.Text
+import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.autofill.ContentType
+import dev.keliver.compose.ui.autofill.contentType
+import dev.keliver.compose.ui.platform.testTag as guestTestTag
+import dev.keliver.compose.ui.semantics.Role as GuestRole
+import dev.keliver.compose.ui.semantics.clearAndSetSemantics
+import dev.keliver.compose.ui.semantics.contentDescription
+import dev.keliver.compose.ui.semantics.error
+import dev.keliver.compose.ui.semantics.heading
+import dev.keliver.compose.ui.semantics.isTraversalGroup
+import dev.keliver.compose.ui.semantics.role
+import dev.keliver.compose.ui.semantics.semantics
+import dev.keliver.compose.ui.semantics.stateDescription
+import dev.keliver.compose.ui.semantics.testTag
+import dev.keliver.compose.ui.semantics.traversalIndex
+import kotlin.test.AfterTest
+import kotlin.test.Test
+
+/**
+ * MS4-45 (docs/COMPOSE_GENERATOR_DESIGN.md §34): what a guest's `Modifier.semantics {}`, `clearAndSetSemantics {}`,
+ * `testTag`, `progressSemantics` and `contentType` put in the HOST's semantics tree: each property the guest sets is
+ * the property Compose's own `semantics {}` holds, and a state the block reads reaches the tree when it changes.
+ * (Google's own semantics samples, compared with native Compose by the oracle, are GoogleSamplesTest.)
+ */
+@OptIn(ExperimentalTestApi::class)
+class SemanticsTest {
+  private val hosts = mutableListOf<GuestOnHost>()
+
+  @AfterTest fun closeGuests() {
+    hosts.forEach { it.close() }
+    hosts.clear()
+  }
+
+  private fun ComposeUiTest.settle(host: GuestOnHost) {
+    repeat(8) {
+      waitForIdle()
+      host.pump()
+    }
+    waitForIdle()
+  }
+
+  @Test fun everyPropertyTheGuestSetsReachesTheHostsTree() = runComposeUiTest {
+    val host = guestOnHost {
+      Column {
+        Text(
+          "a",
+          modifier = Modifier.semantics {
+            contentDescription = "described"
+            stateDescription = "on"
+            testTag = "t1"
+            role = GuestRole.Switch
+            heading()
+            traversalIndex = 2f
+            isTraversalGroup = true
+            error("bad")
+          },
+        )
+        Text("b", modifier = Modifier.guestTestTag("t2"))
+        Text("c", modifier = Modifier.contentType(ContentType.Username).guestTestTag("t3"))
+      }
+    }.also { hosts += it }
+    setContent { MaterialTheme { host.root.Render(null) } }
+    settle(host)
+    onNodeWithTag("t1").assertContentDescriptionEquals("described")
+    onNodeWithTag("t1").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "on"))
+    // Not Button: Button is the old decoder's fallback, so only another role proves the int crossed.
+    onNodeWithTag("t1").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+    onNodeWithTag("t1").assert(SemanticsMatcher.expectValue(SemanticsProperties.TraversalIndex, 2f))
+    onNodeWithTag("t1").assert(SemanticsMatcher.expectValue(SemanticsProperties.IsTraversalGroup, true))
+    onNodeWithTag("t1").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+    onNodeWithTag("t1").assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "bad"))
+    onNodeWithTag("t2").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text))
+    onNodeWithTag("t3").assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentType, androidx.compose.ui.autofill.ContentType.Username))
+  }
+
+  @Test fun aStateTheBlockReadsReachesTheTreeWhenItChanges() = runComposeUiTest {
+    val host = guestOnHost {
+      var on by remember { mutableStateOf(false) }
+      Column {
+        Text(
+          "toggle",
+          modifier = Modifier.semantics {
+            stateDescription = if (on) "Expanded" else "Collapsed"
+            testTag = "state"
+          },
+        )
+        dev.keliver.compose.material3.TextButton(onClick = { on = !on }) { Text("flip") }
+      }
+    }.also { hosts += it }
+    setContent { MaterialTheme { host.root.Render(null) } }
+    settle(host)
+    onNodeWithTag("state").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
+    onAllNodesWithText("flip").assertCountEquals(1)
+    onNodeWithText("flip").performClick()
+    settle(host)
+    onNodeWithTag("state").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
+  }
+
+  @Test fun clearAndSetSemanticsDropsTheDescendantsAndMergeDescendantsMergesThem() = runComposeUiTest {
+    val host = guestOnHost {
+      Column {
+        Column(modifier = Modifier.guestTestTag("cleared").clearAndSetSemantics { contentDescription = "only this" }) {
+          Text("hidden text")
+        }
+        Column(modifier = Modifier.guestTestTag("merged").semantics(mergeDescendants = true) {}) {
+          Text("one")
+          Text("two")
+        }
+      }
+    }.also { hosts += it }
+    setContent { MaterialTheme { host.root.Render(null) } }
+    settle(host)
+    onNodeWithTag("cleared").assertContentDescriptionEquals("only this")
+    // The cleared subtree's text is gone from the merged tree (the unmerged one keeps every node, as in Compose).
+    onAllNodesWithText("hidden text").assertCountEquals(0)
+    onAllNodesWithText("hidden text", useUnmergedTree = true).assertCountEquals(1)
+    // Merged: the group's text is the two children's, in one node.
+    onNodeWithTag("merged").assert(SemanticsMatcher.expectValue(SemanticsProperties.Text, listOf(AnnotatedString("one"), AnnotatedString("two"))))
+  }
+
+  @Test fun progressSemanticsIsComposesOwn() = runComposeUiTest {
+    val host = guestOnHost {
+      Column {
+        Text("det", modifier = Modifier.guestTestTag("det").progressSemantics(0.25f, 0f..1f, 3))
+        Text("indet", modifier = Modifier.guestTestTag("indet").progressSemantics())
+      }
+    }.also { hosts += it }
+    setContent { MaterialTheme { host.root.Render(null) } }
+    settle(host)
+    onNodeWithTag("det").assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo(0.25f, 0f..1f, 3)))
+    onNodeWithTag("indet").assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo, ProgressBarRangeInfo.Indeterminate))
+  }
+}

@@ -247,7 +247,8 @@ object Classify {
       "semantics (MS4-45)",
       """semantics clearAndSetSemantics SemanticsPropertyReceiver contentDescription
       stateDescription heading role contentType ContentType testTag traversalIndex
-      isTraversalGroup customActions CustomAccessibilityAction LiveRegionMode liveRegion""",
+      isTraversalGroup customActions CustomAccessibilityAction LiveRegionMode liveRegion
+      FillableData createFromText fillableData onFillData""",
     )
     put(
       noPr,

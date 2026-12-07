@@ -18,6 +18,7 @@ package dev.keliver.gradle
 import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.contains
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
@@ -78,6 +79,121 @@ class ComposeManifestTest {
     }
     assertFailure { ComposeManifest.scan(listOf(klibDir("big", "keliver.compose[2001@1]"))) }
       .messageContains("above Redwood's 2000")
+  }
+
+  private fun klibWithManifest(name: String, unique: String?, vararg strings: String, packed: Boolean = false): File {
+    val manifest = if (unique == null) "abi_version=2.4.0\n" else "abi_version=2.4.0\nunique_name=${unique.replace(":", "\\:")}\n"
+    if (!packed) {
+      return klibDir(name, *strings).also { File(it, "default/manifest").writeText(manifest) }
+    }
+    return File(dir, name).apply {
+      ZipOutputStream(outputStream()).use { zip ->
+        zip.putNextEntry(ZipEntry("default/manifest"))
+        zip.write(manifest.toByteArray())
+        zip.closeEntry()
+        zip.putNextEntry(ZipEntry("default/ir/strings.knt"))
+        zip.write(table(*strings))
+        zip.closeEntry()
+      }
+    }
+  }
+
+  @Test fun onlyTheStringTableAndLinkdataOfAKlibAreRead() {
+    // An item in any other entry (a resource, the bodies) is not read: the scan reads what it needs.
+    val packed = File(dir, "other.klib").apply {
+      ZipOutputStream(outputStream()).use { zip ->
+        for (entry in listOf("default/resources/x.txt", "default/ir/bodies.knb", "default/linkdata/module", "default/ir/strings.knt")) {
+          zip.putNextEntry(ZipEntry(entry))
+          val tag = if (entry.endsWith("module")) {
+            18
+          } else if (entry.endsWith("knt")) {
+            10
+          } else {
+            19
+          }
+          zip.write(table("keliver.compose[$tag@1]"))
+          zip.closeEntry()
+        }
+      }
+    }
+    assertThat(ComposeManifest.scan(listOf(packed))).isEqualTo(mapOf("10" to 1, "18" to 1))
+  }
+
+  @Test fun theScanReadsAKlibsUniqueName() {
+    val a = klibWithManifest("a", "dev.keliver:keliver-compose-core-compose", "keliver.compose[10@20]")
+    val b = klibWithManifest("b.klib", "dev.keliver:keliver-compose-coil-compose-js", "keliver.compose[17@1]", packed = true)
+    val c = klibWithManifest("c", null)
+    val scanned = ComposeManifest.inspect(listOf(a, b, c))
+    assertThat(scanned.klibs.map { it.uniqueName }).isEqualTo(listOf("dev.keliver:keliver-compose-core-compose", "dev.keliver:keliver-compose-coil-compose-js", null))
+    assertThat(ComposeManifest.knownGroup(scanned.klibs[0].uniqueName)!!.key).isEqualTo("10")
+    assertThat(ComposeManifest.knownGroup(scanned.klibs[1].uniqueName)!!.key).isEqualTo("17")
+    assertThat(ComposeManifest.knownGroup(scanned.klibs[2].uniqueName)).isNull()
+    assertThat(ComposeManifest.knownGroup("dev.keliver:keliver-compose-core-composeui")).isNull()
+  }
+
+  /** The key each module's checked-in generated guest constants carry, found by walking the modules (not listed here). */
+  private fun generatedItemsByModule(): Map<String, String> {
+    val items = Regex("MANIFEST_ITEM: String = \"keliver\\.compose\\[(values|[0-9]+)@[0-9]+]\"")
+    val byModule = sortedMapOf<String, String>()
+    for (module in File("..").listFiles()!!.filter { it.isDirectory && it.name.startsWith("keliver-") }) {
+      // The generator names every constants file Generated<suffix>.kt in an api package (design §33).
+      val files = File(module, "src/commonMain/kotlin").walkTopDown()
+        .filter { it.isFile && it.name.startsWith("Generated") && it.extension == "kt" && it.parentFile.name == "api" }
+      for (file in files) {
+        val key = items.find(file.readText())?.groupValues?.get(1) ?: continue
+        check(byModule.put(module.name, key) in listOf(null, key)) { "${module.name} carries two different keys" }
+      }
+    }
+    return byModule
+  }
+
+  /** The names and keys the cross-check hard-codes are the ones the checked-in generated constants carry, and no others. */
+  @Test fun theKnownGroupsAreExactlyTheModulesCarryingAGeneratedItem() {
+    val known = ComposeManifest.KNOWN_GROUPS.associate { it.artifact to it.key }
+    assertThat(generatedItemsByModule()).isEqualTo(known.toSortedMap())
+  }
+
+  /** ...and the tags are the ones the root lists (a group added to the root without a KnownGroup line fails here). */
+  @Test fun theKnownGroupsTagsAreTheRootsDependencyTags() {
+    val root = File("../keliver-compose-generator/root.json").readText()
+    val tags = Regex("\"tag\"\\s*:\\s*([0-9]+)").findAll(root).map { it.groupValues[1] }.toSortedSet(compareBy { it.toInt() })
+    val numericKeys = ComposeManifest.KNOWN_GROUPS.map { it.key }.filter { it != ComposeManifest.VALUES_KEY }.toSortedSet(compareBy { it.toInt() })
+    assertThat(numericKeys.toList()).isEqualTo(tags.toList())
+  }
+
+  @Test fun theCrossCheckFailsClosedForAKnownGroupWhoseItemIsMissing() {
+    val core = klibWithManifest("core", "dev.keliver:keliver-compose-core-compose", "no item here")
+    val withItem = klibWithManifest("core2", "dev.keliver:keliver-compose-core-compose", "keliver.compose[10@20]")
+    val unknown = klibWithManifest("other", "example:thing", "no item")
+    val problems = ComposeManifest.crossCheck(ComposeManifest.inspect(listOf(core, unknown)), emptySet())
+    for (part in listOf("dev.keliver:keliver-compose-core-compose", "core group", "keliver.compose[10@<level>]")) {
+      assertThat(problems.single()).contains(part)
+    }
+    // Found in any klib of the classpath: fine (the highest level wins; the check asks that the key was found).
+    assertThat(ComposeManifest.crossCheck(ComposeManifest.inspect(listOf(core, withItem)), emptySet())).isEmpty()
+    // The calls klib needs the values lock's item.
+    val calls = klibWithManifest("calls", "dev.keliver:keliver-compose-calls", "nothing")
+    assertThat(ComposeManifest.crossCheck(ComposeManifest.inspect(listOf(calls)), emptySet()).single()).contains("values lock")
+  }
+
+  @Test fun theCrossCheckRequiresTheRequiredKeys() {
+    val none = ComposeManifest.inspect(listOf(klibWithManifest("x", "example:x", "nothing")))
+    for (part in listOf("names 100", "keliver.compose[100@<level>]", "generateKeliverAppComponents")) {
+      assertThat(ComposeManifest.crossCheck(none, setOf("100")).single()).contains(part)
+    }
+    val has = ComposeManifest.inspect(listOf(klibWithManifest("y", "example:y", "keliver.compose[100@2]")))
+    assertThat(ComposeManifest.crossCheck(has, setOf("100"))).isEmpty()
+    // Another key names its group's dependency tag, not the app components.
+    assertThat(ComposeManifest.crossCheck(none, setOf("18")).single()).contains("dependency tag 18")
+    // Several keys: one message each, tags ascending.
+    assertThat(ComposeManifest.crossCheck(none, setOf("100", "18")).map { it.substringAfter("names ").substringBefore(",") }).isEqualTo(listOf("18", "100"))
+    // Nothing required, no known group: nothing is asked.
+    assertThat(ComposeManifest.crossCheck(none, emptySet())).isEmpty()
+  }
+
+  @Test fun aRequiredKeyIsATagOrValues() {
+    for (ok in listOf("1", "10", "100", "2000", "values")) assertThat(ComposeManifest.isValidKey(ok)).isEqualTo(true)
+    for (bad in listOf("", "0", "010", "2001", "core", "10x", "Values")) assertThat(ComposeManifest.isValidKey(bad)).isEqualTo(false)
   }
 
   @Test fun readsTheValueAWrittenManifestCarries() {

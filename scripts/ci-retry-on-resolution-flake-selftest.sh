@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+#
+# Self-test for ci-retry-on-resolution-flake.sh's decision, with fake commands.
+#
+#   scripts/ci-retry-on-resolution-flake-selftest.sh
+#
+# Writes only under a mktemp directory, which it removes.
+# ok/bad only count; `A && ok || bad` cannot misfire because ok never fails.
+# shellcheck disable=SC2015
+set -uo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+RETRY="$HERE/ci-retry-on-resolution-flake.sh"
+W="$(mktemp -d "${TMPDIR:-/tmp}/ci-retry-selftest.XXXXXX")" || exit 2
+trap 'rm -rf "$W"' EXIT
+export RETRY_LOG="$W"
+pass=0; fail=0
+ok()  { printf '  PASS  %s\n' "$1"; pass=$((pass+1)); }
+bad() { printf '  FAIL  %s\n' "$1"; fail=$((fail+1)); }
+
+# A fake command: prints MSG and exits STATUS on its first N runs, then passes.
+# It counts its runs in $W/count.
+cat > "$W/fake.sh" <<'EOF'
+#!/usr/bin/env bash
+n=$(( $(cat "$W/count" 2>/dev/null || echo 0) + 1 ))
+echo "$n" > "$W/count"
+if [ "$n" -le "$FAILS" ]; then echo "$MSG"; exit "${STATUS:-1}"; fi
+echo "fake: passed on run $n"
+EOF
+chmod +x "$W/fake.sh"
+export W
+
+run() { # <fails> <message> [status]  -> sets OUT, RC, RUNS
+  rm -f "$W/count"
+  OUT="$(FAILS="$1" MSG="$2" STATUS="${3:-1}" bash "$RETRY" "$W/fake.sh" 2>&1)"; RC=$?
+  RUNS="$(cat "$W/count" 2>/dev/null || echo 0)"
+}
+
+SIG="Plugin [id: 'app.cash.zipline', version: '1.22.0'] was not found in any of the following sources:"
+echo "=== decisions"
+run 0 "unused"
+{ [ $RC = 0 ] && [ "$RUNS" = 1 ]; } && ok "a passing command runs once and passes" || bad "pass: rc=$RC runs=$RUNS"
+
+run 1 "$SIG"
+{ [ $RC = 0 ] && [ "$RUNS" = 2 ] && grep -q '^::warning::' <<<"$OUT"; } \
+  && ok "the plugin-resolution signature once: warned, retried, passed" || bad "flake once: rc=$RC runs=$RUNS out=$OUT"
+
+run 1 "Could not GET 'https://plugins.gradle.org/m2/x.pom'. Read timed out"
+{ [ $RC = 0 ] && [ "$RUNS" = 2 ]; } && ok "a Plugin Portal timeout is retried" || bad "timeout: rc=$RC runs=$RUNS"
+
+run 5 "$SIG"
+{ [ $RC = 1 ] && [ "$RUNS" = 2 ]; } && ok "the signature twice: exactly one retry, then fails" || bad "flake twice: rc=$RC runs=$RUNS"
+
+run 1 "e: file.kt:3:1 Unresolved reference: Foo" 7
+{ [ $RC = 7 ] && [ "$RUNS" = 1 ] && ! grep -q '::warning::' <<<"$OUT"; } \
+  && ok "another failure fails at once with its own exit status, no retry" || bad "other failure: rc=$RC runs=$RUNS"
+
+run 1 "Execution failed for task ':test'. There were failing tests." 1
+{ [ $RC = 1 ] && [ "$RUNS" = 1 ]; } && ok "a test failure is not retried" || bad "test failure: rc=$RC runs=$RUNS"
+
+run 1 "Could not resolve com.example:lib:1.0 (internal mirror)" 1
+{ [ $RC = 1 ] && [ "$RUNS" = 1 ]; } && ok "a resolution failure elsewhere (not the portal/central) is not retried" || bad "other resolution: rc=$RC runs=$RUNS"
+
+echo "=== $pass passed, $fail failed"
+[ "$fail" -eq 0 ]

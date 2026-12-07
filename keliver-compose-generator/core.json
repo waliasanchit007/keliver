@@ -186,6 +186,7 @@
     "androidx.compose.material3.Snackbar(modifier,action,dismissAction,actionOnNewLine,shape,containerColor,contentColor,actionContentColor,dismissActionContentColor,content)",
     "androidx.compose.material3.SwipeToDismissBox(state,backgroundContent,modifier,enableDismissFromStartToEnd,enableDismissFromEndToStart,gesturesEnabled,onDismiss,content)",
     "androidx.compose.material3.pulltorefresh.PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)",
+    "androidx.compose.material3.pulltorefresh.PullToRefreshDefaults#Indicator(state,isRefreshing,modifier,containerColor,color,maxDistance)",
     "androidx.compose.material3.SingleChoiceSegmentedButtonRow(modifier,space,content)",
     "androidx.compose.material3.MultiChoiceSegmentedButtonRow(modifier,space,content)",
     "androidx.compose.material3.SegmentedButton@SingleChoiceSegmentedButtonRowScope(selected,onClick,shape,modifier,enabled,colors,border,contentPadding,interactionSource,icon,label)",
@@ -204,7 +205,7 @@
     "androidx.compose.ui.draw.rotate(degrees)",
     "androidx.compose.ui.draw.scale(scale)"
   ],
-  "extraModifiers": ["Animated", "Press", "DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager"],
+  "extraModifiers": ["Animated", "Press", "DrawBehind", "DrawWithContent", "GraphicsLayer", "FocusRequester", "OnFocusChanged", "OnFocusEvent", "FocusProperties", "FocusRestorer", "FocusManager", "Semantics", "ProgressSemantics"],
   "errors": [
     {"spec": "androidx.compose.ui.layout.Layout(content,modifier,measurePolicy)",
      "message": "custom measuring runs per frame on the host. Use Row, Column or Box with weight and align, FlowRow, or an app component."},
@@ -341,6 +342,20 @@
     "androidx.compose.material3.TextFieldDefaults.colors#selectionColors",
     "androidx.compose.material3.OutlinedTextFieldDefaults.colors#selectionColors"
   ],
+  "enumDefaultFactories": [
+    "androidx.compose.material3.rememberSwipeToDismissBoxState"
+  ],
+  "eventEnums": [
+    "androidx.compose.material3.SwipeToDismissBoxValue"
+  ],
+  "themeTokenDefaults": [
+    "androidx.compose.material3.NavigationDrawerItem(label,selected,onClick,modifier,icon,badge,shape,colors,interactionSource)#shape",
+    "androidx.compose.material3.NavigationDrawerItemDefaults.colors#selectedContainerColor",
+    "androidx.compose.material3.NavigationDrawerItemDefaults.colors#selectedIconColor",
+    "androidx.compose.material3.NavigationDrawerItemDefaults.colors#unselectedIconColor",
+    "androidx.compose.material3.NavigationDrawerItemDefaults.colors#selectedTextColor",
+    "androidx.compose.material3.NavigationDrawerItemDefaults.colors#unselectedTextColor"
+  ],
   "reconcileStringValue": [
     "androidx.compose.material3.TextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",
     "androidx.compose.material3.OutlinedTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",
@@ -432,6 +447,10 @@
       {
         "spec": "androidx.compose.material3.SnackbarHost(hostState,modifier,snackbar)",
         "reason": "its required `hostState` is a remote object (SnackbarHostState) the guest registers with `rememberSnackbarHostState()`, which a generated sample cannot build as a native twin (`remember { SnackbarHostState() }`, see the exempt entry above); ContainersTest's M3SnackbarCommands is the same-source sample, a guest `showSnackbar` reaching the host's real SnackbarHost"
+      },
+      {
+        "spec": "androidx.compose.material3.pulltorefresh.PullToRefreshDefaults#Indicator(state,isRefreshing,modifier,containerColor,color,maxDistance)",
+        "reason": "it takes a PullToRefreshState, a remote object the generated sample has no native twin for (`rememberPullToRefreshState()` in a native sample is Compose's, in the guest's a proxy the widget must bind), and it draws with the state of the PullToRefreshBox around it; PullToRefreshBox's own samples draw it as the default indicator (its `indicator` slot default calls it), and ContainersTest's M3PullToRefreshIndicator is the same-source sample with a colour passed through"
       }
     ]
   },

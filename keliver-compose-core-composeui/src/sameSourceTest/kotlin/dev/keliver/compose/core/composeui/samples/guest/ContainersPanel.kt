@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.padding
 import dev.keliver.compose.foundation.lazy.LazyColumn
+import dev.keliver.compose.foundation.shape.RoundedCornerShape
 import dev.keliver.compose.material3.BottomAppBar
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.CenterAlignedTopAppBar
@@ -34,15 +35,22 @@ import dev.keliver.compose.material3.FloatingActionButton
 import dev.keliver.compose.material3.ModalDrawerSheet
 import dev.keliver.compose.material3.ModalNavigationDrawer
 import dev.keliver.compose.material3.NavigationDrawerItem
+import dev.keliver.compose.material3.NavigationDrawerItemDefaults
 import dev.keliver.compose.material3.Scaffold
 import dev.keliver.compose.material3.SnackbarHost
 import dev.keliver.compose.material3.SwipeToDismissBox
+import dev.keliver.compose.material3.SwipeToDismissBoxValue
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.pulltorefresh.PullToRefreshBox
+import dev.keliver.compose.material3.pulltorefresh.PullToRefreshDefaults
+import dev.keliver.compose.material3.pulltorefresh.rememberPullToRefreshState
 import dev.keliver.compose.material3.rememberDrawerState
 import dev.keliver.compose.material3.rememberSnackbarHostState
 import dev.keliver.compose.material3.rememberSwipeToDismissBoxState
+import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /**
@@ -121,6 +129,97 @@ fun M3SwipeToDismiss() {
 }
 
 /**
+ * MS4-18 remainder (U48): `SwipeToDismissBox`'s `onDismiss`, whose event carries the `SwipeToDismissBoxValue` the swipe settled on.
+ * The screen shows what it was called with.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3SwipeToDismissCallback() {
+  val state = rememberSwipeToDismissBoxState()
+  var dismissed by remember { mutableStateOf("none") }
+  Column {
+    Text("dismissed: $dismissed")
+    SwipeToDismissBox(state = state, backgroundContent = { Text("Dismissing") }, onDismiss = { value -> dismissed = value.name }) { Text("Swipe me") }
+  }
+}
+
+/**
+ * MS4-18 remainder (U48): `rememberSwipeToDismissBoxState(initialValue = StartToEnd)`: the box starts already dismissed
+ * (its content has left), and the state reads `StartToEnd` from the first frame.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3SwipeToDismissInitial() {
+  val state = rememberSwipeToDismissBoxState(initialValue = SwipeToDismissBoxValue.StartToEnd)
+  Column {
+    Text("swipe: ${state.currentValue}")
+    SwipeToDismissBox(state = state, backgroundContent = { Text("Dismissing") }) { Text("Swipe me") }
+  }
+}
+
+/**
+ * MS4-18 remainder: `NavigationDrawerItem`'s `shape` and `colors`: explicit values, and `NavigationDrawerItemDefaults.colors`
+ * with one colour passed and the rest defaulted (on the host, from the theme).
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3DrawerItemStyled() {
+  Column {
+    NavigationDrawerItem(
+      label = { Text("Shape and colours") },
+      selected = true,
+      onClick = { },
+      shape = RoundedCornerShape(4.dp),
+      colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = Color(0xFFFFE082), selectedTextColor = Color(0xFF1B5E20)),
+    )
+    NavigationDrawerItem(
+      label = { Text("Unselected") },
+      selected = false,
+      onClick = { },
+      shape = RoundedCornerShape(12.dp),
+      colors = NavigationDrawerItemDefaults.colors(unselectedContainerColor = Color(0xFFCFD8DC), unselectedTextColor = Color(0xFFB71C1C), unselectedIconColor = Color(0xFFB71C1C)),
+    )
+    NavigationDrawerItem(label = { Text("Default") }, selected = true, onClick = { })
+  }
+}
+
+/**
+ * PR #408 M2: a selected and an unselected item WITH AN ICON, each passing only its container colour: the icon's and the label's
+ * colours are the defaults the generator rewrote from Compose's design tokens (`onSecondaryContainer`, `onSurfaceVariant`).
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3DrawerItemIcons() {
+  Column {
+    NavigationDrawerItem(
+      label = { Text("Selected") },
+      selected = true,
+      onClick = { },
+      icon = { Text("★") },
+      colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = Color(0xFFFFE082)),
+    )
+    NavigationDrawerItem(
+      label = { Text("Unselected") },
+      selected = false,
+      onClick = { },
+      icon = { Text("★") },
+      colors = NavigationDrawerItemDefaults.colors(unselectedContainerColor = Color(0xFFCFD8DC)),
+    )
+  }
+}
+
+/** The same three items with every `shape` and `colors` left to their defaults: what the styled ones are compared with. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3DrawerItemPlain() {
+  Column {
+    NavigationDrawerItem(label = { Text("Shape and colours") }, selected = true, onClick = { })
+    NavigationDrawerItem(label = { Text("Unselected") }, selected = false, onClick = { })
+    NavigationDrawerItem(label = { Text("Default") }, selected = true, onClick = { })
+  }
+}
+
+/**
  * MS4-18: a `PullToRefreshBox` around a `LazyColumn`. A pull reaches `onRefresh`, which the screen answers by showing
  * `isRefreshing`; the screen's button ends the refresh (`isRefreshing = false`), which hides the indicator.
  */
@@ -133,6 +232,66 @@ fun M3PullToRefresh() {
     Text("refreshing: $refreshing")
     Button(onClick = { refreshing = false }) { Text("Done") }
     PullToRefreshBox(isRefreshing = refreshing, onRefresh = { refreshing = true }) {
+      LazyColumn {
+        items(20) { index -> Text("Row $index") }
+      }
+    }
+  }
+}
+
+/**
+ * MS4-18 remainder: a `PullToRefreshBox` whose `indicator` slot is `PullToRefreshDefaults.Indicator` with the state, the
+ * screen's `isRefreshing` and its own colours (the shape of MS4-31's `RefreshableLazyColumn`): the host's real indicator draws
+ * with those colours, around the state the box runs on.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3PullToRefreshIndicator() {
+  var refreshing by remember { mutableStateOf(false) }
+  val state = rememberPullToRefreshState()
+  Column {
+    Text("refreshing: $refreshing")
+    Button(onClick = { refreshing = false }) { Text("Done") }
+    PullToRefreshBox(
+      isRefreshing = refreshing,
+      onRefresh = { refreshing = true },
+      state = state,
+      indicator = {
+        PullToRefreshDefaults.Indicator(
+          state = state,
+          isRefreshing = refreshing,
+          modifier = Modifier.align(Alignment.TopCenter),
+          containerColor = Color(0xFFFFE082),
+          color = Color(0xFFD32F2F),
+        )
+      },
+    ) {
+      LazyColumn {
+        items(20) { index -> Text("Row $index") }
+      }
+    }
+  }
+}
+
+/**
+ * MS4-18 remainder: a custom indicator that reads the state's `distanceFraction` and shows a different text for each value.
+ * The slot's lambda has no state parameter (it is Compose's plain `BoxScope.() -> Unit`), so this is no K7 error: the read is
+ * an observed field of the remote state, reported by the host at most once a frame.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3PullToRefreshBranching() {
+  var refreshing by remember { mutableStateOf(false) }
+  val state = rememberPullToRefreshState()
+  Column {
+    PullToRefreshBox(
+      isRefreshing = refreshing,
+      onRefresh = { refreshing = true },
+      state = state,
+      indicator = { Text(if (state.distanceFraction > 0f) "indicator: pulling" else "indicator: idle", Modifier.align(Alignment.TopCenter)) },
+    ) {
       LazyColumn {
         items(20) { index -> Text("Row $index") }
       }

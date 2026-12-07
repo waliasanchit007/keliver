@@ -57,6 +57,20 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraPress : d
 	public abstract fun getOnPress ()I
 }
 
+public abstract interface class dev/keliver/compose/core/modifier/ExtraProgressSemantics : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getIndeterminate ()Z
+	public abstract fun getRangeEnd ()F
+	public abstract fun getRangeStart ()F
+	public abstract fun getSteps ()I
+	public abstract fun getValue ()F
+}
+
+public abstract interface class dev/keliver/compose/core/modifier/ExtraSemantics : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getBlock ()Ljava/lang/String;
+	public abstract fun getClear ()Z
+	public abstract fun getMergeDescendants ()Z
+}
+
 public abstract interface class dev/keliver/compose/core/modifier/GenAlpha1 : dev/keliver/Modifier$UnscopedElement {
 	public abstract fun getAlpha ()F
 }

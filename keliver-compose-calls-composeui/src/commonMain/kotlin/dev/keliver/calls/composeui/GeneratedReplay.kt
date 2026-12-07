@@ -344,6 +344,48 @@ public object GeneratedReplay {
       320 -> c320(a, on) // androidx.compose.ui.FrameRateCategory.Companion#Default
       321 -> c321(a, on) // androidx.compose.ui.FrameRateCategory.Companion#High
       322 -> c322(a, on) // androidx.compose.ui.FrameRateCategory.Companion#Normal
+      869 -> c869(a, on) // androidx.compose.ui.autofill.ContentDataType.Companion#Date
+      870 -> c870(a, on) // androidx.compose.ui.autofill.ContentDataType.Companion#List
+      871 -> c871(a, on) // androidx.compose.ui.autofill.ContentDataType.Companion#None
+      872 -> c872(a, on) // androidx.compose.ui.autofill.ContentDataType.Companion#Text
+      873 -> c873(a, on) // androidx.compose.ui.autofill.ContentDataType.Companion#Toggle
+      874 -> c874(a, on) // androidx.compose.ui.autofill.ContentType#plus(other:ContentType)
+      875 -> c875(a, on) // androidx.compose.ui.autofill.ContentType.Companion#AddressAuxiliaryDetails
+      876 -> c876(a, on) // androidx.compose.ui.autofill.ContentType.Companion#AddressCountry
+      877 -> c877(a, on) // androidx.compose.ui.autofill.ContentType.Companion#AddressLocality
+      878 -> c878(a, on) // androidx.compose.ui.autofill.ContentType.Companion#AddressRegion
+      879 -> c879(a, on) // androidx.compose.ui.autofill.ContentType.Companion#AddressStreet
+      880 -> c880(a, on) // androidx.compose.ui.autofill.ContentType.Companion#BirthDateDay
+      881 -> c881(a, on) // androidx.compose.ui.autofill.ContentType.Companion#BirthDateFull
+      882 -> c882(a, on) // androidx.compose.ui.autofill.ContentType.Companion#BirthDateMonth
+      883 -> c883(a, on) // androidx.compose.ui.autofill.ContentType.Companion#BirthDateYear
+      884 -> c884(a, on) // androidx.compose.ui.autofill.ContentType.Companion#CreditCardExpirationDate
+      885 -> c885(a, on) // androidx.compose.ui.autofill.ContentType.Companion#CreditCardExpirationDay
+      886 -> c886(a, on) // androidx.compose.ui.autofill.ContentType.Companion#CreditCardExpirationMonth
+      887 -> c887(a, on) // androidx.compose.ui.autofill.ContentType.Companion#CreditCardExpirationYear
+      888 -> c888(a, on) // androidx.compose.ui.autofill.ContentType.Companion#CreditCardNumber
+      889 -> c889(a, on) // androidx.compose.ui.autofill.ContentType.Companion#CreditCardSecurityCode
+      890 -> c890(a, on) // androidx.compose.ui.autofill.ContentType.Companion#EmailAddress
+      891 -> c891(a, on) // androidx.compose.ui.autofill.ContentType.Companion#Gender
+      892 -> c892(a, on) // androidx.compose.ui.autofill.ContentType.Companion#NewPassword
+      893 -> c893(a, on) // androidx.compose.ui.autofill.ContentType.Companion#NewUsername
+      894 -> c894(a, on) // androidx.compose.ui.autofill.ContentType.Companion#Password
+      895 -> c895(a, on) // androidx.compose.ui.autofill.ContentType.Companion#PersonFirstName
+      896 -> c896(a, on) // androidx.compose.ui.autofill.ContentType.Companion#PersonFullName
+      897 -> c897(a, on) // androidx.compose.ui.autofill.ContentType.Companion#PersonLastName
+      898 -> c898(a, on) // androidx.compose.ui.autofill.ContentType.Companion#PersonMiddleInitial
+      899 -> c899(a, on) // androidx.compose.ui.autofill.ContentType.Companion#PersonMiddleName
+      900 -> c900(a, on) // androidx.compose.ui.autofill.ContentType.Companion#PersonNamePrefix
+      901 -> c901(a, on) // androidx.compose.ui.autofill.ContentType.Companion#PersonNameSuffix
+      902 -> c902(a, on) // androidx.compose.ui.autofill.ContentType.Companion#PhoneCountryCode
+      903 -> c903(a, on) // androidx.compose.ui.autofill.ContentType.Companion#PhoneNumber
+      904 -> c904(a, on) // androidx.compose.ui.autofill.ContentType.Companion#PhoneNumberDevice
+      905 -> c905(a, on) // androidx.compose.ui.autofill.ContentType.Companion#PhoneNumberNational
+      906 -> c906(a, on) // androidx.compose.ui.autofill.ContentType.Companion#PostalAddress
+      907 -> c907(a, on) // androidx.compose.ui.autofill.ContentType.Companion#PostalCode
+      908 -> c908(a, on) // androidx.compose.ui.autofill.ContentType.Companion#PostalCodeExtended
+      909 -> c909(a, on) // androidx.compose.ui.autofill.ContentType.Companion#SmsOtpCode
+      910 -> c910(a, on) // androidx.compose.ui.autofill.ContentType.Companion#Username
       323 -> c323(a, on) // androidx.compose.ui.geometry.CornerRadius#<init>(packedValue:Long)
       324 -> c324(a, on) // androidx.compose.ui.geometry.CornerRadius#copy(x:Float,y:Float)
       325 -> c325(a, on) // androidx.compose.ui.geometry.CornerRadius#div(operand:Float)
@@ -516,6 +558,12 @@ public object GeneratedReplay {
       492 -> c492(a, on) // androidx.compose.ui.layout.WindowInsetsRulers.Companion#Waterfall
       493 -> c493(a, on) // androidx.compose.ui.layout.WindowInsetsRulers.Companion#innermostOf(windowInsetsRulers:WindowInsetsRulers...)
       494 -> c494(a, on) // androidx.compose.ui.layout.lerp(start:ScaleFactor,stop:ScaleFactor,fraction:Float)
+      911 -> c911(a, on) // androidx.compose.ui.semantics.CollectionInfo#<init>(rowCount:Int,columnCount:Int)
+      912 -> c912(a, on) // androidx.compose.ui.semantics.CollectionItemInfo#<init>(rowIndex:Int,rowSpan:Int,columnIndex:Int,columnSpan:Int)
+      913 -> c913(a, on) // androidx.compose.ui.semantics.InputTextSuggestionState#<init>(isCommittedByInputMethodEditor:Boolean,isTransliterationSuggestionSelected:Boolean)
+      914 -> c914(a, on) // androidx.compose.ui.semantics.LiveRegionMode.Companion#Assertive
+      915 -> c915(a, on) // androidx.compose.ui.semantics.LiveRegionMode.Companion#Polite
+      916 -> c916(a, on) // androidx.compose.ui.semantics.ProgressBarRangeInfo.Companion#Indeterminate
       495 -> c495(a, on) // androidx.compose.ui.text.AnnotatedString#<init>(text:String,annotations:List<AnnotatedString.Range<AnnotatedString.Annotation>>)
       496 -> c496(a, on) // androidx.compose.ui.text.AnnotatedString#plus(other:AnnotatedString)
       497 -> c497(a, on) // androidx.compose.ui.text.AnnotatedString#subSequence(range:TextRange)
@@ -2005,6 +2053,50 @@ public object GeneratedReplay {
   private fun c320(a: JsonObject, on: Any?): Any = androidx.compose.ui.FrameRateCategory.Default
   private fun c321(a: JsonObject, on: Any?): Any = androidx.compose.ui.FrameRateCategory.High
   private fun c322(a: JsonObject, on: Any?): Any = androidx.compose.ui.FrameRateCategory.Normal
+  private fun c869(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentDataType.Date
+  private fun c870(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentDataType.List
+  private fun c871(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentDataType.None
+  private fun c872(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentDataType.Text
+  private fun c873(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentDataType.Toggle
+  private fun c874(a: JsonObject, on: Any?): Any = (on as androidx.compose.ui.autofill.ContentType).plus(
+      other = a.getValue("other").let { (GeneratedReplay.replay(it) as androidx.compose.ui.autofill.ContentType) }
+    )
+  private fun c875(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.AddressAuxiliaryDetails
+  private fun c876(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.AddressCountry
+  private fun c877(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.AddressLocality
+  private fun c878(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.AddressRegion
+  private fun c879(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.AddressStreet
+  private fun c880(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.BirthDateDay
+  private fun c881(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.BirthDateFull
+  private fun c882(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.BirthDateMonth
+  private fun c883(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.BirthDateYear
+  private fun c884(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.CreditCardExpirationDate
+  private fun c885(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.CreditCardExpirationDay
+  private fun c886(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.CreditCardExpirationMonth
+  private fun c887(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.CreditCardExpirationYear
+  private fun c888(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.CreditCardNumber
+  private fun c889(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.CreditCardSecurityCode
+  private fun c890(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.EmailAddress
+  private fun c891(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.Gender
+  private fun c892(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.NewPassword
+  private fun c893(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.NewUsername
+  private fun c894(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.Password
+  private fun c895(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.PersonFirstName
+  private fun c896(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.PersonFullName
+  private fun c897(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.PersonLastName
+  private fun c898(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.PersonMiddleInitial
+  private fun c899(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.PersonMiddleName
+  private fun c900(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.PersonNamePrefix
+  private fun c901(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.PersonNameSuffix
+  private fun c902(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.PhoneCountryCode
+  private fun c903(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.PhoneNumber
+  private fun c904(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.PhoneNumberDevice
+  private fun c905(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.PhoneNumberNational
+  private fun c906(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.PostalAddress
+  private fun c907(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.PostalCode
+  private fun c908(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.PostalCodeExtended
+  private fun c909(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.SmsOtpCode
+  private fun c910(a: JsonObject, on: Any?): Any = androidx.compose.ui.autofill.ContentType.Username
   private fun c323(a: JsonObject, on: Any?): Any = androidx.compose.ui.geometry.CornerRadius(
       packedValue = a.getValue("packedValue").let { it.jsonPrimitive.long }
     )
@@ -2418,6 +2510,23 @@ public object GeneratedReplay {
       stop = a.getValue("stop").let { (GeneratedReplay.replay(it) as androidx.compose.ui.layout.ScaleFactor) },
       fraction = a.getValue("fraction").let { decodeFloat(it) }
     )
+  private fun c911(a: JsonObject, on: Any?): Any = androidx.compose.ui.semantics.CollectionInfo(
+      rowCount = a.getValue("rowCount").let { it.jsonPrimitive.int },
+      columnCount = a.getValue("columnCount").let { it.jsonPrimitive.int }
+    )
+  private fun c912(a: JsonObject, on: Any?): Any = androidx.compose.ui.semantics.CollectionItemInfo(
+      rowIndex = a.getValue("rowIndex").let { it.jsonPrimitive.int },
+      rowSpan = a.getValue("rowSpan").let { it.jsonPrimitive.int },
+      columnIndex = a.getValue("columnIndex").let { it.jsonPrimitive.int },
+      columnSpan = a.getValue("columnSpan").let { it.jsonPrimitive.int }
+    )
+  private fun c913(a: JsonObject, on: Any?): Any = androidx.compose.ui.semantics.InputTextSuggestionState(
+      isCommittedByInputMethodEditor = a["isCommittedByInputMethodEditor"]?.let { it.jsonPrimitive.boolean } ?: (false),
+      isTransliterationSuggestionSelected = a["isTransliterationSuggestionSelected"]?.let { it.jsonPrimitive.boolean } ?: (false)
+    )
+  private fun c914(a: JsonObject, on: Any?): Any = androidx.compose.ui.semantics.LiveRegionMode.Assertive
+  private fun c915(a: JsonObject, on: Any?): Any = androidx.compose.ui.semantics.LiveRegionMode.Polite
+  private fun c916(a: JsonObject, on: Any?): Any = androidx.compose.ui.semantics.ProgressBarRangeInfo.Indeterminate
   private fun c495(a: JsonObject, on: Any?): Any = androidx.compose.ui.text.AnnotatedString(
       text = a.getValue("text").let { it.jsonPrimitive.content }
     )
