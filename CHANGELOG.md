@@ -444,6 +444,48 @@ Tools bundle (its own release line; in the next tools release, not in 0.5.0):
   report (#373).
 - Build: Spotless names ktlint's code style (`intellij_idea`), so a pull request's check is as strict as
   main's (#391); Tooling test modules fork a fresh JVM every four test classes (#376).
+- Animation: `keyframes`, `repeatable`, `infiniteRepeatable`, `updateTransition` (`animateFloat`/`animateDp`/
+  `animateColor`) and `rememberInfiniteTransition` (`animateFloat`/`animateColor`) in guest code, animated on the
+  host (#387). A value of `updateTransition` whose target changes while it is still moving animates as Compose's
+  `Transition` does: a non-spring spec is replaced by the interruption spring, it starts from the last frame with
+  its velocity, and a settled value keeps its last velocity. References carry two new optional keys, `"tr"` and
+  `"seg"`; a host built before them ignores both (#402).
+- App components (experimental): annotate your own commonMain composable with `@KeliverAppComponent`
+  (`dev.keliver:keliver-compose-annotations`, opt-in `ExperimentalKeliverAppComponentsApi`). The
+  `dev.keliver.app-components` Gradle plugin generates its guest stub, host renderer, editor metadata and an
+  append-only lock in your repository, and your root with your group at dependency tag 100. Requires a `jvm()`
+  target on the component module. See docs/USAGE.md, "App components" (#393).
+- Material 3 date and time pickers (`TimePicker`, `DatePicker`, `DateRangePicker`, `DatePickerDialog`,
+  `TimePickerDialog`) in the optional group `material3-pickers`; sheets, dialogs, menus and search bars
+  (`ModalBottomSheet`, `BottomSheetScaffold`, `AlertDialog`, `BasicAlertDialog`, `DropdownMenu`,
+  `DropdownMenuItem`, `SearchBar`, `DockedSearchBar`) in `material3-overlays`. Core gains
+  `CenterAlignedTopAppBar`, `MediumTopAppBar`, `LargeTopAppBar`, `BottomAppBar`, `NavigationBar`,
+  `NavigationRail`, `NavigationRailItem`, `PrimaryTabRow`, `SecondaryTabRow`, `Tab` and `LeadingIconTab` (#395);
+  and `ModalNavigationDrawer`, `DismissibleNavigationDrawer`, `PermanentNavigationDrawer`, `ModalDrawerSheet`,
+  `DismissibleDrawerSheet`, `PermanentDrawerSheet`, `NavigationDrawerItem`, `SnackbarHost`, `Snackbar`,
+  `SwipeToDismissBox` and `PullToRefreshBox` (with `DrawerState`, `SnackbarHostState`, `SwipeToDismissBoxState`
+  and `PullToRefreshState`), and `Scaffold(floatingActionButtonPosition = FabPosition.…)`. An overload of a
+  widget in `material3-pickers` or `material3-overlays` that is not generated is a compile error with a Keliver
+  message again (it was an unresolved reference) (#403).
+- Portal: the `Compiled_<screen>.kt` stamp is a digest of the screen source, so it no longer churns in git on
+  edits that leave the source unchanged (#396).
+- Text-field input options in the generated API: `keyboardOptions` (`KeyboardOptions`, `KeyboardType`,
+  `ImeAction`, `KeyboardCapitalization`) on `TextField`, `OutlinedTextField` and `BasicTextField` (both
+  overloads); `visualTransformation` (`PasswordVisualTransformation`) and `keyboardActions` on the `String`
+  overloads; `lineLimits` (`TextFieldLineLimits`) and `onKeyboardAction` (`KeyboardActionHandler`) on the
+  `TextFieldState` overloads. A handler's `defaultKeyboardAction` / `performDefaultAction` runs on the host after
+  the handler returns. `inputTransformation` and `outputTransformation` do not cross (they run on every
+  keystroke); their errors name the guest's own filter in `onValueChange` (#400).
+- Generated Compose API: widgets that extend their parent's scope generate with Compose's exact shape and
+  resolve it as Kotlin does (the nearest enclosing scope): `SingleChoiceSegmentedButtonRow`/
+  `MultiChoiceSegmentedButtonRow` with `SegmentedButton`, `NavigationBarItem` (core), and `TooltipBox`/
+  `PlainTooltip`/`RichTooltip` with `TooltipState` (material3-overlays) (#401).
+- Google's Compose samples (695) vendored as the realistic same-source corpus, with an expected-status manifest
+  (a ratchet: 139 compile as guest code after #403) and a probe that lists newly compiling samples; a semantics
+  oracle beside the pixel oracle (native and guest unmerged semantics trees compared over the generated corpus
+  and the compiling Google samples); coil's `AsyncImage` has a same-source set of its own (a fake image loader,
+  0 differing pixels), and the generator's config gains `corpus.coveredBy` for samples that live in another
+  module's tests (#397).
 
 In the repository, not the bundle: `scripts/keliver-nf4-ios-sim.sh` measures NF4's cold start on an iOS
   simulator with a running guest (start at the first screen or in `init()`, each with and without a prefetch)
