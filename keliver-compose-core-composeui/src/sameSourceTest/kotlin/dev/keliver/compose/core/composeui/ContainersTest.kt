@@ -48,12 +48,16 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.M3DrawerCommands as GuestM3DrawerCommands
 import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefresh as GuestM3PullToRefresh
+import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefreshBranching as GuestM3PullToRefreshBranching
+import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefreshIndicator as GuestM3PullToRefreshIndicator
 import dev.keliver.compose.core.composeui.samples.guest.M3ScaffoldComplete as GuestM3ScaffoldComplete
 import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarCommands as GuestM3SnackbarCommands
 import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarDismissed as GuestM3SnackbarDismissed
 import dev.keliver.compose.core.composeui.samples.guest.M3SwipeToDismiss as GuestM3SwipeToDismiss
 import dev.keliver.compose.core.composeui.samples.native.M3DrawerCommands as NativeM3DrawerCommands
 import dev.keliver.compose.core.composeui.samples.native.M3PullToRefresh as NativeM3PullToRefresh
+import dev.keliver.compose.core.composeui.samples.native.M3PullToRefreshBranching as NativeM3PullToRefreshBranching
+import dev.keliver.compose.core.composeui.samples.native.M3PullToRefreshIndicator as NativeM3PullToRefreshIndicator
 import dev.keliver.compose.core.composeui.samples.native.M3ScaffoldComplete as NativeM3ScaffoldComplete
 import dev.keliver.compose.core.composeui.samples.native.M3SnackbarCommands as NativeM3SnackbarCommands
 import dev.keliver.compose.core.composeui.samples.native.M3SnackbarDismissed as NativeM3SnackbarDismissed
@@ -242,7 +246,7 @@ class ContainersTest {
   private class PullRun(val steps: List<String>, val frames: List<ImageBitmap>)
 
   @OptIn(ExperimentalTestApi::class)
-  private fun pullRun(host: GuestOnHost?): PullRun {
+  private fun pullRun(host: GuestOnHost?, native: @Composable () -> Unit = { NativeM3PullToRefresh() }): PullRun {
     val steps = mutableListOf<String>()
     val frames = mutableListOf<ImageBitmap>()
     runSkikoComposeUiTest(size = Size(360f, 640f), density = Density(1f)) {
@@ -250,7 +254,7 @@ class ContainersTest {
       setContent {
         Theme {
           Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
-            if (host != null) Box(Modifier.fillMaxSize().testTag("guest")) { host.root.Render(null) } else NativeM3PullToRefresh()
+            if (host != null) Box(Modifier.fillMaxSize().testTag("guest")) { host.root.Render(null) } else native()
           }
         }
       }
@@ -317,6 +321,78 @@ class ContainersTest {
     for ((i, name) in listOf("start", "mid-pull", "end").withIndex()) {
       assertEquals(0, differingPixels(native.frames[i], guest.frames[i], "ms4-18/pull-$name-diff.png"), "$name: pixels that differ between native Compose and the guest")
     }
+  }
+
+  /**
+   * MS4-18 remainder: a guest `PullToRefreshDefaults.Indicator` in the box's `indicator` slot, with its own colours. The steps and the
+   * frames are the native sample's (the indicator draws with the box's real state), and the colours reached the host: the
+   * coloured frames differ from the default indicator's (the MS4-31 recipe passes `color` through).
+   */
+  @Test fun aGuestIndicatorWithAColourDrawsTheSamePixelsAsNativeComposeAndTheColourReachesTheHost() {
+    val expected = listOf(
+      "start: refreshing false, indicators 0",
+      "mid-pull: refreshing false",
+      "after a pull taken back: refreshing false",
+      "after the release: refreshing true, indicator shown true",
+      "after isRefreshing = false: refreshing false, indicator shown false",
+    )
+    val native = pullRun(null) { NativeM3PullToRefreshIndicator() }
+    assertEquals(expected, native.steps, "the native sample's steps")
+    val guest = pullRun(guestOnHost { GuestM3PullToRefreshIndicator() }.also { hosts += it })
+    assertEquals(expected, guest.steps, "the guest's steps, through the generated PullToRefreshDefaults.Indicator and the box's real state")
+    val plain = pullRun(null)
+    for ((i, name) in listOf("start", "mid-pull", "end").withIndex()) {
+      saveImage("ms4-18/indicator-$name-native.png", native.frames[i])
+      saveImage("ms4-18/indicator-$name-guest.png", guest.frames[i])
+      assertEquals(0, differingPixels(native.frames[i], guest.frames[i], "ms4-18/indicator-$name-diff.png"), "$name: pixels that differ between native Compose and the guest")
+    }
+    assertTrue(differingPixels(native.frames[0], native.frames[1], "ms4-18/indicator-moved-diff.png") > 0, "the held pull shows the indicator")
+    assertTrue(differingPixels(plain.frames[1], guest.frames[1], "ms4-18/indicator-colour-diff.png") > 0, "the guest's colours reached the host: its held-pull frame is not the default indicator's")
+  }
+
+  /** The text a custom indicator shows from the state's `distanceFraction`, before and during a held pull, on one side. */
+  private fun branchingSteps(host: GuestOnHost?, native: @Composable () -> Unit): List<String> {
+    val steps = mutableListOf<String>()
+    runSkikoComposeUiTest(size = Size(360f, 640f), density = Density(1f)) {
+      mainClock.autoAdvance = false
+      setContent {
+        Theme {
+          Box(Modifier.size(360.dp, 640.dp).testTag("slot")) {
+            if (host != null) Box(Modifier.fillMaxSize().testTag("guest")) { host.root.Render(null) } else native()
+          }
+        }
+      }
+      fun advance(n: Int) = repeat(n) {
+        mainClock.advanceTimeByFrame()
+        host?.pump(mainClock.currentTime * 1_000_000)
+      }
+      fun shown() = listOf("indicator: idle", "indicator: pulling").singleOrNull { onAllNodesWithText(it).fetchSemanticsNodes().size == 1 } ?: "?"
+      advance(SETTLE)
+      steps += "start: ${shown()}"
+      mainClock.autoAdvance = true
+      onNodeWithTag("slot").performTouchInput {
+        down(Offset(28f, 156f))
+        repeat(6) { moveBy(Offset(0f, 40f), delayMillis = 50) }
+      }
+      mainClock.autoAdvance = false
+      advance(8)
+      steps += "mid-pull: ${shown()}"
+      // Release the pointer before the run ends (a drag still held when the content is disposed is Compose's own teardown failure).
+      mainClock.autoAdvance = true
+      onNodeWithTag("slot").performTouchInput { up() }
+    }
+    return steps
+  }
+
+  /**
+   * A custom indicator that BRANCHES on the state's values. The task text expected a K7 slot error (a composable the host chooses
+   * from its own state); it is none here: `PullToRefreshBox.indicator` is Compose's plain `BoxScope.() -> Unit` (K3), the guest
+   * composes the slot, and a read of `distanceFraction` is an observed field of the remote state. The branch follows the real pull.
+   */
+  @Test fun aCustomIndicatorThatBranchesOnTheStateFollowsTheRealPull() {
+    val expected = listOf("start: indicator: idle", "mid-pull: indicator: pulling")
+    assertEquals(expected, branchingSteps(null) { NativeM3PullToRefreshBranching() }, "the native sample's steps")
+    assertEquals(expected, branchingSteps(guestOnHost { GuestM3PullToRefreshBranching() }.also { hosts += it }) { }, "the guest's steps")
   }
 
   /** [M3ScaffoldComplete] before and after a tap on the FAB, on one side. */

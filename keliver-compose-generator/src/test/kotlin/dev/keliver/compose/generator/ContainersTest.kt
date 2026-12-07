@@ -44,12 +44,42 @@ class ContainersTest {
     assertTrue("shape: dev.keliver.compose.ui.graphics.Shape = TODO(\"unreachable\")" in explicit, "passing a shape is the error overload:\n$explicit")
   }
 
-  /** A bare call of a member imported from a `*Defaults` object is classified like the qualified one: the indicator's default is the host's. */
-  @Test fun aSlotDefaultThatCallsAnImportedDefaultsMemberIsLeftToTheHost() {
+  /**
+   * MS4-18 remainder (design §32): a composable member of an object (`PullToRefreshDefaults.Indicator`) is a widget of its own,
+   * declared in an object of the same name so a call reads as Compose's. Its slot default (the box's `indicator`) is then
+   * guest-writable text that calls it, so the slot crosses and the error overload (and the `vararg` stub) are gone.
+   */
+  @Test fun aComposableMemberOfAnObjectIsAWidgetAndItsSlotDefaultCallsIt() {
     val main = pullGuest.substringAfter("public fun PullToRefreshBox(\n").substringBefore(") {")
-    assertFalse("indicator" in main, main)
-    assertFalse("import dev.keliver.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator" in pullGuest, "no import of a guest object that does not exist")
-    assertTrue("'indicator': its default: `PullToRefreshDefaults.Indicator`: it is a composable that draws, not a value" in pullGuest)
+    assertTrue("indicator: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.BoxScope.() -> kotlin.Unit = { Indicator(" in main, main)
+    assertTrue("import dev.keliver.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator" in pullGuest, "the bare call names the object's member")
+    assertTrue("public object PullToRefreshDefaults {" in pullGuest)
+    assertTrue("  public fun Indicator(" in pullGuest)
+    assertEquals(1, Regex("""public fun PullToRefreshBox\(""").findAll(pullGuest).count(), "no error overload beside it")
+    assertFalse("it is a composable that draws, not a value" in pullGuest)
+    // The object is declared once, in core's guest: members the defaults name (`indicatorColor`) are in it, and values has no copy.
+    assertTrue("public val indicatorColor: dev.keliver.compose.ui.graphics.Color" in pullGuest)
+    assertFalse(File("../keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/pulltorefresh/GeneratedDefaults.kt").exists(), "an object has one declaration")
+    assertFalse("PullToRefreshDefaults.Indicator(vararg" in File("../keliver-compose-values/api/keliver-compose-values.api").readText())
+  }
+
+  /** The member's defaults name the object's own members, written `Owner.member` (Compose's `this.indicatorColor`, bare `IndicatorMaxDistance`). */
+  @Test fun anObjectMembersDefaultsNameItsOwnersMembersQualified() {
+    val member = pullGuest.substringAfter("  public fun Indicator(\n").substringBefore(") {")
+    assertTrue("containerColor: dev.keliver.compose.ui.graphics.Color = PullToRefreshDefaults.indicatorContainerColor" in member, member)
+    assertTrue("color: dev.keliver.compose.ui.graphics.Color = PullToRefreshDefaults.indicatorColor" in member, member)
+    assertTrue("maxDistance: dev.keliver.compose.ui.unit.Dp = PullToRefreshDefaults.IndicatorMaxDistance" in member, member)
+    assertFalse("this." in member, member)
+  }
+
+  /** The host draws the member with the state of the box around it (the box hands its real state down its slots), else its own. */
+  @Test fun theHostCallsTheMemberWithTheStateOfTheEnclosingBox() {
+    val host = File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt").readText()
+    assertTrue("androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator(" in host)
+    assertTrue("val state = (hostedState(p_state as dev.keliver.compose.remote.RemoteObjectWire) as? androidx.compose.material3.pulltorefresh.PullToRefreshState) ?: GeneratedRemoteObjects.hostPullToRefreshState(" in host)
+    assertTrue("indicator = { ProvideHostedState((p_state as dev.keliver.compose.remote.RemoteObjectWire).id, state) {" in host)
+    // Only the widget whose slots hold an object member's state class hands its state down: no other widget's output changes.
+    assertEquals(2, Regex("""ProvideHostedState\(""").findAll(host).count(), "the box's two slots only")
   }
 
   /** A type the guest declares for real (a remote object's value enum, a generated scope) gets no placeholder beside it. */

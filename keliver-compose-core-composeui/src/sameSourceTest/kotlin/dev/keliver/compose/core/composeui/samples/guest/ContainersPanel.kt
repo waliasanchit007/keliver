@@ -39,10 +39,14 @@ import dev.keliver.compose.material3.SnackbarHost
 import dev.keliver.compose.material3.SwipeToDismissBox
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.pulltorefresh.PullToRefreshBox
+import dev.keliver.compose.material3.pulltorefresh.PullToRefreshDefaults
+import dev.keliver.compose.material3.pulltorefresh.rememberPullToRefreshState
 import dev.keliver.compose.material3.rememberDrawerState
 import dev.keliver.compose.material3.rememberSnackbarHostState
 import dev.keliver.compose.material3.rememberSwipeToDismissBoxState
+import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.graphics.Color
 import kotlinx.coroutines.launch
 
 /**
@@ -133,6 +137,66 @@ fun M3PullToRefresh() {
     Text("refreshing: $refreshing")
     Button(onClick = { refreshing = false }) { Text("Done") }
     PullToRefreshBox(isRefreshing = refreshing, onRefresh = { refreshing = true }) {
+      LazyColumn {
+        items(20) { index -> Text("Row $index") }
+      }
+    }
+  }
+}
+
+/**
+ * MS4-18 remainder: a `PullToRefreshBox` whose `indicator` slot is `PullToRefreshDefaults.Indicator` with the state, the
+ * screen's `isRefreshing` and its own colours (the shape of MS4-31's `RefreshableLazyColumn`): the host's real indicator draws
+ * with those colours, around the state the box runs on.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3PullToRefreshIndicator() {
+  var refreshing by remember { mutableStateOf(false) }
+  val state = rememberPullToRefreshState()
+  Column {
+    Text("refreshing: $refreshing")
+    Button(onClick = { refreshing = false }) { Text("Done") }
+    PullToRefreshBox(
+      isRefreshing = refreshing,
+      onRefresh = { refreshing = true },
+      state = state,
+      indicator = {
+        PullToRefreshDefaults.Indicator(
+          state = state,
+          isRefreshing = refreshing,
+          modifier = Modifier.align(Alignment.TopCenter),
+          containerColor = Color(0xFFFFE082),
+          color = Color(0xFFD32F2F),
+        )
+      },
+    ) {
+      LazyColumn {
+        items(20) { index -> Text("Row $index") }
+      }
+    }
+  }
+}
+
+/**
+ * MS4-18 remainder: a custom indicator that reads the state's `distanceFraction` and shows a different text for each value.
+ * The slot's lambda has no state parameter (it is Compose's plain `BoxScope.() -> Unit`), so this is no K7 error: the read is
+ * an observed field of the remote state, reported by the host at most once a frame.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3PullToRefreshBranching() {
+  var refreshing by remember { mutableStateOf(false) }
+  val state = rememberPullToRefreshState()
+  Column {
+    PullToRefreshBox(
+      isRefreshing = refreshing,
+      onRefresh = { refreshing = true },
+      state = state,
+      indicator = { Text(if (state.distanceFraction > 0f) "indicator: pulling" else "indicator: idle", Modifier.align(Alignment.TopCenter)) },
+    ) {
       LazyColumn {
         items(20) { index -> Text("Row $index") }
       }
