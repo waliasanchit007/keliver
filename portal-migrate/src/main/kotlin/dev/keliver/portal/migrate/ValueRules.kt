@@ -1,0 +1,59 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.portal.migrate
+
+/**
+ * The named value rules a table entry's `convert.args[].rule` may use. Each takes the legacy argument's source text
+ * and returns the generated argument's text, or null when it cannot convert that expression (the tool then reports
+ * the call instead of guessing). Anything that is not a literal or a plain expression stays untouched inside the
+ * result, so nested conversions (a lambda holding more legacy calls) are applied by the caller around it.
+ */
+object ValueRules {
+  val NAMES: Set<String> = setOf("verbatim", "dpInt", "color", "roundedShape", "percentFloat", "toFloat")
+
+  /** An Int dp value (`8`) -> `8.dp`; an expression -> `(expr).dp`. */
+  fun dpInt(text: String): String = if (text.isIntLiteral()) "$text.dp" else "(${text.trim()}).dp"
+
+  /** A legacy `Dp(12.0)` / `Dp(x)` value -> `12.dp` / `x.dp`; a `Dp`-typed expression -> `expr.value.dp`. */
+  fun legacyDp(text: String): String {
+    val t = text.trim()
+    val m = Regex("""^Dp\((.*)\)$""", RegexOption.DOT_MATCHES_ALL).matchEntire(t)
+    if (m != null) {
+      val inner = m.groupValues[1].trim()
+      val number = inner.toDoubleOrNull()
+      return when {
+        number != null && number == Math.floor(number) && !inner.contains('e', ignoreCase = true) -> "${number.toLong()}.dp"
+        number != null -> "$inner.dp"
+        else -> "($inner).dp"
+      }
+    }
+    return "$t.value.dp"
+  }
+
+  fun apply(rule: String, text: String): String? = when (rule) {
+    "verbatim" -> text
+    "dpInt" -> dpInt(text)
+    "color" -> "Color($text)"
+    "roundedShape" -> "RoundedCornerShape(${dpInt(text)})"
+    "percentFloat" -> "${text.wrapIfNeeded()} / 100f"
+    "toFloat" -> "${text.wrapIfNeeded()}.toFloat()"
+    else -> null
+  }
+
+  private fun String.isIntLiteral(): Boolean = trim().matches(Regex("-?[0-9]+"))
+
+  private fun String.wrapIfNeeded(): String = if (trim().matches(Regex("-?[A-Za-z0-9_.]+"))) trim() else "(${trim()})"
+}

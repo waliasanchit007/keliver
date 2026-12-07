@@ -1,0 +1,48 @@
+// PENDING (MS4-31, docs/MIGRATION_TOOL.md): the recipe for legacy `RefreshableLazyList`.
+// It is GUEST code (a composition of the generated API, not a host app component: its `content` is a
+// LazyListScope block, which cannot cross an app component). It cannot compile until MS4-18's remainder lands the
+// guest `PullToRefreshDefaults.Indicator` (the `indicator` slot of PullToRefreshBox); today that slot is an error
+// overload in the generated API. Then this file moves to a guest source set, loses the `.txt`, and the mapping test's
+// pending list loses `RedwoodLazyLayout.RefreshableLazyList`.
+package legacy.recipes
+
+import androidx.compose.runtime.Composable
+import dev.keliver.compose.foundation.lazy.LazyColumn
+import dev.keliver.compose.foundation.lazy.LazyListScope
+import dev.keliver.compose.material3.pulltorefresh.PullToRefreshBox
+import dev.keliver.compose.material3.pulltorefresh.PullToRefreshDefaults
+import dev.keliver.compose.material3.pulltorefresh.rememberPullToRefreshState
+import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.graphics.Color
+
+/**
+ * Legacy `RefreshableLazyList` (vertical): [isRefreshing] is the legacy `refreshing`, [onRefresh] its (nullable)
+ * `onRefresh`, [pullRefreshContentColor] the indicator's ARGB colour. The legacy windowing properties
+ * (`itemsBefore`, `itemsAfter`, `onViewportChanged`, `scrollItemIndex`) and `placeholder` have no counterpart: the
+ * migration tool reports them.
+ */
+@Composable
+fun RefreshableLazyColumn(
+  isRefreshing: Boolean,
+  onRefresh: () -> Unit,
+  pullRefreshContentColor: Int = -16777216,
+  modifier: Modifier = Modifier,
+  content: LazyListScope.() -> Unit,
+) {
+  val state = rememberPullToRefreshState()
+  PullToRefreshBox(
+    isRefreshing = isRefreshing,
+    onRefresh = onRefresh,
+    modifier = modifier,
+    state = state,
+    indicator = {
+      PullToRefreshDefaults.Indicator(
+        state = state,
+        isRefreshing = isRefreshing,
+        color = Color(pullRefreshContentColor),
+      )
+    },
+  ) {
+    LazyColumn(content = content)
+  }
+}

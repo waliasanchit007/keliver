@@ -1,0 +1,253 @@
+{
+  "group": "legacyrecipes",
+  "level": 1,
+  "nextWidgetTag": 10,
+  "nextModifierTag": 1,
+  "widgets": {
+    "legacy.recipes/AnimatedBorder(cornerRadiusDp:kotlin.Int,strokeWidthDp:kotlin.Int,baseColorArgb:kotlin.Int,cometColorArgb:kotlin.Int,durationMs:kotlin.Int,segmentLenDp:kotlin.Int,onClick:(()->kotlin.Unit)?,effect:kotlin.Int,colorsArgb:kotlin.String,modifier:androidx.compose.ui.Modifier,children:@Composable ()->kotlin.Unit)": {
+      "tag": 1,
+      "name": "GenAnimatedBorder1",
+      "params": {
+        "cornerRadiusDp": 1,
+        "strokeWidthDp": 2,
+        "baseColorArgb": 3,
+        "cometColorArgb": 4,
+        "durationMs": 5,
+        "segmentLenDp": 6,
+        "onClick": 7,
+        "effect": 8,
+        "colorsArgb": 9,
+        "modifier": 10,
+        "children": 11
+      },
+      "since": 1,
+      "wire": {
+        "cornerRadiusDp": 1,
+        "strokeWidthDp": 1,
+        "baseColorArgb": 1,
+        "cometColorArgb": 1,
+        "durationMs": 1,
+        "segmentLenDp": 1,
+        "onClick": 1,
+        "effect": 1,
+        "colorsArgb": 1,
+        "children": 1
+      }
+    },
+    "legacy.recipes/BlurBox(radiusDp:kotlin.Int,modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)": {
+      "tag": 7,
+      "name": "GenBlurBox1",
+      "params": {
+        "radiusDp": 1,
+        "modifier": 2,
+        "content": 3
+      },
+      "since": 1,
+      "wire": {
+        "radiusDp": 1,
+        "content": 1
+      }
+    },
+    "legacy.recipes/Reuse(modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)": {
+      "tag": 8,
+      "name": "GenReuse1",
+      "params": {
+        "modifier": 1,
+        "content": 2
+      },
+      "since": 1,
+      "wire": {
+        "content": 1
+      }
+    },
+    "legacy.recipes/RichText(spans:kotlin.String,fontSize:kotlin.Int,bold:kotlin.Boolean,align:kotlin.Int,lineHeightSp:kotlin.Int,maxLines:kotlin.Int,colorArgb:kotlin.Int,modifier:androidx.compose.ui.Modifier)": {
+      "tag": 2,
+      "name": "GenRichText1",
+      "params": {
+        "spans": 1,
+        "fontSize": 2,
+        "bold": 3,
+        "align": 4,
+        "lineHeightSp": 5,
+        "maxLines": 6,
+        "colorArgb": 7,
+        "modifier": 8
+      },
+      "since": 1,
+      "wire": {
+        "spans": 1,
+        "fontSize": 1,
+        "bold": 1,
+        "align": 1,
+        "lineHeightSp": 1,
+        "maxLines": 1,
+        "colorArgb": 1
+      }
+    },
+    "legacy.recipes/SelectionTag(handle:kotlin.Int,modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)": {
+      "tag": 9,
+      "name": "GenSelectionTag1",
+      "params": {
+        "handle": 1,
+        "modifier": 2,
+        "content": 3
+      },
+      "since": 1,
+      "wire": {
+        "handle": 1,
+        "content": 1
+      }
+    },
+    "legacy.recipes/Shimmer(widthDp:kotlin.Int,heightDp:kotlin.Int,cornerRadiusDp:kotlin.Int,modifier:androidx.compose.ui.Modifier)": {
+      "tag": 5,
+      "name": "GenShimmer1",
+      "params": {
+        "widthDp": 1,
+        "heightDp": 2,
+        "cornerRadiusDp": 3,
+        "modifier": 4
+      },
+      "since": 1,
+      "wire": {
+        "widthDp": 1,
+        "heightDp": 1,
+        "cornerRadiusDp": 1
+      }
+    },
+    "legacy.recipes/StyledBox(colorArgb:kotlin.Int,gradientStartArgb:kotlin.Int,gradientEndArgb:kotlin.Int,cornerRadiusDp:kotlin.Int,widthDp:kotlin.Int,heightDp:kotlin.Int,paddingDp:kotlin.Int,fillWidth:kotlin.Boolean,contentAlignment:kotlin.Int,offsetYDp:kotlin.Int,elevationDp:kotlin.Int,borderColorArgb:kotlin.Int,borderWidthDp:kotlin.Int,onClick:(()->kotlin.Unit)?,gradientVertical:kotlin.Boolean,gradientColorsArgb:kotlin.String,gradientStops:kotlin.String,gradientDirection:kotlin.Int,cornerTopStartDp:kotlin.Int,cornerTopEndDp:kotlin.Int,cornerBottomStartDp:kotlin.Int,cornerBottomEndDp:kotlin.Int,modifier:androidx.compose.ui.Modifier,children:@Composable ()->kotlin.Unit)": {
+      "tag": 3,
+      "name": "GenStyledBox1",
+      "params": {
+        "colorArgb": 1,
+        "gradientStartArgb": 2,
+        "gradientEndArgb": 3,
+        "cornerRadiusDp": 4,
+        "widthDp": 5,
+        "heightDp": 6,
+        "paddingDp": 7,
+        "fillWidth": 8,
+        "contentAlignment": 9,
+        "offsetYDp": 10,
+        "elevationDp": 11,
+        "borderColorArgb": 12,
+        "borderWidthDp": 13,
+        "onClick": 14,
+        "gradientVertical": 15,
+        "gradientColorsArgb": 16,
+        "gradientStops": 17,
+        "gradientDirection": 18,
+        "cornerTopStartDp": 19,
+        "cornerTopEndDp": 20,
+        "cornerBottomStartDp": 21,
+        "cornerBottomEndDp": 22,
+        "modifier": 23,
+        "children": 24
+      },
+      "since": 1,
+      "wire": {
+        "colorArgb": 1,
+        "gradientStartArgb": 1,
+        "gradientEndArgb": 1,
+        "cornerRadiusDp": 1,
+        "widthDp": 1,
+        "heightDp": 1,
+        "paddingDp": 1,
+        "fillWidth": 1,
+        "contentAlignment": 1,
+        "offsetYDp": 1,
+        "elevationDp": 1,
+        "borderColorArgb": 1,
+        "borderWidthDp": 1,
+        "onClick": 1,
+        "gradientVertical": 1,
+        "gradientColorsArgb": 1,
+        "gradientStops": 1,
+        "gradientDirection": 1,
+        "cornerTopStartDp": 1,
+        "cornerTopEndDp": 1,
+        "cornerBottomStartDp": 1,
+        "cornerBottomEndDp": 1,
+        "children": 1
+      }
+    },
+    "legacy.recipes/StyledText(text:kotlin.String,fontSize:kotlin.Int,bold:kotlin.Boolean,colorArgb:kotlin.Int,align:kotlin.Int,maxLines:kotlin.Int,overflow:kotlin.Int,lineHeightSp:kotlin.Int,letterSpacingX100:kotlin.Int,italic:kotlin.Boolean,underline:kotlin.Boolean,strikethrough:kotlin.Boolean,weight:kotlin.Int,colorRole:kotlin.Int,modifier:androidx.compose.ui.Modifier)": {
+      "tag": 4,
+      "name": "GenStyledText1",
+      "params": {
+        "text": 1,
+        "fontSize": 2,
+        "bold": 3,
+        "colorArgb": 4,
+        "align": 5,
+        "maxLines": 6,
+        "overflow": 7,
+        "lineHeightSp": 8,
+        "letterSpacingX100": 9,
+        "italic": 10,
+        "underline": 11,
+        "strikethrough": 12,
+        "weight": 13,
+        "colorRole": 14,
+        "modifier": 15
+      },
+      "since": 1,
+      "wire": {
+        "text": 1,
+        "fontSize": 1,
+        "bold": 1,
+        "colorArgb": 1,
+        "align": 1,
+        "maxLines": 1,
+        "overflow": 1,
+        "lineHeightSp": 1,
+        "letterSpacingX100": 1,
+        "italic": 1,
+        "underline": 1,
+        "strikethrough": 1,
+        "weight": 1,
+        "colorRole": 1
+      }
+    },
+    "legacy.recipes/Theme(dark:kotlin.Boolean,primaryArgb:kotlin.Int,onPrimaryArgb:kotlin.Int,secondaryArgb:kotlin.Int,onSecondaryArgb:kotlin.Int,surfaceArgb:kotlin.Int,onSurfaceArgb:kotlin.Int,surfaceVariantArgb:kotlin.Int,onSurfaceVariantArgb:kotlin.Int,backgroundArgb:kotlin.Int,onBackgroundArgb:kotlin.Int,errorArgb:kotlin.Int,outlineArgb:kotlin.Int,modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)": {
+      "tag": 6,
+      "name": "GenTheme1",
+      "params": {
+        "dark": 1,
+        "primaryArgb": 2,
+        "onPrimaryArgb": 3,
+        "secondaryArgb": 4,
+        "onSecondaryArgb": 5,
+        "surfaceArgb": 6,
+        "onSurfaceArgb": 7,
+        "surfaceVariantArgb": 8,
+        "onSurfaceVariantArgb": 9,
+        "backgroundArgb": 10,
+        "onBackgroundArgb": 11,
+        "errorArgb": 12,
+        "outlineArgb": 13,
+        "modifier": 14,
+        "content": 15
+      },
+      "since": 1,
+      "wire": {
+        "dark": 1,
+        "primaryArgb": 1,
+        "onPrimaryArgb": 1,
+        "secondaryArgb": 1,
+        "onSecondaryArgb": 1,
+        "surfaceArgb": 1,
+        "onSurfaceArgb": 1,
+        "surfaceVariantArgb": 1,
+        "onSurfaceVariantArgb": 1,
+        "backgroundArgb": 1,
+        "onBackgroundArgb": 1,
+        "errorArgb": 1,
+        "outlineArgb": 1,
+        "content": 1
+      }
+    }
+  },
+  "modifiers": {},
+  "nextFactoryTag": 1,
+  "factories": {}
+}
