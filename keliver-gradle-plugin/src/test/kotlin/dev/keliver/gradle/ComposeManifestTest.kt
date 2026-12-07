@@ -104,7 +104,13 @@ class ComposeManifestTest {
       ZipOutputStream(outputStream()).use { zip ->
         for (entry in listOf("default/resources/x.txt", "default/ir/bodies.knb", "default/linkdata/module", "default/ir/strings.knt")) {
           zip.putNextEntry(ZipEntry(entry))
-          val tag = if (entry.endsWith("module")) 18 else if (entry.endsWith("knt")) 10 else 19
+          val tag = if (entry.endsWith("module")) {
+            18
+          } else if (entry.endsWith("knt")) {
+            10
+          } else {
+            19
+          }
           zip.write(table("keliver.compose[$tag@1]"))
           zip.closeEntry()
         }
@@ -145,7 +151,9 @@ class ComposeManifestTest {
     val withItem = klibWithManifest("core2", "dev.keliver:keliver-compose-core-compose", "keliver.compose[10@20]")
     val unknown = klibWithManifest("other", "example:thing", "no item")
     val problems = ComposeManifest.crossCheck(ComposeManifest.inspect(listOf(core, unknown)), appComponents = false)
-    assertThat(problems.single()).contains("dev.keliver:keliver-compose-core-compose").contains("core group").contains("keliver.compose[10@<level>]")
+    for (part in listOf("dev.keliver:keliver-compose-core-compose", "core group", "keliver.compose[10@<level>]")) {
+      assertThat(problems.single()).contains(part)
+    }
     // Found in any klib of the classpath: fine.
     assertThat(ComposeManifest.crossCheck(ComposeManifest.inspect(listOf(core, withItem)), appComponents = false)).isEmpty()
     // The calls klib needs the values lock's item.
@@ -155,7 +163,9 @@ class ComposeManifestTest {
 
   @Test fun theCrossCheckRequiresKey100WhenAppComponentsAreApplied() {
     val none = ComposeManifest.inspect(listOf(klibWithManifest("x", "example:x", "nothing")))
-    assertThat(ComposeManifest.crossCheck(none, appComponents = true).single()).contains("dev.keliver.app-components").contains("keliver.compose[100@<level>]")
+    for (part in listOf("dev.keliver.app-components", "keliver.compose[100@<level>]")) {
+      assertThat(ComposeManifest.crossCheck(none, appComponents = true).single()).contains(part)
+    }
     val has = ComposeManifest.inspect(listOf(klibWithManifest("y", "example:y", "keliver.compose[100@2]")))
     assertThat(ComposeManifest.crossCheck(has, appComponents = true)).isEmpty()
     // Neither a group nor app components: nothing is asked.
