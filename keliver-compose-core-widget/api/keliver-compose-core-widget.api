@@ -942,6 +942,17 @@ public abstract interface class dev/keliver/compose/core/widget/GenRadioButton1 
 	public abstract fun selected (Z)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/GenRangeSlider1 : dev/keliver/widget/Widget {
+	public abstract fun colors (Ldev/keliver/compose/material3/SliderColors;)V
+	public abstract fun enabled (Z)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onValueChange (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onValueChangeFinished (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun steps (I)V
+	public abstract fun value (Ldev/keliver/compose/wire/FloatRangeWire;)V
+	public abstract fun valueRange (Ldev/keliver/compose/wire/FloatRangeWire;)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/GenRow1 : dev/keliver/widget/Widget {
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun horizontalArrangement (Ldev/keliver/compose/foundation/layout/Arrangement$Horizontal;)V
@@ -1018,6 +1029,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenSlider1 : dev
 	public abstract fun onValueChangeFinished (Lkotlin/jvm/functions/Function0;)V
 	public abstract fun steps (I)V
 	public abstract fun value (F)V
+	public abstract fun valueRange (Ldev/keliver/compose/wire/FloatRangeWire;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenSmallFloatingActionButton1 : dev/keliver/widget/Widget {
@@ -1431,6 +1443,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenPullToRefreshBox1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshBox1;
 	public abstract fun GenPullToRefreshDefaultsIndicator1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshDefaultsIndicator1;
 	public abstract fun GenRadioButton1 ()Ldev/keliver/compose/core/widget/GenRadioButton1;
+	public abstract fun GenRangeSlider1 ()Ldev/keliver/compose/core/widget/GenRangeSlider1;
 	public abstract fun GenRequiredHeight1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenRequiredHeight1;)V
 	public abstract fun GenRequiredHeight2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenRequiredHeight2;)V
 	public abstract fun GenRequiredHeightIn1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenRequiredHeightIn1;)V
