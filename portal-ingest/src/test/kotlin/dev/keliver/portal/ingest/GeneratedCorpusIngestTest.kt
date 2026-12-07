@@ -190,6 +190,11 @@ class GeneratedCorpusIngestTest {
         )
       }
     }
+    java.io.File("build/raw-actual.json").writeText(
+      actual.joinToString(",\n", "[", "]\n") { r ->
+        kotlinx.serialization.json.JsonArray(listOf(r.file, r.function, r.text, r.reason).map { kotlinx.serialization.json.JsonPrimitive(it) }).toString()
+      },
+    )
     val expected = javaClass.getResourceAsStream("/dev/keliver/portal/ingest/generated-compose-raw-expectations.json")!!
       .bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonArray }
       .map { row -> row.jsonArray.map { it.jsonPrimitive.content }.let { RawExpectation(it[0], it[1], it[2], it[3]) } }
