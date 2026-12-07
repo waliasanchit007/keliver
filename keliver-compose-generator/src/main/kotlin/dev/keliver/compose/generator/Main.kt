@@ -388,6 +388,15 @@ fun generate(
     // MS4-17d: the widget-API names the values module's aliases declare (`KeyboardOptions`, `ImeAction`).
     for ((pkg, n) in aliased) names.getOrPut(pkg) { mutableSetOf() }.addAll(n)
     e.declaredElsewhere = names
+    // MS4-50: the remote objects' factories (their sent parameters are the guest function's own), so no stub twins one.
+    e.remoteFactories = remote?.classes.orEmpty().flatMap { c ->
+      val pkg = c.fq.substringBeforeLast('.')
+      remote?.guest.orEmpty().values.flatMap { text ->
+        Regex("""public fun ${c.factory}\(([^)]*)\)""").findAll(text).map { m ->
+          "$pkg|${c.factory}|" + Regex("""(\w+): """).findAll(m.groupValues[1]).joinToString(",") { it.groupValues[1] }
+        }.toList()
+      }
+    }.toSet()
     e.siblingNames = siblingNames
   }
   if (baseGuestRoots != null) {

@@ -257,9 +257,11 @@ class RemoteObjectEmitTest {
     report.append("| **classified, 19 classes** | ${totals.joinToString(" | ")} |\n\n")
     // The classes `core.json` generates today: the ones with a factory whose arguments cross (the rest wait for G1).
     // SIZE_OPTIONS step 3: the same fifteen, in three groups (core keeps ten; the pickers and the overlays hold the rest).
-    val specs = listOf("core.json", "material3-pickers.json", "material3-overlays.json").flatMap { loadConfig(File(it)).remoteObjects }
-    // MS4-50: core's `enumDefaultFactories` (a state whose factory sends an enum argument, WideNavigationRailState) is part of the run.
-    val generated = RemoteObjectEmitter(index, src, loadConfig(File("core.json")), LockBuilder(Lock("t"))).generate(specs).classes
+    // MS4-50: each group runs under its OWN config (core's `enumDefaultFactories` matter for WideNavigationRailState).
+    val generated = listOf("core.json", "material3-pickers.json", "material3-overlays.json").flatMap { file ->
+      val groupConfig = loadConfig(File(file))
+      RemoteObjectEmitter(index, src, groupConfig, LockBuilder(Lock("t"))).generate(groupConfig.remoteObjects).classes
+    }
     val generatedTotals = IntArray(5)
     for (c in generated) counts(c.members).forEachIndexed { i, n -> generatedTotals[i] += n }
     report.append("| **generated, ${generated.size} classes** | ${generatedTotals.joinToString(" | ")} |\n\nError stubs:\n")

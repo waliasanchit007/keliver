@@ -39,6 +39,7 @@ import dev.keliver.compose.core.composeui.samples.native.WideRailPanel as Native
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * MS4-50, `WideNavigationRail` on `WideNavigationRailState` (a G2 remote object): the same screen draws the same pixels
@@ -66,12 +67,14 @@ class WideRailTest {
     settle(host)
     onAllNodesWithText("item 0, expanded false").assertCountEquals(1)
     val rest = onNodeWithTag("slot").captureToImage()
-    onNodeWithText("A").performClick()
-    settle(host)
-    val first = onNodeWithTag("slot").captureToImage()
+    // A tap that CHANGES the selection and does not expand: the second item is drawn selected, the rail stays collapsed.
     onNodeWithText("S").performClick()
     settle(host)
-    onAllNodesWithText("item 1, expanded true").assertCountEquals(1)
+    onAllNodesWithText("item 1, expanded false").assertCountEquals(1)
+    val first = onNodeWithTag("slot").captureToImage()
+    onNodeWithText("M").performClick()
+    settle(host)
+    onAllNodesWithText("item 2, expanded true").assertCountEquals(1)
     return listOf(rest, first, onNodeWithTag("slot").captureToImage())
   }
 
@@ -80,6 +83,8 @@ class WideRailTest {
     runComposeUiTest { native = pictures(null) }
     var guest: List<ImageBitmap>? = null
     runComposeUiTest { guest = pictures(guestOnHost { GuestWideRailPanel() }.also { hosts += it }) }
+    // The selection step is a real change (not the rest picture again).
+    assertTrue(differingPixels(native!![0], native!![1], "ms4-50/wide-rail-selection-change.png") > 0, "the selection tap changed nothing")
     for ((i, step) in listOf("rest", "selected", "expanded").withIndex()) {
       saveImage("ms4-50/wide-rail-$step-native.png", native!![i])
       saveImage("ms4-50/wide-rail-$step-guest.png", guest!![i])

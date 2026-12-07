@@ -2036,7 +2036,8 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
 
 ## 35. MS4-50: Material 3 1.4's additions (WideNavigationRail; carousels and loading indicators not yet)
 
-- **What the pinned Compose has.** The stack's Material 3 is CMP 1.9.0 = material3 1.4.0. It has `WideNavigationRail`,
+- **What the pinned Compose has.** The stack's Material 3 is the JetBrains `material3` 1.9.0 artifact (on CMP 1.12.2), which
+  carries AndroidX material3 1.4.0's API. It has `WideNavigationRail`,
   `WideNavigationRailItem`, `WideNavigationRailState` (an interface, with `rememberWideNavigationRailState`) and the
   carousels (`androidx.compose.material3.carousel`). It does **not** have `LoadingIndicator` or
   `ContainedLoadingIndicator` (no public function of that name exists in the jar; they came with a later material3), so
@@ -2045,10 +2046,11 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
 - **Placement: `WideNavigationRail` and its item go to core.** The row's rule is that navigation and containers are core
   (like `NavigationRail`, `NavigationBar`, the drawers); the overlay-like `ModalWideNavigationRail` (a modal surface,
   `ModalWideNavigationRailProperties`) belongs to `material3-overlays` and is **not** generated here (its three Google
-  samples stay listed). Not verified: whether the rail's renderer reaches Material 3's `getString` (the 1.25 MB
-  `l10n` table). The owner's rule is one size measurement before 0.5.0, so none was run; the pre-release measurement
-  must read this widget's contribution, and if it shows the strings the rail moves to an optional group (a lock
-  `moved` entry, as `TimeInput` did).
+  samples stay listed). **Ruled by the maintainer (2026-12-08): the rail stays in core.** Core already reaches Material 3's
+  strings table (`getString`, the 1.25 MB `l10n` table) through `TextField` and `ModalNavigationDrawer` (#399), so the one
+  pre-0.5.0 size measurement cannot single out the rail, and moving it to an optional group would not remove the table
+  from core. (Whether the rail's own renderer calls `getString` was not checked; it does not change the placement.)
+  No size measurement was run (owner's rule).
 - **`WideNavigationRailState` is a G2 remote object** (`remoteObjects`, seeded from `initialValue`). Its enum
   (`WideNavigationRailValue`) crosses by name, which needed `rememberWideNavigationRailState` in `enumDefaultFactories`
   (§32: otherwise the factory's `initialValue` is left to the host and the field cannot be seeded). Fields

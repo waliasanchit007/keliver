@@ -30,8 +30,9 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 
 /**
- * MS4-50: a wide navigation rail on its state. Its items follow the rail (`railExpanded`); a tap on the first item selects
- * it, a tap on the second expands the rail (a command on the host's state). The text shows both facts.
+ * MS4-50: a wide navigation rail on its state. Its items follow the rail's TARGET (`railExpanded`, as Google's samples read
+ * `targetValue`: the guest's report of it comes at the start of the animation, not the end); a tap on the second item selects
+ * it, a tap on the third selects it and expands the rail (a command on the host's state). The text shows both facts.
  */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
@@ -39,11 +40,12 @@ fun WideRailPanel() {
   val state = rememberWideNavigationRailState()
   val scope = rememberCoroutineScope()
   var selected by remember { mutableIntStateOf(0) }
-  val expanded = state.currentValue == WideNavigationRailValue.Expanded
+  val expanded = state.targetValue == WideNavigationRailValue.Expanded
   Row {
     WideNavigationRail(state = state) {
       WideNavigationRailItem(selected = selected == 0, onClick = { selected = 0 }, icon = { Text("A") }, label = { Text("All") }, railExpanded = expanded)
-      WideNavigationRailItem(selected = selected == 1, onClick = { selected = 1; scope.launch { state.expand() } }, icon = { Text("S") }, label = { Text("Starred") }, railExpanded = expanded)
+      WideNavigationRailItem(selected = selected == 1, onClick = { selected = 1 }, icon = { Text("S") }, label = { Text("Starred") }, railExpanded = expanded)
+      WideNavigationRailItem(selected = selected == 2, onClick = { selected = 2; scope.launch { state.expand() } }, icon = { Text("M") }, label = { Text("More") }, railExpanded = expanded)
     }
     Text("item $selected, expanded $expanded")
   }
