@@ -909,12 +909,29 @@ latency; MS4-51a decides whether a debug-build report of such reads is worth bui
 
 Plan: docs/MS4_PLAN.md, "MS4-23's remainder after PR #404".
 
-### U49. Semantics: callback members, `FillableData`, and three Google samples that still differ — OPEN, RECORDED (found 2026-12-06, MS4-45)
+### U54. Semantics actions: the answer is dropped, and what has no guest form — OPEN, RECORDED (found 2026-12-07, MS4-45 slice 2)
 
-- Every semantics member that takes a `(…) -> Boolean` (`onClick`, `onLongClick`, `customActions`, `onFillData`, `setText`,
-  `scrollBy`, the page, expand and dismiss actions) is an error stub: docs/COMPOSE_GENERATOR_DESIGN.md §34 decides K13
-  (answer `true`, send the action as an event) and the second slice builds it. `FillableData` needs a string-carrying event,
-  so `AutofillableTextFieldWithFillableDataSemantics` stays out of the compiling set.
+- **The Boolean a guest's action returns is dropped** (K13, design §34): the host answers `true` to the accessibility
+  service at once and sends the action to the guest as an event. An action the guest cannot perform must be LEFT OUT of
+  the block (`if (canPageDown) pageDown { … }`), not answered `false`: on a native screen Compose's `pageUp`/`pageDown`
+  answer `false` at a list's edge, and a guest that always offers them has TalkBack announce success at the edge. Adopters
+  read this on each action's declaration (`SemanticsActions.kt`), here, and in §34.
+- **Left out (error stubs as before):** `getTextLayoutResult`, `scrollByOffset`, `getScrollViewportLength`, `indexForKey`
+  (the host needs the guest's answer in the same call), `onImeAction` (its `ImeAction` argument), the two scroll axis
+  ranges, `toggleableState`, and the non-text kinds of `FillableData` (`createFromBoolean`, list index, date).
+- **Text is text only.** `setText`, `insertTextAtCursor`, `onAutofillText`, `setTextSubstitution` hand the guest
+  `AnnotatedString(text)` without spans; `onFillData` hands text data, and a `FillableData` of another kind arrives with
+  `textValue == null`.
+- **Wire:** `ExtraSemantics` (511) has two new fields with defaults. A bundle from before sends none (the defaults fill
+  them in). How a host from before the fields treats the two extra keys is not tested here (the protocol's decoder may
+  ignore unknown keys or refuse the modifier). After the 0.5.0 freeze a change of this kind needs a new tag.
+- **`SwitchDefaults.IconSize`** (a design-token constant) is not built: see U49.
+
+### U49. Semantics: callback members, `FillableData`, and three Google samples that still differ — NARROWED by slice 2 (found 2026-12-06, MS4-45)
+
+- **Closed by slice 2 (U54 has what remains):** the callback members (`onClick`, `onLongClick`, `customActions`,
+  `onFillData`, `setText`, `scrollBy`, the page, expand and dismiss actions) and `FillableData` (text) are built (§34).
+  They were error stubs.
 - `SwitchWithThumbIconSample` does not compile for a reason that is not semantics: `SwitchDefaults.IconSize` is a design-token
   constant (`SwitchTokens.IconHandleSize`) the Defaults mirror does not snapshot. The two `WideNavigationRail` samples need the
   M3 1.4 widgets and four icons (MS4-19): they count under MS4-50's gate ("Material 3 1.4's additions", which names

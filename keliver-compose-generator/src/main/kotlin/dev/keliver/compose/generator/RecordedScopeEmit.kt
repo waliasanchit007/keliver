@@ -72,7 +72,11 @@ class ScopeConfig(
    * interface gets a typealias there. The interface and its recorder stay in the calls root.
    */
   val apiPackage: Boolean = false,
-  /** Extension properties left out of the guest API altogether, no stub (desktop-only names such as `awtRole`), by name. */
+  /**
+   * Extension properties and functions left out of the generated guest API altogether, no stub, by name: desktop-only
+   * names (`awtRole`), and the semantics actions (MS4-45 slice 2: `onClick`, `pageUp`, `customActions`, …), whose guest
+   * declarations are written by hand because their lambdas stay in the guest (docs/COMPOSE_GENERATOR_DESIGN.md §34).
+   */
   val excluded: Set<String> = emptySet(),
 )
 
@@ -443,6 +447,11 @@ class RecordedScopeEmitter(
         stubCount++
       }
       reject("does not cross, so an error stub: $why", id)
+      return null
+    }
+    // MS4-45 slice 2: a name in `excluded` is written by hand (the semantics actions): no stub, no command, no lock entry.
+    if (name in s.excluded) {
+      reject("written by hand (the config's `excluded`), so neither a command nor a stub", id)
       return null
     }
     if (name in s.stubs) return stub("it stays a hand piece (see the config's `stubs`)")

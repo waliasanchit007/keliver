@@ -116,7 +116,15 @@
     {
       "type": "androidx.compose.ui.semantics.SemanticsPropertyReceiver",
       "apiPackage": "true",
-      "excluded": ["awtRole"]
+      "excluded": [
+        "awtRole",
+        "customActions", "fillableData",
+        "onClick", "onLongClick", "scrollBy", "scrollToIndex", "setProgress", "setSelection",
+        "setText", "insertTextAtCursor", "onAutofillText", "setTextSubstitution", "showTextSubstitution",
+        "clearTextSubstitution", "onFillData", "performImeAction",
+        "copyText", "cutText", "pasteText", "expand", "collapse", "dismiss", "requestFocus",
+        "pageUp", "pageDown", "pageLeft", "pageRight"
+      ]
     }
   ],
   "excludeKeys": {

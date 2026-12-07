@@ -41,22 +41,12 @@ public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.cont
     recordCommand(921, kotlinx.serialization.json.buildJsonObject { put("contentType", value.call.toJson()) }, null)
   }
 
-@Deprecated("Keliver: `SemanticsPropertyReceiver.customActions` is not recorded: its type (List<CustomAccessibilityAction>) does not cross.", level = DeprecationLevel.ERROR)
-public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.customActions: kotlin.Any?
-  get() = kotlin.error("not recorded")
-  set(value) = kotlin.error("not recorded")
-
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#editableText=`, recorded (lock tag 922) and replayed on the host's real scope. */
 public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.editableText: dev.keliver.calls.compose.ui.text.AnnotatedString
   @Deprecated("Keliver: `SemanticsPropertyReceiver.editableText` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR) get() = kotlin.error("not readable")
   set(value) {
     recordCommand(922, kotlinx.serialization.json.buildJsonObject { put("editableText", value.call.toJson()) }, null)
   }
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.fillableData` is not recorded: its type (FillableData) does not cross.", level = DeprecationLevel.ERROR)
-public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.fillableData: kotlin.Any?
-  get() = kotlin.error("not recorded")
-  set(value) = kotlin.error("not recorded")
 
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#focused=`, recorded (lock tag 923) and replayed on the host's real scope. */
 public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.focused: kotlin.Boolean
@@ -301,86 +291,11 @@ public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.inde
 @Deprecated("Keliver: `SemanticsPropertyReceiver.getTextLayoutResult` is not recorded: a parameter's type does not cross (Function1<MutableList<TextLayoutResult>,Boolean>?).", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.getTextLayoutResult(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 
-@Deprecated("Keliver: `SemanticsPropertyReceiver.onClick` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.onClick(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.onLongClick` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.onLongClick(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.scrollBy` is not recorded: a parameter's type does not cross (Function2<Float,Float,Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.scrollBy(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
 @Deprecated("Keliver: `SemanticsPropertyReceiver.scrollByOffset` is not recorded: a parameter's type does not cross (Function2<Offset,Continuation<Offset>,Any?>).", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.scrollByOffset(action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 
-@Deprecated("Keliver: `SemanticsPropertyReceiver.scrollToIndex` is not recorded: a parameter's type does not cross (Function1<Int,Boolean>).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.scrollToIndex(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.onAutofillText` is not recorded: a parameter's type does not cross (Function1<AnnotatedString,Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.onAutofillText(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.onFillData` is not recorded: a parameter's type does not cross (Function1<FillableData,Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.onFillData(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.setProgress` is not recorded: a parameter's type does not cross (Function1<Float,Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.setProgress(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.setText` is not recorded: a parameter's type does not cross (Function1<AnnotatedString,Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.setText(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.setTextSubstitution` is not recorded: a parameter's type does not cross (Function1<AnnotatedString,Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.setTextSubstitution(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.showTextSubstitution` is not recorded: a parameter's type does not cross (Function1<Boolean,Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.showTextSubstitution(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.clearTextSubstitution` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.clearTextSubstitution(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.insertTextAtCursor` is not recorded: a parameter's type does not cross (Function1<AnnotatedString,Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.insertTextAtCursor(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
 @Deprecated("Keliver: `SemanticsPropertyReceiver.onImeAction` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.onImeAction(imeActionType: kotlin.Any? = null, label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.performImeAction` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.performImeAction(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.setSelection` is not recorded: a parameter's type does not cross (Function3<Int,Int,Boolean,Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.setSelection(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.copyText` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.copyText(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.cutText` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.cutText(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.pasteText` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.pasteText(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.expand` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.expand(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.collapse` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.collapse(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.dismiss` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.dismiss(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.requestFocus` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.requestFocus(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.pageUp` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.pageUp(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.pageDown` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.pageDown(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.pageLeft` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.pageLeft(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
-
-@Deprecated("Keliver: `SemanticsPropertyReceiver.pageRight` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
-public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.pageRight(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 
 @Deprecated("Keliver: `SemanticsPropertyReceiver.getScrollViewportLength` is not recorded: a parameter's type does not cross (Function0<Float?>).", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.getScrollViewportLength(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
