@@ -284,6 +284,28 @@ PUB="$(cat "$EV/app-public-key.hex")"
 # P2: only v1 (title Inventory) is published, although the SOURCE now says
 # Stockroom, so a screen reading Inventory is the signed bundle, not the source.
 curl -sf "http://localhost:$RELAY_PORT/bundles/latest?widgetVersion=1&caps=" > "$EV/latest-p2.json"; cat "$EV/latest-p2.json"; echo
+# The production host looks its bundle up ONCE at its first start, with a 5 s connect
+# timeout, and a fresh emulator's route to the host machine can come up a minute after
+# adb answers (run 47569830849, 2026-12-05: "failed to connect to /10.0.2.2 (port 8077)
+# after 5000ms", P2 failed; every later launch reached the relay). So, on the emulator
+# route only, wait up to 60 s until the DEVICE can reach the relay's address before the
+# first launch. No check's meaning or threshold changes: on a timeout this prints a NOTE
+# and the P2 checks report the real outcome. The probe is the image's toybox `nc` (in
+# every Android image since 6): an HTTP request to /devstate, answered by the relay with
+# an HTTP status line; no `-z`, whose toybox support varies.
+if [ "$DEVICE_KIND" = emulator ] && [ "$IS_EMU" = 1 ]; then
+  reach_start=$SECONDS; reached=0
+  while [ $((SECONDS - reach_start)) -lt 60 ]; do
+    if adb -s "$SERIAL" shell "printf 'GET /devstate HTTP/1.0\r\n\r\n' | toybox nc -w 2 $HOST_ADDR $RELAY_PORT" 2>/dev/null \
+         | tr -d '\r' | grep -q '^HTTP/'; then reached=1; break; fi
+    sleep 2
+  done
+  if [ "$reached" = 1 ]; then
+    echo "    emulator reaches $HOST_ADDR:$RELAY_PORT after $((SECONDS - reach_start)) s"
+  else
+    echo "    NOTE: the emulator did not reach $HOST_ADDR:$RELAY_PORT within 60 s; launching anyway, P2 reports the outcome"
+  fi
+fi
 launch prod "$EV/logcat-prod-v1.txt"
 adb -s "$SERIAL" shell pm list packages | tr -d '\r' | grep -qx "package:$PROD_ID" \
   && ok "P1: the production host is its own app ($PROD_ID), not the generic development host" \

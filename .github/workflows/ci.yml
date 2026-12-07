@@ -574,7 +574,8 @@ jobs:
           distribution: temurin
           java-version: 17
       - name: Floor, report and consumer build
-        run: scripts/keliver-embed-floor-check.sh "$RUNNER_TEMP/embed-floor"
+        # One retry, only for a Plugin Portal resolution failure (2026-12-05, #393/#403).
+        run: bash scripts/ci-retry-on-resolution-flake.sh scripts/keliver-embed-floor-check.sh "$RUNNER_TEMP/embed-floor"
 
   # The scaffolded production Android host, built from Maven Central with its
   # host-kit JVM tests (RequestPolicy, the app's own HostHttp client (B1),
@@ -613,7 +614,8 @@ jobs:
           java-version: 17
       - name: Scaffold, build and test the production host
         if: steps.paths.outputs.run == 'true'
-        run: scripts/keliver-new-production-host-selftest.sh "$RUNNER_TEMP/prod-host" --build
+        # One retry, only for a Plugin Portal resolution failure (2026-12-05, #393/#403).
+        run: bash scripts/ci-retry-on-resolution-flake.sh scripts/keliver-new-production-host-selftest.sh "$RUNNER_TEMP/prod-host" --build
 
   # Which parts of the tree a pull request touches: the editor end-to-end suite
   # below runs only when the editor, what it renders with, or the relay it
