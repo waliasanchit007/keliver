@@ -124,7 +124,8 @@ class CorpusEmitTest {
       // makes it full): 266 full, 5 partial, 15 none (SnackbarHost is the new exempt).
       // MS4-18 remainder (§32): NavigationDrawerItemDefaults.colors is no error stub any more (a sampled factory: full), and
       // PullToRefreshDefaults.Indicator is exempt (its state has no native twin in a generated sample; ContainersTest is its gate): 267, 16.
-      listOf(267, 5, 0, 16),
+      // MS4-17c: RangeSlider joins (full): 268.
+      listOf(268, 5, 0, 16),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

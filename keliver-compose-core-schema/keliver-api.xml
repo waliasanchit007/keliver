@@ -732,6 +732,7 @@
   <widget tag="76" type="dev.keliver.compose.core.GenSlider1">
     <property tag="1" name="value" type="kotlin.Float" />
     <property tag="4" name="enabled" type="kotlin.Boolean" />
+    <property tag="5" name="valueRange" type="dev.keliver.compose.wire.FloatRangeWire?" />
     <property tag="6" name="steps" type="kotlin.Int" />
     <property tag="8" name="colors" type="dev.keliver.compose.material3.SliderColors?" />
     <event tag="2" name="onValueChange" params="kotlin.Float" nullable="true" />
@@ -1160,6 +1161,16 @@
     <property tag="5" name="color" type="dev.keliver.compose.ui.graphics.Color?" />
     <property tag="6" name="maxDistance" type="dev.keliver.compose.ui.unit.Dp?" />
     <event tag="7" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="114" type="dev.keliver.compose.core.GenRangeSlider1">
+    <property tag="1" name="value" type="dev.keliver.compose.wire.FloatRangeWire" />
+    <property tag="4" name="enabled" type="kotlin.Boolean" />
+    <property tag="5" name="valueRange" type="dev.keliver.compose.wire.FloatRangeWire?" />
+    <property tag="6" name="steps" type="kotlin.Int" />
+    <property tag="8" name="colors" type="dev.keliver.compose.material3.SliderColors?" />
+    <event tag="2" name="onValueChange" params="dev.keliver.compose.wire.FloatRangeWire" nullable="true" />
+    <event tag="7" name="onValueChangeFinished" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
   </widget>
   <widget tag="500" type="dev.keliver.compose.core.ExtraShimmer">

@@ -162,7 +162,7 @@ class Material3Part2Test {
     assertTrue(rangeStubs.isNotEmpty(), "the RangeSlider overloads with state or slots are error stubs")
     for (s in rangeStubs) assertTrue("K7" in s.groupValues[1] && "Use " in s.groupValues[1], "RangeSlider's stub names K7 and the alternative: ${s.groupValues[1]}")
     assertTrue(
-      Regex("""public fun RangeSlider\(\n  value: kotlin\.ranges\.ClosedFloatingPointRange<kotlin\.Float>,\n  onValueChange: \(kotlin\.ranges\.ClosedFloatingPointRange<kotlin\.Float>\) -> Unit""").containsMatchIn(guest),
+      Regex("""public fun RangeSlider\(\n  value: kotlin\.ranges\.ClosedFloatingPointRange<kotlin\.Float>,\n  onValueChange: \(kotlin\.ranges\.ClosedFloatingPointRange<kotlin\.Float>\) -> kotlin\.Unit""").containsMatchIn(guest),
       "RangeSlider(value, onValueChange) is generated with Kotlin's own range type",
     )
     assertTrue("valueRange: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> = 0f..1f" in guest, "Slider's valueRange keeps Compose's default expression")
