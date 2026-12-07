@@ -44,7 +44,6 @@ import androidx.compose.ui.semantics.pageLeft
 import androidx.compose.ui.semantics.pageRight
 import androidx.compose.ui.semantics.pageUp
 import androidx.compose.ui.semantics.pasteText
-import androidx.compose.ui.semantics.performImeAction
 import androidx.compose.ui.semantics.requestFocus
 import androidx.compose.ui.semantics.scrollBy
 import androidx.compose.ui.semantics.scrollToIndex
@@ -167,7 +166,6 @@ internal fun SemanticsPropertyReceiver.applySemanticsActions(specs: List<Semanti
       "copyText" -> copyText(a.label, plain())
       "cutText" -> cutText(a.label, plain())
       "pasteText" -> pasteText(a.label, plain())
-      "performImeAction" -> performImeAction(a.label, plain())
       "clearTextSubstitution" -> clearTextSubstitution(a.label, plain())
       "scrollBy" -> scrollBy(a.label, if (a.nullAction) null else { x, y -> fire(i) { float(x); float(y) }; true })
       "scrollToIndex" -> scrollToIndex(a.label) { index -> fire(i) { int(index) }; true }

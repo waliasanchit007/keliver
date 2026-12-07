@@ -917,7 +917,7 @@ Plan: docs/MS4_PLAN.md, "MS4-23's remainder after PR #404".
   answer `false` at a list's edge, and a guest that always offers them has TalkBack announce success at the edge. Adopters
   read this on each action's declaration (`SemanticsActions.kt`), here, and in §34.
 - **Left out (error stubs as before):** `getTextLayoutResult`, `scrollByOffset`, `getScrollViewportLength`, `indexForKey`
-  (the host needs the guest's answer in the same call), `onImeAction` (its `ImeAction` argument), the two scroll axis
+  (the host needs the guest's answer in the same call), `onImeAction` (its `ImeAction` argument), `performImeAction` (deprecated in Compose), the two scroll axis
   ranges, `toggleableState`, and the non-text kinds of `FillableData` (`createFromBoolean`, list index, date).
 - **Text is text only.** `setText`, `insertTextAtCursor`, `onAutofillText`, `setTextSubstitution` hand the guest
   `AnnotatedString(text)` without spans; `onFillData` hands text data, and a `FillableData` of another kind arrives with

@@ -73,7 +73,6 @@ import dev.keliver.compose.ui.semantics.pageLeft
 import dev.keliver.compose.ui.semantics.pageRight
 import dev.keliver.compose.ui.semantics.pageUp
 import dev.keliver.compose.ui.semantics.pasteText
-import dev.keliver.compose.ui.semantics.performImeAction
 import dev.keliver.compose.ui.semantics.requestFocus
 import dev.keliver.compose.ui.semantics.role
 import dev.keliver.compose.ui.semantics.scrollBy
@@ -219,7 +218,6 @@ class SemanticsTest {
             copyText { log += "copy"; true }
             cutText { log += "cut"; true }
             pasteText { log += "paste"; true }
-            performImeAction { log += "ime"; true }
             clearTextSubstitution { log += "clearSub"; true }
             scrollBy { x, y -> log += "scrollBy $x $y"; true }
             scrollToIndex { log += "index $it"; true }
@@ -243,6 +241,7 @@ class SemanticsTest {
     settle(host)
     val config = onNodeWithTag("act").fetchSemanticsNode().config
     val answers = mutableListOf<Boolean>()
+    val hostFill = HostFillableData.hostCreateFromText("filled")
     runOnUiThread {
       answers += config[SemanticsActions.OnClick].action!!()
       answers += config[SemanticsActions.OnLongClick].action!!()
@@ -257,7 +256,6 @@ class SemanticsTest {
       answers += config[SemanticsActions.CopyText].action!!()
       answers += config[SemanticsActions.CutText].action!!()
       answers += config[SemanticsActions.PasteText].action!!()
-      answers += config[SemanticsActions.PerformImeAction].action!!()
       answers += config[SemanticsActions.ClearTextSubstitution].action!!()
       answers += config[SemanticsActions.ScrollBy].action!!(3f, -4.5f)
       answers += config[SemanticsActions.ScrollToIndex].action!!(70000)
@@ -268,7 +266,9 @@ class SemanticsTest {
       answers += config[SemanticsActions.ShowTextSubstitution].action!!(true)
       answers += config[SemanticsActions.SetTextSubstitution].action!!(AnnotatedString("sub"))
       answers += config[SemanticsActions.OnAutofillText].action!!(AnnotatedString("auto"))
-      answers += config[SemanticsActions.OnFillData].action!!(HostFillableData.hostCreateFromText("filled")!!)
+      // Compose answers null for createFromText where the platform has no autofill (the desktop JVM): then the host's
+      // handler cannot be invoked here (its offer is still asserted below), and the guest's "fill" is not expected.
+      if (hostFill != null) answers += config[SemanticsActions.OnFillData].action!!(hostFill)
       val custom = config[SemanticsActions.CustomActions]
       answers += custom.map { it.action() }
     }
@@ -276,11 +276,13 @@ class SemanticsTest {
     assertTrue(answers.all { it }, "every action answers true at once: $answers")
     assertEquals(listOf("First", "Second"), config[SemanticsActions.CustomActions].map { it.label })
     assertEquals("go", config[SemanticsActions.OnClick].label)
+    config[SemanticsActions.OnFillData] // offered on the node either way
     assertEquals(
       listOf(
         "click", "long", "expand", "collapse", "dismiss", "requestFocus", "pageUp", "pageDown", "pageLeft", "pageRight",
-        "copy", "cut", "paste", "ime", "clearSub", "scrollBy 3.0 -4.5", "index 70000", "progress 0.25", "selection 2 5 true",
-        "setText héllo \"q\" 😀", "insert ins", "show true", "sub sub", "autofill auto", "fill filled",
+        "copy", "cut", "paste", "clearSub", "scrollBy 3.0 -4.5", "index 70000", "progress 0.25", "selection 2 5 true",
+        "setText héllo \"q\" 😀", "insert ins", "show true", "sub sub", "autofill auto",
+      ) + listOfNotNull(if (hostFill != null) "fill filled" else null) + listOf(
         "custom First", "custom Second",
       ),
       log,
@@ -343,7 +345,8 @@ class SemanticsTest {
     }.also { hosts += it }
     setContent { MaterialTheme { host.root.Render(null) } }
     settle(host)
-    onNodeWithTag("fd").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.FillableData))
+    // Compose's createFromText is null where the platform has no autofill (the desktop JVM): the property is then not set, natively too.
+    if (HostFillableData.hostCreateFromText("typed") != null) onNodeWithTag("fd").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.FillableData))
     onNodeWithTag("fd").assert(SemanticsMatcher("onClick labelled open") { it.config[SemanticsActions.OnClick].label == "open" })
   }
 

@@ -297,6 +297,9 @@ public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.scro
 @Deprecated("Keliver: `SemanticsPropertyReceiver.onImeAction` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.onImeAction(imeActionType: kotlin.Any? = null, label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 
+@Deprecated("Keliver: `SemanticsPropertyReceiver.performImeAction` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
+public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.performImeAction(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
+
 @Deprecated("Keliver: `SemanticsPropertyReceiver.getScrollViewportLength` is not recorded: a parameter's type does not cross (Function0<Float?>).", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.getScrollViewportLength(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 

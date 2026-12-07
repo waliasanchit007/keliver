@@ -135,7 +135,7 @@ public class CustomAccessibilityAction(public val label: String, public val acti
 /** `customActions = listOf(CustomAccessibilityAction(label) { … })`; each is sent to the guest as an event (the result is dropped: K13). A second assignment replaces the first. */
 public var SemanticsPropertyReceiver.customActions: List<CustomAccessibilityAction>
   @Deprecated("Keliver: `SemanticsPropertyReceiver.customActions` cannot be read in the guest: it is a setter.", level = DeprecationLevel.ERROR)
-  get() = error("not readable")
+  get() = kotlin.error("not readable")
   set(value) {
     val recording = SemanticsActionRecording.current
     check(recording != null && recording.scope === this) { "Keliver: `customActions` is only available inside a semantics block." }
@@ -146,7 +146,7 @@ public var SemanticsPropertyReceiver.customActions: List<CustomAccessibilityActi
 /** `fillableData = FillableData.createFromText(text)`: the data an autofill service may fill in (text only; see KNOWN_BUGS U54). */
 public var SemanticsPropertyReceiver.fillableData: FillableData
   @Deprecated("Keliver: `SemanticsPropertyReceiver.fillableData` cannot be read in the guest: it is a setter.", level = DeprecationLevel.ERROR)
-  get() = error("not readable")
+  get() = kotlin.error("not readable")
   set(value) {
     val recording = SemanticsActionRecording.current
     check(recording != null && recording.scope === this) { "Keliver: `fillableData` is only available inside a semantics block." }
@@ -193,9 +193,6 @@ public fun SemanticsPropertyReceiver.cutText(label: String? = null, action: (() 
 
 /** See [onClick]. */
 public fun SemanticsPropertyReceiver.pasteText(label: String? = null, action: (() -> Boolean)?): Unit = noArgs("pasteText", label, action)
-
-/** See [onClick]. */
-public fun SemanticsPropertyReceiver.performImeAction(label: String? = null, action: (() -> Boolean)?): Unit = noArgs("performImeAction", label, action)
 
 /** See [onClick]. */
 public fun SemanticsPropertyReceiver.clearTextSubstitution(label: String? = null, action: (() -> Boolean)?): Unit = noArgs("clearTextSubstitution", label, action)

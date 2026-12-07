@@ -1768,14 +1768,14 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
     Compose's own `onClick`, `scrollBy`, … on the real receiver. An action kind the host does not know is skipped and
     reported once (a newer guest).
   - **What is in:** `onClick`, `onLongClick`, `expand`, `collapse`, `dismiss`, `requestFocus`, `pageUp`/`Down`/`Left`/`Right`,
-    `copyText`, `cutText`, `pasteText`, `performImeAction`, `clearTextSubstitution`, `scrollBy(x, y)`, `scrollToIndex`,
+    `copyText`, `cutText`, `pasteText`, `clearTextSubstitution`, `scrollBy(x, y)`, `scrollToIndex`,
     `setProgress`, `setSelection(start, end, relative)`, `setText`, `insertTextAtCursor`, `onAutofillText`,
     `setTextSubstitution`, `showTextSubstitution`, `onFillData`, `customActions = listOf(CustomAccessibilityAction(label) { … })`
     and `fillableData` (with a guest `FillableData`: `createFromText` and `textValue`). A text argument is the TEXT only: the
     guest's `AnnotatedString(text)` has no spans.
   - **What is out (KNOWN_BUGS U54):** `getTextLayoutResult`, `scrollByOffset` (suspending), `getScrollViewportLength` and
     `indexForKey` (the host would ask the guest and need the answer in the same call: K13 has no answer for a
-    value), `onImeAction` (needs an `ImeAction` argument), `horizontalScrollAxisRange`/`verticalScrollAxisRange`,
+    value), `onImeAction` (needs an `ImeAction` argument) and `performImeAction` (deprecated in Compose), `horizontalScrollAxisRange`/`verticalScrollAxisRange`,
     `toggleableState`, and the non-text kinds of `FillableData`. They stay error stubs where they were.
 - **The editor.** A screen with `Modifier.semantics { … }` is RawCode today (`ComposeIngestTest.aScreenWithSemanticsIsRawCodeInTheEditorToday`:
   "`.semantics(…)` is not a generated modifier"): an editor gap owned by MS4-17i, not fixed here.

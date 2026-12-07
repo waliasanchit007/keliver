@@ -121,7 +121,7 @@
         "customActions", "fillableData",
         "onClick", "onLongClick", "scrollBy", "scrollToIndex", "setProgress", "setSelection",
         "setText", "insertTextAtCursor", "onAutofillText", "setTextSubstitution", "showTextSubstitution",
-        "clearTextSubstitution", "onFillData", "performImeAction",
+        "clearTextSubstitution", "onFillData",
         "copyText", "cutText", "pasteText", "expand", "collapse", "dismiss", "requestFocus",
         "pageUp", "pageDown", "pageLeft", "pageRight"
       ]
