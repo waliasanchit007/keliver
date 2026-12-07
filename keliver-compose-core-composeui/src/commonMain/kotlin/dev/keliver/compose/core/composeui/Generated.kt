@@ -5751,7 +5751,7 @@ internal fun dev.keliver.compose.material3.NavigationDrawerItemColors.toCompose(
 /** Makes the guest's recorded `NavigationItemColors` by calling the real factory. */
 @Composable
 internal fun dev.keliver.compose.material3.NavigationItemColors.toCompose(): androidx.compose.material3.NavigationItemColors? = when (call.factory) {
-  101 -> androidx.compose.material3.WideNavigationRailItemDefaults.colors()
+  100 -> androidx.compose.material3.WideNavigationRailItemDefaults.colors()
   else -> { reportMismatchOnce("NavigationItemColors: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 

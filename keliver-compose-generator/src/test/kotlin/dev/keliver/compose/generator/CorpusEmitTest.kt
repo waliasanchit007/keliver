@@ -125,9 +125,9 @@ class CorpusEmitTest {
       // MS4-18 remainder (§32): NavigationDrawerItemDefaults.colors is no error stub any more (a sampled factory: full), and
       // PullToRefreshDefaults.Indicator is exempt (its state has no native twin in a generated sample; ContainersTest is its gate): 267, 16.
       // MS4-50 (§35): WideNavigationRail (partial: its colours have no explicit overload sample) and WideNavigationRailItem (partial),
-      // WideNavigationRailState (full with the rail) and the three factories WideNavigationRailDefaults.colors,
-      // WideNavigationRailItemDefaults.colors and .iconPositionFor (full): 271 full, 7 partial.
-      listOf(271, 7, 0, 16),
+      // WideNavigationRailState (full with the rail) and the two factories WideNavigationRailDefaults.colors and
+      // WideNavigationRailItemDefaults.colors (full; `iconPositionFor` is an error stub, `NavigationItemIconPosition` is a recorded call): 270 full, 7 partial.
+      listOf(270, 7, 0, 16),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

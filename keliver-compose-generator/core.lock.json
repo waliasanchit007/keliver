@@ -3819,7 +3819,7 @@
       }
     }
   },
-  "nextFactoryTag": 102,
+  "nextFactoryTag": 101,
   "factories": {
     "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
       "tag": 49,
@@ -5479,22 +5479,11 @@
       "wire": {}
     },
     "androidx.compose.material3/WideNavigationRailItemDefaults#colors()": {
-      "tag": 101,
+      "tag": 100,
       "name": "WideNavigationRailItemDefaults.colors1",
       "params": {},
       "since": 22,
       "wire": {}
-    },
-    "androidx.compose.material3/WideNavigationRailItemDefaults#iconPositionFor(railExpanded:kotlin.Boolean)": {
-      "tag": 100,
-      "name": "WideNavigationRailItemDefaults.iconPositionFor1",
-      "params": {
-        "railExpanded": 1
-      },
-      "since": 22,
-      "wire": {
-        "railExpanded": 22
-      }
     }
   },
   "nextRemoteTag": 17,

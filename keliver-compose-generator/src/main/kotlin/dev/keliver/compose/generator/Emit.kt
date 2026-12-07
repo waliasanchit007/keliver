@@ -1460,7 +1460,8 @@ class Emitter(
       val type = if (f.error != null && c.kind != ParamKind.VALUE) "Any?" else guestType(c.param.type)
       append("  ${c.param.name}: $type${default?.let { " = $it" } ?: ""},\n")
     }
-    val ret = guestType(d.returns)
+    // MS4-50: a call-record type (`NavigationItemIconPosition`) is declared by the calls module, which this module does not see.
+    val ret = if (f.error != null && d.returns.fq in TypeMap.callRecord) "Nothing" else guestType(d.returns)
     if (f.error != null) {
       append("): $ret = throw UnsupportedOperationException(${kotlinString(f.error)})")
       return@buildString

@@ -2684,7 +2684,7 @@ public object WideNavigationRailItemDefaults {
   /** Creates a [NavigationItemColors] with the provided colors according to the Material specification. */
   @androidx.compose.runtime.Composable
   public fun colors(
-  ): dev.keliver.compose.material3.NavigationItemColors = dev.keliver.compose.material3.NavigationItemColors(dev.keliver.compose.wire.DefaultsCall(101))
+  ): dev.keliver.compose.material3.NavigationItemColors = dev.keliver.compose.material3.NavigationItemColors(dev.keliver.compose.wire.DefaultsCall(100))
 
   /** Creates a [NavigationItemColors] with the provided colors according to the Material specification. */
   @Deprecated("Keliver: 'selectedIconColor': its default `NavigationRailColorTokens.ItemActiveIcon.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
@@ -2703,5 +2703,5 @@ public object WideNavigationRailItemDefaults {
   @Deprecated("Keliver: a factory of androidx.compose.material3.NavigationItemIconPosition is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).", level = DeprecationLevel.ERROR)
   public fun iconPositionFor(
     railExpanded: kotlin.Boolean,
-  ): dev.keliver.compose.material3.NavigationItemIconPosition = throw UnsupportedOperationException("Keliver: a factory of androidx.compose.material3.NavigationItemIconPosition is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).")
+  ): Nothing = throw UnsupportedOperationException("Keliver: a factory of androidx.compose.material3.NavigationItemIconPosition is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).")
 }
