@@ -34,22 +34,95 @@ class ContainersTest {
   private fun signature(source: String, name: String, marker: String): String =
     source.split("public fun $name(\n").drop(1).map { it.substringBefore(") {").substringBefore("): Unit =") }.first { marker in it }
 
-  /** A parameter whose default names an internal design token (`NavigationDrawerTokens.ActiveIndicatorShape.value`) is the host's. */
-  @Test fun aParameterWhoseDefaultNamesAnInternalTokenIsLeftToTheHost() {
+  /**
+   * A design-token default (`NavigationDrawerTokens.ActiveIndicatorShape.value`) is the host's unless the config lists it in
+   * `themeTokenDefaults` (§32): then it is written as the public theme value it stands for, so the parameter crosses.
+   */
+  @Test fun aListedDesignTokenDefaultCrossesAsAThemeValue() {
     val main = signature(guest, "NavigationDrawerItem", "badge:")
-    assertFalse("shape" in main, "the main overload leaves `shape` to the host:\n$main")
-    assertFalse("Tokens" in main, main)
-    assertFalse("= NavigationDrawerTokens" in guest, "no default naming the internal token object reaches the guest (the error overload's message may name it)")
-    val explicit = signature(guest, "NavigationDrawerItem", "interactionSource")
-    assertTrue("shape: dev.keliver.compose.ui.graphics.Shape = TODO(\"unreachable\")" in explicit, "passing a shape is the error overload:\n$explicit")
+    assertTrue("shape: dev.keliver.compose.ui.graphics.Shape = CircleShape" in main, main)
+    assertTrue("colors: dev.keliver.compose.material3.NavigationDrawerItemColors = NavigationDrawerItemDefaults.colors()" in main, main)
+    assertFalse("= NavigationDrawerTokens" in guest, "no default naming the internal token object reaches the guest")
+    val values = File("../keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedDefaults.kt").readText()
+    val colors = values.substringAfter("public object NavigationDrawerItemDefaults {").substringBefore("public object NavigationRailDefaults")
+    assertTrue("selectedContainerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.secondaryContainer" in colors, colors)
+    assertFalse("UnsupportedOperationException" in colors, "the factory is no error stub any more")
+    val host = File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt").readText()
+    assertTrue("MaterialTheme.colorScheme.secondaryContainer" in host)
   }
 
-  /** A bare call of a member imported from a `*Defaults` object is classified like the qualified one: the indicator's default is the host's. */
-  @Test fun aSlotDefaultThatCallsAnImportedDefaultsMemberIsLeftToTheHost() {
+  /** An event whose argument is a configured enum (`eventEnums`) crosses as the entry's name and is read back by the guest's copy. */
+  @Test fun anEnumEventCrossesByName() {
+    val main = signature(guest, "SwipeToDismissBox", "gesturesEnabled")
+    assertTrue("onDismiss: (dev.keliver.compose.material3.SwipeToDismissBoxValue) -> kotlin.Unit = {}" in main, main)
+    assertTrue("onDismiss = { name -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == name }?.let(onDismiss) }" in guest)
+    assertTrue("override fun onDismiss(onDismiss: ((kotlin.String) -> Unit)?)" in File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt").readText())
+    assertFalse("is an event that carries a value only the host has" in guest.substringAfter("public fun SwipeToDismissBox(").substringBefore("SingleChoiceSegmentedButtonRow"))
+    val saved = TypeMap.eventEnums.toSet()
+    try {
+      TypeMap.eventEnums += "x.E"
+      assertTrue(TypeMap.isEventArg(TypeRef("x.E")))
+      assertFalse(TypeMap.isEventArg(TypeRef("x.E", nullable = true)))
+      assertEquals("kotlin.String", TypeMap.eventWireType(TypeRef("x.E")))
+      assertEquals("a.name", TypeMap.reverseExpr("x.E"))
+      assertFalse(TypeMap.isEventArg(TypeRef("x.Other")), "only a listed enum")
+    } finally {
+      TypeMap.eventEnums.clear()
+      TypeMap.eventEnums += saved
+    }
+  }
+
+  /** A factory listed in `enumDefaultFactories` sends an enum default; no other group's remote factory changed (their enum defaults stay the host's). */
+  @Test fun aListedFactorySendsItsEnumDefaultAndNoOtherDoes() {
+    val remote = File("../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedRemote.kt").readText()
+    assertTrue("public fun rememberSwipeToDismissBoxState(initialValue: dev.keliver.compose.material3.SwipeToDismissBoxValue = SwipeToDismissBoxValue.Settled)" in remote)
+    // PR #408 H1: the host's fallback for a missing or unknown name is the copied default, not the first entry (`StartToEnd`).
+    val host = File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/GeneratedRemote.kt").readText()
+    assertTrue("} ?: androidx.compose.material3.SwipeToDismissBoxValue.Settled" in host)
+    assertFalse("SwipeToDismissBoxValue.entries.first()" in host)
+    assertTrue("DrawerValue.entries.first()" in host, "an enum with no copied default keeps the first entry")
+    for (group in listOf("pickers", "overlays")) {
+      val text = File("../keliver-compose-material3-$group-compose/src/commonMain/kotlin/dev/keliver/compose/material3$group/GeneratedRemote.kt").takeIf { it.exists() }?.readText().orEmpty()
+      assertFalse(Regex("""initial\w+: [\w.]+ = [A-Z]\w+\.[A-Z]\w+""").containsMatchIn(text), "$group: no enum default crosses")
+    }
+  }
+
+  /**
+   * MS4-18 remainder (design §32): a composable member of an object (`PullToRefreshDefaults.Indicator`) is a widget of its own,
+   * declared in an object of the same name so a call reads as Compose's. Its slot default (the box's `indicator`) is then
+   * guest-writable text that calls it, so the slot crosses and the error overload (and the `vararg` stub) are gone.
+   */
+  @Test fun aComposableMemberOfAnObjectIsAWidgetAndItsSlotDefaultCallsIt() {
     val main = pullGuest.substringAfter("public fun PullToRefreshBox(\n").substringBefore(") {")
-    assertFalse("indicator" in main, main)
-    assertFalse("import dev.keliver.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator" in pullGuest, "no import of a guest object that does not exist")
-    assertTrue("'indicator': its default: `PullToRefreshDefaults.Indicator`: it is a composable that draws, not a value" in pullGuest)
+    assertTrue("indicator: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.BoxScope.() -> kotlin.Unit = { Indicator(" in main, main)
+    assertTrue("import dev.keliver.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator" in pullGuest, "the bare call names the object's member")
+    assertTrue("public object PullToRefreshDefaults {" in pullGuest)
+    assertTrue("  public fun Indicator(" in pullGuest)
+    assertEquals(1, Regex("""public fun PullToRefreshBox\(""").findAll(pullGuest).count(), "no error overload beside it")
+    assertFalse("it is a composable that draws, not a value" in pullGuest)
+    // The object is declared once, in core's guest: members the defaults name (`indicatorColor`) are in it, and values has no copy.
+    assertTrue("public val indicatorColor: dev.keliver.compose.ui.graphics.Color" in pullGuest)
+    assertFalse(File("../keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/pulltorefresh/GeneratedDefaults.kt").exists(), "an object has one declaration")
+    assertFalse("PullToRefreshDefaults.Indicator(vararg" in File("../keliver-compose-values/api/keliver-compose-values.api").readText())
+  }
+
+  /** The member's defaults name the object's own members, written `Owner.member` (Compose's `this.indicatorColor`, bare `IndicatorMaxDistance`). */
+  @Test fun anObjectMembersDefaultsNameItsOwnersMembersQualified() {
+    val member = pullGuest.substringAfter("  public fun Indicator(\n").substringBefore(") {")
+    assertTrue("containerColor: dev.keliver.compose.ui.graphics.Color = PullToRefreshDefaults.indicatorContainerColor" in member, member)
+    assertTrue("color: dev.keliver.compose.ui.graphics.Color = PullToRefreshDefaults.indicatorColor" in member, member)
+    assertTrue("maxDistance: dev.keliver.compose.ui.unit.Dp = PullToRefreshDefaults.IndicatorMaxDistance" in member, member)
+    assertFalse("this." in member, member)
+  }
+
+  /** The host draws the member with the state of the box around it (the box hands its real state down its slots), else its own. */
+  @Test fun theHostCallsTheMemberWithTheStateOfTheEnclosingBox() {
+    val host = File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt").readText()
+    assertTrue("androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator(" in host)
+    assertTrue("val state = (hostedState(p_state as dev.keliver.compose.remote.RemoteObjectWire) as? androidx.compose.material3.pulltorefresh.PullToRefreshState) ?: GeneratedRemoteObjects.hostPullToRefreshState(" in host)
+    assertTrue("indicator = { ProvideHostedState((p_state as dev.keliver.compose.remote.RemoteObjectWire).id, state) {" in host)
+    // Only the widget whose slots hold an object member's state class hands its state down: no other widget's output changes.
+    assertEquals(2, Regex("""ProvideHostedState\(""").findAll(host).count(), "the box's two slots only")
   }
 
   /** A type the guest declares for real (a remote object's value enum, a generated scope) gets no placeholder beside it. */

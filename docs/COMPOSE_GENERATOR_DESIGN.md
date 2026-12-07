@@ -1654,6 +1654,49 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   `*Defaults` object (`DatePickerDefaults.YearMonthSkeleton`) is `Owner.member` in the host's replay (so a Compose that
   changes the skeleton is followed), and the value snapshotted when generated in the guest's mirror, which has no such member.
 
+### Remainder (PR #408)
+
+What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
+
+- **A composable member of an object is a widget (`PullToRefreshDefaults#Indicator`).** A config spec `pkg.Owner#member(…)` whose
+  owner is an `object` and whose member returns Unit is a widget (`DeclInfo.objectOwner`); the same spec form for a scope's
+  member modifier is unchanged. General, not a one-off: any `*Defaults` composable member can be listed.
+  - *Guest.* The member is declared in an object of the owner's name, so a call reads as Compose's (`PullToRefreshDefaults.Indicator(…)`;
+    an extension would need its own import, which same-source code does not have). One object cannot be declared in two modules, so
+    the group that has the widget writes the whole object into its guest, including the `*Defaults` members its defaults name
+    (`indicatorColor` references, `IndicatorMaxDistance`), and keliver-compose-values no longer declares it (its `vararg` error stub
+    is gone from the API dump). Inside the object, Compose names its own members bare or as `this.x`; the default texts are rewritten
+    to `Owner.x` (`DefaultsMirror.qualifyOwnerMembers`) so the ordinary `*Defaults` scan mirrors them.
+  - *The slot.* `PullToRefreshBox`'s `indicator` default is `{ Indicator(…) }`, now guest-writable text, so the slot crosses (K3) and
+    the error overload is gone. A guest that passes no indicator composes the default one as a child, which the host draws.
+    A guest built before this level (core 20) sent no indicator and now draws none: the lock is unfrozen until 0.5.0.
+  - *Host.* The member's renderer calls `Owner.member(…)`. It takes a `PullToRefreshState`, which must be the state of the box it sits
+    in (a second real state would not follow the gesture), so a widget that takes a state class an object-member widget also takes hands
+    its real state down its slots (`ProvideHostedState`, a composition local keyed by the guest's id: two guests in one process both
+    have an `r1`) and the member finds it (`hostedState`), or makes its own when stray. Only `PullToRefreshBox`'s output changed.
+  - *A branching indicator is no K7 error.* The task text expected one; `indicator` is Compose's plain `BoxScope.() -> Unit` (K3), and a
+    guest reading `state.distanceFraction` in it is an observed field of the remote state (one frame behind). Gated
+    (`aCustomIndicatorThatBranchesOnTheStateFollowsTheRealPull`). A slot parameterised by a state (Slider's `thumb`) stays K7.
+- **Drawer item colours and shape (`themeTokenDefaults`).** The defaults name `NavigationDrawerTokens.ActiveIndicatorShape.value`
+  and `…Color.value`, internal tokens whose theme values the old rule left to the host. A config entry (`spec#param`, or
+  `pkg.Owner.factory#param`) now rewrites such a default, read from the jar, to the public theme value it stands for:
+  `MaterialTheme.colorScheme.<token>`, `MaterialTheme.shapes.<size>`, `CircleShape` or `RectangleShape`; anything else (a typography
+  or one-sided shape token) is a generation error. The text means the same in the guest (its theme references) and on the host, so no
+  second default is written. The guest can pass explicit values and `NavigationDrawerItemDefaults.colors(selectedContainerColor = …)`
+  with the rest defaulted (the factory records only differing arguments; the host replays Compose's own defaults). Without a
+  listing a token default stays the host's, so no other widget changed.
+- **Enum events and enum factory defaults (U48).** `eventEnums` lists public enums a widget's event may carry (K11): the host sends
+  the entry's name (`a.name`), the schema's event is `(kotlin.String) -> Unit`, and the guest stub reads the guest's copy back by name
+  (an unknown name, an entry of a newer host, calls nothing). The copy is the one a remote object of the group already declares
+  (G2: a state's enum field); generation fails if none does. `enumDefaultFactories` lists `remember*` factories that also send an enum
+  argument whose default is one of its entries (`rememberSwipeToDismissBoxState(initialValue = Settled)`); elsewhere such a
+  parameter is left to the host as before (pickers and overlays unchanged). The state's enum fields are seeded from `initialValue`,
+  so a state created at `StartToEnd` reads it from the first frame. `confirmValueChange` and `positionalThreshold` (K13/K12)
+  stay host-only: passing one is a compile error. §34's K13 rule (a semantics action answers `true`) does not carry over: a
+  `confirmValueChange` that always said yes is no veto, so deciding the change in the guest stays the advice.
+
+(§33 is MS4-23's gate and §34 MS4-45's semantics; this remainder belongs to §32.)
+
 ## 34. MS4-45: semantics (`Modifier.semantics {}`, `clearAndSetSemantics {}`)
 
 (Placed after §32, MS4-18 slice 2; §31 follows it in this file; §33 is MS4-23's gate, further down.)

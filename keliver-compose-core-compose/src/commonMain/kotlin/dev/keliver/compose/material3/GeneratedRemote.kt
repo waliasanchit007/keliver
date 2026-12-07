@@ -83,11 +83,17 @@ public class SwipeToDismissBoxState(public val remote: RemoteObject) {
  * whenever it changes.
  */
 @Composable
-public fun rememberSwipeToDismissBoxState(): SwipeToDismissBoxState {
+public fun rememberSwipeToDismissBoxState(initialValue: dev.keliver.compose.material3.SwipeToDismissBoxValue = SwipeToDismissBoxValue.Settled): SwipeToDismissBoxState {
   val remote = remember {
     RemoteObject(RemoteObject.nextId(), 9, "SwipeToDismissBoxState", listOf()) {
       kotlinx.serialization.json.buildJsonObject {
+        put("initialValue", kotlinx.serialization.json.JsonPrimitive(initialValue.name))
       }
+    }.also { r ->
+      r.seed(3, kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      r.seed(4, kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      r.seed(5, kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      r.seed(6, kotlinx.serialization.json.JsonPrimitive(initialValue.name))
     }
   }
   return remember(remote) { SwipeToDismissBoxState(remote) }

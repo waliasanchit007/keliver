@@ -155,11 +155,15 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     val sent = mutableListOf<KmValueParameter>()
     val copied = linkedMapOf<String, String>()
     val dropped = mutableListOf<String>()
+    // MS4-18 remainder (§32): a factory the config lists (`enumDefaultFactories`) also sends an enum argument whose default is an
+    // entry of it (`initialValue = SwipeToDismissBoxValue.Settled`): the default is copied, the guest's enum has the entry.
+    val enumDefaults = owner == null && "$pkg.$name" in config.enumDefaultFactories
     for (p in ps) {
       val text = defaults[p.name]
       val crossing = crosses(p.type) || (allowSupplier && isSupplier(p.type))
+      val enumEntry = enumDefaults && text != null && enumOf(p.type)?.let { k -> k.kmEnumEntries.any { text == "${simple(fqOf(p.type)!!)}.${it.name}" } } == true
       when {
-        crossing && (text == null || literal.matches(text)) -> {
+        crossing && (text == null || literal.matches(text) || enumEntry) -> {
           sent += p
           if (text != null) copied[p.name] = text
         }
@@ -642,7 +646,10 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       // Host side: the Compose enum itself, by name, else its first entry (an argument the guest did not send).
       val fq = fqOf(t)!!
       val read = "($j as? JsonPrimitive)?.contentOrNull?.let { n -> $fq.entries.firstOrNull { it.name == n } }"
-      return if (t.isNullable) read else "$read ?: $fq.entries.first()"
+      // PR #408 H1: a copied default (`SwipeToDismissBoxValue.Settled`, `enumDefaultFactories`) is the fallback for a missing or unknown
+      // name (an older guest sends none), not the first entry (`StartToEnd`: the box would start dismissed).
+      val fallback = default?.takeIf { it.substringBeforeLast('.') == simple(fq) }?.let { "$fq.${it.substringAfterLast('.')}" } ?: "$fq.entries.first()"
+      return if (t.isNullable) read else "$read ?: $fallback"
     }
     val p = prims.getValue(fqOf(t)!!)
     val read = "($j as? JsonPrimitive)?.${p.read}"
