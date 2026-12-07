@@ -96,6 +96,7 @@ import dev.keliver.compose.foundation.layout.BoxScopeInstance
 import dev.keliver.compose.foundation.layout.ColumnScopeInstance
 import dev.keliver.compose.foundation.layout.RowScopeInstance
 import dev.keliver.compose.foundation.rememberScrollState
+import dev.keliver.compose.foundation.shape.CircleShape
 import dev.keliver.compose.foundation.text.KeyboardActions
 import dev.keliver.compose.foundation.text.KeyboardOptions
 import dev.keliver.compose.foundation.text.input.TextFieldLineLimits
@@ -3286,8 +3287,11 @@ public fun NavigationDrawerItem(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   icon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   badge: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
+  shape: dev.keliver.compose.ui.graphics.Shape = CircleShape,
+  colors: dev.keliver.compose.material3.NavigationDrawerItemColors = NavigationDrawerItemDefaults.colors(),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_colors = NavigationDrawerItemDefaults.colors()
   GenNavigationDrawerItem1(
     label = { label() },
     selected = selected,
@@ -3296,12 +3300,14 @@ public fun NavigationDrawerItem(
     iconPresent = icon != null,
     badge = { badge?.let { f -> f() } },
     badgePresent = badge != null,
+    shape = shape,
+    colors = if (colors == default_colors) null else colors,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'shape': its default: `NavigationDrawerTokens.ActiveIndicatorShape.value` names Compose's non-public `NavigationDrawerTokens`; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'colors': its default: `NavigationDrawerItemDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun NavigationDrawerItem(
   label: @androidx.compose.runtime.Composable () -> kotlin.Unit,
@@ -3310,10 +3316,10 @@ public fun NavigationDrawerItem(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   icon: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
   badge: (@androidx.compose.runtime.Composable () -> kotlin.Unit)? = null,
-  shape: dev.keliver.compose.ui.graphics.Shape = TODO("unreachable"),
-  colors: dev.keliver.compose.material3.NavigationDrawerItemColors = TODO("unreachable"),
+  shape: dev.keliver.compose.ui.graphics.Shape = CircleShape,
+  colors: dev.keliver.compose.material3.NavigationDrawerItemColors = NavigationDrawerItemDefaults.colors(),
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'shape': its default: `NavigationDrawerTokens.ActiveIndicatorShape.value` names Compose's non-public `NavigationDrawerTokens`; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'colors': its default: `NavigationDrawerItemDefaults.colors`: its default calls colors with (0 positional arguments), which needs the theme's tokens or may return null; the host's default applies (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out. Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
+): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")
 
 /** Host for [Snackbar]s to be used in [Scaffold] to properly show, hide and dismiss items based on Material specification and the [hostState]. */
 @androidx.compose.runtime.Composable
@@ -3385,6 +3391,7 @@ public fun SwipeToDismissBox(
   enableDismissFromStartToEnd: kotlin.Boolean = true,
   enableDismissFromEndToStart: kotlin.Boolean = true,
   gesturesEnabled: kotlin.Boolean = true,
+  onDismiss: (dev.keliver.compose.material3.SwipeToDismissBoxValue) -> kotlin.Unit = {},
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
@@ -3396,24 +3403,12 @@ public fun SwipeToDismissBox(
     enableDismissFromStartToEnd = enableDismissFromStartToEnd,
     enableDismissFromEndToStart = enableDismissFromEndToStart,
     gesturesEnabled = gesturesEnabled,
+    onDismiss = { name -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == name }?.let(onDismiss) },
     content = { RowScopeInstance.content() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
-
-@Deprecated("Keliver: 'onDismiss': `(androidx.compose.material3.SwipeToDismissBoxValue)->kotlin.Unit` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun SwipeToDismissBox(
-  state: dev.keliver.compose.material3.SwipeToDismissBoxState,
-  backgroundContent: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  enableDismissFromStartToEnd: kotlin.Boolean = true,
-  enableDismissFromEndToStart: kotlin.Boolean = true,
-  gesturesEnabled: kotlin.Boolean = true,
-  onDismiss: (dev.keliver.compose.material3.SwipeToDismissBoxValue) -> kotlin.Unit = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.RowScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'onDismiss': `(androidx.compose.material3.SwipeToDismissBoxValue)->kotlin.Unit` is an event that carries a value only the host has (K11); that value type has no decoder for the guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §9).")
 
 /** [Material Design segmented button](https://m3.material.io/components/segmented-buttons/overview) A Layout to correctly position and size [SegmentedButton]s in a Row. */
 @androidx.compose.runtime.Composable
