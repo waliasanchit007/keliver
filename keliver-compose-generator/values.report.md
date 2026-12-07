@@ -2,8 +2,8 @@
 
 Written by `:keliver-compose-generator:generateComposeApiValues` from `values.json`. Every key of the values lock has a replay case (a producer, a member, or a hidden overload's alias), and the lock only appends, so the producer and member counts below never shrink (ValuesTest).
 
-- 218 mirrored types, 666 producers (constructors, factories, constants), 116 receiver members, 0 hidden overloads kept through their successors
-- 319 readable constructor-backed properties; 198 property error stubs (computed by Compose on the host)
+- 225 mirrored types, 713 producers (constructors, factories, constants), 117 receiver members, 0 hidden overloads kept through their successors
+- 327 readable constructor-backed properties; 201 property error stubs (computed by Compose on the host)
 
 ## Does not cross
 
@@ -12,7 +12,7 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.text.AnnotatedString#flatMapAnnotations(transform:Function1<AnnotatedString.Range<AnnotatedString.Annotation>,List<AnnotatedString.Range<AnnotatedString.Annotation>>>)`
 - `androidx.compose.ui.text.AnnotatedString#mapAnnotations(transform:Function1<AnnotatedString.Range<AnnotatedString.Annotation>,AnnotatedString.Range<AnnotatedString.Annotation>>)`
 
-### a required parameter's type has no producer (69)
+### a required parameter's type has no producer (72)
 
 - `androidx.compose.animation.SplineBasedFloatDecayAnimationSpec#<init>(density:Density)`
 - `androidx.compose.animation.core.PathEasing#<init>(path:Path)`
@@ -56,6 +56,9 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.layout.ModifierInfo#<init>(modifier:Modifier,coordinates:LayoutCoordinates,extra:Any?)`
 - `androidx.compose.ui.layout.VerticalAlignmentLine#<init>(merger:Function2<Int,Int,Int>)`
 - `androidx.compose.ui.layout.onVisibilityChangedNode(minDurationMs:Long,minFractionVisible:Float,viewportBounds:LayoutBoundsHolder?,callback:Function1<Boolean,Unit>)`
+- `androidx.compose.ui.semantics.CustomAccessibilityAction#<init>(label:String,action:Function0<Boolean>)`
+- `androidx.compose.ui.semantics.ProgressBarRangeInfo#<init>(current:Float,range:ClosedFloatingPointRange<Float>,steps:Int)`
+- `androidx.compose.ui.semantics.ScrollAxisRange#<init>(value:Function0<Float>,maxValue:Function0<Float>,reverseScrolling:Boolean)`
 - `androidx.compose.ui.text.MultiParagraph#<init>(annotatedString:AnnotatedString,style:TextStyle,constraints:Constraints,density:Density,fontFamilyResolver:FontFamily.Resolver,placeholders:List<AnnotatedString.Range<Placeholder>>,maxLines:Int,overflow:TextOverflow)`
 - `androidx.compose.ui.text.MultiParagraph#<init>(annotatedString:AnnotatedString,style:TextStyle,placeholders:List<AnnotatedString.Range<Placeholder>>,maxLines:Int,ellipsis:Boolean,width:Float,density:Density,resourceLoader:Font.ResourceLoader)`
 - `androidx.compose.ui.text.MultiParagraph#<init>(annotatedString:AnnotatedString,style:TextStyle,width:Float,density:Density,fontFamilyResolver:FontFamily.Resolver,placeholders:List<AnnotatedString.Range<Placeholder>>,maxLines:Int,ellipsis:Boolean)`
@@ -98,7 +101,7 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.unit.Constraints.Companion#restrictConstraints(minWidth:Int,maxWidth:Int,minHeight:Int,maxHeight:Int,prioritizeWidth:Boolean)`
 - `androidx.compose.ui.unit.Density(density:Float,fontScale:Float)`
 
-### host-owned state (a remote object, G2), not a value (32)
+### host-owned state (a remote object, G2), not a value (34)
 
 - `androidx.compose.animation.core.AnimationVector1D (public var property value)`
 - `androidx.compose.animation.core.AnimationVector2D (public var property v1)`
@@ -125,12 +128,14 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.material3.TimePickerState (public var property minute)`
 - `androidx.compose.material3.TooltipState (public suspend function show)`
 - `androidx.compose.material3.TopAppBarState (public var property heightOffsetLimit)`
+- `androidx.compose.ui.autofill.AutofillNode (public var property boundingBox)`
 - `androidx.compose.ui.geometry.MutableRect (public var property left)`
 - `androidx.compose.ui.graphics.GraphicsLayerScope (public var property scaleX)`
 - `androidx.compose.ui.graphics.Paint (public var property alpha)`
 - `androidx.compose.ui.graphics.Path (public var property fillType)`
 - `androidx.compose.ui.graphics.ShaderBrush (public var property transform)`
 - `androidx.compose.ui.layout.LayoutBoundsHolder (public var property bounds)`
+- `androidx.compose.ui.semantics.SemanticsConfiguration (public var property isMergingSemanticsOfDescendants)`
 - `androidx.compose.ui.text.input.PartialGapBuffer (public var property text)`
 
 ### its guest signature equals another overload's (dropped parameters) (2)
@@ -165,13 +170,96 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.graphics.drawscope.DrawScope#layoutDirection`
 - `androidx.compose.ui.graphics.drawscope.DrawTransform#center`
 
+### recorded scope, an extension property that does not cross, so an error stub: its type (FillableData) does not cross (1)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#fillableData`
+
+### recorded scope, an extension property that does not cross, so an error stub: its type (List<CustomAccessibilityAction>) does not cross (1)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#customActions`
+
+### recorded scope, an extension property that does not cross, so an error stub: its type (ScrollAxisRange) does not cross (2)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#horizontalScrollAxisRange`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#verticalScrollAxisRange`
+
+### recorded scope, an extension property that does not cross, so an error stub: its type (ToggleableState) does not cross (1)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#toggleableState`
+
 ### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Density, Canvas) (1)
 
 - `androidx.compose.ui.graphics.drawscope.DrawScope#draw(density:Density,layoutDirection:LayoutDirection,canvas:Canvas,size:Size,graphicsLayer:GraphicsLayer?,block:Function1<DrawScope,Unit>)`
 
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function0<Boolean>?) (16)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#clearTextSubstitution(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#collapse(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#copyText(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#cutText(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#dismiss(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#expand(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#onClick(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#onImeAction(imeActionType:ImeAction,label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#onLongClick(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#pageDown(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#pageLeft(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#pageRight(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#pageUp(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#pasteText(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#performImeAction(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#requestFocus(label:String?,action:Function0<Boolean>?)`
+
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function0<Float?>) (1)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#getScrollViewportLength(label:String?,action:Function0<Float?>)`
+
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<AnnotatedString,Boolean>?) (4)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#insertTextAtCursor(label:String?,action:Function1<AnnotatedString,Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#onAutofillText(label:String?,action:Function1<AnnotatedString,Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#setText(label:String?,action:Function1<AnnotatedString,Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#setTextSubstitution(label:String?,action:Function1<AnnotatedString,Boolean>?)`
+
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<Any,Int>) (1)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#indexForKey(mapping:Function1<Any,Int>)`
+
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<Boolean,Boolean>?) (1)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#showTextSubstitution(label:String?,action:Function1<Boolean,Boolean>?)`
+
 ### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<Canvas,Unit>) (1)
 
 - `androidx.compose.ui.graphics.drawscope.DrawScope#drawIntoCanvas(block:Function1<Canvas,Unit>)`
+
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<FillableData,Boolean>?) (1)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#onFillData(label:String?,action:Function1<FillableData,Boolean>?)`
+
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<Float,Boolean>?) (1)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#setProgress(label:String?,action:Function1<Float,Boolean>?)`
+
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<Int,Boolean>) (1)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#scrollToIndex(label:String?,action:Function1<Int,Boolean>)`
+
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<MutableList<TextLayoutResult>,Boolean>?) (1)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#getTextLayoutResult(label:String?,action:Function1<MutableList<TextLayoutResult>,Boolean>?)`
+
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function2<Float,Float,Boolean>?) (1)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#scrollBy(label:String?,action:Function2<Float,Float,Boolean>?)`
+
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function2<Offset,Continuation<Offset>,Any?>) (1)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#scrollByOffset(action:Function2<Offset,Continuation<Offset>,Any?>)`
+
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function3<Int,Int,Boolean,Boolean>?) (1)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#setSelection(label:String?,action:Function3<Int,Int,Boolean,Boolean>?)`
 
 ### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Outline) (1)
 
@@ -185,6 +273,10 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 ### recorded scope, does not cross, so an error stub: it is an extension member (1)
 
 - `androidx.compose.ui.graphics.drawscope.DrawScope#record(size:IntSize,block:Function1<DrawScope,Unit>)`
+
+### recorded scope, does not cross, so an error stub: it is generic (1)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#set(key:SemanticsPropertyKey<T>,value:T)`
 
 ### recorded scope, does not cross, so an error stub: it returns a value, which the guest cannot read (16)
 
@@ -210,7 +302,7 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.graphics.drawscope.DrawScope#drawImage(image:ImageBitmap,srcOffset:IntOffset,srcSize:IntSize,dstOffset:IntOffset,dstSize:IntSize,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode,filterQuality:FilterQuality)`
 - `androidx.compose.ui.graphics.drawscope.DrawScope#drawImage(image:ImageBitmap,topLeft:Offset,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)`
 
-### the type is nested, hidden, excluded or a hand codec (286)
+### the type is nested, hidden, excluded or a hand codec (336)
 
 - `androidx.compose.animation.core.Animatable#<init>(initialValue:T,typeConverter:TwoWayConverter<T,T>,visibilityThreshold:T?,label:String)`
 - `androidx.compose.animation.core.AnimationResult#<init>(endState:AnimationState<T,T>,endReason:AnimationEndReason)`
@@ -346,6 +438,44 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.SystemTheme#Dark`
 - `androidx.compose.ui.SystemTheme#Light`
 - `androidx.compose.ui.SystemTheme#Unknown`
+- `androidx.compose.ui.autofill.AutofillNode#<init>(autofillTypes:List<AutofillType>,boundingBox:Rect?,onFill:Function1<String,Unit>?)`
+- `androidx.compose.ui.autofill.AutofillTree#<init>()`
+- `androidx.compose.ui.autofill.AutofillType#AddressAuxiliaryDetails`
+- `androidx.compose.ui.autofill.AutofillType#AddressCountry`
+- `androidx.compose.ui.autofill.AutofillType#AddressLocality`
+- `androidx.compose.ui.autofill.AutofillType#AddressRegion`
+- `androidx.compose.ui.autofill.AutofillType#AddressStreet`
+- `androidx.compose.ui.autofill.AutofillType#BirthDateDay`
+- `androidx.compose.ui.autofill.AutofillType#BirthDateFull`
+- `androidx.compose.ui.autofill.AutofillType#BirthDateMonth`
+- `androidx.compose.ui.autofill.AutofillType#BirthDateYear`
+- `androidx.compose.ui.autofill.AutofillType#CreditCardExpirationDate`
+- `androidx.compose.ui.autofill.AutofillType#CreditCardExpirationDay`
+- `androidx.compose.ui.autofill.AutofillType#CreditCardExpirationMonth`
+- `androidx.compose.ui.autofill.AutofillType#CreditCardExpirationYear`
+- `androidx.compose.ui.autofill.AutofillType#CreditCardNumber`
+- `androidx.compose.ui.autofill.AutofillType#CreditCardSecurityCode`
+- `androidx.compose.ui.autofill.AutofillType#EmailAddress`
+- `androidx.compose.ui.autofill.AutofillType#Gender`
+- `androidx.compose.ui.autofill.AutofillType#NewPassword`
+- `androidx.compose.ui.autofill.AutofillType#NewUsername`
+- `androidx.compose.ui.autofill.AutofillType#Password`
+- `androidx.compose.ui.autofill.AutofillType#PersonFirstName`
+- `androidx.compose.ui.autofill.AutofillType#PersonFullName`
+- `androidx.compose.ui.autofill.AutofillType#PersonLastName`
+- `androidx.compose.ui.autofill.AutofillType#PersonMiddleInitial`
+- `androidx.compose.ui.autofill.AutofillType#PersonMiddleName`
+- `androidx.compose.ui.autofill.AutofillType#PersonNamePrefix`
+- `androidx.compose.ui.autofill.AutofillType#PersonNameSuffix`
+- `androidx.compose.ui.autofill.AutofillType#PhoneCountryCode`
+- `androidx.compose.ui.autofill.AutofillType#PhoneNumber`
+- `androidx.compose.ui.autofill.AutofillType#PhoneNumberDevice`
+- `androidx.compose.ui.autofill.AutofillType#PhoneNumberNational`
+- `androidx.compose.ui.autofill.AutofillType#PostalAddress`
+- `androidx.compose.ui.autofill.AutofillType#PostalCode`
+- `androidx.compose.ui.autofill.AutofillType#PostalCodeExtended`
+- `androidx.compose.ui.autofill.AutofillType#SmsOtpCode`
+- `androidx.compose.ui.autofill.AutofillType#Username`
 - `androidx.compose.ui.geometry.MutableRect#<init>(left:Float,top:Float,right:Float,bottom:Float)`
 - `androidx.compose.ui.geometry.MutableRect(center:Offset,radius:Float)`
 - `androidx.compose.ui.geometry.MutableRect(offset:Offset,size:Size)`
@@ -446,6 +576,18 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.layout.VerticalRuler.Companion#derived(calculation:Function2<Placeable.PlacementScope,Float,Float>)`
 - `androidx.compose.ui.layout.VerticalRuler.Companion#maxOf(rulers:VerticalRuler...)`
 - `androidx.compose.ui.layout.VerticalRuler.Companion#minOf(rulers:VerticalRuler...)`
+- `androidx.compose.ui.semantics.AccessibilityAction#<init>(label:String?,action:T?)`
+- `androidx.compose.ui.semantics.Role.Companion#Button`
+- `androidx.compose.ui.semantics.Role.Companion#Carousel`
+- `androidx.compose.ui.semantics.Role.Companion#Checkbox`
+- `androidx.compose.ui.semantics.Role.Companion#DropdownList`
+- `androidx.compose.ui.semantics.Role.Companion#Image`
+- `androidx.compose.ui.semantics.Role.Companion#RadioButton`
+- `androidx.compose.ui.semantics.Role.Companion#Switch`
+- `androidx.compose.ui.semantics.Role.Companion#Tab`
+- `androidx.compose.ui.semantics.Role.Companion#ValuePicker`
+- `androidx.compose.ui.semantics.SemanticsConfiguration#<init>()`
+- `androidx.compose.ui.semantics.SemanticsPropertyKey#<init>(name:String,mergePolicy:Function2<T?,T,T?>)`
 - `androidx.compose.ui.text.Bullet.Companion#DefaultIndentation`
 - `androidx.compose.ui.text.Bullet.Companion#DefaultPadding`
 - `androidx.compose.ui.text.Bullet.Companion#DefaultSize`

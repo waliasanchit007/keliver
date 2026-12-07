@@ -58,6 +58,8 @@ fun loadValuesConfig(file: File): ValuesConfig {
         sizeChange = so["sizeChange"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content }.orEmpty(),
         restarts = ss("restarts").toSet(),
         keepOnRestart = ss("keepOnRestart").toSet(),
+        apiPackage = so["apiPackage"]?.jsonPrimitive?.content == "true",
+        excluded = ss("excluded").toSet(),
       )
     }.orEmpty(),
     widgetAliases = strings("widgetAliases"),

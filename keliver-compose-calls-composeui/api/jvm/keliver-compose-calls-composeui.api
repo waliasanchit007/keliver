@@ -15,6 +15,8 @@ public final class dev/keliver/calls/composeui/GeneratedScopeReplayKt {
 	public static synthetic fun replayGraphicsLayerScope$default (Landroidx/compose/ui/graphics/GraphicsLayerScope;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;ILjava/lang/Object;)V
 	public static final fun replayPath (Landroidx/compose/ui/graphics/Path;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;)V
 	public static synthetic fun replayPath$default (Landroidx/compose/ui/graphics/Path;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;ILjava/lang/Object;)V
+	public static final fun replaySemanticsPropertyReceiver (Landroidx/compose/ui/semantics/SemanticsPropertyReceiver;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;)V
+	public static synthetic fun replaySemanticsPropertyReceiver$default (Landroidx/compose/ui/semantics/SemanticsPropertyReceiver;Lkotlinx/serialization/json/JsonArray;Landroidx/compose/ui/text/TextMeasurer;ILjava/lang/Object;)V
 }
 
 public final class dev/keliver/calls/composeui/ScopeReplayMismatches {

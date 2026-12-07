@@ -333,10 +333,6 @@ public fun dev.keliver.compose.ui.Modifier.overscroll(overscrollEffect: Any?): d
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.progressSemantics(value: Any?, valueRange: Any? = null, steps: Any? = null): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
-@Deprecated("Keliver: `progressSemantics` (modifier in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun dev.keliver.compose.ui.Modifier.progressSemantics(): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
-
 @Deprecated("Keliver: `rememberBasicTooltipState` (composable function in `androidx.compose.foundation`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public fun rememberBasicTooltipState(initialIsVisible: Any? = null, isPersistent: Any? = null, mutatorMutex: Any? = null): Nothing = throw UnsupportedOperationException()

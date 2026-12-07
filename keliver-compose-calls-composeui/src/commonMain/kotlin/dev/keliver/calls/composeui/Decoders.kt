@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.keliver.compose.ui.graphics.ColorCodec
+import dev.keliver.compose.ui.semantics.RoleCodec
 import dev.keliver.compose.ui.unit.DpCodec
 import dev.keliver.compose.ui.unit.TextUnitCodec
 import kotlinx.serialization.json.JsonElement
@@ -45,6 +46,23 @@ internal fun decodeColor(j: JsonElement): Color {
 }
 
 internal fun decodeDp(j: JsonElement): Dp = Dp(DpCodec.fromJson(j).value)
+
+/** The guest's hand-mirrored `Role` (an int on the wire, MS4-45's `role` setter) as Compose's. */
+internal fun decodeRole(j: JsonElement): androidx.compose.ui.semantics.Role? = roleOfInt(RoleCodec.fromJson(j).value)
+
+/** Every role Compose has, by the guest's int; an int this host does not know is null, so no role is set (never Button). */
+internal fun roleOfInt(value: Int): androidx.compose.ui.semantics.Role? = when (value) {
+  0 -> androidx.compose.ui.semantics.Role.Button
+  1 -> androidx.compose.ui.semantics.Role.Checkbox
+  2 -> androidx.compose.ui.semantics.Role.Switch
+  3 -> androidx.compose.ui.semantics.Role.RadioButton
+  4 -> androidx.compose.ui.semantics.Role.Tab
+  5 -> androidx.compose.ui.semantics.Role.Image
+  6 -> androidx.compose.ui.semantics.Role.DropdownList
+  7 -> androidx.compose.ui.semantics.Role.ValuePicker
+  8 -> androidx.compose.ui.semantics.Role.Carousel
+  else -> null
+}
 
 internal fun decodeTextUnit(j: JsonElement): TextUnit {
   val k = TextUnitCodec.fromJson(j)

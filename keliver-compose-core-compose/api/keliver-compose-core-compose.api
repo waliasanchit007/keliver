@@ -554,6 +554,8 @@ public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun extraOnFocusChanged (Ldev/keliver/Modifier;I)Ldev/keliver/Modifier;
 	public static final fun extraOnFocusEvent (Ldev/keliver/Modifier;I)Ldev/keliver/Modifier;
 	public static final fun extraPress (Ldev/keliver/Modifier;II)Ldev/keliver/Modifier;
+	public static final fun extraProgressSemantics (Ldev/keliver/Modifier;FFFIZ)Ldev/keliver/Modifier;
+	public static final fun extraSemantics (Ldev/keliver/Modifier;Ljava/lang/String;ZZ)Ldev/keliver/Modifier;
 	public static final fun genAlpha1 (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun genAnimateContentSize1 (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/AnimationSpecWire;Z)Ldev/keliver/Modifier;
 	public static final fun genAnimateContentSize2 (Ldev/keliver/Modifier;Ldev/keliver/compose/animation/core/AnimationSpecWire;ZLdev/keliver/compose/ui/Alignment;)Ldev/keliver/Modifier;
@@ -679,6 +681,12 @@ public final class dev/keliver/compose/foundation/Indication {
 
 public final class dev/keliver/compose/foundation/OverscrollEffect {
 	public static final field $stable I
+}
+
+public final class dev/keliver/compose/foundation/ProgressSemanticsKt {
+	public static final fun progressSemantics (Ldev/keliver/Modifier;)Ldev/keliver/Modifier;
+	public static final fun progressSemantics (Ldev/keliver/Modifier;FLkotlin/ranges/ClosedFloatingPointRange;I)Ldev/keliver/Modifier;
+	public static synthetic fun progressSemantics$default (Ldev/keliver/Modifier;FLkotlin/ranges/ClosedFloatingPointRange;IILjava/lang/Object;)Ldev/keliver/Modifier;
 }
 
 public final class dev/keliver/compose/foundation/gestures/FlingBehavior {
@@ -1733,6 +1741,10 @@ public final class dev/keliver/compose/material3/pulltorefresh/PullToRefreshStat
 	public final fun snapTo (FLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class dev/keliver/compose/ui/autofill/ContentTypeModifierKt {
+	public static final fun contentType (Ldev/keliver/Modifier;Ldev/keliver/calls/compose/ui/autofill/ContentType;)Ldev/keliver/Modifier;
+}
+
 public final class dev/keliver/compose/ui/draw/GeneratedKt {
 	public static final fun alpha (Ldev/keliver/Modifier;F)Ldev/keliver/Modifier;
 	public static final fun clip (Ldev/keliver/Modifier;Ldev/keliver/compose/ui/graphics/Shape;)Ldev/keliver/Modifier;
@@ -1941,6 +1953,16 @@ public final class dev/keliver/compose/ui/platform/LocalFocusManager {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/ui/platform/LocalFocusManager;
 	public final fun getCurrent (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/focus/FocusManager;
+}
+
+public final class dev/keliver/compose/ui/platform/TestTagKt {
+	public static final fun testTag (Ldev/keliver/Modifier;Ljava/lang/String;)Ldev/keliver/Modifier;
+}
+
+public final class dev/keliver/compose/ui/semantics/SemanticsKt {
+	public static final fun clearAndSetSemantics (Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function1;)Ldev/keliver/Modifier;
+	public static final fun semantics (Ldev/keliver/Modifier;ZLkotlin/jvm/functions/Function1;)Ldev/keliver/Modifier;
+	public static synthetic fun semantics$default (Ldev/keliver/Modifier;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/keliver/Modifier;
 }
 
 public final class dev/keliver/compose/ui/text/TextLayoutResult {
