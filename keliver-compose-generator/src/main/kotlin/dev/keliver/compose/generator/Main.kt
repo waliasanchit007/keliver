@@ -366,7 +366,7 @@ fun generate(
   // (the hand-written files beside the generated ones, and the values this run writes).
   // MS4-18 slice 2 (rv-395 M1): a group with a base stubs the other overloads of the widgets it declares (ErrorStubs.overloadsOf).
   val wantsStubs = config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty() || config.base != null
-  val e = Emitter(config, plans, factories, defaults, api::supertypes, if (wantsStubs) GenericIndex(classpath) else null)
+  val e = Emitter(config, plans, factories, defaults, api::supertypes, if (wantsStubs) GenericIndex(classpath) else null, api::dslMarker)
   val values = e.values()
   // Remote objects (G2) have their own emitter, which appends its members to the same lock.
   val remote = if (config.remoteObjects.isEmpty()) null else RemoteObjectEmitter(GenericIndex(classpath), src, config, lock).generate(config.remoteObjects)

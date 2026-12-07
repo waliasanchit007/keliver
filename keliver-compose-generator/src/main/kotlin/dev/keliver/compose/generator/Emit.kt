@@ -115,6 +115,8 @@ class Emitter(
   private val supertypes: (String) -> List<String> = { emptyList() },
   /** MS4-07: the Compose index the generic error stubs of [Config.includePackages] read, or null for none. */
   private val index: GenericIndex? = null,
+  /** MS4-17g (design §31): the DSL marker Compose's own scope carries (`RowScope` → `LayoutScopeMarker`), or null. */
+  private val dslMarker: (String) -> String? = { null },
 ) {
   /** MS4-07: mirror package → names the guest declares outside this generation (hand-written files, the values module). */
   var declaredElsewhere: Map<String, Set<String>> = emptyMap()
@@ -313,11 +315,21 @@ class Emitter(
       "${config.group}: ${unscoped.joinToString()} is the receiver of a scope-receiving widget, but no generated slot " +
         "${if (base != null) "of the base (core's own or factoriesOf widgets) " else ""}gives it (design §31)"
     }
+    // MS4-17g (§31): each guest scope carries the DSL marker its Compose scope has, read from Compose's class files; the guest
+    // declares each marker (a real `@DslMarker`, not the error placeholder). The hand-written windowed scopes (`LazyListScope`, …)
+    // are annotated by hand with the same markers; the generator declares theirs here and a test compares them with Compose's.
+    val scopeMarkers: Map<String, String> = if (base != null) {
+      emptyMap()
+    } else {
+      val lazy = plans.filterIsInstance<Plan.Generated>().flatMap { it.params }.filter { it.kind == ParamKind.LAZY }.mapNotNull { lazyScopeOf(it.param.type)?.scope }
+      (guestScopes + lazy).distinct().mapNotNull { s -> dslMarker(s)?.let { s to it } }.toMap()
+    }
     // MS4-07: the generic stubs' own list of names this guest already declares: the scopes, the placeholders and what is elsewhere.
     val generic = if (index != null && (config.includePackages.isNotEmpty() || config.extraStubs.isNotEmpty() || config.base != null)) {
       val taken = declaredElsewhere.mapValues { it.value.toMutableSet() }.toMutableMap()
       for (s in guestScopes) taken.getOrPut(mirrorPackage(packageOf(s))) { mutableSetOf() }.add(s.substringAfterLast('.'))
       for (n in placeholders) taken.getOrPut(mirrorPackage(packageOf(n))) { mutableSetOf() }.add(n.removePrefix(packageOf(n) + ".").substringBefore('.'))
+      for (m in scopeMarkers.values) taken.getOrPut(mirrorPackage(packageOf(m))) { mutableSetOf() }.add(m.substringAfterLast('.'))
       // A group with a base owns its widgets' unconfigured overloads (core skips every name a sibling guest declares, so
       // `SearchBar(state, inputField, …)` would otherwise be an unresolved reference): "pkg|name" of each declared widget.
       val overloadsOf = if (config.base == null) emptySet() else plans.filter { it.decl.kind == DeclKind.WIDGET }.map { "${it.decl.pkg}|${it.decl.name}" }.toSet()
@@ -368,6 +380,7 @@ class Emitter(
       // so its members (`Modifier.weight`) resolve; the host's real scope object is both.
       val parents = supertypes(scope).filter { it in guestScopes }.map { mirrorFq(it) }
       sb.append("/** The guest's `$scope`. */\n@androidx.compose.runtime.Immutable\n")
+      scopeMarkers[scope]?.let { sb.append("@${mirrorFq(it)}\n") }
       sb.append("public interface $simple${if (parents.isEmpty()) "" else " : " + parents.joinToString(", ")} {\n")
       for (p in plans.filter { it.decl.owner == simple && "${it.decl.pkg}.$simple" == scope }) {
         when (p) {
@@ -392,6 +405,10 @@ class Emitter(
         val ctor = measured.joinToString(", ") { "override val $it: dev.keliver.compose.ui.unit.Dp" }
         sb.append("}\n\n@PublishedApi\ninternal class ${simple}Instance($ctor) : $simple\n\n")
       }
+    }
+    for (marker in scopeMarkers.values.distinct().sorted()) {
+      out(mirrorPackage(packageOf(marker))).append("/** The guest's `$marker`: Compose's DSL marker, so an outer receiver behind an inner scope of the same marker is refused as in Compose. */\n")
+        .append("@DslMarker\n@Target(AnnotationTarget.CLASS, AnnotationTarget.TYPE)\npublic annotation class ${marker.substringAfterLast('.')}\n\n")
     }
     for ((pkg, group) in placeholders.groupBy { packageOf(it) }) {
       val sb = out(mirrorPackage(pkg))

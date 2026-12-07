@@ -247,6 +247,7 @@ public fun dev.keliver.compose.ui.Modifier.offset(
 }
 /** The guest's `androidx.compose.foundation.layout.BoxScope`. */
 @androidx.compose.runtime.Immutable
+@dev.keliver.compose.foundation.layout.LayoutScopeMarker
 public interface BoxScope {
   /** Pull the content element to a specific [Alignment] within the [Box]. */
   @androidx.compose.runtime.Stable
@@ -270,6 +271,7 @@ internal object BoxScopeInstance : BoxScope
 
 /** The guest's `androidx.compose.foundation.layout.ColumnScope`. */
 @androidx.compose.runtime.Immutable
+@dev.keliver.compose.foundation.layout.LayoutScopeMarker
 public interface ColumnScope {
   /** Size the element's height proportional to its [weight] relative to other weighted sibling elements in the [Column]. */
   @androidx.compose.runtime.Stable
@@ -295,6 +297,7 @@ internal object ColumnScopeInstance : ColumnScope
 
 /** The guest's `androidx.compose.foundation.layout.FlowRowScope`. */
 @androidx.compose.runtime.Immutable
+@dev.keliver.compose.foundation.layout.LayoutScopeMarker
 public interface FlowRowScope : dev.keliver.compose.foundation.layout.RowScope {
 }
 
@@ -303,6 +306,7 @@ internal object FlowRowScopeInstance : FlowRowScope
 
 /** The guest's `androidx.compose.foundation.layout.RowScope`. */
 @androidx.compose.runtime.Immutable
+@dev.keliver.compose.foundation.layout.LayoutScopeMarker
 public interface RowScope {
   /** Size the element's width proportional to its [weight] relative to other weighted sibling elements in the [Row]. */
   @androidx.compose.runtime.Stable
@@ -325,6 +329,11 @@ public interface RowScope {
 
 @PublishedApi
 internal object RowScopeInstance : RowScope
+
+/** The guest's `androidx.compose.foundation.layout.LayoutScopeMarker`: Compose's DSL marker, so an outer receiver behind an inner scope of the same marker is refused as in Compose. */
+@DslMarker
+@Target(AnnotationTarget.CLASS, AnnotationTarget.TYPE)
+public annotation class LayoutScopeMarker
 
 /** Placeholder: Compose's `FlowRowOverflow` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */
 public class FlowRowOverflow private constructor()
