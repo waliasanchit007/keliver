@@ -547,6 +547,10 @@ private fun publish(): Pair<Boolean, String> {
   signedBridges(manifest.readText()).problem?.let {
     return false to log.appendLine("publish REFUSED: $it. Nothing was stored.").toString()
   }
+  // MS4-23: likewise the signed keliver.compose (the generated groups the bundle needs).
+  signedCompose(manifest.readText()).problem?.let {
+    return false to log.appendLine("publish REFUSED: $it. Nothing was stored.").toString()
+  }
   // NF2: likewise the signed keliver.engine, and it must be the engine the modules were compiled for.
   engineBytecodeProblem(ziplineOut, manifest.readText())?.let {
     return false to log.appendLine("publish REFUSED: $it. Nothing was stored.").toString()

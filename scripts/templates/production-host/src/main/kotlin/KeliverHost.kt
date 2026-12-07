@@ -791,7 +791,7 @@ class KeliverHost private constructor(context: Context, private val config: Keli
       failedSha256 = failedUrl?.let(pinning::pinnedSha256)
       failedReason = reportReason("not-loaded", reason)
       unloadable = "rollback refused:" in reason || "bridge refused:" in reason || "engine refused:" in reason ||
-        SET_ASIDE_REFUSED in reason || ("manifest signature for key" in reason && "did not verify" in reason)
+        "compose refused:" in reason || SET_ASIDE_REFUSED in reason || ("manifest signature for key" in reason && "did not verify" in reason)
     }
 
     /**
@@ -2010,6 +2010,7 @@ private class AcceptCachedBundle(
     val problem = cachedBundleProblem(manifestSequence(manifest.metadata), floor(), crash)
       ?: manifestBridgeProblem(manifest.metadata[BRIDGES_METADATA_KEY], bridges)
       ?: engineProblem(manifest.metadata[ENGINE_METADATA_KEY], engine)
+      ?: manifestComposeProblem(manifest.metadata[COMPOSE_METADATA_KEY], HOST_COMPOSE_LEVELS) // MS4-23: a generated group (or level) it lacks
       ?: return true
     Log.e(TAG, "cached bundle refused: $problem")
     return false

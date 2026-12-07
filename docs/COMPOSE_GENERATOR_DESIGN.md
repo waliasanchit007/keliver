@@ -279,6 +279,9 @@ one naming its category. First entries:
 
 ## 12. The compatibility gate (extends D2)
 
+(The plan, as written before MS4-23. What MS4-23 builds, with the exact shapes, is §33: the manifest keys
+a group by its dependency tag, not its name, and also carries the values lock's level.)
+
 - **What a bundle needs** is written by its build into the signed manifest metadata,
   `keliver.compose = "foundation-layout@1,material3@1"`: each generated group the guest depends
   on, at the level it was compiled against. Gradle reads it from the generated `ComposeApi`
@@ -392,9 +395,9 @@ one naming its category. First entries:
     **A host built without such a group** reports its widgets once and draws nothing, but the guest still binds the
     group's state (`TimePickerState`): its setters queue commands that no host acknowledges (the queue grows, and the
     property is re-sent on each change), and a suspend command (`SheetState.show()`) waits until its caller is
-    cancelled. MS4-23 fixes this at the gate (an absent group is level 0, and a bundle that needs it is refused with
-    `compose-missing`); until it lands the behaviour is documented, and `AbsentGroupTest` pins that nothing throws and the
-    tree keeps rendering.
+    cancelled. MS4-23 fixes this at the gate (§33: an absent group is level 0, and a bundle that needs it is refused with
+    `compose-missing`). `AbsentGroupTest` pins that link, and that without the gate (a test, the editor's canvas) nothing
+    throws and the tree keeps rendering.
     **Moving a declaration out of core is recorded, not removed**: core's config lists it under `moved` (`widget` or
     `remote`, and the target group); the lock drops the entry and records `moved` (its tags stay reserved by the
     counters), and `checkAppendOnly` accepts that one removal only while the lock's `frozen` flag is false. The
@@ -1809,3 +1812,105 @@ passed a parent's scope only to the child's scoped modifiers (`applyScoped`, §9
   modifier of a based group (a based group has widgets only; core's `applyScoped` would have to dispatch to the group), and
   both take the `ExposedDropdownMenuAnchorType` call record, which factories do not. Each is a generator change of its own
   (member widgets; cross-group scoped modifiers; call records as widget arguments). It stays an error stub with its reason.
+
+## 33. MS4-23: the compatibility gate for the generated API (`keliver.compose`)
+
+§12 planned the gate; this is what it is. It extends D2 for the generated groups, on the paths B4's `bridges`
+and NF2's `engine` gates take. Q5 (2026-12-04) fixes the comparison: the whole group level in 0.5.0, with the app
+components' level beside it. A finer reading (only the levels a bundle uses) stays open question 4.
+
+- **The manifest field.** The signed manifest metadata carries `keliver.compose`, a string of comma-separated
+  `<key>@<level>` items, for example `10@19,18@3,100@2,values@4`:
+  - `<key>` is a group's dependency tag on the root, in decimal: core 10, coil 17, material3-pickers 18,
+    material3-overlays 19 (`root.lock.json`), and an app's components group 100 (§27; the app's root gives it the tag).
+    Tags, not names, because a tag is the group's identity on the wire and its root lock keeps it for ever. The
+    one other key is `values`: the values lock's level (§30). A call record names producer tags of
+    `values.lock.json`, which no group's level captures.
+  - `<level>` is the level of that lock the guest was compiled against, 1 to 999,999,999.
+  - Order: tags ascending, then `values`. Each key at most once. `values` is written only beside at least one
+    group (a guest that uses no generated group needs nothing of the values either).
+  - No `keliver.compose` (a legacy bundle, or a guest that uses no generated group): the bundle needs no
+    generated group, and the gate admits it on every host.
+- **Where the levels come from: generated constants.** Every generation writes, beside the group's other files, an
+  object `ComposeApi` with the group's `KEY` and `LEVEL`:
+  - in the guest, `<schemaPackage>.api.ComposeApi`, with `MANIFEST_ITEM = "keliver.compose[10@19]"` as well;
+  - in the host, `<schemaPackage>.composeui.api.ComposeApi`, which a host's declaration names (below).
+
+  Each file takes a name its run already owns, in the new `api` package: `Generated<suffix>.kt` for a group,
+  `GeneratedCalls.kt` and `GeneratedReplay.kt` for the values, and `Generated.kt` for an app. So the stale-file
+  rules and the modules' spotless exclusions cover them unchanged.
+
+  A product group finds its tag in `root.json` (`--root-config`), so nobody types it, and a group the root does
+  not list (the prototype `gatea`) gets no constants. The values run writes `dev.keliver.calls.api.ComposeApi`
+  (keliver-compose-calls) and `dev.keliver.calls.composeui.api.ComposeApi` (keliver-compose-calls-composeui) with
+  the key `values`. An app's components run writes its group's pair at tag 100 into the app's own guest and host
+  directories (the §27 hook: the app's lock is another project's file, and the manifest step reads the constant).
+- **The library half: the Gradle plugin `dev.keliver.compose-manifest`** (keliver-gradle-plugin), applied by a guest
+  that builds a Zipline bundle. Its task `keliverComposeManifest` reads every `keliver.compose[<key>@<level>]`
+  string in the guest's JS main compilation output and in its JS runtime classpath (klib files and klib
+  directories). It keeps the highest level per key, and writes the value to `build/keliver/compose-manifest.txt`.
+  The plugin puts that value into `zipline { metadata }` as `keliver.compose`, so the manifest the compile writes
+  carries it, and the signing block (`signing.gradle`) signs it with the rest of the metadata.
+  - **Why read klibs.** A guest's dependencies reach it as klibs, which offer no resource channel a build can rely
+    on, so the constants are what the dependency carries.
+    The compiler keeps a `const val`'s string in the klib's metadata and IR string tables, byte for byte. Reading
+    the resolved artifacts means the manifest names the levels the guest compiled against, from the generated
+    constants, with no list in the plugin or the app. The brackets delimit the item, because those tables
+    concatenate strings.
+  - **Highest wins.** Code that inlined the constant (a module compiled against an older level of the same group)
+    carries a lower copy. The resolved artifact is never lower, because locks only append.
+  - A `keliver.compose` the app writes into `zipline { metadata }` by hand fails the build, unless it equals the
+    derived value. A malformed constant string (a level out of range, a key that is neither a tag nor `values`)
+    fails the build too.
+- **The tools half: the index constraint.** `constraints.compose` is derived from the signed manifest, never typed
+  in: `{"10": 19, "18": 3, "100": 2, "values": 4}`. It uses B4's paths: keliver-publish's `publishStatic`,
+  republish and promotion, and the relay's per-request index. A malformed `keliver.compose` refuses the publish,
+  as a malformed `keliver.bridges` does. The relay's legacy `/bundles/latest` route leaves out a bundle with
+  `keliver.compose`, as it leaves out one whose bridges are malformed. A host from before this gate skips the
+  entry, because `compose` is a constraint key it does not know (W4.5's fail-closed rule).
+- **The host half: one declaration, one `admits`.** A host template declares what it renders in the H0 declaration,
+  `src/line-<line>/kotlin/HostFeatures.kt`, as host-feature names:
+  `KeliverHostFeatures.compose(ComposeApi.KEY, ComposeApi.LEVEL)` gives `keliver.compose.<key>@1` up to
+  `keliver.compose.<key>@<level>`. This keeps H0's rule: a host declares each level it implements, so a guest can
+  also ask `LocalHostFeatures` whether its host has `keliver.compose.18@1` before it uses the pickers group.
+  - `BundleIndex.kt` (one file for the Android and iOS hosts) reads that set (`composeLevelsOf`): per key, the highest
+    level declared with every level below it. A key with no names is level 0. The rule (`composeProblem`): every
+    `(key, level)` the bundle needs has a host level at least as high.
+  - **An optional group the host was built without counts as level 0** (SIZE_OPTIONS step 3): a bundle whose manifest
+    needs `18@1` is refused by a host without material3-pickers. It is not drawn with an empty node.
+  - At lookup, `pickFromIndex` skips an entry whose `compose` constraint the host does not meet, or whose
+    constraint is malformed. At load, the manifest is refused on every path that refuses `keliver.bridges`:
+    `ManifestPinningHttpClient` on the network, the crash-rollback kept copy, and the cache start's check. The
+    detail is `compose refused: the bundle needs 18@3; this host has level 0` (or `… malformed keliver.compose`), and
+    the report reason is `compose-missing`.
+  - A 0.4-line host declares no compose names, and neither does a 0.5-line template before MS4-32 (its widget system
+    is the legacy root), so each refuses every bundle that names `keliver.compose`. That is the correct answer: it
+    renders no generated group. MS4-32 makes the generated root the templates' widget system and adds the
+    declarations, from the generated host constants.
+- **What the gate fixes.** Before it, an absent optional group's widgets were reported once (MS4-04) and drew
+  nothing. The guest still bound the group's state: setters queued commands nobody acknowledged, and a suspend
+  command (`sheetState.show()`) waited until its caller was cancelled. A refused bundle never runs, so neither can
+  happen on a host that declares its levels. `AbsentGroupTest` now pins that the gate refuses such a bundle, and
+  keeps its pins of what happens inside the gate (a host that renders without the gate: a test, or the editor's
+  canvas).
+- **Over-claiming.** The plugin reads the classpath, not the code that runs. Any generated-group klib on the
+  resolved classpath, even an unused transitive one, puts its key into `keliver.compose`, so a host built without
+  that optional group refuses the bundle. This fails safe. An adopter who chooses size options (SIZE_OPTIONS) must
+  keep an unused group's klib off the guest's classpath.
+- **When the field is safe to use: after the freeze.** The comparison (host level at least the bundle's) is sound
+  only for frozen, append-only locks (§12). Before `v0.5.0` sets `"frozen": true`, a declaration can move to
+  another group (the lock drops it) and a pre-freeze reset can put levels back to 1, so a bundle at core N could be
+  admitted by a later host at core N or above that no longer has what the bundle uses. Until the freeze, **no
+  bundle carrying `keliver.compose` goes to a channel a 0.5 host reads.** The alternative, if one is ever needed
+  before the freeze, is a lock identity in the field (a digest of the lock beside each level), at the cost of a
+  format change and of every host knowing the digests it renders.
+- **Not in the first slice** (MS4-23's PR lists the rest, costed; the plan has "MS4-23's remainder after PR #404"):
+  the reference app's scenarios on MS4-35's route, and a way out of the gap that a marker which is not found reads
+  as "not needed", so a guest without the plugin is admitted ungated (today a 0.4-era bundle needs that, and a
+  generated-API guest after MS4-32 must not have it). A guard that refuses a JS module holding a marker would
+  probably find nothing, because dead-code elimination in a production compile likely removes a marker nothing
+  references (unconfirmed; check on a production compile). The design to land before MS4-32's declarations:
+  - the plugin **fails the build** when the resolved JS classpath holds a known Keliver generated-group klib (by
+    its `unique_name`), or the project applies `dev.keliver.app-components`, and the expected key is missing;
+  - for a guest built without the plugin, either the marker is made reachable from code the group always runs, or
+    the Keliver guest setup applies the plugin itself (the second looks cheaper; both are left open for the row).

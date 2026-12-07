@@ -37,6 +37,8 @@ dependencies {
   compileOnly gradleApi()
   compileOnly libs.kotlin.gradlePlugin
   compileOnly libs.androidGradlePlugin
+  // MS4-23: dev.keliver.compose-manifest writes into a guest's zipline { metadata }; the guest brings the plugin.
+  compileOnly libs.zipline.gradlePlugin
 
   testImplementation libs.junit
   testImplementation libs.assertk
@@ -118,6 +120,12 @@ gradlePlugin {
       displayName = "Keliver app components"
       description = "Generates an app's @KeliverAppComponent composables into a group of its own, with an append-only lock in the app's repository (MS4-11)"
       implementationClass = "dev.keliver.gradle.KeliverAppComponentsPlugin"
+    }
+    keliverComposeManifest {
+      id = "dev.keliver.compose-manifest"
+      displayName = "Keliver compose manifest"
+      description = "Writes the generated groups and levels a guest compiles against into its signed Zipline manifest (keliver.compose, MS4-23)"
+      implementationClass = "dev.keliver.gradle.KeliverComposeManifestPlugin"
     }
     redwoodWidgetProtocolGenerator {
       id = "dev.keliver.generator.widget.protocol"

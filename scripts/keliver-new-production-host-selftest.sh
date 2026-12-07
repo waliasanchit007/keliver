@@ -393,8 +393,19 @@ grep -q 'android:scheme="keliver-com.example.demo"' "$D/AndroidManifest.xml" 2>/
 # W4.5: constraints are checked against this install's id, the build's versionCode and the floor.
 grep -q 'HostFacts(prefs.installId(), config.hostVersion ?: appVersionCode(), floor(), servedBridges, setAside = crash.setAside(), engine = hostEngine)' "$M" && grep -q 'facts = facts' "$M" \
   && grep -q 'longVersionCode' "$M" \
-  && grep -q 'setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine")' "$H/src/main/kotlin/com/example/demo/host/BundleIndex.kt" \
+  && grep -q 'setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine", "compose")' "$H/src/main/kotlin/com/example/demo/host/BundleIndex.kt" \
   && ok "W4.5: the lookup checks rollout and host-version constraints (install id, versionCode, floor)" || bad "W4.5: constraints are not wired"
+# MS4-23: the generated-API gate. Every lookup reads the levels the line's HostFeatures.kt declares (HostFacts'
+# default), and the network load, the kept copy and the cache start refuse a manifest needing more (compose-missing).
+B="$H/src/main/kotlin/com/example/demo/host/BundleIndex.kt"
+grep -q 'val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,' "$B" \
+  && grep -q 'HOST_COMPOSE_LEVELS: Map<String, Int> by lazy { composeLevelsOf(HostFeatures.implemented) }' "$B" \
+  && [ "$(grep -c 'manifestComposeProblem(manifestCompose(' "$B")" = 2 ] \
+  && grep -A18 '^private class AcceptCachedBundle' "$M" | grep -q 'manifestComposeProblem(manifest.metadata\[COMPOSE_METADATA_KEY\], HOST_COMPOSE_LEVELS)' \
+  && grep -q '"compose refused" in d -> "compose-missing"' "$B" \
+  && grep -q '"compose refused:" in reason' "$M" \
+  && ok "MS4-23: the compose gate reads the line's declaration at every lookup, and the network load, the kept copy and the cache start refuse a bundle needing more" \
+  || bad "MS4-23: the compose gate is not wired"
 # NF2: the host names its engine from the QuickJS its Zipline links; every lookup takes only that
 # engine's entries, and every load (network, cache start, kept copy) refuses another engine's manifest.
 B="$H/src/main/kotlin/com/example/demo/host/BundleIndex.kt"

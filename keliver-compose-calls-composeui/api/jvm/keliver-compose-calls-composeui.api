@@ -29,3 +29,10 @@ public final class dev/keliver/calls/composeui/ScopeReplayMismatches {
 	public final fun unknownCommand (Ljava/lang/String;I)V
 }
 
+public final class dev/keliver/calls/composeui/api/ComposeApi {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/calls/composeui/api/ComposeApi;
+	public static final field KEY Ljava/lang/String;
+	public static final field LEVEL I
+}
+
