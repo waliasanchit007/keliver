@@ -66,9 +66,11 @@ public abstract interface class dev/keliver/compose/core/modifier/ExtraProgressS
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/ExtraSemantics : dev/keliver/Modifier$UnscopedElement {
+	public abstract fun getActions ()Ljava/lang/String;
 	public abstract fun getBlock ()Ljava/lang/String;
 	public abstract fun getClear ()Z
 	public abstract fun getMergeDescendants ()Z
+	public abstract fun getOnAction ()I
 }
 
 public abstract interface class dev/keliver/compose/core/modifier/GenAlpha1 : dev/keliver/Modifier$UnscopedElement {

@@ -932,6 +932,8 @@ Plan: docs/MS4_PLAN.md, "MS4-23's remainder after PR #404".
 - **Closed by slice 2 (U54 has what remains):** the callback members (`onClick`, `onLongClick`, `customActions`,
   `onFillData`, `setText`, `scrollBy`, the page, expand and dismiss actions) and `FillableData` (text) are built (§34).
   They were error stubs.
+- `AutofillableTextFieldWithFillableDataSemantics` now compiles past semantics and stops at `state.edit { replace(…) }`
+  (`TextFieldBuffer.replace`, MS4-15's text-field mirror), so it is NOT matched by slice 2; its manifest reason is `MS4-15 [replace]`.
 - `SwitchWithThumbIconSample` does not compile for a reason that is not semantics: `SwitchDefaults.IconSize` is a design-token
   constant (`SwitchTokens.IconHandleSize`) the Defaults mirror does not snapshot. The two `WideNavigationRail` samples need the
   M3 1.4 widgets and four icons (MS4-19): they count under MS4-50's gate ("Material 3 1.4's additions", which names

@@ -105,12 +105,16 @@ abstract interface dev.keliver.compose.core.modifier/ExtraProgressSemantics : de
 }
 
 abstract interface dev.keliver.compose.core.modifier/ExtraSemantics : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/ExtraSemantics|null[0]
+    abstract val actions // dev.keliver.compose.core.modifier/ExtraSemantics.actions|{}actions[0]
+        abstract fun <get-actions>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraSemantics.actions.<get-actions>|<get-actions>(){}[0]
     abstract val block // dev.keliver.compose.core.modifier/ExtraSemantics.block|{}block[0]
         abstract fun <get-block>(): kotlin/String // dev.keliver.compose.core.modifier/ExtraSemantics.block.<get-block>|<get-block>(){}[0]
     abstract val clear // dev.keliver.compose.core.modifier/ExtraSemantics.clear|{}clear[0]
         abstract fun <get-clear>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraSemantics.clear.<get-clear>|<get-clear>(){}[0]
     abstract val mergeDescendants // dev.keliver.compose.core.modifier/ExtraSemantics.mergeDescendants|{}mergeDescendants[0]
         abstract fun <get-mergeDescendants>(): kotlin/Boolean // dev.keliver.compose.core.modifier/ExtraSemantics.mergeDescendants.<get-mergeDescendants>|<get-mergeDescendants>(){}[0]
+    abstract val onAction // dev.keliver.compose.core.modifier/ExtraSemantics.onAction|{}onAction[0]
+        abstract fun <get-onAction>(): kotlin/Int // dev.keliver.compose.core.modifier/ExtraSemantics.onAction.<get-onAction>|<get-onAction>(){}[0]
 }
 
 abstract interface dev.keliver.compose.core.modifier/GenAlpha1 : dev.keliver/Modifier.UnscopedElement { // dev.keliver.compose.core.modifier/GenAlpha1|null[0]
