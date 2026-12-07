@@ -1707,18 +1707,28 @@ public object NavigationBarItemDefaults {
 /** The guest's `androidx.compose.material3.NavigationDrawerItemDefaults`: the members the generated API names (design §5–§7). */
 public object NavigationDrawerItemDefaults {
   /** Creates a [NavigationDrawerItemColors] with the provided colors according to the Material specification. */
-  @Deprecated("Keliver: 'selectedContainerColor': its default `NavigationDrawerTokens.ActiveIndicatorColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   @androidx.compose.runtime.Composable
   public fun colors(
-    selectedContainerColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    unselectedContainerColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    selectedIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    unselectedIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    selectedTextColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    unselectedTextColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    selectedBadgeColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-    unselectedBadgeColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
-  ): dev.keliver.compose.material3.NavigationDrawerItemColors = throw UnsupportedOperationException("Keliver: 'selectedContainerColor': its default `NavigationDrawerTokens.ActiveIndicatorColor.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+    selectedContainerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.secondaryContainer,
+    unselectedContainerColor: dev.keliver.compose.ui.graphics.Color = Color.Transparent,
+    selectedIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    unselectedIconColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    selectedTextColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    unselectedTextColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    selectedBadgeColor: dev.keliver.compose.ui.graphics.Color = selectedTextColor,
+    unselectedBadgeColor: dev.keliver.compose.ui.graphics.Color = unselectedTextColor,
+  ): dev.keliver.compose.material3.NavigationDrawerItemColors {
+    val args = LinkedHashMap<Int, kotlinx.serialization.json.JsonElement>()
+    if (selectedContainerColor != (MaterialTheme.colorScheme.secondaryContainer)) args[1] = dev.keliver.compose.wire.defaultsArg(selectedContainerColor)
+    if (unselectedContainerColor != (Color.Transparent)) args[2] = dev.keliver.compose.wire.defaultsArg(unselectedContainerColor)
+    if (selectedIconColor != (MaterialTheme.colorScheme.onSecondaryContainer)) args[3] = dev.keliver.compose.wire.defaultsArg(selectedIconColor)
+    if (unselectedIconColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[4] = dev.keliver.compose.wire.defaultsArg(unselectedIconColor)
+    if (selectedTextColor != (MaterialTheme.colorScheme.onSecondaryContainer)) args[5] = dev.keliver.compose.wire.defaultsArg(selectedTextColor)
+    if (unselectedTextColor != (MaterialTheme.colorScheme.onSurfaceVariant)) args[6] = dev.keliver.compose.wire.defaultsArg(unselectedTextColor)
+    if (selectedBadgeColor != (selectedTextColor)) args[7] = dev.keliver.compose.wire.defaultsArg(selectedBadgeColor)
+    if (unselectedBadgeColor != (unselectedTextColor)) args[8] = dev.keliver.compose.wire.defaultsArg(unselectedBadgeColor)
+    return dev.keliver.compose.material3.NavigationDrawerItemColors(dev.keliver.compose.wire.DefaultsCall(98, args))
+  }
 }
 
 /** The guest's `androidx.compose.material3.NavigationRailDefaults`: the members the generated API names (design §5–§7). */

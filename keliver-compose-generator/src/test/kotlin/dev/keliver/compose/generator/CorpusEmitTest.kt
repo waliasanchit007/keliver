@@ -122,7 +122,9 @@ class CorpusEmitTest {
       // TooltipDefaults.richTooltipColors overloads and the three position providers (extraFactories): 14 none.
       // Both slices together (#401's 251/8/14 and this slice's containers, whose three states become full and Scaffold's FAB position
       // makes it full): 266 full, 5 partial, 15 none (SnackbarHost is the new exempt).
-      listOf(266, 5, 0, 15),
+      // MS4-18 remainder (§32): NavigationDrawerItemDefaults.colors is no error stub any more (a sampled factory: full), and
+      // PullToRefreshDefaults.Indicator is exempt (its state has no native twin in a generated sample; ContainersTest is its gate): 267, 16.
+      listOf(267, 5, 0, 16),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )

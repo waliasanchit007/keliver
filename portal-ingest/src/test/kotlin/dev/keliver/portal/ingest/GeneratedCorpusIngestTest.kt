@@ -50,7 +50,11 @@ class GeneratedCorpusIngestTest {
     // MS4-18: core's navigation family (app bar, tab row, rail) on one screen.
     "NavigationPanel.kt" to listOf("NavigationPanel"),
     // MS4-18 slice 2: core's containers, each driven through its state handle (drawer, snackbar, swipe, pull to refresh) and a complete Scaffold.
-    "ContainersPanel.kt" to listOf("M3DrawerCommands", "M3SnackbarCommands", "M3SnackbarDismissed", "M3SwipeToDismiss", "M3PullToRefresh", "M3ScaffoldComplete"),
+    // MS4-18 remainder: onDismiss, initialValue, the styled drawer items, the guest indicator (colours; a branching one).
+    "ContainersPanel.kt" to listOf(
+      "M3DrawerCommands", "M3SnackbarCommands", "M3SnackbarDismissed", "M3SwipeToDismiss", "M3SwipeToDismissCallback", "M3SwipeToDismissInitial",
+      "M3DrawerItemStyled", "M3DrawerItemIcons", "M3DrawerItemPlain", "M3PullToRefresh", "M3PullToRefreshIndicator", "M3PullToRefreshBranching", "M3ScaffoldComplete",
+    ),
     // MS4-17b: scope-receiving widgets (segmented buttons, a navigation bar's items) and the tooltips.
     "ScopeReceiversPanel.kt" to listOf("ScopeReceiversPanel", "ItalicButton"),
     "TooltipsPanel.kt" to listOf("TooltipsPanel"),
@@ -73,14 +77,15 @@ class GeneratedCorpusIngestTest {
       // states' "created and read" samples, the ones with a `var` and a template, become "as the state of" samples).
       // Scaffold's explicit sample passes `floatingActionButtonPosition = FabPosition.Center` (a call record, not in the ED0 table).
       // Both slices together (MS4-17b's 15 samples and this slice's 21 on #401's 391/668, plus the containers' states and Scaffold sample).
-      functions = 412,
-      widgets = 734,
+      // MS4-18 remainder: + NavigationDrawerItemDefaults.colors' sample (a factory, a value outside the ED0 table): 413/735.
+      functions = 413,
+      widgets = 735,
       raws = mapOf(
         "has no value type" to 2,
         "is not a String literal, template or binding" to 3,
         "is not a derived local" to 3,
         "is not an action" to 78,
-        "is not in the ED0 value table" to 98,
+        "is not in the ED0 value table" to 99,
         "is outside the Compose ingest subset" to 1,
         "matches no generated overload" to 93,
         "takes no trailing lambda" to 7,
