@@ -76,6 +76,11 @@ class ContainersTest {
   @Test fun aListedFactorySendsItsEnumDefaultAndNoOtherDoes() {
     val remote = File("../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedRemote.kt").readText()
     assertTrue("public fun rememberSwipeToDismissBoxState(initialValue: dev.keliver.compose.material3.SwipeToDismissBoxValue = SwipeToDismissBoxValue.Settled)" in remote)
+    // PR #408 H1: the host's fallback for a missing or unknown name is the copied default, not the first entry (`StartToEnd`).
+    val host = File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/GeneratedRemote.kt").readText()
+    assertTrue("} ?: androidx.compose.material3.SwipeToDismissBoxValue.Settled" in host)
+    assertFalse("SwipeToDismissBoxValue.entries.first()" in host)
+    assertTrue("DrawerValue.entries.first()" in host, "an enum with no copied default keeps the first entry")
     for (group in listOf("pickers", "overlays")) {
       val text = File("../keliver-compose-material3-$group-compose/src/commonMain/kotlin/dev/keliver/compose/material3$group/GeneratedRemote.kt").takeIf { it.exists() }?.readText().orEmpty()
       assertFalse(Regex("""initial\w+: [\w.]+ = [A-Z]\w+\.[A-Z]\w+""").containsMatchIn(text), "$group: no enum default crosses")

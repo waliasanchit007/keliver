@@ -646,7 +646,10 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
       // Host side: the Compose enum itself, by name, else its first entry (an argument the guest did not send).
       val fq = fqOf(t)!!
       val read = "($j as? JsonPrimitive)?.contentOrNull?.let { n -> $fq.entries.firstOrNull { it.name == n } }"
-      return if (t.isNullable) read else "$read ?: $fq.entries.first()"
+      // PR #408 H1: a copied default (`SwipeToDismissBoxValue.Settled`, `enumDefaultFactories`) is the fallback for a missing or unknown
+      // name (an older guest sends none), not the first entry (`StartToEnd`: the box would start dismissed).
+      val fallback = default?.takeIf { it.substringBeforeLast('.') == simple(fq) }?.let { "$fq.${it.substringAfterLast('.')}" } ?: "$fq.entries.first()"
+      return if (t.isNullable) read else "$read ?: $fallback"
     }
     val p = prims.getValue(fqOf(t)!!)
     val read = "($j as? JsonPrimitive)?.${p.read}"
