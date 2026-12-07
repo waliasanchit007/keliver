@@ -175,10 +175,6 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.semantics.SemanticsPropertyReceiver#horizontalScrollAxisRange`
 - `androidx.compose.ui.semantics.SemanticsPropertyReceiver#verticalScrollAxisRange`
 
-### recorded scope, an extension property that does not cross, so an error stub: its type (ToggleableState) does not cross (1)
-
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#toggleableState`
-
 ### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Density, Canvas) (1)
 
 - `androidx.compose.ui.graphics.drawscope.DrawScope#draw(density:Density,layoutDirection:LayoutDirection,canvas:Canvas,size:Size,graphicsLayer:GraphicsLayer?,block:Function1<DrawScope,Unit>)`

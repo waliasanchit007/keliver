@@ -55,7 +55,7 @@ public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.focu
     recordCommand(923, kotlinx.serialization.json.buildJsonObject { put("focused", kotlinx.serialization.json.JsonPrimitive(value)) }, null)
   }
 
-@Deprecated("Keliver: `SemanticsPropertyReceiver.horizontalScrollAxisRange` is not recorded: its type (ScrollAxisRange) does not cross.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `SemanticsPropertyReceiver.horizontalScrollAxisRange` is not recorded: its type (ScrollAxisRange) does not cross. Scheduled (MS4-45's remainder, KNOWN_BUGS U54): not available in 0.5.0 until then.", level = DeprecationLevel.ERROR)
 public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.horizontalScrollAxisRange: kotlin.Any?
   get() = kotlin.error("not recorded")
   set(value) = kotlin.error("not recorded")
@@ -207,11 +207,6 @@ public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.text
     recordCommand(944, kotlinx.serialization.json.buildJsonObject { put("textSubstitution", value.call.toJson()) }, null)
   }
 
-@Deprecated("Keliver: `SemanticsPropertyReceiver.toggleableState` is not recorded: its type (ToggleableState) does not cross.", level = DeprecationLevel.ERROR)
-public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.toggleableState: kotlin.Any?
-  get() = kotlin.error("not recorded")
-  set(value) = kotlin.error("not recorded")
-
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#traversalIndex=`, recorded (lock tag 945) and replayed on the host's real scope. */
 public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.traversalIndex: kotlin.Float
   @Deprecated("Keliver: `SemanticsPropertyReceiver.traversalIndex` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR) get() = kotlin.error("not readable")
@@ -219,7 +214,7 @@ public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.trav
     recordCommand(945, kotlinx.serialization.json.buildJsonObject { put("traversalIndex", dev.keliver.calls.runtime.floatWire(value)) }, null)
   }
 
-@Deprecated("Keliver: `SemanticsPropertyReceiver.verticalScrollAxisRange` is not recorded: its type (ScrollAxisRange) does not cross.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `SemanticsPropertyReceiver.verticalScrollAxisRange` is not recorded: its type (ScrollAxisRange) does not cross. Scheduled (MS4-45's remainder, KNOWN_BUGS U54): not available in 0.5.0 until then.", level = DeprecationLevel.ERROR)
 public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.verticalScrollAxisRange: kotlin.Any?
   get() = kotlin.error("not recorded")
   set(value) = kotlin.error("not recorded")
@@ -285,21 +280,21 @@ public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.sele
   }, null)
 }
 
-@Deprecated("Keliver: `SemanticsPropertyReceiver.indexForKey` is not recorded: a parameter's type does not cross (Function1<Any,Int>).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `SemanticsPropertyReceiver.indexForKey` is not recorded: a parameter's type does not cross (Function1<Any,Int>). A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): the host would need the guest's answer in the same call; the host's lazy lists set it.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.indexForKey(mapping: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 
-@Deprecated("Keliver: `SemanticsPropertyReceiver.getTextLayoutResult` is not recorded: a parameter's type does not cross (Function1<MutableList<TextLayoutResult>,Boolean>?).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `SemanticsPropertyReceiver.getTextLayoutResult` is not recorded: a parameter's type does not cross (Function1<MutableList<TextLayoutResult>,Boolean>?). A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): the host would need the guest's answer in the same call; the host's Text sets it.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.getTextLayoutResult(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 
-@Deprecated("Keliver: `SemanticsPropertyReceiver.scrollByOffset` is not recorded: a parameter's type does not cross (Function2<Offset,Continuation<Offset>,Any?>).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `SemanticsPropertyReceiver.scrollByOffset` is not recorded: a parameter's type does not cross (Function2<Offset,Continuation<Offset>,Any?>). A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): it suspends and returns a value; the host's scrollables set it.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.scrollByOffset(action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 
-@Deprecated("Keliver: `SemanticsPropertyReceiver.onImeAction` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `SemanticsPropertyReceiver.onImeAction` is not recorded: a parameter's type does not cross (Function0<Boolean>?). A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): the host's text fields carry their own IME action.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.onImeAction(imeActionType: kotlin.Any? = null, label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 
-@Deprecated("Keliver: `SemanticsPropertyReceiver.performImeAction` is not recorded: a parameter's type does not cross (Function0<Boolean>?).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `SemanticsPropertyReceiver.performImeAction` is not recorded: a parameter's type does not cross (Function0<Boolean>?). A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): Compose deprecates it for onImeAction, which is a gap too.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.performImeAction(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 
-@Deprecated("Keliver: `SemanticsPropertyReceiver.getScrollViewportLength` is not recorded: a parameter's type does not cross (Function0<Float?>).", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: `SemanticsPropertyReceiver.getScrollViewportLength` is not recorded: a parameter's type does not cross (Function0<Float?>). A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): the host would need the guest's answer in the same call.", level = DeprecationLevel.ERROR)
 public fun dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.getScrollViewportLength(label: kotlin.Any? = null, action: kotlin.Any? = null): kotlin.Unit = kotlin.error("not recorded")
 
