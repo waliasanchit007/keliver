@@ -81,7 +81,7 @@ class MigratorTest {
 
       @Composable
       fun Screen() {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
           Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Spacer(modifier = Modifier.width(4.dp))
           }
@@ -115,12 +115,12 @@ class MigratorTest {
     )
     assertEquals(emptyList(), out.reported.map { it.toString() })
     assertTrue(out.source.contains("""Text(text = "a", modifier = Modifier.padding(4.dp).size(10.dp, 20.dp).weight(1f))"""), out.source)
-    assertTrue(out.source.contains("""Text(text = "b", modifier = Modifier.width(8.5.dp).weight(2f, fill = false))"""), out.source)
+    assertTrue(out.source.contains("""Text(text = "b", modifier = Modifier.width(8.5.dp).weight(2f))"""), out.source)
     assertTrue(out.source.contains("import dev.keliver.compose.ui.Modifier"), out.source)
     assertTrue(!out.source.contains("import dev.keliver.Modifier"), out.source)
     assertTrue(!out.source.contains("import dev.keliver.ui.Margin"), out.source)
     // Flex and Grow are not exact (no shrink): reported as a NOTE (converted), Shrink is dropped with its reason.
-    assertTrue(out.findings.any { it.converted && "flex" in it.subject && "not an exact counterpart" in it.message })
+    assertTrue(out.findings.any { it.converted && "flex" in it.subject && "weight(1f)" in it.message })
     assertTrue(out.findings.any { it.converted && "shrink" in it.subject && "dropped" in it.message })
   }
 
@@ -365,5 +365,189 @@ class MigratorTest {
     val out = migrator.convert("Nothing.kt", src)
     assertEquals(src, out.source)
     assertEquals(emptyList(), out.findings)
+  }
+
+  // ---- review of #409 (2026-12-07) ------------------------------------------------------------------------------
+
+  private val legacyHeader = """
+    import androidx.compose.runtime.Composable
+    import dev.keliver.Modifier
+    import dev.keliver.layout.api.Constraint
+    import dev.keliver.layout.api.Overflow
+    import dev.keliver.layout.compose.Column
+    import dev.keliver.layout.compose.Row
+    import dev.keliver.layout.compose.Spacer
+    import dev.keliver.material.compose.Text
+    import dev.keliver.material.compose.background
+    import dev.keliver.ui.Dp
+    import dev.keliver.ui.Margin
+    import dev.keliver.ui.dp
+  """.trimIndent()
+
+  @Test fun theGrowSpacerPushApartIdiomKeepsItsMeaning() {
+    val out = run(
+      """
+      $legacyHeader
+
+      @Composable
+      fun Screen() {
+        Row {
+          Text(text = "left")
+          Spacer(modifier = Modifier.grow(1.0))
+          Text(text = "right")
+        }
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    // weight(1f), fill = true: a `fill = false` weight would leave the Spacer 0 wide.
+    assertTrue(out.source.contains("Spacer(modifier = Modifier.weight(1f))"), out.source)
+  }
+
+  @Test fun aContainerKeepsTheLegacyOrderAuthorsChainFillScrollThenMargin() {
+    val out = run(
+      """
+      $legacyHeader
+
+      @Composable
+      fun Screen() {
+        Column(
+          modifier = Modifier.background(-1),
+          width = Constraint.Fill,
+          margin = Margin(all = Dp(8.0)),
+          overflow = Overflow.Scroll,
+        ) {}
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    assertTrue(
+      out.source.contains("Column(modifier = Modifier.background(Color(-1)).fillMaxWidth().verticalScroll(rememberScrollState()).padding(8.dp)) { }") ||
+        out.source.contains("Column(modifier = Modifier.background(Color(-1)).fillMaxWidth().verticalScroll(rememberScrollState()).padding(8.dp)) {}"),
+      out.source,
+    )
+  }
+
+  @Test fun childLayoutModifiersMoveToTheFrontOfTheChain() {
+    val out = run(
+      """
+      $legacyHeader
+
+      @Composable
+      fun Screen() {
+        Row {
+          Text(text = "a", modifier = Modifier.background(-1).grow(1.0).width(Dp(100.0)).margin(Margin(all = Dp(4.0))))
+        }
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    assertTrue(out.source.contains("""modifier = Modifier.padding(4.dp).width(100.dp).weight(1f).background(Color(-1)))"""), out.source)
+  }
+
+  @Test fun legacyModifierImportsAndTheLegacyDpAreRemovedWhenNothingLegacyRemains() {
+    val out = run(
+      """
+      $legacyHeader
+
+      @Composable
+      fun Screen() {
+        Row {
+          Text(text = "a", modifier = Modifier.background(-1).margin(Margin(all = 4.dp)))
+        }
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    val imports = out.source.lines().filter { it.startsWith("import ") }
+    assertTrue(imports.none { it.startsWith("import dev.keliver.") && !it.startsWith("import dev.keliver.compose.") }, imports.toString())
+    assertTrue("import dev.keliver.compose.foundation.background" in imports && "import dev.keliver.compose.ui.unit.dp" in imports, imports.toString())
+  }
+
+  @Test fun runningTheToolTwiceChangesNothingAndAPlainComposeFileIsUntouched() {
+    val once = run(
+      """
+      $legacyHeader
+
+      @Composable
+      fun Screen() {
+        Row {
+          Text(text = "a", modifier = Modifier.margin(Margin(all = Dp(4.0))).width(Dp(10.0)))
+          Spacer(width = Dp(4.0))
+        }
+      }
+      """,
+    )
+    assertEquals(emptyList(), once.reported.map { it.toString() })
+    val twice = migrator.convert("Screen.kt", once.source)
+    assertEquals(once.source, twice.source)
+    assertEquals(emptyList(), twice.findings)
+
+    val plain = """
+      package app
+
+      import androidx.compose.foundation.layout.Row
+      import androidx.compose.foundation.layout.width
+      import androidx.compose.runtime.Composable
+      import androidx.compose.ui.Modifier
+      import androidx.compose.ui.unit.dp
+
+      @Composable
+      fun Plain() {
+        Row(Modifier.width(4.dp)) {}
+      }
+    """.trimIndent() + "\n"
+    val untouched = migrator.convert("Plain.kt", plain)
+    assertEquals(plain, untouched.source)
+    assertEquals(emptyList(), untouched.findings)
+  }
+
+  @Test fun starAliasedAndFullyQualifiedLegacyUseIsReportedNotASilentNoOp() {
+    val star = run("import dev.keliver.material.compose.*\n\nfun f() {}")
+    assertTrue(star.reported.single().subject.startsWith("import dev.keliver.material.compose"), star.findings.toString())
+    val alias = run("import dev.keliver.material.compose.Text as T\n\nfun f() {}")
+    assertEquals(1, alias.reported.size, alias.findings.toString())
+    val qualified = run("fun f() {\n  dev.keliver.material.compose.Text(text = \"a\")\n}")
+    assertEquals(listOf("fully qualified legacy name"), qualified.reported.map { it.subject })
+  }
+
+  @Test fun reuseAndSelectionTagAreDroppedWithANoteAndMarginZeroAddsNothing() {
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.Modifier
+      import dev.keliver.layout.compose.Row
+      import dev.keliver.material.compose.Text
+      import dev.keliver.material.compose.padding
+      import dev.keliver.material.compose.reuse
+      import dev.keliver.material.compose.selectionTag
+      import dev.keliver.ui.Margin
+
+      @Composable
+      fun Screen() {
+        Row {
+          Text(text = "a", modifier = Modifier.reuse().selectionTag(3).padding(2).margin(Margin.Zero))
+        }
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    assertTrue(out.source.contains("""Text(text = "a", modifier = Modifier.padding(2.dp))"""), out.source)
+    assertTrue(out.findings.count { it.converted && "dropped" in it.message } == 2, out.findings.toString())
+    assertTrue(out.source.lines().none { it.startsWith("import dev.keliver.material.compose.") }, out.source)
+  }
+
+  @Test fun theRecipesPackageIsAnOption() {
+    val src = """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.StyledText
+
+      @Composable
+      fun Screen() {
+        StyledText(text = "a")
+      }
+    """.trimIndent() + "\n"
+    val out = Migrator(recipesPackage = "shop.parts").convert("Screen.kt", src)
+    assertTrue("import dev.keliver.shop.parts.StyledText" in out.source, out.source)
   }
 }

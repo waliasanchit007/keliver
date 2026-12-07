@@ -20,11 +20,13 @@ import kotlin.system.exitProcess
 
 private const val USAGE = """keliver-migrate: rewrite legacy keliver-material / RedwoodLayout / RedwoodLazyLayout screens to the generated Compose API.
 
-usage: keliver-migrate [--write] <screen.kt | directory> ...
+usage: keliver-migrate [--write] [--recipes-package <pkg>] <screen.kt | directory> ...
        keliver-migrate --list-members <keliver checkout>
 
   Without --write the converted source goes to stdout and the report to stderr. With --write each file is rewritten
   in place. A file or directory argument is searched for .kt files.
+  --recipes-package is the package the app copied the recipes into (default legacy.recipes): a recipe's call keeps
+  its name and its import becomes dev.keliver.<pkg>.<Recipe>, the app group's guest stub.
   Exit status: 0 = everything converted, 2 = some calls were REPORTED and left as written (convert them by hand),
   1 = usage or I/O error. The tool never guesses: a call it cannot convert exactly is left as it was and reported.
   --list-members prints the members of the three legacy schemas, read from the checkout's schema sources."""
@@ -45,7 +47,12 @@ fun main(args: Array<String>) {
     return
   }
   val write = "--write" in args
-  val paths = args.filter { !it.startsWith("--") }
+  val optionAt = args.indexOf("--recipes-package")
+  val recipesPackage = if (optionAt >= 0) args.getOrNull(optionAt + 1) ?: run {
+    System.err.println("--recipes-package needs a package name")
+    exitProcess(1)
+  } else null
+  val paths = args.filterIndexed { i, a -> !a.startsWith("--") && !(optionAt >= 0 && i == optionAt + 1) }
   val files = paths.flatMap { p ->
     val f = File(p)
     when {
@@ -57,7 +64,7 @@ fun main(args: Array<String>) {
       }
     }
   }
-  val migrator = Migrator()
+  val migrator = Migrator(recipesPackage = recipesPackage)
   var reported = 0
   for (f in files) {
     val outcome = migrator.convert(f.path, f.readText())

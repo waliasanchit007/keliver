@@ -53,7 +53,7 @@ def generateFixture = tasks.register('generateMappingFixture') {
     def imports = new TreeSet<String>()
     def body = new StringBuilder()
     entries.entries.each { e ->
-      if (e.route == 'recipe' || e.pending) return
+      if (e.route == 'recipe' || e.route == 'dropped' || e.pending) return
       e.imports.each { imports << it }
       def name = "${e.schema}_${e.member}".replaceAll('[^A-Za-z0-9_]', '_')
       body << "@Composable\n@Suppress(\"UNUSED_VARIABLE\", \"unused\")\nfun fixture_${name}() {\n"
@@ -84,6 +84,7 @@ def generateSignatures = tasks.register('generateRecipeSignatures') {
   dependsOn(':migration-recipes:generateKeliverAppComponents')
   def generatedStubs = recipesGroup.map { it.file('compose/src/commonMain/kotlin/dev/keliver/legacy/recipes/Generated.kt') }
   inputs.file(generatedStubs)
+  inputs.file(rootProject.file('migration-recipes/keliver-app.lock.json'))
   outputs.dir(signaturesDir)
   doLast {
     def text = generatedStubs.get().asFile.text
@@ -94,7 +95,9 @@ def generateSignatures = tasks.register('generateRecipeSignatures') {
       out << m.substring(0, m.length() - 2) << '{}\n\n'
       count++
     }
-    if (count == 0) throw new GradleException("no recipe function found in ${generatedStubs.get().asFile}")
+    // Exactly the locked recipes: a function the regex dropped would otherwise go unnoticed.
+    def locked = new groovy.json.JsonSlurper().parse(rootProject.file('migration-recipes/keliver-app.lock.json')).widgets.size()
+    if (count != locked) throw new GradleException("matched ${count} recipe signatures, but migration-recipes/keliver-app.lock.json locks ${locked}")
     def file = new File(signaturesDir.get().asFile, 'dev/keliver/legacy/recipes/RecipeSignatures.kt')
     file.parentFile.mkdirs()
     file.text = out.toString()
@@ -108,9 +111,12 @@ def legacyScreens = [
   rootProject.file('reference/inventory/app/src/jsMain/kotlin/screens'),
   rootProject.file('editor-e2e/fixture/src/screens'),
   rootProject.file('editor-e2e/fixture/src/components'),
+  // The M5 fixture: every convert entry and layout rule (docs/MIGRATION_TOOL.md), checked in as LEGACY source.
+  layout.projectDirectory.dir('src/legacyFixtures').asFile,
 ]
 def convertedScreens = [
   's0/item.kt', 's1/logbook.kt', 's1/overview.kt',
+  's3/widgets.kt', 's3/layout.kt',
   's2/ActionCard.kt', 's2/CardTitle.kt', 's2/CountBadge.kt', 's2/EntryRow.kt', 's2/StatTile.kt', 's2/SummaryCard.kt',
 ]
 def copyScreens = tasks.register('copyLegacyScreens', Copy) {

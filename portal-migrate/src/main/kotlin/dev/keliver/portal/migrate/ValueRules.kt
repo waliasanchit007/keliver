@@ -30,7 +30,9 @@ object ValueRules {
   /** A legacy `Dp(12.0)` / `Dp(x)` value -> `12.dp` / `x.dp`; a `Dp`-typed expression -> `expr.value.dp`. */
   fun legacyDp(text: String): String {
     val t = text.trim()
-    val m = Regex("""^Dp\((.*)\)$""", RegexOption.DOT_MATCHES_ALL).matchEntire(t)
+    // The legacy `8.dp` extension reads the same as the generated one.
+    if (t.matches(Regex("""-?[0-9]+(\.[0-9]+)?\.dp"""))) return t
+    val m =Regex("""^Dp\((.*)\)$""", RegexOption.DOT_MATCHES_ALL).matchEntire(t)
     if (m != null) {
       val inner = m.groupValues[1].trim()
       val number = inner.toDoubleOrNull()
@@ -48,8 +50,9 @@ object ValueRules {
     "dpInt" -> dpInt(text)
     "color" -> "Color($text)"
     "roundedShape" -> "RoundedCornerShape(${dpInt(text)})"
-    "percentFloat" -> "${text.wrapIfNeeded()} / 100f"
-    "toFloat" -> "${text.wrapIfNeeded()}.toFloat()"
+    // A literal becomes a literal (`50` -> `0.5f`, `5` -> `5f`): the editor reads a literal, never an expression.
+    "percentFloat" -> text.trim().toIntOrNull()?.let { "${it / 100.0}f" } ?: "${text.wrapIfNeeded()} / 100f"
+    "toFloat" -> text.trim().toIntOrNull()?.let { "${it}f" } ?: "${text.wrapIfNeeded()}.toFloat()"
     else -> null
   }
 

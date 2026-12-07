@@ -35,6 +35,9 @@ enum class Route(val key: String) {
 
   /** A named app-component recipe (MS4-11), source in `migration-recipes`. */
   Recipe("recipe"),
+
+  /** No counterpart is needed (the legacy host ignored it, or only the editor injected it): the tool drops it with a note. */
+  Dropped("dropped"),
   ;
 
   companion object {

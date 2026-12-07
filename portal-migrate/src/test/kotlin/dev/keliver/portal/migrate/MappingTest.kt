@@ -64,10 +64,23 @@ class MappingTest {
     for (e in table.entries) {
       assertTrue(e.kind == "widget" || e.kind == "modifier", "${e.key}: kind '${e.kind}'")
       assertTrue(e.rule.isNotBlank(), "${e.key}: no rule text")
-      assertTrue(e.generated.isNotEmpty(), "${e.key}: no target snippet")
+      if (e.route == Route.Dropped) {
+        assertTrue(e.generated.isEmpty(), "${e.key}: a dropped member has no target")
+        assertTrue(e.convert?.flag("dropped") == true, "${e.key}: a dropped member needs convert.dropped")
+      } else {
+        assertTrue(e.generated.isNotEmpty(), "${e.key}: no target snippet")
+      }
       if (e.route == Route.Recipe) assertTrue(e.recipe != null, "${e.key}: a recipe route names no recipe")
       if (e.route != Route.Recipe) assertTrue(e.recipe == null, "${e.key}: only a recipe route names a recipe")
     }
+  }
+
+  @Test fun theRouteCountsAre87Generated9Recipes2Dropped() {
+    val counts = table.entries.groupingBy { it.route }.eachCount()
+    assertEquals(87, counts[Route.Generated])
+    assertEquals(9, counts[Route.Recipe]) // 8 compiled + the pending RefreshableLazyColumn
+    assertEquals(2, counts[Route.Dropped]) // Reuse, SelectionTag
+    assertEquals(setOf("KeliverMaterial.Reuse", "KeliverMaterial.SelectionTag"), table.entries.filter { it.route == Route.Dropped }.map { it.key }.toSet())
   }
 
   @Test fun theOnlyPendingEntriesAreTheListedOnes() {

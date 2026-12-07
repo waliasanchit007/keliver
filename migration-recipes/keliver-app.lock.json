@@ -1,7 +1,7 @@
 {
   "group": "legacyrecipes",
   "level": 1,
-  "nextWidgetTag": 11,
+  "nextWidgetTag": 9,
   "nextModifierTag": 1,
   "widgets": {
     "legacy.recipes/AnimatedBorder(modifier:androidx.compose.ui.Modifier,cornerRadiusDp:kotlin.Int,strokeWidthDp:kotlin.Int,baseColorArgb:kotlin.Int,cometColorArgb:kotlin.Int,durationMs:kotlin.Int,segmentLenDp:kotlin.Int,onClick:(()->kotlin.Unit)?,effect:kotlin.Int,colorsArgb:kotlin.String,children:@Composable ()->kotlin.Unit)": {
@@ -66,18 +66,6 @@
         "content": 1
       }
     },
-    "legacy.recipes/Reuse(modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)": {
-      "tag": 9,
-      "name": "GenReuse1",
-      "params": {
-        "modifier": 1,
-        "content": 2
-      },
-      "since": 1,
-      "wire": {
-        "content": 1
-      }
-    },
     "legacy.recipes/RichText(spans:kotlin.String,modifier:androidx.compose.ui.Modifier,fontSize:kotlin.Int,bold:kotlin.Boolean,align:kotlin.Int,lineHeightSp:kotlin.Int,maxLines:kotlin.Int,colorArgb:kotlin.Int)": {
       "tag": 2,
       "name": "GenRichText1",
@@ -100,20 +88,6 @@
         "lineHeightSp": 1,
         "maxLines": 1,
         "colorArgb": 1
-      }
-    },
-    "legacy.recipes/SelectionTag(handle:kotlin.Int,modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)": {
-      "tag": 10,
-      "name": "GenSelectionTag1",
-      "params": {
-        "handle": 1,
-        "modifier": 2,
-        "content": 3
-      },
-      "since": 1,
-      "wire": {
-        "handle": 1,
-        "content": 1
       }
     },
     "legacy.recipes/Shimmer(modifier:androidx.compose.ui.Modifier,widthDp:kotlin.Int,heightDp:kotlin.Int,cornerRadiusDp:kotlin.Int)": {

@@ -14,7 +14,7 @@
       "imports": ["dev.keliver.compose.material3.Text"],
       "generated": ["Text(text = \"Hi\")"],
       "convert": {"fn": "Text", "imports": ["dev.keliver.compose.material3.Text"], "args": [{"to": "text", "from": "text"}]},
-      "rule": "text -> text."
+      "rule": "text -> text. KNOWN DIFFERENCE (slice 2): the legacy host drew Material 2's Text (onBackground colour, body1 style); the target is Material 3's (24sp line height, the surrounding content colour), so lines get taller and colours can differ inside a Surface or in dark mode. The screenshot comparison measures it."
     },
     {
       "schema": "KeliverMaterial", "member": "Image", "kind": "widget", "route": "generated",
@@ -398,10 +398,11 @@
       "rule": "headline/supporting/overline (empty -> null) -> the three content slots; leadingIcon/trailingIcon (names) -> leadingContent/trailingContent = { Icon(..) }; onClick -> Modifier.clickable."
     },
     {
-      "schema": "KeliverMaterial", "member": "Reuse", "kind": "modifier", "route": "recipe", "recipe": "Reuse",
+      "schema": "KeliverMaterial", "member": "Reuse", "kind": "modifier", "route": "dropped",
       "imports": [],
-      "generated": ["Reuse { }"],
-      "rule": "A reserved reuse hint the legacy host ignored (`else -> m`). The recipe is an identity wrapper so the call site keeps compiling; the intended tool rule is to drop the modifier with a note (a lazy item's reuse in Compose is `key`/`contentType`); slice 1 does not handle it."
+      "generated": [],
+      "convert": {"modifier": "reuse", "dropped": true},
+      "rule": "DROPPED: a reserved reuse hint the legacy host ignored (`else -> m`). The tool removes the element and notes it (a lazy item's reuse in Compose is `key`/`contentType`)."
     },
     {
       "schema": "KeliverMaterial", "member": "AnimateContentSize", "kind": "modifier", "route": "generated",
@@ -411,10 +412,11 @@
       "rule": "no arguments."
     },
     {
-      "schema": "KeliverMaterial", "member": "SelectionTag", "kind": "modifier", "route": "recipe", "recipe": "SelectionTag",
+      "schema": "KeliverMaterial", "member": "SelectionTag", "kind": "modifier", "route": "dropped",
       "imports": [],
-      "generated": ["SelectionTag(handle = 1) { }"],
-      "rule": "An editor-injected geometry reporter (never in a checked-in production screen). The recipe is an identity wrapper; the intended tool rule is to drop the modifier with a note (MS4-10's generated canvas reports node geometry itself); slice 1 does not handle it."
+      "generated": [],
+      "convert": {"modifier": "selectionTag", "dropped": true},
+      "rule": "DROPPED: an editor-injected geometry reporter (never in a checked-in production screen). The tool removes the element and notes it (MS4-10's generated canvas reports node geometry itself)."
     },
     {
       "schema": "KeliverMaterial", "member": "Background", "kind": "modifier", "route": "generated",
@@ -545,7 +547,7 @@
       "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.material3.Text"],
       "generated": ["Box { Text(\"a\") }"],
       "convert": {"fn": "Box", "imports": ["dev.keliver.compose.foundation.layout.Box"], "layout": "box", "trailing": "children"},
-      "rule": "width/height (Constraint) and margin -> the modifier chain (Constraint.Fill -> fillMaxWidth()/fillMaxHeight(), Wrap -> nothing; margin -> padding, first in the chain so it stays outside); horizontalAlignment + verticalAlignment (CrossAxisAlignment, Start/Center/End; Stretch has no counterpart in a Box) -> contentAlignment = Alignment.<TopStart..BottomEnd>; children -> content."
+      "rule": "width/height (Constraint) and margin -> the modifier chain (Constraint.Fill -> fillMaxWidth()/fillMaxHeight(), Wrap -> nothing; margin -> padding LAST in the chain: the container property's margin is inside the drawn area, so the order is the author's modifier, then fill, then scroll, then padding(margin)); horizontalAlignment + verticalAlignment (CrossAxisAlignment, Start/Center/End; Stretch has no counterpart in a Box) -> contentAlignment = Alignment.<TopStart..BottomEnd>; children -> content."
     },
     {
       "schema": "RedwoodLayout", "member": "Column", "kind": "widget", "route": "generated",
@@ -573,14 +575,14 @@
       "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.Column", "dev.keliver.compose.ui.Modifier"],
       "generated": ["Column { Box(Modifier.weight(1f)) }"],
       "convert": {"layoutModifier": "flex", "imports": []},
-      "rule": "NO EXACT COUNTERPART (legacy draws a flexbox: Flex(v) is flex-grow v with flex-shrink 1 and an auto basis; Compose's weight grows but never shrinks below the child's measured size when the space is short). Rule applied: Flex(v) -> weight(v.toFloat()) (fill = true), and the tool reports every Flex so a screen whose children overflow is reviewed; a value <= 0 is reported (weight requires > 0). The screenshot tolerance (the next slice) covers the difference."
+      "rule": "Flex(v) is flex-grow v, flex-shrink 1, basis 0 (flexboxHelpers.kt), which is what Compose's weight(v) does (fill = true): rule applied weight(v.toFloat()). Close to exact; the tool notes every Flex so a screen is checked on its screenshot (the next slice's tolerance). A value <= 0 is reported (weight requires > 0). Child modifiers (margin, width, height, size, flex, grow) are Yoga node properties in the legacy host, independent of their place in the chain: the tool moves them to the FRONT of the chain (margin as padding, then sizes, then weight)."
     },
     {
       "schema": "RedwoodLayout", "member": "Grow", "kind": "modifier", "route": "generated",
       "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.Column", "dev.keliver.compose.ui.Modifier"],
-      "generated": ["Column { Box(Modifier.weight(1f, fill = false)) }"],
+      "generated": ["Column { Box(Modifier.weight(1f)) }"],
       "convert": {"layoutModifier": "grow", "imports": []},
-      "rule": "Grow(v) is flex-grow v with no shrink: weight(v.toFloat(), fill = false) (the child takes at most its share and may be smaller). Same difference as Flex, reported."
+      "rule": "Grow(v) is flex-grow v, no shrink, auto basis: its content size plus the free space. weight(v.toFloat()) (fill = true) is exact for a single grower, which is the push-apart idiom `Spacer(modifier = Modifier.grow(1.0))` (a `fill = false` weight would leave that Spacer 0 wide). With several growers of different content sizes the shares differ from legacy: the tool notes every Grow."
     },
     {
       "schema": "RedwoodLayout", "member": "Height", "kind": "modifier", "route": "generated",
@@ -600,7 +602,7 @@
       "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.padding", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.unit.dp"],
       "generated": ["Box(Modifier.padding(horizontal = 4.dp, vertical = 8.dp))", "Box(Modifier.padding(start = 1.dp, end = 2.dp, top = 3.dp, bottom = 4.dp))", "Box(Modifier.padding(4.dp))"],
       "convert": {"layoutModifier": "margin", "imports": ["dev.keliver.compose.foundation.layout.padding", "dev.keliver.compose.ui.unit.dp"]},
-      "rule": "Margin(all = Dp(a)) -> padding(a.dp); Margin(horizontal =, vertical =) -> padding(horizontal =, vertical =); Margin(start, end, top, bottom) -> padding(start =, end =, top =, bottom =). A margin is OUTSIDE the size, so it comes first in the chain: Modifier.padding(..).width(..)."
+      "rule": "Margin(all = Dp(a)) -> padding(a.dp); Margin(horizontal =, vertical =) -> padding(horizontal =, vertical =); Margin(start, end, top, bottom) -> padding(start =, end =, top =, bottom =). As a CHILD modifier it is a Yoga node property, independent of its place in the chain: the tool moves it to the front (padding, then width/height/size, then weight, then the material modifiers). A child Margin or Size inside a legacy Box parent was ignored by the host (ComposeUiBox, a TODO): slice 2 reports those instead of converting."
     },
     {
       "schema": "RedwoodLayout", "member": "Shrink", "kind": "modifier", "route": "generated",

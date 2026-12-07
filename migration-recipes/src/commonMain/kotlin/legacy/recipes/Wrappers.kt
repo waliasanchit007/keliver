@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.annotations.ExperimentalKeliverAppComponentsApi
 import dev.keliver.compose.annotations.KeliverAppComponent
@@ -96,7 +97,7 @@ fun Theme(
   content: @Composable () -> Unit,
 ) {
   val ambient = MaterialTheme.colorScheme
-  val ambientIsDark = ambient.background.red + ambient.background.green + ambient.background.blue < 1.5f
+  val ambientIsDark = ambient.background.luminance() < 0.5f // as the legacy host judged a scheme
   val base = when {
     dark == ambientIsDark -> ambient
     dark -> darkColorScheme()
@@ -151,32 +152,4 @@ fun BlurBox(
   content: @Composable () -> Unit,
 ) {
   Box(modifier = modifier.blur(radiusDp.dp)) { content() }
-}
-
-/**
- * Legacy `Reuse` modifier (MS4-31's recipe): a reserved reuse hint that the legacy host ignored. An identity wrapper,
- * so a call site keeps compiling; the migration tool drops the modifier and reports it instead of emitting this.
- */
-@KeliverAppComponent
-@Composable
-fun Reuse(
-  modifier: Modifier = Modifier,
-  content: @Composable () -> Unit,
-) {
-  Box(modifier = modifier) { content() }
-}
-
-/**
- * Legacy `SelectionTag` modifier (MS4-31's recipe): the editor's geometry reporter, which never appears in a checked-in
- * production screen. An identity wrapper that keeps [handle] visible in the tree; the migration tool drops the
- * modifier and reports it.
- */
-@KeliverAppComponent
-@Composable
-fun SelectionTag(
-  handle: Int,
-  modifier: Modifier = Modifier,
-  content: @Composable () -> Unit,
-) {
-  Box(modifier = modifier) { content() }
 }
