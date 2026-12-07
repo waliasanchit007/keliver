@@ -21,8 +21,11 @@ import dev.keliver.compose.foundation.layout.PaddingValues
 import dev.keliver.compose.foundation.layout.PaddingValuesCodec
 import dev.keliver.compose.foundation.layout.VerticalArrangementCodec
 import dev.keliver.compose.foundation.shape.CircleShape
+import dev.keliver.compose.foundation.shape.CornerBasedShape
+import dev.keliver.compose.foundation.shape.CornerSize
 import dev.keliver.compose.foundation.shape.CutCornerShape
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
+import dev.keliver.compose.foundation.shape.ZeroCornerSize
 import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.AlignmentCodec
 import dev.keliver.compose.ui.HorizontalAlignmentCodec
@@ -160,6 +163,7 @@ internal object ComposeValues {
 
   /** The canonical spelling of the wire value [json] of the guest type [type]. */
   fun spell(type: String, json: String): Spelled {
+    if (type == SemanticsBlocks.BLOCK_TYPE) return SemanticsBlocks.spell(json)
     handValueAlias(type)?.let { return spell(it, json) }
     val j = Json.parseToJsonElement(json)
     if (j is JsonNull) return Spelled("null", emptySet())
@@ -439,7 +443,7 @@ internal object ComposeValues {
     return JsonArray(items.map { encodeArgument(it, type) ?: return null })
   }
 
-  private fun encodeArgument(e: KtExpression, declaredType: String): JsonElement? {
+  internal fun encodeArgument(e: KtExpression, declaredType: String): JsonElement? {
     val nullable = declaredType.endsWith("?")
     val type = declaredType.removeSuffix("?")
     if (unparen(e).text == "null") return if (nullable) JsonNull else null
@@ -793,11 +797,21 @@ internal object ComposeValues {
       }
     }
     val c = call(e) ?: return null
-    if (c.receiver != null) return null
+    if (c.receiver != null) {
+      // MS4-17i: `SegmentedButtonDefaults.itemShape(index = 0, count = 3)`, which the guest computes (design §31).
+      return if (c.name == "itemShape" && path(c.receiver)?.lastOrNull() == "SegmentedButtonDefaults") itemShape(c) else null
+    }
     val rounded = when (c.name) {
       "RoundedCornerShape" -> true
       "CutCornerShape" -> false
       else -> return null
+    }
+    // MS4-17i: four named `CornerSize(…)` corners (what `itemShape`'s start and end shapes spell as).
+    if (c.args.isNotEmpty() && c.args.all { it.getArgumentName() != null } && c.names.all { it in CORNERS } &&
+      c.args.any { cornerSize(it.getArgumentExpression()!!) != null }
+    ) {
+      val v = CORNERS.map { n -> c.named(n)?.let { cornerSize(it) ?: return null } ?: ZeroCornerSize }
+      return if (rounded) RoundedCornerShape(v[0], v[1], v[2], v[3]) else CutCornerShape(v[0], v[1], v[2], v[3])
     }
     if (c.args.size == 1 && c.args[0].getArgumentName() == null) {
       val a = c.args[0].getArgumentExpression()!!
@@ -812,6 +826,34 @@ internal object ComposeValues {
       return RoundedCornerShape(topStart = v[0], topEnd = v[1], bottomEnd = v[2], bottomStart = v[3])
     }
     return null
+  }
+
+  /** `CornerSize(50)` (a percent) or `CornerSize(8.dp)`. */
+  private fun cornerSize(e: KtExpression): CornerSize? {
+    val c = call(e)?.takeIf { it.receiver == null && it.name == "CornerSize" && it.args.size == 1 } ?: return null
+    val a = c.arg(0, "size") ?: c.arg(0, "percent") ?: return null
+    return dp(a)?.let { CornerSize(it) } ?: intLit(a)?.let { CornerSize(it) }
+  }
+
+  /**
+   * `SegmentedButtonDefaults.itemShape(index, count[, baseShape])` for Int literals: the guest's own arithmetic
+   * (`GuestComputedDefaults`): `baseShape` for one button, its start for the first, its end for the last, a rectangle
+   * between; the default `baseShape` is `CircleShape` (the full-corner token Compose draws as a circle).
+   */
+  private fun itemShape(c: Call): Shape? {
+    if (!c.names.all { it in setOf("index", "count", "baseShape") }) return null
+    val index = c.arg(0, "index")?.let(::intLit) ?: return null
+    val count = c.arg(1, "count")?.let(::intLit) ?: return null
+    val base = c.arg(2, "baseShape")?.let { shape(it) ?: return null } ?: CircleShape
+    if (base !is CornerBasedShape) return null
+    if (count == 1) return base
+    fun corners(ts: CornerSize, te: CornerSize, be: CornerSize, bs: CornerSize): Shape =
+      if (base is CutCornerShape) CutCornerShape(ts, te, be, bs) else RoundedCornerShape(ts, te, be, bs)
+    return when (index) {
+      0 -> corners(base.topStart, ZeroCornerSize, ZeroCornerSize, base.bottomStart)
+      count - 1 -> corners(ZeroCornerSize, base.topEnd, base.bottomEnd, ZeroCornerSize)
+      else -> RectangleShape
+    }
   }
 
   private fun textStyle(e: KtExpression): TextStyle? {
@@ -966,7 +1008,11 @@ internal object ComposeValues {
       val parts = CORNERS.zip(corners).filter { it.second.float != 0f }.joinToString(", ") { (n, v) -> "$n = ${num(v.float)}.dp" }
       return Spelled("$name($parts)", imports + "$UNIT.dp")
     }
-    error("no spelling for the shape $json")
+    // MS4-17i: corners that mix a percent and a dp (what `itemShape` gives the first and last button).
+    val parts = CORNERS.zip(corners).joinToString(", ") { (n, v) ->
+      "$n = " + if (v.isString) "CornerSize(${v.content.removeSuffix("%").toInt()})" else "CornerSize(${num(v.float)}.dp)"
+    }
+    return Spelled("$name($parts)", imports + "$SHAPE_PKG.CornerSize" + "$UNIT.dp")
   }
 
   private fun spellTextStyle(s: TextStyle): Spelled {

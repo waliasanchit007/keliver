@@ -144,7 +144,9 @@ class ComposeCatalog(val widgets: List<Entry>, val modifiers: List<Entry>) {
       val resource = ComposeCatalog::class.java.getResourceAsStream("/compose-editor/catalog.json")
         ?: error("generated Compose catalog is missing from the portal-ingest classpath")
       val documents = resource.bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonArray }
-      return parse(*documents.map { it.toString() }.toTypedArray())
+      val generated = parse(*documents.map { it.toString() }.toTypedArray())
+      // MS4-17i: the guest's hand-written semantics modifiers (the generator lists only what it generates).
+      return ComposeCatalog(generated.widgets, generated.modifiers + HandModifiers.entries)
     }
 
     /**
