@@ -295,7 +295,10 @@ fun generate(
   val errorDecls = config.errors.map { (spec, message) -> api.find(spec).also(src::complete) to message }
   // MS4-18 remainder (§32): a composable member of an object that the config generates as a widget is no `*Defaults` member to mirror.
   val defaults = DefaultsMirror(
-    api, src, classpath, config.typeMessages,
+    api,
+    src,
+    classpath,
+    config.typeMessages,
     decls.filter { it.objectOwner != null }.map { "${it.objectOwnerFq}.${it.name}" }.toSet(),
     config.themeTokenDefaults.toSet(),
   )

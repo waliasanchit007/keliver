@@ -26,10 +26,10 @@ import kotlin.metadata.declaresDefaultValue
 import kotlin.metadata.isInline
 import kotlin.metadata.isNullable
 import kotlin.metadata.isSuspend
-import kotlin.metadata.kind
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 import kotlin.metadata.jvm.annotations
+import kotlin.metadata.kind
 import kotlin.metadata.visibility
 import org.jetbrains.org.objectweb.asm.AnnotationVisitor
 import org.jetbrains.org.objectweb.asm.ClassReader
@@ -110,7 +110,8 @@ class ApiReader(jars: List<File>) {
     // MS4-18 remainder (§32): a composable member of an `object` that returns Unit (`PullToRefreshDefaults#Indicator`) is a
     // widget of its own; every other `Owner#member` is a scope's member modifier.
     val returns = f.returnType.toRef()
-    val objectMember = owner != null && returns.fq != MODIFIER &&
+    val objectMember = owner != null &&
+      returns.fq != MODIFIER &&
       classMetadata("$pkg.$owner")?.kind == ClassKind.OBJECT
     return DeclInfo(
       spec = spec,

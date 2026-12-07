@@ -131,7 +131,10 @@ class DefaultsMirror(
       val name = (value as? Enum<*>)?.name
       val text = when (enum?.simpleName) {
         "ColorSchemeKeyTokens" -> name!!.replaceFirstChar { it.lowercase() }.takeIf { it in api.propertyNames("androidx.compose.material3.ColorScheme") }
-          ?.let { added["MaterialTheme"] = "androidx.compose.material3.MaterialTheme"; "MaterialTheme.colorScheme.$it" }
+          ?.let {
+            added["MaterialTheme"] = "androidx.compose.material3.MaterialTheme"
+            "MaterialTheme.colorScheme.$it"
+          }
         "ShapeKeyTokens" -> when (name) {
           "CornerNone" -> "RectangleShape".also { added[it] = "androidx.compose.ui.graphics.RectangleShape" }
           "CornerFull" -> "CircleShape".also { added[it] = "androidx.compose.foundation.shape.CircleShape" }
@@ -410,7 +413,7 @@ class DefaultsMirror(
     /** A design token's value: `NavigationDrawerTokens.ActiveIndicatorColor.value`. */
     private val THEME_TOKEN = Regex("""\b([A-Z][A-Za-z0-9]*Tokens)\.([A-Za-z_]\w*)\.value\b""")
 
-    private val BARE_CALL =Regex("""(?<![.\w])([A-Z][A-Za-z0-9_]*)\s*\(""")
+    private val BARE_CALL = Regex("""(?<![.\w])([A-Z][A-Za-z0-9_]*)\s*\(""")
 
     val DEFAULTS_REF = Regex("""\b([A-Z][A-Za-z0-9]*Defaults)\.([A-Za-z_][A-Za-z0-9_]*)(\s*\()?""")
 

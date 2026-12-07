@@ -199,7 +199,13 @@ object TypeMap {
   fun isWordsArg(t: TypeRef): Boolean = !t.nullable && !t.isFunction && t.args.isEmpty() && t.fq in hostWords
 
   /** The type an event argument has on the wire: the primitive, or the guest's mirror. */
-  fun eventWireType(t: TypeRef): String = if (isPrimitive(t)) t.fq else if (t.fq in eventEnums) "kotlin.String" else mirrorFq(t.fq)
+  fun eventWireType(t: TypeRef): String = if (isPrimitive(t)) {
+    t.fq
+  } else if (t.fq in eventEnums) {
+    "kotlin.String"
+  } else {
+    mirrorFq(t.fq)
+  }
 
   /** Type arguments a generic wire type may carry that are not themselves sent (`IntSize`). */
   private val genericArgs = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.Dp", "kotlin.Float")
