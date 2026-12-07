@@ -2873,11 +2873,11 @@ public fun WideNavigationRailItem(
   railExpanded: kotlin.Boolean,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
-  iconPosition: dev.keliver.compose.material3.NavigationItemIconPosition = WideNavigationRailItemDefaults.iconPositionFor(railExpanded),
+  iconPosition: dev.keliver.compose.material3.NavigationItemIconPosition = if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top,
   colors: dev.keliver.compose.material3.NavigationItemColors = WideNavigationRailItemDefaults.colors(),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
-  val default_iconPosition = WideNavigationRailItemDefaults.iconPositionFor(railExpanded)
+  val default_iconPosition = if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top
   val default_colors = WideNavigationRailItemDefaults.colors()
   GenWideNavigationRailItem1(
     selected = selected,
@@ -2904,7 +2904,7 @@ public fun WideNavigationRailItem(
   railExpanded: kotlin.Boolean,
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   enabled: kotlin.Boolean = true,
-  iconPosition: dev.keliver.compose.material3.NavigationItemIconPosition = WideNavigationRailItemDefaults.iconPositionFor(railExpanded),
+  iconPosition: dev.keliver.compose.material3.NavigationItemIconPosition = if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top,
   colors: dev.keliver.compose.material3.NavigationItemColors = WideNavigationRailItemDefaults.colors(),
   interactionSource: dev.keliver.compose.foundation.interaction.MutableInteractionSource? = null,
 ): Unit = throw UnsupportedOperationException("Keliver: 'interactionSource': interaction sources are host state (Gate B). Leave it out: the host makes its own, with the same press and ripple.")

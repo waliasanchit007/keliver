@@ -1593,7 +1593,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenWideNavig
 
     abstract fun colors(dev.keliver.compose.material3/NavigationItemColors?) // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.colors|colors(dev.keliver.compose.material3.NavigationItemColors?){}[0]
     abstract fun enabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.enabled|enabled(kotlin.Boolean){}[0]
-    abstract fun iconPosition(dev.keliver.compose.material3/NavigationItemIconPosition?) // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.iconPosition|iconPosition(dev.keliver.compose.material3.NavigationItemIconPosition?){}[0]
+    abstract fun iconPosition(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.iconPosition|iconPosition(dev.keliver.compose.wire.CallRecordWire?){}[0]
     abstract fun labelPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.labelPresent|labelPresent(kotlin.Boolean){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun onClick(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.onClick|onClick(kotlin.Function0<kotlin.Unit>?){}[0]

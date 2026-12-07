@@ -2698,10 +2698,4 @@ public object WideNavigationRailItemDefaults {
     disabledIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
     disabledTextColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
   ): dev.keliver.compose.material3.NavigationItemColors = throw UnsupportedOperationException("Keliver: 'selectedIconColor': its default `NavigationRailColorTokens.ItemActiveIcon.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
-
-  /** The default icon position of a [WideNavigationRailItem] given whether the associated [WideNavigationRail] is collapsed or expanded. */
-  @Deprecated("Keliver: a factory of androidx.compose.material3.NavigationItemIconPosition is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).", level = DeprecationLevel.ERROR)
-  public fun iconPositionFor(
-    railExpanded: kotlin.Boolean,
-  ): Nothing = throw UnsupportedOperationException("Keliver: a factory of androidx.compose.material3.NavigationItemIconPosition is not mirrored (docs/COMPOSE_GENERATOR_DESIGN.md §6).")
 }

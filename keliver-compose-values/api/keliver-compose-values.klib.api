@@ -1210,19 +1210,6 @@ final class dev.keliver.compose.material3/NavigationItemColors : dev.keliver.com
     }
 }
 
-final class dev.keliver.compose.material3/NavigationItemIconPosition : dev.keliver.compose.wire/DefaultsValue { // dev.keliver.compose.material3/NavigationItemIconPosition|null[0]
-    constructor <init>(dev.keliver.compose.wire/DefaultsCall) // dev.keliver.compose.material3/NavigationItemIconPosition.<init>|<init>(dev.keliver.compose.wire.DefaultsCall){}[0]
-
-    final object Codec : dev.keliver.compose.wire/DefaultsValueCodec<dev.keliver.compose.material3/NavigationItemIconPosition> // dev.keliver.compose.material3/NavigationItemIconPosition.Codec|null[0]
-
-    final object Companion { // dev.keliver.compose.material3/NavigationItemIconPosition.Companion|null[0]
-        final val ExplicitNull // dev.keliver.compose.material3/NavigationItemIconPosition.Companion.ExplicitNull|{}ExplicitNull[0]
-            final fun <get-ExplicitNull>(): dev.keliver.compose.material3/NavigationItemIconPosition // dev.keliver.compose.material3/NavigationItemIconPosition.Companion.ExplicitNull.<get-ExplicitNull>|<get-ExplicitNull>(){}[0]
-
-        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.material3/NavigationItemIconPosition> // dev.keliver.compose.material3/NavigationItemIconPosition.Companion.serializer|serializer(){}[0]
-    }
-}
-
 final class dev.keliver.compose.material3/NavigationRailItemColors : dev.keliver.compose.wire/DefaultsValue { // dev.keliver.compose.material3/NavigationRailItemColors|null[0]
     constructor <init>(dev.keliver.compose.wire/DefaultsCall) // dev.keliver.compose.material3/NavigationRailItemColors.<init>|<init>(dev.keliver.compose.wire.DefaultsCall){}[0]
 
@@ -3203,7 +3190,7 @@ final object dev.keliver.compose.material3/WideNavigationRailDefaults { // dev.k
 final object dev.keliver.compose.material3/WideNavigationRailItemDefaults { // dev.keliver.compose.material3/WideNavigationRailItemDefaults|null[0]
     final fun colors(androidx.compose.runtime/Composer?, kotlin/Int): dev.keliver.compose.material3/NavigationItemColors // dev.keliver.compose.material3/WideNavigationRailItemDefaults.colors|colors(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     final fun colors(dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, dev.keliver.compose.ui.graphics/Color, androidx.compose.runtime/Composer?, kotlin/Int, kotlin/Int): dev.keliver.compose.material3/NavigationItemColors // dev.keliver.compose.material3/WideNavigationRailItemDefaults.colors|colors(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.graphics.Color;androidx.compose.runtime.Composer?;kotlin.Int;kotlin.Int){}[0]
-    final fun iconPositionFor(kotlin/Boolean): dev.keliver.compose.material3/NavigationItemIconPosition // dev.keliver.compose.material3/WideNavigationRailItemDefaults.iconPositionFor|iconPositionFor(kotlin.Boolean){}[0]
+    final fun iconPositionFor(kotlin/Boolean): kotlin/Nothing // dev.keliver.compose.material3/WideNavigationRailItemDefaults.iconPositionFor|iconPositionFor(kotlin.Boolean){}[0]
 }
 
 final object dev.keliver.compose.remote/CommandLedger { // dev.keliver.compose.remote/CommandLedger|null[0]
@@ -3557,8 +3544,6 @@ final val dev.keliver.compose.material3/dev_keliver_compose_material3_Navigation
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationDrawerItemDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationDrawerItemDefaults$stableprop|#static{}dev_keliver_compose_material3_NavigationDrawerItemDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationItemColors$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationItemColors$stableprop|#static{}dev_keliver_compose_material3_NavigationItemColors$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationItemColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationItemColors_Codec$stableprop|#static{}dev_keliver_compose_material3_NavigationItemColors_Codec$stableprop[0]
-final val dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationItemIconPosition$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationItemIconPosition$stableprop|#static{}dev_keliver_compose_material3_NavigationItemIconPosition$stableprop[0]
-final val dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationItemIconPosition_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationItemIconPosition_Codec$stableprop|#static{}dev_keliver_compose_material3_NavigationItemIconPosition_Codec$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationRailDefaults$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationRailDefaults$stableprop|#static{}dev_keliver_compose_material3_NavigationRailDefaults$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationRailItemColors$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationRailItemColors$stableprop|#static{}dev_keliver_compose_material3_NavigationRailItemColors$stableprop[0]
 final val dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationRailItemColors_Codec$stableprop // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationRailItemColors_Codec$stableprop|#static{}dev_keliver_compose_material3_NavigationRailItemColors_Codec$stableprop[0]
@@ -3913,8 +3898,6 @@ final fun dev.keliver.compose.material3/dev_keliver_compose_material3_Navigation
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationDrawerItemDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationDrawerItemDefaults$stableprop_getter|dev_keliver_compose_material3_NavigationDrawerItemDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationItemColors$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationItemColors$stableprop_getter|dev_keliver_compose_material3_NavigationItemColors$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationItemColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationItemColors_Codec$stableprop_getter|dev_keliver_compose_material3_NavigationItemColors_Codec$stableprop_getter(){}[0]
-final fun dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationItemIconPosition$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationItemIconPosition$stableprop_getter|dev_keliver_compose_material3_NavigationItemIconPosition$stableprop_getter(){}[0]
-final fun dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationItemIconPosition_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationItemIconPosition_Codec$stableprop_getter|dev_keliver_compose_material3_NavigationItemIconPosition_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationRailDefaults$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationRailDefaults$stableprop_getter|dev_keliver_compose_material3_NavigationRailDefaults$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationRailItemColors$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationRailItemColors$stableprop_getter|dev_keliver_compose_material3_NavigationRailItemColors$stableprop_getter(){}[0]
 final fun dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationRailItemColors_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.material3/dev_keliver_compose_material3_NavigationRailItemColors_Codec$stableprop_getter|dev_keliver_compose_material3_NavigationRailItemColors_Codec$stableprop_getter(){}[0]

@@ -80,6 +80,7 @@ import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem as OnScopeNavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationDrawerItemDefaults
+import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -4341,7 +4342,7 @@ internal class ComposeUiGenWideNavigationRailItem1 : GenWideNavigationRailItem1<
       val onClick = (p_onClick as (() -> Unit)?) ?: {}
       val railExpanded = (p_railExpanded as kotlin.Boolean)
       val enabled = (p_enabled as kotlin.Boolean?) ?: true
-      val iconPosition = (p_iconPosition as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.material3.NavigationItemIconPosition>() ?: WideNavigationRailItemDefaults.iconPositionFor(railExpanded)
+      val iconPosition = (p_iconPosition as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.material3.NavigationItemIconPosition>() ?: if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top
       val colors = (p_colors as dev.keliver.compose.material3.NavigationItemColors?)?.toCompose() ?: WideNavigationRailItemDefaults.colors()
       androidx.compose.material3.WideNavigationRailItem(
         selected = selected,

@@ -360,6 +360,9 @@
     "androidx.compose.material3.NavigationDrawerItemDefaults.colors#selectedTextColor",
     "androidx.compose.material3.NavigationDrawerItemDefaults.colors#unselectedTextColor"
   ],
+  "defaultOverrides": [
+    "androidx.compose.material3.WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)#iconPosition=if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top;import:androidx.compose.material3.NavigationItemIconPosition"
+  ],
   "reconcileStringValue": [
     "androidx.compose.material3.TextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",
     "androidx.compose.material3.OutlinedTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",

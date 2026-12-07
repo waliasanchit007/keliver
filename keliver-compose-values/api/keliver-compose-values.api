@@ -1716,22 +1716,6 @@ public final class dev/keliver/compose/material3/NavigationItemColors$Companion 
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class dev/keliver/compose/material3/NavigationItemIconPosition : dev/keliver/compose/wire/DefaultsValue {
-	public static final field $stable I
-	public static final field Companion Ldev/keliver/compose/material3/NavigationItemIconPosition$Companion;
-	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
-}
-
-public final class dev/keliver/compose/material3/NavigationItemIconPosition$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationItemIconPosition$Codec;
-}
-
-public final class dev/keliver/compose/material3/NavigationItemIconPosition$Companion {
-	public final fun getExplicitNull ()Ldev/keliver/compose/material3/NavigationItemIconPosition;
-	public final fun serializer ()Lkotlinx/serialization/KSerializer;
-}
-
 public final class dev/keliver/compose/material3/NavigationRailDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationRailDefaults;
@@ -2183,7 +2167,7 @@ public final class dev/keliver/compose/material3/WideNavigationRailItemDefaults 
 	public static final field INSTANCE Ldev/keliver/compose/material3/WideNavigationRailItemDefaults;
 	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/NavigationItemColors;
 	public final fun colors-eYLPywQ (JJJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/NavigationItemColors;
-	public final fun iconPositionFor (Z)Ldev/keliver/compose/material3/NavigationItemIconPosition;
+	public final fun iconPositionFor (Z)Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/remote/CommandLedger {

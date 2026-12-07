@@ -1315,7 +1315,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenWideNavigatio
 	public abstract fun enabled (Z)V
 	public abstract fun getIcon ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getLabel ()Ldev/keliver/widget/Widget$Children;
-	public abstract fun iconPosition (Ldev/keliver/compose/material3/NavigationItemIconPosition;)V
+	public abstract fun iconPosition (Ldev/keliver/compose/wire/CallRecordWire;)V
 	public abstract fun labelPresent (Z)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun onClick (Lkotlin/jvm/functions/Function0;)V
