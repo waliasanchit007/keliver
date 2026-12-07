@@ -2033,3 +2033,46 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
   can ask for it if its refusal needs the distinction.
 - **The plugin follows both IDs.** `withId("app.cash.zipline")` fires for the fork's `dev.keliver.zipline` too (the
   fork's jar declares both); `FixtureTest.theForksPluginIdWiresTheManifestToo` applies the adopters' ID.
+
+## 36. MS4-20c: `AnimatedContent` and `Crossfade` (K5)
+
+What the K5 error stubs of MS4-09 (§28) are replaced by: the guest composes only the CURRENT target's content, and the
+host's real `AnimatedContent` keeps the outgoing one alive.
+
+- **Two new extras** (outside the lock, as every extra; §14): `ExtraAnimatedContent` (widget 505: `key: String`,
+  `transition: String`, `contentAlignment`, children) and `ExtraCrossfade` (widget 506: `key`, `animationSpec`, children).
+  (504 is `SlotPlaceholder`.) The guest's `AnimatedContent`/`Crossfade` (hand-written, `dev.keliver.compose.animation`)
+  call them with `key = wireKey(contentKey(target))` (typed like a lazy item's key; two distinct keys that print alike are
+  refused in the guest) and compose `content(target)` inside, under `key(contentKey)` so state is per content as in Compose.
+- **The host** (`ComposeUiExtraAnimatedContent`, `ComposeUiExtraCrossfade`, `AnimatedContent.kt`) calls Compose's real
+  `AnimatedContent(targetState = key)` / `Crossfade`. For each key it keeps the widgets the guest gave it
+  (`ScopedChildren.snapshot`, taken on every pass for the current key, so later changes of the current key's children are
+  kept) and draws the live children for the current key and the kept copy for an outgoing one. A copy is dropped when
+  Compose disposes its content. Nothing crosses the bridge while the host animates; the guest's new target is one batch
+  (key, transition, children).
+- **`transitionSpec` runs in the guest**, once per change of key (`remember(wire)`), with `initialState` = the previous
+  target and `targetState` = the new one, against `AnimatedContentTransitionScope` (values module): `slideIntoContainer` and
+  `slideOutOfContainer` are recorded as parts (a direction code and a spec); the host rebuilds the real transition on its own
+  scope (`toCompose(scope)`), where the container's size is known. `togetherWith`, `ContentTransform` (with `using` and
+  `targetContentZIndex`) and `SizeTransform` are hand-written mirrors. The `ContentTransform` travels as JSON
+  `{"enter":[parts],"exit":[parts],"z":f,"size":null|{"clip":b,"spec":{…}}}`, the same parts `AnimatedVisibility`'s
+  `enter`/`exit` send.
+- **Decision: a JSON mirror, not the MS4-42 call record.** The row asked for "a call record". `ContentTransform`,
+  `SizeTransform` and `EnterTransition` exist as MS4-42 call records, but only in `dev.keliver.calls.compose.animation`, a
+  package screens do not import; the `EnterTransition` that `fadeIn()` returns for `AnimatedVisibility` is the values
+  module's parts mirror, and using the call records would need a second `fadeIn`. So the transition is the data
+  `AnimatedVisibility` already sends. The owner may overrule (it changes no screen code).
+- **`SizeTransform`'s spec lambda** takes the measured sizes, which the guest does not have: it is called with three probe
+  sizes, and a spec that differs between them is an error with a message (U53).
+- **D2.** A host without tags 505/506 would throw on the unknown widget. The guest sends them only to a host that declares
+  `keliver.animatedContent@1` (`KeliverHostFeatures.ANIMATED_CONTENT_1`, declared by the 0.5 production-host template); on any
+  other host the target's content is shown with no transition, and the guest says so once.
+- **Stubs.** The generator's K5 stubs for `AnimatedContent`, `Crossfade`, `togetherWith` and `SizeTransform` are gone
+  (`handWrittenFunctions` in core.json: a stub twin of a hand-written function shadowed it under an explicit import). What
+  stays an error: `Transition<S>.AnimatedContent`/`Crossfade` (hand-written, deprecated, with a message), the
+  `initialOffset`/`targetOffset` lambdas of the slide functions (deprecated overloads, with a message), `slideInVertically { it }`
+  style offset lambdas (those functions take no lambda), and `animateItem`'s spec overload.
+- **Not built: `animateItem`'s spec overload.** It needs the §5 wire marker for a nullable parameter with a non-null default,
+  a generator change of its own; left for a follow-up row.
+- **Known difference (U53).** The outgoing content is the host's copy of what the guest last composed for that key: it stops
+  following the guest's state while it leaves.

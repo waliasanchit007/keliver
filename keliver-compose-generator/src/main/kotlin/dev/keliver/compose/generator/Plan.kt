@@ -204,6 +204,12 @@ class Config(
    */
   val extraFactories: List<String> = emptyList(),
   /**
+   * MS4-20c (design §36): top-level functions (`<package>.<name>`, every overload) the guest writes by hand, so the group
+   * writes no error stub for them: a stub twin of a hand-written function shadows it where a call names the package by
+   * import (`togetherWith`'s `Any?` twin won over the real infix one).
+   */
+  val handWrittenFunctions: List<String> = emptyList(),
+  /**
    * MS4-05b: declarations (by spec) whose same-source samples are hand-written in another module's tests
    * (coil's: keliver-compose-coil-composeui's CoilSameSourceTest, with a fake image loader), not generated
    * into core's corpus. The report names the test and its sample ids; the row is covered, not exempt.

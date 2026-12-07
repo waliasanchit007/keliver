@@ -243,6 +243,8 @@ class ErrorStubs(
     val params = f.valueParameters.map { it.name }
     val receiverSimple = owner ?: classNameOf(f.receiverParameterType)?.substringAfterLast('.')
     if (sig(pkg, receiverSimple, f.name, params) in handled) return null
+    // MS4-20c: a function the guest writes by hand (every overload): no stub twin.
+    if ("$pkg.${f.name}" in config.handWrittenFunctions) return null
     // A name the guest already has (generated, hand-written, a class): a stub that a call with no arguments, or only
     // defaulted ones, could pick is ambiguous with the real one, so its first parameter is required, and a stub with
     // no parameters would be the real one's twin.
