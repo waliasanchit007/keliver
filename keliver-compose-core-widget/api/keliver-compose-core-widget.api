@@ -1299,6 +1299,30 @@ public abstract interface class dev/keliver/compose/core/widget/GenVerticalPager
 	public abstract fun userScrollEnabled (Z)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/GenWideNavigationRail1 : dev/keliver/widget/Widget {
+	public abstract fun colors (Ldev/keliver/compose/material3/WideNavigationRailColors;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getHeader ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun headerPresent (Z)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
+	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenWideNavigationRailItem1 : dev/keliver/widget/Widget {
+	public abstract fun colors (Ldev/keliver/compose/material3/NavigationItemColors;)V
+	public abstract fun enabled (Z)V
+	public abstract fun getIcon ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getLabel ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun iconPosition (Ldev/keliver/compose/material3/NavigationItemIconPosition;)V
+	public abstract fun labelPresent (Z)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onClick (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun railExpanded (Z)V
+	public abstract fun selected (Z)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCoreWidgetFactory {
 	public abstract fun ExtraAnimated (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraAnimated;)V
 	public abstract fun ExtraDrawBehind (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraDrawBehind;)V
@@ -1480,6 +1504,8 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenVerticalDivider1 ()Ldev/keliver/compose/core/widget/GenVerticalDivider1;
 	public abstract fun GenVerticalPager1 ()Ldev/keliver/compose/core/widget/GenVerticalPager1;
 	public abstract fun GenVerticalScroll1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenVerticalScroll1;)V
+	public abstract fun GenWideNavigationRail1 ()Ldev/keliver/compose/core/widget/GenWideNavigationRail1;
+	public abstract fun GenWideNavigationRailItem1 ()Ldev/keliver/compose/core/widget/GenWideNavigationRailItem1;
 	public abstract fun GenWidth1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenWidth1;)V
 	public abstract fun GenWidth2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenWidth2;)V
 	public abstract fun GenWidthIn1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenWidthIn1;)V

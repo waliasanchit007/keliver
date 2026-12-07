@@ -124,7 +124,10 @@ class CorpusEmitTest {
       // makes it full): 266 full, 5 partial, 15 none (SnackbarHost is the new exempt).
       // MS4-18 remainder (§32): NavigationDrawerItemDefaults.colors is no error stub any more (a sampled factory: full), and
       // PullToRefreshDefaults.Indicator is exempt (its state has no native twin in a generated sample; ContainersTest is its gate): 267, 16.
-      listOf(267, 5, 0, 16),
+      // MS4-50 (§35): WideNavigationRail (partial: its colours have no explicit overload sample) and WideNavigationRailItem (partial),
+      // WideNavigationRailState (full with the rail) and the three factories WideNavigationRailDefaults.colors,
+      // WideNavigationRailItemDefaults.colors and .iconPositionFor (full): 271 full, 7 partial.
+      listOf(271, 7, 0, 16),
       listOf(count("full"), count("partial"), count("defaults only"), count("none")),
       "full, partial, defaults only, none: change these with the config's exemptions, knowingly",
     )
@@ -388,7 +391,7 @@ class CorpusEmitTest {
         assertTrue("return remember(remote) { $cls(remote) }" in remote, "$cls: the factory constructs through the primary constructor")
       }
     }
-    assertEquals(15, total, "one message per proxy, across the guest files of every group: ${files.map { it.path }}")
+    assertEquals(16, total, "one message per proxy, across the guest files of every group: ${files.map { it.path }}")
   }
 
   /** Item 11: a factory argument that was not sent and has no default (a Boolean `enabled`) still runs Compose's factory. */
