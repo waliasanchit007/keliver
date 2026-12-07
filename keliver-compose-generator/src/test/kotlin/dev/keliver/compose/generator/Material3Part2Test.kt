@@ -156,12 +156,17 @@ class Material3Part2Test {
     for (name in listOf("SingleChoiceSegmentedButtonRow", "MultiChoiceSegmentedButtonRow")) {
       assertTrue(name in generated, "$name is generated since MS4-17b")
     }
-    for (name in listOf("RangeSlider")) {
-      val stubs = Regex("""@Deprecated\("([^"\n]*(?:\\"[^"\n]*)*)", level = DeprecationLevel\.ERROR\)\s+@dev\.keliver\.compose\.KeliverErrorStub\s+public fun (?:[\w.]+\.)?$name\(""")
-        .findAll(guest).toList()
-      assertTrue(stubs.isNotEmpty(), "$name is an error stub")
-      for (s in stubs) assertTrue("not yet" in s.groupValues[1], "$name names a follow-up: ${s.groupValues[1]}")
-    }
+    // MS4-17c: RangeSlider(value, onValueChange, valueRange, …) is generated; the state and slot overloads stay error stubs (K7).
+    val rangeStubs = Regex("""@Deprecated\("([^"\n]*(?:\\"[^"\n]*)*)", level = DeprecationLevel\.ERROR\)\s+@dev\.keliver\.compose\.KeliverErrorStub\s+public fun (?:[\w.]+\.)?RangeSlider\(""")
+      .findAll(guest).toList()
+    assertTrue(rangeStubs.isNotEmpty(), "the RangeSlider overloads with state or slots are error stubs")
+    for (s in rangeStubs) assertTrue("K7" in s.groupValues[1] && "Use " in s.groupValues[1], "RangeSlider's stub names K7 and the alternative: ${s.groupValues[1]}")
+    assertTrue(
+      Regex("""public fun RangeSlider\(\n  value: kotlin\.ranges\.ClosedFloatingPointRange<kotlin\.Float>,\n  onValueChange: \(kotlin\.ranges\.ClosedFloatingPointRange<kotlin\.Float>\) -> Unit""").containsMatchIn(guest),
+      "RangeSlider(value, onValueChange) is generated with Kotlin's own range type",
+    )
+    assertTrue("valueRange: kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> = 0f..1f" in guest, "Slider's valueRange keeps Compose's default expression")
+    assertTrue("floatRangeWire(valueRange)" in guest, "the stub sends the range as its wire")
     assertEquals(true, Regex("""@dev\.keliver\.compose\.KeliverErrorStub\s+public fun Slider\(state""").containsMatchIn(guest), "Slider(state) is an error stub")
   }
 }

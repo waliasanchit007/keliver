@@ -1609,6 +1609,30 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   PIN) and the PIN's reaches the guest; an unhandled action runs Compose's default with no guest event; the same
   events, in the same order, as natively.
 
+### 30.1 MS4-17c: `ClosedFloatingPointRange<Float>` (a slider's `valueRange`, `RangeSlider`)
+
+`Slider(value, onValueChange, valueRange = 0f..100f, steps = …)` (the most-used overload) and `RangeSlider(value = a..b,
+onValueChange)` were error stubs: the type was unmapped, and a required one blocked the declaration.
+
+- **No guest mirror.** A float range IS Kotlin's `ClosedFloatingPointRange<Float>` (the `..` operator), so `0f..100f`
+  compiles in a guest unchanged and the guest's stubs take and give the stdlib type. A call-record mirror would have
+  needed a `rangeTo` producer the values run does not read; a hand codec such as `TextFieldLineLimits` would have
+  needed a guest class, which `0f..100f` could not build. The mapping is therefore the generator's own
+  (`TypeMap.isFloatRange`), not a values-run mirror.
+- **The wire.** `FloatRangeWire` (keliver-compose-values): `[start, endInclusive]`, an array. A property sends
+  `floatRangeWire(valueRange)`; it is case 3 of §5 for a default (`valueRange: … = 0f..1f`: null when the guest's value
+  equals Compose's default expression). The host reads `p_valueRange.toRange()` and Compose's default when not sent.
+- **The event.** `RangeSlider.onValueChange` carries a range: the host sends `FloatRangeWire(a.start, a.endInclusive)`
+  and the guest's stub calls the screen's lambda with `w.toRange()`.
+- **Still errors, by design (K7).** `Slider(state)`, `RangeSlider(state)` and the `thumb`/`track` slots: Compose hands a
+  `SliderState` to the slot every drag frame. The stub message says so and names the generated overloads.
+- **Editor.** The canvas takes a range's stub default (as it does a call record); a required one (`RangeSlider`'s
+  `value`) leaves the branch (no node value codec yet).
+- **Lock.** Core level 22: `valueRange` joins `Slider`'s and `RangeSlider`'s wire maps (the parameters keep their
+  position tags); nothing is removed or renumbered. The values lock is unchanged.
+- **One difference.** A slider's `value` reaches the host a message after a drag frame reaches the guest, as for every
+  controlled widget (K13).
+
 ## 32. MS4-18 slice 2: containers (drawers, snackbar, swipe to dismiss, pull to refresh)
 
 (§31 is MS4-17b's scope receivers.)

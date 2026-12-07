@@ -607,6 +607,9 @@ class Emitter(
             // (a name this guest does not know, an entry of a newer host, calls nothing).
             c.param.type.functionParams.singleOrNull()?.fq?.let { it in TypeMap.eventEnums } == true ->
               "    $n = { name -> ${guestType(c.param.type.functionParams.single())}.entries.firstOrNull { it.name == name }?.let($n) },\n"
+            // MS4-17c (§30): a range event arrives as its bounds; the guest's lambda takes Kotlin's own range.
+            c.param.type.functionParams.singleOrNull()?.let { TypeMap.isFloatRange(it) } == true ->
+              "    $n = { w -> $n(w.toRange()) },\n"
             else -> "    $n = $n,\n"
           },
         )
@@ -1250,7 +1253,7 @@ class Emitter(
         val arg = t.functionParams.singleOrNull()?.takeIf { TypeMap.isReversed(it) }
         if (arg != null) {
           // K11, the reverse decoder: the host's value becomes the guest's mirror on its way out (an enum, its entry's name).
-          "val $n = (p_$n as ((${TypeMap.eventWireType(arg)}) -> Unit)?)?.let { send -> { a: ${arg.fq} -> send(${TypeMap.reverseExpr(arg.fq)}) } }" +
+          "val $n = (p_$n as ((${TypeMap.eventWireType(arg)}) -> Unit)?)?.let { send -> { a: ${arg.canonical()} -> send(${TypeMap.reverseExpr(arg.fq)}) } }" +
             if (t.nullable) "" else " ?: { _ -> }"
         } else {
           "val $n = (p_$n as ((${t.functionParams.joinToString(", ") { it.fq }}) -> Unit)?)" +
@@ -1266,6 +1269,8 @@ class Emitter(
     in TypeMap.generic -> "toCompose<${t.args.joinToString(", ") { it.fq }}>()"
     // MS4-17d (§30): the generated replay makes the guest's recorded call; null (Compose's default) when this host cannot.
     in TypeMap.callRecord -> "replayAs<${t.fq}>()"
+    // MS4-17c (§30): a closed float range, rebuilt from its bounds.
+    TypeMap.FLOAT_RANGE -> "toRange()"
     else -> "toCompose()"
   }
 
@@ -1688,7 +1693,7 @@ class Emitter(
     // value: the canvas always takes the stub's default (a fresh state), as a new screen does.
     // So is an animation spec (Gate B-e): the canvas draws the start state, with the stub's default.
     // A call record (MS4-17d) has no document codec yet: the stub's default. Nor IME-action handlers (guest code).
-    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord || t.fq in TypeMap.actionBinding) {
+    if ((t.fq in TypeMap.wireValue && t.fq !in TypeMap.editorReadable) || t.fq in TypeMap.generic || t.fq in TypeMap.callRecord || t.fq in TypeMap.actionBinding || TypeMap.isFloatRange(t)) {
       if (default == null) return missing
       imports += expressionImports(default, d, mirror = true)
       return "($default)"
