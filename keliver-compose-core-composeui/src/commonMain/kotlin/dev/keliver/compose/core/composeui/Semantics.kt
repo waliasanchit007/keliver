@@ -150,9 +150,21 @@ internal fun parseActions(text: String): List<SemanticsActionSpec> {
 internal fun SemanticsPropertyReceiver.applySemanticsActions(specs: List<SemanticsActionSpec>, fire: (Int, SemanticsActionOut.() -> Unit) -> Unit) {
   val custom = ArrayList<CustomAccessibilityAction>()
   specs.forEachIndexed { i, a ->
-    fun plain(): (() -> Boolean)? = if (a.nullAction) null else ({ fire(i) {}; true })
+    fun plain(): (() -> Boolean)? = if (a.nullAction) {
+      null
+    } else {
+      (
+        {
+          fire(i) {}
+          true
+        }
+        )
+    }
     when (a.kind) {
-      "custom" -> custom += CustomAccessibilityAction(a.label.orEmpty()) { fire(i) {}; true }
+      "custom" -> custom += CustomAccessibilityAction(a.label.orEmpty()) {
+        fire(i) {}
+        true
+      }
       "onClick" -> onClick(a.label, plain())
       "onLongClick" -> onLongClick(a.label, plain())
       "expand" -> expand(a.label, plain())
@@ -167,15 +179,65 @@ internal fun SemanticsPropertyReceiver.applySemanticsActions(specs: List<Semanti
       "cutText" -> cutText(a.label, plain())
       "pasteText" -> pasteText(a.label, plain())
       "clearTextSubstitution" -> clearTextSubstitution(a.label, plain())
-      "scrollBy" -> scrollBy(a.label, if (a.nullAction) null else { x, y -> fire(i) { float(x); float(y) }; true })
-      "scrollToIndex" -> scrollToIndex(a.label) { index -> fire(i) { int(index) }; true }
-      "setProgress" -> setProgress(a.label, if (a.nullAction) null else { p -> fire(i) { float(p) }; true })
-      "setSelection" -> setSelection(a.label, if (a.nullAction) null else { s, e, r -> fire(i) { int(s); int(e); boolean(r) }; true })
+      "scrollBy" -> scrollBy(
+        a.label,
+        if (a.nullAction) {
+          null
+        } else {
+          { x, y ->
+            fire(i) {
+              float(x)
+              float(y)
+            }
+            true
+          }
+        },
+      )
+      "scrollToIndex" -> scrollToIndex(a.label) { index ->
+        fire(i) { int(index) }
+        true
+      }
+      "setProgress" -> setProgress(
+        a.label,
+        if (a.nullAction) {
+          null
+        } else {
+          { p ->
+            fire(i) { float(p) }
+            true
+          }
+        },
+      )
+      "setSelection" -> setSelection(
+        a.label,
+        if (a.nullAction) {
+          null
+        } else {
+          { s, e, r ->
+            fire(i) {
+              int(s)
+              int(e)
+              boolean(r)
+            }
+            true
+          }
+        },
+      )
       "setText" -> setText(a.label, text(a, i, fire))
       "insertTextAtCursor" -> insertTextAtCursor(a.label, text(a, i, fire))
       "onAutofillText" -> onAutofillText(a.label, text(a, i, fire))
       "setTextSubstitution" -> setTextSubstitution(a.label, text(a, i, fire))
-      "showTextSubstitution" -> showTextSubstitution(a.label, if (a.nullAction) null else { show -> fire(i) { boolean(show) }; true })
+      "showTextSubstitution" -> showTextSubstitution(
+        a.label,
+        if (a.nullAction) {
+          null
+        } else {
+          { show ->
+            fire(i) { boolean(show) }
+            true
+          }
+        },
+      )
       "onFillData" -> onFillData(
         a.label,
         if (a.nullAction) {
@@ -199,4 +261,11 @@ internal fun SemanticsPropertyReceiver.applySemanticsActions(specs: List<Semanti
 }
 
 private fun text(a: SemanticsActionSpec, i: Int, fire: (Int, SemanticsActionOut.() -> Unit) -> Unit): ((AnnotatedString) -> Boolean)? =
-  if (a.nullAction) null else { t -> fire(i) { string(t.text) }; true }
+  if (a.nullAction) {
+    null
+  } else {
+    { t ->
+      fire(i) { string(t.text) }
+      true
+    }
+  }

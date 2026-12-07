@@ -20,14 +20,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.autofill.createFromText as hostCreateFromText
 import androidx.compose.ui.autofill.FillableData as HostFillableData
+import androidx.compose.ui.autofill.createFromText as hostCreateFromText
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -37,6 +36,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
 import dev.keliver.compose.foundation.layout.Column
@@ -48,8 +48,8 @@ import dev.keliver.compose.ui.autofill.FillableData
 import dev.keliver.compose.ui.autofill.contentType
 import dev.keliver.compose.ui.autofill.createFromText
 import dev.keliver.compose.ui.platform.testTag as guestTestTag
-import dev.keliver.compose.ui.semantics.Role as GuestRole
 import dev.keliver.compose.ui.semantics.CustomAccessibilityAction
+import dev.keliver.compose.ui.semantics.Role as GuestRole
 import dev.keliver.compose.ui.semantics.clearAndSetSemantics
 import dev.keliver.compose.ui.semantics.clearTextSubstitution
 import dev.keliver.compose.ui.semantics.collapse
@@ -206,32 +206,107 @@ class SemanticsTest {
               log += "click"
               false // dropped: the host has already answered true
             }
-            onLongClick { log += "long"; true }
-            expand { log += "expand"; true }
-            collapse { log += "collapse"; true }
-            dismiss { log += "dismiss"; true }
-            requestFocus { log += "requestFocus"; true }
-            pageUp { log += "pageUp"; true }
-            pageDown { log += "pageDown"; true }
-            pageLeft { log += "pageLeft"; true }
-            pageRight { log += "pageRight"; true }
-            copyText { log += "copy"; true }
-            cutText { log += "cut"; true }
-            pasteText { log += "paste"; true }
-            clearTextSubstitution { log += "clearSub"; true }
-            scrollBy { x, y -> log += "scrollBy $x $y"; true }
-            scrollToIndex { log += "index $it"; true }
-            setProgress { log += "progress $it"; true }
-            setSelection { s, e, r -> log += "selection $s $e $r"; true }
-            setText { log += "setText ${it.text}"; true }
-            insertTextAtCursor { log += "insert ${it.text}"; true }
-            onAutofillText { log += "autofill ${it.text}"; true }
-            setTextSubstitution { log += "sub ${it.text}"; true }
-            showTextSubstitution { log += "show $it"; true }
-            onFillData { log += "fill ${it.textValue}"; true }
+            onLongClick {
+              log += "long"
+              true
+            }
+            expand {
+              log += "expand"
+              true
+            }
+            collapse {
+              log += "collapse"
+              true
+            }
+            dismiss {
+              log += "dismiss"
+              true
+            }
+            requestFocus {
+              log += "requestFocus"
+              true
+            }
+            pageUp {
+              log += "pageUp"
+              true
+            }
+            pageDown {
+              log += "pageDown"
+              true
+            }
+            pageLeft {
+              log += "pageLeft"
+              true
+            }
+            pageRight {
+              log += "pageRight"
+              true
+            }
+            copyText {
+              log += "copy"
+              true
+            }
+            cutText {
+              log += "cut"
+              true
+            }
+            pasteText {
+              log += "paste"
+              true
+            }
+            clearTextSubstitution {
+              log += "clearSub"
+              true
+            }
+            scrollBy { x, y ->
+              log += "scrollBy $x $y"
+              true
+            }
+            scrollToIndex {
+              log += "index $it"
+              true
+            }
+            setProgress {
+              log += "progress $it"
+              true
+            }
+            setSelection { s, e, r ->
+              log += "selection $s $e $r"
+              true
+            }
+            setText {
+              log += "setText ${it.text}"
+              true
+            }
+            insertTextAtCursor {
+              log += "insert ${it.text}"
+              true
+            }
+            onAutofillText {
+              log += "autofill ${it.text}"
+              true
+            }
+            setTextSubstitution {
+              log += "sub ${it.text}"
+              true
+            }
+            showTextSubstitution {
+              log += "show $it"
+              true
+            }
+            onFillData {
+              log += "fill ${it.textValue}"
+              true
+            }
             customActions = listOf(
-              CustomAccessibilityAction("First") { log += "custom First"; true },
-              CustomAccessibilityAction("Second") { log += "custom Second"; true },
+              CustomAccessibilityAction("First") {
+                log += "custom First"
+                true
+              },
+              CustomAccessibilityAction("Second") {
+                log += "custom Second"
+                true
+              },
             )
           },
         )
@@ -283,7 +358,8 @@ class SemanticsTest {
         "copy", "cut", "paste", "clearSub", "scrollBy 3.0 -4.5", "index 70000", "progress 0.25", "selection 2 5 true",
         "setText héllo \"q\" 😀", "insert ins", "show true", "sub sub", "autofill auto",
       ) + listOfNotNull(if (hostFill != null) "fill filled" else null) + listOf(
-        "custom First", "custom Second",
+        "custom First",
+        "custom Second",
       ),
       log,
     )
@@ -316,7 +392,17 @@ class SemanticsTest {
     val host = guestOnHost {
       var canPageDown by remember { mutableStateOf(false) }
       Column {
-        Text("a", modifier = Modifier.guestTestTag("n").semantics { if (canPageDown) pageDown { clicks++; true } })
+        Text(
+          "a",
+          modifier = Modifier.guestTestTag("n").semantics {
+            if (canPageDown) {
+              pageDown {
+                clicks++
+                true
+              }
+            }
+          },
+        )
         dev.keliver.compose.material3.TextButton(onClick = { canPageDown = true }) { Text("allow") }
       }
     }.also { hosts += it }
