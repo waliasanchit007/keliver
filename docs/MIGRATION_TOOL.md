@@ -166,7 +166,7 @@ names the line, the member and the reason.
   emits a screen that would fail D14's 0-RawCode bar): a Button's colours (`colors = ButtonDefaults.buttonColors(..)`),
   `Overflow.Scroll` (`verticalScroll(rememberScrollState())`: a ScrollState is not in the editor's value table), a
   `LazyList` (`LazyColumn`/`LazyRow`: the `LazyListScope` content is not a slot) and `animateContentSize()` (the
-  recognizer cannot pick between its two overloads). `--accept-rawcode` converts the scroll and the lazy list anyway
+  recognizer cannot pick between its two overloads); MS4-29 owns reading them. `--accept-rawcode` converts the scroll and the lazy list anyway
   (the pinned tests show their output). A colour literal is written in the hex form the editor reads
   (`-1` becomes `Color(0xFFFFFFFF)`; `Color(-1)` is RawCode), and a literal `rotate(5)`, `alpha(50)` or `scale(110)`
   becomes `5f`, `0.5f`, `1.1f`.
