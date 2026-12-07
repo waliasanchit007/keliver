@@ -13,6 +13,11 @@ public fun dev.keliver.compose.ui.Modifier.clearAndSetSemantics(properties: Any?
 @dev.keliver.compose.KeliverErrorStub
 public fun dev.keliver.compose.ui.Modifier.semantics(mergeDescendants: Any?, properties: Any?): dev.keliver.compose.ui.Modifier = throw UnsupportedOperationException()
 
+@Deprecated("Keliver: `awtRole` (property in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
+@dev.keliver.compose.KeliverErrorStub
+public val dev.keliver.compose.ui.semantics.SemanticsPropertyReceiver.awtRole: Any?
+  get() = throw UnsupportedOperationException()
+
 @Deprecated("Keliver: `AccessibilityAction` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class AccessibilityAction<T> private constructor()
