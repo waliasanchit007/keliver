@@ -479,7 +479,7 @@ material3/ProgressIndicatorSamples.kt/LinearProgressIndicatorSample	ms4	stub: no
 material3/PullToRefreshSamples.kt/PullToRefreshLinearProgressIndicatorSample	ms4	MS4-18 [pullToRefresh]; stub: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K [not]
 material3/PullToRefreshSamples.kt/PullToRefreshSample	compiles
 material3/PullToRefreshSamples.kt/PullToRefreshSampleCustomState	ms4	stub: `PullToRefreshState()` cannot be constructed in a guest: the state liv [PullToRefreshState()]
-material3/PullToRefreshSamples.kt/PullToRefreshScalingSample	ms4	MS4-18 [pullToRefresh]; stub: `PullToRefreshDefaults.Indicator`: it is a composable that draws, not  [PullToRefreshDefaults.Indicator]
+material3/PullToRefreshSamples.kt/PullToRefreshScalingSample	ms4	MS4-18 [pullToRefresh]
 material3/PullToRefreshSamples.kt/PullToRefreshViewModelSample	nopr	androidx.lifecycle (an app library, not guest API) [ViewModel, viewModelScope]
 material3/RadioButtonSamples.kt/RadioButtonSample	nopr	semantics (MS4-45) [contentDescription]
 material3/RadioButtonSamples.kt/RadioGroupSample	ms4	stub: 'role': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DE ['role']
@@ -505,7 +505,7 @@ material3/SurfaceSamples.kt/ClickableSurfaceSample	compiles
 material3/SurfaceSamples.kt/SelectableSurfaceSample	compiles
 material3/SurfaceSamples.kt/SurfaceSample	compiles
 material3/SurfaceSamples.kt/ToggleableSurfaceSample	compiles
-material3/SwipeToDismissSamples.kt/SwipeToDismissListItems	ms4	stub: 'onDismiss': `(androidx.compose.material3.SwipeToDismissBoxValue)->kot ['onDismiss']
+material3/SwipeToDismissSamples.kt/SwipeToDismissListItems	compiles
 material3/SwitchSamples.kt/SwitchSample	nopr	semantics (MS4-45) [contentDescription]
 material3/SwitchSamples.kt/SwitchWithThumbIconSample	nopr	semantics (MS4-45) [contentDescription]
 material3/TabSamples.kt/FancyAnimatedIndicatorWithModifier	never	custom layout (measure in guest) [custom, layout, measure]
