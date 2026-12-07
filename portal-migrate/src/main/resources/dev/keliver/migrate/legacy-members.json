@@ -24,10 +24,10 @@
     },
     {
       "schema": "KeliverMaterial", "member": "Button", "kind": "widget", "route": "generated",
-      "imports": ["dev.keliver.compose.material3.Button", "dev.keliver.compose.material3.Text"],
-      "generated": ["Button(onClick = {}, enabled = true) { Text(\"Go\") }"],
+      "imports": ["dev.keliver.compose.foundation.shape.RoundedCornerShape", "dev.keliver.compose.material3.Button", "dev.keliver.compose.material3.ButtonDefaults", "dev.keliver.compose.material3.Text", "dev.keliver.compose.ui.graphics.Color", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Button(onClick = {}, enabled = true) { Text(\"Go\") }", "Button(onClick = {}, colors = ButtonDefaults.buttonColors(containerColor = Color(-1), contentColor = Color(-16777216)), shape = RoundedCornerShape(8.dp)) { Text(\"Go\") }"],
       "convert": {"fn": "Button", "imports": ["dev.keliver.compose.material3.Button", "dev.keliver.compose.material3.Text"], "label": "text", "args": [{"to": "onClick", "from": "onClick", "default": "{}"}, {"to": "enabled", "from": "enabled"}], "unconverted": ["containerArgb", "contentArgb", "cornerRadiusDp"]},
-      "rule": "text -> a Text(...) in the trailing content slot; onClick (nullable in legacy) -> onClick = {} when absent. containerArgb/contentArgb -> colors = ButtonDefaults.buttonColors(...) and cornerRadiusDp -> shape = RoundedCornerShape(..): reported by the tool (the next slice), compile today."
+      "rule": "text -> a Text(...) in the trailing content slot; onClick (nullable in legacy) -> onClick = {} when absent. containerArgb/contentArgb (0 = the theme's) -> colors = ButtonDefaults.buttonColors(containerColor = Color(..), contentColor = Color(..)), each only when given; cornerRadiusDp -> shape = RoundedCornerShape(<n>.dp). Both COMPILE (second snippet) but the portal's recognizer reads the call as RawCode (`colors = ButtonDefaults.buttonColors(..)` is not in the editor's value table), which breaks D14's 0-RawCode bar: so the tool REPORTS these three properties until the ingest reads the factory (a follow-up of MS4-10, in the decisions of docs/MIGRATION_TOOL.md)."
     },
     {
       "schema": "KeliverMaterial", "member": "StyledText", "kind": "widget", "route": "recipe", "recipe": "StyledText",

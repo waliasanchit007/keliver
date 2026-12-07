@@ -196,15 +196,31 @@ class MigratorTest {
 
       @Composable
       fun Screen() {
-        Button(text = "Go", containerArgb = -1)
+        Button(text = "Go", containerArgb = -1, contentArgb = 0, cornerRadiusDp = 8)
       }
       """,
     )
+    // Colours and a corner radius compile in the generated API but ingest as RawCode, so the tool reports them.
     assertEquals(1, coloured.reported.size)
     assertTrue("containerArgb" in coloured.reported.single().message, coloured.reported.single().toString())
+    assertTrue(coloured.source.contains("""Button(text = "Go", containerArgb = -1, contentArgb = 0, cornerRadiusDp = 8)"""), coloured.source)
+
+    val unconvertible = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.OutlinedButton
+
+      @Composable
+      fun Screen() {
+        OutlinedButton(text = "Go", iconUrl = "u")
+      }
+      """,
+    )
+    assertEquals(1, unconvertible.reported.size)
+    assertTrue("iconUrl" in unconvertible.reported.single().message, unconvertible.reported.single().toString())
     // Left as written, import kept.
-    assertTrue(coloured.source.contains("""Button(text = "Go", containerArgb = -1)"""), coloured.source)
-    assertTrue(coloured.source.contains("import dev.keliver.material.compose.Button"), coloured.source)
+    assertTrue(unconvertible.source.contains("""OutlinedButton(text = "Go", iconUrl = "u")"""), unconvertible.source)
+    assertTrue(unconvertible.source.contains("import dev.keliver.material.compose.OutlinedButton"), unconvertible.source)
   }
 
   @Test fun aLazyListBecomesALazyColumnAndItsPlaceholderIsDropped() {
