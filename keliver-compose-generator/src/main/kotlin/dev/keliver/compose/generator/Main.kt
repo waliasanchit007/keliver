@@ -288,7 +288,9 @@ fun generate(
   if (config.base != null && baseGuestRoots != null) TypeMap.opaque += baseFactoryMadeTypes(baseGuestRoots)
   val decls = config.declarations.map { api.find(it).also(src::complete) }
   val errorDecls = config.errors.map { (spec, message) -> api.find(spec).also(src::complete) to message }
-  val defaults = DefaultsMirror(api, src, classpath, config.typeMessages)
+  // MS4-18 remainder (§32): a composable member of an object that the config generates as a widget is no `*Defaults` member to mirror.
+  val defaults = DefaultsMirror(api, src, classpath, config.typeMessages, decls.filter { it.objectOwner != null }.map { "${it.objectOwnerFq}.${it.name}" }.toSet())
+  decls.forEach(defaults::qualifyOwnerMembers)
   // Every *Defaults member a configured default names (this also registers the factory-made types),
   // then what those factories' own defaults name.
   for (d in decls) for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }

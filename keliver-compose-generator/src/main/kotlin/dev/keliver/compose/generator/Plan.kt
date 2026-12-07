@@ -285,7 +285,7 @@ private fun perFrameAlternative(name: String, ret: TypeRef): String = when (ret.
 
 /** The main stub's signature without dropped parameters, to find overloads that would clash. */
 fun mainSignature(p: Plan.Generated): String =
-  p.decl.mirrorPkg + "/" + (p.decl.owner ?: p.decl.widgetReceiver?.simpleName ?: "") + "#" + p.decl.name + "(" +
+  p.decl.mirrorPkg + "/" + (p.decl.owner ?: p.decl.objectOwner ?: p.decl.widgetReceiver?.simpleName ?: "") + "#" + p.decl.name + "(" +
     p.params.filter { it.kind != ParamKind.DROP }.joinToString(",") { it.param.type.canonical() } + ")"
 
 /** Parameters that travel as properties, children or events (the modifier has its own channel). */

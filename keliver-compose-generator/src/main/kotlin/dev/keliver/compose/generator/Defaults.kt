@@ -44,6 +44,12 @@ class DefaultsMirror(
    * out of the stub with that message, as a parameter of that type would be.
    */
   private val refused: Map<String, String> = emptyMap(),
+  /**
+   * MS4-18 remainder (design §32): `<owner fq>.<member>` of every composable member of an `object` the config generates as a widget
+   * (`PullToRefreshDefaults.Indicator`). A default that calls one is a call of that widget, which the guest can write: it is no
+   * `*Defaults` member to mirror, so it resolves to nothing (and the guest has no error stub of that name beside the widget).
+   */
+  private val widgetMembers: Set<String> = emptySet(),
 ) {
   sealed interface Member {
     val ownerFq: String
@@ -70,10 +76,15 @@ class DefaultsMirror(
     BARE_CALL.findAll(expr).mapNotNull<MatchResult, Member> { m ->
       val fq = imports[m.groupValues[1]] ?: return@mapNotNull null
       val owner = fq.substringBeforeLast('.', "")
-      if (owner.substringAfterLast('.').endsWith("Defaults") && fq.substringAfterLast('.') == m.groupValues[1]) member(owner, m.groupValues[1], isCall = true) else null
-    }.toList() + DEFAULTS_REF.findAll(expr).map<MatchResult, Member> { m ->
+      if (owner.substringAfterLast('.').endsWith("Defaults") && fq.substringAfterLast('.') == m.groupValues[1] && fq !in widgetMembers) {
+        member(owner, m.groupValues[1], isCall = true)
+      } else {
+        null
+      }
+    }.toList() + DEFAULTS_REF.findAll(expr).mapNotNull<MatchResult, Member> { m ->
       val obj = m.groupValues[1]
       val ownerFq = imports[obj] ?: "$pkg.$obj"
+      if ("$ownerFq.${m.groupValues[2]}" in widgetMembers) return@mapNotNull null
       val resolved = member(ownerFq, m.groupValues[2], isCall = m.groupValues[3].isNotEmpty())
       if (resolved is Member.Factory && m.groupValues[3].isNotEmpty()) {
         val (positional, named) = callArguments(expr, m.range.last + 1)
@@ -82,7 +93,7 @@ class DefaultsMirror(
           // other parameters default to theme tokens; the mirror has no such overload (a mirrored
           // parameter without a snapshot has no default), and a factory returning null is not mirrored.
           // The parameter is left out, and the host's own default applies.
-          return@map Member.Unsupported(
+          return@mapNotNull Member.Unsupported(
             ownerFq,
             resolved.name,
             "its default calls ${resolved.name} with ($positional positional arguments), which needs the theme's tokens or may return null; the host's default applies",
@@ -94,6 +105,26 @@ class DefaultsMirror(
     }.toList()
 
   private fun callArguments(expr: String, open: Int): Pair<Int, Set<String>> = Companion.callArguments(expr, open)
+
+  /**
+   * MS4-18 remainder (§32): inside an object, Compose's source names the object's own members bare or as `this.member`
+   * (`containerColor: Color = this.indicatorContainerColor`, `maxDistance: Dp = IndicatorMaxDistance`). Neither reads outside the
+   * object, so the default texts of an object-member widget say `Owner.member`, which the `*Defaults` scan then mirrors.
+   */
+  fun qualifyOwnerMembers(d: DeclInfo) {
+    val ownerFq = d.objectOwnerFq ?: return
+    val owner = d.objectOwner!!
+    val names = api.propertyNames(ownerFq)
+    val params = d.params.map { it.name }.toSet()
+    for (p in d.params) {
+      var text = p.defaultText ?: continue
+      text = text.replace(Regex("""\bthis\.([A-Za-z_]\w*)""")) { "$owner.${it.groupValues[1]}" }
+      text = text.replace(Regex("""(?<![.\w"])([A-Za-z_]\w*)\b(?!\s*[(=:])""")) { m ->
+        if (m.groupValues[1] in names && m.groupValues[1] !in params) "$owner.${m.groupValues[1]}" else m.value
+      }
+      p.defaultText = text
+    }
+  }
 
   /**
    * MS4-17b: the first class [expr] names as `Owner.member` that Compose does not make public (RichTooltip's

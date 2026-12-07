@@ -16,8 +16,10 @@
 package dev.keliver.compose.core.composeui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -52,6 +54,23 @@ public interface RemoteDispatcher<S> {
   public fun read(state: S, member: Int): JsonElement?
   public suspend fun invoke(state: S, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement?
 }
+
+/**
+ * MS4-18 remainder (design §32): the real states a widget hands down its slots, by the guest's id. A composable member of an object
+ * (`PullToRefreshDefaults.Indicator`) takes the guest's state as a parameter, but it draws with the state of the widget it is a
+ * child of (`PullToRefreshBox`), which is the one the guest's commands run on: a second real state made for it would not follow the
+ * gesture. A local, not a registry: ids are the guest's (two guests in one process both have an `r1`), the nesting is the scope.
+ */
+private val LocalHostedStates = compositionLocalOf<Map<String, Any>> { emptyMap() }
+
+@Composable
+internal fun ProvideHostedState(id: String, state: Any, content: @Composable () -> Unit) {
+  CompositionLocalProvider(LocalHostedStates provides (LocalHostedStates.current + (id to state)), content)
+}
+
+/** The real state a widget around this one handed down for [wire], or null. */
+@Composable
+internal fun hostedState(wire: RemoteObjectWire): Any? = LocalHostedStates.current[wire.id]
 
 /** Tests only: told the real state of each bound remote object, by the guest's id. */
 internal var remoteStateProbe: ((id: String, state: Any?) -> Unit)? = null

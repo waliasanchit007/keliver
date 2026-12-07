@@ -228,6 +228,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `IconToggleButton(checked,onCheckedChange,modifier,enabled,colors,interactionSource,shape,content)` | widget | full | 2 | not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 | `Image(imageVector,contentDescription,modifier,alignment,contentScale,alpha,colorFilter)` | widget | full | 2 |  |
 | `Image(painter,contentDescription,modifier,alignment,contentScale,alpha,colorFilter)` | widget | full | 2 |  |
+| `Indicator(state,isRefreshing,modifier,containerColor,color,maxDistance)` | widget | none | 0 | it takes a PullToRefreshState, a remote object the generated sample has no native twin for (`rememberPullToRefreshState()` in a native sample is Compose's, in the guest's a proxy the widget must bind), and it draws with the state of the PullToRefreshBox around it; PullToRefreshBox's own samples draw it as the default indicator (its `indicator` slot default calls it), and ContainersTest's M3PullToRefreshIndicator is the same-source sample with a colour passed through |
 | `InputChip(selected,onClick,label,modifier,enabled,leadingIcon,avatar,trailingIcon,shape,colors,elevation,border,interactionSource)` | widget | full | 2 | not crossing (an error stub): border: androidx.compose.foundation.BorderStroke?; interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 | `LargeFloatingActionButton(onClick,modifier,shape,containerColor,contentColor,elevation,interactionSource,content)` | widget | full | 2 | not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 | `LargeTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)` | widget | full | 2 | not crossing (an error stub): windowInsets: androidx.compose.foundation.layout.WindowInsets; scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior? |
@@ -260,7 +261,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `PermanentDrawerSheet(modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)` | widget | full | 2 | not crossing (an error stub): windowInsets: androidx.compose.foundation.layout.WindowInsets |
 | `PermanentNavigationDrawer(drawerContent,modifier,content)` | widget | full | 2 |  |
 | `PrimaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)` | widget | full | 2 | not crossing (an error stub): indicator: @Composable androidx.compose.material3.TabIndicatorScope.()->kotlin.Unit |
-| `PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)` | widget | full | 2 | not crossing (an error stub): indicator: @Composable androidx.compose.foundation.layout.BoxScope.()->kotlin.Unit |
+| `PullToRefreshBox(isRefreshing,onRefresh,modifier,state,contentAlignment,indicator,content)` | widget | full | 2 |  |
 | `RadioButton(selected,onClick,modifier,enabled,colors,interactionSource)` | widget | full | 2 | not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 | `Row(modifier,horizontalArrangement,verticalAlignment,content)` | widget | full | 2 |  |
 | `RowScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)` | widget | full | 2 |  |
@@ -292,4 +293,4 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `VerticalDivider(modifier,thickness,color)` | widget | full | 2 |  |
 | `VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,horizontalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)` | widget | full | 2 | not crossing (an error stub): beyondViewportPageCount: kotlin.Int; flingBehavior: androidx.compose.foundation.gestures.TargetedFlingBehavior; key: ((kotlin.Int)->kotlin.Any)?; pageNestedScrollConnection: androidx.compose.ui.input.nestedscroll.NestedScrollConnection; snapPosition: androidx.compose.foundation.gestures.snapping.SnapPosition; overscrollEffect: androidx.compose.foundation.OverscrollEffect? |
 
-286 entries: 266 full, 5 partial, 0 defaults only, 15 none (each with its reason); 0 uncovered (no sample and no reason).
+287 entries: 266 full, 5 partial, 0 defaults only, 16 none (each with its reason); 0 uncovered (no sample and no reason).

@@ -326,10 +326,13 @@ class Emitter(
       null
     }
 
+    // MS4-18 remainder (§32): a composable member of an object is declared in an object of the same name, in the guest package of
+    // its owner, so `PullToRefreshDefaults.Indicator(…)` reads as Compose's (an extension would need its own import).
+    val objectMembers = sortedMapOf<String, StringBuilder>()
     for (p in plans) {
       val d = p.decl
       if (d.kind == DeclKind.SCOPED_MODIFIER) continue // emitted inside the scope interfaces below
-      val sb = out(d.mirrorPkg)
+      val sb = d.objectOwnerFq?.let { objectMembers.getOrPut(it) { StringBuilder() } } ?: out(d.mirrorPkg)
       when (p) {
         is Plan.Generated -> {
           if (p.hidden) {
@@ -343,6 +346,10 @@ class Emitter(
         }
         is Plan.ErrorStub -> sb.append(errorStub(d, p.params, p.message, imports(d.mirrorPkg)))
       }
+    }
+    for ((ownerFq, stubs) in objectMembers) {
+      val pkg = mirrorPackage(packageOf(ownerFq))
+      out(pkg).append(defaultsObject(ownerFq, defaults?.all.orEmpty().filter { it.ownerFq == ownerFq }, imports(pkg), stubs.toString()))
     }
     val memberStubs = mutableListOf<ErrorStubs.Stub>()
     // A based group implements its base's scopes in file-private objects (see widgetStub); measured scopes are not supported there.
@@ -916,7 +923,7 @@ class Emitter(
         body.append("      val receiver = nearestScope(scope, ${scopeReceiver.fq}::class) as? ${scopeReceiver.fq}\n")
         body.append("      if (receiver == null) reportMissingScope(\"${d.pkg}.${d.name}\", \"${scopeReceiver.fq}\", scope) else receiver.$alias(\n")
       } else {
-        body.append("      ${d.pkg}.${d.name}(\n")
+        body.append("      ${d.pkg}.${d.objectOwner?.let { "$it." } ?: ""}${d.name}(\n")
       }
       for (c in w.called) {
         val n = c.param.name
@@ -926,7 +933,7 @@ class Emitter(
         }
         when (c.kind) {
           ParamKind.MODIFIER -> body.append("        $n = incoming.applyGenerated(modifier, this@$cls)${scrollContainerMark(w, "this@$cls")},\n")
-          ParamKind.SLOT -> body.append("        $n = ${hostSlot(cls, c)},\n")
+          ParamKind.SLOT -> body.append("        $n = ${hostSlot(cls, c, w.called.filter { it.kind == ParamKind.VALUE && it.param.type.fq in sharedStateClasses }.map { it.param.name })},\n")
           ParamKind.LAZY -> body.append(
             if (lazyScopeOf(c.param.type)!!.pager) {
               // A pager asks for each page it lays out: the guest's page, or a placeholder outside the window.
@@ -1150,10 +1157,20 @@ class Emitter(
    * Compose passes it (a padding handle is resolved for the children, the constraints are reported, the
    * placeholder is filled with the real composable), or `null` for a nullable slot whose flag is not set.
    */
-  private fun hostSlot(cls: String, c: Classified): String {
+  /**
+   * MS4-18 remainder (§32): the remote-state classes an object-member widget takes (`PullToRefreshState`, for
+   * `PullToRefreshDefaults.Indicator`). Such a widget draws with the state of the widget whose slot it is in, so a widget that
+   * takes one of these hands its real state down its slots ([hostSlot]) and the member finds it ([hostLocal]).
+   */
+  private val sharedStateClasses: Set<String> by lazy {
+    widgets.filter { it.decl.objectOwner != null }.flatMap { w -> w.params.filter { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }.map { it.param.type.fq } }.toSet()
+  }
+
+  private fun hostSlot(cls: String, c: Classified, hostedStates: List<String> = emptyList()): String {
     val n = c.param.name
     val scope = if (c.param.type.receiver != null) "this" else "null"
-    val render = "this@$cls.$n.Render($scope)"
+    val plain = "this@$cls.$n.Render($scope)"
+    val render = hostedStates.fold(plain) { inner, s -> "ProvideHostedState((p_$s as ${TypeMap.REMOTE_WIRE}).id, $s) { $inner }" }
     val lambda = when (c.slotArg) {
       SlotArg.NONE -> "{ $render }"
       SlotArg.PADDING -> "{ padding -> ReportHostPadding(padding, p_${n}PaddingReport != null) { s, t, e, b -> p_${n}PaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_${n}Padding, padding) { $render } }"
@@ -1174,6 +1191,11 @@ class Emitter(
       // The creator of the parameter's own class (static type): only that state class is linked by this renderer.
       // A hand-written class (MS4-17: TextFieldState) comes from handWrittenRemoteHost instead.
       val factory = if (t.fq in TypeMap.handWrittenRemote) "handWrittenRemoteHost" else "GeneratedRemoteObjects.host${t.fq.substringAfterLast('.')}"
+      // MS4-18 remainder (§32): an object-member widget draws with the state of the enclosing widget (its slot's provider); one with
+      // no such widget around it (a stray call) makes a state of its own, as any widget would.
+      if (d.objectOwner != null) {
+        return "val $n = (hostedState(p_$n as ${TypeMap.REMOTE_WIRE}) as? ${t.fq}) ?: $factory(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq}"
+      }
       return "val $n = $factory(p_$n as ${TypeMap.REMOTE_WIRE}) { r -> (p_${n}Report as ((${TypeMap.REMOTE_REPORT}) -> Unit)?)?.invoke(r) } as ${t.fq}"
     }
     // MS4-17d (§30): Compose's handlers, made for the actions the guest handles; each sends its action back. Not sent
@@ -1325,10 +1347,40 @@ class Emitter(
     }
     // The objects, with the members the generated API names.
     for ((ownerFq, group) in members.groupBy { it.ownerFq }.toSortedMap()) {
+      // MS4-18 remainder (§32): an object with composable members that are widgets is written by the guest of the group that has
+      // the widgets (it cannot be declared in two modules), members and all ([guestObjectMembers]).
+      if (ownerFq in objectMemberOwners) continue
       val pkg = mirrorPackage(packageOf(ownerFq))
-      val simple = ownerFq.substringAfterLast('.')
       val imports = importsByPkg.getOrPut(pkg) { sortedSetOf() }
-      val sb = out(pkg)
+      out(pkg).append(defaultsObject(ownerFq, group, imports, ""))
+    }
+    // An owner with no generated member has no object to write a computed member into.
+    val owners = members.map { it.ownerFq }.toSet()
+    val orphanComputed = config.guestComputedDefaults.filter { it.substringBeforeLast('.') !in owners }
+    require(orphanComputed.isEmpty()) { "guestComputedDefaults: no generated widget names a member of the owner of $orphanComputed" }
+    return files.mapKeys { (pkg, _) -> "${pkg.replace('.', '/')}/$GENERATED_DEFAULTS" }.mapValues { (path, sb) ->
+      val pkg = path.substringBeforeLast('/').replace('/', '.')
+      buildString {
+        append(header(config.group))
+        append("@file:Suppress(\"ktlint\", \"RedundantVisibilityModifier\", \"UNUSED_PARAMETER\", \"unused\")\n\n")
+        append("package $pkg\n\n")
+        importsByPkg[pkg].orEmpty().filter { it.substringBeforeLast('.') != pkg }.forEach { append("import $it\n") }
+        append('\n').append(sb.toString().trimEnd()).append('\n')
+      }
+    }
+  }
+
+  /** The owners (fq) of the composable members this group generates as widgets (§32). */
+  private val objectMemberOwners: Set<String> by lazy { widgets.mapNotNull { it.decl.objectOwnerFq }.toSet() }
+
+  /**
+   * The guest's object for [ownerFq]: the `*Defaults` members the generated API names (§5–§7) and, for an owner of object-member
+   * widgets (§32), [extra] (their stubs, already written), in one declaration.
+   */
+  private fun defaultsObject(ownerFq: String, group: List<DefaultsMirror.Member>, imports: MutableSet<String>, extra: String): String {
+    val simple = ownerFq.substringAfterLast('.')
+    val sb = StringBuilder()
+    run {
       sb.append("/** The guest's `$ownerFq`: the members the generated API names (design §5–§7). */\npublic object $simple {\n")
       for (m in group.sortedBy { it.name }) {
         when (m) {
@@ -1365,23 +1417,11 @@ class Emitter(
           sb.append(text.prependIndent("  ")).append("\n\n")
         }
       }
+      if (extra.isNotEmpty()) sb.append(extra.trimEnd().prependIndent("  ")).append("\n\n")
       sb.setLength(sb.length - 1)
       sb.append("}\n\n")
     }
-    // An owner with no generated member has no object to write a computed member into.
-    val owners = members.map { it.ownerFq }.toSet()
-    val orphanComputed = config.guestComputedDefaults.filter { it.substringBeforeLast('.') !in owners }
-    require(orphanComputed.isEmpty()) { "guestComputedDefaults: no generated widget names a member of the owner of $orphanComputed" }
-    return files.mapKeys { (pkg, _) -> "${pkg.replace('.', '/')}/$GENERATED_DEFAULTS" }.mapValues { (path, sb) ->
-      val pkg = path.substringBeforeLast('/').replace('/', '.')
-      buildString {
-        append(header(config.group))
-        append("@file:Suppress(\"ktlint\", \"RedundantVisibilityModifier\", \"UNUSED_PARAMETER\", \"unused\")\n\n")
-        append("package $pkg\n\n")
-        importsByPkg[pkg].orEmpty().filter { it.substringBeforeLast('.') != pkg }.forEach { append("import $it\n") }
-        append('\n').append(sb.toString().trimEnd()).append('\n')
-      }
-    }
+    return sb.toString()
   }
 
   private fun factoryStub(f: FactoryPlan, imports: MutableSet<String>): String = buildString {
@@ -1496,8 +1536,8 @@ class Emitter(
    */
   private fun entryJson(p: Plan.Generated): String = buildString {
     val d = p.decl
-    append("    {\"name\": \"${d.name}\", \"compose\": \"${d.pkg}.${d.owner?.let { "$it." } ?: ""}${d.name}\", ")
-    append("\"guest\": \"${d.mirrorPkg}.${d.owner?.let { "$it." } ?: ""}${d.name}\", ")
+    append("    {\"name\": \"${d.name}\", \"compose\": \"${d.pkg}.${(d.owner ?: d.objectOwner)?.let { "$it." } ?: ""}${d.name}\", ")
+    append("\"guest\": \"${d.mirrorPkg}.${(d.owner ?: d.objectOwner)?.let { "$it." } ?: ""}${d.name}\", ")
     d.owner?.let { append("\"scope\": \"${mirrorPackage(d.pkg)}.$it\", ") }
     d.widgetReceiver?.let { append("\"receiverScope\": \"${mirrorFq(it.fq)}\", ") }
     append("\"palette\": \"${d.pkg}\", \"tag\": ${p.entry.tag}, \"schemaClass\": \"${p.entry.name}\", ")

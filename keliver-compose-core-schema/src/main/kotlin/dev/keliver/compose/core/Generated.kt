@@ -121,6 +121,7 @@ import dev.keliver.schema.Widget
     GenSnackbar1::class,
     GenSwipeToDismissBox1::class,
     GenPullToRefreshBox1::class,
+    GenPullToRefreshDefaultsIndicator1::class,
     GenSingleChoiceSegmentedButtonRow1::class,
     GenMultiChoiceSegmentedButtonRow1::class,
     GenSingleChoiceSegmentedButtonRowScopeSegmentedButton1::class,
@@ -1678,7 +1679,20 @@ public data class GenPullToRefreshBox1(
   @Property(4) val state: dev.keliver.compose.remote.RemoteObjectWire,
   @Property(8) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
   @Property(5) val contentAlignment: dev.keliver.compose.ui.Alignment,
+  @Children(6) val indicator: GenBoxScope.() -> Unit,
   @Children(7) val content: GenBoxScope.() -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.pulltorefresh.Indicator`: The default indicator for [PullToRefreshBox]. */
+@Widget(113)
+public data class GenPullToRefreshDefaultsIndicator1(
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(7) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(2) val isRefreshing: kotlin.Boolean,
+  @Property(4) val containerColor: dev.keliver.compose.ui.graphics.Color?,
+  @Property(5) val color: dev.keliver.compose.ui.graphics.Color?,
+  @Property(6) val maxDistance: dev.keliver.compose.ui.unit.Dp?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

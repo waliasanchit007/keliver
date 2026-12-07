@@ -17,6 +17,7 @@ package dev.keliver.compose.generator
 
 import java.io.File
 import java.util.zip.ZipFile
+import kotlin.metadata.ClassKind
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
 import kotlin.metadata.KmType
@@ -25,6 +26,7 @@ import kotlin.metadata.declaresDefaultValue
 import kotlin.metadata.isInline
 import kotlin.metadata.isNullable
 import kotlin.metadata.isSuspend
+import kotlin.metadata.kind
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 import kotlin.metadata.jvm.annotations
@@ -86,6 +88,13 @@ class ApiReader(jars: List<File>) {
           paramSpecs.zip(f.valueParameters).all { (ps, vp) -> ':' !in ps || vp.type.toRef().simpleName == ps.substringAfter(':') }
       }
     }
+    if (candidates.isEmpty() && owner != null) {
+      // Say which overloads the class has, so a spec's parameter names can be corrected from the message.
+      val have = entries.filter { it.name.substringAfterLast('/').removeSuffix(".class") == owner }.mapNotNull { readMetadata(it) }
+        .flatMap { (KotlinClassMetadata.readLenient(it) as? KotlinClassMetadata.Class)?.kmClass?.functions.orEmpty() }
+        .filter { it.name == name }.map { fn -> fn.visibility.toString() + " (" + fn.valueParameters.joinToString(",") { it.name } + ")" }
+      error("$spec: no public $owner.$name with these parameters (the class has: ${have.ifEmpty { listOf("none") }.joinToString("; ")})")
+    }
     val byReceiver = if (receiverName != null) {
       candidates.filter { it.receiverParameterType?.toRef()?.simpleName == receiverName }
     } else {
@@ -98,21 +107,30 @@ class ApiReader(jars: List<File>) {
             fns.joinToString("") { fn -> "\n  candidate: " + fn.valueParameters.joinToString { it.name + ":" + it.type.toRef().canonical() } },
         )
       }
+    // MS4-18 remainder (§32): a composable member of an `object` that returns Unit (`PullToRefreshDefaults#Indicator`) is a
+    // widget of its own; every other `Owner#member` is a scope's member modifier.
+    val returns = f.returnType.toRef()
+    val objectMember = owner != null && returns.fq != MODIFIER &&
+      classMetadata("$pkg.$owner")?.kind == ClassKind.OBJECT
     return DeclInfo(
       spec = spec,
       pkg = pkg,
       name = name,
-      owner = owner,
+      owner = if (objectMember) null else owner,
       receiver = f.receiverParameterType?.toRef(),
       params = f.valueParameters.map { ParamInfo(it.name, it.type.toRef(), it.declaresDefaultValue) },
 
-      returns = f.returnType.toRef(),
+      returns = returns,
       isInline = f.isInline,
     ).also { d ->
+      if (objectMember) d.objectOwner = owner
       // §31: an extension widget with no receiver-less twin (same parameter names) is called on the parent's real scope.
       d.needsScope = d.widgetReceiver != null && candidates.none { it.receiverParameterType == null }
     }
   }
+
+  /** The names of the properties of [ownerFq] of any visibility (an object's `indicatorColor`, §32). */
+  fun propertyNames(ownerFq: String): Set<String> = classMetadata(ownerFq)?.properties.orEmpty().map { it.name }.toSet()
 
   private fun classMetadata(classFq: String): kotlin.metadata.KmClass? {
     val pkg = packageOf(classFq)

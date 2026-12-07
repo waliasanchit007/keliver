@@ -67,10 +67,13 @@ class SourceReader(sourceJars: List<File>) {
         f.name == decl.name &&
           f.valueParameters.map { it.name } == decl.params.map { it.name } &&
           f.valueParameters.zip(decl.params).all { (kp, p) -> kp.typeReference?.text?.let { sameType(it, p.type) } ?: true } &&
-          (decl.owner == null && f.parent is KtFile || decl.owner != null && (f.parent.parent as? KtClassOrObject)?.name == decl.owner) &&
-          (decl.receiver == null || f.receiverTypeReference != null) &&
-          // An extension widget (`ColumnScope.AnimatedVisibility`) by its receiver; a plain one has none.
-          (decl.widgetReceiver?.let { r -> f.receiverTypeReference?.text?.substringAfterLast('.') == r.simpleName } ?: (decl.receiver != null || f.receiverTypeReference == null))
+          // MS4-18 remainder: an object-member widget is a plain member of its object (no receiver).
+          (decl.objectOwner?.let { o -> (f.parent.parent as? KtClassOrObject)?.name == o && f.receiverTypeReference == null } ?: (
+            (decl.owner == null && f.parent is KtFile || decl.owner != null && (f.parent.parent as? KtClassOrObject)?.name == decl.owner) &&
+              (decl.receiver == null || f.receiverTypeReference != null) &&
+              // An extension widget (`ColumnScope.AnimatedVisibility`) by its receiver; a plain one has none.
+              (decl.widgetReceiver?.let { r -> f.receiverTypeReference?.text?.substringAfterLast('.') == r.simpleName } ?: (decl.receiver != null || f.receiverTypeReference == null))
+            ))
       } ?: continue
       decl.isComposable = fn.annotationEntries.any { it.shortName?.asString() == "Composable" }
       fn.annotationEntries.firstOrNull { it.shortName?.asString() == "Deprecated" }?.let { d ->
