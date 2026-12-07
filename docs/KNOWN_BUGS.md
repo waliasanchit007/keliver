@@ -884,6 +884,19 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
+### U51. A K3 slot that branches on a remote object's observed field lags the gesture by one frame — OPEN, KNOWN DIFFERENCE (found 2026-12-07, PR #408 review; maintainer's ruling)
+
+A custom `PullToRefreshBox(indicator = { if (state.distanceFraction > 0f) A() else B() })` (or a swipe background reading
+`state.dismissDirection`) is not a K7 error: K7 is a slot whose TYPE has a host-state parameter (`SlotKind.kt`), and these slots
+are K3. The guest reads an observed field of the remote state, which the host reports at most once a frame (G2, MS4-43), so the
+branch shows the previous frame's value. Measured (`ContainersTest.aBranchOnAnObservedFieldLagsTheMovingPullByAtMostOneFrame`,
+a moving pull, 14 frames): native flips at frame 1, the guest at frame 2; **1 frame differs in text and in pixels**, then they agree.
+On a device the trip through QuickJS may make it more than one frame (not measured).
+
+Do: a visual that must track a gesture every frame uses the host widget (the default `PullToRefreshDefaults.Indicator`, drawn by the
+host from its own state: 0 differing pixels) rather than branching on a remote state's observed field. Owner: MS4-43 records the
+latency; MS4-51a decides whether a debug-build report of such reads is worth building.
+
 ### U48. Core's containers: what a guest cannot do yet — OPEN, NARROWED (found 2026-12-05, MS4-18 slice 2; narrowed by the remainder PR)
 
 Fixed by the MS4-18 remainder (design §32): `SwipeToDismissBox(onDismiss)` (enum events cross by name),
