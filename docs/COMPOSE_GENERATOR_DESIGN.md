@@ -1831,9 +1831,18 @@ passed a parent's scope only to the child's scoped modifiers (`applyScoped`, §9
   (`AnimatedVisibility`, `Column`, `Box`, lazy items) and through a kept scope (`with(row)`). `NestedScopesTest` compares the
   first and the tooltip case with native Compose, 0 differing pixels.
 - **What is not drawn.** No enclosing slot gives the scope (the root, a retained entry, a scope captured and used after its
-  slot left): the renderer draws nothing and reports once (`reportMissingScope`, through the mismatch sink). The guest's scope
-  mirrors carry no `@LayoutScopeMarker`, so an outer receiver behind a same-marker scope compiles in the guest where Compose
-  refuses it (the host then draws it): copying each Compose scope's own marker is MS4_PLAN's small row.
+  slot left): the renderer draws nothing and reports once (`reportMissingScope`, through the mismatch sink).
+- **DSL markers (MS4-17g).** Each generated guest scope carries the `@DslMarker` annotation its Compose scope has, so an
+  outer receiver behind an inner scope of the same marker is refused in the guest as in Compose (a `Row { … }` inside a
+  `Column { … }` cannot call the `ColumnScope`'s members unlabelled). The marker is READ from Compose's class files
+  (`ApiReader.dslMarker`: the class annotation whose own class is `@DslMarker`), not chosen by the generator:
+  `LayoutScopeMarker` on the layout scopes (`BoxScope`, `ColumnScope`, `RowScope`, `FlowRowScope`), `LazyScopeMarker`,
+  `LazyGridScopeMarker` and `LazyStaggeredGridScopeMarker` on the lazy item scopes, none on `AnimatedVisibilityScope`
+  (Compose has none). The generator declares each marker as a real `@DslMarker public annotation class` in the guest
+  package (replacing the error placeholder the generic stubs wrote for it). The hand-written windowed scopes
+  (`LazyListScope`, `LazyGridScope`, `LazyStaggeredGridScope`) are annotated by hand with the same names, and
+  `ScopeMarkerTest` compares each with Compose's. The gate is a compile-fail fixture built from the generated marker text:
+  an outer member behind an inner scope fails, its labelled form and the innermost scope's members compile.
 - **The editor.** Not at the D14 "0 raw code" bar for these families: every `TooltipBox` is raw code (`positionProvider`: a
   PopupPositionProvider value is not in the ED0 value table); `SegmentedButtonDefaults.itemShape(…)` is not a shape form the
   editor's value table reads, so an idiomatic segmented row is raw code; a scoped widget at the top of a screen's own scoped
