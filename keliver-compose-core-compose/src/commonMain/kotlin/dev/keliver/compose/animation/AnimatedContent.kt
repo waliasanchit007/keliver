@@ -123,7 +123,7 @@ public fun <S> AnimatedContent(
     } else {
       @Suppress("UNCHECKED_CAST")
       val initial = tracker.target as S
-      AnimatedContentTransitionScope(initial, targetState).transitionSpec().toWire().toString()
+      animatedContentTransitionScope(initial, targetState).transitionSpec().toWire().toString()
     }
   }
   SideEffect {

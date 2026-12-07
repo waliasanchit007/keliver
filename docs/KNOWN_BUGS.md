@@ -3187,3 +3187,19 @@ When you fix one of these:
    version with the fixing commit hash.
 3. Open a corresponding GitHub issue + link to the commit so external
    integrators can find it via search.
+
+### U53. `AnimatedContent`'s outgoing content is a copy: it stops following the guest's state while it leaves — OPEN, KNOWN DIFFERENCE (MS4-20c, found 2026-12-08)
+
+The guest composes only the CURRENT target's content (design §36). When the target changes, the old content stays on the host
+for as long as Compose's exit runs, but it is the widgets the guest last gave the host for that key; the guest has removed them,
+so nothing updates them any more. Native `AnimatedContent` keeps recomposing the leaving content with the state it captured, so
+an outgoing content that animates by itself keeps animating there and is frozen at its last state here. A leaving content's
+own host animations (a `animate*AsState` reference, an infinite transition) keep running on the host, since they are host-side;
+a value the guest would have changed after the target did (a counter that keeps ticking inside the old content) stops.
+Also different: `label` does not reach the host (N5), a `SizeTransform` whose spec depends on the measured sizes is an error
+(the guest probes three sizes and refuses a spec that differs), `slideInVertically { it }` style offset lambdas and the
+`initialOffset`/`targetOffset` lambdas of `slideIntoContainer`/`slideOutOfContainer` are compile errors (the container's size is
+a host measurement), and `Transition<S>.AnimatedContent` / `Transition<S>.Crossfade` stay error stubs.
+
+Do: put a state that must keep running in the leaving content on the host (an animated reference), or key the content so the
+leaving state does not matter. Owner: MS4-20c records it; a fix would send the leaving content's updates for one more frame.

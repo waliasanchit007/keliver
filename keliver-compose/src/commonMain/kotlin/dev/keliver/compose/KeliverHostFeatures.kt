@@ -87,7 +87,7 @@ public object KeliverHostFeatures {
 
   /**
    * `AnimatedContent` and `Crossfade` (MS4-20c, docs/COMPOSE_GENERATOR_DESIGN.md §36): the host renders the widgets
-   * with tags 504 and 505, which keep each target's content and hand it to Compose's real `AnimatedContent` and
+   * with tags 505 and 506, which keep each target's content and hand it to Compose's real `AnimatedContent` and
    * `Crossfade`. A host without it would not know the tags (an unknown widget takes the content down), so a guest does
    * not send them: it shows the target's content with no transition, and says so once.
    */

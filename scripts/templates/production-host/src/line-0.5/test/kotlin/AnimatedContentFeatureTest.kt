@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 
 /**
  * `keliver.animatedContent@1`: this host declares it (HostFeatures.kt), because it renders the `ExtraAnimatedContent`
- * and `ExtraCrossfade` widgets (tags 504 and 505) from Keliver's core composeui library. A guest sends them only to
+ * and `ExtraCrossfade` widgets (tags 505 and 506) from Keliver's core composeui library. A guest sends them only to
  * a host that declares it.
  */
 class AnimatedContentFeatureTest {

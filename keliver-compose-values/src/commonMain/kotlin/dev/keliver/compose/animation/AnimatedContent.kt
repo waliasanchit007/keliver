@@ -118,7 +118,7 @@ public infix fun EnterTransition.togetherWith(exit: ExitTransition): ContentTran
  * As `androidx.compose.animation.AnimatedContentTransitionScope`: what `transitionSpec` is called on. [initialState] is the
  * target the previous content was shown for and [targetState] the new one (both are the guest's own values).
  */
-public class AnimatedContentTransitionScope<S> @KeliverGeneratedApi constructor(
+public class AnimatedContentTransitionScope<S> internal constructor(
   public val initialState: S,
   public val targetState: S,
 ) {
@@ -181,6 +181,11 @@ public class AnimatedContentTransitionScope<S> @KeliverGeneratedApi constructor(
 }
 
 private val defaultSlideSpring: FiniteAnimationSpec<IntOffset> = spring(visibilityThreshold = IntOffset.VisibilityThreshold)
+
+/** The scope `AnimatedContent` calls `transitionSpec` on (the guest's runtime makes it; screens never do). */
+@KeliverGeneratedApi
+public fun <S> animatedContentTransitionScope(initialState: S, targetState: S): AnimatedContentTransitionScope<S> =
+  AnimatedContentTransitionScope(initialState, targetState)
 
 /** As `androidx.compose.animation.AnimatedContentScope`: what `AnimatedContent`'s `content` is called on. */
 public interface AnimatedContentScope
