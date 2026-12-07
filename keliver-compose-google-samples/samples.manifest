@@ -336,8 +336,8 @@ foundation/PagerSamples.kt/ScrollToPageSample	compiles
 foundation/PagerSamples.kt/SimpleHorizontalPagerSample	compiles
 foundation/PagerSamples.kt/SimpleVerticalPagerSample	compiles
 foundation/PagerSamples.kt/UsingPagerLayoutInfoForSideEffectSample	ms4	stub: `PagerState.layoutInfo` (PagerLayoutInfo) is a type that does not cros [PagerState.layoutInfo]
-foundation/ProgressSemanticsSamples.kt/DeterminateProgressSemanticsSample	ms4	stub: `progressSemantics` (modifier in `androidx.compose.foundation`) is not [progressSemantics]
-foundation/ProgressSemanticsSamples.kt/IndeterminateProgressSemanticsSample	ms4	stub: `progressSemantics` (modifier in `androidx.compose.foundation`) is not [progressSemantics]
+foundation/ProgressSemanticsSamples.kt/DeterminateProgressSemanticsSample	compiles
+foundation/ProgressSemanticsSamples.kt/IndeterminateProgressSemanticsSample	compiles
 foundation/ReceiveContentSamples.kt/ReceiveContentBasicSample	android-only	unresolved reference 'android'.
 foundation/ReceiveContentSamples.kt/ReceiveContentFullSample	android-only	unresolved reference 'android'.
 foundation/Scrollable2DSample.kt/Scrollable2DSample	nopr	gesture state with guest callbacks (MS4-47) [scrollable2D]
@@ -388,7 +388,7 @@ material3/AppBarSamples.kt/SimpleBottomAppBar	ms4	stub: `TooltipAnchorPosition` 
 material3/AppBarSamples.kt/SimpleCenterAlignedTopAppBar	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
 material3/AppBarSamples.kt/SimpleTopAppBar	ms4	stub: `TooltipAnchorPosition` (class in `androidx.compose.material3`) is not [TooltipAnchorPosition]
 material3/AppBarSamples.kt/SimpleTopAppBarWithAdaptiveActions	android-only	unresolved reference 'adaptive'.
-material3/BadgeSamples.kt/NavigationBarItemWithBadge	nopr	semantics (MS4-45) [contentDescription]
+material3/BadgeSamples.kt/NavigationBarItemWithBadge	compiles
 material3/BottomSheetSamples.kt/ModalBottomSheetSample	ms4	stub: 'role': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DE ['role']
 material3/BottomSheetSamples.kt/SimpleBottomSheetScaffoldSample	ms4	stub: `rememberBottomSheetScaffoldState` (composable function in `androidx.c [rememberBottomSheetScaffoldState]; stub: 'scaffoldState': a androidx.compose.material3.BottomSheetScaffoldState ['scaffoldState']
 material3/ButtonSamples.kt/ButtonSample	compiles
@@ -467,11 +467,11 @@ material3/NavigationBarSamples.kt/NavigationBarSample	ms4	MS4-19 [FavoriteBorder
 material3/NavigationBarSamples.kt/ShortNavigationBarSample	ms4	MS4-19 [FavoriteBorder, Home, StarBorder]; stub: `ShortNavigationBar` (composable function in `androidx.compose.materia [ShortNavigationBar]; stub: `ShortNavigationBarItem` (composable function in `androidx.compose.mat [ShortNavigationBarItem]
 material3/NavigationBarSamples.kt/ShortNavigationBarWithHorizontalItemsSample	ms4	MS4-19 [FavoriteBorder, Home, StarBorder]; stub: `ShortNavigationBar` (composable function in `androidx.compose.materia [ShortNavigationBar]; stub: `ShortNavigationBarArrangement` (class in `androidx.compose.material3` [ShortNavigationBarArrangement]; stub: `ShortNavigationBarItem` (composable function in `androidx.compose.mat [ShortNavigationBarItem]; stub: `NavigationItemIconPosition` (class in `androidx.compose.material3`) i [NavigationItemIconPosition]
 material3/NavigationRailSamples.kt/DismissibleModalWideNavigationRailSample	ms4	MS4-19 [FavoriteBorder, Home, StarBorder]; stub: `rememberWideNavigationRailState` (composable function in `androidx.co [rememberWideNavigationRailState]; stub: `ModalWideNavigationRail` (composable function in `androidx.compose.ma [ModalWideNavigationRail]; stub: `WideNavigationRailItem` (composable function in `androidx.compose.mat [WideNavigationRailItem]
-material3/NavigationRailSamples.kt/ModalWideNavigationRailSample	nopr	semantics (MS4-45) [stateDescription]
+material3/NavigationRailSamples.kt/ModalWideNavigationRailSample	ms4	MS4-19 [FavoriteBorder, Home, MenuOpen, StarBorder]; stub: `rememberWideNavigationRailState` (composable function in `androidx.co [rememberWideNavigationRailState]; stub: `ModalWideNavigationRail` (composable function in `androidx.compose.ma [ModalWideNavigationRail]; stub: `WideNavigationRailValue` (class in `androidx.compose.material3`) is n [WideNavigationRailValue]; stub: `WideNavigationRailItem` (composable function in `androidx.compose.mat [WideNavigationRailItem]
 material3/NavigationRailSamples.kt/NavigationRailSample	ms4	MS4-19 [FavoriteBorder, Home, StarBorder]
 material3/NavigationRailSamples.kt/WideNavigationRailCollapsedSample	ms4	MS4-19 [FavoriteBorder, Home, StarBorder]; stub: `WideNavigationRail` (composable function in `androidx.compose.materia [WideNavigationRail]; stub: `WideNavigationRailItem` (composable function in `androidx.compose.mat [WideNavigationRailItem]
 material3/NavigationRailSamples.kt/WideNavigationRailExpandedSample	ms4	MS4-19 [FavoriteBorder, Home, StarBorder]; stub: `WideNavigationRail` (composable function in `androidx.compose.materia [WideNavigationRail]; stub: `rememberWideNavigationRailState` (composable function in `androidx.co [rememberWideNavigationRailState]; stub: `WideNavigationRailValue` (class in `androidx.compose.material3`) is n [WideNavigationRailValue]; stub: `WideNavigationRailItem` (composable function in `androidx.compose.mat [WideNavigationRailItem]
-material3/NavigationRailSamples.kt/WideNavigationRailResponsiveSample	nopr	semantics (MS4-45) [stateDescription]
+material3/NavigationRailSamples.kt/WideNavigationRailResponsiveSample	ms4	MS4-19 [FavoriteBorder, Home, MenuOpen, StarBorder]; stub: `rememberWideNavigationRailState` (composable function in `androidx.co [rememberWideNavigationRailState]; stub: `WideNavigationRail` (composable function in `androidx.compose.materia [WideNavigationRail]; stub: `WideNavigationRailValue` (class in `androidx.compose.material3`) is n [WideNavigationRailValue]; stub: `WideNavigationRailItem` (composable function in `androidx.compose.mat [WideNavigationRailItem]
 material3/ProgressIndicatorSamples.kt/CircularProgressIndicatorSample	ms4	stub: not yet (0.5.x): 'progress' is a value Compose re-reads every frame (K [not]; stub: 'valueRange': a kotlin.ranges.ClosedFloatingPointRange<kotlin.Float> c ['valueRange']
 material3/ProgressIndicatorSamples.kt/IndeterminateCircularProgressIndicatorSample	compiles
 material3/ProgressIndicatorSamples.kt/IndeterminateLinearProgressIndicatorSample	compiles
@@ -481,7 +481,7 @@ material3/PullToRefreshSamples.kt/PullToRefreshSample	compiles
 material3/PullToRefreshSamples.kt/PullToRefreshSampleCustomState	ms4	stub: `PullToRefreshState()` cannot be constructed in a guest: the state liv [PullToRefreshState()]
 material3/PullToRefreshSamples.kt/PullToRefreshScalingSample	ms4	MS4-18 [pullToRefresh]; stub: `PullToRefreshDefaults.Indicator`: it is a composable that draws, not  [PullToRefreshDefaults.Indicator]
 material3/PullToRefreshSamples.kt/PullToRefreshViewModelSample	nopr	androidx.lifecycle (an app library, not guest API) [ViewModel, viewModelScope]
-material3/RadioButtonSamples.kt/RadioButtonSample	nopr	semantics (MS4-45) [contentDescription]
+material3/RadioButtonSamples.kt/RadioButtonSample	compiles
 material3/RadioButtonSamples.kt/RadioGroupSample	ms4	stub: 'role': a nullable modifier value is Gate B (docs/COMPOSE_GENERATOR_DE ['role']
 material3/ScaffoldSamples.kt/ScaffoldWithCoroutinesSnackbar	ms4	stub: `SnackbarHostState()` cannot be constructed in a guest: the state live [SnackbarHostState()]
 material3/ScaffoldSamples.kt/ScaffoldWithCustomSnackbar	ms4	stub: `SnackbarVisuals` (class in `androidx.compose.material3`) is not in th [SnackbarVisuals]; stub: `SnackbarDuration` (class in `androidx.compose.material3`) is not in t [SnackbarDuration]; stub: `SnackbarHostState()` cannot be constructed in a guest: the state live [SnackbarHostState()]; stub: 'snackbar': `@Composable (androidx.compose.material3.SnackbarData)->ko ['snackbar']; stub: `SnackbarHostState.showSnackbar` takes an argument type (`visuals`: Sn [SnackbarHostState.showSnackbar]
@@ -506,8 +506,8 @@ material3/SurfaceSamples.kt/SelectableSurfaceSample	compiles
 material3/SurfaceSamples.kt/SurfaceSample	compiles
 material3/SurfaceSamples.kt/ToggleableSurfaceSample	compiles
 material3/SwipeToDismissSamples.kt/SwipeToDismissListItems	ms4	stub: 'onDismiss': `(androidx.compose.material3.SwipeToDismissBoxValue)->kot ['onDismiss']
-material3/SwitchSamples.kt/SwitchSample	nopr	semantics (MS4-45) [contentDescription]
-material3/SwitchSamples.kt/SwitchWithThumbIconSample	nopr	semantics (MS4-45) [contentDescription]
+material3/SwitchSamples.kt/SwitchSample	compiles
+material3/SwitchSamples.kt/SwitchWithThumbIconSample	ms4	overloads/parameters: unresolved reference 'IconSize'.
 material3/TabSamples.kt/FancyAnimatedIndicatorWithModifier	never	custom layout (measure in guest) [custom, layout, measure]
 material3/TabSamples.kt/FancyIndicator	compiles
 material3/TabSamples.kt/FancyIndicatorContainerTabs	never	custom layout (measure in guest) [custom, layout, measure]
@@ -526,7 +526,7 @@ material3/TextFieldSamples.kt/OutlinedTextFieldWithInitialValueAndSelection	ms4	
 material3/TextFieldSamples.kt/PasswordTextField	ms4	G1 [TextObfuscationMode]; stub: `SecureTextField` (composable function in `androidx.compose.material3` [SecureTextField]
 material3/TextFieldSamples.kt/SimpleOutlinedTextFieldSample	compiles
 material3/TextFieldSamples.kt/SimpleTextFieldSample	compiles
-material3/TextFieldSamples.kt/TextFieldWithErrorState	nopr	semantics (MS4-45) [error, maxTextLength]
+material3/TextFieldSamples.kt/TextFieldWithErrorState	compiles
 material3/TextFieldSamples.kt/TextFieldWithHideKeyboardOnImeAction	ms4	stub: `LocalSoftwareKeyboardController` (property in `androidx.compose.ui.pl [LocalSoftwareKeyboardController]
 material3/TextFieldSamples.kt/TextFieldWithIcons	ms4	MS4-15 [clearText]
 material3/TextFieldSamples.kt/TextFieldWithInitialValueAndSelection	ms4	stub: `TextRange` (function in `androidx.compose.ui.text`) is not in the gen [TextRange]
@@ -561,9 +561,9 @@ ui/AndroidViewSample.kt/AndroidDrawableInDrawScopeSample	android-only	unresolved
 ui/AndroidViewSample.kt/AndroidViewSample	android-only	unresolved reference 'android'.
 ui/AndroidViewSample.kt/AndroidViewWithReleaseSample	android-only	unresolved reference 'android'.
 ui/AndroidViewSample.kt/ReusableAndroidViewInLazyColumnSample	android-only	unresolved reference 'android'.
-ui/AutofillSamples.kt/AutofillableTextFieldWithAutofillModifier	nopr	semantics (MS4-45) [ContentType, contentType]
-ui/AutofillSamples.kt/AutofillableTextFieldWithContentTypeSemantics	nopr	semantics (MS4-45) [ContentType, contentType]
-ui/AutofillSamples.kt/AutofillableTextFieldWithFillableDataSemantics	nopr	semantics (MS4-45) [ContentType, contentType, fillableData, onFillData]
+ui/AutofillSamples.kt/AutofillableTextFieldWithAutofillModifier	compiles
+ui/AutofillSamples.kt/AutofillableTextFieldWithContentTypeSemantics	compiles
+ui/AutofillSamples.kt/AutofillableTextFieldWithFillableDataSemantics	nopr	semantics (MS4-45) [FillableData, createFromText]
 ui/BlurSample.kt/BlurSample	ms4	stub: `blur` (modifier in `androidx.compose.ui.draw`) is not in the generate [blur]; stub: `BlurredEdgeTreatment` (class in `androidx.compose.ui.draw`) is not in [BlurredEdgeTreatment]
 ui/BlurSample.kt/ImageBlurSample	android-only	unresolved reference 'R'.
 ui/ComposeViewContextSample.kt/ComposeViewContextPrewarmSample	android-only	unresolved reference 'android'.

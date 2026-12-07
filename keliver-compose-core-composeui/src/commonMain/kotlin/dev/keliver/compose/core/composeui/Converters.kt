@@ -393,6 +393,8 @@ internal fun K_Role.toCompose(): Role = when (this) {
   K_Role.Tab -> Role.Tab
   K_Role.Image -> Role.Image
   K_Role.DropdownList -> Role.DropdownList
+  K_Role.ValuePicker -> Role.ValuePicker
+  K_Role.Carousel -> Role.Carousel
   else -> Role.Button
 }
 

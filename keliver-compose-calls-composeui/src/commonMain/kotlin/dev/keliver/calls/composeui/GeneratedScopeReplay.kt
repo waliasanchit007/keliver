@@ -12,6 +12,45 @@ import androidx.compose.ui.graphics.drawscope.rotateRad
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
+import androidx.compose.ui.semantics.contentDataType
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.dialog
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.editableText
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.focused
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.imeAction
+import androidx.compose.ui.semantics.inputText
+import androidx.compose.ui.semantics.inputTextSuggestionState
+import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.semantics.isContainer
+import androidx.compose.ui.semantics.isEditable
+import androidx.compose.ui.semantics.isSensitiveData
+import androidx.compose.ui.semantics.isShowingTextSubstitution
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.maxTextLength
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.password
+import androidx.compose.ui.semantics.popup
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selectableGroup
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.shape
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.textCompositionRange
+import androidx.compose.ui.semantics.textEntryKey
+import androidx.compose.ui.semantics.textSelectionRange
+import androidx.compose.ui.semantics.textSubstitution
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.drawText
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -556,6 +595,78 @@ internal fun androidx.compose.ui.graphics.GraphicsLayerScope.replayGraphicsLayer
       866 -> compositingStrategy = (GeneratedReplay.replay(a.getValue("compositingStrategy")) as androidx.compose.ui.graphics.CompositingStrategy) // androidx.compose.ui.graphics.GraphicsLayerScope#compositingStrategy=
       867 -> outsets = (GeneratedReplay.replay(a.getValue("outsets")) as androidx.compose.ui.graphics.LayerOutsets) // androidx.compose.ui.graphics.GraphicsLayerScope#outsets=
     else -> ScopeReplayMismatches.unknownCommand("GraphicsLayerScope", tag)
+  }
+}
+
+/** Replays a guest's recorded `SemanticsPropertyReceiver` commands on the real scope, in order (MS4-22, G3). */
+public fun androidx.compose.ui.semantics.SemanticsPropertyReceiver.replaySemanticsPropertyReceiver(commands: kotlinx.serialization.json.JsonArray, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
+  for (c in commands) replaySemanticsPropertyReceiverStep(c.jsonObject, textMeasurer)
+}
+
+internal fun androidx.compose.ui.semantics.SemanticsPropertyReceiver.replaySemanticsPropertyReceiverStep(c: JsonObject, textMeasurer: androidx.compose.ui.text.TextMeasurer? = null) {
+  val a = c["a"]?.jsonObject ?: JsonObject(emptyMap())
+  val b = c["b"]?.jsonObject
+  when (val tag = c.getValue("c").jsonPrimitive.int) {
+      917 -> collectionInfo = (GeneratedReplay.replay(a.getValue("collectionInfo")) as androidx.compose.ui.semantics.CollectionInfo) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#collectionInfo=
+      918 -> collectionItemInfo = (GeneratedReplay.replay(a.getValue("collectionItemInfo")) as androidx.compose.ui.semantics.CollectionItemInfo) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#collectionItemInfo=
+      919 -> contentDataType = (GeneratedReplay.replay(a.getValue("contentDataType")) as androidx.compose.ui.autofill.ContentDataType) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#contentDataType=
+      920 -> contentDescription = a.getValue("contentDescription").jsonPrimitive.content // androidx.compose.ui.semantics.SemanticsPropertyReceiver#contentDescription=
+      921 -> contentType = (GeneratedReplay.replay(a.getValue("contentType")) as androidx.compose.ui.autofill.ContentType) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#contentType=
+      922 -> editableText = (GeneratedReplay.replay(a.getValue("editableText")) as androidx.compose.ui.text.AnnotatedString) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#editableText=
+      923 -> focused = a.getValue("focused").jsonPrimitive.boolean // androidx.compose.ui.semantics.SemanticsPropertyReceiver#focused=
+      924 -> imeAction = (GeneratedReplay.replay(a.getValue("imeAction")) as androidx.compose.ui.text.input.ImeAction) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#imeAction=
+      925 -> inputText = (GeneratedReplay.replay(a.getValue("inputText")) as androidx.compose.ui.text.AnnotatedString) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#inputText=
+      926 -> inputTextSuggestionState = (GeneratedReplay.replay(a.getValue("inputTextSuggestionState")) as androidx.compose.ui.semantics.InputTextSuggestionState) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#inputTextSuggestionState=
+      927 -> isContainer = a.getValue("isContainer").jsonPrimitive.boolean // androidx.compose.ui.semantics.SemanticsPropertyReceiver#isContainer=
+      928 -> isEditable = a.getValue("isEditable").jsonPrimitive.boolean // androidx.compose.ui.semantics.SemanticsPropertyReceiver#isEditable=
+      929 -> isSensitiveData = a.getValue("isSensitiveData").jsonPrimitive.boolean // androidx.compose.ui.semantics.SemanticsPropertyReceiver#isSensitiveData=
+      930 -> isShowingTextSubstitution = a.getValue("isShowingTextSubstitution").jsonPrimitive.boolean // androidx.compose.ui.semantics.SemanticsPropertyReceiver#isShowingTextSubstitution=
+      931 -> isTraversalGroup = a.getValue("isTraversalGroup").jsonPrimitive.boolean // androidx.compose.ui.semantics.SemanticsPropertyReceiver#isTraversalGroup=
+      932 -> liveRegion = (GeneratedReplay.replay(a.getValue("liveRegion")) as androidx.compose.ui.semantics.LiveRegionMode) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#liveRegion=
+      933 -> maxTextLength = a.getValue("maxTextLength").jsonPrimitive.int // androidx.compose.ui.semantics.SemanticsPropertyReceiver#maxTextLength=
+      934 -> paneTitle = a.getValue("paneTitle").jsonPrimitive.content // androidx.compose.ui.semantics.SemanticsPropertyReceiver#paneTitle=
+      935 -> progressBarRangeInfo = (GeneratedReplay.replay(a.getValue("progressBarRangeInfo")) as androidx.compose.ui.semantics.ProgressBarRangeInfo) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#progressBarRangeInfo=
+      936 -> decodeRole(a.getValue("role"))?.let { role = it } // androidx.compose.ui.semantics.SemanticsPropertyReceiver#role=
+      937 -> selected = a.getValue("selected").jsonPrimitive.boolean // androidx.compose.ui.semantics.SemanticsPropertyReceiver#selected=
+      938 -> shape = (GeneratedReplay.replay(a.getValue("shape")) as androidx.compose.ui.graphics.Shape) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#shape=
+      939 -> stateDescription = a.getValue("stateDescription").jsonPrimitive.content // androidx.compose.ui.semantics.SemanticsPropertyReceiver#stateDescription=
+      940 -> testTag = a.getValue("testTag").jsonPrimitive.content // androidx.compose.ui.semantics.SemanticsPropertyReceiver#testTag=
+      941 -> text = (GeneratedReplay.replay(a.getValue("text")) as androidx.compose.ui.text.AnnotatedString) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#text=
+      942 -> textCompositionRange = (if (a.getValue("textCompositionRange") is kotlinx.serialization.json.JsonNull) null else (GeneratedReplay.replay(a.getValue("textCompositionRange")) as androidx.compose.ui.text.TextRange)) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#textCompositionRange=
+      943 -> textSelectionRange = (GeneratedReplay.replay(a.getValue("textSelectionRange")) as androidx.compose.ui.text.TextRange) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#textSelectionRange=
+      944 -> textSubstitution = (GeneratedReplay.replay(a.getValue("textSubstitution")) as androidx.compose.ui.text.AnnotatedString) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#textSubstitution=
+      945 -> traversalIndex = decodeFloat(a.getValue("traversalIndex")) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#traversalIndex=
+      946 -> heading(
+
+      ) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#heading()
+      947 -> textEntryKey(
+
+      ) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#textEntryKey()
+      948 -> disabled(
+
+      ) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#disabled()
+      949 -> invisibleToUser(
+
+      ) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#invisibleToUser()
+      950 -> hideFromAccessibility(
+
+      ) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#hideFromAccessibility()
+      951 -> popup(
+
+      ) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#popup()
+      952 -> dialog(
+
+      ) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#dialog()
+      953 -> password(
+
+      ) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#password()
+      954 -> error(
+        description = a.getValue("description").let { it.jsonPrimitive.content }
+      ) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#error(description:String)
+      955 -> selectableGroup(
+
+      ) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#selectableGroup()
+    else -> ScopeReplayMismatches.unknownCommand("SemanticsPropertyReceiver", tag)
   }
 }
 
