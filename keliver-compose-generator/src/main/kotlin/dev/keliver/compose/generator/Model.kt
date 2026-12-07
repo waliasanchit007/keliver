@@ -102,6 +102,7 @@ data class DeclInfo(
       append(pkg).append('/')
       owner?.let { append(it).append('#') }
       widgetReceiver?.let { append(it.simpleName).append('.') }
+      objectOwner?.let { append(it).append('.') }
       append(name)
       append(params.joinToString(",", "(", ")") { "${it.name}:${it.type.canonical()}" })
     }
@@ -111,7 +112,10 @@ data class DeclInfo(
    * is an extension of the guest's scope, and its renderer calls the receiver-less overload with
    * this overload's defaults (in Compose those overloads differ only in their default arguments).
    */
-  val widgetReceiver: TypeRef? get() = receiver?.takeIf { returns.fq != MODIFIER }
+  val widgetReceiver: TypeRef? get() = receiver?.takeIf { returns.fq != MODIFIER && objectOwner == null }
+
+  /** The object's fully qualified name for an object-member widget, else null. */
+  val objectOwnerFq: String? get() = objectOwner?.let { "$pkg.$it" }
 
   /**
    * MS4-17b (design §31): set by [ApiReader.find] when this widget extends a scope and Compose has no receiver-less
@@ -119,6 +123,13 @@ data class DeclInfo(
    * `TooltipScope.PlainTooltip`), unlike `ColumnScope.AnimatedVisibility`, whose plain overload the renderer calls.
    */
   var needsScope: Boolean = false
+
+  /**
+   * MS4-18 remainder (design §32): the simple name of the `object` this widget is a composable MEMBER of
+   * (`PullToRefreshDefaults.Indicator`, spec `pkg.PullToRefreshDefaults#Indicator(…)`), or null. The guest declares the member in an
+   * object of the same name (so a call reads as Compose's), and the host calls `Owner.name(…)`.
+   */
+  var objectOwner: String? = null
 
   /** The scope whose real host object the renderer is called on (§31), or null for every other declaration. */
   val scopeReceiver: TypeRef? get() = widgetReceiver?.takeIf { needsScope }

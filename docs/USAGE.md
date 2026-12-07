@@ -1806,6 +1806,12 @@ silent failures here. The TL;DR:
    `adb reverse tcp:8080 tcp:8080`. Physical iOS → LAN IP or ngrok HTTPS.
    iOS additionally needs `NSExceptionDomains` in `Info.plist` for
    IP-literal URLs.
+6. **A visual that must track a gesture every frame: use the host widget**
+   (e.g. the default `PullToRefreshDefaults.Indicator`) **rather than branching
+   on a remote state's observed field** (`state.distanceFraction`,
+   `state.dismissDirection`). The guest reads the host's value as last
+   reported (at most once a frame), so a branch lags a moving gesture by one
+   frame ([KNOWN_BUGS.md](KNOWN_BUGS.md) U51).
 
 For anything mysterious, grep [KNOWN_BUGS.md](KNOWN_BUGS.md) for the symptom
 before debugging.
