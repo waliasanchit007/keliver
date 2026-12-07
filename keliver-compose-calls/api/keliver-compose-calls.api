@@ -1,3 +1,11 @@
+public final class dev/keliver/calls/api/ComposeApi {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/calls/api/ComposeApi;
+	public static final field KEY Ljava/lang/String;
+	public static final field LEVEL I
+	public static final field MANIFEST_ITEM Ljava/lang/String;
+}
+
 public final class dev/keliver/calls/compose/animation/ContentTransform : dev/keliver/calls/runtime/CallValue {
 	public static final field $stable I
 	public fun <init> (Ldev/keliver/calls/runtime/CallRecord;Ljava/util/Map;)V

@@ -164,6 +164,8 @@ def generatorArgs = { Map group, List extra ->
     '--classpath', configurations.composeApi.asPath,
     '--sources', configurations.composeSources.asPath,
     '--input', composeInputVersions,
+    // MS4-23 (design §33): a group the root lists writes its ComposeApi constants at its tag there.
+    '--root-config', file('root.json').absolutePath,
   ] + group.args + extra
 }
 

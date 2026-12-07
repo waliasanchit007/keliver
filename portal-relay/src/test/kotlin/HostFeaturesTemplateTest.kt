@@ -62,6 +62,8 @@ class HostFeaturesTemplateTest {
   fun everyKeliverNameALineDeclaresIsOneKeliverDefines() {
     for ((line, names) in declared) {
       for (name in names.filter { it.startsWith("keliver.") }) {
+        // MS4-23: a generated-API level (`keliver.compose.<key>@<level>`) is Keliver's by form, not listed.
+        if (KeliverHostFeatures.isComposeLevel(name)) continue
         assertTrue(name in KeliverHostFeatures.all, "the $line line's hosts declare $name, which KeliverHostFeatures does not define")
       }
     }
@@ -114,7 +116,8 @@ class HostFeaturesTemplateTest {
   fun everyFeatureALineDeclaresIsCheckedInTheLinesOwnTests() {
     for ((line, names) in declared) {
       val tests = File(templates, "production-host/src/line-$line/test/kotlin").listFiles { f -> f.name.endsWith(".kt") }.orEmpty()
-      for (name in names.filter { it.startsWith("keliver.") }) {
+      // MS4-23: the generated-API levels are checked by the gate's own tests (ComposeGateTest), for every line.
+      for (name in names.filter { it.startsWith("keliver.") && !KeliverHostFeatures.isComposeLevel(it) }) {
         assertTrue(tests.any { "\"$name\"" in it.readText() }, "the $line line declares $name, and none of its own test files checks it")
       }
     }

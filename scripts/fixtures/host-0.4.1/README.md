@@ -75,3 +75,20 @@ Changes since:
   - `BundleIndex.kt` (both hosts): the `schema-mismatch` outcome and its reason in
     `reportReason`.
   No behaviour changes on the 0.4 line: an unknown tag is ignored silently, as before.
+- All four, deliberately (MS4-23, the generated API's compatibility gate, design section 33). The
+  gate is in the shared host Kotlin, the same code on every line, as the bridge and engine gates
+  are: a per-line copy would put the lookup skip and the load refusal into a 0.4 file and a 0.5
+  file to keep in step. Three files move, and none is added or removed:
+  - `BundleIndex.kt` (both hosts): `compose` joins the known constraints; the host's levels
+    (`composeLevelsOf(HostFeatures.implemented)`), the lookup skip in `admits`, the manifest check
+    in `ManifestPinningHttpClient`, and the `compose-missing` reason in `reportReason`;
+  - `KeliverHost.kt` and `MainViewController.kt`: the cache-start and fall-back check
+    (`AcceptCachedBundle`) reads `keliver.compose` too, and a compose refusal marks the bundle
+    unloadable. (The crash rollback's kept copy is checked in `ManifestPinningHttpClient`, above.)
+  The behaviour change on the 0.4 line: a 0.4 host declares no generated group
+  (`HostFeatures.kt` is `emptySet()`), so it skips and refuses every bundle whose manifest carries
+  `keliver.compose`. A bundle built for the 0.4 line has no such field and loads as before; a
+  generated-API bundle could not have run on a 0.4 host anyway, and now it is refused before
+  it loads, reported as `compose-missing`.
+  Recomputed once more when the design section was renumbered (#403 took 32, so the gate's is 33):
+  `BundleIndex.kt`'s header comment names it, so its hash moved in all four manifests, and nothing else did.

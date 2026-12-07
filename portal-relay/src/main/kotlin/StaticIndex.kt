@@ -124,6 +124,49 @@ internal fun withSignedBridges(constraints: JsonObject?, signed: SignedBridges):
   return merged.takeIf { it.isNotEmpty() }?.let(::JsonObject)
 }
 
+/**
+ * MS4-23 (docs/COMPOSE_GENERATOR_DESIGN.md §33): the `compose` constraint an entry for [manifestJson]
+ * carries, read from the manifest's SIGNED `keliver.compose` (`10@19,18@2,values@1`: each generated
+ * group's dependency tag, or `values`, at the level the guest compiled against; written by the
+ * dev.keliver.compose-manifest plugin), as `{"10": 19, "18": 2, "values": 1}`. [constraint] is null
+ * when the bundle needs no generated group; [problem] is set when the value is malformed. The same
+ * rules as the hosts' `parseCompose` (BundleIndex.kt); ComposeGateTest holds the two together.
+ */
+internal data class SignedCompose(val constraint: JsonObject?, val problem: String?)
+
+internal const val COMPOSE_METADATA_KEY = "keliver.compose"
+private val COMPOSE_ITEM_RE = Regex("(values|[1-9][0-9]{0,3})@([1-9][0-9]{0,8})")
+
+internal fun signedCompose(manifestJson: String): SignedCompose {
+  val root = runCatching { Json.parseToJsonElement(manifestJson) as? JsonObject }.getOrNull()
+    ?: return SignedCompose(null, "the manifest is not a JSON object")
+  val v = (root["metadata"] as? JsonObject)?.get(COMPOSE_METADATA_KEY) ?: return SignedCompose(null, null)
+  val text = (v as? JsonPrimitive)?.takeIf { it.isString }?.content
+    ?: return SignedCompose(null, "the manifest's $COMPOSE_METADATA_KEY is not a string")
+  if (text.isEmpty()) return SignedCompose(null, null)
+  val levels = linkedMapOf<String, JsonElement>()
+  for (item in text.split(',')) {
+    val m = COMPOSE_ITEM_RE.matchEntire(item)
+      ?: return SignedCompose(null, "the manifest's $COMPOSE_METADATA_KEY '$text' is not <tag or values>@<level>,… (at '$item')")
+    val (key, level) = m.destructured
+    if (key != "values" && key.toInt() > 2000) return SignedCompose(null, "the manifest's $COMPOSE_METADATA_KEY names dependency tag $key, above 2000")
+    if (levels.put(key, JsonPrimitive(level.toInt())) != null) return SignedCompose(null, "the manifest's $COMPOSE_METADATA_KEY names $key twice")
+  }
+  return SignedCompose(JsonObject(mapOf("compose" to JsonObject(levels))), null)
+}
+
+/** [constraints] with `compose` set from [signed] (and any copied `compose` dropped); null when empty. */
+internal fun withSignedCompose(constraints: JsonObject?, signed: SignedCompose): JsonObject? {
+  // Every caller has refused a malformed value; never write an entry without its gate.
+  check(signed.problem == null) { signed.problem!! }
+  val merged = (constraints.orEmpty() - "compose") + signed.constraint.orEmpty()
+  return merged.takeIf { it.isNotEmpty() }?.let(::JsonObject)
+}
+
+/** An entry's constraints from its signed manifest (B4's bridges, MS4-23's compose, NF2's engine) over [constraints]. */
+internal fun withSignedGates(constraints: JsonObject?, manifestText: String): JsonObject? =
+  withSignedEngine(withSignedCompose(withSignedBridges(constraints, signedBridges(manifestText)), signedCompose(manifestText)), signedEngine(manifestText))
+
 /*
  * NF2 (docs/GUEST_PROFILE.md, "NF2: the Zipline fork"): QuickJS bytecode loads only on the engine
  * that compiled it. A bundle compiled for an engine other than [DEFAULT_ENGINE] names it in its
@@ -554,6 +597,7 @@ internal fun publishStaticVariants(
     val manifestText = File(output, "manifest.zipline.json").readText()
     sequenceProblem(manifestText, firstSequence)?.let { throw PublishRefused(it) }
     signedBridges(manifestText).problem?.let { throw PublishRefused(it) }
+    signedCompose(manifestText).problem?.let { throw PublishRefused(it) }
     engineBytecodeProblem(output, manifestText)?.let { throw PublishRefused(it) }
     val engine = signedEngine(manifestText).engine
     if (!seenEngines.add(engine)) throw PublishRefused("two of the outputs are for engine $engine: one release has one bundle per engine")
@@ -589,6 +633,7 @@ internal fun publishStaticVariants(
         sequenceProblem(copied, sequence)?.let { throw PublishRefused(it) }
         // And what was copied must still name well-formed bridges, and the engine it was compiled for.
         signedBridges(copied).problem?.let { throw PublishRefused(it) }
+        signedCompose(copied).problem?.let { throw PublishRefused(it) }
         engineBytecodeProblem(staging, copied)?.let { throw PublishRefused(it) }
         if (!acceptKeyChange) keyChangeProblem(bundlesDir, index, copied, publicKeyHex)?.let { throw PublishRefused(it) }
       }
@@ -606,12 +651,9 @@ internal fun publishStaticVariants(
         val dest = File(bundlesDir, "v$version")
         val manifestText = File(dest, "manifest.zipline.json").readText()
         val manifestSha = sha256Hex(File(dest, "manifest.zipline.json").readBytes())
-        // B4: what the signed manifest says it needs, over any copied (republish) bridges; NF2: and
-        // the engine it names.
-        val entryConstraints = withSignedEngine(
-          withSignedBridges(constraints.over(extraFields["constraints"]), signedBridges(manifestText)),
-          signedEngine(manifestText),
-        )
+        // B4: what the signed manifest says it needs, over any copied (republish) bridges; MS4-23:
+        // the generated groups it needs; NF2: and the engine it names.
+        val entryConstraints = withSignedGates(constraints.over(extraFields["constraints"]), manifestText)
         val entry = JsonObject(
           entryJson(sequence, version, channel, capabilities, manifestSha, now) + extraFields - "constraints" +
             listOfNotNull(entryConstraints?.let { "constraints" to it }),
@@ -723,6 +765,7 @@ internal fun promoteStatic(
       }
       staticOutputProblem(dir, publicKeyHex)?.let { throw PublishRefused("v$version: $it", aboutSigning = true) }
       signedBridges(manifest.readText()).problem?.let { throw PublishRefused("v$version: $it") }
+      signedCompose(manifest.readText()).problem?.let { throw PublishRefused("v$version: $it") }
       signedEngine(manifest.readText()).problem?.let { throw PublishRefused("v$version: $it") }
       if (signedEngine(manifest.readText()).engine != entryEngine(source)) {
         throw PublishRefused("v$version's signed manifest is for engine ${signedEngine(manifest.readText()).engine}, but its entry says ${entryEngine(source)}; it was left as it is")
@@ -742,9 +785,9 @@ internal fun promoteStatic(
           "promotedFrom" to JsonPrimitive(entryChannel(source)),
           "createdAt" to JsonPrimitive(now.toString()),
         ) + listOfNotNull(
-          // B4: derived from the signed manifest, so an entry from before B4 gains its bridges; NF2: and its engine.
-          withSignedEngine(withSignedBridges(constraints.over(source["constraints"]), signedBridges(manifestText)), signedEngine(manifestText))
-            ?.let { "constraints" to it },
+          // B4: derived from the signed manifest, so an entry from before B4 gains its bridges; MS4-23: its
+          // generated groups; NF2: and its engine.
+          withSignedGates(constraints.over(source["constraints"]), manifestText)?.let { "constraints" to it },
         ),
       )
     }
@@ -962,6 +1005,7 @@ internal fun republishStatic(
     staticOutputProblem(source, publicKeyHex, authenticOnly = true)?.let { throw PublishRefused("v$v: $it", aboutSigning = true) }
     // B4: before the re-sign build, not after it (a version stored before B4 may be malformed).
     signedBridges(sourceManifest.readText()).problem?.let { throw PublishRefused("v$v: $it") }
+    signedCompose(sourceManifest.readText()).problem?.let { throw PublishRefused("v$v: $it") }
     signedEngine(sourceManifest.readText()).problem?.let { throw PublishRefused("v$v: $it") }
     val extra = buildMap<String, JsonElement> {
       put("widgetVersion", e["widgetVersion"]!!)
@@ -1072,12 +1116,14 @@ internal fun relayIndexJson(bundlesDir: File): String {
       val bytes = manifest.readBytes()
       // B4: a malformed keliver.bridges leaves the version out (fail closed).
       val bridges = signedBridges(bytes.decodeToString()).takeIf { it.problem == null } ?: return@mapNotNull null
+      // MS4-23: likewise a malformed keliver.compose; a bundle that names generated groups carries the `compose` constraint.
+      val compose = signedCompose(bytes.decodeToString()).takeIf { it.problem == null } ?: return@mapNotNull null
       // NF2: likewise a malformed keliver.engine; a bundle for another engine carries the `engine` constraint.
       val engine = signedEngine(bytes.decodeToString()).takeIf { it.problem == null } ?: return@mapNotNull null
       JsonObject(
         entryJson(version.toLong(), version, DEFAULT_CHANNEL, caps, sha256Hex(bytes), created) +
           ("widgetVersion" to JsonPrimitive(widgetVersion)) +
-          listOfNotNull(withSignedEngine(bridges.constraint, engine)?.let { "constraints" to it }),
+          listOfNotNull(withSignedEngine(withSignedCompose(bridges.constraint, compose), engine)?.let { "constraints" to it }),
       )
     }
   return Json.encodeToString(
@@ -1105,11 +1151,16 @@ internal fun legacyLatest(bundlesDir: File, widgetVersion: Int, hostCaps: Set<St
       val signed = manifestText?.let { signedBridges(it) }
       // NF2: such a host runs DEFAULT_ENGINE, so never a bundle for another (or a malformed value).
       val engine = manifestText?.let { signedEngine(it) }
+      // MS4-23: nor does it render a generated group, so never a bundle that names one (or a malformed value).
+      val compose = manifestText?.let { signedCompose(it) }
       recorded <= widgetVersion &&
         hostCaps.containsAll(required) &&
         signed != null &&
         signed.problem == null &&
         signed.constraint == null &&
+        compose != null &&
+        compose.problem == null &&
+        compose.constraint == null &&
         engine != null &&
         engine.problem == null &&
         engine.engine == DEFAULT_ENGINE

@@ -448,6 +448,15 @@ fun runAppComponents(args: AppArgs): AppRun {
     for ((path, text) in out.schema) expected[File(args.outSchema, path)] = appHeader(text, args)
     for ((path, text) in out.guest) expected[File(args.outGuest, path)] = appHeader(text, args)
     for ((path, text) in out.host) expected[File(args.outHost, path)] = appHeader(text, args)
+    // MS4-23 (design §33, the §27 hook): the app group's ComposeApi constants at its tag in the app's root, so the
+    // guest's manifest step reads the app lock's level from the stubs, not from another project's lock file.
+    val appKey = "${AppComponents.FIRST_APP_TAG}"
+    val appWhat = "the app's components group ${args.group} (${args.lock.name})"
+    val pkg = args.schemaPackage
+    ComposeApiEmit.guest(header(args.group), "${ComposeApiEmit.dir(pkg)}/api/Generated.kt", "$pkg.api", appWhat, appKey, out.lock.level)
+      .let { (path, text) -> expected[File(args.outGuest, path)] = appHeader(text, args) }
+    ComposeApiEmit.host(header(args.group), "${ComposeApiEmit.dir(pkg)}/composeui/api/Generated.kt", "$pkg.composeui.api", appWhat, appKey, out.lock.level)
+      .let { (path, text) -> expected[File(args.outHost, path)] = appHeader(text, args) }
     expected[args.outEditor] = out.editor
     expected[args.lock] = lockJson.encodeToString(Lock.serializer(), out.lock) + "\n"
 

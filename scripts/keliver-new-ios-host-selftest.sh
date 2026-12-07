@@ -452,8 +452,17 @@ grep -q 'val n = write(1, pinned.addressOf(at), (bytes.size - at).convert()).toI
   || bad "a host console line can be split by another thread's (println, or no ConsoleLine.kt)"
 # W4.5: constraints are checked against this install's id, CFBundleVersion and the floor.
 grep -q 'HostFacts(installId(), hostVersion(), floor(), Keliver.served, setAside = crash.setAside(), engine = hostEngine)' "$K/MainViewController.kt" && grep -q 'facts = facts' "$K/MainViewController.kt" \
-  && grep -q 'setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine")' "$K/BundleIndex.kt" \
+  && grep -q 'setOf("rollout", "minHostVersion", "maxHostVersion", "bridges", "engine", "compose")' "$K/BundleIndex.kt" \
   && ok "W4.5: the lookup checks rollout and host-version constraints (install id, CFBundleVersion, floor)" || bad "W4.5: constraints are not wired"
+# MS4-23: as on Android, the generated-API gate reads the line's declaration and refuses on every load path.
+grep -q 'val compose: Map<String, Int> = HOST_COMPOSE_LEVELS,' "$K/BundleIndex.kt" \
+  && grep -q 'HOST_COMPOSE_LEVELS: Map<String, Int> by lazy { composeLevelsOf(HostFeatures.implemented) }' "$K/BundleIndex.kt" \
+  && [ "$(grep -c 'manifestComposeProblem(manifestCompose(' "$K/BundleIndex.kt")" = 2 ] \
+  && grep -A16 '^private class AcceptCachedBundle' "$K/MainViewController.kt" | grep -q 'manifestComposeProblem(manifest.metadata\[COMPOSE_METADATA_KEY\], HOST_COMPOSE_LEVELS)' \
+  && grep -q '"compose refused" in d -> "compose-missing"' "$K/BundleIndex.kt" \
+  && grep -q '"compose refused:" in reason' "$K/MainViewController.kt" \
+  && ok "MS4-23: the compose gate reads the line's declaration at every lookup, and the network load, the kept copy and the cache start refuse a bundle needing more" \
+  || bad "MS4-23: the compose gate is not wired"
 # NF2: as on Android, the host's engine gates every lookup and every load.
 grep -q 'engineOfQuickJsVersion(app.cash.zipline.QuickJs.version)' "$K/MainViewController.kt" \
   && [ "$(grep -c 'HostFacts(' "$K/MainViewController.kt")" = "$(grep -c 'engine = hostEngine)' "$K/MainViewController.kt")" ] \

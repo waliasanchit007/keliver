@@ -5,3 +5,10 @@ public final class dev/keliver/compose/coil/composeui/ComposeUiKeliverComposeCoi
 	public fun GenAsyncImage2 ()Ldev/keliver/compose/coil/widget/GenAsyncImage2;
 }
 
+public final class dev/keliver/compose/coil/composeui/api/ComposeApi {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/coil/composeui/api/ComposeApi;
+	public static final field KEY Ljava/lang/String;
+	public static final field LEVEL I
+}
+

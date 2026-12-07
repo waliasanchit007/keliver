@@ -118,6 +118,42 @@ public object KeliverHostFeatures {
   public val all: Set<String> get() = requirements.keys
 
   /**
+   * The prefix of a generated-API level (MS4-23, docs/COMPOSE_GENERATOR_DESIGN.md §33):
+   * `keliver.compose.<key>@<level>`, where the key is a generated group's dependency tag on the root
+   * (core 10, coil 17, material3-pickers 18, material3-overlays 19, an app's components group 100) or
+   * `values` (the values lock). Not a `const`: every constant here is a feature name (a JVM test
+   * holds them to [requirements]).
+   */
+  public val COMPOSE_PREFIX: String get() = "keliver.compose."
+
+  /**
+   * The names a host declares for a generated group (or the values lock) whose renderers it installs,
+   * generated at [level]: `keliver.compose.<key>@1` up to `keliver.compose.<key>@<level>`, every level
+   * it implements, as for any feature. Pass the group's generated host constants:
+   * `compose(ComposeApi.KEY, ComposeApi.LEVEL)` (`dev.keliver.compose.core.composeui.api.ComposeApi`
+   * for core). The host's bundle gate then admits a bundle whose signed `keliver.compose` needs at
+   * most that level of [key]; a group a host declares nothing of is level 0, and a bundle that needs
+   * any level of it is refused. A guest may read the same names from [LocalHostFeatures].
+   */
+  public fun compose(key: String, level: Int): Set<String> {
+    require(isComposeKey(key)) { "a generated-API key is a dependency tag (1 to 2000) or 'values', not '$key'" }
+    require(level >= 1) { "a generated-API level is at least 1, not $level" }
+    return (1..level).mapTo(LinkedHashSet()) { "$COMPOSE_PREFIX$key@$it" }
+  }
+
+  /** Whether [name] is a generated-API level ([compose]'s form), which Keliver defines without listing in [all]. */
+  public fun isComposeLevel(name: String): Boolean {
+    if (!name.startsWith(COMPOSE_PREFIX)) return false
+    val rest = name.removePrefix(COMPOSE_PREFIX)
+    val key = rest.substringBefore('@', missingDelimiterValue = "")
+    val level = rest.substringAfter('@', missingDelimiterValue = "")
+    return isComposeKey(key) && level.isNotEmpty() && level.first() != '0' && level.length <= 9 && level.all { it in '0'..'9' }
+  }
+
+  private fun isComposeKey(key: String): Boolean = key == "values" ||
+    (key.isNotEmpty() && key.first() != '0' && key.length <= 4 && key.all { it in '0'..'9' } && key.toInt() <= 2000)
+
+  /**
    * For each feature in [declared] whose requirements [declared] does not meet, the features it
    * lacks. Empty when every declared feature has what it requires. Names Keliver does not define
    * (an app's own features) are not checked.

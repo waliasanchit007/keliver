@@ -32,7 +32,15 @@ class BasedGroupTest {
   /** The group writes only into `dev.keliver.compose.material3`: no scope interface or placeholder in another package. */
   @Test fun theGroupWritesNoScopeOrPlaceholderOfItsOwnInComposesMirrorSpace() {
     val files = File("../keliver-compose-material3-pickers-compose/src/commonMain/kotlin").walk().filter { it.isFile && it.name.startsWith("Generated") }.map { it.relativeTo(File("../keliver-compose-material3-pickers-compose/src/commonMain/kotlin")).path }.toSet()
-    assertEquals(setOf("dev/keliver/compose/material3/GeneratedPickers.kt", "dev/keliver/compose/material3/GeneratedRemotePickers.kt"), files)
+    assertEquals(
+      setOf(
+        "dev/keliver/compose/material3/GeneratedPickers.kt",
+        "dev/keliver/compose/material3/GeneratedRemotePickers.kt",
+        // MS4-23: the group's own ComposeApi constants, in its own package (not Compose's mirror space).
+        "dev/keliver/compose/material3pickers/api/GeneratedPickers.kt",
+      ),
+      files,
+    )
     assertFalse("public interface" in pickers, "a scope interface is the base's")
     assertFalse("Placeholder: Compose's" in pickers, "a placeholder in Compose's mirror space is the base's (or the parameter is Any?)")
   }

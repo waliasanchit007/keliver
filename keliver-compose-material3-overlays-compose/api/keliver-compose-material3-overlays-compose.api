@@ -71,6 +71,14 @@ public final class dev/keliver/compose/material3/TooltipState {
 	public final fun show (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class dev/keliver/compose/material3overlays/api/ComposeApi {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3overlays/api/ComposeApi;
+	public static final field KEY Ljava/lang/String;
+	public static final field LEVEL I
+	public static final field MANIFEST_ITEM Ljava/lang/String;
+}
+
 public final class dev/keliver/compose/material3overlays/compose/GenAlertDialog1Kt {
 	public static final fun GenAlertDialog1-C0ErNZI (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
