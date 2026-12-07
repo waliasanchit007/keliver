@@ -2033,3 +2033,37 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
   can ask for it if its refusal needs the distinction.
 - **The plugin follows both IDs.** `withId("app.cash.zipline")` fires for the fork's `dev.keliver.zipline` too (the
   fork's jar declares both); `FixtureTest.theForksPluginIdWiresTheManifestToo` applies the adopters' ID.
+
+## 35. MS4-50: Material 3 1.4's additions (WideNavigationRail; carousels and loading indicators not yet)
+
+- **What the pinned Compose has.** The stack's Material 3 is CMP 1.9.0 = material3 1.4.0. It has `WideNavigationRail`,
+  `WideNavigationRailItem`, `WideNavigationRailState` (an interface, with `rememberWideNavigationRailState`) and the
+  carousels (`androidx.compose.material3.carousel`). It does **not** have `LoadingIndicator` or
+  `ContainedLoadingIndicator` (no public function of that name exists in the jar; they came with a later material3), so
+  there is nothing to generate, no determinate overload to stub, and nothing for MS4-51b to bind. They enter with the
+  Compose bump that brings them (the generator reads the jar, so listing their spec then is all it takes).
+- **Placement: `WideNavigationRail` and its item go to core.** The row's rule is that navigation and containers are core
+  (like `NavigationRail`, `NavigationBar`, the drawers); the overlay-like `ModalWideNavigationRail` (a modal surface,
+  `ModalWideNavigationRailProperties`) belongs to `material3-overlays` and is **not** generated here (its three Google
+  samples stay listed). Not verified: whether the rail's renderer reaches Material 3's `getString` (the 1.25 MB
+  `l10n` table). The owner's rule is one size measurement before 0.5.0, so none was run; the pre-release measurement
+  must read this widget's contribution, and if it shows the strings the rail moves to an optional group (a lock
+  `moved` entry, as `TimeInput` did).
+- **`WideNavigationRailState` is a G2 remote object** (`remoteObjects`, seeded from `initialValue`). Its enum
+  (`WideNavigationRailValue`) crosses by name, which needed `rememberWideNavigationRailState` in `enumDefaultFactories`
+  (§32: otherwise the factory's `initialValue` is left to the host and the field cannot be seeded). Fields
+  `currentValue`, `targetValue` and `isAnimating` are observed; `expand()`, `collapse()`, `toggle()` and `snapTo()` are
+  commands. Colours and the item's `iconPosition` follow the existing factory rules (`WideNavigationRailDefaults.colors`,
+  `WideNavigationRailItemDefaults.colors` and `.iconPositionFor` are factories in the lock). `windowInsets`, `arrangement`
+  and `interactionSource` stay host-side or error overloads, as for the other navigation widgets.
+- **The carousels are not in this slice.** `HorizontalMultiBrowseCarousel` and `HorizontalUncontainedCarousel` take
+  `content: @Composable CarouselItemScope.(itemIndex: Int) -> Unit`. The classifier calls that K5 (guest data), a slot
+  type with no producer. A carousel is a windowed collection like `HorizontalPager` (the host decides which items it
+  lays out): it needs a `CarouselItemScope` entry in `TypeMap.lazyScopes` with a hand-written guest window
+  (`rememberCarouselWindow`, as `PagerDsl.kt`'s), the item count read from `rememberCarouselState`'s sampled
+  `itemCount`, `CarouselState` (`initialItem=currentItem`) as a remote object, and the scope's member modifiers
+  (`maskClip`, `maskBorder`; `carouselItemInfo` is a synchronous read and stays excluded). A first generator run with
+  those config lines produced the state, the scope and its two modifiers and left the two widgets as error stubs naming
+  K5; the config was taken out again so no half-feature ships. Google's five carousel samples are `android-only` (they use
+  `R.drawable` and `stringResource`), so they cannot be the gate; the corpus sample must be generated. Costed at about
+  1.5 agent-days (window and host renderer 1, command tests and pixels 0.5).

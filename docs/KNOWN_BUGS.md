@@ -884,6 +884,15 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
+### U52. The Material 3 carousels (`HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel`) are not generated — OPEN, NOT YET BUILT (found 2026-12-08, MS4-50)
+
+Their `content: @Composable CarouselItemScope.(Int) -> Unit` is classified K5 (no producer), and a carousel is a windowed collection
+that needs its own guest window and host renderer like `HorizontalPager`'s (design §35). Until then a guest that calls them gets the
+generic unresolved-reference error (the package is not in the generated API at all). Google's five carousel samples are also
+`android-only`. Remainder, about 1.5 agent-days: `CarouselItemScope` in `TypeMap.lazyScopes`, `rememberCarouselWindow`,
+`CarouselState` as a remote object, `maskClip`/`maskBorder`, then command tests and same-source pixels. `LoadingIndicator` and
+`ContainedLoadingIndicator` are not in the pinned material3 1.4.0 (nothing to do until a Compose bump).
+
 ### U51. A K3 slot that branches on a remote object's observed field lags the gesture by one frame — OPEN, KNOWN DIFFERENCE (found 2026-12-07, PR #408 review; maintainer's ruling)
 
 A custom `PullToRefreshBox(indicator = { if (state.distanceFraction > 0f) A() else B() })` (or a swipe background reading
