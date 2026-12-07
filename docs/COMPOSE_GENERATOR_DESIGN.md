@@ -1755,11 +1755,17 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
   - **One handle for all of a block's actions.** The guest sends `actions`: `[{"k":kind,"l":label,"n":true,"t":text}]`,
     one entry per action in the order set (`k` is Compose's member name, `l` the label, `n` when the lambda was null,
     `t` is `fillableData`'s text); an entry's POSITION is its action number. A block with no action sends `onAction = -1`
-    and is a plain wire element as in slice 1. A block with actions is a `ModifierWordsEventElement` (no host feature:
-    an old host skips the modifier as it does 511 itself).
+    and is a plain wire element as in slice 1. A block with actions is a `ModifierWordsEventElement` (no host feature).
+    A host from before slice 1 skips tag 511 altogether; a host from slice 1 (before the two fields) decodes the element
+    with Zipline's Json, which ignores the two unknown keys (pinned by `SemanticsWireJsonTest`), so it applies the
+    properties and silently drops the actions.
   - **The event.** The host's handler for action `i` sends payload words (`-1 - word`, never a handle) then the handle:
-    word 0 is `i`; arguments follow. A number is two 16-bit words (so a word is never negative), a Boolean one word, text
-    a length then one UTF-16 unit per word. The guest's table calls the lambda for `i` with the decoded arguments. The host
+    word 0 is `i`, word 1 is the 16-bit hash of the action's kind and label (FNV-1a over `kind`, a NUL and `label`,
+    folded to 16 bits, computed identically on both sides), then the arguments. A number is two 16-bit words (so a word
+    is never negative), a Boolean one word, text a length then one UTF-16 unit per word (so `setText` of N characters
+    is N+3 events: acceptable for accessibility). The guest's table calls the lambda of the entry at `i` when its hash
+    matches; if the guest's list shifted before the host applied the new one, the first entry with that hash runs; if
+    none has it the event is DROPPED (said once). So a stale host node can never run another action. The host
     answers `true` at once (K13), and the guest's Boolean is dropped.
   - **Written by hand, not generated.** The generator's scope config `excluded` list (extended in slice 2 from
     extension properties to functions) leaves out every action name: no stub, no command, no lock entry, so `core.lock.json`
@@ -1771,12 +1777,15 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
     `copyText`, `cutText`, `pasteText`, `clearTextSubstitution`, `scrollBy(x, y)`, `scrollToIndex`,
     `setProgress`, `setSelection(start, end, relative)`, `setText`, `insertTextAtCursor`, `onAutofillText`,
     `setTextSubstitution`, `showTextSubstitution`, `onFillData`, `customActions = listOf(CustomAccessibilityAction(label) { … })`
-    and `fillableData` (with a guest `FillableData`: `createFromText` and `textValue`). A text argument is the TEXT only: the
-    guest's `AnnotatedString(text)` has no spans.
-  - **What is out (KNOWN_BUGS U54):** `getTextLayoutResult`, `scrollByOffset` (suspending), `getScrollViewportLength` and
-    `indexForKey` (the host would ask the guest and need the answer in the same call: K13 has no answer for a
-    value), `onImeAction` (needs an `ImeAction` argument) and `performImeAction` (deprecated in Compose), `horizontalScrollAxisRange`/`verticalScrollAxisRange`,
-    `toggleableState`, and the non-text kinds of `FillableData`. They stay error stubs where they were.
+    `fillableData` (with a guest `FillableData`: `createFromText` and `textValue`) and `toggleableState` (an entry kind
+    whose text is the enum's name; no lock line). A text argument is the TEXT only: the guest's `AnnotatedString(text)`
+    has no spans.
+  - **What is out (KNOWN_BUGS U54), rulings of 2026-12-08:** permanent gaps for 0.5.0: `getTextLayoutResult`,
+    `scrollByOffset` (suspending), `getScrollViewportLength` and `indexForKey` (the host would ask the guest and need the
+    answer in the same call: K13 has no answer for a value), `onImeAction` (needs an `ImeAction` argument) and
+    `performImeAction` (deprecated in Compose). Scheduled (MS4-45's remainder): `horizontalScrollAxisRange` and
+    `verticalScrollAxisRange`. Backlog: the non-text kinds of `FillableData`. They stay error stubs, whose messages
+    say which. `excluded` is guarded: a generator test fails when an excluded name has no hand declaration.
 - **The editor.** A screen with `Modifier.semantics { … }` is RawCode today (`ComposeIngestTest.aScreenWithSemanticsIsRawCodeInTheEditorToday`:
   "`.semantics(…)` is not a generated modifier"): an editor gap owned by MS4-17i, not fixed here.
 - **`progressSemantics` is its own wire element** (`ExtraProgressSemantics`, tag 512): Compose sets `progressBarRangeInfo` from a

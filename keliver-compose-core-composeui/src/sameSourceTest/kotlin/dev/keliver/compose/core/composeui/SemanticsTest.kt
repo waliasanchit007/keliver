@@ -85,7 +85,9 @@ import dev.keliver.compose.ui.semantics.setTextSubstitution
 import dev.keliver.compose.ui.semantics.showTextSubstitution
 import dev.keliver.compose.ui.semantics.stateDescription
 import dev.keliver.compose.ui.semantics.testTag
+import dev.keliver.compose.ui.semantics.toggleableState
 import dev.keliver.compose.ui.semantics.traversalIndex
+import dev.keliver.compose.ui.state.ToggleableState
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -415,6 +417,106 @@ class SemanticsTest {
     onNodeWithTag("n").performSemanticsAction(SemanticsActions.PageDown)
     settle(host)
     assertEquals(1, clicks)
+  }
+
+  @Test fun aListThatShiftsBeforeTheEventArrivesRunsTheRightActionOrNone() = runComposeUiTest {
+    val log = mutableListOf<String>()
+    val host = guestOnHost {
+      var shifted by remember { mutableStateOf(false) }
+      Column {
+        Text(
+          "a",
+          modifier = Modifier.guestTestTag("n").semantics {
+            if (shifted) pageUp { log += "pageUp"; true }
+            pageDown { log += "pageDown"; true }
+            customActions = if (shifted) {
+              listOf(CustomAccessibilityAction("Delete") { log += "Delete"; true })
+            } else {
+              listOf(CustomAccessibilityAction("Archive") { log += "Archive"; true }, CustomAccessibilityAction("Delete") { log += "Delete"; true })
+            }
+          },
+        )
+        dev.keliver.compose.material3.TextButton(onClick = { shifted = true }) { Text("shift") }
+      }
+    }.also { hosts += it }
+    setContent { MaterialTheme { host.root.Render(null) } }
+    settle(host)
+    // The host's node as it was registered: [pageDown(0), Archive(1), Delete(2)].
+    val before = onNodeWithTag("n").fetchSemanticsNode().config
+    val oldPageDown = before[SemanticsActions.PageDown].action!!
+    val oldCustom = before[SemanticsActions.CustomActions]
+    onNodeWithText("shift").performClick()
+    // The guest has recomposed to [pageUp, pageDown, Delete]; these are the OLD host lambdas, still in the accessibility service's hands.
+    runOnUiThread {
+      assertTrue(oldPageDown())
+      assertTrue(oldCustom.first { it.label == "Archive" }.action())
+      assertTrue(oldCustom.first { it.label == "Delete" }.action())
+    }
+    settle(host)
+    // pageDown found at its new position, Archive is gone (dropped, not another action), Delete found; pageUp never ran.
+    assertEquals(listOf("pageDown", "Delete"), log)
+    val after = onNodeWithTag("n").fetchSemanticsNode().config
+    assertEquals(listOf("Delete"), after[SemanticsActions.CustomActions].map { it.label })
+    assertTrue(SemanticsActions.PageUp in after)
+  }
+
+  @Test fun aStateDrivenActionDisappearsWhenTheStateChangesBack() = runComposeUiTest {
+    val host = guestOnHost {
+      var allowed by remember { mutableStateOf(true) }
+      Column {
+        Text("a", modifier = Modifier.guestTestTag("n").semantics { if (allowed) pageDown { true } })
+        dev.keliver.compose.material3.TextButton(onClick = { allowed = !allowed }) { Text("flip") }
+      }
+    }.also { hosts += it }
+    setContent { MaterialTheme { host.root.Render(null) } }
+    settle(host)
+    onNodeWithTag("n").assert(SemanticsMatcher.keyIsDefined(SemanticsActions.PageDown))
+    onNodeWithText("flip").performClick()
+    settle(host)
+    onNodeWithTag("n").assert(SemanticsMatcher.keyNotDefined(SemanticsActions.PageDown))
+    onNodeWithText("flip").performClick()
+    settle(host)
+    onNodeWithTag("n").assert(SemanticsMatcher.keyIsDefined(SemanticsActions.PageDown))
+  }
+
+  @Test fun aHardLabelReachesTheHostsNodeAndItsCustomActionRuns() = runComposeUiTest {
+    val label = "a\"b\\c\nd 😀 é"
+    val log = mutableListOf<String>()
+    val host = guestOnHost {
+      Column {
+        Text(
+          "a",
+          modifier = Modifier.guestTestTag("n").semantics {
+            onClick(label) { true }
+            customActions = listOf(CustomAccessibilityAction(label) { log += "ran"; true })
+          },
+        )
+      }
+    }.also { hosts += it }
+    setContent { MaterialTheme { host.root.Render(null) } }
+    settle(host)
+    val config = onNodeWithTag("n").fetchSemanticsNode().config
+    assertEquals(label, config[SemanticsActions.OnClick].label)
+    assertEquals(label, config[SemanticsActions.CustomActions].single().label)
+    runOnUiThread { assertTrue(config[SemanticsActions.CustomActions].single().action()) }
+    settle(host)
+    assertEquals(listOf("ran"), log)
+  }
+
+  @Test fun toggleableStateAndTheCheckboxRoleReachTheHostsNode() = runComposeUiTest {
+    val host = guestOnHost {
+      Column {
+        Text("on", modifier = Modifier.guestTestTag("on").semantics { toggleableState = ToggleableState.On; role = GuestRole.Checkbox })
+        Text("off", modifier = Modifier.guestTestTag("off").semantics { toggleableState = ToggleableState.Off })
+        Text("mid", modifier = Modifier.guestTestTag("mid").semantics { toggleableState = ToggleableState.Indeterminate })
+      }
+    }.also { hosts += it }
+    setContent { MaterialTheme { host.root.Render(null) } }
+    settle(host)
+    onNodeWithTag("on").assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, androidx.compose.ui.state.ToggleableState.On))
+    onNodeWithTag("on").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
+    onNodeWithTag("off").assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, androidx.compose.ui.state.ToggleableState.Off))
+    onNodeWithTag("mid").assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, androidx.compose.ui.state.ToggleableState.Indeterminate))
   }
 
   @Test fun fillableDataIsOnTheHostsNodeAndOnClickUsesTheClickLabel() = runComposeUiTest {
