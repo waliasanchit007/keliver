@@ -72,6 +72,8 @@ class ScopeConfig(
    * interface gets a typealias there. The interface and its recorder stay in the calls root.
    */
   val apiPackage: Boolean = false,
+  /** Extension properties left out of the guest API altogether, no stub (desktop-only names such as `awtRole`), by name. */
+  val excluded: Set<String> = emptySet(),
 )
 
 class ScopeOutput(
@@ -128,6 +130,9 @@ class RecordedScopeEmitter(
   // ---------------------------------------------------------------- types (the same codecs as the call records)
 
   private class Hand(val guest: String, val enc: (String) -> String, val dec: (String) -> String)
+
+  /** Hand types whose host decoder answers null for a wire value it does not know (an extension setter then sets nothing). */
+  private val nullableDecoders = setOf("androidx.compose.ui.semantics.Role")
 
   private val hand = mapOf(
     "androidx.compose.ui.graphics.Color" to Hand("dev.keliver.compose.ui.graphics.Color", { "dev.keliver.compose.ui.graphics.ColorCodec.toJson($it)" }, { "decodeColor($it)" }),
@@ -559,6 +564,7 @@ class RecordedScopeEmitter(
     // A `var` whose type crosses is a recorded setter, declared as an extension property in the guest's package; any other
     // is an error stub. They are Compose's own top-level declarations, so the host imports them for the replay.
     for (p in index.packageProperties[pkg].orEmpty().filter { it.receiverParameterType?.let(::fqOf) == fq }.sortedBy { it.name }) {
+      if (p.name in s.excluded) continue
       if (!seenProps.add(p.name)) continue
       val recv = guestFq(fq)
       if (p.isVar && supported(p.returnType)) {
@@ -577,7 +583,11 @@ class RecordedScopeEmitter(
         exts.appendLine("  }")
         exts.appendLine()
         hostImports += "$pkg.${p.name}"
-        hostCases.appendLine("      $tag -> ${p.name} = ${dec(t, "a.getValue(\"${p.name}\")")} // $key")
+        // A hand decoder that answers null (a role int this host does not know) sets nothing: never a wrong value.
+        val decoded = dec(t, "a.getValue(\"${p.name}\")")
+        hostCases.appendLine(
+          if (fqOf(t) in nullableDecoders) "      $tag -> $decoded?.let { ${p.name} = it } // $key" else "      $tag -> ${p.name} = $decoded // $key",
+        )
       } else {
         val why = if (!p.isVar) "it is read-only" else "its type (${typeText(p.returnType)}) does not cross"
         val msg = "Keliver: `$name.${p.name}` is not recorded: $why.${hint(s, p.name)}"

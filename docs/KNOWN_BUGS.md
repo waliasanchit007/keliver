@@ -892,13 +892,16 @@ threading bug rather than a wiring bug.
   so `AutofillableTextFieldWithFillableDataSemantics` stays out of the compiling set.
 - `SwitchWithThumbIconSample` does not compile for a reason that is not semantics: `SwitchDefaults.IconSize` is a design-token
   constant (`SwitchTokens.IconHandleSize`) the Defaults mirror does not snapshot. The two `WideNavigationRail` samples need the
-  M3 1.4 widgets (no PR names them) and four icons (MS4-19). Both stay in `samples.manifest` with their reasons.
-- `Role.ValuePicker` and `Role.Carousel` do not exist in the guest's hand-mirrored `Role` (values module), so a guest cannot set
-  them; the other seven do.
+  M3 1.4 widgets and four icons (MS4-19): they count under MS4-50's gate ("Material 3 1.4's additions", which names
+  `WideNavigationRail`). Both stay in `samples.manifest` with their reasons.
+- K13's rule for adopters (§34): a semantics action's Boolean answer is dropped (always `true`), so an action the guest cannot
+  perform must be LEFT OUT of the block, e.g. `pageUp`/`pageDown` at a list's edge, where Compose itself answers `false`.
+- A screen with `Modifier.semantics { … }` is RawCode in the editor (`.semantics(…)` is not a generated modifier;
+  `ComposeIngestTest.aScreenWithSemanticsIsRawCodeInTheEditorToday`): an editor gap owned by MS4-17i.
 - A semantics block is recorded where `Modifier.semantics {}` is written (not on the widget's stub), so a state it reads
   recomposes the writer.
 
-Plan: docs/COMPOSE_GENERATOR_DESIGN.md §34; the second slice's cost is in MS4-45's PR.
+Plan: docs/COMPOSE_GENERATOR_DESIGN.md §34 and MS4_PLAN's MS4-45 row (the remainder, and its freeze condition).
 
 ### U48. Core's containers: four things a guest cannot do yet — OPEN, RECORDED (found 2026-12-05, MS4-18 slice 2)
 

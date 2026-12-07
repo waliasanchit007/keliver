@@ -1682,7 +1682,7 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   every Boolean-returning semantics callback. The event path is the modifier-event path (MS4-44's, `ModifierEventElement`).
 - **Built in the first slice.** Property setters (String, Int, Float, Boolean, call-record values such as `ContentType`,
   `LiveRegionMode`, `ImeAction`, `AnnotatedString`) and Unit functions with crossing parameters (`heading()`, `error(text)`,
-  `disabled()`, …) are generated from Compose (about 40 members, lock tags in the shared `values` lock at level 2); the
+  `disabled()`, …) are generated from Compose (39 setters and functions); the
   two modifiers, `testTag` (Compose's own definition, `semantics { testTag = … }`) and `Modifier.contentType`.
 - **Where the guest's names live (`apiPackage`).** The same-source rewrite turns `import androidx.compose.ui.semantics.contentDescription`
   into `dev.keliver.compose.ui.semantics.contentDescription`, while a recorded scope's mirror sits under the calls root
@@ -1692,8 +1692,25 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   unqualified `error(…)` inside an extension property would call.
 - **`Role` is the hand mirror.** `dev.keliver.compose.ui.semantics.Role` (an int on the wire, what `clickable(role = …)` takes)
   is the guest's one `Role`; the call-record emitter excludes `androidx.compose.ui.semantics.Role` so a second class does not
-  shadow it, and the scope's `Hand` table decodes the int on the host (`decodeRole`). The five other Role constants Compose has
-  (`ValuePicker`, `Carousel`) are not in the hand mirror: adding them is a values-module change of its own.
+  shadow it, and the scope's `Hand` table decodes the int on the host (`decodeRole`). The hand mirror has all nine roles
+  Compose has (0 `Button` … 6 `DropdownList`, 7 `ValuePicker`, 8 `Carousel`), and the host decodes an int it does not know to
+  NO role (never `Button`): a newer guest's role on an older host is left unset, not announced wrongly.
+- **The record of the lock (level 2 of `values.lock.json`).** It adds 87 entries: the 39 recorded setters and functions, and 48
+  call records from adding `androidx.compose.ui.autofill` and `androidx.compose.ui.semantics` to `values.json`'s packages
+  (the 36 `ContentType` and 5 `ContentDataType` constants and `ContentType.plus`, `CollectionInfo`, `CollectionItemInfo` and
+  `InputTextSuggestionState` constructors, the two `LiveRegionMode` constants, `ProgressBarRangeInfo.Indeterminate`). Each
+  is something a guest may construct; the legacy `AutofillTree` and `AutofillType` and the generated `Role` are excluded
+  (entries are never dropped later). `awtRole` (desktop-only) is excluded from the guest API (`excluded` in the scope's config).
+- **K13 for adopters: the Boolean answer is dropped.** A semantics action's answer to the accessibility service is always
+  `true`, so an action the guest cannot perform must be LEFT OUT of the block, not answered `false`. Example: Compose's
+  `pageUp`/`pageDown` answer `false` at a list's edge; a guest that always offers them has TalkBack announce success at the edge.
+  State-driven availability (`if (canPageDown) pageDown { … }`) is the rule.
+- **Slice 2's wire shape.** Actions route through the modifier-event path (an event handle per action), and `ExtraSemantics`
+  (511) has no event field. `redwoodApiGenerate` accepts a property added to an existing modifier (it refuses removals), so
+  slice 2 adds the field to 511 before the 0.5.0 freeze; after the freeze it must take a new tag (an old bundle would
+  not send the field). MS4_PLAN's MS4-45 row carries this as the remainder's freeze condition.
+- **The editor.** A screen with `Modifier.semantics { … }` is RawCode today (`ComposeIngestTest.aScreenWithSemanticsIsRawCodeInTheEditorToday`:
+  "`.semantics(…)` is not a generated modifier"): an editor gap owned by MS4-17i, not fixed here.
 - **`progressSemantics` is its own wire element** (`ExtraProgressSemantics`, tag 512): Compose sets `progressBarRangeInfo` from a
   `ProgressBarRangeInfo` whose range is not a call record, so the guest sends the numbers and the host calls Compose's
   `progressSemantics`. The two overloads are the two Google samples' gate.

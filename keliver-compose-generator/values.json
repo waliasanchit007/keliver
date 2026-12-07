@@ -115,7 +115,8 @@
     },
     {
       "type": "androidx.compose.ui.semantics.SemanticsPropertyReceiver",
-      "apiPackage": "true"
+      "apiPackage": "true",
+      "excluded": ["awtRole"]
     }
   ],
   "excludeKeys": {

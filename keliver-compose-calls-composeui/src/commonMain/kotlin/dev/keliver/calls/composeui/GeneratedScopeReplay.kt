@@ -626,7 +626,7 @@ internal fun androidx.compose.ui.semantics.SemanticsPropertyReceiver.replaySeman
       933 -> maxTextLength = a.getValue("maxTextLength").jsonPrimitive.int // androidx.compose.ui.semantics.SemanticsPropertyReceiver#maxTextLength=
       934 -> paneTitle = a.getValue("paneTitle").jsonPrimitive.content // androidx.compose.ui.semantics.SemanticsPropertyReceiver#paneTitle=
       935 -> progressBarRangeInfo = (GeneratedReplay.replay(a.getValue("progressBarRangeInfo")) as androidx.compose.ui.semantics.ProgressBarRangeInfo) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#progressBarRangeInfo=
-      936 -> role = decodeRole(a.getValue("role")) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#role=
+      936 -> decodeRole(a.getValue("role"))?.let { role = it } // androidx.compose.ui.semantics.SemanticsPropertyReceiver#role=
       937 -> selected = a.getValue("selected").jsonPrimitive.boolean // androidx.compose.ui.semantics.SemanticsPropertyReceiver#selected=
       938 -> shape = (GeneratedReplay.replay(a.getValue("shape")) as androidx.compose.ui.graphics.Shape) // androidx.compose.ui.semantics.SemanticsPropertyReceiver#shape=
       939 -> stateDescription = a.getValue("stateDescription").jsonPrimitive.content // androidx.compose.ui.semantics.SemanticsPropertyReceiver#stateDescription=

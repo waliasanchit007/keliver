@@ -6,11 +6,6 @@ package dev.keliver.compose.ui.semantics
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver` as the widget API names it: the guest's recorded scope. */
 public typealias SemanticsPropertyReceiver = dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver
 
-@Deprecated("Keliver: `SemanticsPropertyReceiver.awtRole` is not recorded: its type (AccessibleRole) does not cross.", level = DeprecationLevel.ERROR)
-public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.awtRole: kotlin.Any?
-  get() = kotlin.error("not recorded")
-  set(value) = kotlin.error("not recorded")
-
 /** `androidx.compose.ui.semantics.SemanticsPropertyReceiver#collectionInfo=`, recorded (lock tag 917) and replayed on the host's real scope. */
 public var dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver.collectionInfo: dev.keliver.calls.compose.ui.semantics.CollectionInfo
   @Deprecated("Keliver: `SemanticsPropertyReceiver.collectionInfo` cannot be read in the guest: it is a setter, recorded for the host to apply, and the guest's recording has no value to read back.", level = DeprecationLevel.ERROR) get() = kotlin.error("not readable")

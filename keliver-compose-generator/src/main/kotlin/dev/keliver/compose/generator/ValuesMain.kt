@@ -59,6 +59,7 @@ fun loadValuesConfig(file: File): ValuesConfig {
         restarts = ss("restarts").toSet(),
         keepOnRestart = ss("keepOnRestart").toSet(),
         apiPackage = so["apiPackage"]?.jsonPrimitive?.content == "true",
+        excluded = ss("excluded").toSet(),
       )
     }.orEmpty(),
     widgetAliases = strings("widgetAliases"),

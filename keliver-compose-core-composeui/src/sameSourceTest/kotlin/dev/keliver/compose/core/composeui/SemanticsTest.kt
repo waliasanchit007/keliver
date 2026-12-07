@@ -88,7 +88,7 @@ class SemanticsTest {
             contentDescription = "described"
             stateDescription = "on"
             testTag = "t1"
-            role = GuestRole.Button
+            role = GuestRole.Switch
             heading()
             traversalIndex = 2f
             isTraversalGroup = true
@@ -103,11 +103,14 @@ class SemanticsTest {
     settle(host)
     onNodeWithTag("t1").assertContentDescriptionEquals("described")
     onNodeWithTag("t1").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "on"))
-    onNodeWithTag("t1").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+    // Not Button: Button is the old decoder's fallback, so only another role proves the int crossed.
+    onNodeWithTag("t1").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+    onNodeWithTag("t1").assert(SemanticsMatcher.expectValue(SemanticsProperties.TraversalIndex, 2f))
+    onNodeWithTag("t1").assert(SemanticsMatcher.expectValue(SemanticsProperties.IsTraversalGroup, true))
     onNodeWithTag("t1").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
     onNodeWithTag("t1").assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "bad"))
     onNodeWithTag("t2").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text))
-    onNodeWithTag("t3").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentType))
+    onNodeWithTag("t3").assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentType, androidx.compose.ui.autofill.ContentType.Username))
   }
 
   @Test fun aStateTheBlockReadsReachesTheTreeWhenItChanges() = runComposeUiTest {
