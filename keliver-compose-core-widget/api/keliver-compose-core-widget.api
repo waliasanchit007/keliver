@@ -1312,8 +1312,10 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun ExtraOnFocusChanged (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraOnFocusChanged;)V
 	public abstract fun ExtraOnFocusEvent (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraOnFocusEvent;)V
 	public abstract fun ExtraPress (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraPress;)V
+	public abstract fun ExtraProgressSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraProgressSemantics;)V
 	public abstract fun ExtraRetained ()Ldev/keliver/compose/core/widget/ExtraRetained;
 	public abstract fun ExtraRetainedEntry ()Ldev/keliver/compose/core/widget/ExtraRetainedEntry;
+	public abstract fun ExtraSemantics (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/ExtraSemantics;)V
 	public abstract fun ExtraShimmer ()Ldev/keliver/compose/core/widget/ExtraShimmer;
 	public abstract fun ExtraSlotPlaceholder ()Ldev/keliver/compose/core/widget/ExtraSlotPlaceholder;
 	public abstract fun GenAlpha1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenAlpha1;)V

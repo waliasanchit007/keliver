@@ -1,6 +1,6 @@
 {
-  "level": 1,
-  "nextTag": 869,
+  "level": 2,
+  "nextTag": 956,
   "producers": {
     "androidx.compose.animation.ContentTransform#<init>(targetContentEnter:EnterTransition,initialContentExit:ExitTransition,targetContentZIndex:Float,sizeTransform:SizeTransform?)": {
       "tag": 1,
@@ -2475,6 +2475,218 @@
       "since": 1,
       "wire": {}
     },
+    "androidx.compose.ui.autofill.ContentDataType.Companion#Date": {
+      "tag": 869,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentDataType.Companion#List": {
+      "tag": 870,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentDataType.Companion#None": {
+      "tag": 871,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentDataType.Companion#Text": {
+      "tag": 872,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentDataType.Companion#Toggle": {
+      "tag": 873,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType#plus(other:ContentType)": {
+      "tag": 874,
+      "since": 2,
+      "wire": {
+        "other": 2
+      }
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#AddressAuxiliaryDetails": {
+      "tag": 875,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#AddressCountry": {
+      "tag": 876,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#AddressLocality": {
+      "tag": 877,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#AddressRegion": {
+      "tag": 878,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#AddressStreet": {
+      "tag": 879,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#BirthDateDay": {
+      "tag": 880,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#BirthDateFull": {
+      "tag": 881,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#BirthDateMonth": {
+      "tag": 882,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#BirthDateYear": {
+      "tag": 883,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#CreditCardExpirationDate": {
+      "tag": 884,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#CreditCardExpirationDay": {
+      "tag": 885,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#CreditCardExpirationMonth": {
+      "tag": 886,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#CreditCardExpirationYear": {
+      "tag": 887,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#CreditCardNumber": {
+      "tag": 888,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#CreditCardSecurityCode": {
+      "tag": 889,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#EmailAddress": {
+      "tag": 890,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#Gender": {
+      "tag": 891,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#NewPassword": {
+      "tag": 892,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#NewUsername": {
+      "tag": 893,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#Password": {
+      "tag": 894,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#PersonFirstName": {
+      "tag": 895,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#PersonFullName": {
+      "tag": 896,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#PersonLastName": {
+      "tag": 897,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#PersonMiddleInitial": {
+      "tag": 898,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#PersonMiddleName": {
+      "tag": 899,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#PersonNamePrefix": {
+      "tag": 900,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#PersonNameSuffix": {
+      "tag": 901,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#PhoneCountryCode": {
+      "tag": 902,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#PhoneNumber": {
+      "tag": 903,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#PhoneNumberDevice": {
+      "tag": 904,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#PhoneNumberNational": {
+      "tag": 905,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#PostalAddress": {
+      "tag": 906,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#PostalCode": {
+      "tag": 907,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#PostalCodeExtended": {
+      "tag": 908,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#SmsOtpCode": {
+      "tag": 909,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.autofill.ContentType.Companion#Username": {
+      "tag": 910,
+      "since": 2,
+      "wire": {}
+    },
     "androidx.compose.ui.geometry.CornerRadius#<init>(packedValue:Long)": {
       "tag": 323,
       "since": 1,
@@ -3561,6 +3773,47 @@
         "stop": 1,
         "fraction": 1
       }
+    },
+    "androidx.compose.ui.semantics.CollectionInfo#<init>(rowCount:Int,columnCount:Int)": {
+      "tag": 911,
+      "since": 2,
+      "wire": {
+        "rowCount": 2,
+        "columnCount": 2
+      }
+    },
+    "androidx.compose.ui.semantics.CollectionItemInfo#<init>(rowIndex:Int,rowSpan:Int,columnIndex:Int,columnSpan:Int)": {
+      "tag": 912,
+      "since": 2,
+      "wire": {
+        "rowIndex": 2,
+        "rowSpan": 2,
+        "columnIndex": 2,
+        "columnSpan": 2
+      }
+    },
+    "androidx.compose.ui.semantics.InputTextSuggestionState#<init>(isCommittedByInputMethodEditor:Boolean,isTransliterationSuggestionSelected:Boolean)": {
+      "tag": 913,
+      "since": 2,
+      "wire": {
+        "isCommittedByInputMethodEditor": 2,
+        "isTransliterationSuggestionSelected": 2
+      }
+    },
+    "androidx.compose.ui.semantics.LiveRegionMode.Companion#Assertive": {
+      "tag": 914,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.semantics.LiveRegionMode.Companion#Polite": {
+      "tag": 915,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.semantics.ProgressBarRangeInfo.Companion#Indeterminate": {
+      "tag": 916,
+      "since": 2,
+      "wire": {}
     },
     "androidx.compose.ui.text.AnnotatedString#<init>(text:String,annotations:List<AnnotatedString.Range<AnnotatedString.Annotation>>)": {
       "tag": 495,
@@ -6361,6 +6614,261 @@
       "wire": {
         "left": 1,
         "top": 1
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#collectionInfo=": {
+      "tag": 917,
+      "since": 2,
+      "wire": {
+        "collectionInfo": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#collectionItemInfo=": {
+      "tag": 918,
+      "since": 2,
+      "wire": {
+        "collectionItemInfo": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#contentDataType=": {
+      "tag": 919,
+      "since": 2,
+      "wire": {
+        "contentDataType": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#contentDescription=": {
+      "tag": 920,
+      "since": 2,
+      "wire": {
+        "contentDescription": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#contentType=": {
+      "tag": 921,
+      "since": 2,
+      "wire": {
+        "contentType": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#dialog()": {
+      "tag": 952,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#disabled()": {
+      "tag": 948,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#editableText=": {
+      "tag": 922,
+      "since": 2,
+      "wire": {
+        "editableText": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#error(description:String)": {
+      "tag": 954,
+      "since": 2,
+      "wire": {
+        "description": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#focused=": {
+      "tag": 923,
+      "since": 2,
+      "wire": {
+        "focused": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#heading()": {
+      "tag": 946,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#hideFromAccessibility()": {
+      "tag": 950,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#imeAction=": {
+      "tag": 924,
+      "since": 2,
+      "wire": {
+        "imeAction": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#inputText=": {
+      "tag": 925,
+      "since": 2,
+      "wire": {
+        "inputText": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#inputTextSuggestionState=": {
+      "tag": 926,
+      "since": 2,
+      "wire": {
+        "inputTextSuggestionState": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#invisibleToUser()": {
+      "tag": 949,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#isContainer=": {
+      "tag": 927,
+      "since": 2,
+      "wire": {
+        "isContainer": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#isEditable=": {
+      "tag": 928,
+      "since": 2,
+      "wire": {
+        "isEditable": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#isSensitiveData=": {
+      "tag": 929,
+      "since": 2,
+      "wire": {
+        "isSensitiveData": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#isShowingTextSubstitution=": {
+      "tag": 930,
+      "since": 2,
+      "wire": {
+        "isShowingTextSubstitution": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#isTraversalGroup=": {
+      "tag": 931,
+      "since": 2,
+      "wire": {
+        "isTraversalGroup": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#liveRegion=": {
+      "tag": 932,
+      "since": 2,
+      "wire": {
+        "liveRegion": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#maxTextLength=": {
+      "tag": 933,
+      "since": 2,
+      "wire": {
+        "maxTextLength": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#paneTitle=": {
+      "tag": 934,
+      "since": 2,
+      "wire": {
+        "paneTitle": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#password()": {
+      "tag": 953,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#popup()": {
+      "tag": 951,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#progressBarRangeInfo=": {
+      "tag": 935,
+      "since": 2,
+      "wire": {
+        "progressBarRangeInfo": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#role=": {
+      "tag": 936,
+      "since": 2,
+      "wire": {
+        "role": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#selectableGroup()": {
+      "tag": 955,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#selected=": {
+      "tag": 937,
+      "since": 2,
+      "wire": {
+        "selected": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#shape=": {
+      "tag": 938,
+      "since": 2,
+      "wire": {
+        "shape": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#stateDescription=": {
+      "tag": 939,
+      "since": 2,
+      "wire": {
+        "stateDescription": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#testTag=": {
+      "tag": 940,
+      "since": 2,
+      "wire": {
+        "testTag": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#text=": {
+      "tag": 941,
+      "since": 2,
+      "wire": {
+        "text": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#textCompositionRange=": {
+      "tag": 942,
+      "since": 2,
+      "wire": {
+        "textCompositionRange": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#textEntryKey()": {
+      "tag": 947,
+      "since": 2,
+      "wire": {}
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#textSelectionRange=": {
+      "tag": 943,
+      "since": 2,
+      "wire": {
+        "textSelectionRange": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#textSubstitution=": {
+      "tag": 944,
+      "since": 2,
+      "wire": {
+        "textSubstitution": 2
+      }
+    },
+    "androidx.compose.ui.semantics.SemanticsPropertyReceiver#traversalIndex=": {
+      "tag": 945,
+      "since": 2,
+      "wire": {
+        "traversalIndex": 2
       }
     }
   }

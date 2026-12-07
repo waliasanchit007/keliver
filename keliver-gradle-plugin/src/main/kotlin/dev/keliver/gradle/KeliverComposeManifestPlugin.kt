@@ -24,6 +24,8 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.SetProperty
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
@@ -55,10 +57,16 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 @Suppress("unused") // Invoked reflectively by Gradle.
 public class KeliverComposeManifestPlugin : Plugin<Project> {
   override fun apply(project: Project) {
+    val extension = project.extensions.create("keliverComposeManifest", KeliverComposeManifestExtension::class.java)
     val task = project.tasks.register(TASK_NAME, KeliverComposeManifestTask::class.java) {
       it.description = "Derives the bundle's keliver.compose (generated groups and levels) from the generated ComposeApi constants"
       it.outputFile.convention(project.layout.buildDirectory.file("keliver/compose-manifest.txt"))
+      it.requiredKeys.convention(extension.requiredKeys)
     }
+    // A project that applies the app components plugin has a group of its own (key 100): its item must be found.
+    // (The documented layout applies that plugin to the host-side module, not to the bundle module: there the
+    // bundle module names the key itself, `keliverComposeManifest { requiredKeys.add("100") }`.)
+    project.plugins.withId("dev.keliver.app-components") { extension.requiredKeys.add(ComposeManifest.APP_COMPONENTS_KEY) }
     project.plugins.withId("org.jetbrains.kotlin.multiplatform") {
       val kotlin = project.extensions.getByType(KotlinMultiplatformExtension::class.java)
       // Zipline compiles the js target (wasm targets are KotlinJsIrTargets too, and are not bundles).
@@ -104,6 +112,17 @@ public class KeliverComposeManifestPlugin : Plugin<Project> {
 
 private const val TASK_NAME = "keliverComposeManifest"
 
+/**
+ * `keliverComposeManifest { requiredKeys.add("100") }` (MS4-23 R3): keys whose `keliver.compose[<key>@<level>]` item
+ * the guest's JS classpath MUST hold. A required key that no klib carries fails the build instead of reading as "not
+ * needed". An app with components names `100` in its bundle module (the sibling module that holds the generated key-100
+ * group is where it comes from); applying `dev.keliver.app-components` to this module adds it too.
+ */
+public abstract class KeliverComposeManifestExtension {
+  /** Dependency tags (`10`, `100`, ...) or `values`. */
+  public abstract val requiredKeys: SetProperty<String>
+}
+
 /** Writes the guest's `keliver.compose` value (empty: the guest uses no generated group) to [outputFile]. */
 @DisableCachingByDefault(because = "Reading the classpath is cheaper than a cache round trip")
 public abstract class KeliverComposeManifestTask : DefaultTask() {
@@ -112,17 +131,30 @@ public abstract class KeliverComposeManifestTask : DefaultTask() {
   @get:PathSensitive(PathSensitivity.RELATIVE)
   public abstract val classpath: ConfigurableFileCollection
 
+  /** Keys the classpath must hold an item for (the extension's `requiredKeys`). */
+  @get:Input
+  public abstract val requiredKeys: SetProperty<String>
+
   @get:OutputFile
   public abstract val outputFile: RegularFileProperty
 
   @TaskAction
   internal fun derive() {
-    val levels = try {
-      ComposeManifest.scan(classpath.files)
+    val scanned = try {
+      ComposeManifest.inspect(classpath.files)
     } catch (e: ComposeManifest.Malformed) {
       throw GradleException("keliver: ${e.message}")
     }
-    val value = ComposeManifest.format(levels)
+    // Fail closed (MS4-23 R3): a group that is on the classpath, or the app's, but whose item was not found.
+    val invalid = requiredKeys.get().filterNot { ComposeManifest.isValidKey(it) }
+    if (invalid.isNotEmpty()) {
+      throw GradleException("keliver: keliverComposeManifest { requiredKeys } names $invalid: a key is a dependency tag (1 to 2000) or 'values'")
+    }
+    val problems = ComposeManifest.crossCheck(scanned, requiredKeys.get())
+    if (problems.isNotEmpty()) {
+      throw GradleException(problems.joinToString("\n") { "keliver: $it" })
+    }
+    val value = ComposeManifest.format(scanned.levels)
     outputFile.get().asFile.apply { parentFile.mkdirs() }.writeText(value + "\n")
     logger.info("keliver: ${ComposeManifest.METADATA_KEY} = '$value'")
   }

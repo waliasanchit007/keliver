@@ -897,6 +897,37 @@ Do: a visual that must track a gesture every frame uses the host widget (the def
 host from its own state: 0 differing pixels) rather than branching on a remote state's observed field. Owner: MS4-43 records the
 latency; MS4-51a decides whether a debug-build report of such reads is worth building.
 
+### U50. A guest built WITHOUT `dev.keliver.compose-manifest` carries no `keliver.compose`, and a host admits it ungated — OPEN, RECORDED; CLOSED BY R1/R5 (found 2026-12-07, MS4-23 R3)
+
+- The cross-check (design §33.1) fails the build only for a guest that applies the plugin. A guest that does not (every
+  guest today: the scaffolders and the reference app do not apply it) writes no field, however many generated groups it
+  uses, and a host reads "no field" as "needs nothing". It cannot be detected from the compiled JS: a production compile
+  removes the marker (design §33.1's table).
+- Closed in two parts: the scaffolders and docs add `id 'dev.keliver.compose-manifest'` to the guest build, and write
+  `requiredKeys.add("100")` for an app with components (R1/R5, MS5's tools release); and MS4-32's host refuses a bundle that
+  needs a generated group but carries no field (a host that also serves the legacy schema limits such a bundle to it).
+
+Plan: docs/MS4_PLAN.md, "MS4-23's remainder after PR #404".
+
+### U49. Semantics: callback members, `FillableData`, and three Google samples that still differ — OPEN, RECORDED (found 2026-12-06, MS4-45)
+
+- Every semantics member that takes a `(…) -> Boolean` (`onClick`, `onLongClick`, `customActions`, `onFillData`, `setText`,
+  `scrollBy`, the page, expand and dismiss actions) is an error stub: docs/COMPOSE_GENERATOR_DESIGN.md §34 decides K13
+  (answer `true`, send the action as an event) and the second slice builds it. `FillableData` needs a string-carrying event,
+  so `AutofillableTextFieldWithFillableDataSemantics` stays out of the compiling set.
+- `SwitchWithThumbIconSample` does not compile for a reason that is not semantics: `SwitchDefaults.IconSize` is a design-token
+  constant (`SwitchTokens.IconHandleSize`) the Defaults mirror does not snapshot. The two `WideNavigationRail` samples need the
+  M3 1.4 widgets and four icons (MS4-19): they count under MS4-50's gate ("Material 3 1.4's additions", which names
+  `WideNavigationRail`). Both stay in `samples.manifest` with their reasons.
+- K13's rule for adopters (§34): a semantics action's Boolean answer is dropped (always `true`), so an action the guest cannot
+  perform must be LEFT OUT of the block, e.g. `pageUp`/`pageDown` at a list's edge, where Compose itself answers `false`.
+- A screen with `Modifier.semantics { … }` is RawCode in the editor (`.semantics(…)` is not a generated modifier;
+  `ComposeIngestTest.aScreenWithSemanticsIsRawCodeInTheEditorToday`): an editor gap owned by MS4-17i.
+- A semantics block is recorded where `Modifier.semantics {}` is written (not on the widget's stub), so a state it reads
+  recomposes the writer.
+
+Plan: docs/COMPOSE_GENERATOR_DESIGN.md §34 and MS4_PLAN's MS4-45 row (the remainder, and its freeze condition).
+
 ### U48. Core's containers: what a guest cannot do yet — OPEN, NARROWED (found 2026-12-05, MS4-18 slice 2; narrowed by the remainder PR)
 
 Fixed by the MS4-18 remainder (design §32): `SwipeToDismissBox(onDismiss)` (enum events cross by name),

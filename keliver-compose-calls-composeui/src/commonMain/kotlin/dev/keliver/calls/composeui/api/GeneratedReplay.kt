@@ -11,5 +11,5 @@ public object ComposeApi {
   public const val KEY: String = "values"
 
   /** The level of the lock these renderers were generated at. */
-  public const val LEVEL: Int = 1
+  public const val LEVEL: Int = 2
 }

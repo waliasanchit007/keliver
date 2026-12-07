@@ -54,6 +54,32 @@ class ComposeIngestTest {
     assertEquals(listOf("TextField#79"), types("TextField(value = b.name, onValueChange = { b.type(it) })"))
   }
 
+  /** MS4-45 (L6): what the editor does with a screen that writes `Modifier.semantics { … }` (D14: RawCode or not). */
+  @Test fun aScreenWithSemanticsIsRawCodeInTheEditorToday() {
+    val source = """
+      package app.screens
+
+      import androidx.compose.runtime.Composable
+      import dev.keliver.compose.foundation.layout.Column
+      import dev.keliver.compose.material3.Text
+      import dev.keliver.compose.ui.Modifier
+      import dev.keliver.compose.ui.semantics.contentDescription
+      import dev.keliver.compose.ui.semantics.semantics
+
+      @Composable
+      fun S() {
+        Column {
+          Text("hello", modifier = Modifier.semantics { contentDescription = "x" })
+        }
+      }
+    """.trimIndent() + "\n"
+    val rec = Recognizer.recognize("app/screens/S.kt", source) ?: error("no screen")
+    // Today the editor keeps `Modifier.semantics { }` as RawCode (KNOWN_BUGS U49, an editor gap owned by MS4-17i). When
+    // MS4-17i teaches the recognizer the recorded blocks, this fails: change it to expect no raw reason.
+    assertEquals(1, rec.rawReasons.size, "${rec.rawReasons}")
+    assertTrue("is not a generated modifier" in rec.rawReasons.single(), rec.rawReasons.single())
+  }
+
   private fun inputsScreen(body: String): String = """
     package app.screens
 

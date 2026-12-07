@@ -13,9 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package example.guest.api
+package dev.keliver.compose.ui.autofill
 
-// A stand-in for the app components group's guest constants, generated into the guest's own module.
-public object ComposeApi {
-  public const val MANIFEST_ITEM: String = "keliver.compose[100@2]"
-}
+import dev.keliver.compose.ui.Modifier
+import dev.keliver.compose.ui.semantics.contentType
+import dev.keliver.compose.ui.semantics.semantics
+
+/** MS4-45: Compose's own definition of `Modifier.contentType(contentType)` is `semantics { this.contentType = contentType }`. */
+public fun Modifier.contentType(contentType: ContentType): Modifier = semantics { this.contentType = contentType }

@@ -211,6 +211,8 @@ import dev.keliver.schema.Widget
     ExtraFocusProperties::class,
     ExtraFocusRestorer::class,
     ExtraFocusManager::class,
+    ExtraSemantics::class,
+    ExtraProgressSemantics::class,
   ],
   dependencies = [
   ],
