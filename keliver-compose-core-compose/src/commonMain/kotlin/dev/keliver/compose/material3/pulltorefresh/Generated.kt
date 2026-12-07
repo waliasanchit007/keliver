@@ -5,8 +5,11 @@
 package dev.keliver.compose.material3.pulltorefresh
 
 import dev.keliver.compose.core.compose.GenPullToRefreshBox1
+import dev.keliver.compose.core.compose.GenPullToRefreshDefaultsIndicator1
 import dev.keliver.compose.foundation.layout.BoxScopeInstance
+import dev.keliver.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator
 import dev.keliver.compose.ui.Alignment
+import dev.keliver.compose.ui.Modifier
 
 /** [PullToRefreshBox] is a container that expects a scrollable layout as content and adds gesture support for manually refreshing when the user swipes downward at the beginning of the content. */
 @androidx.compose.runtime.Composable
@@ -16,6 +19,7 @@ public fun PullToRefreshBox(
   modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
   state: dev.keliver.compose.material3.pulltorefresh.PullToRefreshState = rememberPullToRefreshState(),
   contentAlignment: dev.keliver.compose.ui.Alignment = Alignment.TopStart,
+  indicator: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.BoxScope.() -> kotlin.Unit = { Indicator( modifier = Modifier.align(Alignment.TopCenter), isRefreshing = isRefreshing, state = state, ) },
   content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.BoxScope.() -> kotlin.Unit,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
@@ -26,21 +30,53 @@ public fun PullToRefreshBox(
     state = stateWire,
     stateReport = state::onHostReport,
     contentAlignment = contentAlignment,
+    indicator = { BoxScopeInstance.indicator() },
     content = { BoxScopeInstance.content() },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'indicator': its default: `PullToRefreshDefaults.Indicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
-@androidx.compose.runtime.Composable
-public fun PullToRefreshBox(
-  isRefreshing: kotlin.Boolean,
-  onRefresh: () -> kotlin.Unit,
-  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
-  state: dev.keliver.compose.material3.pulltorefresh.PullToRefreshState = rememberPullToRefreshState(),
-  contentAlignment: dev.keliver.compose.ui.Alignment = Alignment.TopStart,
-  indicator: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.BoxScope.() -> kotlin.Unit = TODO("unreachable"),
-  content: @androidx.compose.runtime.Composable dev.keliver.compose.foundation.layout.BoxScope.() -> kotlin.Unit,
-): Unit = throw UnsupportedOperationException("Keliver: 'indicator': its default: `PullToRefreshDefaults.Indicator`: it is a composable that draws, not a value (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+/** The guest's `androidx.compose.material3.pulltorefresh.PullToRefreshDefaults`: the members the generated API names (design §5–§7). */
+public object PullToRefreshDefaults {
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val IndicatorMaxDistance: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(80f)
+
+  /** A reference: the host reads `PullToRefreshDefaults.indicatorColor` where the widget renders. */
+  public val indicatorColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("PullToRefreshDefaults.indicatorColor")
+
+  /** A reference: the host reads `PullToRefreshDefaults.indicatorContainerColor` where the widget renders. */
+  public val indicatorContainerColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("PullToRefreshDefaults.indicatorContainerColor")
+
+  /** The default indicator for [PullToRefreshBox]. */
+  @androidx.compose.runtime.Composable
+  public fun Indicator(
+    state: dev.keliver.compose.material3.pulltorefresh.PullToRefreshState,
+    isRefreshing: kotlin.Boolean,
+    modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+    containerColor: dev.keliver.compose.ui.graphics.Color = PullToRefreshDefaults.indicatorContainerColor,
+    color: dev.keliver.compose.ui.graphics.Color = PullToRefreshDefaults.indicatorColor,
+    maxDistance: dev.keliver.compose.ui.unit.Dp = PullToRefreshDefaults.IndicatorMaxDistance,
+  ) {
+    val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+    val default_containerColor = PullToRefreshDefaults.indicatorContainerColor
+    val default_color = PullToRefreshDefaults.indicatorColor
+    val default_maxDistance = PullToRefreshDefaults.IndicatorMaxDistance
+    val stateWire = state.remote.bind()
+    GenPullToRefreshDefaultsIndicator1(
+      state = stateWire,
+      stateReport = state::onHostReport,
+      isRefreshing = isRefreshing,
+      containerColor = if (containerColor == default_containerColor) null else containerColor,
+      color = if (color == default_color) null else color,
+      maxDistance = if (maxDistance == default_maxDistance) null else maxDistance,
+      modifierEvent = split.events,
+      modifier = split.modifier,
+    )
+  }
+}
 
