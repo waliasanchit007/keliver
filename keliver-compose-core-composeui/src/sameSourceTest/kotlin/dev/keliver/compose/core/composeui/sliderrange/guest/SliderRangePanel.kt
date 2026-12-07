@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package dev.keliver.compose.core.composeui.samples.guest
+package dev.keliver.compose.core.composeui.sliderrange.guest
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

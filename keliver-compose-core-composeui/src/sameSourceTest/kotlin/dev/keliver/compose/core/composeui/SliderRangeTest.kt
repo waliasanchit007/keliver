@@ -33,8 +33,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
-import dev.keliver.compose.core.composeui.samples.guest.SliderRangePanel as GuestSliderRangePanel
-import dev.keliver.compose.core.composeui.samples.native.SliderRangePanel as NativeSliderRangePanel
+import dev.keliver.compose.core.composeui.sliderrange.guest.SliderRangePanel as GuestSliderRangePanel
+import dev.keliver.compose.core.composeui.sliderrange.native.SliderRangePanel as NativeSliderRangePanel
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

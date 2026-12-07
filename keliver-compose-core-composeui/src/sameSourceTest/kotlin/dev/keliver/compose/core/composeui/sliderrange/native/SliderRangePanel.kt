@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package dev.keliver.compose.core.composeui.samples.native
+package dev.keliver.compose.core.composeui.sliderrange.native
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
