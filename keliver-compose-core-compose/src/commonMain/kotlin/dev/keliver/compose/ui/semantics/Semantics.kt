@@ -24,7 +24,7 @@ import dev.keliver.compose.core.compose.ExtraSemanticsImpl
 import dev.keliver.compose.ui.Modifier
 
 /*
- * MS4-45 (docs/COMPOSE_GENERATOR_DESIGN.md §33): Compose's `Modifier.semantics {}` and `clearAndSetSemantics {}`,
+ * MS4-45 (docs/COMPOSE_GENERATOR_DESIGN.md §34): Compose's `Modifier.semantics {}` and `clearAndSetSemantics {}`,
  * written against the guest's recorded `SemanticsPropertyReceiver` (G3's mechanism, keliver-compose-calls). The
  * block runs here, once each time the modifier is written, recording each property it sets; the recording
  * crosses as JSON text on the modifier's wire element and the host replays it inside Compose's own `semantics {}`.

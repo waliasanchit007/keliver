@@ -1654,9 +1654,9 @@ dropped parameter, so a login form (an email keyboard, a password, an IME "Done"
   `*Defaults` object (`DatePickerDefaults.YearMonthSkeleton`) is `Owner.member` in the host's replay (so a Compose that
   changes the skeleton is followed), and the value snapshotted when generated in the guest's mirror, which has no such member.
 
-## 33. MS4-45: semantics (`Modifier.semantics {}`, `clearAndSetSemantics {}`)
+## 34. MS4-45: semantics (`Modifier.semantics {}`, `clearAndSetSemantics {}`)
 
-(§32 is MS4-18 slice 2; §31 follows it in this file.)
+(Placed after §32, MS4-18 slice 2; §31 follows it in this file; §33 is MS4-23's gate, further down.)
 
 - **A recorded scope, G3's mechanism.** `SemanticsPropertyReceiver` is a configured scope (`values.json`'s `scopes`): the guest
   mirror records every call and the host replays it on the real receiver inside Compose's own `Modifier.semantics {}`. The block

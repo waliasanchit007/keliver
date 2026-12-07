@@ -215,7 +215,7 @@ public data class ExtraFocusManager(
 )
 
 /*
- * MS4-45, semantics (docs/COMPOSE_GENERATOR_DESIGN.md §33). `Modifier.semantics {}` and `clearAndSetSemantics {}`
+ * MS4-45, semantics (docs/COMPOSE_GENERATOR_DESIGN.md §34). `Modifier.semantics {}` and `clearAndSetSemantics {}`
  * carry the guest's recorded block as JSON text ([block], an array of commands in the shared values lock's
  * `scopes` tags, as G3's draw modifiers); the host replays it inside Compose's own `semantics {}`, so the host's
  * semantics tree is built by Compose from the guest's values. No size and no event: the block is recorded

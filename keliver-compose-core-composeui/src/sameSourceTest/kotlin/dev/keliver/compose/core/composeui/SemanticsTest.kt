@@ -57,7 +57,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 
 /**
- * MS4-45 (docs/COMPOSE_GENERATOR_DESIGN.md §33): what a guest's `Modifier.semantics {}`, `clearAndSetSemantics {}`,
+ * MS4-45 (docs/COMPOSE_GENERATOR_DESIGN.md §34): what a guest's `Modifier.semantics {}`, `clearAndSetSemantics {}`,
  * `testTag`, `progressSemantics` and `contentType` put in the HOST's semantics tree: each property the guest sets is
  * the property Compose's own `semantics {}` holds, and a state the block reads reaches the tree when it changes.
  * (Google's own semantics samples, compared with native Compose by the oracle, are GoogleSamplesTest.)

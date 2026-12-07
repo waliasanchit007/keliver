@@ -26,7 +26,7 @@ import dev.keliver.compose.core.modifier.ExtraProgressSemantics
 import dev.keliver.compose.core.modifier.ExtraSemantics
 
 /**
- * MS4-45 (docs/COMPOSE_GENERATOR_DESIGN.md §33): the host's half of `Modifier.semantics {}` and
+ * MS4-45 (docs/COMPOSE_GENERATOR_DESIGN.md §34): the host's half of `Modifier.semantics {}` and
  * `clearAndSetSemantics {}`. The guest's recorded block is parsed once per change and replayed inside Compose's
  * own `semantics {}`, so the node's semantics are what Compose gives the same properties set natively.
  */

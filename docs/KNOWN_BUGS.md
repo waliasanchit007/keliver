@@ -887,7 +887,7 @@ threading bug rather than a wiring bug.
 ### U49. Semantics: callback members, `FillableData`, and three Google samples that still differ — OPEN, RECORDED (found 2026-12-06, MS4-45)
 
 - Every semantics member that takes a `(…) -> Boolean` (`onClick`, `onLongClick`, `customActions`, `onFillData`, `setText`,
-  `scrollBy`, the page, expand and dismiss actions) is an error stub: docs/COMPOSE_GENERATOR_DESIGN.md §33 decides K13
+  `scrollBy`, the page, expand and dismiss actions) is an error stub: docs/COMPOSE_GENERATOR_DESIGN.md §34 decides K13
   (answer `true`, send the action as an event) and the second slice builds it. `FillableData` needs a string-carrying event,
   so `AutofillableTextFieldWithFillableDataSemantics` stays out of the compiling set.
 - `SwitchWithThumbIconSample` does not compile for a reason that is not semantics: `SwitchDefaults.IconSize` is a design-token
@@ -898,7 +898,7 @@ threading bug rather than a wiring bug.
 - A semantics block is recorded where `Modifier.semantics {}` is written (not on the widget's stub), so a state it reads
   recomposes the writer.
 
-Plan: docs/COMPOSE_GENERATOR_DESIGN.md §33; the second slice's cost is in MS4-45's PR.
+Plan: docs/COMPOSE_GENERATOR_DESIGN.md §34; the second slice's cost is in MS4-45's PR.
 
 ### U48. Core's containers: four things a guest cannot do yet — OPEN, RECORDED (found 2026-12-05, MS4-18 slice 2)
 
