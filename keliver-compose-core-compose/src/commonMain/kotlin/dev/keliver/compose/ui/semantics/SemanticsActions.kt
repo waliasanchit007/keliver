@@ -28,13 +28,14 @@ import dev.keliver.compose.ui.autofill.fillableDataOf
  *
  * K13: the lambdas stay in the guest. The host offers each action on its semantics node, answers `true` at once
  * and sends the action to the guest as an event (a word list, then the modifier's handle: the action's position,
- * then its arguments). The Boolean a guest's lambda returns is DROPPED (the accessibility service has already been
+ * the 16-bit hash of its kind and label, then its arguments). The Boolean a guest's lambda returns is DROPPED (the accessibility service has already been
  * told "done"). So an action the guest cannot perform must be LEFT OUT of the block: build the block from state
  * (`if (canPageDown) pageDown { … }`), as a native screen would answer `false`.
  *
  * Left out (no guest mirror, listed in KNOWN_BUGS U54): `getTextLayoutResult`, `scrollByOffset`,
  * `getScrollViewportLength`, `indexForKey` (the host asks the guest and needs the answer in the same call),
- * `onImeAction` (its `ImeAction` argument), the scroll axis ranges and `toggleableState`.
+ * `onImeAction` (its `ImeAction` argument; permanent gaps for 0.5.0, K13 and U54) and the scroll axis ranges
+ * (scheduled, MS4-45's remainder).
  */
 
 /** One action (or the fill data) a block set: [kind] names Compose's member, [label] is its optional label. */
@@ -47,7 +48,20 @@ internal class SemanticsActionEntry(
   val text: String? = null,
   /** The action was given a null lambda (Compose then holds the action with no handler). */
   val nullAction: Boolean = false,
-)
+) {
+  /** What the host sends after the position, so a shifted list cannot run another action ([semanticsActionHash]). */
+  val hash: Int = semanticsActionHash(kind, label)
+}
+
+/**
+ * The 16-bit identity of an action on the wire: FNV-1a over `kind`, a NUL and `label`, folded to 16 bits. The host
+ * computes the same (keliver-compose-core-composeui's `Semantics.kt`); both are part of the frozen event payload.
+ */
+internal fun semanticsActionHash(kind: String, label: String?): Int {
+  var h = 0x811C9DC5.toInt()
+  for (c in kind + "\u0000" + label.orEmpty()) h = (h xor c.code) * 16777619
+  return (h xor (h ushr 16)) and 0xFFFF
+}
 
 /** The host's words for an action's arguments: 16-bit halves for numbers, a length then one UTF-16 unit per word for text. */
 internal class ActionWords(private val words: IntArray, private var at: Int) {
@@ -91,14 +105,32 @@ internal class SemanticsActionRecording(val scope: SemanticsPropertyReceiver) {
     append(']')
   }
 
-  /** Runs the action the host sent: [words]'s first word is its position. */
+  /**
+   * Runs the action the host sent: [words] are its position, the 16-bit hash of its kind and label
+   * ([semanticsActionHash]), then its arguments. The host built its node from the list it last received, and the guest
+   * may have recomposed since, so the position can now name another action: the entry at the position runs only when
+   * its hash matches; else the first entry with the hash runs (the list shifted); else the event is DROPPED (the action
+   * is gone), and said once.
+   */
   fun dispatch(words: IntArray) {
-    val entry = entries.getOrNull(words.firstOrNull() ?: return) ?: return
-    entry.handler?.invoke(ActionWords(words, 1))
+    if (words.size < 2) return
+    val position = words[0]
+    val hash = words[1]
+    val entry = entries.getOrNull(position)?.takeIf { it.hash == hash } ?: entries.firstOrNull { it.hash == hash }
+    if (entry == null) {
+      if (!droppedSaid) {
+        droppedSaid = true
+        println("keliver: a semantics action event arrived for an action the guest no longer offers; dropped (the list changed before the host applied it).")
+      }
+      return
+    }
+    entry.handler?.invoke(ActionWords(words, 2))
   }
 
   companion object {
     const val CUSTOM = "custom"
+
+    private var droppedSaid = false
 
     /** The recording of the block that is running; blocks do not nest and the guest is single-threaded. */
     var current: SemanticsActionRecording? = null
@@ -151,6 +183,16 @@ public var SemanticsPropertyReceiver.fillableData: FillableData
     val recording = SemanticsActionRecording.current
     check(recording != null && recording.scope === this) { "Keliver: `fillableData` is only available inside a semantics block." }
     recording.set(SemanticsActionEntry("fillableData", null, null, text = value.textValue?.toString() ?: ""))
+  }
+
+/** `toggleableState = ToggleableState.On` (with `role = Role.Checkbox` on a merged custom row): the node's tri-state. */
+public var SemanticsPropertyReceiver.toggleableState: dev.keliver.compose.ui.state.ToggleableState
+  @Deprecated("Keliver: `SemanticsPropertyReceiver.toggleableState` cannot be read in the guest: it is a setter.", level = DeprecationLevel.ERROR)
+  get() = kotlin.error("not readable")
+  set(value) {
+    val recording = SemanticsActionRecording.current
+    check(recording != null && recording.scope === this) { "Keliver: `toggleableState` is only available inside a semantics block." }
+    recording.set(SemanticsActionEntry("toggleableState", null, null, text = value.name))
   }
 
 // Actions with no arguments. Each answer is dropped (K13): leave the action out when the guest cannot perform it.

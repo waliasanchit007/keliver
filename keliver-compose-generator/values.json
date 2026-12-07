@@ -116,9 +116,19 @@
     {
       "type": "androidx.compose.ui.semantics.SemanticsPropertyReceiver",
       "apiPackage": "true",
+      "errors": {
+        "getTextLayoutResult": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): the host would need the guest's answer in the same call; the host's Text sets it.",
+        "scrollByOffset": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): it suspends and returns a value; the host's scrollables set it.",
+        "getScrollViewportLength": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): the host would need the guest's answer in the same call.",
+        "indexForKey": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): the host would need the guest's answer in the same call; the host's lazy lists set it.",
+        "onImeAction": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): the host's text fields carry their own IME action.",
+        "performImeAction": "A permanent gap for 0.5.0 (K13, KNOWN_BUGS U54): Compose deprecates it for onImeAction, which is a gap too.",
+        "horizontalScrollAxisRange": "Scheduled (MS4-45's remainder, KNOWN_BUGS U54): not available in 0.5.0 until then.",
+        "verticalScrollAxisRange": "Scheduled (MS4-45's remainder, KNOWN_BUGS U54): not available in 0.5.0 until then."
+      },
       "excluded": [
         "awtRole",
-        "customActions", "fillableData",
+        "customActions", "fillableData", "toggleableState",
         "onClick", "onLongClick", "scrollBy", "scrollToIndex", "setProgress", "setSelection",
         "setText", "insertTextAtCursor", "onAutofillText", "setTextSubstitution", "showTextSubstitution",
         "clearTextSubstitution", "onFillData",

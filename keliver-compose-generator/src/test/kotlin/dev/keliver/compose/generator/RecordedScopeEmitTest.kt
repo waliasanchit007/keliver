@@ -178,6 +178,20 @@ class RecordedScopeEmitTest {
     }
   }
 
+  /**
+   * MS4-45 slice 2 (review L3): a name in the semantics scope's `excluded` list leaves the generated guest API (no stub),
+   * so it must be declared by hand; else a guest gets a bare "unresolved reference" and every overload vanishes silently.
+   * `awtRole` is the one exclusion that is deliberately not declared (desktop-only).
+   */
+  @Test fun everyExcludedSemanticsNameHasAHandDeclaration() {
+    val excluded = config.scopes.first { it.type == "androidx.compose.ui.semantics.SemanticsPropertyReceiver" }.excluded - "awtRole"
+    val hand = File("../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/ui/semantics/SemanticsActions.kt").readText()
+    for (name in excluded) {
+      val declared = Regex("""public (fun|var) SemanticsPropertyReceiver\.$name\b""").containsMatchIn(hand)
+      assertTrue(declared, "`$name` is excluded from the generated semantics API but SemanticsActions.kt does not declare it")
+    }
+  }
+
   @Test fun theHostValueIsTheOnlyOneTheRecorderCarries() {
     val bad = ScopeConfig(type = config.scopes.first { it.type == DRAW_SCOPE }.type, hostValues = setOf("center"))
     val broken = ValuesConfig(

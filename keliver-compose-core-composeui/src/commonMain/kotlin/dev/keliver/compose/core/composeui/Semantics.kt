@@ -53,6 +53,8 @@ import androidx.compose.ui.semantics.setSelection
 import androidx.compose.ui.semantics.setText
 import androidx.compose.ui.semantics.setTextSubstitution
 import androidx.compose.ui.semantics.showTextSubstitution
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.AnnotatedString
 import dev.keliver.calls.composeui.replaySemanticsPropertyReceiver
 import dev.keliver.compose.core.modifier.ExtraProgressSemantics
@@ -85,11 +87,15 @@ internal fun Modifier.applyExtraSemantics(s: ExtraSemantics, owner: GeneratedWid
   val handle by rememberUpdatedState(s.onAction)
   val sink by rememberUpdatedState(owner)
   val fire: (Int, SemanticsActionOut.() -> Unit) -> Unit = { index, args ->
-    val out = SemanticsActionOut().also { it.int16(index) }
+    // The action number and the hash of its kind and label (so a guest whose list has shifted since runs the right action or none), then the arguments.
+    val out = SemanticsActionOut().also {
+      it.int16(index)
+      it.int16(actions.getOrNull(index)?.hash ?: 0)
+    }
     out.args()
     sink?.modifierEventSink?.let { send ->
       if (handle >= 0) {
-        // The action number is one word, then the arguments, then the handle.
+        // The words, then the handle.
         out.words.forEach { w -> send(-1 - w) }
         send(handle)
       }
@@ -127,19 +133,39 @@ internal class SemanticsActionOut {
   }
 }
 
-internal class SemanticsActionSpec(val kind: String, val label: String?, val nullAction: Boolean, val text: String?)
+internal class SemanticsActionSpec(val kind: String, val label: String?, val nullAction: Boolean, val text: String?) {
+  /** The guest's `semanticsActionHash(kind, label)`: FNV-1a over `kind`, a NUL and `label`, folded to 16 bits (part of the frozen event payload). */
+  val hash: Int = run {
+    var h = 0x811C9DC5.toInt()
+    for (c in kind + "\u0000" + label.orEmpty()) h = (h xor c.code) * 16777619
+    (h xor (h ushr 16)) and 0xFFFF
+  }
+}
 
+/**
+ * The guest's `actions` text. Malformed JSON, or an entry with no `k`, is skipped and reported once (a position is kept
+ * for a skipped entry, as the guest numbers its entries by position).
+ */
 internal fun parseActions(text: String): List<SemanticsActionSpec> {
   if (text.isEmpty()) return emptyList()
-  val array = Json.parseToJsonElement(text) as? JsonArray ?: return emptyList()
+  val array = runCatching { Json.parseToJsonElement(text) as? JsonArray }.getOrNull()
+  if (array == null) {
+    reportMismatchOnce("a guest's semantics actions are not a JSON array; skipped")
+    return emptyList()
+  }
   return array.map { e ->
-    val o = e.jsonObject
-    SemanticsActionSpec(
-      kind = o.getValue("k").jsonPrimitive.content,
-      label = o["l"]?.jsonPrimitive?.contentOrNull,
-      nullAction = o["n"]?.jsonPrimitive?.booleanOrNull == true,
-      text = o["t"]?.jsonPrimitive?.contentOrNull,
-    )
+    runCatching {
+      val o = e.jsonObject
+      SemanticsActionSpec(
+        kind = o.getValue("k").jsonPrimitive.content,
+        label = o["l"]?.jsonPrimitive?.contentOrNull,
+        nullAction = o["n"]?.jsonPrimitive?.booleanOrNull == true,
+        text = o["t"]?.jsonPrimitive?.contentOrNull,
+      )
+    }.getOrElse {
+      reportMismatchOnce("a guest's semantics action entry is malformed; skipped")
+      SemanticsActionSpec(kind = "", label = null, nullAction = true, text = null)
+    }
   }
 }
 
@@ -253,6 +279,7 @@ internal fun SemanticsPropertyReceiver.applySemanticsActions(specs: List<Semanti
           }
         },
       )
+      "toggleableState" -> ToggleableState.entries.firstOrNull { it.name == a.text }?.let { toggleableState = it }
       "fillableData" -> FillableData.createFromText(a.text.orEmpty())?.let { fillableData = it }
       else -> reportMismatchOnce("unknown semantics action `${a.kind}` in a guest's semantics block; skipped (the guest is newer than this host)")
     }
