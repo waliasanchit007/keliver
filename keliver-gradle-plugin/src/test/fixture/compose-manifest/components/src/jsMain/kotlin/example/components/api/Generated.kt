@@ -13,9 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package example.guest.api
+package example.components.api
 
-// A stand-in for the app components group's guest constants, generated into the guest's own module.
+// A stand-in for the app components group's guest constants: the sibling module's generated guest group (the
+// app's guestDir), which the bundle module depends on.
 public object ComposeApi {
   public const val MANIFEST_ITEM: String = "keliver.compose[100@2]"
 }

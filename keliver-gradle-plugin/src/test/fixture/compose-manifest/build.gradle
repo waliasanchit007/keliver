@@ -31,9 +31,23 @@ apply plugin: 'org.jetbrains.kotlin.multiplatform'
 // The fork's plugin declares both IDs (-PziplineId=dev.keliver.zipline applies the one adopters use).
 apply plugin: providers.gradleProperty('ziplineId').getOrElse('app.cash.zipline')
 apply plugin: 'dev.keliver.compose-manifest'
-// -PappComponents: the project applies the app components plugin, so the app's key (100) is required.
-if (providers.gradleProperty('appComponents').isPresent()) {
+// -PappComponentsHere: the bundle module itself applies the app components plugin (the plugin's second source of
+// the requirement for key 100); the documented layout does not (the sibling :components does).
+if (providers.gradleProperty('appComponentsHere').isPresent()) {
   apply plugin: 'dev.keliver.app-components'
+}
+
+// The documented layout: the bundle module names the app's key itself. -PnoRequiredKeys leaves it out.
+if (!providers.gradleProperty('noRequiredKeys').isPresent()) {
+  keliverComposeManifest {
+    requiredKeys.add('100')
+  }
+}
+// -PbadRequiredKey: a malformed key is refused.
+if (providers.gradleProperty('badRequiredKey').isPresent()) {
+  keliverComposeManifest {
+    requiredKeys.add('core')
+  }
 }
 
 def groupProject = providers.gradleProperty('groupProject').getOrElse('group')
@@ -53,11 +67,8 @@ kotlin {
 
   sourceSets {
     jsMain {
-      // -PnoAppMarker: the guest's own module without the app components' ComposeApi.
-      if (providers.gradleProperty('noAppMarker').isPresent()) {
-        kotlin.exclude('**/guest/api/**')
-      }
       dependencies {
+        implementation project(':components')
         if (providers.gradleProperty('fromMaven').isPresent()) {
           implementation "example:$groupProject:1.0"
         } else {

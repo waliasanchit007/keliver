@@ -272,23 +272,44 @@ class FixtureTest {
     }
   }
 
-  /** Cross-check (R3): the project applies the app components plugin, and its key (100) is found: passes. */
-  @Test fun appComponentsWithTheirItemPass() {
-    assertThat(composeValueAfter("-PappComponents=1")).isEqualTo("10@19,100@2,values@1")
+  /**
+   * Cross-check (R3), the documented layout: a sibling module applies `dev.keliver.app-components` and holds the
+   * generated key-100 group; the bundle module (the root) depends on it, never applies the plugin, and sets
+   * `keliverComposeManifest { requiredKeys.add("100") }`. The key is found: passes, and the manifest carries it.
+   */
+  @Test fun aRequiredKeyFromASiblingModulePasses() {
+    assertThat(composeValueAfter()).isEqualTo("10@19,100@2,values@1")
   }
 
-  /** Cross-check (R3): the project applies the app components plugin, and key 100 is not found: fails. */
-  @Test fun appComponentsWithoutTheirItemFailTheBuild() {
-    fixtureGradleRunner(composeFixture, "clean", composeCompile, "-PappComponents=1", "-PnoAppMarker=1").buildAndFail().let { result ->
+  /** The same layout with the sibling's klib lacking its item: the build fails, naming key 100 and where it comes from. */
+  @Test fun aRequiredKeyMissingFromTheSiblingFailsTheBuild() {
+    fixtureGradleRunner(composeFixture, "clean", composeCompile, "-PnoAppMarker=1").buildAndFail().let { result ->
       assertThat(result.task(":keliverComposeManifest")!!).prop(BuildTask::getOutcome).isEqualTo(FAILED)
-      assertThat(result.output).contains("applies dev.keliver.app-components, but no keliver.compose[100@<level>] item was found")
+      assertThat(result.output).contains("keliverComposeManifest { requiredKeys } names 100, but no keliver.compose[100@<level>] item was found")
+      assertThat(result.output).contains("generateKeliverAppComponents")
     }
   }
 
-  /** Cross-check (R3): a guest that uses no generated group and no app components is unaffected. */
+  /** The second source of the requirement: the bundle module itself applies the app components plugin. */
+  @Test fun applyingTheAppComponentsPluginToTheBundleModuleRequiresKey100Too() {
+    fixtureGradleRunner(composeFixture, "clean", composeCompile, "-PappComponentsHere=1", "-PnoRequiredKeys=1", "-PnoAppMarker=1")
+      .buildAndFail().let { result ->
+        assertThat(result.output).contains("names 100, but no keliver.compose[100@<level>] item was found")
+      }
+  }
+
+  /** A malformed required key fails the build with the rule. */
+  @Test fun aMalformedRequiredKeyFailsTheBuild() {
+    fixtureGradleRunner(composeFixture, "clean", composeCompile, "-PbadRequiredKey=1").buildAndFail().let { result ->
+      assertThat(result.output).contains("a key is a dependency tag (1 to 2000) or 'values'")
+    }
+  }
+
+  /** Cross-check (R3): a guest that uses no generated group and requires no key is unaffected. */
   @Test fun aGuestWithNeitherIsUnaffected() {
-    // The stand-in group is not a known group here (its name is not Keliver's) and carries no item; the guest has none.
-    assertThat(composeValueAfter("-PnoGroupMarker=1", "-PnoAppMarker=1")).isNull()
+    // The stand-in group is not a known group here (its name is not Keliver's) and carries no item, the sibling's
+    // item is left out too, and the bundle module requires nothing.
+    assertThat(composeValueAfter("-PnoGroupMarker=1", "-PnoAppMarker=1", "-PnoRequiredKeys=1")).isNull()
   }
 
   /**

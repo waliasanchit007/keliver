@@ -131,45 +131,69 @@ class ComposeManifestTest {
     assertThat(ComposeManifest.knownGroup("dev.keliver:keliver-compose-core-composeui")).isNull()
   }
 
-  @Test fun everyKnownGroupsArtifactIsAKeliverModuleWithItsKey() {
-    // The names and keys the cross-check hard-codes are the ones the checked-in generated constants carry.
-    val roots = mapOf(
-      "keliver-compose-core-compose" to "../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/core/api/Generated.kt",
-      "keliver-compose-coil-compose" to "../keliver-compose-coil-compose/src/commonMain/kotlin/dev/keliver/compose/coil/api/Generated.kt",
-      "keliver-compose-material3-pickers-compose" to "../keliver-compose-material3-pickers-compose/src/commonMain/kotlin/dev/keliver/compose/material3pickers/api/GeneratedPickers.kt",
-      "keliver-compose-material3-overlays-compose" to "../keliver-compose-material3-overlays-compose/src/commonMain/kotlin/dev/keliver/compose/material3overlays/api/GeneratedOverlays.kt",
-      "keliver-compose-calls" to "../keliver-compose-calls/src/commonMain/kotlin/dev/keliver/calls/api/GeneratedCalls.kt",
-    )
-    assertThat(ComposeManifest.KNOWN_GROUPS.map { it.artifact }.sorted()).isEqualTo(roots.keys.sorted())
-    for (group in ComposeManifest.KNOWN_GROUPS) {
-      assertThat(File(roots.getValue(group.artifact)).readText()).contains("keliver.compose[${group.key}@")
+  /** The key each module's checked-in generated guest constants carry, found by walking the modules (not listed here). */
+  private fun generatedItemsByModule(): Map<String, String> {
+    val items = Regex("MANIFEST_ITEM: String = \"keliver\\.compose\\[(values|[0-9]+)@[0-9]+]\"")
+    val byModule = sortedMapOf<String, String>()
+    for (module in File("..").listFiles()!!.filter { it.isDirectory && it.name.startsWith("keliver-") }) {
+      // The generator names every constants file Generated<suffix>.kt in an api package (design §33).
+      val files = File(module, "src/commonMain/kotlin").walkTopDown()
+        .filter { it.isFile && it.name.startsWith("Generated") && it.extension == "kt" && it.parentFile.name == "api" }
+      for (file in files) {
+        val key = items.find(file.readText())?.groupValues?.get(1) ?: continue
+        check(byModule.put(module.name, key) in listOf(null, key)) { "${module.name} carries two different keys" }
+      }
     }
+    return byModule
+  }
+
+  /** The names and keys the cross-check hard-codes are the ones the checked-in generated constants carry, and no others. */
+  @Test fun theKnownGroupsAreExactlyTheModulesCarryingAGeneratedItem() {
+    val known = ComposeManifest.KNOWN_GROUPS.associate { it.artifact to it.key }
+    assertThat(generatedItemsByModule()).isEqualTo(known.toSortedMap())
+  }
+
+  /** ...and the tags are the ones the root lists (a group added to the root without a KnownGroup line fails here). */
+  @Test fun theKnownGroupsTagsAreTheRootsDependencyTags() {
+    val root = File("../keliver-compose-generator/root.json").readText()
+    val tags = Regex("\"tag\"\\s*:\\s*([0-9]+)").findAll(root).map { it.groupValues[1] }.toSortedSet(compareBy { it.toInt() })
+    val numericKeys = ComposeManifest.KNOWN_GROUPS.map { it.key }.filter { it != ComposeManifest.VALUES_KEY }.toSortedSet(compareBy { it.toInt() })
+    assertThat(numericKeys.toList()).isEqualTo(tags.toList())
   }
 
   @Test fun theCrossCheckFailsClosedForAKnownGroupWhoseItemIsMissing() {
     val core = klibWithManifest("core", "dev.keliver:keliver-compose-core-compose", "no item here")
     val withItem = klibWithManifest("core2", "dev.keliver:keliver-compose-core-compose", "keliver.compose[10@20]")
     val unknown = klibWithManifest("other", "example:thing", "no item")
-    val problems = ComposeManifest.crossCheck(ComposeManifest.inspect(listOf(core, unknown)), appComponents = false)
+    val problems = ComposeManifest.crossCheck(ComposeManifest.inspect(listOf(core, unknown)), emptySet())
     for (part in listOf("dev.keliver:keliver-compose-core-compose", "core group", "keliver.compose[10@<level>]")) {
       assertThat(problems.single()).contains(part)
     }
-    // Found in any klib of the classpath: fine.
-    assertThat(ComposeManifest.crossCheck(ComposeManifest.inspect(listOf(core, withItem)), appComponents = false)).isEmpty()
+    // Found in any klib of the classpath: fine (the highest level wins; the check asks that the key was found).
+    assertThat(ComposeManifest.crossCheck(ComposeManifest.inspect(listOf(core, withItem)), emptySet())).isEmpty()
     // The calls klib needs the values lock's item.
     val calls = klibWithManifest("calls", "dev.keliver:keliver-compose-calls", "nothing")
-    assertThat(ComposeManifest.crossCheck(ComposeManifest.inspect(listOf(calls)), appComponents = false).single()).contains("values lock")
+    assertThat(ComposeManifest.crossCheck(ComposeManifest.inspect(listOf(calls)), emptySet()).single()).contains("values lock")
   }
 
-  @Test fun theCrossCheckRequiresKey100WhenAppComponentsAreApplied() {
+  @Test fun theCrossCheckRequiresTheRequiredKeys() {
     val none = ComposeManifest.inspect(listOf(klibWithManifest("x", "example:x", "nothing")))
-    for (part in listOf("dev.keliver.app-components", "keliver.compose[100@<level>]")) {
-      assertThat(ComposeManifest.crossCheck(none, appComponents = true).single()).contains(part)
+    for (part in listOf("names 100", "keliver.compose[100@<level>]", "generateKeliverAppComponents")) {
+      assertThat(ComposeManifest.crossCheck(none, setOf("100")).single()).contains(part)
     }
     val has = ComposeManifest.inspect(listOf(klibWithManifest("y", "example:y", "keliver.compose[100@2]")))
-    assertThat(ComposeManifest.crossCheck(has, appComponents = true)).isEmpty()
-    // Neither a group nor app components: nothing is asked.
-    assertThat(ComposeManifest.crossCheck(none, appComponents = false)).isEmpty()
+    assertThat(ComposeManifest.crossCheck(has, setOf("100"))).isEmpty()
+    // Another key names its group's dependency tag, not the app components.
+    assertThat(ComposeManifest.crossCheck(none, setOf("18")).single()).contains("dependency tag 18")
+    // Several keys: one message each, tags ascending.
+    assertThat(ComposeManifest.crossCheck(none, setOf("100", "18")).map { it.substringAfter("names ").substringBefore(",") }).isEqualTo(listOf("18", "100"))
+    // Nothing required, no known group: nothing is asked.
+    assertThat(ComposeManifest.crossCheck(none, emptySet())).isEmpty()
+  }
+
+  @Test fun aRequiredKeyIsATagOrValues() {
+    for (ok in listOf("1", "10", "100", "2000", "values")) assertThat(ComposeManifest.isValidKey(ok)).isEqualTo(true)
+    for (bad in listOf("", "0", "010", "2001", "core", "10x", "Values")) assertThat(ComposeManifest.isValidKey(bad)).isEqualTo(false)
   }
 
   @Test fun readsTheValueAWrittenManifestCarries() {

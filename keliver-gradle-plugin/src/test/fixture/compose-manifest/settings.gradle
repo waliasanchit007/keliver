@@ -4,6 +4,9 @@ def groupProject = providers.gradleProperty('groupProject').getOrElse('group')
 include ":$groupProject"
 project(":$groupProject").projectDir = file('group')
 
+// The app components' sibling module (its guest group holds key 100).
+include ':components'
+
 dependencyResolutionManagement {
   versionCatalogs {
     libs {

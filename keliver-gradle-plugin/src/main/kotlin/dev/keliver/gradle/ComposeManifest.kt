@@ -64,13 +64,18 @@ internal object ComposeManifest {
     return KNOWN_GROUPS.firstOrNull { it.artifact == artifact }
   }
 
+  /** Whether [key] is one a `requiredKeys` entry may name: a dependency tag (1 to 2000) or `values`. */
+  fun isValidKey(key: String): Boolean =
+    key == VALUES_KEY || (Regex("[1-9][0-9]{0,3}").matches(key) && key.toInt() <= 2000)
+
   /**
    * The messages of a cross-check (design §33, MS4-23 R3): one per known group klib in [scanned] whose key no item
-   * was found for, and one for the app components' key when [appComponents] (the project applies
-   * `dev.keliver.app-components`). Empty when the guest uses neither. A missing item would otherwise read as "not
-   * needed" and the bundle would carry no gate.
+   * was found for, and one per key of [requiredKeys] (the plugin's `requiredKeys` setting, which the app components
+   * plugin's presence adds 100 to) that no item was found for. Empty when the guest uses neither. A missing item
+   * would otherwise read as "not needed" and the bundle would carry no gate. An item counts from any klib of the
+   * classpath, and the highest level wins: the check asks that the key was found, not where.
    */
-  fun crossCheck(scanned: Scanned, appComponents: Boolean): List<String> {
+  fun crossCheck(scanned: Scanned, requiredKeys: Set<String>): List<String> {
     val problems = mutableListOf<String>()
     for (klib in scanned.klibs) {
       val group = knownGroup(klib.uniqueName) ?: continue
@@ -81,11 +86,19 @@ internal object ComposeManifest {
         "Use a ${group.artifact} release that carries the group's ComposeApi (0.5.0 or later); if it does, the " +
         "klib is one this plugin cannot read (its strings.knt is not where the scan looks): report it."
     }
-    if (appComponents && APP_COMPONENTS_KEY !in scanned.levels) {
-      problems += "the project applies dev.keliver.app-components, but no $ITEM_PREFIX$APP_COMPONENTS_KEY@<level>] item " +
-        "was found on the JS classpath. Run generateKeliverAppComponents, and make sure the module the guest bundle " +
-        "is built from compiles (or depends on) the app's generated group, which holds the app's ComposeApi. Without the " +
-        "item this bundle would carry no gate for the app's components."
+    for (key in requiredKeys.sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }) {
+      if (key in scanned.levels) continue
+      val source = if (key == APP_COMPONENTS_KEY) {
+        "the app components' group (design §27), which holds the app's ComposeApi: run generateKeliverAppComponents in " +
+          "the module that applies dev.keliver.app-components, and make sure this module depends on the sibling module " +
+          "that holds the generated guest group (its guestDir)"
+      } else {
+        "the generated group with dependency tag $key: make sure this module depends on the module that holds that " +
+          "group's guest code (its ComposeApi)"
+      }
+      problems += "keliverComposeManifest { requiredKeys } names $key, but no $ITEM_PREFIX$key@<level>] item was found on " +
+        "the JS classpath. The item should have come from $source. Without it this bundle would carry no gate for the " +
+        "group. If the dependency is there, the klib is one this plugin cannot read: report it."
     }
     return problems
   }
