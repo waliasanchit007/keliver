@@ -46,16 +46,16 @@ class ScopeFamiliesIngestTest {
       "import dev.keliver.compose.material3.Text",
     ) + imports.map { "import $it" } + listOf("", "@Composable", "fun S(b: SBindings) {", "  Column {") +
       body.map { "    $it" } + listOf(
-      "  }",
-      "}",
-      "",
-      "interface SBindings {",
-      "  val on: Boolean",
-      "  val off: Boolean",
-      "  fun pick(index: Int)",
-      "  fun toggle()",
-      "}",
-    ) + extra
+        "  }",
+        "}",
+        "",
+        "interface SBindings {",
+        "  val on: Boolean",
+        "  val off: Boolean",
+        "  fun pick(index: Int)",
+        "  fun toggle()",
+        "}",
+      ) + extra
     ).joinToString("\n") + "\n"
 
   private fun read(source: String) = Recognizer.recognize("app/screens/S.kt", source) ?: error("no screen")

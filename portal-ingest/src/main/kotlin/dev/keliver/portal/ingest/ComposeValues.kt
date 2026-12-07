@@ -186,7 +186,7 @@ internal object ComposeValues {
       }
       return Read.Ok(Json.encodeToString(JsonElement.serializer(), wire))
     }
-    return Read.No("$shown matches no overload of ${owner}.${parsed.name} with arguments the ED0 value table reads")
+    return Read.No("$shown matches no overload of $owner.${parsed.name} with arguments the ED0 value table reads")
   }
 
   /** The Kotlin of the recorded factory call [wire] (`{"f":…}`), or null when [type] has no such factory. */
@@ -859,7 +859,9 @@ internal object ComposeValues {
       else -> return null
     }
     // MS4-17i: four named `CornerSize(…)` corners (what `itemShape`'s start and end shapes spell as).
-    if (c.args.isNotEmpty() && c.args.all { it.getArgumentName() != null } && c.names.all { it in CORNERS } &&
+    if (c.args.isNotEmpty() &&
+      c.args.all { it.getArgumentName() != null } &&
+      c.names.all { it in CORNERS } &&
       c.args.any { cornerSize(it.getArgumentExpression()!!) != null }
     ) {
       val v = CORNERS.map { n -> c.named(n)?.let { cornerSize(it) ?: return null } ?: ZeroCornerSize }

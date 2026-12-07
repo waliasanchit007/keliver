@@ -25,11 +25,11 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.int
 
 /**
  * MS4-17i (KNOWN_BUGS U49): `Modifier.semantics { … }`, `clearAndSetSemantics { … }` and `testTag(…)` ingest with 0 RawCode, the
