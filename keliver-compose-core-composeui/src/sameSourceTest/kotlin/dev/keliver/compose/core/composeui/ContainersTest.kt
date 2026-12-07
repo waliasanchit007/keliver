@@ -48,6 +48,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.M3DrawerCommands as GuestM3DrawerCommands
+import dev.keliver.compose.core.composeui.samples.guest.M3DrawerItemIcons as GuestM3DrawerItemIcons
 import dev.keliver.compose.core.composeui.samples.guest.M3DrawerItemPlain as GuestM3DrawerItemPlain
 import dev.keliver.compose.core.composeui.samples.guest.M3DrawerItemStyled as GuestM3DrawerItemStyled
 import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefresh as GuestM3PullToRefresh
@@ -60,6 +61,7 @@ import dev.keliver.compose.core.composeui.samples.guest.M3SwipeToDismiss as Gues
 import dev.keliver.compose.core.composeui.samples.guest.M3SwipeToDismissCallback as GuestM3SwipeToDismissCallback
 import dev.keliver.compose.core.composeui.samples.guest.M3SwipeToDismissInitial as GuestM3SwipeToDismissInitial
 import dev.keliver.compose.core.composeui.samples.native.M3DrawerCommands as NativeM3DrawerCommands
+import dev.keliver.compose.core.composeui.samples.native.M3DrawerItemIcons as NativeM3DrawerItemIcons
 import dev.keliver.compose.core.composeui.samples.native.M3DrawerItemPlain as NativeM3DrawerItemPlain
 import dev.keliver.compose.core.composeui.samples.native.M3DrawerItemStyled as NativeM3DrawerItemStyled
 import dev.keliver.compose.core.composeui.samples.native.M3PullToRefresh as NativeM3PullToRefresh
@@ -526,6 +528,20 @@ class ContainersTest {
     assertTrue(differingPixels(plain!!, native!!, "ms4-18/drawer-item-styled-diff.png") > 0, "the shape and colours show: the styled items are not the defaults")
     // Defaulting stays the host's: an item that passes nothing draws as it did before this parameter crossed.
     assertEquals(0, differingPixels(plain!!, guestPlain!!, "ms4-18/drawer-item-plain-diff.png"), "the default items: pixels that differ between native Compose and the guest")
+  }
+
+  /**
+   * PR #408 M2: icon and label colours the guest did NOT pass are the host's rewritten defaults (`MaterialTheme.colorScheme.…` for
+   * Compose's `NavigationDrawerTokens`): drawn, selected and unselected, they are the pixels native Compose draws.
+   */
+  @Test fun theRewrittenDefaultColoursOfAnItemWithAnIconDrawTheSamePixelsAsNativeCompose() {
+    var native: ImageBitmap? = null
+    runComposeUiTest { native = itemsFrame(null) { NativeM3DrawerItemIcons() } }
+    var guest: ImageBitmap? = null
+    runComposeUiTest { guest = itemsFrame(guestOnHost { GuestM3DrawerItemIcons() }.also { hosts += it }) { } }
+    saveImage("ms4-18/drawer-item-icons-native.png", native!!)
+    saveImage("ms4-18/drawer-item-icons-guest.png", guest!!)
+    assertEquals(0, differingPixels(native!!, guest!!, "ms4-18/drawer-item-icons-diff.png"), "pixels that differ between native Compose and the guest")
   }
 
   /** [M3ScaffoldComplete] before and after a tap on the FAB, on one side. */

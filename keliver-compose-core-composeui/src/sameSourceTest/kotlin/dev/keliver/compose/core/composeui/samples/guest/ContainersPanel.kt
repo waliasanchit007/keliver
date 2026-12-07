@@ -183,6 +183,31 @@ fun M3DrawerItemStyled() {
   }
 }
 
+/**
+ * PR #408 M2: a selected and an unselected item WITH AN ICON, each passing only its container colour: the icon's and the label's
+ * colours are the defaults the generator rewrote from Compose's design tokens (`onSecondaryContainer`, `onSurfaceVariant`).
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3DrawerItemIcons() {
+  Column {
+    NavigationDrawerItem(
+      label = { Text("Selected") },
+      selected = true,
+      onClick = { },
+      icon = { Text("★") },
+      colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = Color(0xFFFFE082)),
+    )
+    NavigationDrawerItem(
+      label = { Text("Unselected") },
+      selected = false,
+      onClick = { },
+      icon = { Text("★") },
+      colors = NavigationDrawerItemDefaults.colors(unselectedContainerColor = Color(0xFFCFD8DC)),
+    )
+  }
+}
+
 /** The same three items with every `shape` and `colors` left to their defaults: what the styled ones are compared with. */
 @Suppress("ktlint:compose:modifier-missing-check")
 @Composable
