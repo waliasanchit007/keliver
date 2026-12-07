@@ -1,0 +1,353 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package dev.keliver.portal.migrate
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** The migration tool on small legacy screens: layout, text, a button, a list, and what it refuses. */
+class MigratorTest {
+  private val migrator = Migrator()
+
+  private fun run(source: String): Outcome = migrator.convert("Screen.kt", source.trimIndent() + "\n")
+
+  private fun assertSource(expected: String, outcome: Outcome) {
+    assertEquals(expected.trimIndent() + "\n", outcome.source, outcome.findings.joinToString("\n"))
+  }
+
+  @Test fun rowColumnBoxAndSpacerWithConstraintsAndMargin() {
+    val out = run(
+      """
+      package app
+
+      import androidx.compose.runtime.Composable
+      import dev.keliver.layout.api.Constraint
+      import dev.keliver.layout.api.CrossAxisAlignment
+      import dev.keliver.layout.api.MainAxisAlignment
+      import dev.keliver.layout.compose.Box
+      import dev.keliver.layout.compose.Column
+      import dev.keliver.layout.compose.Row
+      import dev.keliver.layout.compose.Spacer
+      import dev.keliver.ui.Dp
+      import dev.keliver.ui.Margin
+
+      @Composable
+      fun Screen() {
+        Column(
+          width = Constraint.Fill,
+          margin = Margin(horizontal = Dp(16.0), vertical = Dp(8.0)),
+          horizontalAlignment = CrossAxisAlignment.Center,
+        ) {
+          Row(horizontalAlignment = MainAxisAlignment.SpaceBetween, verticalAlignment = CrossAxisAlignment.Center) {
+            Spacer(width = Dp(4.0))
+          }
+          Box(height = Constraint.Fill, horizontalAlignment = CrossAxisAlignment.End) {}
+        }
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    assertSource(
+      """
+      package app
+
+      import androidx.compose.runtime.Composable
+      import dev.keliver.compose.foundation.layout.Arrangement
+      import dev.keliver.compose.foundation.layout.Box
+      import dev.keliver.compose.foundation.layout.Column
+      import dev.keliver.compose.foundation.layout.Row
+      import dev.keliver.compose.foundation.layout.Spacer
+      import dev.keliver.compose.foundation.layout.fillMaxHeight
+      import dev.keliver.compose.foundation.layout.fillMaxWidth
+      import dev.keliver.compose.foundation.layout.padding
+      import dev.keliver.compose.foundation.layout.width
+      import dev.keliver.compose.ui.Alignment
+      import dev.keliver.compose.ui.Modifier
+      import dev.keliver.compose.ui.unit.dp
+
+      @Composable
+      fun Screen() {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+          Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Spacer(modifier = Modifier.width(4.dp))
+          }
+          Box(modifier = Modifier.fillMaxHeight(), contentAlignment = Alignment.TopEnd) {}
+        }
+      }
+      """,
+      out,
+    )
+  }
+
+  @Test fun marginSizeAndFlexModifiersInTheirScopes() {
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.Modifier
+      import dev.keliver.layout.compose.Column
+      import dev.keliver.layout.compose.Row
+      import dev.keliver.material.compose.Text
+      import dev.keliver.ui.Dp
+      import dev.keliver.ui.Margin
+
+      @Composable
+      fun Screen() {
+        Row {
+          Text(text = "a", modifier = Modifier.margin(Margin(all = Dp(4.0))).size(Dp(10.0), Dp(20.0)).flex(1.0))
+          Text(text = "b", modifier = Modifier.width(Dp(8.5)).grow(2.0).shrink(0.0))
+        }
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    assertTrue(out.source.contains("""Text(text = "a", modifier = Modifier.padding(4.dp).size(10.dp, 20.dp).weight(1f))"""), out.source)
+    assertTrue(out.source.contains("""Text(text = "b", modifier = Modifier.width(8.5.dp).weight(2f, fill = false))"""), out.source)
+    assertTrue(out.source.contains("import dev.keliver.compose.ui.Modifier"), out.source)
+    assertTrue(!out.source.contains("import dev.keliver.Modifier"), out.source)
+    assertTrue(!out.source.contains("import dev.keliver.ui.Margin"), out.source)
+    // Flex and Grow are not exact (no shrink): reported as a NOTE (converted), Shrink is dropped with its reason.
+    assertTrue(out.findings.any { it.converted && "flex" in it.subject && "not an exact counterpart" in it.message })
+    assertTrue(out.findings.any { it.converted && "shrink" in it.subject && "dropped" in it.message })
+  }
+
+  @Test fun materialModifiersShapeFromCornerRadius() {
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.Modifier
+      import dev.keliver.layout.compose.Column
+      import dev.keliver.material.compose.Text
+      import dev.keliver.material.compose.background
+      import dev.keliver.material.compose.border
+      import dev.keliver.material.compose.cornerRadius
+      import dev.keliver.material.compose.padding
+      import dev.keliver.material.compose.size
+      import dev.keliver.material.compose.shadow
+
+      @Composable
+      fun Screen() {
+        Column {
+          Text(text = "a", modifier = Modifier.background(-15000801).cornerRadius(12).border(1, -1).shadow(4).size(100, 0).padding(8))
+        }
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    assertTrue(
+      out.source.contains(
+        "Modifier.background(Color(-15000801), RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp))" +
+          ".border(1.dp, Color(-1), RoundedCornerShape(12.dp)).shadow(4.dp, RoundedCornerShape(12.dp), clip = false)" +
+          ".width(100.dp).padding(8.dp)",
+      ),
+      out.source,
+    )
+  }
+
+  @Test fun textAndButtonAreRewrittenAndAButtonWithColoursIsReported() {
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.Button
+      import dev.keliver.material.compose.Text
+
+      @Composable
+      fun Screen(onGo: () -> Unit) {
+        Text(text = "Hello")
+        Button(text = "Go", onClick = onGo)
+        Button(text = "Plain")
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    assertSource(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.compose.material3.Button
+      import dev.keliver.compose.material3.Text
+
+      @Composable
+      fun Screen(onGo: () -> Unit) {
+        Text(text = "Hello")
+        Button(onClick = onGo) { Text("Go") }
+        Button(onClick = {}) { Text("Plain") }
+      }
+      """,
+      out,
+    )
+
+    val coloured = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.Button
+
+      @Composable
+      fun Screen() {
+        Button(text = "Go", containerArgb = -1)
+      }
+      """,
+    )
+    assertEquals(1, coloured.reported.size)
+    assertTrue("containerArgb" in coloured.reported.single().message, coloured.reported.single().toString())
+    // Left as written, import kept.
+    assertTrue(coloured.source.contains("""Button(text = "Go", containerArgb = -1)"""), coloured.source)
+    assertTrue(coloured.source.contains("import dev.keliver.material.compose.Button"), coloured.source)
+  }
+
+  @Test fun aLazyListBecomesALazyColumnAndItsPlaceholderIsDropped() {
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.layout.api.Constraint
+      import dev.keliver.lazylayout.compose.LazyColumn
+      import dev.keliver.lazylayout.compose.items
+      import dev.keliver.material.compose.Text
+
+      @Composable
+      fun Screen(names: List<String>) {
+        LazyColumn(placeholder = { Text(text = "...") }, width = Constraint.Fill) {
+          items(names) { Text(text = it) }
+        }
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    assertSource(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.compose.foundation.layout.fillMaxWidth
+      import dev.keliver.compose.foundation.lazy.LazyColumn
+      import dev.keliver.compose.foundation.lazy.items
+      import dev.keliver.compose.material3.Text
+      import dev.keliver.compose.ui.Modifier
+
+      @Composable
+      fun Screen(names: List<String>) {
+        LazyColumn(modifier = Modifier.fillMaxWidth()) {
+          items(names) { Text(text = it) }
+        }
+      }
+      """,
+      out,
+    )
+  }
+
+  @Test fun aRecipeKeepsItsCallAndOnlyTheImportMoves() {
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.StyledBox
+      import dev.keliver.material.compose.StyledText
+
+      @Composable
+      fun Screen() {
+        StyledBox(colorArgb = -1, paddingDp = 8) {
+          StyledText(text = "Hi", fontSize = 22, bold = true)
+        }
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    assertSource(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.legacy.recipes.StyledBox
+      import dev.keliver.legacy.recipes.StyledText
+
+      @Composable
+      fun Screen() {
+        StyledBox(colorArgb = -1, paddingDp = 8) {
+          StyledText(text = "Hi", fontSize = 22, bold = true)
+        }
+      }
+      """,
+      out,
+    )
+  }
+
+  @Test fun whatItCannotConvertIsReportedAndLeftAsWritten() {
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.layout.api.CrossAxisAlignment
+      import dev.keliver.layout.compose.Column
+      import dev.keliver.material.compose.Text
+
+      @Composable
+      fun Screen() {
+        Column(horizontalAlignment = CrossAxisAlignment.Stretch) {
+          Text(text = "a")
+        }
+      }
+      """,
+    )
+    val problem = out.reported.single()
+    assertTrue("Stretch" in problem.message, problem.toString())
+    assertTrue(out.source.contains("Column(horizontalAlignment = CrossAxisAlignment.Stretch)"), out.source)
+    assertTrue(out.source.contains("import dev.keliver.layout.compose.Column"), out.source)
+    // The Text inside is a different name and still converts.
+    assertTrue(out.source.contains("""Text(text = "a")"""), out.source)
+    assertTrue(out.source.contains("import dev.keliver.compose.material3.Text"), out.source)
+  }
+
+  @Test fun positionalArgumentsAreReportedNotGuessed() {
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.Text
+
+      @Composable
+      fun Screen() {
+        Text("a")
+      }
+      """,
+    )
+    // A positional Text("a") is left (the legacy order is not guessed): reported by the table's plain rule.
+    assertTrue(out.source.contains("""Text("a")"""), out.source)
+    assertEquals(1, out.reported.size, out.findings.toString())
+  }
+
+  @Test fun everythingTheToolDoesNotTouchSurvivesByteForByte() {
+    val src = """
+      package app
+
+      // header comment
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.Text
+
+      /** KDoc stays. */
+      @Composable
+      fun Screen(b: Bindings) {
+        // inside
+        if (b.on) {
+          Text(text = b.title)   // trailing comment
+        }
+        val x = listOf(1, 2,   3)
+      }
+
+      interface Bindings { val on: Boolean; val title: String }
+    """.trimIndent() + "\n"
+    val out = migrator.convert("Screen.kt", src)
+    assertEquals(src.replace("import dev.keliver.material.compose.Text", "import dev.keliver.compose.material3.Text"), out.source)
+  }
+
+  @Test fun aFileWithNoLegacyCodeIsReturnedUnchanged() {
+    val src = "package app\n\nimport androidx.compose.runtime.Composable\n\n@Composable\nfun Nothing() {}\n"
+    val out = migrator.convert("Nothing.kt", src)
+    assertEquals(src, out.source)
+    assertEquals(emptyList(), out.findings)
+  }
+}

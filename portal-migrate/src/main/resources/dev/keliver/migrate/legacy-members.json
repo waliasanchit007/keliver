@@ -565,7 +565,7 @@
       "schema": "RedwoodLayout", "member": "Spacer", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.foundation.layout.Spacer", "dev.keliver.compose.foundation.layout.height", "dev.keliver.compose.foundation.layout.width", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.unit.dp"],
       "generated": ["Spacer(Modifier.width(4.dp).height(8.dp))"],
-      "convert": {"fn": "Spacer", "imports": ["dev.keliver.compose.foundation.layout.Spacer", "dev.keliver.compose.foundation.layout.height", "dev.keliver.compose.foundation.layout.width", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.unit.dp"], "layout": "spacer"},
+      "convert": {"fn": "Spacer", "imports": ["dev.keliver.compose.foundation.layout.Spacer"], "layout": "spacer"},
       "rule": "width, height (legacy Dp(x) values) -> Spacer(Modifier.width(x.dp).height(y.dp)); an unset side is omitted."
     },
     {
@@ -632,7 +632,7 @@
       "schema": "RedwoodLazyLayout", "member": "LazyList", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.foundation.lazy.LazyColumn", "dev.keliver.compose.foundation.lazy.LazyRow", "dev.keliver.compose.foundation.lazy.items", "dev.keliver.compose.material3.Text"],
       "generated": ["LazyColumn { items(listOf(\"a\", \"b\")) { Text(it) } }", "LazyRow { items(listOf(\"a\", \"b\")) { Text(it) } }"],
-      "convert": {"fn": "LazyColumn", "imports": ["dev.keliver.compose.foundation.lazy.LazyColumn", "dev.keliver.compose.foundation.lazy.LazyRow", "dev.keliver.compose.foundation.lazy.items"], "layout": "lazy", "trailing": "children"},
+      "convert": {"fn": "LazyColumn", "imports": [], "layout": "lazy", "trailing": "children"},
       "rule": "isVertical (the legacy LazyColumn/LazyRow function) -> LazyColumn / LazyRow; width/height/margin -> the modifier chain (as Column); crossAxisAlignment -> horizontalAlignment (column) / verticalAlignment (row); placeholder (the legacy windowing placeholder) is DROPPED (Compose's lazy lists measure on demand); itemsBefore/itemsAfter/onViewportChanged/scrollItemIndex belong to the legacy windowing and are reported (state = rememberLazyListState() + LaunchedEffect for a scroll request); items(..) { } stays."
     },
     {
