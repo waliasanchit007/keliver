@@ -152,6 +152,13 @@ test {
   dependsOn(':keliver-widget-composeui:publishAllPublicationsToLocalMavenRepository')
 
   inputs.dir(project.file('src/test/fixture'))
+  // ComposeManifestTest reads the other modules' generated constants and the root's tags through File(): declared,
+  // so a change to one reruns the test instead of leaving it UP-TO-DATE (the trap PR #403 closed for google-samples).
+  def generatedConstants = rootProject.fileTree(rootProject.projectDir) {
+    include 'keliver-*/src/commonMain/kotlin/**/api/Generated*.kt'
+    include 'keliver-compose-generator/root.json'
+  }
+  inputs.files(generatedConstants).withPropertyName('generatedConstants').withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 buildConfig {

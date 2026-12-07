@@ -1,7 +1,31 @@
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'maven-publish'
+
+group = 'example'
+version = '1.0'
 
 kotlin {
   js {
     browser()
+  }
+
+  sourceSets {
+    jsMain {
+      // FixtureTest's "marker missing" cases: the group's klib without its ComposeApi.
+      if (providers.gradleProperty('noGroupMarker').isPresent()) {
+        kotlin.exclude('**/api/**')
+      }
+    }
+  }
+}
+
+// FixtureTest's packed-klib case: the group published to a repository under the fixture's build/, which the guest
+// then resolves as a .klib file instead of a project's klib directory.
+publishing {
+  repositories {
+    maven {
+      name = 'test'
+      url = uri(providers.gradleProperty('publishTo').getOrElse(layout.buildDirectory.dir('m2').get().asFile.path))
+    }
   }
 }

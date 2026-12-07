@@ -1931,3 +1931,62 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
     its `unique_name`), or the project applies `dev.keliver.app-components`, and the expected key is missing;
   - for a guest built without the plugin, either the marker is made reachable from code the group always runs, or
     the Keliver guest setup applies the plugin itself (the second looks cheaper; both are left open for the row).
+
+  The first of these, and the confirmation of the DCE worry, landed in R3 (§33.1).
+
+### 33.1 R3: the plugin's cross-check, and a guest built without the plugin
+
+- **The fact (confirmed on a production compile).** The plugin's functional fixture (a guest on a stand-in group
+  klib plus an app-components-style `ComposeApi` of its own module) compiled both ways:
+
+  | output searched for `keliver.compose[` | development | production |
+  |---|---|---|
+  | the group klib's compiled JS and its `.zipline` | 0 | 0 |
+  | the guest's own module's JS and its `.zipline` (an app's components group) | 1 + 1 | 0 + 0 |
+  | the signed manifest's `keliver.compose` (the plugin reads klibs, not output) | present | present |
+
+  Nothing references `ComposeApi`, so a production compile removes the marker, and even a development compile
+  removes the one of a dependency's klib. So **a check on the compiled output cannot work**, and a guest without the
+  plugin cannot be detected from its output. `FixtureTest.theMarkerDoesNotSurviveAProductionCompile…` pins it.
+- **The cross-check (fails closed).** `keliverComposeManifest` fails the build when:
+  - the resolved JS classpath holds a klib whose `unique_name` is a known Keliver generated-group klib
+    (`keliver-compose-core-compose` 10, `-coil-compose` 17, `-material3-pickers-compose` 18,
+    `-material3-overlays-compose` 19, `keliver-compose-calls` `values`; the name is the part after the last `:`, with
+    an optional `-js`), and no `keliver.compose[<key>@<level>]` item was found anywhere on the classpath;
+  - a key the bundle module **requires** was found nowhere. The setting is `keliverComposeManifest { requiredKeys.add("100") }`
+    (a `SetProperty<String>`: a dependency tag or `values`; a malformed key fails the build). It exists because the
+    app's group has an arbitrary klib name, so no list can know it, and because the documented layout (USAGE.md)
+    applies `dev.keliver.app-components` to the host-side module while the generated key-100 group lives in a
+    sibling guest module that the Zipline bundle module depends on: the bundle module never applies the app
+    components plugin. A project that DOES apply `dev.keliver.app-components` adds `100` itself (a second source of
+    the same requirement). **The scaffolder writes `requiredKeys.add("100")` into the guest build for an app with
+    components** (R1's job, the MS4-32 row); until then an app names it by hand (USAGE.md).
+
+  The message names the klib or the key (and where the item should have come from) and what to do. A guest that
+  uses no known group and requires no key is unaffected. The check asks that the key was found on the classpath,
+  not in which klib: `crossCheck` accepts it from any klib, and the highest level wins.
+  The list of known klibs is in the plugin (`ComposeManifest.KNOWN_GROUPS`), and unit tests hold it from both
+  sides: the modules that carry a generated item (found by walking `keliver-*/src/commonMain`, not listed) are
+  exactly its artifacts with their keys, and its numeric keys are exactly `root.json`'s dependency tags. A new group
+  that ships a `ComposeApi` without a line there fails those tests. The files they read are declared inputs of the
+  plugin's test task.
+- **The scan reads what it needs.** Of a klib only `ir/strings.knt`, `linkdata/` and the manifest are read.
+- **A guest built without the plugin: choice (b), and what it still leaves.** Choice (a) (the marker reachable from
+  code the group always runs) would change generated code in every group and the generator, and it puts the string
+  in the guest's JS (another copy to inline), for a case (b) covers more cheaply. But "the Keliver guest setup"
+  is not a Gradle plugin today: a guest applies third-party plugins and `app.cash.zipline` (or
+  `dev.keliver.zipline`) and the scaffolders (`keliver-new-publish-target`) append only the signing block. So (b)
+  is **having the scaffolders and the docs add `id 'dev.keliver.compose-manifest'` to the guest build**; that
+  edit reaches adopters through MS5's tools release and belongs with R1/R5 (MS4-32's templates), not here. Until
+  then **a guest that does not apply the plugin gets no `keliver.compose`, and a host admits it ungated** (KNOWN_BUGS
+  U50). The closure is MS4-32's (R1), in two parts: the scaffolder and docs apply the plugin to the guest and write
+  `requiredKeys.add("100")` for an app with components; and a host that serves only generated groups refuses a
+  bundle without `keliver.compose` (it can render nothing of it), while a host that also serves the legacy schema
+  limits such a bundle to the legacy schema (tied to the open question of retiring it).
+- **Not done: always writing the field.** The plugin could write an explicit empty value, so "plugin applied" is
+  distinguishable from "plugin not applied". The hosts' parser accepts it (`parseCompose("")` is an empty need), but
+  the publisher's and the relay's readings of `constraints.compose` for an empty value are unchecked, and it would
+  change the signed metadata of every bundle, including a guest that uses no generated group. Left for MS4-32, which
+  can ask for it if its refusal needs the distinction.
+- **The plugin follows both IDs.** `withId("app.cash.zipline")` fires for the fork's `dev.keliver.zipline` too (the
+  fork's jar declares both); `FixtureTest.theForksPluginIdWiresTheManifestToo` applies the adopters' ID.
