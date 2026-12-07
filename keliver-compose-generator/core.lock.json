@@ -1796,7 +1796,9 @@
         "icon": 20,
         "badge": 20,
         "icon.present": 20,
-        "badge.present": 20
+        "badge.present": 20,
+        "shape": 21,
+        "colors": 21
       }
     },
     "androidx.compose.material3/NavigationRail(modifier:androidx.compose.ui.Modifier,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,header:(@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)?,windowInsets:androidx.compose.foundation.layout.WindowInsets,content:@Composable androidx.compose.foundation.layout.ColumnScope.()->kotlin.Unit)": {
@@ -2561,7 +2563,8 @@
         "enableDismissFromEndToStart": 20,
         "gesturesEnabled": 20,
         "content": 20,
-        "state.report": 20
+        "state.report": 20,
+        "onDismiss": 21
       }
     },
     "androidx.compose.material3/Switch(checked:kotlin.Boolean,onCheckedChange:((kotlin.Boolean)->kotlin.Unit)?,modifier:androidx.compose.ui.Modifier,thumbContent:(@Composable ()->kotlin.Unit)?,enabled:kotlin.Boolean,colors:androidx.compose.material3.SwitchColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
@@ -3761,7 +3764,7 @@
       }
     }
   },
-  "nextFactoryTag": 98,
+  "nextFactoryTag": 99,
   "factories": {
     "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
       "tag": 49,
@@ -4825,6 +4828,31 @@
         "disabledTextColor": 19
       }
     },
+    "androidx.compose.material3/NavigationDrawerItemDefaults#colors(selectedContainerColor:androidx.compose.ui.graphics.Color,unselectedContainerColor:androidx.compose.ui.graphics.Color,selectedIconColor:androidx.compose.ui.graphics.Color,unselectedIconColor:androidx.compose.ui.graphics.Color,selectedTextColor:androidx.compose.ui.graphics.Color,unselectedTextColor:androidx.compose.ui.graphics.Color,selectedBadgeColor:androidx.compose.ui.graphics.Color,unselectedBadgeColor:androidx.compose.ui.graphics.Color)": {
+      "tag": 98,
+      "name": "NavigationDrawerItemDefaults.colors1",
+      "params": {
+        "selectedContainerColor": 1,
+        "unselectedContainerColor": 2,
+        "selectedIconColor": 3,
+        "unselectedIconColor": 4,
+        "selectedTextColor": 5,
+        "unselectedTextColor": 6,
+        "selectedBadgeColor": 7,
+        "unselectedBadgeColor": 8
+      },
+      "since": 21,
+      "wire": {
+        "selectedContainerColor": 21,
+        "unselectedContainerColor": 21,
+        "selectedIconColor": 21,
+        "unselectedIconColor": 21,
+        "selectedTextColor": 21,
+        "unselectedTextColor": 21,
+        "selectedBadgeColor": 21,
+        "unselectedBadgeColor": 21
+      }
+    },
     "androidx.compose.material3/NavigationRailItemDefaults#colors()": {
       "tag": 87,
       "name": "NavigationRailItemDefaults.colors1",
@@ -5681,7 +5709,8 @@
         "dismissDirection": "androidx.compose.material3.SwipeToDismissBoxValue",
         "snapTo(targetValue:androidx.compose.material3.SwipeToDismissBoxValue)": "kotlin.Unit",
         "reset()": "kotlin.Unit",
-        "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": "kotlin.Unit"
+        "dismiss(direction:androidx.compose.material3.SwipeToDismissBoxValue)": "kotlin.Unit",
+        "@init.initialValue": "androidx.compose.material3.SwipeToDismissBoxValue"
       }
     },
     "androidx.compose.material3.TopAppBarState": {

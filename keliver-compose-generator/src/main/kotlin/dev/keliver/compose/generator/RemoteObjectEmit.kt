@@ -155,11 +155,15 @@ class RemoteObjectEmitter(private val index: GenericIndex, private val src: Sour
     val sent = mutableListOf<KmValueParameter>()
     val copied = linkedMapOf<String, String>()
     val dropped = mutableListOf<String>()
+    // MS4-18 remainder (§32): a factory the config lists (`enumDefaultFactories`) also sends an enum argument whose default is an
+    // entry of it (`initialValue = SwipeToDismissBoxValue.Settled`): the default is copied, the guest's enum has the entry.
+    val enumDefaults = owner == null && "$pkg.$name" in config.enumDefaultFactories
     for (p in ps) {
       val text = defaults[p.name]
       val crossing = crosses(p.type) || (allowSupplier && isSupplier(p.type))
+      val enumEntry = enumDefaults && text != null && enumOf(p.type)?.let { k -> k.kmEnumEntries.any { text == "${simple(fqOf(p.type)!!)}.${it.name}" } } == true
       when {
-        crossing && (text == null || literal.matches(text)) -> {
+        crossing && (text == null || literal.matches(text) || enumEntry) -> {
           sent += p
           if (text != null) copied[p.name] = text
         }

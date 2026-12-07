@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import dev.keliver.compose.foundation.layout.Column
 import dev.keliver.compose.foundation.layout.padding
 import dev.keliver.compose.foundation.lazy.LazyColumn
+import dev.keliver.compose.foundation.shape.RoundedCornerShape
 import dev.keliver.compose.material3.BottomAppBar
 import dev.keliver.compose.material3.Button
 import dev.keliver.compose.material3.CenterAlignedTopAppBar
@@ -34,9 +35,11 @@ import dev.keliver.compose.material3.FloatingActionButton
 import dev.keliver.compose.material3.ModalDrawerSheet
 import dev.keliver.compose.material3.ModalNavigationDrawer
 import dev.keliver.compose.material3.NavigationDrawerItem
+import dev.keliver.compose.material3.NavigationDrawerItemDefaults
 import dev.keliver.compose.material3.Scaffold
 import dev.keliver.compose.material3.SnackbarHost
 import dev.keliver.compose.material3.SwipeToDismissBox
+import dev.keliver.compose.material3.SwipeToDismissBoxValue
 import dev.keliver.compose.material3.Text
 import dev.keliver.compose.material3.pulltorefresh.PullToRefreshBox
 import dev.keliver.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -47,6 +50,7 @@ import dev.keliver.compose.material3.rememberSwipeToDismissBoxState
 import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.Modifier
 import dev.keliver.compose.ui.graphics.Color
+import dev.keliver.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /**
@@ -121,6 +125,72 @@ fun M3SwipeToDismiss() {
   Column {
     Text("swipe: ${state.currentValue}")
     SwipeToDismissBox(state = state, backgroundContent = { Text("Dismissing") }) { Text("Swipe me") }
+  }
+}
+
+/**
+ * MS4-18 remainder (U48): `SwipeToDismissBox`'s `onDismiss`, whose event carries the `SwipeToDismissBoxValue` the swipe settled on.
+ * The screen shows what it was called with.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3SwipeToDismissCallback() {
+  val state = rememberSwipeToDismissBoxState()
+  var dismissed by remember { mutableStateOf("none") }
+  Column {
+    Text("dismissed: $dismissed")
+    SwipeToDismissBox(state = state, backgroundContent = { Text("Dismissing") }, onDismiss = { value -> dismissed = value.name }) { Text("Swipe me") }
+  }
+}
+
+/**
+ * MS4-18 remainder (U48): `rememberSwipeToDismissBoxState(initialValue = StartToEnd)`: the box starts already dismissed
+ * (its content has left), and the state reads `StartToEnd` from the first frame.
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3SwipeToDismissInitial() {
+  val state = rememberSwipeToDismissBoxState(initialValue = SwipeToDismissBoxValue.StartToEnd)
+  Column {
+    Text("swipe: ${state.currentValue}")
+    SwipeToDismissBox(state = state, backgroundContent = { Text("Dismissing") }) { Text("Swipe me") }
+  }
+}
+
+/**
+ * MS4-18 remainder: `NavigationDrawerItem`'s `shape` and `colors`: explicit values, and `NavigationDrawerItemDefaults.colors`
+ * with one colour passed and the rest defaulted (on the host, from the theme).
+ */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3DrawerItemStyled() {
+  Column {
+    NavigationDrawerItem(
+      label = { Text("Shape and colours") },
+      selected = true,
+      onClick = { },
+      shape = RoundedCornerShape(4.dp),
+      colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = Color(0xFFFFE082), selectedTextColor = Color(0xFF1B5E20)),
+    )
+    NavigationDrawerItem(
+      label = { Text("Unselected") },
+      selected = false,
+      onClick = { },
+      shape = RoundedCornerShape(12.dp),
+      colors = NavigationDrawerItemDefaults.colors(unselectedContainerColor = Color(0xFFCFD8DC), unselectedTextColor = Color(0xFFB71C1C), unselectedIconColor = Color(0xFFB71C1C)),
+    )
+    NavigationDrawerItem(label = { Text("Default") }, selected = true, onClick = { })
+  }
+}
+
+/** The same three items with every `shape` and `colors` left to their defaults: what the styled ones are compared with. */
+@Suppress("ktlint:compose:modifier-missing-check")
+@Composable
+fun M3DrawerItemPlain() {
+  Column {
+    NavigationDrawerItem(label = { Text("Shape and colours") }, selected = true, onClick = { })
+    NavigationDrawerItem(label = { Text("Unselected") }, selected = false, onClick = { })
+    NavigationDrawerItem(label = { Text("Default") }, selected = true, onClick = { })
   }
 }
 

@@ -600,7 +600,16 @@ class Emitter(
           }
           else -> append("    $n = ${TypeMap.sendExpr(c.param.type, n)},\n")
         }
-        ParamKind.EVENT -> append(if (acknowledges && n == "onValueChange") "    $n = { v -> valueAnswered.intValue++; $n(v) },\n" else "    $n = $n,\n")
+        ParamKind.EVENT -> append(
+          when {
+            acknowledges && n == "onValueChange" -> "    $n = { v -> valueAnswered.intValue++; $n(v) },\n"
+            // MS4-18 remainder (§32): an enum event arrives as the entry's name; the guest's copy of the enum is read back by name
+            // (a name this guest does not know, an entry of a newer host, calls nothing).
+            c.param.type.functionParams.singleOrNull()?.fq?.let { it in TypeMap.eventEnums } == true ->
+              "    $n = { name -> ${guestType(c.param.type.functionParams.single())}.entries.firstOrNull { it.name == name }?.let($n) },\n"
+            else -> "    $n = $n,\n"
+          },
+        )
         else -> append("    $n = $n,\n")
       }
       if (acknowledges && c.kind == ParamKind.VALUE && n == "value") append("    valueAnswered = valueAnswered.intValue,\n")
@@ -1238,10 +1247,10 @@ class Emitter(
         }
       }
       ParamKind.EVENT -> {
-        val arg = t.functionParams.singleOrNull()?.takeIf { it.fq in TypeMap.reverse }
+        val arg = t.functionParams.singleOrNull()?.takeIf { TypeMap.isReversed(it) }
         if (arg != null) {
-          // K11, the reverse decoder: the host's value becomes the guest's mirror on its way out.
-          "val $n = (p_$n as ((${TypeMap.eventWireType(arg)}) -> Unit)?)?.let { send -> { a: ${arg.fq} -> send(${TypeMap.reverse.getValue(arg.fq)}) } }" +
+          // K11, the reverse decoder: the host's value becomes the guest's mirror on its way out (an enum, its entry's name).
+          "val $n = (p_$n as ((${TypeMap.eventWireType(arg)}) -> Unit)?)?.let { send -> { a: ${arg.fq} -> send(${TypeMap.reverseExpr(arg.fq)}) } }" +
             if (t.nullable) "" else " ?: { _ -> }"
         } else {
           "val $n = (p_$n as ((${t.functionParams.joinToString(", ") { it.fq }}) -> Unit)?)" +
@@ -1594,7 +1603,7 @@ class Emitter(
       // (renderGenerated says false, and the canvas reports the node instead of guessing).
       if (w.params.any { it.kind == ParamKind.LAZY }) continue
       // Nor a widget whose event carries a host value (K11): the canvas has no host to send one.
-      if (w.params.any { it.kind == ParamKind.EVENT && it.param.type.functionParams.any { a -> a.fq in TypeMap.reverse } }) continue
+      if (w.params.any { it.kind == ParamKind.EVENT && it.param.type.functionParams.any { a -> TypeMap.isReversed(a) } }) continue
       // Nor does a widget that takes a remote object's state (MS4-43): the canvas has no host to own it.
       if (w.params.any { it.kind == ParamKind.VALUE && it.param.type.fq in TypeMap.remoteState }) continue
       // Nor an extension widget that needs its parent's scope (MS4-17b, §31): the canvas's renderGenerated takes no scope.

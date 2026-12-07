@@ -1630,6 +1630,8 @@ public data class GenNavigationDrawerItem1(
   @Property(10) val iconPresent: kotlin.Boolean,
   @Children(6) val badge: () -> Unit,
   @Property(11) val badgePresent: kotlin.Boolean,
+  @Property(7) val shape: dev.keliver.compose.ui.graphics.Shape,
+  @Property(8) val colors: dev.keliver.compose.material3.NavigationDrawerItemColors?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
@@ -1667,6 +1669,7 @@ public data class GenSwipeToDismissBox1(
   @Property(4) val enableDismissFromStartToEnd: kotlin.Boolean,
   @Property(5) val enableDismissFromEndToStart: kotlin.Boolean,
   @Property(6) val gesturesEnabled: kotlin.Boolean,
+  @Property(7) val onDismiss: ((kotlin.String) -> Unit)?,
   @Children(8) val content: GenRowScope.() -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )

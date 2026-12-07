@@ -373,7 +373,7 @@ internal object GeneratedRemoteObjects {
     return key(wire.id) {
       val init = rememberUpdatedState(wire.init)
       val state = androidx.compose.material3.rememberSwipeToDismissBoxState(
-            
+            initialValue = (wire.init["initialValue"] as? JsonPrimitive)?.contentOrNull?.let { n -> androidx.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == n } } ?: androidx.compose.material3.SwipeToDismissBoxValue.entries.first()
       )
       RemoteHost(wire, state, SwipeToDismissBoxStateRemote, report)
       state

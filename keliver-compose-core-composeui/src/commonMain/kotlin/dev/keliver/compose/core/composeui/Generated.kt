@@ -55,6 +55,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.triStateToggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
@@ -78,6 +79,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem as OnScopeNavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -4760,12 +4762,18 @@ internal class ComposeUiGenNavigationDrawerItem1 : GenNavigationDrawerItem1<@Com
   override val badge: ScopedChildren = ScopedChildren()
   private var p_badgePresent: Boolean? = null
   override fun badgePresent(badgePresent: kotlin.Boolean) { if (p_badgePresent != badgePresent) { p_badgePresent = badgePresent; version++ } }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.NavigationDrawerItemColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
     if (p_selected !== Unset) {
       val selected = (p_selected as kotlin.Boolean)
       val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: CircleShape
+      val colors = (p_colors as dev.keliver.compose.material3.NavigationDrawerItemColors?)?.toCompose() ?: NavigationDrawerItemDefaults.colors()
       androidx.compose.material3.NavigationDrawerItem(
         label = { this@ComposeUiGenNavigationDrawerItem1.label.Render(null) },
         selected = selected,
@@ -4773,6 +4781,8 @@ internal class ComposeUiGenNavigationDrawerItem1 : GenNavigationDrawerItem1<@Com
         modifier = incoming.applyGenerated(modifier, this@ComposeUiGenNavigationDrawerItem1),
         icon = if (p_iconPresent == true) ({ this@ComposeUiGenNavigationDrawerItem1.icon.Render(null) }) else null,
         badge = if (p_badgePresent == true) ({ this@ComposeUiGenNavigationDrawerItem1.badge.Render(null) }) else null,
+        shape = shape,
+        colors = colors,
       )
     }
   }
@@ -4872,6 +4882,8 @@ internal class ComposeUiGenSwipeToDismissBox1 : GenSwipeToDismissBox1<@Composabl
   override fun enableDismissFromEndToStart(enableDismissFromEndToStart: kotlin.Boolean) { if (p_enableDismissFromEndToStart != enableDismissFromEndToStart) { p_enableDismissFromEndToStart = enableDismissFromEndToStart; version++ } }
   private var p_gesturesEnabled: Any? = null
   override fun gesturesEnabled(gesturesEnabled: kotlin.Boolean) { if (p_gesturesEnabled != gesturesEnabled) { p_gesturesEnabled = gesturesEnabled; version++ } }
+  private var p_onDismiss: Any? = null
+  override fun onDismiss(onDismiss: ((kotlin.String) -> Unit)?) { if (p_onDismiss != onDismiss) { p_onDismiss = onDismiss; version++ } }
   override val content: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
@@ -4881,6 +4893,7 @@ internal class ComposeUiGenSwipeToDismissBox1 : GenSwipeToDismissBox1<@Composabl
       val enableDismissFromStartToEnd = (p_enableDismissFromStartToEnd as kotlin.Boolean?) ?: true
       val enableDismissFromEndToStart = (p_enableDismissFromEndToStart as kotlin.Boolean?) ?: true
       val gesturesEnabled = (p_gesturesEnabled as kotlin.Boolean?) ?: true
+      val onDismiss = (p_onDismiss as ((kotlin.String) -> Unit)?)?.let { send -> { a: androidx.compose.material3.SwipeToDismissBoxValue -> send(a.name) } } ?: { _ -> }
       androidx.compose.material3.SwipeToDismissBox(
         state = state,
         backgroundContent = { this@ComposeUiGenSwipeToDismissBox1.backgroundContent.Render(this) },
@@ -4888,6 +4901,7 @@ internal class ComposeUiGenSwipeToDismissBox1 : GenSwipeToDismissBox1<@Composabl
         enableDismissFromStartToEnd = enableDismissFromStartToEnd,
         enableDismissFromEndToStart = enableDismissFromEndToStart,
         gesturesEnabled = gesturesEnabled,
+        onDismiss = onDismiss,
         content = { this@ComposeUiGenSwipeToDismissBox1.content.Render(this) },
       )
     }
@@ -5627,6 +5641,13 @@ internal fun dev.keliver.compose.material3.NavigationBarItemColors.toCompose(): 
   91 -> androidx.compose.material3.NavigationBarItemDefaults.colors()
   92 -> run { val selectedIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: Color.Unspecified; val selectedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Unspecified; val indicatorColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: Color.Unspecified; val unselectedIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: Color.Unspecified; val unselectedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: Color.Unspecified; val disabledIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: Color.Unspecified; val disabledTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: Color.Unspecified; androidx.compose.material3.NavigationBarItemDefaults.colors(selectedIconColor = selectedIconColor, selectedTextColor = selectedTextColor, indicatorColor = indicatorColor, unselectedIconColor = unselectedIconColor, unselectedTextColor = unselectedTextColor, disabledIconColor = disabledIconColor, disabledTextColor = disabledTextColor) }
   else -> { reportMismatchOnce("NavigationBarItemColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
+/** Makes the guest's recorded `NavigationDrawerItemColors` by calling the real factory. */
+@Composable
+internal fun dev.keliver.compose.material3.NavigationDrawerItemColors.toCompose(): androidx.compose.material3.NavigationDrawerItemColors? = when (call.factory) {
+  98 -> run { val selectedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(1)?.toCompose() ?: MaterialTheme.colorScheme.secondaryContainer; val unselectedContainerColor = call.arg<dev.keliver.compose.ui.graphics.Color>(2)?.toCompose() ?: Color.Transparent; val selectedIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(3)?.toCompose() ?: MaterialTheme.colorScheme.onSecondaryContainer; val unselectedIconColor = call.arg<dev.keliver.compose.ui.graphics.Color>(4)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val selectedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(5)?.toCompose() ?: MaterialTheme.colorScheme.onSecondaryContainer; val unselectedTextColor = call.arg<dev.keliver.compose.ui.graphics.Color>(6)?.toCompose() ?: MaterialTheme.colorScheme.onSurfaceVariant; val selectedBadgeColor = call.arg<dev.keliver.compose.ui.graphics.Color>(7)?.toCompose() ?: selectedTextColor; val unselectedBadgeColor = call.arg<dev.keliver.compose.ui.graphics.Color>(8)?.toCompose() ?: unselectedTextColor; androidx.compose.material3.NavigationDrawerItemDefaults.colors(selectedContainerColor = selectedContainerColor, unselectedContainerColor = unselectedContainerColor, selectedIconColor = selectedIconColor, unselectedIconColor = unselectedIconColor, selectedTextColor = selectedTextColor, unselectedTextColor = unselectedTextColor, selectedBadgeColor = selectedBadgeColor, unselectedBadgeColor = unselectedBadgeColor) }
+  else -> { reportMismatchOnce("NavigationDrawerItemColors: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
 /** Makes the guest's recorded `NavigationRailItemColors` by calling the real factory. */

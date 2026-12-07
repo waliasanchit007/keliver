@@ -43,10 +43,13 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.samples.guest.M3DrawerCommands as GuestM3DrawerCommands
+import dev.keliver.compose.core.composeui.samples.guest.M3DrawerItemPlain as GuestM3DrawerItemPlain
+import dev.keliver.compose.core.composeui.samples.guest.M3DrawerItemStyled as GuestM3DrawerItemStyled
 import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefresh as GuestM3PullToRefresh
 import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefreshBranching as GuestM3PullToRefreshBranching
 import dev.keliver.compose.core.composeui.samples.guest.M3PullToRefreshIndicator as GuestM3PullToRefreshIndicator
@@ -54,7 +57,11 @@ import dev.keliver.compose.core.composeui.samples.guest.M3ScaffoldComplete as Gu
 import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarCommands as GuestM3SnackbarCommands
 import dev.keliver.compose.core.composeui.samples.guest.M3SnackbarDismissed as GuestM3SnackbarDismissed
 import dev.keliver.compose.core.composeui.samples.guest.M3SwipeToDismiss as GuestM3SwipeToDismiss
+import dev.keliver.compose.core.composeui.samples.guest.M3SwipeToDismissCallback as GuestM3SwipeToDismissCallback
+import dev.keliver.compose.core.composeui.samples.guest.M3SwipeToDismissInitial as GuestM3SwipeToDismissInitial
 import dev.keliver.compose.core.composeui.samples.native.M3DrawerCommands as NativeM3DrawerCommands
+import dev.keliver.compose.core.composeui.samples.native.M3DrawerItemPlain as NativeM3DrawerItemPlain
+import dev.keliver.compose.core.composeui.samples.native.M3DrawerItemStyled as NativeM3DrawerItemStyled
 import dev.keliver.compose.core.composeui.samples.native.M3PullToRefresh as NativeM3PullToRefresh
 import dev.keliver.compose.core.composeui.samples.native.M3PullToRefreshBranching as NativeM3PullToRefreshBranching
 import dev.keliver.compose.core.composeui.samples.native.M3PullToRefreshIndicator as NativeM3PullToRefreshIndicator
@@ -62,6 +69,8 @@ import dev.keliver.compose.core.composeui.samples.native.M3ScaffoldComplete as N
 import dev.keliver.compose.core.composeui.samples.native.M3SnackbarCommands as NativeM3SnackbarCommands
 import dev.keliver.compose.core.composeui.samples.native.M3SnackbarDismissed as NativeM3SnackbarDismissed
 import dev.keliver.compose.core.composeui.samples.native.M3SwipeToDismiss as NativeM3SwipeToDismiss
+import dev.keliver.compose.core.composeui.samples.native.M3SwipeToDismissCallback as NativeM3SwipeToDismissCallback
+import dev.keliver.compose.core.composeui.samples.native.M3SwipeToDismissInitial as NativeM3SwipeToDismissInitial
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -393,6 +402,76 @@ class ContainersTest {
     val expected = listOf("start: indicator: idle", "mid-pull: indicator: pulling")
     assertEquals(expected, branchingSteps(null) { NativeM3PullToRefreshBranching() }, "the native sample's steps")
     assertEquals(expected, branchingSteps(guestOnHost { GuestM3PullToRefreshBranching() }.also { hosts += it }) { }, "the guest's steps")
+  }
+
+  /** The text [M3SwipeToDismissCallback] shows after a swipe, on one side: the value `onDismiss` was called with. */
+  private fun ComposeUiTest.dismissCallback(host: GuestOnHost?, left: Boolean): String {
+    setContent { Theme { Box(Modifier.size(360.dp, 200.dp).testTag("slot")) { if (host != null) host.root.Render(null) else NativeM3SwipeToDismissCallback() } } }
+    settle(host)
+    onAllNodesWithText("dismissed: none").assertCountEquals(1)
+    onNodeWithText("Swipe me").performTouchInput { if (left) swipeLeft() else swipeRight() }
+    settle(host)
+    return listOf("none", "StartToEnd", "EndToStart").singleOrNull { onAllNodesWithText("dismissed: $it").fetchSemanticsNodes().size == 1 } ?: "?"
+  }
+
+  /** U48: `onDismiss` reaches the guest with the value the real swipe settled on, in each direction (the enum crosses by its entry's name). */
+  @Test fun aSwipePastTheThresholdCallsTheGuestsOnDismissWithTheRightValue() {
+    for ((left, expected) in listOf(false to "StartToEnd", true to "EndToStart")) {
+      var native = ""
+      runComposeUiTest { native = dismissCallback(null, left) }
+      assertEquals(expected, native, "the native sample's value (left = $left)")
+      var guest = ""
+      runComposeUiTest { guest = dismissCallback(guestOnHost { GuestM3SwipeToDismissCallback() }.also { hosts += it }, left) }
+      assertEquals(expected, guest, "the guest's onDismiss value (left = $left), through the generated SwipeToDismissBox")
+    }
+  }
+
+  /** A box whose state starts at `StartToEnd` (`rememberSwipeToDismissBoxState(initialValue)`), on one side: the state's text, and its frame. */
+  private fun ComposeUiTest.initialFrame(host: GuestOnHost?, native: @Composable () -> Unit): Pair<String, ImageBitmap> {
+    setContent { Theme { Box(Modifier.size(360.dp, 200.dp).testTag("slot")) { if (host != null) host.root.Render(null) else native() } } }
+    settle(host)
+    val value = listOf("Settled", "StartToEnd", "EndToStart").singleOrNull { onAllNodesWithText("swipe: $it").fetchSemanticsNodes().size == 1 } ?: "?"
+    return value to onNodeWithTag("slot").captureToImage()
+  }
+
+  @Test fun aStateCreatedAtStartToEndStartsDismissedAndDrawsTheSameFrameAsNativeCompose() {
+    var native: Pair<String, ImageBitmap>? = null
+    runComposeUiTest { native = initialFrame(null) { NativeM3SwipeToDismissInitial() } }
+    var guest: Pair<String, ImageBitmap>? = null
+    runComposeUiTest { guest = initialFrame(guestOnHost { GuestM3SwipeToDismissInitial() }.also { hosts += it }) { } }
+    var plain: Pair<String, ImageBitmap>? = null
+    runComposeUiTest { plain = initialFrame(null) { NativeM3SwipeToDismiss() } }
+    assertEquals("StartToEnd", native!!.first, "the native state starts at StartToEnd")
+    assertEquals("StartToEnd", guest!!.first, "the guest's state reads StartToEnd")
+    saveImage("ms4-18/swipe-initial-native.png", native!!.second)
+    saveImage("ms4-18/swipe-initial-guest.png", guest!!.second)
+    assertEquals(0, differingPixels(native!!.second, guest!!.second, "ms4-18/swipe-initial-diff.png"), "pixels that differ between native Compose and the guest")
+    assertTrue(differingPixels(plain!!.second, native!!.second, "ms4-18/swipe-initial-moved-diff.png") > 0, "the dismissed box is not the settled one (its content has left)")
+  }
+
+  /** Three drawer items, as [M3DrawerItemStyled] or [M3DrawerItemPlain], on one side. */
+  private fun ComposeUiTest.itemsFrame(host: GuestOnHost?, native: @Composable () -> Unit): ImageBitmap {
+    setContent { Theme { Box(Modifier.size(360.dp, 240.dp).testTag("slot")) { if (host != null) host.root.Render(null) else native() } } }
+    settle(host)
+    return onNodeWithTag("slot").captureToImage()
+  }
+
+  /** Same pixels natively and as a guest for an item with its own shape and colours (explicit, and `colors(selectedContainerColor = …)` with the rest defaulted). */
+  @Test fun aDrawerItemWithAShapeAndColoursDrawsTheSamePixelsAsNativeCompose() {
+    var native: ImageBitmap? = null
+    runComposeUiTest { native = itemsFrame(null) { NativeM3DrawerItemStyled() } }
+    var guest: ImageBitmap? = null
+    runComposeUiTest { guest = itemsFrame(guestOnHost { GuestM3DrawerItemStyled() }.also { hosts += it }) { } }
+    var plain: ImageBitmap? = null
+    runComposeUiTest { plain = itemsFrame(null) { NativeM3DrawerItemPlain() } }
+    var guestPlain: ImageBitmap? = null
+    runComposeUiTest { guestPlain = itemsFrame(guestOnHost { GuestM3DrawerItemPlain() }.also { hosts += it }) { } }
+    saveImage("ms4-18/drawer-item-native.png", native!!)
+    saveImage("ms4-18/drawer-item-guest.png", guest!!)
+    assertEquals(0, differingPixels(native!!, guest!!, "ms4-18/drawer-item-diff.png"), "pixels that differ between native Compose and the guest")
+    assertTrue(differingPixels(plain!!, native!!, "ms4-18/drawer-item-styled-diff.png") > 0, "the shape and colours show: the styled items are not the defaults")
+    // Defaulting stays the host's: an item that passes nothing draws as it did before this parameter crossed.
+    assertEquals(0, differingPixels(plain!!, guestPlain!!, "ms4-18/drawer-item-plain-diff.png"), "the default items: pixels that differ between native Compose and the guest")
   }
 
   /** [M3ScaffoldComplete] before and after a tap on the FAB, on one side. */

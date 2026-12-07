@@ -69,6 +69,9 @@ fun loadConfig(file: File): Config {
     remoteObjects = strings("remoteObjects"),
     handWrittenRemoteObjects = strings("handWrittenRemoteObjects"),
     dropParams = strings("dropParams"),
+    themeTokenDefaults = strings("themeTokenDefaults"),
+    enumDefaultFactories = strings("enumDefaultFactories"),
+    eventEnums = strings("eventEnums"),
     reconcileStringValue = strings("reconcileStringValue"),
     callRecordTypes = strings("callRecordTypes"),
     moved = o["moved"]?.jsonArray?.map {
@@ -275,6 +278,8 @@ fun generate(
   // A widget parameter of a remote object's class is bound to its widget (MS4-43).
   TypeMap.remoteState.clear()
   TypeMap.remoteState += config.remoteObjects.map { it.substringBefore('|').substringBefore('#') }
+  TypeMap.eventEnums.clear()
+  TypeMap.eventEnums += config.eventEnums
   TypeMap.droppedParams.clear()
   TypeMap.droppedParams += config.dropParams
   TypeMap.reconciled.clear()
@@ -289,8 +294,14 @@ fun generate(
   val decls = config.declarations.map { api.find(it).also(src::complete) }
   val errorDecls = config.errors.map { (spec, message) -> api.find(spec).also(src::complete) to message }
   // MS4-18 remainder (§32): a composable member of an object that the config generates as a widget is no `*Defaults` member to mirror.
-  val defaults = DefaultsMirror(api, src, classpath, config.typeMessages, decls.filter { it.objectOwner != null }.map { "${it.objectOwnerFq}.${it.name}" }.toSet())
+  val defaults = DefaultsMirror(
+    api, src, classpath, config.typeMessages,
+    decls.filter { it.objectOwner != null }.map { "${it.objectOwnerFq}.${it.name}" }.toSet(),
+    config.themeTokenDefaults.toSet(),
+  )
   decls.forEach(defaults::qualifyOwnerMembers)
+  // A widget's `themeTokenDefaults` entries: their design-token defaults become public theme values (§32).
+  for (d in decls) defaults.applyThemeTokens(d) { p -> "${d.spec}#${p.name}" }
   // Every *Defaults member a configured default names (this also registers the factory-made types),
   // then what those factories' own defaults name.
   for (d in decls) for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }
@@ -327,6 +338,9 @@ fun generate(
   for (m in config.moved) lock.move(m.kind, if (m.kind == "widget") api.find(m.id).key else m.id, m.to)
   val plans = plan(config, decls, lock, defaults) + errorDecls.map { (d, message) -> Plan.ErrorStub(d, classify(d), "Keliver: $message") }
   val factories = planFactories(config, defaults, lock)
+  // A `themeTokenDefaults` entry that rewrote nothing names nothing (a typo that would silently leave the parameter to the host).
+  val unusedThemeTokens = config.themeTokenDefaults.filter { it !in defaults.appliedThemeTokens }
+  require(unusedThemeTokens.isEmpty()) { "themeTokenDefaults: no parameter with a default matches $unusedThemeTokens" }
   if (config.base != null) {
     // The base's applier and converters serve this group's renderers; its modifiers and `*Defaults`
     // factories would need the base to dispatch to this group (Q1's cross-group dispatch), so not yet.
@@ -353,6 +367,9 @@ fun generate(
   val values = e.values()
   // Remote objects (G2) have their own emitter, which appends its members to the same lock.
   val remote = if (config.remoteObjects.isEmpty()) null else RemoteObjectEmitter(GenericIndex(classpath), src, config, lock).generate(config.remoteObjects)
+  // MS4-18 remainder (§32): an event enum is read back by the guest's copy, which a remote object of the group's state fields declares.
+  val undeclaredEnums = config.eventEnums.filter { fq -> remote?.guest.orEmpty().values.none { "public enum class ${fq.substringAfterLast('.')} {" in it } }
+  require(undeclaredEnums.isEmpty()) { "eventEnums: no remote object of ${config.group} gives the guest a copy of $undeclaredEnums (a state field or command must name it)" }
   if (wantsStubs) {
     // The remote file is this run's output, like the values: read from it, not from a copy on disk that a first run lacks.
     val names = scanDeclaredNames(guestRoots, setOf("Generated.kt", GENERATED_DEFAULTS, REMOTE_FILE)).mapValues { it.value.toMutableSet() }.toMutableMap()

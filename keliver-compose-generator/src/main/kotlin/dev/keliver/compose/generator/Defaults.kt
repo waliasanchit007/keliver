@@ -50,6 +50,8 @@ class DefaultsMirror(
    * `*Defaults` member to mirror, so it resolves to nothing (and the guest has no error stub of that name beside the widget).
    */
   private val widgetMembers: Set<String> = emptySet(),
+  /** MS4-18 remainder (§32): the config's `themeTokenDefaults`, for the factories' parameters ([applyThemeTokens]). */
+  private val themeTokenDefaults: Set<String> = emptySet(),
 ) {
   sealed interface Member {
     val ownerFq: String
@@ -105,6 +107,61 @@ class DefaultsMirror(
     }.toList()
 
   private fun callArguments(expr: String, open: Int): Pair<Int, Set<String>> = Companion.callArguments(expr, open)
+
+  /** The `themeTokenDefaults` entries that matched a parameter (Main refuses one that did not). */
+  val appliedThemeTokens = mutableSetOf<String>()
+
+  /**
+   * MS4-18 remainder (§32): [expr]'s `XTokens.Member.value` (a design token of the theme, which Compose keeps internal:
+   * `NavigationDrawerTokens.ActiveIndicatorColor.value`) written as the public theme value it stands for, read from the jar:
+   * `MaterialTheme.colorScheme.secondaryContainer`, `MaterialTheme.shapes.small`, `CircleShape`. The text means the same in the
+   * guest (its theme references) and on the host (Compose's), so the declaration needs no separate guest default. Null when a token
+   * is not one of those (a typography or elevation token), or its value cannot be read; the second is the imports the text needs.
+   */
+  fun themeTokens(expr: String, imports: Map<String, String>, pkg: String): Pair<String, Map<String, String>>? {
+    val added = mutableMapOf<String, String>()
+    var failed = false
+    val out = THEME_TOKEN.replace(expr) { m ->
+      val ownerFq = imports[m.groupValues[1]] ?: "$pkg.${m.groupValues[1]}"
+      val value = runCatching {
+        val cls = loader.loadClass(binaryName(ownerFq))
+        getter(cls, m.groupValues[2])!!.invoke(cls.getField("INSTANCE").get(null))
+      }.getOrNull()
+      val enum = value?.javaClass?.let { if (it.isEnum) it else it.superclass }
+      val name = (value as? Enum<*>)?.name
+      val text = when (enum?.simpleName) {
+        "ColorSchemeKeyTokens" -> name!!.replaceFirstChar { it.lowercase() }.takeIf { it in api.propertyNames("androidx.compose.material3.ColorScheme") }
+          ?.let { added["MaterialTheme"] = "androidx.compose.material3.MaterialTheme"; "MaterialTheme.colorScheme.$it" }
+        "ShapeKeyTokens" -> when (name) {
+          "CornerNone" -> "RectangleShape".also { added[it] = "androidx.compose.ui.graphics.RectangleShape" }
+          "CornerFull" -> "CircleShape".also { added[it] = "androidx.compose.foundation.shape.CircleShape" }
+          "CornerExtraSmall", "CornerSmall", "CornerMedium", "CornerLarge", "CornerExtraLarge" ->
+            "MaterialTheme.shapes.${name.removePrefix("Corner").replaceFirstChar { it.lowercase() }}".also { added["MaterialTheme"] = "androidx.compose.material3.MaterialTheme" }
+          else -> null // the one-sided shapes (`CornerLargeTop`) are built from a corner size
+        }
+        else -> null
+      }
+      if (text == null) failed = true
+      text ?: m.value
+    }
+    return if (failed) null else out to added
+  }
+
+  /**
+   * MS4-18 remainder (§32): the entries of the config's `themeTokenDefaults` that name a parameter of [d] ([key] gives each one's
+   * entry) have their default rewritten by [themeTokens], so the parameter can be passed (and defaulted by the host) instead of
+   * being left to it. A default that cannot be rewritten is the config's mistake.
+   */
+  fun applyThemeTokens(d: DeclInfo, key: (ParamInfo) -> String) {
+    for (p in d.params) {
+      if (key(p) !in themeTokenDefaults) continue
+      appliedThemeTokens += key(p)
+      val text = p.defaultText ?: error("themeTokenDefaults: ${key(p)} has no default")
+      val (rewritten, imports) = themeTokens(text, d.imports, d.pkg) ?: error("themeTokenDefaults: ${key(p)}: `$text` names a design token that is not a theme colour or shape")
+      p.defaultText = rewritten
+      d.imports = d.imports + imports
+    }
+  }
 
   /**
    * MS4-18 remainder (§32): inside an object, Compose's source names the object's own members bare or as `this.member`
@@ -173,6 +230,7 @@ class DefaultsMirror(
   private fun factory(ownerFq: String, name: String): Member {
     // Overloads the sources do not show (platform-specific ones) are left out.
     val overloads = api.functions(ownerFq, name).filter { runCatching { src.complete(it) }.isSuccess }
+      .onEach { o -> applyThemeTokens(o) { p -> "${o.pkg}.${o.owner}.${o.name}#${p.name}" } }
     if (overloads.isEmpty()) return Member.Unsupported(ownerFq, name, "no public function $name", call = true)
     // A type only a deprecated overload returns (material3's `ChipBorder`, which Compose replaced by
     // `BorderStroke?`) is not mirrored: the host has no converter for it and the guest could not use it.
@@ -349,7 +407,10 @@ class DefaultsMirror(
       return (args.size - named.size) to named
     }
 
-    private val BARE_CALL = Regex("""(?<![.\w])([A-Z][A-Za-z0-9_]*)\s*\(""")
+    /** A design token's value: `NavigationDrawerTokens.ActiveIndicatorColor.value`. */
+    private val THEME_TOKEN = Regex("""\b([A-Z][A-Za-z0-9]*Tokens)\.([A-Za-z_]\w*)\.value\b""")
+
+    private val BARE_CALL =Regex("""(?<![.\w])([A-Z][A-Za-z0-9_]*)\s*\(""")
 
     val DEFAULTS_REF = Regex("""\b([A-Z][A-Za-z0-9]*Defaults)\.([A-Za-z_][A-Za-z0-9_]*)(\s*\()?""")
 

@@ -123,6 +123,26 @@ class Config(
    */
   val dropParams: List<String> = emptyList(),
   /**
+   * MS4-18 remainder (design §32): `<declaration spec>#<parameter>` (a widget) or `<pkg>.<Owner>.<factory>#<parameter>` (a `*Defaults`
+   * factory) whose default is a design token of the theme (`NavigationDrawerTokens.ActiveIndicatorShape.value`, internal to Compose).
+   * The default is written as the public theme value the token stands for (`MaterialTheme.shapes.…`, `CircleShape`,
+   * `MaterialTheme.colorScheme.…`) before anything else reads it, so the parameter crosses (a guest can pass one) instead of being
+   * left to the host. Without an entry a token default stays what [dropParams]'s sibling rule makes it: the host's own.
+   */
+  val themeTokenDefaults: List<String> = emptyList(),
+  /**
+   * MS4-18 remainder (design §32): `remember*` factories (`<package>.<function>`) of the group's remote objects that also send an
+   * enum argument whose default is one of its entries (`rememberSwipeToDismissBoxState(initialValue = Settled)`). Elsewhere such a
+   * parameter is left to Compose's default, as it was before.
+   */
+  val enumDefaultFactories: List<String> = emptyList(),
+  /**
+   * MS4-18 remainder (design §32): public enums (`androidx.compose.material3.SwipeToDismissBoxValue`) a widget's event may carry
+   * (`SwipeToDismissBox.onDismiss`). The value crosses as the entry's name and the guest's stub reads it back to the guest's copy
+   * of the enum, which a remote object of the group declares ([remoteObjects]: the same rule as a state's enum field, G2).
+   */
+  val eventEnums: List<String> = emptyList(),
+  /**
    * MS4-17 (H1): declarations (`TextField(value: String, onValueChange, …)`) whose renderer keeps the field's text
    * on the host and reconciles it with the guest's `value` (core-composeui's `TextValueReconciler.kt`), because the
    * guest answers a message later and Compose's `String` overload would redraw the old text under the next

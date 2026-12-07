@@ -342,6 +342,20 @@
     "androidx.compose.material3.TextFieldDefaults.colors#selectionColors",
     "androidx.compose.material3.OutlinedTextFieldDefaults.colors#selectionColors"
   ],
+  "enumDefaultFactories": [
+    "androidx.compose.material3.rememberSwipeToDismissBoxState"
+  ],
+  "eventEnums": [
+    "androidx.compose.material3.SwipeToDismissBoxValue"
+  ],
+  "themeTokenDefaults": [
+    "androidx.compose.material3.NavigationDrawerItem(label,selected,onClick,modifier,icon,badge,shape,colors,interactionSource)#shape",
+    "androidx.compose.material3.NavigationDrawerItemDefaults.colors#selectedContainerColor",
+    "androidx.compose.material3.NavigationDrawerItemDefaults.colors#selectedIconColor",
+    "androidx.compose.material3.NavigationDrawerItemDefaults.colors#unselectedIconColor",
+    "androidx.compose.material3.NavigationDrawerItemDefaults.colors#selectedTextColor",
+    "androidx.compose.material3.NavigationDrawerItemDefaults.colors#unselectedTextColor"
+  ],
   "reconcileStringValue": [
     "androidx.compose.material3.TextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",
     "androidx.compose.material3.OutlinedTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",

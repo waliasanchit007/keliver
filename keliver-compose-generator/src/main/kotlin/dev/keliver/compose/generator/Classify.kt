@@ -170,8 +170,17 @@ object TypeMap {
     "androidx.compose.ui.graphics.Color" to "a.toGuest()",
   )
 
-  /** An event argument the host can send: a primitive, or a value with a reverse decoder. */
-  fun isEventArg(t: TypeRef): Boolean = !t.nullable && !t.isFunction && t.args.isEmpty() && (isPrimitive(t) || t.fq in reverse)
+  /** MS4-18 remainder (§32): the config's `eventEnums`, which an event carries by the entry's name. Reset by every run. */
+  val eventEnums: MutableSet<String> = sortedSetOf()
+
+  /** An event argument the host can send: a primitive, a value with a reverse decoder, or a configured enum. */
+  fun isEventArg(t: TypeRef): Boolean = !t.nullable && !t.isFunction && t.args.isEmpty() && (isPrimitive(t) || t.fq in reverse || t.fq in eventEnums)
+
+  /** Whether an event with this argument sends its value through the host's expression ([reverseExpr]) rather than as it is. */
+  fun isReversed(t: TypeRef): Boolean = t.fq in reverse || t.fq in eventEnums
+
+  /** The host's expression making the wire value from the Compose value `a`: the guest's mirror, or an enum's entry name. */
+  fun reverseExpr(fq: String): String = reverse[fq] ?: if (fq in eventEnums) "a.name" else error("$fq has no reverse decoder")
 
   /**
    * MS4-46 (K11), a modifier's event with a host value (`onSizeChanged`, `onGloballyPositioned`,
@@ -190,7 +199,7 @@ object TypeMap {
   fun isWordsArg(t: TypeRef): Boolean = !t.nullable && !t.isFunction && t.args.isEmpty() && t.fq in hostWords
 
   /** The type an event argument has on the wire: the primitive, or the guest's mirror. */
-  fun eventWireType(t: TypeRef): String = if (isPrimitive(t)) t.fq else mirrorFq(t.fq)
+  fun eventWireType(t: TypeRef): String = if (isPrimitive(t)) t.fq else if (t.fq in eventEnums) "kotlin.String" else mirrorFq(t.fq)
 
   /** Type arguments a generic wire type may carry that are not themselves sent (`IntSize`). */
   private val genericArgs = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.Dp", "kotlin.Float")
