@@ -34,11 +34,87 @@ internal object ComposeManifest {
 
   class Malformed(message: String) : Exception(message)
 
+  /** A klib (file or directory) on the classpath, and the `unique_name` its manifest declares (null: none read). */
+  class Klib(val path: String, val uniqueName: String?)
+
+  /** What a scan found: the highest level of each key, and every klib whose manifest was read. */
+  class Scanned(val levels: Map<String, Int>, val klibs: List<Klib>)
+
+  /**
+   * A generated group Keliver ships, known by its klib's `unique_name` (`<Gradle group>:<project name>`, with an
+   * optional `-js` suffix). A klib of one of these on a guest's JS classpath MUST carry its `ComposeApi` item
+   * ([key]: a dependency tag, or `values` for the values lock), or the guest's bundle would go ungated.
+   */
+  class KnownGroup(val artifact: String, val key: String, val label: String)
+
+  val KNOWN_GROUPS = listOf(
+    KnownGroup("keliver-compose-core-compose", "10", "core"),
+    KnownGroup("keliver-compose-coil-compose", "17", "coil"),
+    KnownGroup("keliver-compose-material3-pickers-compose", "18", "material3-pickers"),
+    KnownGroup("keliver-compose-material3-overlays-compose", "19", "material3-overlays"),
+    KnownGroup("keliver-compose-calls", VALUES_KEY, "values lock (call records)"),
+  )
+
+  /** The key the app components' group has (design §27: the app's one group, tags from 100). */
+  const val APP_COMPONENTS_KEY = "100"
+
+  /** The known group [uniqueName] names, or null. */
+  fun knownGroup(uniqueName: String?): KnownGroup? {
+    val artifact = uniqueName?.substringAfterLast(':')?.removeSuffix("-js") ?: return null
+    return KNOWN_GROUPS.firstOrNull { it.artifact == artifact }
+  }
+
+  /**
+   * The messages of a cross-check (design §33, MS4-23 R3): one per known group klib in [scanned] whose key no item
+   * was found for, and one for the app components' key when [appComponents] (the project applies
+   * `dev.keliver.app-components`). Empty when the guest uses neither. A missing item would otherwise read as "not
+   * needed" and the bundle would carry no gate.
+   */
+  fun crossCheck(scanned: Scanned, appComponents: Boolean): List<String> {
+    val problems = mutableListOf<String>()
+    for (klib in scanned.klibs) {
+      val group = knownGroup(klib.uniqueName) ?: continue
+      if (group.key in scanned.levels) continue
+      problems += "the JS classpath holds ${klib.uniqueName} (${klib.path}), Keliver's ${group.label} group, but no " +
+        "$ITEM_PREFIX${group.key}@<level>] item was found in it or in any other klib of the classpath. Without the " +
+        "item this bundle would carry no gate for the group, and a host built without it would load the bundle. " +
+        "Use a ${group.artifact} release that carries the group's ComposeApi (0.5.0 or later); if it does, the " +
+        "klib is one this plugin cannot read (its strings.knt is not where the scan looks): report it."
+    }
+    if (appComponents && APP_COMPONENTS_KEY !in scanned.levels) {
+      problems += "the project applies dev.keliver.app-components, but no $ITEM_PREFIX$APP_COMPONENTS_KEY@<level>] item " +
+        "was found on the JS classpath. Run generateKeliverAppComponents, and make sure the module the guest bundle " +
+        "is built from compiles (or depends on) the app's generated group, which holds the app's ComposeApi. Without the " +
+        "item this bundle would carry no gate for the app's components."
+    }
+    return problems
+  }
+
+  /** The highest level of each key found in [files]; see [inspect]. */
+  fun scan(files: Iterable<File>): Map<String, Int> = inspect(files).levels
+
+  /** A path inside a klib the scan reads: the IR string table, the linkdata, the manifest (a klib's top level). */
+  private fun wanted(path: String): Boolean {
+    val p = path.replace('\\', '/')
+    return p.endsWith("ir/strings.knt") || p.startsWith("linkdata/") || "/linkdata/" in p
+  }
+
+  private fun isManifest(path: String): Boolean {
+    val p = path.replace('\\', '/')
+    return p == "manifest" || (p.endsWith("/manifest") && p.count { it == '/' } <= 1)
+  }
+
+  private fun uniqueNameOf(manifest: ByteArray): String? =
+    java.util.Properties().apply { load(manifest.inputStream()) }.getProperty("unique_name")
+
   /**
    * The highest level of each key found in [files] (klib or jar files, klib directories, other files read as
-   * bytes; a missing file is skipped). Throws [Malformed] for an item that does not parse or a tag above 2000.
+   * bytes; a missing file is skipped), and the klibs seen with their `unique_name`s. Of a klib only
+   * `ir/strings.knt`, `linkdata/` and the manifest are read. Throws [Malformed] for an item that does not parse or a
+   * tag above 2000.
    */
-  fun scan(files: Iterable<File>): Map<String, Int> {
+  fun inspect(files: Iterable<File>): Scanned {
+    val klibs = mutableListOf<Klib>()
     val levels = sortedMapOf<String, Int>()
     fun read(bytes: ByteArray, where: String) {
       // ISO-8859-1 maps each byte to one char, so the regex sees the UTF-8 bytes of an ASCII item as they are.
@@ -56,15 +132,38 @@ internal object ComposeManifest {
     }
     for (f in files) {
       when {
-        f.isDirectory -> f.walkTopDown().filter { it.isFile }.forEach { read(it.readBytes(), it.path) }
+        f.isDirectory -> {
+          var unique: String? = null
+          var isKlib = false
+          for (file in f.walkTopDown().filter { it.isFile }) {
+            val rel = file.relativeTo(f).path
+            if (isManifest(rel)) {
+              isKlib = true
+              unique = uniqueNameOf(file.readBytes())
+            } else if (wanted(rel)) {
+              read(file.readBytes(), file.path)
+            }
+          }
+          if (isKlib) klibs += Klib(f.path, unique)
+        }
         !f.isFile -> Unit
         isZip(f) -> ZipFile(f).use { zip ->
-          for (e in zip.entries().asSequence().filter { !it.isDirectory }) read(zip.getInputStream(e).use { it.readBytes() }, "${f.path}!${e.name}")
+          var unique: String? = null
+          var isKlib = false
+          for (e in zip.entries().asSequence().filter { !it.isDirectory }) {
+            if (isManifest(e.name)) {
+              isKlib = true
+              unique = uniqueNameOf(zip.getInputStream(e).use { it.readBytes() })
+            } else if (wanted(e.name)) {
+              read(zip.getInputStream(e).use { it.readBytes() }, "${f.path}!${e.name}")
+            }
+          }
+          if (isKlib) klibs += Klib(f.path, unique)
         }
         else -> read(f.readBytes(), f.path)
       }
     }
-    return levels
+    return Scanned(levels, klibs)
   }
 
   private fun isZip(f: File): Boolean = f.inputStream().use { s ->

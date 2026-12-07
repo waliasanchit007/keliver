@@ -884,6 +884,17 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
+### U49. A guest built WITHOUT `dev.keliver.compose-manifest` carries no `keliver.compose`, and a host admits it ungated — OPEN, RECORDED; CLOSED BY R1/R5 (found 2026-12-07, MS4-23 R3)
+
+- The cross-check (design §33.1) fails the build only for a guest that applies the plugin. A guest that does not (every
+  guest today: the scaffolders and the reference app do not apply it) writes no field, however many generated groups it
+  uses, and a host reads "no field" as "needs nothing". It cannot be detected from the compiled JS: a production compile
+  removes the marker (design §33.1's table).
+- Closed in two parts: the scaffolders and docs add `id 'dev.keliver.compose-manifest'` to the guest build (R1/R5, MS5's
+  tools release), and MS4-32's host refuses a bundle that needs a generated group but carries no field.
+
+Plan: docs/MS4_PLAN.md, "MS4-23's remainder after PR #404".
+
 ### U48. Core's containers: four things a guest cannot do yet — OPEN, RECORDED (found 2026-12-05, MS4-18 slice 2)
 
 - `SwipeToDismissBox(onDismiss = { value -> … })` is the error overload: the event carries a `SwipeToDismissBoxValue` and the

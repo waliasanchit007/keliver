@@ -1,4 +1,8 @@
-include ':group'
+// The generated-group stand-in's project name is a property: a known Keliver group klib is recognised by its
+// unique_name (<root>:<project name>), so FixtureTest renames it (-PgroupProject=keliver-compose-core-compose).
+def groupProject = providers.gradleProperty('groupProject').getOrElse('group')
+include ":$groupProject"
+project(":$groupProject").projectDir = file('group')
 
 dependencyResolutionManagement {
   versionCatalogs {

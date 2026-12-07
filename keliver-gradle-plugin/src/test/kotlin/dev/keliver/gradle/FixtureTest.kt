@@ -245,6 +245,91 @@ class FixtureTest {
     }
   }
 
+  private val composeFixture = File("src/test/fixture/compose-manifest")
+  private val composeCompile = ":compileDevelopmentExecutableKotlinJsZipline"
+
+  /** The `keliver.compose` the fixture's manifest carries after a compile with [args] (null: the key is absent). */
+  private fun composeValueAfter(vararg args: String): String? {
+    fixtureGradleRunner(composeFixture, "clean", composeCompile, *args).build()
+    val manifest = composeFixture.walk().single { it.name == "manifest.zipline.json" && "build" in it.path }
+    return ComposeManifest.manifestValue(manifest.readText())
+  }
+
+  private val knownGroup = "-PgroupProject=keliver-compose-core-compose"
+
+  /** Cross-check (R3): a known group klib on the classpath, its item found: the build passes and carries the key. */
+  @Test fun aKnownGroupWithItsItemPasses() {
+    assertThat(composeValueAfter(knownGroup)).isEqualTo("10@19,100@2,values@1")
+  }
+
+  /** Cross-check (R3): a known group klib on the classpath whose item is not found fails the build. */
+  @Test fun aKnownGroupWithoutItsItemFailsTheBuild() {
+    fixtureGradleRunner(composeFixture, "clean", composeCompile, knownGroup, "-PnoGroupMarker=1").buildAndFail().let { result ->
+      assertThat(result.task(":keliverComposeManifest")!!).prop(BuildTask::getOutcome).isEqualTo(FAILED)
+      assertThat(result.output).contains("Keliver's core group, but no keliver.compose[10@<level>] item was found")
+      assertThat(result.output).contains("keliver-compose-core-compose")
+    }
+  }
+
+  /** Cross-check (R3): the project applies the app components plugin, and its key (100) is found: passes. */
+  @Test fun appComponentsWithTheirItemPass() {
+    assertThat(composeValueAfter("-PappComponents=1")).isEqualTo("10@19,100@2,values@1")
+  }
+
+  /** Cross-check (R3): the project applies the app components plugin, and key 100 is not found: fails. */
+  @Test fun appComponentsWithoutTheirItemFailTheBuild() {
+    fixtureGradleRunner(composeFixture, "clean", composeCompile, "-PappComponents=1", "-PnoAppMarker=1").buildAndFail().let { result ->
+      assertThat(result.task(":keliverComposeManifest")!!).prop(BuildTask::getOutcome).isEqualTo(FAILED)
+      assertThat(result.output).contains("applies dev.keliver.app-components, but no keliver.compose[100@<level>] item was found")
+    }
+  }
+
+  /** Cross-check (R3): a guest that uses no generated group and no app components is unaffected. */
+  @Test fun aGuestWithNeitherIsUnaffected() {
+    // The stand-in group is not a known group here (its name is not Keliver's) and carries no item; the guest has none.
+    assertThat(composeValueAfter("-PnoGroupMarker=1", "-PnoAppMarker=1")).isNull()
+  }
+
+  /**
+   * R3 step 1, the fact the design rests on: a PRODUCTION JS compile leaves no `keliver.compose[` marker in its
+   * output (nothing references `ComposeApi`, so dead-code elimination removes it), yet the manifest still carries
+   * the value, because the plugin reads the klibs and not the compiled JS. A check on the output would find nothing.
+   */
+  @Test fun theMarkerDoesNotSurviveAProductionCompileButTheManifestStillCarriesIt() {
+    fixtureGradleRunner(composeFixture, "clean", ":compileProductionExecutableKotlinJsZipline", knownGroup).build()
+    val markers = composeFixture.resolve("build").walkTopDown()
+      .filter { it.isFile && (it.extension == "js" || it.extension == "zipline") }
+      .sumOf { String(it.readBytes(), Charsets.ISO_8859_1).windowed("keliver.compose[".length).count { w -> w == "keliver.compose[" } }
+    assertThat(markers).isEqualTo(0)
+    val manifest = composeFixture.walk().single { it.name == "manifest.zipline.json" && "Production" in it.path }
+    assertThat(ComposeManifest.manifestValue(manifest.readText())).isEqualTo("10@19,100@2,values@1")
+  }
+
+  /** Review low 1: the fork's plugin ID (`dev.keliver.zipline`, what adopters apply) wires the metadata too. */
+  @Test fun theForksPluginIdWiresTheManifestToo() {
+    assertThat(composeValueAfter("-PziplineId=dev.keliver.zipline")).isEqualTo("10@19,100@2,values@1")
+  }
+
+  /** Review low 5: the group as a PACKED klib resolved from a (local file) Maven repository. */
+  @Test fun aPackedKlibFromMavenIsReadAndCrossChecked() {
+    // Under the module's build/, outside the fixture: the fixture's `clean` must not delete it between runs.
+    val repo = File("build/fixture-packed-m2").absolutePath
+    val name = "keliver-compose-core-compose"
+    File(repo).deleteRecursively()
+    fixtureGradleRunner(composeFixture, "clean", ":$name:publishAllPublicationsToTestRepository", knownGroup, "-PpublishTo=$repo").build()
+    val klib = File(repo).walk().single { it.name.endsWith(".klib") }
+    assertThat(klib.isFile).isEqualTo(true) // packed: a file, not a directory
+
+    assertThat(composeValueAfter(knownGroup, "-PfromMaven=$repo")).isEqualTo("10@19,100@2,values@1")
+
+    // The same klib published WITHOUT its item: the cross-check names it and fails.
+    File(repo).deleteRecursively()
+    fixtureGradleRunner(composeFixture, "clean", ":$name:publishAllPublicationsToTestRepository", knownGroup, "-PnoGroupMarker=1", "-PpublishTo=$repo").build()
+    fixtureGradleRunner(composeFixture, "clean", composeCompile, knownGroup, "-PfromMaven=$repo").buildAndFail().let { result ->
+      assertThat(result.output).contains("Keliver's core group, but no keliver.compose[10@<level>] item was found")
+    }
+  }
+
   private fun fixtureGradleRunner(
     fixtureDir: File,
     vararg tasks: String = arrayOf("clean", "build"),
