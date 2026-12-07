@@ -1,3 +1,18 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package kitchen.screens
 
 import androidx.compose.runtime.Composable
@@ -5,22 +20,20 @@ import dev.keliver.Modifier
 import dev.keliver.layout.api.Constraint
 import dev.keliver.layout.api.CrossAxisAlignment
 import dev.keliver.layout.api.MainAxisAlignment
-import dev.keliver.layout.api.Overflow
 import dev.keliver.layout.compose.Box
 import dev.keliver.layout.compose.Column
 import dev.keliver.layout.compose.Row
 import dev.keliver.layout.compose.Spacer
-import dev.keliver.lazylayout.compose.LazyColumn
-import dev.keliver.lazylayout.compose.LazyRow
-import dev.keliver.lazylayout.compose.items
 import dev.keliver.material.compose.Text
 import dev.keliver.material.compose.background
 import dev.keliver.ui.Dp
 import dev.keliver.ui.Margin
 
 /**
- * MS4-31's M5 fixture, part 2: every RedwoodLayout rule the tool converts (margin, Constraint, both alignments,
- * scroll, flex and grow, a child chain with background and margin, a lazy column and row) in one Style B screen.
+ * MS4-31's M5 fixture, part 2: every RedwoodLayout rule the tool converts into something the portal reads (margin,
+ * Constraint, both alignments, flex and grow, a child chain with background and margin) in one Style B screen.
+ * Overflow.Scroll and a lazy list are not here: the tool reports them (the portal reads their output as RawCode,
+ * pinned in EndToEndTest and MigratorTest).
  */
 @Composable
 fun LayoutScreen(b: LayoutBindings) {
@@ -29,7 +42,6 @@ fun LayoutScreen(b: LayoutBindings) {
     margin = Margin(horizontal = Dp(16.0), vertical = Dp(8.0)),
     horizontalAlignment = CrossAxisAlignment.Center,
     verticalAlignment = MainAxisAlignment.SpaceBetween,
-    overflow = Overflow.Scroll,
   ) {
     Row(
       height = Constraint.Fill,
@@ -50,28 +62,11 @@ fun LayoutScreen(b: LayoutBindings) {
       Text(text = "centre right")
     }
     Spacer(width = Dp(8.0), height = Dp(4.0))
-    Row(overflow = Overflow.Scroll) {
-      Text(text = "scrolls")
-    }
     Text(
       text = "a chain",
       modifier = Modifier.background(-1).margin(Margin(all = Dp(4.0))).width(Dp(100.0)).height(Dp(20.0)).shrink(1.0),
     )
     Text(text = "sized", modifier = Modifier.size(Dp(10.0), Dp(20.0)))
-    LazyColumn(
-      placeholder = { Text(text = "...") },
-      width = Constraint.Fill,
-      horizontalAlignment = CrossAxisAlignment.Center,
-    ) {
-      items(b.names) { name -> Text(text = name) }
-    }
-    LazyRow(
-      placeholder = { Text(text = "...") },
-      height = Constraint.Fill,
-      verticalAlignment = CrossAxisAlignment.Center,
-    ) {
-      items(b.names) { name -> Text(text = name) }
-    }
   }
 }
 

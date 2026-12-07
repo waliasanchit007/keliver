@@ -160,7 +160,8 @@ tasks.named('test').configure {
 afterEvaluate {
   spotless {
     kotlin {
-      targetExclude('build/**')
+      // build/ is generated; legacyFixtures are LEGACY sources the tool reads (written like a legacy screen, not linted).
+      targetExclude('build/**', 'src/legacyFixtures/**')
     }
   }
 }

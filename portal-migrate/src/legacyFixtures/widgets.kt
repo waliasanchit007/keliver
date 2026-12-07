@@ -1,3 +1,18 @@
+/*
+ * Copyright (C) 2026 Keliver contributors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package kitchen.screens
 
 import androidx.compose.runtime.Composable
@@ -27,7 +42,6 @@ import dev.keliver.material.compose.TextButton
 import dev.keliver.material.compose.Theme
 import dev.keliver.material.compose.VerticalDivider
 import dev.keliver.material.compose.alpha
-import dev.keliver.material.compose.animateContentSize
 import dev.keliver.material.compose.aspectRatio
 import dev.keliver.material.compose.background
 import dev.keliver.material.compose.border
@@ -89,7 +103,7 @@ fun WidgetsScreen(b: WidgetsBindings) {
     Box(modifier = Modifier.size(100, 40).offset(2, 3).rotate(5).scale(110).alpha(50)) {
       Text(text = "geometry")
     }
-    Box(modifier = Modifier.fillWidth().aspectRatio(1.5f).animateContentSize()) {
+    Box(modifier = Modifier.fillWidth().aspectRatio(1.5f)) {
       Text(text = "fill width")
     }
     Box(modifier = Modifier.fillMaxHeight().cornerRadiusEach(1, 2, 3, 4).paddingEach(1, 2, 3, 4)) {

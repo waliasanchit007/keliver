@@ -67,21 +67,56 @@ class EndToEndTest {
   @Test fun theFixturesUseEveryConvertEntryOfTheTable() {
     val text = File(legacy, "s3/widgets.kt").readText() + File(legacy, "s3/layout.kt").readText()
     // RichText's `spans` is a list the tool reports, so it cannot be in a fully converted fixture.
-    val exempt = setOf("KeliverMaterial.RichText")
+    // The LazyList's output ingests as RawCode, so it is converted only with --accept-rawcode (MigratorTest).
+    val exempt = setOf("KeliverMaterial.RichText", "RedwoodLazyLayout.LazyList")
     val missing = MappingTable.load().entries.filter { it.convert != null && it.key !in exempt }.filter { e ->
       val used = when {
         e.convert!!.layout == "lazy" -> Regex("""\bLazyColumn\(""").containsMatchIn(text) && Regex("""\bLazyRow\(""").containsMatchIn(text)
         e.kind == "modifier" -> Regex("""\.${e.member.replaceFirstChar { it.lowercase() }}\(""").containsMatchIn(text)
-        else -> Regex("""\b${e.member}\(""").containsMatchIn(text)
+        else -> Regex("""\b${e.member}\s*[({]""").containsMatchIn(text)
       }
       !used
     }.map { it.key }
     assertEquals(emptyList(), missing, "convert entries with no use in the M5 fixtures")
     // The layout rules: each appears in layout.kt.
     val layoutText = File(legacy, "s3/layout.kt").readText()
-    for (rule in listOf("Constraint.Fill", "margin = Margin(", "CrossAxisAlignment.Center", "MainAxisAlignment.SpaceBetween", "Overflow.Scroll", ".grow(", ".flex(", ".shrink(", ".margin(", ".width(", ".height(", ".size(", "LazyColumn(", "LazyRow(")) {
+    for (rule in listOf("Constraint.Fill", "margin = Margin(", "CrossAxisAlignment.Center", "MainAxisAlignment.SpaceBetween", ".grow(", ".flex(", ".shrink(", ".margin(", ".width(", ".height(", ".size(")) {
       assertTrue(rule in layoutText, "layout.kt does not exercise $rule")
     }
+  }
+
+  /** Why `Overflow.Scroll` is reported by default: it compiles, but the recognizer reads a ScrollState as RawCode. */
+  @Test fun aScrollingContainerIsRawCodeOnIngestSoTheToolReportsIt() {
+    val screen = """
+      package app
+
+      import androidx.compose.runtime.Composable
+      import dev.keliver.compose.foundation.layout.Column
+      import dev.keliver.compose.foundation.rememberScrollState
+      import dev.keliver.compose.foundation.verticalScroll
+      import dev.keliver.compose.material3.Text
+      import dev.keliver.compose.ui.Modifier
+
+      @Composable
+      fun S(b: SBindings) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState())) { Text("a") }
+      }
+
+      interface SBindings { fun go() }
+    """.trimIndent()
+    assertEquals(1, raws(ComposeIngest.with(catalog) { Recognizer.recognize("S.kt", screen) }!!.root).size)
+    val legacySource = """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.layout.api.Overflow
+      import dev.keliver.layout.compose.Column
+
+      @Composable
+      fun S() {
+        Column(overflow = Overflow.Scroll) {}
+      }
+    """.trimIndent() + "\n"
+    assertEquals(listOf("Column"), Migrator().convert("S.kt", legacySource).reported.map { it.subject })
+    assertEquals(emptyList(), Migrator(allowRawCode = true).convert("S.kt", legacySource).reported)
   }
 
   @Test fun theFixturesConvertWithNothingReported() {

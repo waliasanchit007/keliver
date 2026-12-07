@@ -51,6 +51,8 @@ class Migrator(
   private val table: MappingTable = MappingTable.load(),
   /** The package the adopter copied the recipes into (their guest stubs are `dev.keliver.<this>`); the table's default when null. */
   recipesPackage: String? = null,
+  /** Convert `Overflow.Scroll` although the portal reads the result as RawCode (off: it is reported). */
+  private val allowRawCode: Boolean = false,
 ) {
   private val recipesPackage: String = recipesPackage ?: table.recipesPackage
 
@@ -63,7 +65,7 @@ class Migrator(
     // the same name): re-run with it excluded until no new name fails. The reasons of earlier runs are kept: the
     // final run skips the names that failed, so it cannot say why.
     repeat(20) {
-      val run = Run(file, source, table, recipesPackage, failedNames.toSet())
+      val run = Run(file, source, table, recipesPackage, allowRawCode, failedNames.toSet())
       val text = run.execute()
       reports += run.findings.filter { !it.converted }
       if (run.newlyFailed.isEmpty()) {
@@ -127,6 +129,7 @@ private class Run(
   val source: String,
   val table: MappingTable,
   val recipesPackage: String,
+  val allowRawCode: Boolean,
   val failed: Set<String>,
 ) {
   val findings = mutableListOf<Finding>()
@@ -277,6 +280,9 @@ private class Run(
   private fun layoutWidget(call: KtCallExpression, name: String, convert: Convert): String {
     val args = named(call)
     val kind = convert.layout!!
+    if (kind == "lazy" && !allowRawCode) {
+      throw Unconvertible("a LazyList: LazyColumn/LazyRow compile in the generated API, but the portal reads the call as RawCode (its LazyListScope content is not a slot); convert by hand, or run with --accept-rawcode")
+    }
     val mods = mutableListOf<String>()
     val extra = mutableListOf<String>()
     var userModifier: KtExpression? = null
@@ -302,7 +308,12 @@ private class Run(
         "onScroll" -> throw Unconvertible("onScroll has no Compose counterpart on $name (use a scroll state)")
         "overflow" -> when (constantOf(e, "Overflow")) {
           "Clip" -> Unit
-          "Scroll" -> scroll = true
+          "Scroll" ->
+            if (allowRawCode) {
+              scroll = true
+            } else {
+              throw Unconvertible("Overflow.Scroll: verticalScroll(rememberScrollState()) compiles, but the portal reads it as RawCode (a ScrollState is not in the editor's value table); convert by hand, or run with --scroll to accept that")
+            }
           else -> throw Unconvertible("overflow = `${e.text.take(40)}` is not Overflow.Clip or Overflow.Scroll")
         }
         "horizontalAlignment", "verticalAlignment" -> Unit
@@ -616,7 +627,9 @@ private class Run(
 
   private fun recipeNames(): Set<String> = recipeImports.map { it.removePrefix("recipe:") }.toSet()
 
-  private fun stripImports(body: String) = body.lines().filterNot { it.trim().startsWith("import ") || it.contains(IMPORT_MARK) }.joinToString("\n")
+  /** The code a name can be used in: no import lines, and no comments (a KDoc that mentions `Constraint` is not a use). */
+  private fun stripImports(body: String) = body.lines().filterNot { it.trim().startsWith("import ") || it.contains(IMPORT_MARK) }
+    .joinToString("\n").replace(Regex("""/\*[\s\S]*?\*/"""), " ").replace(Regex("""//[^\n]*"""), " ")
 
   private companion object {
     const val IMPORT_MARK = "\u0000IMPORTS\u0000"

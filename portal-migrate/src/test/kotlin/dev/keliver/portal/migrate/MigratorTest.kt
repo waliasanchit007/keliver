@@ -149,8 +149,8 @@ class MigratorTest {
     assertEquals(emptyList(), out.reported.map { it.toString() })
     assertTrue(
       out.source.contains(
-        "Modifier.background(Color(-15000801), RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp))" +
-          ".border(1.dp, Color(-1), RoundedCornerShape(12.dp)).shadow(4.dp, RoundedCornerShape(12.dp), clip = false)" +
+        "Modifier.background(Color(0xFF1B1B1F), RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp))" +
+          ".border(1.dp, Color(0xFFFFFFFF), RoundedCornerShape(12.dp)).shadow(4.dp, RoundedCornerShape(12.dp), clip = false)" +
           ".width(100.dp).padding(8.dp)",
       ),
       out.source,
@@ -223,8 +223,20 @@ class MigratorTest {
     assertTrue(unconvertible.source.contains("import dev.keliver.material.compose.OutlinedButton"), unconvertible.source)
   }
 
-  @Test fun aLazyListBecomesALazyColumnAndItsPlaceholderIsDropped() {
-    val out = run(
+  @Test fun aLazyListIsReportedByDefaultAndWithAcceptRawCodeBecomesALazyColumnWithoutItsPlaceholder() {
+    val legacy = """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.lazylayout.compose.LazyColumn
+      import dev.keliver.material.compose.Text
+
+      @Composable
+      fun Screen() {
+        LazyColumn(placeholder = { Text(text = "...") }) {}
+      }
+    """.trimIndent() + "\n"
+    assertEquals(listOf("LazyColumn"), migrator.convert("Screen.kt", legacy).reported.map { it.subject })
+    val out = Migrator(allowRawCode = true).convert(
+      "Screen.kt",
       """
       import androidx.compose.runtime.Composable
       import dev.keliver.layout.api.Constraint
@@ -238,7 +250,7 @@ class MigratorTest {
           items(names) { Text(text = it) }
         }
       }
-      """,
+      """.trimIndent() + "\n",
     )
     assertEquals(emptyList(), out.reported.map { it.toString() })
     assertSource(
@@ -405,7 +417,9 @@ class MigratorTest {
   }
 
   @Test fun aContainerKeepsTheLegacyOrderAuthorsChainFillScrollThenMargin() {
-    val out = run(
+    // Scroll is converted only with --accept-rawcode (the portal reads it as RawCode), here to pin the order.
+    val out = Migrator(allowRawCode = true).convert(
+      "Screen.kt",
       """
       $legacyHeader
 
@@ -418,12 +432,12 @@ class MigratorTest {
           overflow = Overflow.Scroll,
         ) {}
       }
-      """,
+      """.trimIndent() + "\n",
     )
     assertEquals(emptyList(), out.reported.map { it.toString() })
     assertTrue(
-      out.source.contains("Column(modifier = Modifier.background(Color(-1)).fillMaxWidth().verticalScroll(rememberScrollState()).padding(8.dp)) { }") ||
-        out.source.contains("Column(modifier = Modifier.background(Color(-1)).fillMaxWidth().verticalScroll(rememberScrollState()).padding(8.dp)) {}"),
+      out.source.contains("Column(modifier = Modifier.background(Color(0xFFFFFFFF)).fillMaxWidth().verticalScroll(rememberScrollState()).padding(8.dp)) { }") ||
+        out.source.contains("Column(modifier = Modifier.background(Color(0xFFFFFFFF)).fillMaxWidth().verticalScroll(rememberScrollState()).padding(8.dp)) {}"),
       out.source,
     )
   }
@@ -442,7 +456,7 @@ class MigratorTest {
       """,
     )
     assertEquals(emptyList(), out.reported.map { it.toString() })
-    assertTrue(out.source.contains("""modifier = Modifier.padding(4.dp).width(100.dp).weight(1f).background(Color(-1)))"""), out.source)
+    assertTrue(out.source.contains("""modifier = Modifier.padding(4.dp).width(100.dp).weight(1f).background(Color(0xFFFFFFFF)))"""), out.source)
   }
 
   @Test fun legacyModifierImportsAndTheLegacyDpAreRemovedWhenNothingLegacyRemains() {

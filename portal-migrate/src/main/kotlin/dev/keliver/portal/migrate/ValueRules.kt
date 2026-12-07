@@ -32,7 +32,7 @@ object ValueRules {
     val t = text.trim()
     // The legacy `8.dp` extension reads the same as the generated one.
     if (t.matches(Regex("""-?[0-9]+(\.[0-9]+)?\.dp"""))) return t
-    val m =Regex("""^Dp\((.*)\)$""", RegexOption.DOT_MATCHES_ALL).matchEntire(t)
+    val m = Regex("""^Dp\((.*)\)$""", RegexOption.DOT_MATCHES_ALL).matchEntire(t)
     if (m != null) {
       val inner = m.groupValues[1].trim()
       val number = inner.toDoubleOrNull()
@@ -48,7 +48,8 @@ object ValueRules {
   fun apply(rule: String, text: String): String? = when (rule) {
     "verbatim" -> text
     "dpInt" -> dpInt(text)
-    "color" -> "Color($text)"
+    // A literal ARGB Int becomes the hex form the editor reads (`-1` -> `0xFFFFFFFF`); `Color(-1)` is RawCode on ingest.
+    "color" -> text.trim().toIntOrNull()?.let { "Color(0x${it.toUInt().toString(16).uppercase().padStart(8, '0')})" } ?: "Color($text)"
     "roundedShape" -> "RoundedCornerShape(${dpInt(text)})"
     // A literal becomes a literal (`50` -> `0.5f`, `5` -> `5f`): the editor reads a literal, never an expression.
     "percentFloat" -> text.trim().toIntOrNull()?.let { "${it / 100.0}f" } ?: "${text.wrapIfNeeded()} / 100f"
