@@ -46,13 +46,13 @@ import dev.keliver.compose.annotations.KeliverAppComponent
 @Composable
 fun RichText(
   spans: String,
+  modifier: Modifier = Modifier,
   fontSize: Int = 14,
   bold: Boolean = false,
   align: Int = 0,
   lineHeightSp: Int = 0,
   maxLines: Int = 0,
   colorArgb: Int = 0,
-  modifier: Modifier = Modifier,
 ) {
   val annotated = buildAnnotatedString {
     for (run in spans.split(';')) {

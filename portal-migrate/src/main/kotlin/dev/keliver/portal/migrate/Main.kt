@@ -35,7 +35,12 @@ fun main(args: Array<String>) {
     exitProcess(if (args.isEmpty()) 1 else 0)
   }
   if (args[0] == "--list-members") {
-    val root = File(args.getOrNull(1) ?: run { System.err.println("--list-members needs a checkout directory"); exitProcess(1) })
+    val root = File(
+      args.getOrNull(1) ?: run {
+        System.err.println("--list-members needs a checkout directory")
+        exitProcess(1)
+      },
+    )
     for ((schema, members) in LegacySchemas.members(root)) println("$schema: ${members.size}\n  ${members.joinToString(", ")}")
     return
   }
@@ -46,7 +51,10 @@ fun main(args: Array<String>) {
     when {
       f.isDirectory -> f.walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.path }.toList()
       f.isFile -> listOf(f)
-      else -> { System.err.println("no such file or directory: $p"); exitProcess(1) }
+      else -> {
+        System.err.println("no such file or directory: $p")
+        exitProcess(1)
+      }
     }
   }
   val migrator = Migrator()

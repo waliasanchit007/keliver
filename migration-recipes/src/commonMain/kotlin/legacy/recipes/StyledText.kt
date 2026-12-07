@@ -43,6 +43,7 @@ import dev.keliver.compose.annotations.KeliverAppComponent
 @Composable
 fun StyledText(
   text: String,
+  modifier: Modifier = Modifier,
   fontSize: Int = 14,
   bold: Boolean = false,
   colorArgb: Int = 0,
@@ -56,7 +57,6 @@ fun StyledText(
   strikethrough: Boolean = false,
   weight: Int = 0,
   colorRole: Int = 0,
-  modifier: Modifier = Modifier,
 ) {
   val decoration = when {
     underline && strikethrough -> TextDecoration.combine(listOf(TextDecoration.Underline, TextDecoration.LineThrough))

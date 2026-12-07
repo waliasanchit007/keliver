@@ -50,6 +50,7 @@ import dev.keliver.compose.annotations.KeliverAppComponent
 @KeliverAppComponent
 @Composable
 fun StyledBox(
+  modifier: Modifier = Modifier,
   colorArgb: Int = 0,
   gradientStartArgb: Int = 0,
   gradientEndArgb: Int = 0,
@@ -72,7 +73,6 @@ fun StyledBox(
   cornerTopEndDp: Int = -1,
   cornerBottomStartDp: Int = -1,
   cornerBottomEndDp: Int = -1,
-  modifier: Modifier = Modifier,
   children: @Composable () -> Unit,
 ) {
   var m = modifier

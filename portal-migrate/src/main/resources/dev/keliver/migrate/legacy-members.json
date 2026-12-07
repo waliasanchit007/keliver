@@ -401,7 +401,7 @@
       "schema": "KeliverMaterial", "member": "Reuse", "kind": "modifier", "route": "recipe", "recipe": "Reuse",
       "imports": [],
       "generated": ["Reuse { }"],
-      "rule": "A reserved reuse hint the legacy host ignored (`else -> m`). The recipe is an identity wrapper so the call site keeps compiling; the tool drops the modifier and reports it (a lazy item's reuse in Compose is `key`/`contentType`)."
+      "rule": "A reserved reuse hint the legacy host ignored (`else -> m`). The recipe is an identity wrapper so the call site keeps compiling; the intended tool rule is to drop the modifier with a note (a lazy item's reuse in Compose is `key`/`contentType`); slice 1 does not handle it."
     },
     {
       "schema": "KeliverMaterial", "member": "AnimateContentSize", "kind": "modifier", "route": "generated",
@@ -414,7 +414,7 @@
       "schema": "KeliverMaterial", "member": "SelectionTag", "kind": "modifier", "route": "recipe", "recipe": "SelectionTag",
       "imports": [],
       "generated": ["SelectionTag(handle = 1) { }"],
-      "rule": "An editor-injected geometry reporter (never in a checked-in production screen). The recipe is an identity wrapper; the tool drops the modifier and reports it (MS4-10's generated canvas reports node geometry itself)."
+      "rule": "An editor-injected geometry reporter (never in a checked-in production screen). The recipe is an identity wrapper; the intended tool rule is to drop the modifier with a note (MS4-10's generated canvas reports node geometry itself); slice 1 does not handle it."
     },
     {
       "schema": "KeliverMaterial", "member": "Background", "kind": "modifier", "route": "generated",

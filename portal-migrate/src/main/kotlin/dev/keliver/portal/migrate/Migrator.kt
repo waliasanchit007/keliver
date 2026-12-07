@@ -21,7 +21,6 @@ import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
-import org.jetbrains.kotlin.psi.KtImportDirective
 import org.jetbrains.kotlin.psi.KtImportList
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtValueArgument
@@ -260,7 +259,12 @@ private class Run(
       }
     }
     // Margin first, so it stays outside the size (the legacy order), then the sizes.
-    args["margin"]?.let { e -> LayoutRules.margin(e).let { (m, imp) -> if (m != null) mods += m; needed += imp } }
+    args["margin"]?.let { e ->
+      LayoutRules.margin(e).let { (m, imp) ->
+        if (m != null) mods += m
+        needed += imp
+      }
+    }
     args["width"]?.let { if (kind != "spacer") width(it, "width") }
     args["height"]?.let { if (kind != "spacer") width(it, "height") }
     var scroll = false
@@ -318,8 +322,11 @@ private class Run(
       }
       "lazy" -> {
         val isRow = (call.calleeExpression as KtNameReferenceExpression).getReferencedName() == "LazyRow"
-        if (isRow) args["verticalAlignment"]?.let { extra += "verticalAlignment = ${LayoutRules.cross(it, vertical = true)}".also { needed += "dev.keliver.compose.ui.Alignment" } }
-        else args["horizontalAlignment"]?.let { extra += "horizontalAlignment = ${LayoutRules.cross(it, vertical = false)}".also { needed += "dev.keliver.compose.ui.Alignment" } }
+        if (isRow) {
+          args["verticalAlignment"]?.let { extra += "verticalAlignment = ${LayoutRules.cross(it, vertical = true)}".also { needed += "dev.keliver.compose.ui.Alignment" } }
+        } else {
+          args["horizontalAlignment"]?.let { extra += "horizontalAlignment = ${LayoutRules.cross(it, vertical = false)}".also { needed += "dev.keliver.compose.ui.Alignment" } }
+        }
       }
     }
     if (mods.any { it.contains(".dp") || it.contains("dp)") }) needed += "dev.keliver.compose.ui.unit.dp"
@@ -468,7 +475,7 @@ private class Run(
         val text = render(v).trim()
         val number = text.toDoubleOrNull()
         if (number != null && number <= 0.0) throw Unconvertible("${entry.member}($text): Compose's weight must be > 0")
-        val f = if (number != null) (if (number == Math.floor(number)) "${number.toLong()}f" else "${text}f") else "(${text}).toFloat()"
+        val f = if (number != null) (if (number == Math.floor(number)) "${number.toLong()}f" else "${text}f") else "($text).toFloat()"
         done(e.call, entry.member.lowercase(), "-> weight($f${if (entry.member == "Grow") ", fill = false" else ""}): not an exact counterpart (Compose weight does not shrink), check the screenshot")
         return if (entry.member == "Grow") "weight($f, fill = false)" else "weight($f)"
       }
@@ -478,8 +485,14 @@ private class Run(
         val w = arg(e.call, "widthDp", 0)
         val h = arg(e.call, "heightDp", 1)
         val parts = mutableListOf<String>()
-        w?.takeIf { render(it).trim() != "0" }?.let { parts += "width(${ValueRules.dpInt(render(it))})"; needed += "dev.keliver.compose.foundation.layout.width" }
-        h?.takeIf { render(it).trim() != "0" }?.let { parts += "height(${ValueRules.dpInt(render(it))})"; needed += "dev.keliver.compose.foundation.layout.height" }
+        w?.takeIf { render(it).trim() != "0" }?.let {
+          parts += "width(${ValueRules.dpInt(render(it))})"
+          needed += "dev.keliver.compose.foundation.layout.width"
+        }
+        h?.takeIf { render(it).trim() != "0" }?.let {
+          parts += "height(${ValueRules.dpInt(render(it))})"
+          needed += "dev.keliver.compose.foundation.layout.height"
+        }
         needed += "dev.keliver.compose.ui.unit.dp"
         return parts.joinToString(".")
       }

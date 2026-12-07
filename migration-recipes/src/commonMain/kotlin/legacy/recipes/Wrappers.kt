@@ -50,10 +50,10 @@ import dev.keliver.compose.annotations.KeliverAppComponent
 @KeliverAppComponent
 @Composable
 fun Shimmer(
+  modifier: Modifier = Modifier,
   widthDp: Int = 0,
   heightDp: Int = 16,
   cornerRadiusDp: Int = 8,
-  modifier: Modifier = Modifier,
 ) {
   val transition = rememberInfiniteTransition(label = "shimmer")
   val x by transition.animateFloat(
@@ -79,6 +79,7 @@ fun Shimmer(
 @KeliverAppComponent
 @Composable
 fun Theme(
+  modifier: Modifier = Modifier,
   dark: Boolean = false,
   primaryArgb: Int = 0,
   onPrimaryArgb: Int = 0,
@@ -92,7 +93,6 @@ fun Theme(
   onBackgroundArgb: Int = 0,
   errorArgb: Int = 0,
   outlineArgb: Int = 0,
-  modifier: Modifier = Modifier,
   content: @Composable () -> Unit,
 ) {
   val ambient = MaterialTheme.colorScheme
@@ -131,8 +131,8 @@ fun Theme(
 fun GradientBackground(
   startArgb: Int,
   endArgb: Int,
-  cornerRadiusDp: Int = 0,
   modifier: Modifier = Modifier,
+  cornerRadiusDp: Int = 0,
   content: @Composable () -> Unit,
 ) {
   val brush = Brush.verticalGradient(listOf(Color(startArgb), Color(endArgb)))

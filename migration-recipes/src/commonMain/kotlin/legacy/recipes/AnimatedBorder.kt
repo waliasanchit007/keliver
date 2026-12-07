@@ -58,6 +58,7 @@ import dev.keliver.compose.annotations.KeliverAppComponent
 @KeliverAppComponent
 @Composable
 fun AnimatedBorder(
+  modifier: Modifier = Modifier,
   cornerRadiusDp: Int = 8,
   strokeWidthDp: Int = 1,
   baseColorArgb: Int = 0,
@@ -67,7 +68,6 @@ fun AnimatedBorder(
   onClick: (() -> Unit)? = null,
   effect: Int = 0,
   colorsArgb: String = "",
-  modifier: Modifier = Modifier,
   children: @Composable () -> Unit,
 ) {
   val shape = RoundedCornerShape(cornerRadiusDp.dp)
