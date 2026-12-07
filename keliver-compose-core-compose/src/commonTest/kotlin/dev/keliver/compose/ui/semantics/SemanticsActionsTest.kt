@@ -49,7 +49,10 @@ class SemanticsActionsTest {
       Modifier.semantics {
         fillableData = FillableData.createFromText("typed")!!
         toggleableState = ToggleableState.On
-        onFillData { seen += it.textValue?.toString(); true }
+        onFillData {
+          seen += it.textValue?.toString()
+          true
+        }
       },
     )
     val events = checkNotNull(split.events)
@@ -87,8 +90,14 @@ class SemanticsActionsTest {
     val log = mutableListOf<String>()
     val split = splitModifierEvents(
       Modifier.semantics {
-        pageUp { log += "pageUp"; true }
-        pageDown { log += "pageDown"; true }
+        pageUp {
+          log += "pageUp"
+          true
+        }
+        pageDown {
+          log += "pageDown"
+          true
+        }
       },
     )
     val events = checkNotNull(split.events)
@@ -107,8 +116,14 @@ class SemanticsActionsTest {
     val split = splitModifierEvents(
       Modifier.semantics {
         customActions = listOf(
-          CustomAccessibilityAction("Same") { log += "first"; true },
-          CustomAccessibilityAction("Same") { log += "second"; true },
+          CustomAccessibilityAction("Same") {
+            log += "first"
+            true
+          },
+          CustomAccessibilityAction("Same") {
+            log += "second"
+            true
+          },
         )
       },
     )

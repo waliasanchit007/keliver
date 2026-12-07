@@ -319,6 +319,8 @@ class SemanticsTest {
     val config = onNodeWithTag("act").fetchSemanticsNode().config
     val answers = mutableListOf<Boolean>()
     val hostFill = HostFillableData.hostCreateFromText("filled")
+    // Says on each platform whether the host's onFillData path ran here (the guest-side path is SemanticsActionsTest's).
+    println("SemanticsTest: createFromText is ${if (hostFill != null) "non-null" else "null"} on this platform; the host's onFillData ${if (hostFill != null) "ran" else "was not invoked"}")
     runOnUiThread {
       answers += config[SemanticsActions.OnClick].action!!()
       answers += config[SemanticsActions.OnLongClick].action!!()
@@ -427,12 +429,34 @@ class SemanticsTest {
         Text(
           "a",
           modifier = Modifier.guestTestTag("n").semantics {
-            if (shifted) pageUp { log += "pageUp"; true }
-            pageDown { log += "pageDown"; true }
+            if (shifted) {
+              pageUp {
+                log += "pageUp"
+                true
+              }
+            }
+            pageDown {
+              log += "pageDown"
+              true
+            }
             customActions = if (shifted) {
-              listOf(CustomAccessibilityAction("Delete") { log += "Delete"; true })
+              listOf(
+                CustomAccessibilityAction("Delete") {
+                  log += "Delete"
+                  true
+                },
+              )
             } else {
-              listOf(CustomAccessibilityAction("Archive") { log += "Archive"; true }, CustomAccessibilityAction("Delete") { log += "Delete"; true })
+              listOf(
+                CustomAccessibilityAction("Archive") {
+                  log += "Archive"
+                  true
+                },
+                CustomAccessibilityAction("Delete") {
+                  log += "Delete"
+                  true
+                },
+              )
             }
           },
         )
@@ -446,12 +470,16 @@ class SemanticsTest {
     val oldPageDown = before[SemanticsActions.PageDown].action!!
     val oldCustom = before[SemanticsActions.CustomActions]
     onNodeWithText("shift").performClick()
-    // The guest has recomposed to [pageUp, pageDown, Delete]; these are the OLD host lambdas, still in the accessibility service's hands.
+    waitForIdle()
+    // The guest's frame runs (it recomposes to [pageUp, pageDown, Delete]) but the host has not applied its batch yet.
+    val batch = checkNotNull(host.takeBatch()) { "the guest recomposed after the click" }
+    // These are the OLD host lambdas, still in the accessibility service's hands.
     runOnUiThread {
       assertTrue(oldPageDown())
       assertTrue(oldCustom.first { it.label == "Archive" }.action())
       assertTrue(oldCustom.first { it.label == "Delete" }.action())
     }
+    host.applyBatch(batch)
     settle(host)
     // pageDown found at its new position, Archive is gone (dropped, not another action), Delete found; pageUp never ran.
     assertEquals(listOf("pageDown", "Delete"), log)
@@ -488,7 +516,12 @@ class SemanticsTest {
           "a",
           modifier = Modifier.guestTestTag("n").semantics {
             onClick(label) { true }
-            customActions = listOf(CustomAccessibilityAction(label) { log += "ran"; true })
+            customActions = listOf(
+              CustomAccessibilityAction(label) {
+                log += "ran"
+                true
+              },
+            )
           },
         )
       }
@@ -506,7 +539,13 @@ class SemanticsTest {
   @Test fun toggleableStateAndTheCheckboxRoleReachTheHostsNode() = runComposeUiTest {
     val host = guestOnHost {
       Column {
-        Text("on", modifier = Modifier.guestTestTag("on").semantics { toggleableState = ToggleableState.On; role = GuestRole.Checkbox })
+        Text(
+          "on",
+          modifier = Modifier.guestTestTag("on").semantics {
+            toggleableState = ToggleableState.On
+            role = GuestRole.Checkbox
+          },
+        )
         Text("off", modifier = Modifier.guestTestTag("off").semantics { toggleableState = ToggleableState.Off })
         Text("mid", modifier = Modifier.guestTestTag("mid").semantics { toggleableState = ToggleableState.Indeterminate })
       }

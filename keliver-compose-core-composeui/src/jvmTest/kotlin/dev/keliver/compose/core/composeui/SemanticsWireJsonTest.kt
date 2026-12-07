@@ -21,6 +21,7 @@ import dev.keliver.compose.root.protocol.host.KeliverComposeHostProtocol
 import dev.keliver.protocol.ModifierElement
 import dev.keliver.protocol.ModifierTag
 import dev.keliver.protocol.host.ProtocolMismatchHandler
+import java.util.concurrent.Executors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -28,7 +29,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import java.util.concurrent.Executors
 
 /**
  * MS4-45 slice 2 (review M2): how the host decodes the semantics modifier (tag 511) with the Json Treehouse really uses
