@@ -34,14 +34,52 @@ class ContainersTest {
   private fun signature(source: String, name: String, marker: String): String =
     source.split("public fun $name(\n").drop(1).map { it.substringBefore(") {").substringBefore("): Unit =") }.first { marker in it }
 
-  /** A parameter whose default names an internal design token (`NavigationDrawerTokens.ActiveIndicatorShape.value`) is the host's. */
-  @Test fun aParameterWhoseDefaultNamesAnInternalTokenIsLeftToTheHost() {
+  /**
+   * A design-token default (`NavigationDrawerTokens.ActiveIndicatorShape.value`) is the host's unless the config lists it in
+   * `themeTokenDefaults` (§32): then it is written as the public theme value it stands for, so the parameter crosses.
+   */
+  @Test fun aListedDesignTokenDefaultCrossesAsAThemeValue() {
     val main = signature(guest, "NavigationDrawerItem", "badge:")
-    assertFalse("shape" in main, "the main overload leaves `shape` to the host:\n$main")
-    assertFalse("Tokens" in main, main)
-    assertFalse("= NavigationDrawerTokens" in guest, "no default naming the internal token object reaches the guest (the error overload's message may name it)")
-    val explicit = signature(guest, "NavigationDrawerItem", "interactionSource")
-    assertTrue("shape: dev.keliver.compose.ui.graphics.Shape = TODO(\"unreachable\")" in explicit, "passing a shape is the error overload:\n$explicit")
+    assertTrue("shape: dev.keliver.compose.ui.graphics.Shape = CircleShape" in main, main)
+    assertTrue("colors: dev.keliver.compose.material3.NavigationDrawerItemColors = NavigationDrawerItemDefaults.colors()" in main, main)
+    assertFalse("= NavigationDrawerTokens" in guest, "no default naming the internal token object reaches the guest")
+    val values = File("../keliver-compose-values/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedDefaults.kt").readText()
+    val colors = values.substringAfter("public object NavigationDrawerItemDefaults {").substringBefore("public object NavigationRailDefaults")
+    assertTrue("selectedContainerColor: dev.keliver.compose.ui.graphics.Color = MaterialTheme.colorScheme.secondaryContainer" in colors, colors)
+    assertFalse("UnsupportedOperationException" in colors, "the factory is no error stub any more")
+    val host = File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt").readText()
+    assertTrue("MaterialTheme.colorScheme.secondaryContainer" in host)
+  }
+
+  /** An event whose argument is a configured enum (`eventEnums`) crosses as the entry's name and is read back by the guest's copy. */
+  @Test fun anEnumEventCrossesByName() {
+    val main = signature(guest, "SwipeToDismissBox", "gesturesEnabled")
+    assertTrue("onDismiss: (dev.keliver.compose.material3.SwipeToDismissBoxValue) -> kotlin.Unit = {}" in main, main)
+    assertTrue("onDismiss = { name -> dev.keliver.compose.material3.SwipeToDismissBoxValue.entries.firstOrNull { it.name == name }?.let(onDismiss) }" in guest)
+    assertTrue("override fun onDismiss(onDismiss: ((kotlin.String) -> Unit)?)" in File("../keliver-compose-core-composeui/src/commonMain/kotlin/dev/keliver/compose/core/composeui/Generated.kt").readText())
+    assertFalse("is an event that carries a value only the host has" in guest.substringAfter("public fun SwipeToDismissBox(").substringBefore("SingleChoiceSegmentedButtonRow"))
+    val saved = TypeMap.eventEnums.toSet()
+    try {
+      TypeMap.eventEnums += "x.E"
+      assertTrue(TypeMap.isEventArg(TypeRef("x.E")))
+      assertFalse(TypeMap.isEventArg(TypeRef("x.E", nullable = true)))
+      assertEquals("kotlin.String", TypeMap.eventWireType(TypeRef("x.E")))
+      assertEquals("a.name", TypeMap.reverseExpr("x.E"))
+      assertFalse(TypeMap.isEventArg(TypeRef("x.Other")), "only a listed enum")
+    } finally {
+      TypeMap.eventEnums.clear()
+      TypeMap.eventEnums += saved
+    }
+  }
+
+  /** A factory listed in `enumDefaultFactories` sends an enum default; no other group's remote factory changed (their enum defaults stay the host's). */
+  @Test fun aListedFactorySendsItsEnumDefaultAndNoOtherDoes() {
+    val remote = File("../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/material3/GeneratedRemote.kt").readText()
+    assertTrue("public fun rememberSwipeToDismissBoxState(initialValue: dev.keliver.compose.material3.SwipeToDismissBoxValue = SwipeToDismissBoxValue.Settled)" in remote)
+    for (group in listOf("pickers", "overlays")) {
+      val text = File("../keliver-compose-material3-$group-compose/src/commonMain/kotlin/dev/keliver/compose/material3$group/GeneratedRemote.kt").takeIf { it.exists() }?.readText().orEmpty()
+      assertFalse(Regex("""initial\w+: [\w.]+ = [A-Z]\w+\.[A-Z]\w+""").containsMatchIn(text), "$group: no enum default crosses")
+    }
   }
 
   /**

@@ -740,6 +740,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenNavigationBar
 
 public abstract interface class dev/keliver/compose/core/widget/GenNavigationDrawerItem1 : dev/keliver/widget/Widget {
 	public abstract fun badgePresent (Z)V
+	public abstract fun colors (Ldev/keliver/compose/material3/NavigationDrawerItemColors;)V
 	public abstract fun getBadge ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getIcon ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getLabel ()Ldev/keliver/widget/Widget$Children;
@@ -747,6 +748,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenNavigationDra
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun onClick (Lkotlin/jvm/functions/Function0;)V
 	public abstract fun selected (Z)V
+	public abstract fun shape (Ldev/keliver/compose/ui/graphics/Shape;)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenNavigationRail1 : dev/keliver/widget/Widget {
@@ -914,9 +916,20 @@ public abstract interface class dev/keliver/compose/core/widget/GenPrimaryTabRow
 public abstract interface class dev/keliver/compose/core/widget/GenPullToRefreshBox1 : dev/keliver/widget/Widget {
 	public abstract fun contentAlignment (Ldev/keliver/compose/ui/Alignment;)V
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun getIndicator ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun isRefreshing (Z)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun onRefresh (Lkotlin/jvm/functions/Function0;)V
+	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenPullToRefreshDefaultsIndicator1 : dev/keliver/widget/Widget {
+	public abstract fun color-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun containerColor-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
+	public abstract fun isRefreshing (Z)V
+	public abstract fun maxDistance-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
 	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
 }
@@ -1113,6 +1126,7 @@ public abstract interface class dev/keliver/compose/core/widget/GenSwipeToDismis
 	public abstract fun getBackgroundContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun onDismiss (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
 	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
 }
@@ -1413,6 +1427,7 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenPermanentNavigationDrawer1 ()Ldev/keliver/compose/core/widget/GenPermanentNavigationDrawer1;
 	public abstract fun GenPrimaryTabRow1 ()Ldev/keliver/compose/core/widget/GenPrimaryTabRow1;
 	public abstract fun GenPullToRefreshBox1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshBox1;
+	public abstract fun GenPullToRefreshDefaultsIndicator1 ()Ldev/keliver/compose/core/widget/GenPullToRefreshDefaultsIndicator1;
 	public abstract fun GenRadioButton1 ()Ldev/keliver/compose/core/widget/GenRadioButton1;
 	public abstract fun GenRequiredHeight1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenRequiredHeight1;)V
 	public abstract fun GenRequiredHeight2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenRequiredHeight2;)V

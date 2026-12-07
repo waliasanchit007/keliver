@@ -355,7 +355,7 @@ public final class dev/keliver/compose/core/compose/GenNavigationBar1Kt {
 }
 
 public final class dev/keliver/compose/core/compose/GenNavigationDrawerItem1Kt {
-	public static final fun GenNavigationDrawerItem1 (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenNavigationDrawerItem1 (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;ZLdev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/NavigationDrawerItemColors;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
 public final class dev/keliver/compose/core/compose/GenNavigationRail1Kt {
@@ -407,7 +407,11 @@ public final class dev/keliver/compose/core/compose/GenPrimaryTabRow1Kt {
 }
 
 public final class dev/keliver/compose/core/compose/GenPullToRefreshBox1Kt {
-	public static final fun GenPullToRefreshBox1 (ZLkotlin/jvm/functions/Function0;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/Alignment;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenPullToRefreshBox1 (ZLkotlin/jvm/functions/Function0;Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/Alignment;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/core/compose/GenPullToRefreshDefaultsIndicator1Kt {
+	public static final fun GenPullToRefreshDefaultsIndicator1-SEoxarQ (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;ZLdev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/graphics/Color;Ldev/keliver/compose/ui/unit/Dp;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/GenRadioButton1Kt {
@@ -492,7 +496,7 @@ public final class dev/keliver/compose/core/compose/GenSurface4Kt {
 }
 
 public final class dev/keliver/compose/core/compose/GenSwipeToDismissBox1Kt {
-	public static final fun GenSwipeToDismissBox1 (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;ZZZLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+	public static final fun GenSwipeToDismissBox1 (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/core/compose/GenSwitch1Kt {
@@ -1472,7 +1476,7 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 	public static final fun NavigationBar-gjWB--U (Ldev/keliver/Modifier;JJFLdev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NavigationBarItem (Ldev/keliver/compose/foundation/layout/RowScope;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;ZLkotlin/jvm/functions/Function2;ZLdev/keliver/compose/material3/NavigationBarItemColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NavigationBarItem (Ldev/keliver/compose/foundation/layout/RowScope;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Ldev/keliver/Modifier;ZLkotlin/jvm/functions/Function2;ZLdev/keliver/compose/material3/NavigationBarItemColors;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
-	public static final fun NavigationDrawerItem (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun NavigationDrawerItem (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/NavigationDrawerItemColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NavigationDrawerItem (Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/NavigationDrawerItemColors;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NavigationRail-CoMQfiA (Ldev/keliver/Modifier;JJLkotlin/jvm/functions/Function3;Ldev/keliver/compose/foundation/layout/WindowInsets;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun NavigationRail-pCQ4g8U (Ldev/keliver/Modifier;JJLkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
@@ -1524,7 +1528,6 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 	public static final fun Surface-M1QtVhw (ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;ZLdev/keliver/compose/ui/graphics/Shape;JJFFLdev/keliver/compose/foundation/BorderStroke;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
 	public static final fun Surface-Nf7Cf1Q (Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;ZLdev/keliver/compose/ui/graphics/Shape;JJFFLdev/keliver/compose/foundation/BorderStroke;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;III)V
 	public static final fun SwipeToDismissBox (Ldev/keliver/compose/material3/SwipeToDismissBoxState;Lkotlin/jvm/functions/Function3;Ldev/keliver/Modifier;ZZZLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
-	public static final fun SwipeToDismissBox (Ldev/keliver/compose/material3/SwipeToDismissBoxState;Lkotlin/jvm/functions/Function3;Ldev/keliver/Modifier;ZZZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Switch (ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;ZLdev/keliver/compose/material3/SwitchColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Switch (ZLkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Lkotlin/jvm/functions/Function2;ZLdev/keliver/compose/material3/SwitchColors;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 	public static final fun Tab-b7DfBj0 (ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;JJLdev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
@@ -1553,7 +1556,7 @@ public final class dev/keliver/compose/material3/GeneratedRemoteKt {
 	public static final fun rememberRangeSliderState (FFILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/RangeSliderState;
 	public static final fun rememberSliderState (FILandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SliderState;
 	public static final fun rememberSnackbarHostState (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SnackbarHostState;
-	public static final fun rememberSwipeToDismissBoxState (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SwipeToDismissBoxState;
+	public static final fun rememberSwipeToDismissBoxState (Ldev/keliver/compose/material3/SwipeToDismissBoxValue;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SwipeToDismissBoxState;
 	public static final fun rememberTopAppBarState (FFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TopAppBarState;
 }
 
@@ -1711,12 +1714,20 @@ public final class dev/keliver/compose/material3/TopAppBarState {
 }
 
 public final class dev/keliver/compose/material3/pulltorefresh/GeneratedKt {
-	public static final fun PullToRefreshBox (ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/pulltorefresh/PullToRefreshState;Ldev/keliver/compose/ui/Alignment;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 	public static final fun PullToRefreshBox (ZLkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;Ldev/keliver/compose/material3/pulltorefresh/PullToRefreshState;Ldev/keliver/compose/ui/Alignment;Lkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 }
 
 public final class dev/keliver/compose/material3/pulltorefresh/GeneratedRemoteKt {
 	public static final fun rememberPullToRefreshState (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/pulltorefresh/PullToRefreshState;
+}
+
+public final class dev/keliver/compose/material3/pulltorefresh/PullToRefreshDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/pulltorefresh/PullToRefreshDefaults;
+	public final fun Indicator-CN1ptpM (Ldev/keliver/compose/material3/pulltorefresh/PullToRefreshState;ZLdev/keliver/Modifier;JJFLandroidx/compose/runtime/Composer;II)V
+	public final fun getIndicatorColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getIndicatorContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getIndicatorMaxDistance-2cwfqtY ()F
 }
 
 public final class dev/keliver/compose/material3/pulltorefresh/PullToRefreshState {

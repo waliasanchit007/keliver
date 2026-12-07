@@ -901,10 +901,12 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenNavigatio
         abstract fun <get-label>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.label.<get-label>|<get-label>(){}[0]
 
     abstract fun badgePresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.badgePresent|badgePresent(kotlin.Boolean){}[0]
+    abstract fun colors(dev.keliver.compose.material3/NavigationDrawerItemColors?) // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.colors|colors(dev.keliver.compose.material3.NavigationDrawerItemColors?){}[0]
     abstract fun iconPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.iconPresent|iconPresent(kotlin.Boolean){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
     abstract fun onClick(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.onClick|onClick(kotlin.Function0<kotlin.Unit>?){}[0]
     abstract fun selected(kotlin/Boolean) // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.selected|selected(kotlin.Boolean){}[0]
+    abstract fun shape(dev.keliver.compose.ui.graphics/Shape) // dev.keliver.compose.core.widget/GenNavigationDrawerItem1.shape|shape(dev.keliver.compose.ui.graphics.Shape){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenNavigationRail1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenNavigationRail1|null[0]
@@ -1112,6 +1114,8 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenPrimaryTa
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenPullToRefreshBox1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenPullToRefreshBox1|null[0]
     abstract val content // dev.keliver.compose.core.widget/GenPullToRefreshBox1.content|{}content[0]
         abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenPullToRefreshBox1.content.<get-content>|<get-content>(){}[0]
+    abstract val indicator // dev.keliver.compose.core.widget/GenPullToRefreshBox1.indicator|{}indicator[0]
+        abstract fun <get-indicator>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenPullToRefreshBox1.indicator.<get-indicator>|<get-indicator>(){}[0]
 
     abstract fun contentAlignment(dev.keliver.compose.ui/Alignment) // dev.keliver.compose.core.widget/GenPullToRefreshBox1.contentAlignment|contentAlignment(dev.keliver.compose.ui.Alignment){}[0]
     abstract fun isRefreshing(kotlin/Boolean) // dev.keliver.compose.core.widget/GenPullToRefreshBox1.isRefreshing|isRefreshing(kotlin.Boolean){}[0]
@@ -1119,6 +1123,16 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenPullToRef
     abstract fun onRefresh(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.core.widget/GenPullToRefreshBox1.onRefresh|onRefresh(kotlin.Function0<kotlin.Unit>?){}[0]
     abstract fun state(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.core.widget/GenPullToRefreshBox1.state|state(dev.keliver.compose.remote.RemoteObjectWire){}[0]
     abstract fun stateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenPullToRefreshBox1.stateReport|stateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenPullToRefreshDefaultsIndicator1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenPullToRefreshDefaultsIndicator1|null[0]
+    abstract fun color(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenPullToRefreshDefaultsIndicator1.color|color(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun containerColor(dev.keliver.compose.ui.graphics/Color?) // dev.keliver.compose.core.widget/GenPullToRefreshDefaultsIndicator1.containerColor|containerColor(dev.keliver.compose.ui.graphics.Color?){}[0]
+    abstract fun isRefreshing(kotlin/Boolean) // dev.keliver.compose.core.widget/GenPullToRefreshDefaultsIndicator1.isRefreshing|isRefreshing(kotlin.Boolean){}[0]
+    abstract fun maxDistance(dev.keliver.compose.ui.unit/Dp?) // dev.keliver.compose.core.widget/GenPullToRefreshDefaultsIndicator1.maxDistance|maxDistance(dev.keliver.compose.ui.unit.Dp?){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenPullToRefreshDefaultsIndicator1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun state(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.core.widget/GenPullToRefreshDefaultsIndicator1.state|state(dev.keliver.compose.remote.RemoteObjectWire){}[0]
+    abstract fun stateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenPullToRefreshDefaultsIndicator1.stateReport|stateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
 }
 
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenRadioButton1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenRadioButton1|null[0]
@@ -1353,6 +1367,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenSwipeToDi
     abstract fun enableDismissFromStartToEnd(kotlin/Boolean) // dev.keliver.compose.core.widget/GenSwipeToDismissBox1.enableDismissFromStartToEnd|enableDismissFromStartToEnd(kotlin.Boolean){}[0]
     abstract fun gesturesEnabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenSwipeToDismissBox1.gesturesEnabled|gesturesEnabled(kotlin.Boolean){}[0]
     abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenSwipeToDismissBox1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun onDismiss(kotlin/Function1<kotlin/String, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenSwipeToDismissBox1.onDismiss|onDismiss(kotlin.Function1<kotlin.String,kotlin.Unit>?){}[0]
     abstract fun state(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.core.widget/GenSwipeToDismissBox1.state|state(dev.keliver.compose.remote.RemoteObjectWire){}[0]
     abstract fun stateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenSwipeToDismissBox1.stateReport|stateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
 }
@@ -1684,6 +1699,7 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun GenPermanentNavigationDrawer1(): dev.keliver.compose.core.widget/GenPermanentNavigationDrawer1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenPermanentNavigationDrawer1|GenPermanentNavigationDrawer1(){}[0]
     abstract fun GenPrimaryTabRow1(): dev.keliver.compose.core.widget/GenPrimaryTabRow1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenPrimaryTabRow1|GenPrimaryTabRow1(){}[0]
     abstract fun GenPullToRefreshBox1(): dev.keliver.compose.core.widget/GenPullToRefreshBox1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenPullToRefreshBox1|GenPullToRefreshBox1(){}[0]
+    abstract fun GenPullToRefreshDefaultsIndicator1(): dev.keliver.compose.core.widget/GenPullToRefreshDefaultsIndicator1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenPullToRefreshDefaultsIndicator1|GenPullToRefreshDefaultsIndicator1(){}[0]
     abstract fun GenRadioButton1(): dev.keliver.compose.core.widget/GenRadioButton1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenRadioButton1|GenRadioButton1(){}[0]
     abstract fun GenRequiredHeight1(#A, dev.keliver.compose.core.modifier/GenRequiredHeight1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenRequiredHeight1|GenRequiredHeight1(1:0;dev.keliver.compose.core.modifier.GenRequiredHeight1){}[0]
     abstract fun GenRequiredHeight2(#A, dev.keliver.compose.core.modifier/GenRequiredHeight2) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenRequiredHeight2|GenRequiredHeight2(1:0;dev.keliver.compose.core.modifier.GenRequiredHeight2){}[0]

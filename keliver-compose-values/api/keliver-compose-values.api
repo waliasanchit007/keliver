@@ -2119,12 +2119,6 @@ public final class dev/keliver/compose/material3/Typography {
 	public final fun getTitleSmall ()Ldev/keliver/compose/ui/text/TextStyle;
 }
 
-public final class dev/keliver/compose/material3/pulltorefresh/PullToRefreshDefaults {
-	public static final field $stable I
-	public static final field INSTANCE Ldev/keliver/compose/material3/pulltorefresh/PullToRefreshDefaults;
-	public final fun Indicator ([Ljava/lang/Object;)Ljava/lang/Void;
-}
-
 public final class dev/keliver/compose/remote/CommandLedger {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/remote/CommandLedger;

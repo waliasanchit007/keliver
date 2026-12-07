@@ -835,8 +835,8 @@ core dev.keliver.compose.material3.NavigationDrawerItem#108
   modifier: modifier (doc)
   icon: slot = null [optional] (doc)
   badge: slot = null [optional] (doc)
-  shape: unsupported = NavigationDrawerTokens.ActiveIndicatorShape.value (doc)
-  colors: unsupported = NavigationDrawerItemDefaults.colors() (doc)
+  shape: shape = CircleShape (doc)
+  colors: navigationDrawerItemColors = NavigationDrawerItemDefaults.colors() (doc)
   interactionSource: unsupported = null (doc)
 core dev.keliver.compose.material3.NavigationRail#88
   modifier: modifier (doc)
@@ -1125,7 +1125,7 @@ core dev.keliver.compose.material3.SwipeToDismissBox#111
   enableDismissFromStartToEnd: boolean = true (doc)
   enableDismissFromEndToStart: boolean = true (doc)
   gesturesEnabled: boolean = true (doc)
-  onDismiss: unsupported = {} (doc)
+  onDismiss: event = {} (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.RowScope] (doc)
 core dev.keliver.compose.material3.Switch#74
   checked: boolean (doc)
@@ -1260,8 +1260,15 @@ core dev.keliver.compose.material3.pulltorefresh.PullToRefreshBox#112
   modifier: modifier (doc)
   state: pullToRefreshState = rememberPullToRefreshState() (doc)
   contentAlignment: alignment = Alignment.TopStart (doc)
-  indicator: unsupported = { Indicator( modifier = Modifier.align(Alignment.TopCenter), isRefreshing = isRefreshing, state = state, ) } (doc)
+  indicator: slot = { Indicator( modifier = Modifier.align(Alignment.TopCenter), isRefreshing = isRefreshing, state = state, ) } [optional] [scope dev.keliver.compose.foundation.layout.BoxScope] (doc)
   content: slot [scope dev.keliver.compose.foundation.layout.BoxScope] (doc)
+core dev.keliver.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator#113
+  state: pullToRefreshState (doc)
+  isRefreshing: boolean (doc)
+  modifier: modifier (doc)
+  containerColor: color = PullToRefreshDefaults.indicatorContainerColor (doc)
+  color: color = PullToRefreshDefaults.indicatorColor (doc)
+  maxDistance: dp = PullToRefreshDefaults.IndicatorMaxDistance (doc)
 core dev.keliver.compose.ui.draw.alpha#25
   alpha: float (doc)
 core dev.keliver.compose.ui.draw.clip#24

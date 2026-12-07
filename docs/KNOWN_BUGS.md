@@ -884,16 +884,18 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
-### U48. Core's containers: four things a guest cannot do yet — OPEN, RECORDED (found 2026-12-05, MS4-18 slice 2)
+### U48. Core's containers: what a guest cannot do yet — OPEN, NARROWED (found 2026-12-05, MS4-18 slice 2; narrowed by the remainder PR)
 
-- `SwipeToDismissBox(onDismiss = { value -> … })` is the error overload: the event carries a `SwipeToDismissBoxValue` and the
-  generator has no decoder for an enum event argument (K11). Read `state.currentValue` after a swipe instead (gated by
-  `ContainersTest.aSwipeSettlesTheRealStateAndTheGuestReadsIt`).
-- `rememberSwipeToDismissBoxState(initialValue, …)` is an error stub; `rememberSwipeToDismissBoxState()` works.
+Fixed by the MS4-18 remainder (design §32): `SwipeToDismissBox(onDismiss)` (enum events cross by name),
+`rememberSwipeToDismissBoxState(initialValue)`, `NavigationDrawerItem`'s `shape` and `colors`, and a guest
+`PullToRefreshDefaults.Indicator`. What is left:
+
+- `rememberSwipeToDismissBoxState(confirmValueChange = …)` and `(positionalThreshold = …)` do not exist in the guest (K13/K12: the
+  host needs the answer at once): passing one is a compile error, not a message.
 - `SnackbarHost`'s `snackbar` slot is the host's: it takes a `SnackbarData`, which has no mirror, so a guest cannot theme its
-  snackbars. `showSnackbar(message, actionLabel, withDismissAction)` crosses; `SnackbarVisuals` and `duration` do not.
-- `NavigationDrawerItem`'s `shape` and `colors` are host-only (internal token defaults); every drawer sheet's `windowInsets`
-  and `Scaffold`'s `contentWindowInsets` too (no `WindowInsets` mirror, Gate B part b). Passing one is the error overload.
+  snackbars (owner decision 7). `showSnackbar(message, actionLabel, withDismissAction)` crosses; `SnackbarVisuals` and `duration` do not.
+- Every drawer sheet's `windowInsets` and `Scaffold`'s `contentWindowInsets` are host-only (no `WindowInsets` mirror, Gate B part b).
+  Passing one is the error overload.
 
 Plan: docs/MS4_PLAN.md, "MS4-18's remainder".
 
