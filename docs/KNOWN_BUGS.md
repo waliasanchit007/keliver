@@ -884,6 +884,25 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
+### U52. The Material 3 carousels (`HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel`) are not generated — OPEN, NOT YET BUILT (found 2026-12-08, MS4-50)
+
+Their `content: @Composable CarouselItemScope.(Int) -> Unit` is classified K5 (no producer), and a carousel is a windowed collection
+that needs its own guest window and host renderer like `HorizontalPager`'s (design §35). Until then a guest that calls them gets the
+generic unresolved-reference error (the package is not in the generated API at all). Google's five carousel samples are also
+`android-only`. Remainder, about 1.5 agent-days: `CarouselItemScope` in `TypeMap.lazyScopes`, `rememberCarouselWindow`,
+`CarouselState` as a remote object, `maskClip`/`maskBorder`, then command tests and same-source pixels. `LoadingIndicator` and
+`ContainedLoadingIndicator` are not in the pinned material3 (nothing to do until a Compose bump). Row MS4-50b owns the carousels.
+
+Also recorded for the generated rail (MS4-50):
+- Its explicit `colors(...)` overloads (`WideNavigationRailDefaults.colors(containerColor, …)`, the item's likewise) are error
+  stubs: their parameter defaults name non-public properties (`WideNavigationRailDefaults.containerColor`, design §6), which
+  cannot cross to the host; a guest uses `colors()` (the host's own defaults).
+- The guest's `railExpanded` follows an OBSERVED field of the state, which the host reports at most once a frame (the U51 rule,
+  though this is not a slot): the items switch layout one report after the host's rail does. Read `targetValue`, as Google's
+  samples do (the report comes at the start of the animation); `currentValue` flips at its end. `WideRailPanel` uses `targetValue`.
+- `WideNavigationRail(state = …)` ingests as RawCode in the editor (the state is a value outside the ED0 table, as the drawer's is);
+  MS4-29 owns that.
+
 ### U54. Semantics actions: the answer is dropped, and what has no guest form — OPEN, RECORDED (found 2026-12-07, MS4-45 slice 2; maintainer's rulings 2026-12-08)
 
 - **The Boolean a guest's action returns is dropped** (K13, design §34): the host answers `true` to the accessibility
@@ -944,9 +963,10 @@ Plan: docs/MS4_PLAN.md, "MS4-23's remainder after PR #404".
   (`TextFieldBuffer.replace`, MS4-15's text-field mirror), so it is NOT matched by slice 2; its manifest reason is `MS4-15 [replace]`.
 - `SwitchWithThumbIconSample` does not compile for a reason that is not semantics: `SwitchDefaults.IconSize` is a design-token
   constant (`SwitchTokens.IconHandleSize`) the Defaults mirror does not snapshot (MS4-45c, after MS4-50: every public
-  constant of a mirrored `*Defaults` object whose type crosses). The two `WideNavigationRail` samples need the
-  M3 1.4 widgets and four icons (MS4-19): they count under MS4-50's gate ("Material 3 1.4's additions", which names
-  `WideNavigationRail`). Both stay in `samples.manifest` with their reasons.
+  constant of a mirrored `*Defaults` object whose type crosses). The `WideNavigationRail` samples
+  (MS4-50 generates the rail: design §35): the collapsed, expanded and responsive samples now need only the icons
+  (MS4-19: `FavoriteBorder`, `MenuOpen`, …); the two modal samples need `ModalWideNavigationRail` (the overlays group, not
+  generated). All stay in `samples.manifest` with their reasons.
 - K13's rule for adopters (§34): a semantics action's Boolean answer is dropped (always `true`), so an action the guest cannot
   perform must be LEFT OUT of the block, e.g. `pageUp`/`pageDown` at a list's edge, where Compose itself answers `false`.
 - FIXED by MS4-17i: a screen with `Modifier.semantics { … }`, `clearAndSetSemantics { … }` or `testTag(…)` ingests with 0 RawCode

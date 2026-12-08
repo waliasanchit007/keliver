@@ -49,6 +49,8 @@ class GeneratedCorpusIngestTest {
     "OverlaysPanel.kt" to listOf("M3OpenMenu", "M3SheetCommands"),
     // MS4-18: core's navigation family (app bar, tab row, rail) on one screen.
     "NavigationPanel.kt" to listOf("NavigationPanel"),
+    // MS4-50: a wide navigation rail on its state (expand command, railExpanded items).
+    "WideRailPanel.kt" to listOf("WideRailPanel"),
     // MS4-18 slice 2: core's containers, each driven through its state handle (drawer, snackbar, swipe, pull to refresh) and a complete Scaffold.
     // MS4-18 remainder: onDismiss, initialValue, the styled drawer items, the guest indicator (colours; a branching one).
     "ContainersPanel.kt" to listOf(
@@ -81,14 +83,17 @@ class GeneratedCorpusIngestTest {
       // MS4-17i: + the `*Defaults` factory values (colours, position providers: 73 fewer "not in the ED0 value table" rows, whose
       // next cause, an `onClick = {}` no-op, now shows: 64 more "not an action"), and the scope-receiving samples read in their
       // parents (10 fewer "matches no generated overload"): 413/807.
-      functions = 413,
-      widgets = 807,
+      // MS4-50 on top: + WideNavigationRail, WideNavigationRailItem, their two factories, WideNavigationRailState (6 samples):
+      // 14 widgets read (the factory samples now read their factories and stop at the next cause: 1 "not in the ED0 value
+      // table" row, 3 "not an action" rows): 419/821.
+      functions = 419,
+      widgets = 821,
       raws = mapOf(
         "has no value type" to 2,
         "is not a String literal, template or binding" to 3,
         "is not a derived local" to 3,
-        "is not an action" to 142,
-        "is not in the ED0 value table" to 26,
+        "is not an action" to 145,
+        "is not in the ED0 value table" to 27,
         "is outside the Compose ingest subset" to 1,
         "matches no generated overload" to 83,
         "takes no trailing lambda" to 7,

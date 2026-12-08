@@ -521,6 +521,22 @@ class AppComponentsTest {
     assertTrue(!app.lock.exists() && !app.schema.exists(), "a refused generation writes nothing")
   }
 
+  /** MS4-50 (review M1): a component in the sources that the compiled jar lacks (its package exists) still gets the jvm()-target hint. */
+  @Test fun aComponentTheCompiledClassesLackStillGetsTheJvmTargetHint() {
+    val app = twoComponents()
+    val extra = """
+      @KeliverAppComponent
+      @Composable
+      fun Added(label: String, modifier: Modifier = Modifier) {
+        Text(label, modifier)
+      }
+    """.trimIndent()
+    // The sources gain a component; the jar is not rebuilt, so its package is there and the function is not.
+    app.write(mapOf("commonMain" to mapOf("Components.kt" to "$header\n\n$priceTag\n\n$sectionCard\n\n$extra\n")))
+    val problems = app.run().problems
+    assertTrue(problems.any { "Added" in it && "if the module has no jvm() target" in it }, problems.toString())
+  }
+
   @Test fun eachRuleAComponentBreaksIsNamed() {
     val bad = """
       class Holder {

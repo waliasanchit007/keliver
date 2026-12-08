@@ -70,6 +70,7 @@ fun loadConfig(file: File): Config {
     handWrittenRemoteObjects = strings("handWrittenRemoteObjects"),
     dropParams = strings("dropParams"),
     themeTokenDefaults = strings("themeTokenDefaults"),
+    defaultOverrides = strings("defaultOverrides"),
     enumDefaultFactories = strings("enumDefaultFactories"),
     eventEnums = strings("eventEnums"),
     reconcileStringValue = strings("reconcileStringValue"),
@@ -305,6 +306,18 @@ fun generate(
   decls.forEach(defaults::qualifyOwnerMembers)
   // A widget's `themeTokenDefaults` entries: their design-token defaults become public theme values (§32).
   for (d in decls) defaults.applyThemeTokens(d) { p -> "${d.spec}#${p.name}" }
+  // MS4-50 (§35): a default replaced by text the guest can write (an entry that matched nothing is the config's mistake).
+  val appliedOverrides = mutableSetOf<String>()
+  for (d in decls) {
+    for (p in d.params) {
+      val entry = config.defaultOverrides.firstOrNull { it.startsWith("${d.spec}#${p.name}=") } ?: continue
+      appliedOverrides += entry
+      val parts = entry.substringAfter('=').split(";import:")
+      p.defaultText = parts.first()
+      d.imports = d.imports + parts.drop(1).associate { it.substringAfterLast('.') to it }
+    }
+  }
+  require(appliedOverrides.size == config.defaultOverrides.size) { "defaultOverrides: no parameter matches ${config.defaultOverrides - appliedOverrides}" }
   // Every *Defaults member a configured default names (this also registers the factory-made types),
   // then what those factories' own defaults name.
   for (d in decls) for (p in d.params) p.defaultText?.let { defaults.resolve(it, d.imports, d.pkg) }
@@ -388,6 +401,15 @@ fun generate(
     // MS4-17d: the widget-API names the values module's aliases declare (`KeyboardOptions`, `ImeAction`).
     for ((pkg, n) in aliased) names.getOrPut(pkg) { mutableSetOf() }.addAll(n)
     e.declaredElsewhere = names
+    // MS4-50: the remote objects' factories (their sent parameters are the guest function's own), so no stub twins one.
+    e.remoteFactories = remote?.classes.orEmpty().flatMap { c ->
+      val pkg = c.fq.substringBeforeLast('.')
+      remote?.guest.orEmpty().values.flatMap { text ->
+        Regex("""public fun ${c.factory}\(([^)]*)\)""").findAll(text).map { m ->
+          "$pkg|${c.factory}|" + Regex("""(\w+): """).findAll(m.groupValues[1]).joinToString(",") { it.groupValues[1] }
+        }.toList()
+      }
+    }.toSet()
     e.siblingNames = siblingNames
   }
   if (baseGuestRoots != null) {
