@@ -30,6 +30,7 @@ import dev.keliver.compose.animation.core.tween
 import dev.keliver.compose.animation.core.wire
 import dev.keliver.compose.core.compose.ExtraAnimatedContent
 import dev.keliver.compose.core.compose.ExtraCrossfade
+import dev.keliver.compose.foundation.layout.Box
 import dev.keliver.compose.foundation.lazy.wireKey
 import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.Modifier
@@ -66,21 +67,35 @@ private fun hostAnimatesContent(what: String): Boolean {
 /** The host's key for a guest content key: typed, as a lazy item's. */
 private fun contentWireKey(key: Any?): String = if (key == null) "n:" else wireKey(key)
 
-/** Two content keys that differ but print the same would be one key on the host: refused here, with a message. */
-private class SentKeys {
+/**
+ * Two content keys that differ but print the same would be one key on the host: refused here, with a message. Only the most
+ * recent [SENT_KEYS_LIMIT] distinct keys are remembered (most recently used last), so a counter that changes for ever holds a bounded
+ * set (review of #415, M4). The host shows at most the current key and those whose exit has not finished, which is far fewer
+ * than [SENT_KEYS_LIMIT] unless changes outpace exits by a wide margin; a collision with a key older than that goes undetected.
+ * (The host does not report finished exits to the guest: a bound by count needs no new event and no round trip.)
+ */
+internal class SentKeys {
   private val sent = mutableMapOf<String, Any?>()
+
+  val size: Int get() = sent.size
 
   fun check(wire: String, key: Any?, what: String) {
     if (!sent.containsKey(wire)) {
       sent[wire] = key
+      if (sent.size > SENT_KEYS_LIMIT) sent.remove(sent.keys.first())
       return
     }
-    require(sent[wire] == key) {
-      "Keliver: the $what content keys ${sent[wire]} and $key differ but have the same toString(), which is how a key that " +
+    val earlier = sent.remove(wire)
+    sent[wire] = earlier
+    require(earlier == key) {
+      "Keliver: the $what content keys $earlier and $key differ but have the same toString(), which is how a key that " +
         "is not a String, Int or Long reaches the host. Use a String, Int or Long key, or give the key type a distinct toString()."
     }
   }
 }
+
+/** How many distinct content keys a composition remembers for the collision check (see [SentKeys]). */
+internal const val SENT_KEYS_LIMIT: Int = 16
 
 private class TargetTracker<S> {
   var seen = false
@@ -111,7 +126,8 @@ public fun <S> AnimatedContent(
 ) {
   val contentKeyValue = contentKey(targetState)
   if (!hostAnimatesContent("AnimatedContent")) {
-    key(contentKeyValue) { AnimatedContentScopeInstance.content(targetState) }
+    // No transition, but the same layout: AnimatedContent lays its content out as a Box with the modifier and alignment.
+    Box(modifier, contentAlignment) { key(contentKeyValue) { AnimatedContentScopeInstance.content(targetState) } }
     return
   }
   val wire = contentWireKey(contentKeyValue)
@@ -153,7 +169,7 @@ public fun <T> Crossfade(
 ) {
   val contentKeyValue = contentKey(targetState)
   if (!hostAnimatesContent("Crossfade")) {
-    key(contentKeyValue) { content(targetState) }
+    Box(modifier) { key(contentKeyValue) { content(targetState) } }
     return
   }
   val wire = contentWireKey(contentKeyValue)

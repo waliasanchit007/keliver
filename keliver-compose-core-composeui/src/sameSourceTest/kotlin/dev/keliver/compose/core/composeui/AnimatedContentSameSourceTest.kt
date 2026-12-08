@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -35,10 +36,16 @@ import dev.keliver.compose.ExperimentalKeliverHostFeaturesApi
 import dev.keliver.compose.KeliverHostFeatures
 import dev.keliver.compose.LocalHostFeatures
 import dev.keliver.compose.core.composeui.samples.guest.AnimatedContentDefaultPanel as GuestAnimatedContentDefaultPanel
+import dev.keliver.compose.core.composeui.samples.guest.AnimatedContentEffectsPanel as GuestAnimatedContentEffectsPanel
+import dev.keliver.compose.core.composeui.samples.guest.AnimatedContentHostStatePanel as GuestAnimatedContentHostStatePanel
+import dev.keliver.compose.core.composeui.samples.guest.AnimatedContentSeveralChildrenPanel as GuestAnimatedContentSeveralChildrenPanel
 import dev.keliver.compose.core.composeui.samples.guest.AnimatedContentSizePanel as GuestAnimatedContentSizePanel
 import dev.keliver.compose.core.composeui.samples.guest.AnimatedContentSlidePanel as GuestAnimatedContentSlidePanel
 import dev.keliver.compose.core.composeui.samples.guest.CrossfadePanel as GuestCrossfadePanel
 import dev.keliver.compose.core.composeui.samples.native.AnimatedContentDefaultPanel as NativeAnimatedContentDefaultPanel
+import dev.keliver.compose.core.composeui.samples.native.AnimatedContentEffectsPanel as NativeAnimatedContentEffectsPanel
+import dev.keliver.compose.core.composeui.samples.native.AnimatedContentHostStatePanel as NativeAnimatedContentHostStatePanel
+import dev.keliver.compose.core.composeui.samples.native.AnimatedContentSeveralChildrenPanel as NativeAnimatedContentSeveralChildrenPanel
 import dev.keliver.compose.core.composeui.samples.native.AnimatedContentSizePanel as NativeAnimatedContentSizePanel
 import dev.keliver.compose.core.composeui.samples.native.AnimatedContentSlidePanel as NativeAnimatedContentSlidePanel
 import dev.keliver.compose.core.composeui.samples.native.CrossfadePanel as NativeCrossfadePanel
@@ -216,12 +223,61 @@ class AnimatedContentSameSourceTest {
     assertTrue(second.wire.size <= 2, "the new guest sent its first batch only: ${second.wire.size}")
   }
 
-  @Test fun aHostWithoutTheFeatureShowsTheTargetContentAtOnce() = runComposeUiTest {
+  /**
+   * H1 (review of #415): the leaving content keeps its HOST state through its exit: a column scrolled by a guest command
+   * and an infinite alpha pulse. Warm-up frames first (the scroll lands), then the change.
+   */
+  @Test fun leavingContentKeepsItsHostStateThroughTheExitLikeNative() = runComposeUiTest {
+    val events = listOf(Event.At(100), Event.At(200), Event.Set(1), Event.At(16), Event.At(96), Event.At(192), Event.At(304), Event.At(400), Event.At(2_000))
+    check(schedule({ NativeAnimatedContentHostStatePanel(it) }, { GuestAnimatedContentHostStatePanel(it) }, events, "host-state"))
+  }
+
+  /** The same, with the target changing back (A to B to A) while the first exit runs. */
+  @Test fun hostStateSurvivesAChangeBackMidExitLikeNative() = runComposeUiTest {
+    val events = listOf(Event.At(100), Event.At(200), Event.Set(1), Event.At(16), Event.At(120), Event.Set(0), Event.At(16), Event.At(96), Event.At(192), Event.At(400), Event.At(2_000))
+    check(schedule({ NativeAnimatedContentHostStatePanel(it) }, { GuestAnimatedContentHostStatePanel(it) }, events, "host-state-back"))
+  }
+
+  /**
+   * M3 (review of #415), a KNOWN DIFFERENCE pinned (KNOWN_BUGS U53): the guest composes only the current content, so its
+   * effects start and dispose when the TARGET changes, and A to B to A composes a new A in the guest. Native keeps the
+   * leaving A alive and reuses it on the way back. If this test fails, the difference was closed: update U53.
+   */
+  @Test fun theGuestRestartsAContentThatIsChosenAgainMidExitWhereNativeReusesIt() = runComposeUiTest {
     mainClock.autoAdvance = false
     val nativeStep = mutableStateOf(0)
     val guestStep = mutableStateOf(0)
-    val host = start(features = emptySet()) { GuestAnimatedContentDefaultPanel(guestStep.value) }
-    mount({ host }) { NativeAnimatedContentDefaultPanel(nativeStep.value) }
+    val nativeStarts = mutableIntStateOf(0)
+    val nativeDisposes = mutableIntStateOf(0)
+    val guestStarts = mutableIntStateOf(0)
+    val guestDisposes = mutableIntStateOf(0)
+    val host = start { GuestAnimatedContentEffectsPanel(guestStep.value, guestStarts, guestDisposes) }
+    mount({ host }) { NativeAnimatedContentEffectsPanel(nativeStep.value, nativeStarts, nativeDisposes) }
+    fun step(value: Int, afterMs: Long) {
+      nativeStep.value = value
+      guestStep.value = value
+      Snapshot.sendApplyNotifications()
+      pumpAt(host)
+      mainClock.advanceTimeBy(afterMs)
+      pumpAt(host)
+    }
+    step(1, 120)
+    // The target changed: native's A is still on screen (its exit runs), the guest's A is already disposed.
+    assertEquals(0, nativeDisposes.intValue, "native disposes A when its exit is over")
+    assertEquals(1, guestDisposes.intValue, "the guest disposes A when the target changes")
+    step(0, 16)
+    assertEquals(2, nativeStarts.intValue, "native reuses A: only A and B started")
+    assertEquals(3, guestStarts.intValue, "the guest composes a new A")
+    mainClock.advanceTimeBy(2_000)
+    pumpAt(host)
+  }
+
+  @Test fun aHostWithoutTheFeatureLaysTheContentOutAsAnAnimatedContentDoes() = runComposeUiTest {
+    mainClock.autoAdvance = false
+    val nativeStep = mutableStateOf(0)
+    val guestStep = mutableStateOf(0)
+    val host = start(features = emptySet()) { GuestAnimatedContentSeveralChildrenPanel(guestStep.value) }
+    mount({ host }) { NativeAnimatedContentSeveralChildrenPanel(nativeStep.value) }
     guestStep.value = 1
     Snapshot.sendApplyNotifications()
     pumpAt(host)

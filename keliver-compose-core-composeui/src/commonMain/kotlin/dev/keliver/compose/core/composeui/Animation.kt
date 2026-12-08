@@ -335,14 +335,15 @@ private class Part(json: JsonElement) {
   fun alignment(key: String): BiasAlignment = args.getValue(key).jsonArray.let { BiasAlignment(it[0].jsonPrimitive.float, it[1].jsonPrimitive.float) }
 
   /** A `slideIntoContainer` or `slideOutOfContainer` direction, by the guest's `SlideDirection.code`. */
-  fun slideDirection(): AnimatedContentTransitionScope.SlideDirection = when (val code = args.getValue("towards").jsonPrimitive.int) {
+  fun slideDirection(): AnimatedContentTransitionScope.SlideDirection? = when (args["towards"]?.jsonPrimitive?.int) {
     0 -> AnimatedContentTransitionScope.SlideDirection.Left
     1 -> AnimatedContentTransitionScope.SlideDirection.Right
     2 -> AnimatedContentTransitionScope.SlideDirection.Up
     3 -> AnimatedContentTransitionScope.SlideDirection.Down
     4 -> AnimatedContentTransitionScope.SlideDirection.Start
     5 -> AnimatedContentTransitionScope.SlideDirection.End
-    else -> error("Keliver: slide direction $code is not one this host knows")
+    // A missing or unknown direction (a newer guest): the caller reports it and uses no transition for the part.
+    else -> null
   }
 }
 
@@ -359,8 +360,13 @@ internal fun K_EnterTransition.toCompose(scope: AnimatedContentTransitionScope<*
     "expandVertically" -> expandVertically(p.spec.toCompose(), BiasAlignment.Vertical(p.float("from")), p.bool("clip"))
     "expandHorizontally" -> expandHorizontally(p.spec.toCompose(), BiasAlignment.Horizontal(p.float("from")), p.bool("clip"))
     "slideInVertically" -> slideInVertically(p.spec.toCompose())
-    "slideIntoContainer" -> scope?.slideIntoContainer(p.slideDirection(), p.spec.toCompose<IntOffset>())
-      ?: EnterTransition.None.also { GeneratedMismatches.report("enter transition slideIntoContainer outside AnimatedContent") }
+    "slideIntoContainer" -> p.slideDirection().let { direction ->
+      if (scope != null && direction != null) {
+        scope.slideIntoContainer(direction, p.spec.toCompose<IntOffset>())
+      } else {
+        EnterTransition.None.also { GeneratedMismatches.report("enter transition slideIntoContainer (outside AnimatedContent, or an unknown direction)") }
+      }
+    }
     else -> EnterTransition.None.also { GeneratedMismatches.report("enter transition ${p.name}") }
   }
 }
@@ -374,8 +380,13 @@ internal fun K_ExitTransition.toCompose(scope: AnimatedContentTransitionScope<*>
     "shrinkVertically" -> shrinkVertically(p.spec.toCompose(), BiasAlignment.Vertical(p.float("to")), p.bool("clip"))
     "shrinkHorizontally" -> shrinkHorizontally(p.spec.toCompose(), BiasAlignment.Horizontal(p.float("to")), p.bool("clip"))
     "slideOutVertically" -> slideOutVertically(p.spec.toCompose())
-    "slideOutOfContainer" -> scope?.slideOutOfContainer(p.slideDirection(), p.spec.toCompose<IntOffset>())
-      ?: ExitTransition.None.also { GeneratedMismatches.report("exit transition slideOutOfContainer outside AnimatedContent") }
+    "slideOutOfContainer" -> p.slideDirection().let { direction ->
+      if (scope != null && direction != null) {
+        scope.slideOutOfContainer(direction, p.spec.toCompose<IntOffset>())
+      } else {
+        ExitTransition.None.also { GeneratedMismatches.report("exit transition slideOutOfContainer (outside AnimatedContent, or an unknown direction)") }
+      }
+    }
     else -> ExitTransition.None.also { GeneratedMismatches.report("exit transition ${p.name}") }
   }
 }

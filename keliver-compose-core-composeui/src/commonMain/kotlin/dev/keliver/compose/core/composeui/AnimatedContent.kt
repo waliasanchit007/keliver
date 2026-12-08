@@ -75,12 +75,12 @@ private fun RenderKept(
   current: String,
   key: String,
 ) {
-  if (key == current) {
-    children.Render(null)
-  } else {
-    val copy = kept.widgets[key]
-    if (copy != null) children.RenderSnapshot(copy, null)
-  }
+  // ONE call site for the live children and the kept copy: the widgets are the same objects (the copy was taken from the
+  // live list), and `key(widget)` inside it keeps each one's host state (a scroll position, a running animation) when the
+  // content turns from the current one into an outgoing one. Two call sites would be two groups, and Compose would dispose
+  // and rebuild the content as its exit starts (review of #415, H1).
+  val widgets = if (key == current) children.widgets else kept.widgets[key].orEmpty()
+  children.RenderSnapshot(widgets, null)
   DisposableEffect(key) {
     onDispose { if (key != kept.current) kept.widgets.remove(key) }
   }
@@ -88,20 +88,28 @@ private fun RenderKept(
 
 /** A `ContentTransform` as the guest sent it (design §36), rebuilt on the host's scope; an empty text is no transition. */
 internal fun decodeContentTransform(text: String, scope: androidx.compose.animation.AnimatedContentTransitionScope<*>): ContentTransform {
-  if (text.isEmpty()) return EnterTransition.None togetherWith ExitTransition.None
-  val o: JsonObject = Json.parseToJsonElement(text).jsonObject
-  val enter = EnterTransitionCodec.fromJson(o.getValue("enter")).toCompose(scope)
-  val exit = ExitTransitionCodec.fromJson(o.getValue("exit")).toCompose(scope)
-  val size = o.getValue("size").let { json ->
-    if (json is JsonNull) {
-      null
-    } else {
-      val s = json.jsonObject
-      val spec = AnimationSpecWire(s.getValue("spec")).toCompose<IntSize>()
-      SizeTransform(clip = s.getValue("clip").jsonPrimitive.boolean) { _, _ -> spec }
+  val none = EnterTransition.None togetherWith ExitTransition.None
+  if (text.isEmpty()) return none
+  // The format is frozen with 0.5.0 (design §36): a field this host cannot read is reported once and the change has no
+  // transition, as for an unknown part of an `AnimatedVisibility`'s `enter`; it never throws in the host's composition.
+  return try {
+    val o: JsonObject = Json.parseToJsonElement(text).jsonObject
+    val enter = EnterTransitionCodec.fromJson(o.getValue("enter")).toCompose(scope)
+    val exit = ExitTransitionCodec.fromJson(o.getValue("exit")).toCompose(scope)
+    val size = o["size"]?.let { json ->
+      if (json is JsonNull) {
+        null
+      } else {
+        val s = json.jsonObject
+        val spec = AnimationSpecWire(s.getValue("spec")).toCompose<IntSize>()
+        SizeTransform(clip = s.getValue("clip").jsonPrimitive.boolean) { _, _ -> spec }
+      }
     }
+    ContentTransform(enter, exit, o["z"]?.jsonPrimitive?.float ?: 0f, size)
+  } catch (e: Exception) {
+    GeneratedMismatches.report("content transform (${e::class.simpleName}: ${e.message})")
+    none
   }
-  return ContentTransform(enter, exit, o.getValue("z").jsonPrimitive.float, size)
 }
 
 /** `AnimatedContent`: see the file comment. */
