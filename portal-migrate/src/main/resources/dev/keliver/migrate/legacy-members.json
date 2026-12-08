@@ -25,9 +25,9 @@
     {
       "schema": "KeliverMaterial", "member": "Button", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.foundation.shape.RoundedCornerShape", "dev.keliver.compose.material3.Button", "dev.keliver.compose.material3.ButtonDefaults", "dev.keliver.compose.material3.Text", "dev.keliver.compose.ui.graphics.Color", "dev.keliver.compose.ui.unit.dp"],
-      "generated": ["Button(onClick = {}, enabled = true) { Text(\"Go\") }", "Button(onClick = {}, colors = ButtonDefaults.buttonColors(containerColor = Color(-1), contentColor = Color(-16777216)), shape = RoundedCornerShape(8.dp)) { Text(\"Go\") }"],
-      "convert": {"fn": "Button", "imports": ["dev.keliver.compose.material3.Button", "dev.keliver.compose.material3.Text"], "label": "text", "args": [{"to": "onClick", "from": "onClick", "default": "{}"}, {"to": "enabled", "from": "enabled"}], "unconverted": ["containerArgb", "contentArgb", "cornerRadiusDp"]},
-      "rule": "text -> a Text(...) in the trailing content slot; onClick (nullable in legacy) -> onClick = {} when absent. containerArgb/contentArgb (0 = the theme's) -> colors = ButtonDefaults.buttonColors(containerColor = Color(..), contentColor = Color(..)), each only when given; cornerRadiusDp -> shape = RoundedCornerShape(<n>.dp). Both COMPILE (second snippet) but the portal's recognizer reads the call as RawCode (`colors = ButtonDefaults.buttonColors(..)` is not in the editor's value table), which breaks D14's 0-RawCode bar: so the tool REPORTS these three properties until the ingest reads the factory (a follow-up of MS4-10, in the decisions of docs/MIGRATION_TOOL.md)."
+      "generated": ["Button(onClick = {}, enabled = true) { Text(\"Go\") }", "Button(onClick = {}, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFFFFF), contentColor = Color(0xFF000000)), shape = RoundedCornerShape(8.dp)) { Text(\"Go\") }"],
+      "convert": {"fn": "Button", "buttonStyle": true, "imports": ["dev.keliver.compose.material3.Button", "dev.keliver.compose.material3.Text"], "label": "text", "args": [{"to": "onClick", "from": "onClick", "default": "{}"}, {"to": "enabled", "from": "enabled"}]},
+      "rule": "text -> a Text(...) in the trailing content slot; onClick (nullable in legacy) -> onClick = {} when absent. containerArgb/contentArgb (0 = the theme's) -> colors = ButtonDefaults.buttonColors(containerColor = Color(0x..), contentColor = Color(0x..)), each only when given and non-zero, in the hex form the editor reads (MS4-17i's ingest reads the factory: converted, compiled and ingested at 0 RawCode, `EndToEndTest`); cornerRadiusDp -> shape = RoundedCornerShape(<n>.dp) when > 0. A colour or radius that is a variable or an expression is REPORTED (the legacy host's 0 means unset, which cannot be decided before run time). NOT converted, noted for the screenshot check: the legacy host always added fillMaxWidth() inside the button's own node."
     },
     {
       "schema": "KeliverMaterial", "member": "StyledText", "kind": "widget", "route": "recipe", "recipe": "StyledText",
@@ -59,9 +59,10 @@
     },
     {
       "schema": "KeliverMaterial", "member": "TextField", "kind": "widget", "route": "generated",
-      "imports": ["dev.keliver.compose.material3.Text", "dev.keliver.compose.material3.TextField"],
-      "generated": ["TextField(value = \"a\", onValueChange = {}, placeholder = { Text(\"p\") }, singleLine = true)"],
-      "rule": "text -> value; onValueChange (nullable) -> onValueChange = {} when absent; placeholder -> placeholder slot; always singleLine = true (the legacy host's); align -> textStyle = TextStyle(textAlign = ..) (0 start, 1 center, 2 end)."
+      "imports": ["dev.keliver.compose.material3.Text", "dev.keliver.compose.material3.TextField", "dev.keliver.compose.ui.text.TextStyle", "dev.keliver.compose.ui.text.style.TextAlign"],
+      "generated": ["TextField(value = \"a\", onValueChange = {}, placeholder = { Text(\"p\") }, singleLine = true)", "TextField(value = \"a\", onValueChange = {}, singleLine = true, textStyle = TextStyle(textAlign = TextAlign.Center))"],
+      "convert": {"fn": "TextField", "special": "textField", "imports": ["dev.keliver.compose.material3.TextField"]},
+      "rule": "text -> value; onValueChange (nullable) -> onValueChange = {} when absent; placeholder -> placeholder slot (an empty literal: none); always singleLine = true (the legacy host's); align 1/2 -> textStyle = TextStyle(textAlign = TextAlign.Center/End) (0 start: none; a variable is reported; the font size is then TextStyle's default, not the theme's: noted for the screenshot check). Converted, compiled and ingested at 0 RawCode."
     },
     {
       "schema": "KeliverMaterial", "member": "Divider", "kind": "widget", "route": "generated",
@@ -74,18 +75,21 @@
       "schema": "KeliverMaterial", "member": "Chip", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.material3.AssistChip", "dev.keliver.compose.material3.Text"],
       "generated": ["AssistChip(onClick = {}, label = { Text(\"Chip\") })"],
-      "rule": "label -> label slot of an AssistChip (what the legacy host drew); onClick -> onClick."
+      "convert": {"fn": "AssistChip", "special": "chip", "imports": ["dev.keliver.compose.material3.AssistChip"]},
+      "rule": "label -> label slot of an AssistChip (what the legacy host drew); onClick (nullable: {} when absent) -> onClick."
     },
     {
       "schema": "KeliverMaterial", "member": "IconButton", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.coil3.compose.AsyncImage", "dev.keliver.compose.material3.IconButton"],
       "generated": ["IconButton(onClick = {}) { AsyncImage(model = \"https://example.com/i.png\", contentDescription = null) }"],
+      "reported": "its target holds an AsyncImage, which the portal cannot read yet (MS4-29: an overload the recognizer finds ambiguous), so the screen would fail D14's 0-RawCode bar; port it by hand with the table's rule",
       "rule": "imageUrl -> an AsyncImage in the content slot."
     },
     {
       "schema": "KeliverMaterial", "member": "AsyncImage", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.coil3.compose.AsyncImage", "dev.keliver.compose.foundation.layout.fillMaxWidth", "dev.keliver.compose.foundation.layout.height", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.layout.ContentScale", "dev.keliver.compose.ui.unit.dp"],
       "generated": ["AsyncImage(model = \"https://example.com/a.png\", contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(120.dp))"],
+      "reported": "the generated AsyncImage compiles, but the portal cannot read it (MS4-29: the recognizer finds it ambiguous between two overloads, and `colorFilter` is not in the editor's value table), so the screen would fail D14's 0-RawCode bar; port it by hand with the table's rule",
       "rule": "url -> model; contentScale 0 Fit, 1 Crop, 2 FillBounds (fillWidth -> FillWidth); widthDp/heightDp (0 = unset) -> Modifier.width/height; blurDp -> Modifier.blur (recipe BlurBox: Modifier.blur has no generated counterpart yet); tintArgb -> colorFilter = ColorFilter.tint(Color(..)); onClick -> Modifier.clickable."
     },
     {
@@ -98,6 +102,7 @@
       "schema": "KeliverMaterial", "member": "BottomSheet", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.material3.ModalBottomSheet", "dev.keliver.compose.material3.Text"],
       "generated": ["ModalBottomSheet(onDismissRequest = {}) { Text(\"sheet\") }"],
+      "reported": "the legacy host fully expands the sheet, lifts its content above the keyboard and slides it out when `visible` goes false; the generated ModalBottomSheet needs a SheetState from rememberModalBottomSheetState, which the portal reads as RawCode (MS4-29), and the sheet's behaviour has to be written by the author; port it by hand with the table's rule",
       "rule": "visible -> the call is emitted only while visible (`if (visible) ModalBottomSheet(..)`); onDismiss -> onDismissRequest; contentPaddingDp -> Modifier.padding on the content Column. Optional group material3-overlays."
     },
     {
@@ -148,9 +153,10 @@
     },
     {
       "schema": "KeliverMaterial", "member": "OutlinedTextField", "kind": "widget", "route": "generated",
-      "imports": ["dev.keliver.compose.material3.OutlinedTextField", "dev.keliver.compose.material3.Text"],
-      "generated": ["OutlinedTextField(value = \"a\", onValueChange = {}, label = { Text(\"l\") }, placeholder = { Text(\"p\") }, supportingText = { Text(\"s\") }, isError = false, singleLine = true)"],
-      "rule": "text -> value; label/placeholder/supportingText/leadingText -> slots holding a Text (leadingText -> prefix); keyboardType 0 Text, 1 Number, 2 Phone, 3 Email -> keyboardOptions = KeyboardOptions(keyboardType = ..); singleLine/maxLines/isError as named; borderArgb/cornerRadiusDp -> colors/shape; align -> textStyle."
+      "imports": ["dev.keliver.compose.foundation.shape.RoundedCornerShape", "dev.keliver.compose.material3.OutlinedTextField", "dev.keliver.compose.material3.OutlinedTextFieldDefaults", "dev.keliver.compose.material3.Text", "dev.keliver.compose.ui.graphics.Color", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["OutlinedTextField(value = \"a\", onValueChange = {}, label = { Text(\"l\") }, placeholder = { Text(\"p\") }, supportingText = { Text(\"s\") }, leadingIcon = { Text(\"R\") }, isError = false, singleLine = true, maxLines = 1, shape = RoundedCornerShape(8.dp), colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Color(0xFFFF0000), focusedBorderColor = Color(0xFFFF0000)))"],
+      "convert": {"fn": "OutlinedTextField", "special": "outlinedTextField", "imports": ["dev.keliver.compose.material3.OutlinedTextField"]},
+      "rule": "text -> value; label/placeholder/supportingText -> slots holding a Text (empty literal: none); leadingText -> a leadingIcon slot holding a Text (what the legacy host drew; Compose's `prefix` shows only while focused); singleLine (default true)/maxLines/isError as named; cornerRadiusDp > 0 -> shape = RoundedCornerShape(..); align as TextField. borderArgb (literal, non-zero) -> colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Color(0x..), focusedBorderColor = Color(0x..)). REPORTED: keyboardType other than 0 (KeyboardOptions(keyboardType = ..) compiles, but the portal reads a KeyboardOptions value as RawCode: MS4-29's generated value table; the legacy codes are 0 text, 1 number, 2 decimal, 3 email, 4 phone, 5 password), and a colour or radius that is a variable."
     },
     {
       "schema": "KeliverMaterial", "member": "Surface", "kind": "widget", "route": "generated",
@@ -215,24 +221,28 @@
       "schema": "KeliverMaterial", "member": "TabRow", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.material3.PrimaryTabRow", "dev.keliver.compose.material3.Tab", "dev.keliver.compose.material3.Text"],
       "generated": ["PrimaryTabRow(selectedTabIndex = 0) { Tab(selected = true, onClick = {}) { Text(\"a\") } }"],
+      "convert": {"fn": "PrimaryTabRow", "trailing": "children", "imports": ["dev.keliver.compose.material3.PrimaryTabRow"], "args": [{"to": "selectedTabIndex", "from": "selectedIndex", "default": "0"}]},
       "rule": "selectedIndex -> selectedTabIndex; tabs -> content (Material 3's current TabRow is PrimaryTabRow)."
     },
     {
       "schema": "KeliverMaterial", "member": "Tab", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.material3.Tab", "dev.keliver.compose.material3.Text"],
       "generated": ["Tab(selected = true, onClick = {}) { Text(\"a\") }"],
+      "convert": {"fn": "Tab", "label": "text", "imports": ["dev.keliver.compose.material3.Tab"], "args": [{"to": "selected", "from": "selected", "default": "false"}, {"to": "onClick", "from": "onClick", "default": "{}"}]},
       "rule": "text -> a Text in the content slot; selected, onClick same."
     },
     {
       "schema": "KeliverMaterial", "member": "AlertDialog", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.material3.AlertDialog", "dev.keliver.compose.material3.Text", "dev.keliver.compose.material3.TextButton"],
       "generated": ["AlertDialog(onDismissRequest = {}, confirmButton = { TextButton(onClick = {}) { Text(\"OK\") } }, dismissButton = { TextButton(onClick = {}) { Text(\"No\") } }, title = { Text(\"t\") }, text = { Text(\"x\") })"],
-      "rule": "title/text -> slots; confirmText/onConfirm -> confirmButton = TextButton; dismissText (empty -> no dismissButton)/onDismiss -> dismissButton/onDismissRequest. Optional group material3-overlays."
+      "convert": {"fn": "AlertDialog", "special": "alertDialog", "imports": ["dev.keliver.compose.material3.AlertDialog"]},
+      "rule": "title/text -> slots; confirmText (default \"OK\")/onConfirm -> confirmButton = TextButton; dismissText (empty -> no dismissButton)/onDismiss -> dismissButton and onDismissRequest (the legacy host calls onDismiss for both). A modifier is dropped (the legacy host ignored it). Optional group material3-overlays."
     },
     {
       "schema": "KeliverMaterial", "member": "Dialog", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.material3.BasicAlertDialog", "dev.keliver.compose.material3.Text"],
       "generated": ["BasicAlertDialog(onDismissRequest = {}) { Text(\"x\") }"],
+      "convert": {"fn": "BasicAlertDialog", "trailing": "children", "imports": ["dev.keliver.compose.material3.BasicAlertDialog"], "args": [{"to": "onDismissRequest", "from": "onDismiss", "default": "{}"}]},
       "rule": "children -> content of a BasicAlertDialog (Compose's Dialog window is not generated); onDismiss -> onDismissRequest."
     },
     {
@@ -306,30 +316,35 @@
       "schema": "KeliverMaterial", "member": "DropdownMenu", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.material3.DropdownMenu", "dev.keliver.compose.material3.DropdownMenuItem", "dev.keliver.compose.material3.Text"],
       "generated": ["DropdownMenu(expanded = true, onDismissRequest = {}) { DropdownMenuItem(text = { Text(\"a\") }, onClick = {}) }"],
+      "reported": "`options` is a List<String> property and `onSelect` takes the item's index: the tool would have to write that index into the author's handler, which it does not guess; write one DropdownMenuItem per option by hand with the table's rule",
       "rule": "options -> one DropdownMenuItem each (onSelect(i) -> onClick); expanded/onDismiss -> expanded/onDismissRequest. Optional group material3-overlays."
     },
     {
       "schema": "KeliverMaterial", "member": "LazyVerticalGrid", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.foundation.lazy.grid.GridCells", "dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid", "dev.keliver.compose.material3.Text"],
       "generated": ["LazyVerticalGrid(columns = GridCells.Fixed(2)) { item { Text(\"a\") } }"],
+      "reported": "the generated grid compiles, but the portal reads `columns = GridCells.Fixed(..)` as RawCode (a GridCells value is not in the editor's value table; MS4-29) and its `item { }` content is not a slot, so the screen would fail D14's 0-RawCode bar; port it by hand with the table's rule",
       "rule": "columns -> GridCells.Fixed(columns); the legacy children (arbitrary widgets) become item { } blocks, one per child: reported (the grid needs its items named by the author)."
     },
     {
       "schema": "KeliverMaterial", "member": "LazyHorizontalGrid", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.foundation.lazy.grid.GridCells", "dev.keliver.compose.foundation.lazy.grid.LazyHorizontalGrid", "dev.keliver.compose.material3.Text"],
       "generated": ["LazyHorizontalGrid(rows = GridCells.Fixed(2)) { item { Text(\"a\") } }"],
+      "reported": "as LazyVerticalGrid (a GridCells value and an `item { }` block that the portal reads as RawCode; MS4-29)",
       "rule": "rows -> GridCells.Fixed(rows); children as LazyVerticalGrid."
     },
     {
       "schema": "KeliverMaterial", "member": "HorizontalPager", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.foundation.pager.HorizontalPager", "dev.keliver.compose.foundation.pager.rememberPagerState", "dev.keliver.compose.material3.Text"],
       "generated": ["val pager = rememberPagerState { 2 }", "HorizontalPager(state = pager) { page -> Text(\"page $page\") }"],
+      "reported": "the generated pager needs `rememberPagerState { n }` and the portal reads both the state declaration and a PagerState argument as RawCode (MS4-29: a remember*State factory as a value); the legacy auto-scroll and indicator have no counterpart either; port it by hand with the table's rule",
       "rule": "children -> pages: pageCount is the number of the children block's top-level calls (a `when (page)` body); a block with a loop or condition is reported. autoScrollMs, showIndicator and the two indicator colours have no generated counterpart: reported, and written by hand (an indicator row under the pager)."
     },
     {
       "schema": "KeliverMaterial", "member": "VerticalPager", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.foundation.pager.VerticalPager", "dev.keliver.compose.foundation.pager.rememberPagerState", "dev.keliver.compose.material3.Text"],
       "generated": ["val pager = rememberPagerState { 2 }", "VerticalPager(state = pager) { page -> Text(\"page $page\") }"],
+      "reported": "as HorizontalPager (a PagerState the portal reads as RawCode; MS4-29)",
       "rule": "as HorizontalPager."
     },
     {
@@ -387,15 +402,17 @@
     },
     {
       "schema": "KeliverMaterial", "member": "Icon", "kind": "widget", "route": "generated",
-      "imports": ["dev.keliver.compose.material3.Icon", "dev.keliver.compose.material.icons.Icons", "dev.keliver.compose.material.icons.filled.Add"],
-      "generated": ["Icon(imageVector = Icons.Filled.Add, contentDescription = null)"],
-      "rule": "name (a Material icon name) -> imageVector = Icons.Filled.<Name> (optional group icons-core, or icons-extended with the app allowlist; an unknown name is reported); sizeDp -> Modifier.size; tintArgb -> tint = Color(..); contentDescription -> contentDescription (empty -> null)."
+      "imports": ["dev.keliver.compose.foundation.layout.size", "dev.keliver.compose.material3.Icon", "dev.keliver.compose.material.icons.Icons", "dev.keliver.compose.material.icons.filled.Add", "dev.keliver.compose.material.icons.automirrored.filled.ArrowBack", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.graphics.Color", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Icon(imageVector = Icons.Filled.Add, contentDescription = null)", "Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = \"ArrowBack\", modifier = Modifier.size(20.dp), tint = Color(0xFFFF0000))"],
+      "convert": {"fn": "Icon", "special": "icon", "imports": ["dev.keliver.compose.material3.Icon"]},
+      "rule": "name (a string literal naming an icons-core icon) -> imageVector = Icons.Filled.<Name> (Icons.AutoMirrored.Filled for ArrowBack, ArrowForward, List, Send); any other name is REPORTED (it needs icons-extended with the app's allowlist, MS4-19; the legacy host drew a placeholder for an unknown name); sizeDp (literal, not 24) -> Modifier.size(<n>.dp); tintArgb (literal, non-zero) -> tint = Color(0x..); contentDescription (empty: the icon's name, as the legacy host did)."
     },
     {
       "schema": "KeliverMaterial", "member": "ListItem", "kind": "widget", "route": "generated",
-      "imports": ["dev.keliver.compose.material3.ListItem", "dev.keliver.compose.material3.Text"],
-      "generated": ["ListItem(headlineContent = { Text(\"h\") }, supportingContent = { Text(\"s\") }, overlineContent = { Text(\"o\") })"],
-      "rule": "headline/supporting/overline (empty -> null) -> the three content slots; leadingIcon/trailingIcon (names) -> leadingContent/trailingContent = { Icon(..) }; onClick -> Modifier.clickable."
+      "imports": ["dev.keliver.compose.foundation.clickable", "dev.keliver.compose.foundation.layout.fillMaxWidth", "dev.keliver.compose.material.icons.Icons", "dev.keliver.compose.material.icons.filled.KeyboardArrowRight", "dev.keliver.compose.material3.Icon", "dev.keliver.compose.material3.ListItem", "dev.keliver.compose.material3.Text", "dev.keliver.compose.ui.Modifier"],
+      "generated": ["ListItem(headlineContent = { Text(\"h\") }, supportingContent = { Text(\"s\") }, overlineContent = { Text(\"o\") })", "ListItem(headlineContent = { Text(\"h\") }, trailingContent = { Icon(imageVector = Icons.Filled.KeyboardArrowRight, contentDescription = \"KeyboardArrowRight\") }, modifier = Modifier.clickable { }.fillMaxWidth())"],
+      "convert": {"fn": "ListItem", "special": "listItem", "imports": ["dev.keliver.compose.material3.ListItem"]},
+      "rule": "headline/supporting/overline (empty literal -> none) -> the three content slots; leadingIcon/trailingIcon (icon name literals, as Icon) -> leadingContent/trailingContent = { Icon(..) }; the modifier is the author's, then .clickable { onClick } when given, then .fillMaxWidth() (the legacy host's: a list row spans its container). A name that is not in icons-core is REPORTED."
     },
     {
       "schema": "KeliverMaterial", "member": "Reuse", "kind": "modifier", "route": "dropped",

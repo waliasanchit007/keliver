@@ -49,13 +49,24 @@ object ValueRules {
     "verbatim" -> text
     "dpInt" -> dpInt(text)
     // A literal ARGB Int becomes the hex form the editor reads (`-1` -> `0xFFFFFFFF`); `Color(-1)` is RawCode on ingest.
-    "color" -> text.trim().toIntOrNull()?.let { "Color(0x${it.toUInt().toString(16).uppercase().padStart(8, '0')})" } ?: "Color($text)"
+    "color" -> text.trim().toIntOrNull()?.let(::colorHex) ?: "Color($text)"
     "roundedShape" -> "RoundedCornerShape(${dpInt(text)})"
     // A literal becomes a literal (`50` -> `0.5f`, `5` -> `5f`): the editor reads a literal, never an expression.
     "percentFloat" -> text.trim().toIntOrNull()?.let { "${it / 100.0}f" } ?: "${text.wrapIfNeeded()} / 100f"
     "toFloat" -> text.trim().toIntOrNull()?.let { "${it}f" } ?: "${text.wrapIfNeeded()}.toFloat()"
     else -> null
   }
+
+  /** A literal ARGB Int in the source (`-1`, `0xFF112233`), or null for a variable or an expression (never evaluated). */
+  fun literalArgb(text: String): Int? {
+    val t = text.trim().replace("_", "")
+    t.toIntOrNull()?.let { return it }
+    if (t.startsWith("0x") || t.startsWith("0X")) return t.substring(2).toLongOrNull(16)?.takeIf { it <= 0xFFFFFFFFL }?.toInt()
+    return null
+  }
+
+  /** `Color(0xAARRGGBB)`: the hex form the editor reads (`Color(-1)` is RawCode on ingest). */
+  fun colorHex(argb: Int): String = "Color(0x${argb.toUInt().toString(16).uppercase().padStart(8, '0')})"
 
   private fun String.isIntLiteral(): Boolean = trim().matches(Regex("-?[0-9]+"))
 

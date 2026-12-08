@@ -101,6 +101,32 @@ class MappingTest {
     }
   }
 
+  /** M7: a positional argument means the schema's parameter of that place; the tool's copy of the order must be the sources'. */
+  @Test fun theParameterOrdersAreTheSchemasOwn() {
+    val fromSources = LegacySchemas.parameters(root)
+    for (e in table.entries) {
+      assertEquals(fromSources[e.key], e.params, "${e.key}: legacy-params.json differs from the schema's constructor")
+    }
+    assertEquals(table.entries.map { it.key }.toSet(), MappingTable.parseParams(MappingTable::class.java.getResourceAsStream(MappingTable.PARAMS_RESOURCE)!!.reader().readText()).keys)
+  }
+
+  /** The tool writes `Icons.Filled.<Name>` for these names only: they are the icons-core group's. */
+  @Test fun theIconNamesAreTheIconsCoreGroups() {
+    val text = File(root, "keliver-compose-generator/icons-core.json").readText()
+    val listed = Regex(""""(Filled|AutoMirrored\.Filled)\.([A-Za-z0-9]+)"""").findAll(text).map { it.groupValues[1] to it.groupValues[2] }.toList()
+    assertEquals(listed.filter { it.first == "Filled" }.map { it.second }.toSet(), IconNames.FILLED)
+    assertEquals(listed.filter { it.first != "Filled" }.map { it.second }.toSet(), IconNames.AUTO_MIRRORED)
+  }
+
+  /** A member the tool reports for a stated reason has no `convert`, and a `special` converter exists in the tool. */
+  @Test fun reportedEntriesAndSpecialConvertersAreConsistent() {
+    val specials = setOf("textField", "outlinedTextField", "listItem", "icon", "chip", "alertDialog")
+    for (e in table.entries) {
+      if (e.reported != null) assertTrue(e.convert == null, "${e.key}: a member with a reported reason has no convert")
+      e.convert?.special?.let { assertTrue(it in specials, "${e.key}: special '$it' is not implemented") }
+    }
+  }
+
   @Test fun everyConvertNamesWhatTheToolImplements() {
     for (e in table.entries) {
       val c = e.convert ?: continue

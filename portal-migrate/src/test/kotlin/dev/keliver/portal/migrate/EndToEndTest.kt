@@ -43,7 +43,8 @@ class EndToEndTest {
   private val catalog: ComposeCatalog by lazy {
     val product = ComposeCatalog.loadGroups(root)
     val recipes = ComposeCatalog.load(listOf(File(System.getProperty("dev.keliver.migrate.recipesEditor") ?: error("recipes editor not set"))))
-    ComposeCatalog(product.widgets + recipes.widgets, product.modifiers + recipes.modifiers)
+    // The factories too: MS4-17i's `*Defaults` factories (ButtonDefaults.buttonColors) are read through them.
+    ComposeCatalog(product.widgets + recipes.widgets, product.modifiers + recipes.modifiers, factories = product.factories + recipes.factories)
   }
 
   private fun raws(n: DocNode): List<DocNode.RawCode> = when (n) {
@@ -56,7 +57,7 @@ class EndToEndTest {
     is DocNode.Widget -> listOf(n) + n.children.flatMap(::widgets)
   }
 
-  private val screens = listOf("s0/item.kt", "s1/logbook.kt", "s1/overview.kt", "s3/widgets.kt", "s3/layout.kt")
+  private val screens = listOf("s0/item.kt", "s0/inventory.kt", "s1/logbook.kt", "s1/overview.kt", "s3/widgets.kt", "s3/layout.kt")
 
   /**
    * M5, the gate on the tool's OUTPUT: the two fixtures (widgets.kt, layout.kt) use EVERY `convert` entry of the table
@@ -169,8 +170,12 @@ class EndToEndTest {
     }
   }
 
-  /** Why the tool reports a coloured Button: it compiles in the generated API, but the recognizer reads it as RawCode. */
-  @Test fun aButtonWithAColorsFactoryIsRawCodeOnIngestSoTheToolReportsIt() {
+  /**
+   * The coloured-Button switch (slice 2): MS4-17i's ingest reads `ButtonDefaults.buttonColors(..)` written with a hex
+   * `Color(0x..)`, so the tool converts a literal colour (and a literal radius); `Color(-1)` stays RawCode (which is
+   * why the tool writes the hex form), and a colour that is a variable is reported.
+   */
+  @Test fun aButtonWithAColorsFactoryIngestsAndTheToolConvertsLiteralColours() {
     fun screen(button: String) = """
       package app
 
@@ -189,10 +194,12 @@ class EndToEndTest {
     """.trimIndent()
     fun rawCount(source: String) = raws(ComposeIngest.with(catalog) { Recognizer.recognize("S.kt", source) }!!.root).size
     assertEquals(0, rawCount(screen("""Button(onClick = { b.go() }) { Text("Go") }""")))
+    assertEquals(0, rawCount(screen("""Button(onClick = { b.go() }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFFFFF))) { Text("Go") }""")))
     assertEquals(1, rawCount(screen("""Button(onClick = { b.go() }, colors = ButtonDefaults.buttonColors(containerColor = Color(-1))) { Text("Go") }""")))
+    // The fixture's ActionCard colours its Button: converted by the tool now, with no hand edit.
     val outcome = Migrator().convert("ActionCard.kt", File(legacy, "s2/ActionCard.kt").readText())
-    assertEquals(listOf("Button"), outcome.reported.map { it.subject })
-    assertTrue("containerArgb" in outcome.reported.single().message)
+    assertEquals(emptyList(), outcome.reported.map { it.toString() })
+    assertTrue("colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF" in outcome.source, outcome.source)
   }
 
   @Test fun theLegacySourceItselfIsNotUsingTheGeneratedApi() {
@@ -203,14 +210,34 @@ class EndToEndTest {
     }
   }
 
-  /** The tool's limits are visible: the reference app's inventory screen holds a TextField and a ListItem it does not convert yet. */
-  @Test fun whatTheToolCannotConvertYetIsReportedByName() {
-    val source = File(legacy, "s0/inventory.kt").readText()
-    val outcome = Migrator().convert("inventory.kt", source)
-    val subjects = outcome.reported.map { it.subject }.toSet()
-    assertEquals(setOf("TextField", "ListItem"), subjects, outcome.reported.joinToString("\n"))
-    // Everything it reported is left as written, so a person finishes it with the table's rule in hand.
-    assertTrue("import dev.keliver.material.compose.TextField" in outcome.source)
-    assertTrue("import dev.keliver.material.compose.ListItem" in outcome.source)
+  /** The reference app's inventory screen (a TextField, a ListItem with an icon) converts completely since slice 2. */
+  @Test fun theReferenceAppsInventoryScreenConvertsWithNothingReported() {
+    val outcome = Migrator().convert("inventory.kt", File(legacy, "s0/inventory.kt").readText())
+    assertEquals(emptyList(), outcome.reported.map { it.toString() })
+    assertTrue("TextField(value = b.query" in outcome.source, outcome.source)
+    assertTrue("trailingContent = { Icon(imageVector = Icons.Filled.KeyboardArrowRight" in outcome.source, outcome.source)
+  }
+
+  /**
+   * What stays reported, with its reason and the MS4 row that would unblock it: each target compiles in the generated
+   * API, but the portal cannot read it (the probe behind these entries ingested the generated form).
+   */
+  @Test fun whatTheToolStillReportsSaysWhyAndWhichRowUnblocksIt() {
+    val cases = mapOf(
+      "AsyncImage(url = \"u\")" to "MS4-29",
+      "IconButton(imageUrl = \"u\")" to "MS4-29",
+      "BottomSheet(visible = true) {}" to "MS4-29",
+      "DropdownMenu(expanded = true, options = listOf(\"a\"))" to "index",
+      "LazyVerticalGrid(columns = 2) {}" to "MS4-29",
+      "HorizontalPager {}" to "MS4-29",
+    )
+    for ((call, why) in cases) {
+      val member = call.substringBefore('(').substringBefore(' ')
+      val source = "import androidx.compose.runtime.Composable\nimport dev.keliver.material.compose.$member\n\n@Composable\nfun S() {\n  $call\n}\n"
+      val outcome = Migrator().convert("S.kt", source)
+      assertEquals(listOf(member), outcome.reported.map { it.subject }, call)
+      assertTrue(why in outcome.reported.single().message, "$member: ${outcome.reported.single().message}")
+      assertTrue("import dev.keliver.material.compose.$member" in outcome.source, "$member is left as written")
+    }
   }
 }

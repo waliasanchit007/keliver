@@ -200,10 +200,55 @@ class MigratorTest {
       }
       """,
     )
-    // Colours and a corner radius compile in the generated API but ingest as RawCode, so the tool reports them.
-    assertEquals(1, coloured.reported.size)
-    assertTrue("containerArgb" in coloured.reported.single().message, coloured.reported.single().toString())
-    assertTrue(coloured.source.contains("""Button(text = "Go", containerArgb = -1, contentArgb = 0, cornerRadiusDp = 8)"""), coloured.source)
+    // Slice 2: a literal colour and radius convert (0 = unset adds nothing; the colour is in the hex form the editor reads).
+    assertEquals(emptyList(), coloured.reported.map { it.toString() })
+    assertTrue(
+      coloured.source.contains("""Button(colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFFFFF)), shape = RoundedCornerShape(8.dp), onClick = {}) { Text("Go") }"""),
+      coloured.source,
+    )
+    for (import in listOf("dev.keliver.compose.material3.ButtonDefaults", "dev.keliver.compose.ui.graphics.Color", "dev.keliver.compose.foundation.shape.RoundedCornerShape", "dev.keliver.compose.ui.unit.dp")) {
+      assertTrue("import $import\n" in coloured.source, "$import: ${coloured.source}")
+    }
+    val both = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.Button
+
+      @Composable
+      fun Screen() {
+        Button(text = "Go", containerArgb = 0xFF112233.toInt(), contentArgb = -16777216)
+      }
+      """,
+    )
+    // An expression is not a literal: reported (the colour cannot be decided before run time), left as written.
+    assertEquals(1, both.reported.size)
+    assertTrue("containerArgb" in both.reported.single().message, both.reported.single().toString())
+    val hex = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.Button
+
+      @Composable
+      fun Screen() {
+        Button(text = "A", containerArgb = 0xFF112233, contentArgb = -16777216)
+      }
+      """,
+    )
+    assertEquals(emptyList(), hex.reported.map { it.toString() })
+    assertTrue("""Button(colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF112233), contentColor = Color(0xFF000000)), onClick = {}) { Text("A") }""" in hex.source, hex.source)
+    val variable = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.Button
+
+      @Composable
+      fun Screen(tint: Int) {
+        Button(text = "B", contentArgb = tint)
+      }
+      """,
+    )
+    assertEquals(listOf("Button"), variable.reported.map { it.subject })
+    assertTrue("""Button(text = "B", contentArgb = tint)""" in variable.source, variable.source)
 
     val unconvertible = run(
       """
@@ -343,9 +388,44 @@ class MigratorTest {
       }
       """,
     )
-    // A positional Text("a") is left (the legacy order is not guessed): reported by the table's plain rule.
-    assertTrue(out.source.contains("""Text("a")"""), out.source)
-    assertEquals(1, out.reported.size, out.findings.toString())
+    // M7: the legacy order is the schema's (legacy-params.json), so `Text("a")` is `Text(text = "a")`.
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    assertTrue(out.source.contains("""Text(text = "a")"""), out.source)
+  }
+
+  @Test fun positionalArgumentsMeanTheLegacyPropertyOrder() {
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.layout.compose.Column
+      import dev.keliver.material.compose.Button
+      import dev.keliver.material.compose.Divider
+
+      @Composable
+      fun Screen() {
+        Button("Go", false, { })
+        Divider(2)
+        Column {}
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    assertTrue("""Button(enabled = false, onClick = { }) { Text("Go") }""" in out.source, out.source)
+    assertTrue("HorizontalDivider(thickness = 2.dp)" in out.source, out.source)
+    // Past the properties' end: only `modifier` follows them, anything more is refused.
+    val past = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.Divider
+
+      @Composable
+      fun Screen() {
+        Divider(1, Modifier, 3)
+      }
+      """,
+    )
+    assertEquals(listOf("Divider"), past.reported.map { it.subject })
+    assertTrue("""Divider(1, Modifier, 3)""" in past.source, past.source)
   }
 
   @Test fun everythingTheToolDoesNotTouchSurvivesByteForByte() {

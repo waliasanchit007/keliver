@@ -115,7 +115,7 @@ def legacyScreens = [
   layout.projectDirectory.dir('src/legacyFixtures').asFile,
 ]
 def convertedScreens = [
-  's0/item.kt', 's1/logbook.kt', 's1/overview.kt',
+  's0/item.kt', 's0/inventory.kt', 's1/logbook.kt', 's1/overview.kt',
   's3/widgets.kt', 's3/layout.kt',
   's2/ActionCard.kt', 's2/CardTitle.kt', 's2/CountBadge.kt', 's2/EntryRow.kt', 's2/StatTile.kt', 's2/SummaryCard.kt',
 ]
@@ -133,15 +133,9 @@ def convertScreens = tasks.register('convertScreens', JavaExec) {
   outputs.dir(convertedDir)
   doFirst {
     project.delete(convertedDir)
-    // The screens the tool converts completely. The reference app's inventory.kt (a TextField, a ListItem) is
-    // reported by EndToEndTest instead: the tool's honest limit.
+    // The screens the tool converts completely (the reference app's inventory.kt too, since slice 2).
     project.copy { it.from(from); it.into(convertedDir); it.include(convertedScreens) }
-    // The ONE hand edit (the reference app keeps such edits in hand-edits.diff): the fixture's ActionCard colours its
-    // Button, which the tool reports (EndToEndTest); the example drops that line so the rest of the set converts.
-    def actionCard = new File(convertedDir.get().asFile, 's2/ActionCard.kt')
-    def edited = actionCard.text.replace('        containerArgb = -9614271,\n', '')
-    if (edited == actionCard.text) throw new GradleException('ActionCard.kt no longer has the coloured Button this edit removes')
-    actionCard.text = edited
+    // No hand edit any more: the fixture's ActionCard colours its Button, which the tool now converts (slice 2).
     args = ['--write', convertedDir.get().asFile.absolutePath]
   }
 }
