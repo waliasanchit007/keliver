@@ -74,10 +74,8 @@ class ComposeIngestTest {
       }
     """.trimIndent() + "\n"
     val rec = Recognizer.recognize("app/screens/S.kt", source) ?: error("no screen")
-    // Today the editor keeps `Modifier.semantics { }` as RawCode (KNOWN_BUGS U49, an editor gap owned by MS4-17i). When
-    // MS4-17i teaches the recognizer the recorded blocks, this fails: change it to expect no raw reason.
-    assertEquals(1, rec.rawReasons.size, "${rec.rawReasons}")
-    assertTrue("is not a generated modifier" in rec.rawReasons.single(), rec.rawReasons.single())
+    // MS4-17i (KNOWN_BUGS U49): the recorded block is read; SemanticsIngestTest has the details.
+    assertEquals(emptyList(), rec.rawReasons)
   }
 
   private fun inputsScreen(body: String): String = """

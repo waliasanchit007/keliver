@@ -168,6 +168,14 @@ internal class ComposeContext(val catalog: ComposeCatalog, file: KtFile) {
   /** Whether the file imports the top-level modifier [entry] under its name (or a star of its package). */
   fun imports(entry: ComposeCatalog.Entry): Boolean = resolve(entry.name) { it == entry.guest } != null
 
+  /** Every scope a generated widget's slot gives or a widget extends: the names a component's extension receiver may be. */
+  private val scopeNames: Set<String> by lazy {
+    catalog.widgets.flatMapTo(HashSet()) { w -> w.params.mapNotNull { it.scope } + listOfNotNull(w.receiverScope) }
+  }
+
+  /** The guest scope the extension receiver [simple] names in this file's imports (`MultiChoiceSegmentedButtonRowScope`), or null. */
+  fun scopeNamed(simple: String): String? = resolve(simple) { it in scopeNames }
+
   /** The receiver scope of the content a node of [parentType] holds (`…RowScope`), or null. */
   fun scopeOf(parentType: String?): String? {
     parentType ?: return null
@@ -249,7 +257,7 @@ internal object ComposeSyntax {
     for (arg in call.valueArguments) {
       val p = when {
         arg is KtLambdaArgument -> params.lastOrNull()
-          ?.takeIf { it.kind == "slot" || it.kind == "event" }
+          ?.takeIf { it.kind == "slot" || it.kind == "event" || it.kind == "block" }
           ?: return Bound.No("overload #${e.tag} takes no trailing lambda")
         arg.getArgumentName() != null -> {
           val n = arg.getArgumentName()!!.asName.asString()

@@ -78,16 +78,19 @@ class GeneratedCorpusIngestTest {
       // Scaffold's explicit sample passes `floatingActionButtonPosition = FabPosition.Center` (a call record, not in the ED0 table).
       // Both slices together (MS4-17b's 15 samples and this slice's 21 on #401's 391/668, plus the containers' states and Scaffold sample).
       // MS4-18 remainder: + NavigationDrawerItemDefaults.colors' sample (a factory, a value outside the ED0 table): 413/735.
+      // MS4-17i: + the `*Defaults` factory values (colours, position providers: 73 fewer "not in the ED0 value table" rows, whose
+      // next cause, an `onClick = {}` no-op, now shows: 64 more "not an action"), and the scope-receiving samples read in their
+      // parents (10 fewer "matches no generated overload"): 413/807.
       functions = 413,
-      widgets = 735,
+      widgets = 807,
       raws = mapOf(
         "has no value type" to 2,
         "is not a String literal, template or binding" to 3,
         "is not a derived local" to 3,
-        "is not an action" to 78,
-        "is not in the ED0 value table" to 99,
+        "is not an action" to 142,
+        "is not in the ED0 value table" to 26,
         "is outside the Compose ingest subset" to 1,
-        "matches no generated overload" to 93,
+        "matches no generated overload" to 83,
         "takes no trailing lambda" to 7,
       ),
     ),
@@ -109,8 +112,9 @@ class GeneratedCorpusIngestTest {
       functions = 29,
       widgets = 37,
       raws = mapOf(
-        "is not an action" to 14,
-        "is not in the ED0 value table" to 13,
+        // MS4-17i: two samples' `*Defaults` factory (a position provider, item colours) now reads; the next cause shows.
+        "is not an action" to 16,
+        "is not in the ED0 value table" to 11,
         "is outside the Compose ingest subset" to 2,
       ),
     ),
