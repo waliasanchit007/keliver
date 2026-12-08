@@ -464,7 +464,7 @@ fun scanDeclaredNames(roots: List<File>, skip: Set<String>): Map<String, Set<Str
 private val packageLine = Regex("""^package\s+([\w.]+)""", RegexOption.MULTILINE)
 private val topLevel = Regex(
   // The name is what follows the optional receiver (`dev.keliver.compose.ui.Modifier.width(`), and ends at a delimiter.
-  """^(?:@[\w.]+(?:\([^)]*\))?\s+)*(?:(?:public|internal|private|data|sealed|enum|value|annotation|abstract|open|inline|const|fun|expect|actual)\s+)*(?:class|interface|object|typealias|fun|val|var)\s+(?:<[^>]*>\s*)?(?:[\w.<>?, ]+?\.)?`?(\w+)`?(?=[\s(<:={]|$)""",
+  """^(?:@[\w.]+(?:\([^)]*\))?\s+)*(?:(?:public|internal|private|data|sealed|enum|value|annotation|abstract|open|inline|infix|operator|const|fun|expect|actual)\s+)*(?:class|interface|object|typealias|fun|val|var)\s+(?:<[^>]*>\s*)?(?:[\w.<>?, ]+?\.)?`?(\w+)`?(?=[\s(<:={]|$)""",
   RegexOption.MULTILINE,
 )
 
