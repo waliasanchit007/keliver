@@ -697,7 +697,9 @@ class MigratorTest {
       "dev.keliver.compose.foundation.layout.fillMaxWidth",
       "dev.keliver.compose.material3.Icon",
       "dev.keliver.compose.ui.text.style.TextAlign",
-    )) assertTrue("import $import\n" in src, "$import: $src")
+    )) {
+      assertTrue("import $import\n" in src, "$import: $src")
+    }
   }
 
   @Test fun anIconAnOutlinedFieldAChipTabsAndDialogsConvert() {
@@ -845,12 +847,15 @@ class MigratorTest {
     )
     assertEquals(emptyList(), call.reported.map { it.toString() })
     assertTrue("// the primary action" in call.source && "/* keep */" in call.source, call.source)
-    assertTrue("""Button(
+    assertTrue(
+      """Button(
     // the primary action
     /* keep */
     onClick = { },
     enabled = true,
-  ) { Text("Go") }""" in call.source, call.source)
+  ) { Text("Go") }""" in call.source,
+      call.source,
+    )
     val again = migrator.convert("Screen.kt", call.source)
     assertEquals(call.source, again.source)
 
