@@ -200,6 +200,18 @@ public class NavigationDrawerItemColors(call: dev.keliver.compose.wire.DefaultsC
   }
 }
 
+/** Compose's `androidx.compose.material3.NavigationItemColors`, made only by `WideNavigationRailItemDefaults.colors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = NavigationItemColors.Codec::class)
+public class NavigationItemColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<NavigationItemColors>("dev.keliver.compose.material3.NavigationItemColors", ::NavigationItemColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: NavigationItemColors = NavigationItemColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
 /** Compose's `androidx.compose.material3.NavigationRailItemColors`, made only by `NavigationRailItemDefaults.colors`: the call, made by the host. */
 @androidx.compose.runtime.Immutable
 @kotlinx.serialization.Serializable(with = NavigationRailItemColors.Codec::class)
@@ -353,6 +365,18 @@ public class TopAppBarColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.
   public companion object {
     /** An explicit `null` where the parameter's default is not null. */
     public val ExplicitNull: TopAppBarColors = TopAppBarColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
+  }
+}
+
+/** Compose's `androidx.compose.material3.WideNavigationRailColors`, made only by `WideNavigationRailDefaults.colors`: the call, made by the host. */
+@androidx.compose.runtime.Immutable
+@kotlinx.serialization.Serializable(with = WideNavigationRailColors.Codec::class)
+public class WideNavigationRailColors(call: dev.keliver.compose.wire.DefaultsCall) : dev.keliver.compose.wire.DefaultsValue(call) {
+  public object Codec : dev.keliver.compose.wire.DefaultsValueCodec<WideNavigationRailColors>("dev.keliver.compose.material3.WideNavigationRailColors", ::WideNavigationRailColors)
+
+  public companion object {
+    /** An explicit `null` where the parameter's default is not null. */
+    public val ExplicitNull: WideNavigationRailColors = WideNavigationRailColors(dev.keliver.compose.wire.DefaultsCall.ExplicitNull)
   }
 }
 
@@ -2629,4 +2653,61 @@ public object TopAppBarDefaults {
   @Deprecated("Keliver: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val windowInsets: Nothing
     get() = throw UnsupportedOperationException("Keliver: `TopAppBarDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+}
+
+/** The guest's `androidx.compose.material3.WideNavigationRailDefaults`: the members the generated API names (design §5–§7). */
+public object WideNavigationRailDefaults {
+  @Deprecated("Keliver: `WideNavigationRailDefaults.arrangement`: a androidx.compose.foundation.layout.Arrangement.Vertical has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val arrangement: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `WideNavigationRailDefaults.arrangement`: a androidx.compose.foundation.layout.Arrangement.Vertical has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** Creates a [WideNavigationRailColors] with the provided colors according to the Material specification. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+  ): dev.keliver.compose.material3.WideNavigationRailColors = dev.keliver.compose.material3.WideNavigationRailColors(dev.keliver.compose.wire.DefaultsCall(99))
+
+  /** Creates a [WideNavigationRailColors] with the provided colors according to the Material specification. */
+  @Deprecated("Keliver: 'containerColor': default: `WideNavigationRailDefaults.containerColor`: no public property containerColor cannot cross to the host (docs/COMPOSE_GENERATOR_DESIGN.md §6).", level = DeprecationLevel.ERROR)
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    containerColor: Any? = TODO("unreachable"),
+    contentColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    modalContainerColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    modalScrimColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    modalContentColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+  ): dev.keliver.compose.material3.WideNavigationRailColors = throw UnsupportedOperationException("Keliver: 'containerColor': default: `WideNavigationRailDefaults.containerColor`: no public property containerColor cannot cross to the host (docs/COMPOSE_GENERATOR_DESIGN.md §6).")
+
+  @Deprecated("Keliver: `WideNavigationRailDefaults.containerColor`: no public property containerColor (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val containerColor: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `WideNavigationRailDefaults.containerColor`: no public property containerColor (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
+  /** A reference: the host reads `WideNavigationRailDefaults.shape` where the widget renders. */
+  public val shape: dev.keliver.compose.ui.graphics.Shape
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.ShapeReference.of("WideNavigationRailDefaults.shape")
+
+  @Deprecated("Keliver: `WideNavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val windowInsets: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `WideNavigationRailDefaults.windowInsets`: a composable androidx.compose.foundation.layout.WindowInsets has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+}
+
+/** The guest's `androidx.compose.material3.WideNavigationRailItemDefaults`: the members the generated API names (design §5–§7). */
+public object WideNavigationRailItemDefaults {
+  /** Creates a [NavigationItemColors] with the provided colors according to the Material specification. */
+  @androidx.compose.runtime.Composable
+  public fun colors(
+  ): dev.keliver.compose.material3.NavigationItemColors = dev.keliver.compose.material3.NavigationItemColors(dev.keliver.compose.wire.DefaultsCall(100))
+
+  /** Creates a [NavigationItemColors] with the provided colors according to the Material specification. */
+  @Deprecated("Keliver: 'selectedIconColor': its default `NavigationRailColorTokens.ItemActiveIcon.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @androidx.compose.runtime.Composable
+  public fun colors(
+    selectedIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    selectedTextColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    selectedIndicatorColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    unselectedIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    unselectedTextColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledIconColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+    disabledTextColor: dev.keliver.compose.ui.graphics.Color = TODO("unreachable"),
+  ): dev.keliver.compose.material3.NavigationItemColors = throw UnsupportedOperationException("Keliver: 'selectedIconColor': its default `NavigationRailColorTokens.ItemActiveIcon.value` names a value that could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 }

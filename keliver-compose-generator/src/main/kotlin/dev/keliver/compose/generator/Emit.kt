@@ -119,6 +119,13 @@ class Emitter(
   /** MS4-07: mirror package → names the guest declares outside this generation (hand-written files, the values module). */
   var declaredElsewhere: Map<String, Set<String>> = emptyMap()
 
+  /**
+   * MS4-50: `pkg|name|parameters` (Compose's package, the guest factory's sent parameter names) of the remote objects' own
+   * `remember*` factories. The generic stub of Compose's function with exactly those parameters would be the factory's twin
+   * (`rememberWideNavigationRailState(initialValue: Any?)` beside the real one), so it is not written.
+   */
+  var remoteFactories: Set<String> = emptySet()
+
   /** What the sibling groups' guest modules declare (`--sibling-guest`); [ErrorStubs] takes none of these names. */
   var siblingNames: Map<String, Set<String>> = emptyMap()
 
@@ -321,7 +328,7 @@ class Emitter(
       // A group with a base owns its widgets' unconfigured overloads (core skips every name a sibling guest declares, so
       // `SearchBar(state, inputField, …)` would otherwise be an unresolved reference): "pkg|name" of each declared widget.
       val overloadsOf = if (config.base == null) emptySet() else plans.filter { it.decl.kind == DeclKind.WIDGET }.map { "${it.decl.pkg}|${it.decl.name}" }.toSet()
-      ErrorStubs(config, index, plans, taken, guestScopes, siblingNames, overloadsOf)
+      ErrorStubs(config, index, plans, taken, guestScopes, siblingNames, overloadsOf, remoteFactories)
     } else {
       null
     }
@@ -1481,7 +1488,8 @@ class Emitter(
       val type = if (f.error != null && c.kind != ParamKind.VALUE) "Any?" else guestType(c.param.type)
       append("  ${c.param.name}: $type${default?.let { " = $it" } ?: ""},\n")
     }
-    val ret = guestType(d.returns)
+    // MS4-50: a call-record type (`NavigationItemIconPosition`) is declared by the calls module, which this module does not see.
+    val ret = if (f.error != null && d.returns.fq in TypeMap.callRecord) "Nothing" else guestType(d.returns)
     if (f.error != null) {
       append("): $ret = throw UnsupportedOperationException(${kotlinString(f.error)})")
       return@buildString

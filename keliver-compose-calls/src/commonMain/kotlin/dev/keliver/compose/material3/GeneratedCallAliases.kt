@@ -6,3 +6,6 @@ package dev.keliver.compose.material3
 
 /** Compose's `androidx.compose.material3.FabPosition` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
 public typealias FabPosition = dev.keliver.calls.compose.material3.FabPosition
+
+/** Compose's `androidx.compose.material3.NavigationItemIconPosition` in the widget API: the call-record mirror a widget's parameter takes (MS4-17d, design §30). */
+public typealias NavigationItemIconPosition = dev.keliver.calls.compose.material3.NavigationItemIconPosition

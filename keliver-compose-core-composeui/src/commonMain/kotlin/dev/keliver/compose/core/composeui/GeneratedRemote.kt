@@ -296,6 +296,38 @@ internal object PullToRefreshStateRemote : RemoteDispatcher<androidx.compose.mat
   }
 }
 
+/** Host dispatcher for `androidx.compose.material3.WideNavigationRailState`: reads a field and runs a command on the real state, by tag. */
+internal object WideNavigationRailStateRemote : RemoteDispatcher<androidx.compose.material3.WideNavigationRailState> {
+  override fun read(state: androidx.compose.material3.WideNavigationRailState, member: Int): JsonElement? = when (member) {
+    1 -> kotlinx.serialization.json.JsonPrimitive(state.isAnimating)
+    2 -> kotlinx.serialization.json.JsonPrimitive(state.targetValue.name)
+    3 -> kotlinx.serialization.json.JsonPrimitive(state.currentValue.name)
+    else -> null
+  }
+
+  override suspend fun invoke(state: androidx.compose.material3.WideNavigationRailState, member: Int, args: JsonObject, reportFailure: (String) -> Unit): JsonElement? {
+    return when (member) {
+      4 -> {
+        state.expand()
+        JsonNull
+      }
+      5 -> {
+        state.collapse()
+        JsonNull
+      }
+      6 -> {
+        state.toggle()
+        JsonNull
+      }
+      7 -> {
+        state.snapTo(targetValue = args.getValue("targetValue").jsonPrimitive.content.let { n -> androidx.compose.material3.WideNavigationRailValue.entries.firstOrNull { it.name == n } ?: run { reportFailure("unknown enum entry '$n' for androidx.compose.material3.WideNavigationRailValue"); return null } })
+        JsonNull
+      }
+      else -> null
+    }
+  }
+}
+
 /** The group's remote objects by class tag (`RemoteObjectWire.type`): creates the real state and runs the guest's commands on it. */
 internal object GeneratedRemoteObjects {
   /**
@@ -314,6 +346,7 @@ internal object GeneratedRemoteObjects {
     13 -> hostDrawerState(wire, report)
     14 -> hostSnackbarHostState(wire, report)
     15 -> hostPullToRefreshState(wire, report)
+    16 -> hostWideNavigationRailState(wire, report)
     else -> null
   }
 
@@ -461,6 +494,20 @@ internal object GeneratedRemoteObjects {
             
       )
       RemoteHost(wire, state, PullToRefreshStateRemote, report)
+      state
+    }
+  }
+
+  /** The real `androidx.compose.material3.WideNavigationRailState` for [wire] (class tag 16), or null when [wire] is another class. */
+  @Composable
+  fun hostWideNavigationRailState(wire: RemoteObjectWire, report: (RemoteReport) -> Unit): androidx.compose.material3.WideNavigationRailState? {
+    if (wire.type != 16) return null
+    return key(wire.id) {
+      val init = rememberUpdatedState(wire.init)
+      val state = androidx.compose.material3.rememberWideNavigationRailState(
+            initialValue = (wire.init["initialValue"] as? JsonPrimitive)?.contentOrNull?.let { n -> androidx.compose.material3.WideNavigationRailValue.entries.firstOrNull { it.name == n } } ?: androidx.compose.material3.WideNavigationRailValue.Collapsed
+      )
+      RemoteHost(wire, state, WideNavigationRailStateRemote, report)
       state
     }
   }

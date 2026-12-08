@@ -103,6 +103,8 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `TooltipDefaults.richTooltipColors(containerColor,contentColor,titleContentColor,actionContentColor)` | factory | none | 0 | its consumer, RichTooltip, is the optional group material3-overlays' (core's factoriesOf, design §29 and §31), and is sampled there with this factory (corpus.material3-overlays.report.md); the factory stays core's (the values owner's lock and the shared call-record replay) |
 | `TopAppBarDefaults.topAppBarColors()` | factory | full | 1 | as `colors` of TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior) |
 | `TopAppBarDefaults.topAppBarColors(containerColor,scrolledContainerColor,navigationIconContentColor,titleContentColor,actionIconContentColor,subtitleContentColor)` | factory | full | 1 | as `colors` of TopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior) |
+| `WideNavigationRailDefaults.colors()` | factory | full | 1 | as `colors` of WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content) |
+| `WideNavigationRailItemDefaults.colors()` | factory | full | 1 | as `colors` of WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource) |
 | `BoxScope.align(alignment)` | modifier | full | 1 | no optional parameter: one sample |
 | `BoxScope.matchParentSize()` | modifier | full | 1 | no optional parameter: one sample |
 | `ColumnScope.align(alignment)` | modifier | full | 1 | no optional parameter: one sample |
@@ -115,7 +117,6 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `LazyStaggeredGridItemScope.animateItem(fadeInSpec,placementSpec,fadeOutSpec)` | modifier | full | 1 | no optional parameter: one sample; not crossing (an error stub): fadeInSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>?; placementSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.IntOffset>?; fadeOutSpec: androidx.compose.animation.core.FiniteAnimationSpec<kotlin.Float>? |
 | `RowScope.align(alignment)` | modifier | full | 1 | no optional parameter: one sample |
 | `RowScope.weight(weight,fill)` | modifier | full | 2 |  |
-| `absoluteOffset(offset)` | modifier | none | 0 | its required parameter `offset: androidx.compose.ui.unit.Density.()->androidx.compose.ui.unit.IntOffset` has no representative argument |
 | `alpha(alpha)` | modifier | full | 1 | no optional parameter: one sample |
 | `animateContentSize(animationSpec,alignment,finishedListener)` | modifier | full | 2 | not crossing (an error stub): finishedListener: ((androidx.compose.ui.unit.IntSize,androidx.compose.ui.unit.IntSize)->kotlin.Unit)? |
 | `animateContentSize(animationSpec,finishedListener)` | modifier | full | 2 | not crossing (an error stub): finishedListener: ((androidx.compose.ui.unit.IntSize,androidx.compose.ui.unit.IntSize)->kotlin.Unit)? |
@@ -136,7 +137,6 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `height(intrinsicSize)` | modifier | full | 1 | no optional parameter: one sample |
 | `heightIn(min,max)` | modifier | full | 2 |  |
 | `horizontalScroll(state,enabled,flingBehavior,reverseScrolling)` | modifier | full | 2 | not crossing (an error stub): flingBehavior: androidx.compose.foundation.gestures.FlingBehavior? |
-| `offset(offset)` | modifier | none | 0 | its required parameter `offset: androidx.compose.ui.unit.Density.()->androidx.compose.ui.unit.IntOffset` has no representative argument |
 | `offset(x,y)` | modifier | full | 2 |  |
 | `onFirstVisible(minDurationMs,minFractionVisible,viewportBounds,callback)` | modifier | full | 2 | not crossing (an error stub): viewportBounds: androidx.compose.ui.layout.LayoutBoundsHolder? |
 | `onGloballyPositioned(onGloballyPositioned)` | modifier | full | 1 | no optional parameter: one sample |
@@ -183,6 +183,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `SnackbarHostState` | remote object | none | 0 | no same-source form: Compose builds it with `remember { SnackbarHostState() }`, and the guest's proxy takes a remote object its own `rememberSnackbarHostState()` registers, which a factory called inside `remember {}` has no composition to do. MS4-07 follow-up: a compile error for `SnackbarHostState()` that points to `rememberSnackbarHostState()`. SnackbarHost (MS4-18) takes it as a remote object: ContainersTest drives the pair |
 | `SwipeToDismissBoxState` | remote object | full | 2 | as the state of SwipeToDismissBox(state,backgroundContent,modifier,enableDismissFromStartToEnd,enableDismissFromEndToStart,gesturesEnabled,onDismiss,content) |
 | `TopAppBarState` | remote object | partial | 1 | created and read, not driven: it draws `state.heightOffset`; no generated widget takes it, and the host tests (*StatesRemoteTest) drive its members |
+| `WideNavigationRailState` | remote object | full | 2 | as the state of WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content) |
 | `AnimatedVisibility(visible,modifier,enter,exit,label,content)` | widget | full | 2 |  |
 | `AssistChip(onClick,label,modifier,enabled,leadingIcon,trailingIcon,shape,colors,elevation,border:BorderStroke,interactionSource)` | widget | full | 2 | not crossing (an error stub): border: androidx.compose.foundation.BorderStroke?; interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 | `Badge(modifier,containerColor,contentColor,content)` | widget | full | 2 |  |
@@ -201,7 +202,6 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `CenterAlignedTopAppBar(title,modifier,navigationIcon,actions,expandedHeight,windowInsets,colors,scrollBehavior)` | widget | full | 2 | not crossing (an error stub): windowInsets: androidx.compose.foundation.layout.WindowInsets; scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior? |
 | `Checkbox(checked,onCheckedChange,modifier,enabled,colors,interactionSource)` | widget | full | 2 | not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 | `CircularProgressIndicator(modifier,color,strokeWidth,trackColor,strokeCap,gapSize)` | widget | full | 2 | not crossing (an error stub): strokeCap: androidx.compose.ui.graphics.StrokeCap |
-| `CircularProgressIndicator(progress,modifier,color,strokeWidth,trackColor,strokeCap,gapSize)` | widget | none | 0 | its required parameter `progress: ()->kotlin.Float` has no representative argument |
 | `Column(modifier,verticalArrangement,horizontalAlignment,content)` | widget | full | 2 |  |
 | `ColumnScope.AnimatedVisibility(visible,modifier,enter,exit,label,content)` | widget | full | 2 |  |
 | `DismissibleDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)` | widget | full | 2 | not crossing (an error stub): windowInsets: androidx.compose.foundation.layout.WindowInsets |
@@ -244,7 +244,6 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `LazyVerticalStaggeredGrid(columns,modifier,state,contentPadding,reverseLayout,verticalItemSpacing,horizontalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)` | widget | full | 2 | not crossing (an error stub): flingBehavior: androidx.compose.foundation.gestures.FlingBehavior; overscrollEffect: androidx.compose.foundation.OverscrollEffect? |
 | `LeadingIconTab(selected,onClick,text,icon,modifier,enabled,selectedContentColor,unselectedContentColor,interactionSource)` | widget | full | 2 | not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 | `LinearProgressIndicator(modifier,color,trackColor,strokeCap,gapSize)` | widget | full | 2 | not crossing (an error stub): strokeCap: androidx.compose.ui.graphics.StrokeCap |
-| `LinearProgressIndicator(progress,modifier,color,trackColor,strokeCap,gapSize,drawStopIndicator)` | widget | none | 0 | its required parameter `progress: ()->kotlin.Float` has no representative argument |
 | `ListItem(headlineContent,modifier,overlineContent,supportingContent,leadingContent,trailingContent,colors,tonalElevation,shadowElevation)` | widget | full | 2 |  |
 | `MediumTopAppBar(title,modifier,navigationIcon,actions,collapsedHeight,expandedHeight,windowInsets,colors,scrollBehavior)` | widget | full | 2 | not crossing (an error stub): windowInsets: androidx.compose.foundation.layout.WindowInsets; scrollBehavior: androidx.compose.material3.TopAppBarScrollBehavior? |
 | `ModalDrawerSheet(drawerState,modifier,drawerShape,drawerContainerColor,drawerContentColor,drawerTonalElevation,windowInsets,content)` | widget | full | 2 | not crossing (an error stub): windowInsets: androidx.compose.foundation.layout.WindowInsets |
@@ -297,5 +296,7 @@ Support: **full** = an all-defaults sample and an all-explicit sample with an ar
 | `TriStateCheckbox(state,onClick,modifier,enabled,colors,interactionSource)` | widget | full | 2 | not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 | `VerticalDivider(modifier,thickness,color)` | widget | full | 2 |  |
 | `VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,horizontalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)` | widget | full | 2 | not crossing (an error stub): beyondViewportPageCount: kotlin.Int; flingBehavior: androidx.compose.foundation.gestures.TargetedFlingBehavior; key: ((kotlin.Int)->kotlin.Any)?; pageNestedScrollConnection: androidx.compose.ui.input.nestedscroll.NestedScrollConnection; snapPosition: androidx.compose.foundation.gestures.snapping.SnapPosition; overscrollEffect: androidx.compose.foundation.OverscrollEffect? |
+| `WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)` | widget | partial | 2 | no argument for: colors: androidx.compose.material3.WideNavigationRailColors; not crossing (an error stub): windowInsets: androidx.compose.foundation.layout.WindowInsets; arrangement: androidx.compose.foundation.layout.Arrangement.Vertical |
+| `WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)` | widget | partial | 2 | no argument for: iconPosition: androidx.compose.material3.NavigationItemIconPosition; colors: androidx.compose.material3.NavigationItemColors; not crossing (an error stub): interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? |
 
-292 entries: 267 full, 5 partial, 0 defaults only, 20 none (each with its reason); 4 uncovered (no sample and no reason).
+293 entries: 270 full, 7 partial, 0 defaults only, 16 none (each with its reason); 0 uncovered (no sample and no reason).

@@ -42,6 +42,11 @@ import org.jetbrains.org.objectweb.asm.Opcodes
  * declare a default, `inline`. Default expressions come from the sources ([SourceReader]).
  */
 class ApiReader(jars: List<File>) {
+  companion object {
+    /** The part of `find`'s "no such function in the package" message that the app-components hint (a missing jvm() target) keys on. */
+    const val NO_NAMED_MATCH = "with these parameters in"
+  }
+
   private class Entry(val zip: ZipFile, val name: String)
 
   /** Class-file entries by package path (`androidx/compose/foundation/layout`). */
@@ -71,6 +76,7 @@ class ApiReader(jars: List<File>) {
     val pkgPath = pkg.replace('.', '/')
     val entries = byPackage[pkgPath] ?: error("$spec: no classes in package $pkg on the classpath")
     val candidates = mutableListOf<KmFunction>()
+    val sameName = mutableListOf<String>()
     for (e in entries) {
       val simple = e.name.substringAfterLast('/').removeSuffix(".class")
       if (owner != null && simple != owner) continue
@@ -81,6 +87,8 @@ class ApiReader(jars: List<File>) {
         is KotlinClassMetadata.Class -> if (owner != null) m.kmClass.functions else emptyList()
         else -> emptyList()
       }
+      sameName += functions.filter { it.name == name && it.visibility == Visibility.PUBLIC }
+        .map { fn -> "(" + fn.valueParameters.joinToString(",") { it.name } + ")" }
       candidates += functions.filter { f ->
         f.name == name &&
           f.visibility == Visibility.PUBLIC &&
@@ -94,6 +102,9 @@ class ApiReader(jars: List<File>) {
         .flatMap { (KotlinClassMetadata.readLenient(it) as? KotlinClassMetadata.Class)?.kmClass?.functions.orEmpty() }
         .filter { it.name == name }.map { fn -> fn.visibility.toString() + " (" + fn.valueParameters.joinToString(",") { it.name } + ")" }
       error("$spec: no public $owner.$name with these parameters (the class has: ${have.ifEmpty { listOf("none") }.joinToString("; ")})")
+    }
+    if (candidates.isEmpty()) {
+      error("$spec: no public $name $NO_NAMED_MATCH $pkg (the package has: ${sameName.ifEmpty { listOf("none") }.joinToString("; ")})")
     }
     val byReceiver = if (receiverName != null) {
       candidates.filter { it.receiverParameterType?.toRef()?.simpleName == receiverName }

@@ -257,8 +257,11 @@ class RemoteObjectEmitTest {
     report.append("| **classified, 19 classes** | ${totals.joinToString(" | ")} |\n\n")
     // The classes `core.json` generates today: the ones with a factory whose arguments cross (the rest wait for G1).
     // SIZE_OPTIONS step 3: the same fifteen, in three groups (core keeps ten; the pickers and the overlays hold the rest).
-    val specs = listOf("core.json", "material3-pickers.json", "material3-overlays.json").flatMap { loadConfig(File(it)).remoteObjects }
-    val generated = RemoteObjectEmitter(index, src, config(), LockBuilder(Lock("t"))).generate(specs).classes
+    // MS4-50: each group runs under its OWN config (core's `enumDefaultFactories` matter for WideNavigationRailState).
+    val generated = listOf("core.json", "material3-pickers.json", "material3-overlays.json").flatMap { file ->
+      val groupConfig = loadConfig(File(file))
+      RemoteObjectEmitter(index, src, groupConfig, LockBuilder(Lock("t"))).generate(groupConfig.remoteObjects).classes
+    }
     val generatedTotals = IntArray(5)
     for (c in generated) counts(c.members).forEachIndexed { i, n -> generatedTotals[i] += n }
     report.append("| **generated, ${generated.size} classes** | ${generatedTotals.joinToString(" | ")} |\n\nError stubs:\n")
@@ -267,11 +270,13 @@ class RemoteObjectEmitTest {
     println(report)
     // The numbers the PR and docs/MS4_PLAN.md's MS4-43 row quote: observed, awaited, not awaited, setters, error stubs.
     assertEquals(19, STATES.size)
-    assertEquals(15, generated.size)
+    assertEquals(16, generated.size) // MS4-50 adds WideNavigationRailState (not one of the 19 surveyed classes)
     // MS4-39: public enums cross by name (the error stubs fell from 71 to 59 and the observed fields rose from 71 to 79), and
     // DrawerState and SnackbarHostState are classified with their enum members.
     assertEquals(listOf(79, 22, 8, 13, 59), totals.toList(), "classified over the 19 classes")
-    assertEquals(listOf(66, 21, 7, 13, 38), generatedTotals.toList(), "generated over the 15 classes (MS4-39 adds PullToRefreshState)")
+    // MS4-50: WideNavigationRailState adds 3 observed fields (isAnimating, targetValue, currentValue) and 4 awaited commands
+    // (expand, collapse, toggle, snapTo): 69, 25.
+    assertEquals(listOf(69, 25, 7, 13, 38), generatedTotals.toList(), "generated over the 16 classes (MS4-39 adds PullToRefreshState, MS4-50 WideNavigationRailState)")
     // The five classes that are not generated: LazyListState and ScrollState stay hand-written (docs/MS4_PLAN.md);
     // TextFieldState is hand-written (editing is a lambda); BottomSheetScaffoldState and MutableInteractionSource
     // wait for G1. MS4-39 generates DrawerState (an enum argument, which crosses by name) and SnackbarHostState
