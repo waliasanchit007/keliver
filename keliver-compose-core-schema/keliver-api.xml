@@ -1497,9 +1497,11 @@
     <property name="onReport" type="kotlin.Int" />
   </modifier>
   <modifier tag="511" type="dev.keliver.compose.core.ExtraSemantics">
+    <property name="actions" type="kotlin.String" />
     <property name="block" type="kotlin.String" />
     <property name="clear" type="kotlin.Boolean" />
     <property name="mergeDescendants" type="kotlin.Boolean" />
+    <property name="onAction" type="kotlin.Int" />
   </modifier>
   <modifier tag="512" type="dev.keliver.compose.core.ExtraProgressSemantics">
     <property name="indeterminate" type="kotlin.Boolean" />

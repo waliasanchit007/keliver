@@ -12,8 +12,8 @@ guest against the product groups). **Rendered**: compiling and callable with no 
 | foundation-layout | 124 | 33 | 33 | 33 | 54 | 9 | 0 | 5 | 0 | 23 | 0 |
 | animation | 49 | 3 | 3 | 3 | 27 | 2 | 7 | 0 | 0 | 10 | 0 |
 | animation-core | 37 | 6 | 3 | 2 | 20 | 3 | 0 | 4 | 0 | 4 | 0 |
-| ui | 141 | 23 | 20 | 20 | 29 | 3 | 2 | 60 | 3 | 21 | 0 |
-| **all** | 695 | 148 | 140 | 135 | 286 | 21 | 24 | 120 | 5 | 91 | 0 |
+| ui | 141 | 23 | 20 | 20 | 30 | 3 | 1 | 60 | 3 | 21 | 0 |
+| **all** | 695 | 148 | 140 | 135 | 287 | 21 | 23 | 120 | 5 | 91 | 0 |
 
 **54 of 179 material3 samples compile; 49 match.**
 
@@ -33,7 +33,7 @@ The samples that call a semantics modifier (`semantics`, `clearAndSetSemantics`,
 | `material3/SwitchSamples.kt/SwitchWithThumbIconSample` | ms4 | overloads/parameters: unresolved reference 'IconSize'. |
 | `material3/TextFieldSamples.kt/TextFieldWithErrorState` | compiles |  |
 | `ui/AutofillSamples.kt/AutofillableTextFieldWithContentTypeSemantics` | compiles |  |
-| `ui/AutofillSamples.kt/AutofillableTextFieldWithFillableDataSemantics` | nopr | semantics (MS4-45) [FillableData, createFromText] |
+| `ui/AutofillSamples.kt/AutofillableTextFieldWithFillableDataSemantics` | ms4 | MS4-15 [replace] |
 | `ui/ModifierSamples.kt/DelegatedNodeSampleImplicit` | never | Modifier.Node API (guest node code) [Node, delegate]; guest pointer code (pointerInput) [PointerEventPass, raw] |
 | `ui/ModifierSamples.kt/LazyDelegationExample` | never | Modifier.Node API (guest node code) [Node, delegate]; guest pointer code (pointerInput) [PointerEventPass, raw] |
 | `ui/SetFrameRateCategorySample.kt/SetFrameRateCategorySample` | android-only | unresolved reference 'android'. |
