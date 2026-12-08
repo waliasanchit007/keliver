@@ -488,6 +488,7 @@ private class Run(
     }
     val mods = mutableListOf<String>()
     val extra = mutableListOf<String>()
+    val refreshable = kind == "lazy" && args.keys.any { it in setOf("refreshing", "onRefresh", "pullRefreshContentColor") }
     var userModifier: KtExpression? = null
     fun width(e: KtExpression, dim: String) {
       when (constantOf(e, "Constraint")) {
@@ -521,7 +522,7 @@ private class Run(
         }
         "horizontalAlignment", "verticalAlignment" -> Unit
         "placeholder" -> done(call, name, "placeholder dropped (Compose's lazy lists measure on demand)")
-        "refreshing", "onRefresh", "pullRefreshContentColor" -> throw Unconvertible("pull to refresh: the recipe RefreshableLazyColumn (pending MS4-18's remainder)")
+        "refreshing", "onRefresh", "pullRefreshContentColor" -> if (kind != "lazy") throw Unconvertible("property `$prop` has no conversion rule for $name")
         "state", "itemsBefore", "itemsAfter", "onViewportChanged", "scrollItemIndex" ->
           throw Unconvertible("`$prop` belongs to the legacy lazy windowing: write it with rememberLazyListState by hand")
         else -> throw Unconvertible("property `$prop` has no conversion rule for $name")
@@ -563,7 +564,20 @@ private class Run(
       }
       "lazy" -> {
         val isRow = (call.calleeExpression as KtNameReferenceExpression).getReferencedName() == "LazyRow"
-        if (isRow) {
+        if (refreshable) {
+          // The recipe RefreshableLazyColumn (guest code, compiled in migration-recipes-group): vertical only.
+          if (isRow) throw Unconvertible("a refreshable LazyRow: the recipe RefreshableLazyColumn is vertical; write PullToRefreshBox around a LazyRow by hand")
+          if ("horizontalAlignment" in args) throw Unconvertible("a refreshable list's `horizontalAlignment`: the recipe RefreshableLazyColumn does not take it; write it by hand")
+          extra += "isRefreshing = ${render(args["refreshing"] ?: throw Unconvertible("onRefresh without `refreshing`"))}"
+          extra += "onRefresh = ${handler(args["onRefresh"])}"
+          args["pullRefreshContentColor"]?.let { e ->
+            val argb = ValueRules.literalArgb(render(e))
+              ?: throw Unconvertible("`pullRefreshContentColor` is `${e.text.take(30)}`: a colour that is a variable cannot be decided at conversion time; write it by hand")
+            extra += "pullRefreshContentColor = ${ValueRules.colorHex(argb)}"
+            needed += "dev.keliver.compose.ui.graphics.Color"
+          }
+          recipeImports += "recipe:RefreshableLazyColumn"
+        } else if (isRow) {
           args["verticalAlignment"]?.let { extra += "verticalAlignment = ${LayoutRules.cross(it, vertical = true)}".also { needed += "dev.keliver.compose.ui.Alignment" } }
         } else {
           args["horizontalAlignment"]?.let { extra += "horizontalAlignment = ${LayoutRules.cross(it, vertical = false)}".also { needed += "dev.keliver.compose.ui.Alignment" } }
@@ -577,8 +591,9 @@ private class Run(
       }
     }
     if (mods.any { it.contains(".dp") || it.contains("dp)") }) needed += "dev.keliver.compose.ui.unit.dp"
-    val fn = when (kind) {
-      "lazy" -> if ((call.calleeExpression as KtNameReferenceExpression).getReferencedName() == "LazyRow") "LazyRow" else "LazyColumn"
+    val fn = when {
+      kind == "lazy" && refreshable -> "RefreshableLazyColumn"
+      kind == "lazy" -> if ((call.calleeExpression as KtNameReferenceExpression).getReferencedName() == "LazyRow") "LazyRow" else "LazyColumn"
       else -> convert.fn!!
     }
     val parts = mutableListOf<String>()
@@ -590,7 +605,7 @@ private class Run(
     parts += extra
     val lambda = trailing(call)?.let { render(it) }
     if (kind == "spacer") return emit(call, "Spacer", parts, null)
-    if (kind == "lazy") needed += "dev.keliver.compose.foundation.lazy.$fn"
+    if (kind == "lazy" && !refreshable) needed += "dev.keliver.compose.foundation.lazy.$fn"
     return emit(call, fn, parts, lambda ?: "{ }")
   }
 

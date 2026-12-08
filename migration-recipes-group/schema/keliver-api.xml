@@ -1,0 +1,103 @@
+<schema version="1" type="legacy.recipes.schema.LegacyRecipes">
+  <widget tag="1" type="legacy.recipes.schema.GenAnimatedBorder1">
+    <property tag="2" name="cornerRadiusDp" type="kotlin.Int" />
+    <property tag="3" name="strokeWidthDp" type="kotlin.Int" />
+    <property tag="4" name="baseColorArgb" type="kotlin.Int" />
+    <property tag="5" name="cometColorArgb" type="kotlin.Int?" />
+    <property tag="6" name="durationMs" type="kotlin.Int" />
+    <property tag="7" name="segmentLenDp" type="kotlin.Int" />
+    <property tag="9" name="effect" type="kotlin.Int" />
+    <property tag="10" name="colorsArgb" type="kotlin.String?" />
+    <event tag="8" name="onClick" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="11" name="children" />
+  </widget>
+  <widget tag="2" type="legacy.recipes.schema.GenRichText1">
+    <property tag="1" name="spans" type="kotlin.String" />
+    <property tag="3" name="fontSize" type="kotlin.Int" />
+    <property tag="4" name="bold" type="kotlin.Boolean" />
+    <property tag="5" name="align" type="kotlin.Int" />
+    <property tag="6" name="lineHeightSp" type="kotlin.Int" />
+    <property tag="7" name="maxLines" type="kotlin.Int" />
+    <property tag="8" name="colorArgb" type="kotlin.Int" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="3" type="legacy.recipes.schema.GenStyledBox1">
+    <property tag="2" name="colorArgb" type="kotlin.Int" />
+    <property tag="3" name="gradientStartArgb" type="kotlin.Int" />
+    <property tag="4" name="gradientEndArgb" type="kotlin.Int" />
+    <property tag="5" name="cornerRadiusDp" type="kotlin.Int" />
+    <property tag="6" name="widthDp" type="kotlin.Int" />
+    <property tag="7" name="heightDp" type="kotlin.Int" />
+    <property tag="8" name="paddingDp" type="kotlin.Int" />
+    <property tag="9" name="fillWidth" type="kotlin.Boolean" />
+    <property tag="10" name="contentAlignment" type="kotlin.Int" />
+    <property tag="11" name="offsetYDp" type="kotlin.Int" />
+    <property tag="12" name="elevationDp" type="kotlin.Int" />
+    <property tag="13" name="borderColorArgb" type="kotlin.Int" />
+    <property tag="14" name="borderWidthDp" type="kotlin.Int" />
+    <property tag="16" name="gradientVertical" type="kotlin.Boolean" />
+    <property tag="17" name="gradientColorsArgb" type="kotlin.String?" />
+    <property tag="18" name="gradientStops" type="kotlin.String?" />
+    <property tag="19" name="gradientDirection" type="kotlin.Int" />
+    <property tag="20" name="cornerTopStartDp" type="kotlin.Int" />
+    <property tag="21" name="cornerTopEndDp" type="kotlin.Int" />
+    <property tag="22" name="cornerBottomStartDp" type="kotlin.Int" />
+    <property tag="23" name="cornerBottomEndDp" type="kotlin.Int" />
+    <event tag="15" name="onClick" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="24" name="children" />
+  </widget>
+  <widget tag="4" type="legacy.recipes.schema.GenStyledText1">
+    <property tag="1" name="text" type="kotlin.String" />
+    <property tag="3" name="fontSize" type="kotlin.Int" />
+    <property tag="4" name="bold" type="kotlin.Boolean" />
+    <property tag="5" name="colorArgb" type="kotlin.Int" />
+    <property tag="6" name="align" type="kotlin.Int" />
+    <property tag="7" name="maxLines" type="kotlin.Int" />
+    <property tag="8" name="overflow" type="kotlin.Int" />
+    <property tag="9" name="lineHeightSp" type="kotlin.Int" />
+    <property tag="10" name="letterSpacingX100" type="kotlin.Int" />
+    <property tag="11" name="italic" type="kotlin.Boolean" />
+    <property tag="12" name="underline" type="kotlin.Boolean" />
+    <property tag="13" name="strikethrough" type="kotlin.Boolean" />
+    <property tag="14" name="weight" type="kotlin.Int" />
+    <property tag="15" name="colorRole" type="kotlin.Int" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="5" type="legacy.recipes.schema.GenShimmer1">
+    <property tag="2" name="widthDp" type="kotlin.Int" />
+    <property tag="3" name="heightDp" type="kotlin.Int" />
+    <property tag="4" name="cornerRadiusDp" type="kotlin.Int" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+  </widget>
+  <widget tag="6" type="legacy.recipes.schema.GenTheme1">
+    <property tag="2" name="dark" type="kotlin.Boolean" />
+    <property tag="3" name="primaryArgb" type="kotlin.Int" />
+    <property tag="4" name="onPrimaryArgb" type="kotlin.Int" />
+    <property tag="5" name="secondaryArgb" type="kotlin.Int" />
+    <property tag="6" name="onSecondaryArgb" type="kotlin.Int" />
+    <property tag="7" name="surfaceArgb" type="kotlin.Int" />
+    <property tag="8" name="onSurfaceArgb" type="kotlin.Int" />
+    <property tag="9" name="surfaceVariantArgb" type="kotlin.Int" />
+    <property tag="10" name="onSurfaceVariantArgb" type="kotlin.Int" />
+    <property tag="11" name="backgroundArgb" type="kotlin.Int" />
+    <property tag="12" name="onBackgroundArgb" type="kotlin.Int" />
+    <property tag="13" name="errorArgb" type="kotlin.Int" />
+    <property tag="14" name="outlineArgb" type="kotlin.Int" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="15" name="content" />
+  </widget>
+  <widget tag="7" type="legacy.recipes.schema.GenGradientBackground1">
+    <property tag="1" name="startArgb" type="kotlin.Int" />
+    <property tag="2" name="endArgb" type="kotlin.Int" />
+    <property tag="4" name="cornerRadiusDp" type="kotlin.Int" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="5" name="content" />
+  </widget>
+  <widget tag="8" type="legacy.recipes.schema.GenBlurBox1">
+    <property tag="1" name="radiusDp" type="kotlin.Int" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="3" name="content" />
+  </widget>
+</schema>

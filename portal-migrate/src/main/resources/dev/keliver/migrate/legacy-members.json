@@ -655,10 +655,9 @@
     },
     {
       "schema": "RedwoodLazyLayout", "member": "RefreshableLazyList", "kind": "widget", "route": "recipe", "recipe": "RefreshableLazyColumn",
-      "pending": "compiles when MS4-18's remainder lands the guest PullToRefreshDefaults.Indicator (branch feat/ms4-18-m3-remainder); the recipe's source is written (migration-recipes/pending/RefreshableLazyColumn.kt.txt) and not compiled",
-      "imports": [],
-      "generated": ["RefreshableLazyColumn(isRefreshing = false, onRefresh = {}, pullRefreshContentColor = -16777216) { items(listOf(\"a\")) { Text(it) } }"],
-      "rule": "RefreshableLazyColumn: PullToRefreshBox(isRefreshing, onRefresh, state = rememberPullToRefreshState(), indicator = { PullToRefreshDefaults.Indicator(state = state, isRefreshing = isRefreshing, color = Color(pullRefreshContentColor)) }) around a LazyColumn. refreshing -> isRefreshing; onRefresh (nullable) -> {} when absent; pullRefreshContentColor (an ARGB UInt) -> the indicator's colour. The other lazy-list properties as LazyList."
+      "imports": ["dev.keliver.compose.foundation.lazy.items", "dev.keliver.compose.material3.Text", "dev.keliver.compose.ui.graphics.Color"],
+      "generated": ["RefreshableLazyColumn(isRefreshing = false, onRefresh = {}, pullRefreshContentColor = Color(0xFF000000)) { items(listOf(\"a\")) { Text(it) } }"],
+      "rule": "RefreshableLazyColumn (GUEST code in migration-recipes-group/compose, compiled against the real generated API since slice 2; its LazyListScope content cannot cross an app component): PullToRefreshBox(isRefreshing, onRefresh, state = rememberPullToRefreshState(), indicator = { PullToRefreshDefaults.Indicator(state = state, isRefreshing = isRefreshing, modifier = Modifier.align(Alignment.TopCenter), color = pullRefreshContentColor) }) around a LazyColumn. refreshing -> isRefreshing; onRefresh (nullable) -> {} when absent; pullRefreshContentColor (a UInt ARGB literal) -> Color(0x..). The tool converts it with the lazy list, so only under --accept-rawcode (the LazyListScope content is RawCode on ingest: MS4-29); a horizontal refreshable list has no recipe, and horizontalAlignment is not supported by it."
     }
   ]
 }

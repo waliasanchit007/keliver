@@ -1,6 +1,8 @@
 # The migration tool: legacy to the generated Compose API (MS4-31)
 
-*Status: slice 1 (the mapping, its test, the tool's skeleton, one real screen set). Plan row: `docs/MS4_PLAN.md`, MS4-31;
+*Status: slice 1 (the mapping, its test, the tool's skeleton, one real screen set) and slice 2 (the coloured Button,
+`TextField`, `OutlinedTextField`, `ListItem`, `Icon`, `Chip`, tabs and dialogs; positional arguments; the review items;
+the recipes' real guest stubs; `RefreshableLazyColumn` compiled). Plan row: `docs/MS4_PLAN.md`, MS4-31;
 decisions Q13 (the tool is built on `portal-ingest`'s parse) and Q17 (legacy is not published at 0.5.0; this mapping is
 the evidence that nothing is lost).*
 
@@ -12,9 +14,9 @@ that table.
 
 | What | Where |
 |---|---|
-| The table (data) | `portal-migrate/src/main/resources/dev/keliver/migrate/legacy-members.json` |
-| The tool | `portal-migrate` (`Migrator.kt` the core, `Main.kt` the command, `ValueRules.kt` the named value rules, `LegacySchemas.kt` the member enumeration) |
-| The recipes | `migration-recipes` (app components, `legacy.recipes`), plus `migration-recipes/pending/` |
+| The table (data) | `portal-migrate/src/main/resources/dev/keliver/migrate/legacy-members.json`, and `legacy-params.json` beside it (each member's legacy constructor parameters in order: what a positional argument means) |
+| The tool | `portal-migrate` (`Migrator.kt` the core, `Main.kt` the command, `ValueRules.kt` the named value rules, `IconNames.kt` the icons the guest has, `LegacySchemas.kt` the member enumeration) |
+| The recipes | `migration-recipes` (app components, `legacy.recipes`); their real generated guest stubs are checked in as `migration-recipes-group/{schema,widget,compose}` (mirroring `app-components-fixture`), and the one GUEST recipe, `RefreshableLazyColumn`, is hand-written in `migration-recipes-group/compose` |
 | The tests | `portal-migrate/src/test`: `MappingTest`, `MigratorTest`, `EndToEndTest`; the fixture compile is `compileTestKotlin` |
 
 **Why a JSON file.** The tool reads it at run time, the test reads it, and a reviewer reads its diff. A Kotlin table
@@ -45,7 +47,8 @@ is MS4-32's first step, because MS4-32 is its first consumer outside this reposi
   - `extras`: a hand-written extra of the generated API (the lazy-list DSL, the modifier-event helpers). None needed
     one: `LazyList` maps to the generated `LazyColumn`/`LazyRow`, whose `items { }` DSL is already generated.
   - `recipe`: a named app component (MS4-11, §27 of `COMPOSE_GENERATOR_DESIGN.md`), for what Compose has no
-    equivalent of. 9 entries, 9 recipes: 8 compiled, 1 pending (below).
+    equivalent of. 9 entries, 9 recipes: 8 app components and 1 guest recipe (`RefreshableLazyColumn`), all compiled;
+    none is pending any more.
   - `dropped`: `Reuse` (a reuse hint the legacy host ignored) and `SelectionTag` (the editor's geometry reporter,
     never in a checked-in screen). The tool removes the element and notes it; there is no recipe (the first slice had
     two identity-wrapper recipes, which only added app components to every adopter's group).
@@ -58,10 +61,15 @@ is MS4-32's first step, because MS4-32 is its first consumer outside this reposi
   not an exact counterpart; **`convert`** is what the tool rewrites today (absent: the tool reports the call).
 - **`convert` shapes**: `fn` (a widget renamed, with `args`: a legacy property to a generated parameter, an optional
   `rule`, an optional `default` for a nullable handler Compose wants non-null; `label` puts a `String` property into a
-  `Text(..)` content slot; `trailing: children` keeps the trailing lambda); `layout` (`row`, `column`, `box`, `spacer`,
+  `Text(..)` content slot; `trailing: children` keeps the trailing lambda; `buttonStyle` turns `containerArgb`,
+  `contentArgb` and `cornerRadiusDp` into `colors = ButtonDefaults.buttonColors(..)` and `shape = RoundedCornerShape(..)`;
+  `special` names a converter in code for a widget with several slots or literal rules: `textField`,
+  `outlinedTextField`, `listItem`, `icon`, `chip`, `alertDialog`); `layout` (`row`, `column`, `box`, `spacer`,
   `lazy`: the layout rules below, in code); `modifier` (an element of a `Modifier` chain, with `shape` taking the
   chain's `CornerRadius`); `layoutModifier` (`margin`, `size`, `flex`, … in code); `recipe` (the call stays, the import
-  moves).
+  moves). **`reported`** (on an entry with no `convert`) is the reason the tool leaves the member to a person although
+  its target compiles; it is what the report prints, and `EndToEndTest.whatTheToolStillReportsSaysWhyAndWhichRowUnblocksIt`
+  pins each one.
 - **Named value rules** (`ValueRules.NAMES`): `verbatim`, `dpInt` (`8` to `8.dp`), `color` (`Color(argb)`),
   `roundedShape`, `percentFloat`, `toFloat`; the legacy `Dp(12.0)` becomes `12.dp`.
 
@@ -94,8 +102,10 @@ is MS4-32's first step, because MS4-32 is its first consumer outside this reposi
   moves them to the FRONT: `padding`, then `width`/`height`/`size`, then `weight`, then the rest in order
   (`Modifier.background(c).grow(1.0).margin(m)` becomes `Modifier.padding(..).weight(1f).background(Color(c))`). Two
   `margin()` or two `grow()` in one chain are refused.
-- **Not converted, slice 2:** a child `Margin` or `Size` inside a legacy **Box** parent was ignored by the host (a
-  TODO in `ComposeUiBox`); the tool should report those, not turn them into space that was never there.
+- **Reported, not converted (M2):** a child `Margin` or `Size` modifier whose widget is a direct child of a legacy
+  **Box** was ignored by the host (a TODO in `ComposeUiBox`), so the tool reports it instead of turning it into space
+  that was never there (`MigratorTest.aChildMarginOrSizeInsideALegacyBoxIsReportedNotConverted`). The author deletes it,
+  or writes the spacing they now want. A Box's OWN `margin = ` property is converted as for any container.
 
 A `Modifier` chain is converted as a whole, because the legacy host shaped `Background`, `Border` and `Shadow` by the
 chain's `CornerRadius` wherever it stood: `Modifier.background(c).cornerRadius(8)` becomes
@@ -117,21 +127,33 @@ ports of the legacy host renderers (`keliver-material-composeui`), which already
 | `Shimmer`, `Theme` | `Shimmer`, `Theme` | |
 | `GradientBackground` | `GradientBackground` (modifier) | a wrapper: **verified** that the generated `Modifier.background(brush)` does not take a guest-made gradient (`Brush.verticalGradient` returns the recorded-call `Brush`) |
 | `BlurBox` | `Blur` (modifier) | `Modifier.blur` is not in the generated API |
-| `RefreshableLazyColumn` | `RefreshableLazyList` | **PENDING**, below |
+| `RefreshableLazyColumn` | `RefreshableLazyList` | a GUEST recipe (below); converted with the lazy list, so under `--accept-rawcode` |
 
 **Compiled as app components (MS4-11's route).** `migration-recipes` applies `dev.keliver.app-components`;
 `generateKeliverAppComponents` is the acceptance (it refuses a recipe that cannot cross: a list, an app type, a
-non-public function), and `check` depends on it. It generates the group into `build/`; the two lock files
-(`keliver-app.lock.json`, `keliver-app-root.lock.json`) are the checked-in part, so a recipe that leaves the scan or
-whose signature changes is refused as removed. This slice generates 8 components (core at 10, the group at 100); the signature copy that the converted screens
-compile against is asserted to match the lock's count.
+non-public function), and `check` depends on it. The two lock files (`keliver-app.lock.json`,
+`keliver-app-root.lock.json`) are checked in, so a recipe that leaves the scan or whose signature changes is refused as
+removed. It generates 8 components (core at 10, the group at 100).
 
-**Pending, and listed in the test** (`MappingTest.theOnlyPendingEntriesAreTheListedOnes`):
-`RedwoodLazyLayout.RefreshableLazyList` to `RefreshableLazyColumn`. Its source is
-`migration-recipes/pending/RefreshableLazyColumn.kt.txt`: `PullToRefreshBox` around a `LazyColumn`, with
-`pullRefreshContentColor` passed to `PullToRefreshDefaults.Indicator`'s colour. It is GUEST code (a composition of the
-generated API: its `content` is a `LazyListScope` block, which cannot cross an app component) and cannot compile until
-"MS4-18 remainder" lands the guest `Indicator`. Then the file moves to a guest source set and the test's list empties.
+**The real generated guest stubs (slice 2, review L6 and the "guest stubs" item).** The group's schema and guest stubs
+are checked in as three modules, mirroring `app-components-fixture` (`migration-recipes-group/schema`, `widget` and
+`compose`; the host renderers and the app root still go to `build/`), so `:portal-migrate`'s tests compile the converted
+screens, and every recipe entry's `generated` snippet, against the recipes' REAL generated guest API (the Redwood layers
+included), not a copy of its signatures. ci.yml's `:migration-recipes:checkKeliverAppComponents` fails when those files
+are stale. `MappingTest.theRecipeEntriesAreExactlyTheLockedAppComponentsPlusTheGuestRecipe` asserts the stubs hold
+exactly the table's 8 app-component recipes. (Not yet: the group's host module, `composeui`, which MS4-32 needs when the
+reference app renders a recipe on the device.)
+
+**`RefreshableLazyColumn`, compiled (slice 2).** `PullToRefreshBox` around a `LazyColumn`, with the generated
+`PullToRefreshDefaults.Indicator` (PR #408's guest `Indicator`, in the `indicator` slot, `Modifier.align(TopCenter)` as
+Compose's own default) and `pullRefreshContentColor` as the indicator's colour. It is GUEST code (its `content` is a
+`LazyListScope` block, which cannot cross an app component), so it is hand-written in
+`migration-recipes-group/compose/src/commonMain/kotlin/dev/keliver/legacy/recipes/RefreshableLazyColumn.kt`, in the
+same package as the generated stubs, and an adopter copies it into its own guest sources. The tool converts
+`LazyColumn(refreshing = .., onRefresh = .., pullRefreshContentColor = 0x..u)` to it, with the lazy list (so under
+`--accept-rawcode`, the content being RawCode on ingest); a refreshable `LazyRow`, a variable colour and
+`horizontalAlignment` are reported. The mapping's counts are unchanged (87 generated, 9 recipes, 2 dropped), and the
+pending list is empty (`MappingTest.theOnlyPendingEntriesAreTheListedOnes` keeps the mechanism).
 
 ## What the tool does
 
@@ -139,8 +161,11 @@ generated API: its `content` is a `LazyListScope` block, which cannot cross an a
 the output is the parse tree's own text with a converted call, or a converted `Modifier` chain, substituted for its
 node. Everything outside a converted call (comments, blank lines, other code) survives byte for byte
 (`MigratorTest.everythingTheToolDoesNotTouch…`); **inside** a converted call the argument list is rewritten, so a
-comment between its arguments is lost (slice 2). A legacy call nested in a converted call's lambda is converted by the
-same pass. Imports are rebuilt from what the conversion needed: a legacy import (widget, modifier, `dev.keliver.ui.dp`,
+comment between its arguments is KEPT but moves (L3, slice 2): the call is then written one argument per line with the
+comments first, in their order, because a comment cannot stay beside an argument that was renamed or dropped (the same
+for a comment inside a `Modifier` chain, which goes right after `Modifier`;
+`MigratorTest.commentsInsideAConvertedCallAndChainSurvive`). A legacy call nested in a converted call's lambda is
+converted by the same pass. Imports are rebuilt from what the conversion needed: a legacy import (widget, modifier, `dev.keliver.ui.dp`,
 `dev.keliver.Modifier`) is dropped when nothing legacy uses it any more, and kept for a name that failed.
 `--recipes-package` is the package the app copied the recipes into (default `legacy.recipes`); the recipes' guest stubs
 are `dev.keliver.<pkg>.<Recipe>`.
@@ -154,36 +179,64 @@ resolved: each is REPORTED (exit 2), never a silent no-op.
 **What it refuses (it reports, and leaves the call as written).** Exit status 2 when anything was reported; the report
 names the line, the member and the reason.
 
-- **A positional argument**: the legacy property order is not guessed (`Text("a")`, `Margin(a, b)`).
-- **A property it has no rule for**, or whose rule needs a value it cannot read (`width = someVariable`).
+- **Positional arguments (M7, slice 2) are converted**: the legacy order is the schema's constructor order
+  (`legacy-params.json`, which `MappingTest.theParameterOrdersAreTheSchemasOwn` checks against the schemas' sources),
+  and the one place after the properties is `modifier` (where Redwood's generated composable puts it), so `Text("a")`
+  is `Text(text = "a")` and `Button("Go", false, { })` names its three. What stays refused: one more positional
+  argument than that, a positional `Margin(a, b)` (its forms are ambiguous), and the recipes' calls, which keep the
+  legacy call as written (name the arguments there).
+- **A property it has no rule for**, or whose rule needs a value it cannot read (`width = someVariable`, a colour or a
+  radius that is a variable: the legacy host's 0 means unset, which cannot be decided before run time).
 - **A call whose name fails once fails everywhere in the file**: the legacy and generated functions share their names
   (`Column`, `Text`, …), so one import cannot serve both.
 - **`Stretch`, `onScroll`, `Overflow.Scroll` on a Box, `Flex(0)`, the lazy windowing properties** (`itemsBefore`,
   `onViewportChanged`, `scrollItemIndex`, `state`), a determinate progress indicator (**no generated counterpart:**
-  the generated overload that takes a value is an error stub until MS4-51b or MS4-20), `Button`'s `containerArgb`,
-  `contentArgb` and `cornerRadiusDp`, and the entries with no `convert` yet.
+  the generated overload that takes a value is an error stub until MS4-51b or MS4-20), a child `Margin` or `Size` of a
+  Box (M2: the legacy host ignored it), and the entries with no `convert` yet.
 - **What compiles but ingests as RawCode is reported, not emitted** (the M5 gate found each of these, and the tool never
-  emits a screen that would fail D14's 0-RawCode bar): a Button's colours (`colors = ButtonDefaults.buttonColors(..)`),
-  `Overflow.Scroll` (`verticalScroll(rememberScrollState())`: a ScrollState is not in the editor's value table), a
-  `LazyList` (`LazyColumn`/`LazyRow`: the `LazyListScope` content is not a slot) and `animateContentSize()` (the
-  recognizer cannot pick between its two overloads); MS4-29 owns reading them. `--accept-rawcode` converts the scroll and the lazy list anyway
-  (the pinned tests show their output). A colour literal is written in the hex form the editor reads
+  emits a screen that would fail D14's 0-RawCode bar): `Overflow.Scroll` (`verticalScroll(rememberScrollState())`: a
+  ScrollState is not in the editor's value table), a `LazyList` and a refreshable one (`LazyColumn`/`LazyRow`: the
+  `LazyListScope` content is not a slot) and `animateContentSize()` (the recognizer cannot pick between its two
+  overloads); MS4-29 owns reading them. `--accept-rawcode` converts the scroll and the lazy lists anyway
+  (the pinned tests show their output). **The reported members that wait on MS4-29** (slice 2 probed each generated
+  target through the recognizer; the reason is in the table's `reported` field and in the report): `AsyncImage` and
+  `IconButton` (the recognizer finds `AsyncImage` ambiguous between two overloads; `colorFilter` is not in the value
+  table), `LazyVerticalGrid`/`LazyHorizontalGrid` (a `GridCells` value), `HorizontalPager`/`VerticalPager` (a
+  `PagerState`), `BottomSheet` (a `SheetState`; the legacy host also fully expands, lifts above the keyboard and slides
+  out), `DropdownMenu` (it writes an index into the author's handler), `OutlinedTextField` with a non-zero
+  `keyboardType` (`KeyboardOptions`), and an icon that is not in icons-core (MS4-19's extended group, with an app
+  allowlist). **A literal Button colour is no longer reported (slice 2):** MS4-17i's ingest reads
+  `ButtonDefaults.buttonColors(..)`, so `containerArgb`/`contentArgb` (0 = the theme's, adds nothing) and
+  `cornerRadiusDp` convert; only a colour or radius that is a variable or an expression is reported. A colour literal is written in the hex form the editor reads
   (`-1` becomes `Color(0xFFFFFFFF)`; `Color(-1)` is RawCode), and a literal `rotate(5)`, `alpha(50)` or `scale(110)`
   becomes `5f`, `0.5f`, `1.1f`.
 
-## What is proven (slice 1) and what is not
+## What the slice-2 conversions write (and what differs from the legacy screen)
+
+| Legacy | Written | Notes for the screenshot check (MS4-32) |
+|---|---|---|
+| `Button(text, containerArgb, contentArgb, cornerRadiusDp)` | `Button(onClick, colors = ButtonDefaults.buttonColors(containerColor = Color(0x..), contentColor = ..), shape = RoundedCornerShape(n.dp)) { Text(..) }` | the legacy host always added `fillMaxWidth()` inside the button's own node |
+| `TextField(text, placeholder, onValueChange, align)` | `TextField(value, onValueChange, placeholder = { Text(..) }, singleLine = true, textStyle = TextStyle(textAlign = ..))` | an `align` replaces the ambient text style: the font size is `TextStyle`'s default, not the theme's |
+| `OutlinedTextField(..)` | `OutlinedTextField(value, onValueChange, label/placeholder/supportingText slots, leadingIcon = { Text(..) }, isError, singleLine, maxLines, shape, colors = OutlinedTextFieldDefaults.colors(..))` | `leadingText` stays a `leadingIcon` slot, as the legacy host drew it (Compose's `prefix` shows only while focused) |
+| `ListItem(headline, supporting, overline, leadingIcon, trailingIcon, onClick)` | `ListItem(headlineContent = { Text(..) }, .., leadingContent = { Icon(..) }, modifier = <author's>.clickable { .. }.fillMaxWidth())` | |
+| `Icon(name, sizeDp, tintArgb, contentDescription)` | `Icon(imageVector = Icons.Filled.<Name>, contentDescription, modifier = ..size(n.dp), tint = Color(0x..))` | an empty description is the icon's name, as the legacy host did |
+| `Chip(label, onClick)` | `AssistChip(onClick, label = { Text(..) })` | |
+| `TabRow` / `Tab` | `PrimaryTabRow(selectedTabIndex)` / `Tab(selected, onClick) { Text(..) }` | |
+| `AlertDialog(..)` / `Dialog(..)` | `AlertDialog(onDismissRequest, confirmButton, dismissButton, title, text)` / `BasicAlertDialog(onDismissRequest) { .. }` | the legacy host called `onDismiss` for both the request and the dismiss button; its `modifier` was ignored |
+| `Text(text)` (M6) | `Text(text = ..)` | **Material 2 to 3:** the legacy `Text` drew Material 2's `body1` (the font's own line height, about 19sp at 16sp) in `onBackground`; Material 3 draws `bodyLarge` (24sp line height) in the surrounding content colour. The tool writes the plain Material 3 `Text`, which follows the theme (a pinned colour would stop following dark mode, and a pinned line height would differ per platform), and says so once per file |
+
+## What is proven (slices 1 and 2) and what is not
 
 - **Coverage, 98 of 98:** `MappingTest` enumerates the members of the three schemas from their SOURCES (the `@Schema`
   class literals, a second reading by `@Widget`/`@Modifier` annotation, equal sets), and fails on a member with no entry
   and on an entry with no member.
-- **Targets compile:** every generated entry's snippet, in `compileTestKotlin`; every recipe, in `:migration-recipes`.
-- **One real screen set:** the reference app's `item.kt` and the editor E2E fixture's two screens and six components
-  were converted BY THE COMMAND (Gradle's `convertScreens` runs it with `--write`), compile against the generated guest
-  API (the recipes' guest *signatures* are compiled, since their full guest stubs need Redwood's generated protocol
-  layers, a module chain this slice does not add), and ingest with 0 RawCode (`CountBadge`'s derived local is RawCode
-  before and after, unchanged). One hand edit: the fixture's `ActionCard` colours its Button, which the tool reports.
-  The reference app's `inventory.kt` (a `TextField`, a `ListItem`) is reported by the tool: its two entries have rules
-  in the table and no `convert` yet.
+- **Targets compile:** every generated entry's snippet, in `compileTestKotlin` (the recipes' snippets too, against
+  their real guest stubs); every recipe as an app component, in `:migration-recipes`.
+- **One real screen set:** the reference app's `item.kt` and `inventory.kt` and the editor E2E fixture's two screens and
+  six components were converted BY THE COMMAND (Gradle's `convertScreens` runs it with `--write`), compile against the
+  generated guest API and the recipes' real generated guest stubs, and ingest with 0 RawCode (`CountBadge`'s derived
+  local is RawCode before and after, unchanged). **No hand edit is left** (slice 1 had one: the fixture's `ActionCard`
+  colours its Button, which the tool now converts; and `inventory.kt`, with its `TextField` and `ListItem`, was reported).
 - **The gate on the tool's OUTPUT (review M5):** two checked-in LEGACY fixtures, `portal-migrate/src/legacyFixtures/`
   (`widgets.kt`: every converted widget and material modifier; `layout.kt`: margin, `Constraint`, both alignments,
   `flex`/`grow`/`shrink`, `width`/`height`/`size`, a chain with background and margin), are converted by the command,
@@ -193,14 +246,15 @@ names the line, the member and the reason.
   above; pinned by `MigratorTest` and `EndToEndTest.aScrollingContainerIsRawCode…`) and `animateContentSize`.
   The gate paid for itself on the day: it found the RawCode of `Color(-1)`, scroll, lazy lists and
   `animateContentSize`, none of which the nine converted screens of the first slice could have shown.
-- **Slice 2 (recorded in the plan row):** a child `Margin`/`Size` in a legacy Box (report, do not convert); the
-  Material 2 to 3 `Text` difference (line height, colour); positional arguments (the legacy order is known); comments
-  inside converted calls; the coloured-Button switch (after MS4-17i's ingest of `ButtonDefaults.buttonColors`, with a
-  converted, compiled, ingested case; a colour that is a variable stays reported); the recipes' guest stubs compiled
-  against the real generated modules (mirror `app-components-fixture`).
-- **Not here:** the screenshot comparison against the legacy screens (the row's "legacy-to-Compose tolerance"), the
-  rest of the reference app, the `TextField`/`OutlinedTextField`/`ListItem`/`Icon`/`AsyncImage`/overlay conversions
-  (their table rules compile; the tool reports them), the `bin/` launcher, MS4-32's templates.
+- **Slice 2:** the fixtures also hold the coloured Button, `TextField`, `OutlinedTextField`, `ListItem`, `Icon`, `Chip`,
+  tabs, both dialogs and a positional `Text`; each is converted by the command, compiled and ingested at 0 RawCode, and
+  `theFixturesUseEveryConvertEntryOfTheTable` covers them. The probe behind the "still reported" list (every generated
+  target ingested once) is the table's `reported` reasons, each pinned by
+  `EndToEndTest.whatTheToolStillReportsSaysWhyAndWhichRowUnblocksIt`.
+- **Not here:** the screenshot comparison against the legacy screens (the row's "legacy-to-Compose tolerance") and the
+  rest of the reference app (MS4-32), the `bin/` launcher and MS4-32's templates, the members that wait on MS4-29's
+  reading (above), and the editor reading a `ScrollState`, the lazy DSL, `animateContentSize` and an `Int` colour
+  (MS4-29 owns them).
 
 ## How MS4-32 uses it
 

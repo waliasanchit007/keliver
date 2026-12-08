@@ -59,7 +59,8 @@ object ValueRules {
 
   /** A literal ARGB Int in the source (`-1`, `0xFF112233`), or null for a variable or an expression (never evaluated). */
   fun literalArgb(text: String): Int? {
-    val t = text.trim().replace("_", "")
+    // A UInt literal (`0xFF000000u`, the legacy refreshable lists' colour) reads the same.
+    val t = text.trim().replace("_", "").removeSuffix("u").removeSuffix("U")
     t.toIntOrNull()?.let { return it }
     if (t.startsWith("0x") || t.startsWith("0X")) return t.substring(2).toLongOrNull(16)?.takeIf { it <= 0xFFFFFFFFL }?.toInt()
     return null

@@ -268,6 +268,38 @@ class MigratorTest {
     assertTrue(unconvertible.source.contains("import dev.keliver.material.compose.OutlinedButton"), unconvertible.source)
   }
 
+  @Test fun aRefreshableLazyColumnBecomesTheRecipeUnderAcceptRawCodeAndIsReportedOtherwise() {
+    val legacy = """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.lazylayout.compose.LazyColumn
+      import dev.keliver.lazylayout.compose.items
+      import dev.keliver.material.compose.Text
+
+      @Composable
+      fun Screen(names: List<String>, loading: Boolean, reload: () -> Unit) {
+        LazyColumn(refreshing = loading, onRefresh = reload, placeholder = { Text(text = "...") }, pullRefreshContentColor = 0xFF112233u) {
+          items(names) { Text(text = it) }
+        }
+      }
+    """.trimIndent() + "\n"
+    // The lazy content is RawCode on ingest, so the default is to report.
+    assertEquals(listOf("LazyColumn"), migrator.convert("Screen.kt", legacy).reported.map { it.subject })
+    val out = Migrator(allowRawCode = true).convert("Screen.kt", legacy)
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    assertTrue(
+      "RefreshableLazyColumn(isRefreshing = loading, onRefresh = reload, pullRefreshContentColor = Color(0xFF112233)) {" in out.source,
+      out.source,
+    )
+    assertTrue("import dev.keliver.legacy.recipes.RefreshableLazyColumn\n" in out.source, out.source)
+    assertTrue("import dev.keliver.compose.foundation.lazy.items\n" in out.source, out.source)
+    assertTrue("foundation.lazy.LazyColumn" !in out.source, out.source)
+    // A colour that is a variable, and a refreshable row, are reported.
+    val variable = Migrator(allowRawCode = true).convert("Screen.kt", legacy.replace("0xFF112233u", "tint").replace("loading: Boolean", "loading: Boolean, tint: UInt"))
+    assertEquals(listOf("LazyColumn"), variable.reported.map { it.subject })
+    val row = Migrator(allowRawCode = true).convert("Screen.kt", legacy.replace("LazyColumn", "LazyRow"))
+    assertEquals(listOf("LazyRow"), row.reported.map { it.subject })
+  }
+
   @Test fun aLazyListIsReportedByDefaultAndWithAcceptRawCodeBecomesALazyColumnWithoutItsPlaceholder() {
     val legacy = """
       import androidx.compose.runtime.Composable
