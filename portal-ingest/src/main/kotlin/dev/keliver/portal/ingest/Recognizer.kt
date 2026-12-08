@@ -421,6 +421,8 @@ object Recognizer {
       lookup,
       typeDecls(file),
       compose,
+      // MS4-17i: `fun MultiChoiceSegmentedButtonRowScope.ItalicButton(…)` reads its top-level widgets against that scope.
+      receiverScope = fn.receiverTypeReference?.text?.trim()?.let { compose?.scopeNamed(it) },
     )
     val root = walk.rootOf(body)
     val hasRaw = containsRawCode(root)
@@ -521,8 +523,18 @@ object Recognizer {
     private val typeDecls: Map<String, KtClass> = emptyMap(),
     /** The generated catalog and imports that resolve into it; null = today's grammar. */
     private val compose: ComposeContext? = null,
+    /** MS4-17i: the scope a component's own extension receiver gives (`fun MultiChoiceSegmentedButtonRowScope.ItalicButton()`), or null. */
+    receiverScope: String? = null,
   ) {
     private val componentNames = components.names()
+
+    /**
+     * MS4-17i: the receiver scopes of the slots enclosing the statement being read, outermost first. Kotlin resolves a
+     * scope-receiving widget (`NavigationBarItem`) to the NEAREST enclosing implicit receiver of its type, also through a
+     * wrapper that gives another scope (`NavigationBar { AnimatedVisibility { NavigationBarItem(…) } }`), so a node is
+     * matched against this chain, not only its parent's scope (§31).
+     */
+    private val scopeChain = ArrayList<String>().also { chain -> receiverScope?.let(chain::add) }
 
     /**
      * K4: each item variable in scope → its item type's members (null when the
@@ -800,7 +812,10 @@ object Recognizer {
       val scope = cc.scopeOf(parentType)
       composeWhy = null
       val allOverloads = cc.catalog.widgetOverloads(fq)
-      val scopedOverloads = allOverloads.filter { it.receiverScope != null && it.receiverScope == scope }
+      // The nearest enclosing scope that some overload extends (the direct parent's first, then each outer slot's).
+      val scopedOverloads = (listOfNotNull(scope) + scopeChain.asReversed()).distinct().firstNotNullOfOrNull { s ->
+        allOverloads.filter { it.receiverScope == s }.takeIf { it.isNotEmpty() }
+      }.orEmpty()
       val overloads = scopedOverloads.ifEmpty { allOverloads.filter { it.receiverScope == null } }
       val bound = ComposeSyntax.bind(call, overloads) { p, arg -> composeFits(p, arg, scope, itemScope) }
       val b = when (bound) {
@@ -826,7 +841,14 @@ object Recognizer {
         if (slotVariable != null) {
           return listOf(raw(lambda, "slot parameter `$slotVariable` is outside the Compose ingest subset"))
         }
-        return lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, itemScope, parentType) }
+        // The content gives its scope to what it holds (a slot with no receiver adds none: the outer one stays visible).
+        val given = cc.scopeOf(parentType)
+        if (given != null) scopeChain += given
+        try {
+          return lambda.bodyExpression?.statements.orEmpty().map { statementToNode(it, itemScope, parentType) }
+        } finally {
+          if (given != null) scopeChain.removeAt(scopeChain.lastIndex)
+        }
       }
       val children = if (single != null) {
         slotChildren(single.name, b.args.getValue(single.name), e.type)
@@ -849,6 +871,7 @@ object Recognizer {
       return when (p.kind) {
         "modifier" -> if (composeChain(arg.getArgumentExpression(), scope, itemScope) != null) null else composeWhy
         "slot" -> if (ComposeSyntax.lambdaOf(arg) != null) null else "a slot takes a `{ … }` lambda"
+        "block" -> if (composeArg(p, arg, itemScope) != null) null else composeWhy
         else -> if (composeArg(p, arg, itemScope) != null) null else composeWhy ?: "`${arg.text.oneLine()}` is outside the grammar"
       }
     }
@@ -863,6 +886,14 @@ object Recognizer {
       val ve = arg.getArgumentExpression() ?: return null.also { composeWhy = "an empty argument" }
       val t = ve.text.trim()
       fun no(why: String): PropValue? = null.also { composeWhy = why }
+      if (p.kind == "block") {
+        // MS4-17i: a `Modifier.semantics { … }` block, kept as its recorded commands (SemanticsBlocks).
+        val lambda = ComposeSyntax.lambdaOf(arg) ?: return no("a block takes a `{ … }` lambda")
+        return when (val r = SemanticsBlocks.read(lambda)) {
+          is ComposeValues.Read.Ok -> PropValue.Lit("c", s = r.json)
+          is ComposeValues.Read.No -> no(r.why)
+        }
+      }
       if (p.kind == "event") {
         return parseValue(ve, ctx, itemScope, componentNames) as? PropValue.Action
           ?: no("`${t.oneLine()}` is not an action (`{ b.x() }`, `b::x`, or a component's event parameter)")
