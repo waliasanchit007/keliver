@@ -105,6 +105,8 @@ import dev.keliver.schema.Widget
     GenNavigationRailItem1::class,
     GenWideNavigationRail1::class,
     GenWideNavigationRailItem1::class,
+    GenHorizontalMultiBrowseCarousel1::class,
+    GenHorizontalUncontainedCarousel1::class,
     GenPrimaryTabRow1::class,
     GenSecondaryTabRow1::class,
     GenTab1::class,
@@ -202,6 +204,8 @@ import dev.keliver.schema.Widget
     GenOnPlaced1::class,
     GenOnVisibilityChanged1::class,
     GenOnFirstVisible1::class,
+    GenCarouselItemScopeMaskClip1::class,
+    GenCarouselItemScopeMaskBorder1::class,
     ExtraAnimated::class,
     ExtraPress::class,
     ExtraDrawBehind::class,
@@ -259,6 +263,9 @@ public object GenSingleChoiceSegmentedButtonRowScope
 
 /** The schema's marker for `androidx.compose.material3.TextFieldLabelScope`. */
 public object GenTextFieldLabelScope
+
+/** The schema's marker for `androidx.compose.material3.carousel.CarouselItemScope`. */
+public object GenCarouselItemScope
 
 /** `androidx.compose.foundation.layout.Box`: A layout composable with [content]. */
 @Widget(1)
@@ -1500,6 +1507,40 @@ public data class GenWideNavigationRailItem1(
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
+/** `androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel meant to display many items at once for quick browsing of smaller content like album art or photo thumbnails. */
+@Widget(116)
+public data class GenHorizontalMultiBrowseCarousel1(
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(14) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(2) val preferredItemWidth: dev.keliver.compose.ui.unit.Dp,
+  @Property(4) val itemSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(6) val userScrollEnabled: kotlin.Boolean,
+  @Property(7) val minSmallItemWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(8) val maxSmallItemWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(9) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(10) val content: () -> Unit,
+  @Property(11) val contentBefore: kotlin.Int,
+  @Property(12) val contentAfter: kotlin.Int,
+  @Property(13) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.carousel.HorizontalUncontainedCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that displays its items with the given size except for one item at the end that is cut off. */
+@Widget(117)
+public data class GenHorizontalUncontainedCarousel1(
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(12) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(2) val itemWidth: dev.keliver.compose.ui.unit.Dp,
+  @Property(4) val itemSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(6) val userScrollEnabled: kotlin.Boolean,
+  @Property(7) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(8) val content: () -> Unit,
+  @Property(9) val contentBefore: kotlin.Int,
+  @Property(10) val contentAfter: kotlin.Int,
+  @Property(11) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
 /** `androidx.compose.material3.PrimaryTabRow`: [Material Design fixed primary tabs](https://m3.material.io/components/tabs/overview) Primary tabs are placed at the top of the content pane under a top app bar. */
 @Widget(90)
 public data class GenPrimaryTabRow1(
@@ -2232,5 +2273,18 @@ public data class GenOnFirstVisible1(
   val minDurationMs: kotlin.Long,
   val minFractionVisible: kotlin.Float,
   val callback: kotlin.Int,
+)
+
+/** `androidx.compose.material3.carousel.CarouselItemScope.maskClip`: Clips the composable to the given [shape], taking into account the item's size in the cross axis and mask in the main axis. */
+@Modifier(69, GenCarouselItemScope::class)
+public data class GenCarouselItemScopeMaskClip1(
+  val shape: dev.keliver.compose.ui.graphics.Shape,
+)
+
+/** `androidx.compose.material3.carousel.CarouselItemScope.maskBorder`: Draw a border on the composable using the given [shape], taking into account the item's size in the cross axis and mask in the main axis. */
+@Modifier(70, GenCarouselItemScope::class)
+public data class GenCarouselItemScopeMaskBorder1(
+  val border: dev.keliver.compose.foundation.BorderStroke,
+  val shape: dev.keliver.compose.ui.graphics.Shape,
 )
 

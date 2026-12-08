@@ -170,6 +170,11 @@
     "androidx.compose.material3.NavigationRailItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)",
     "androidx.compose.material3.WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)",
     "androidx.compose.material3.WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)",
+    "androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel(state,preferredItemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)",
+    "androidx.compose.material3.carousel.HorizontalUncontainedCarousel(state,itemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,contentPadding,content)",
+    "androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel(state,modifier,maxItemWidth,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)",
+    "androidx.compose.material3.carousel.CarouselItemScope#maskClip(shape)",
+    "androidx.compose.material3.carousel.CarouselItemScope#maskBorder(border,shape)",
     "androidx.compose.material3.PrimaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)",
     "androidx.compose.material3.SecondaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)",
     "androidx.compose.material3.Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)",
@@ -223,6 +228,7 @@
     "androidx.compose.foundation.lazy.grid",
     "androidx.compose.foundation.lazy.staggeredgrid",
     "androidx.compose.foundation.pager",
+    "androidx.compose.material3.carousel",
     "androidx.compose.foundation.selection",
     "androidx.compose.foundation.shape",
     "androidx.compose.foundation.style",
@@ -333,7 +339,8 @@
     "androidx.compose.material3.DrawerState|initialValue=currentValue",
     "androidx.compose.material3.SnackbarHostState#<init>",
     "androidx.compose.material3.pulltorefresh.PullToRefreshState",
-    "androidx.compose.material3.WideNavigationRailState|initialValue=currentValue"
+    "androidx.compose.material3.WideNavigationRailState|initialValue=currentValue",
+    "androidx.compose.material3.carousel.CarouselState|initialItem=currentItem"
   ],
   "dropParams": [
     "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#labelPosition",
@@ -474,6 +481,9 @@
     "androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid(columns,modifier,state,contentPadding,reverseLayout,verticalItemSpacing,horizontalArrangement,flingBehavior,userScrollEnabled,overscrollEffect,content)",
     "androidx.compose.foundation.lazy.staggeredgrid.LazyHorizontalStaggeredGrid(rows,modifier,state,contentPadding,reverseLayout,verticalArrangement,horizontalItemSpacing,flingBehavior,userScrollEnabled,overscrollEffect,content)",
     "androidx.compose.foundation.pager.HorizontalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,verticalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)",
-    "androidx.compose.foundation.pager.VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,horizontalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)"
+    "androidx.compose.foundation.pager.VerticalPager(state,modifier,contentPadding,pageSize,beyondViewportPageCount,pageSpacing,horizontalAlignment,flingBehavior,userScrollEnabled,reverseLayout,key,pageNestedScrollConnection,snapPosition,overscrollEffect,pageContent)",
+    "androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel(state,preferredItemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)",
+    "androidx.compose.material3.carousel.HorizontalUncontainedCarousel(state,itemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,contentPadding,content)",
+    "androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel(state,modifier,maxItemWidth,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)"
   ]
 }
