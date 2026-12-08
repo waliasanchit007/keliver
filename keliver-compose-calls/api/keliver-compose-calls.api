@@ -3743,29 +3743,15 @@ public final class dev/keliver/compose/foundation/text/GeneratedCallAliasesKt {
 }
 
 public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
-	public static final fun clearTextSubstitution (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun clearTextSubstitution$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun collapse (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun collapse$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun copyText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun copyText$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun cutText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun cutText$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun dialog (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V
 	public static final fun disabled (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V
-	public static final fun dismiss (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun dismiss$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun error (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/String;)V
-	public static final fun expand (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun expand$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun getCollectionInfo (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/semantics/CollectionInfo;
 	public static final fun getCollectionItemInfo (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/semantics/CollectionItemInfo;
 	public static final fun getContentDataType (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/autofill/ContentDataType;
 	public static final fun getContentDescription (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ljava/lang/String;
 	public static final fun getContentType (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/autofill/ContentType;
-	public static final fun getCustomActions (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ljava/lang/Object;
 	public static final fun getEditableText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
-	public static final fun getFillableData (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ljava/lang/Object;
 	public static final fun getFocused (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Z
 	public static final fun getHorizontalScrollAxisRange (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ljava/lang/Object;
 	public static final fun getImeAction (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/text/input/ImeAction;
@@ -3788,53 +3774,26 @@ public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
 	public static synthetic fun getTextLayoutResult$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun getTextSelectionRange (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/text/TextRange;
 	public static final fun getTextSubstitution (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ldev/keliver/calls/compose/ui/text/AnnotatedString;
-	public static final fun getToggleableState (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ljava/lang/Object;
 	public static final fun getTraversalIndex (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)F
 	public static final fun getVerticalScrollAxisRange (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Ljava/lang/Object;
 	public static final fun heading (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V
 	public static final fun hideFromAccessibility (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V
 	public static final fun indexForKey (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;)V
 	public static synthetic fun indexForKey$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun insertTextAtCursor (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun insertTextAtCursor$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun invisibleToUser (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V
 	public static final fun isContainer (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Z
 	public static final fun isEditable (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Z
 	public static final fun isSensitiveData (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Z
 	public static final fun isShowingTextSubstitution (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Z
 	public static final fun isTraversalGroup (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)Z
-	public static final fun onAutofillText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun onAutofillText$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun onClick (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun onClick$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun onFillData (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun onFillData$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun onImeAction (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
 	public static synthetic fun onImeAction$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun onLongClick (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun onLongClick$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun pageDown (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun pageDown$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun pageLeft (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun pageLeft$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun pageRight (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun pageRight$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun pageUp (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun pageUp$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun password (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V
-	public static final fun pasteText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun pasteText$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun performImeAction (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
 	public static synthetic fun performImeAction$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun popup (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V
-	public static final fun requestFocus (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun requestFocus$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun scrollBy (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun scrollBy$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun scrollByOffset (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;)V
 	public static synthetic fun scrollByOffset$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun scrollToIndex (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun scrollToIndex$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun selectableGroup (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V
 	public static final fun setCollectionInfo (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/semantics/CollectionInfo;)V
 	public static final fun setCollectionItemInfo (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/semantics/CollectionItemInfo;)V
@@ -3842,10 +3801,8 @@ public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
 	public static final fun setContentDataType (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/autofill/ContentDataType;)V
 	public static final fun setContentDescription (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/String;)V
 	public static final fun setContentType (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/autofill/ContentType;)V
-	public static final fun setCustomActions (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;)V
 	public static final fun setEditable (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
 	public static final fun setEditableText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/text/AnnotatedString;)V
-	public static final fun setFillableData (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;)V
 	public static final fun setFocused (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
 	public static final fun setHorizontalScrollAxisRange (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;)V
 	public static final fun setImeAction (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/text/input/ImeAction;)V
@@ -3854,32 +3811,21 @@ public final class dev/keliver/compose/ui/semantics/GeneratedRecordingKt {
 	public static final fun setLiveRegion (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/semantics/LiveRegionMode;)V
 	public static final fun setMaxTextLength (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;I)V
 	public static final fun setPaneTitle (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/String;)V
-	public static final fun setProgress (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun setProgress$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun setProgressBarRangeInfo (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/semantics/ProgressBarRangeInfo;)V
 	public static final fun setRole-9zv7EOo (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;I)V
 	public static final fun setSelected (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
-	public static final fun setSelection (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun setSelection$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun setSensitiveData (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
 	public static final fun setShape (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/graphics/Shape;)V
 	public static final fun setShowingTextSubstitution (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
 	public static final fun setStateDescription (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/String;)V
 	public static final fun setTestTag (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/String;)V
 	public static final fun setText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/text/AnnotatedString;)V
-	public static final fun setText (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun setText$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun setTextCompositionRange (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/text/TextRange;)V
 	public static final fun setTextSelectionRange (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/text/TextRange;)V
 	public static final fun setTextSubstitution (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ldev/keliver/calls/compose/ui/text/AnnotatedString;)V
-	public static final fun setTextSubstitution (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun setTextSubstitution$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
-	public static final fun setToggleableState (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;)V
 	public static final fun setTraversalGroup (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Z)V
 	public static final fun setTraversalIndex (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;F)V
 	public static final fun setVerticalScrollAxisRange (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;)V
-	public static final fun showTextSubstitution (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;)V
-	public static synthetic fun showTextSubstitution$default (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;Ljava/lang/Object;Ljava/lang/Object;ILjava/lang/Object;)V
 	public static final fun textEntryKey (Ldev/keliver/calls/compose/ui/semantics/SemanticsPropertyReceiver;)V
 }
 

@@ -223,12 +223,24 @@ public data class ExtraFocusManager(
  * (every host reports an unknown modifier and draws the rest), so an old host simply has no guest semantics.
  */
 
-/** `Modifier.semantics(mergeDescendants) {}` ([clear] false) and `Modifier.clearAndSetSemantics {}` ([clear] true). */
+/**
+ * `Modifier.semantics(mergeDescendants) {}` ([clear] false) and `Modifier.clearAndSetSemantics {}` ([clear] true).
+ *
+ * Slice 2 (K13, §34) adds the actions the block set, before the 0.5.0 freeze: [actions] is a JSON array, one entry per
+ * action in the order set (`{"k":kind,"l":label,"n":true,"t":text}`: `k` names Compose's member, `l` is its label,
+ * `n` is present when the action's lambda was null, `t` is `fillableData`'s text); an entry's position is its action
+ * number. [onAction] is the event handle: the host answers every action `true` at once and sends it to the guest as
+ * payload words (the action number, then its arguments; numbers as two 16-bit words, text as a length and one word
+ * per UTF-16 unit), then this handle (as `onFocusChanged`). -1 when the block set no action. An older bundle does not
+ * send the two fields.
+ */
 @Modifier(511)
 public data class ExtraSemantics(
   val block: String,
   val mergeDescendants: Boolean,
   val clear: Boolean,
+  val actions: String = "[]",
+  val onAction: Int = -1,
 )
 
 /**

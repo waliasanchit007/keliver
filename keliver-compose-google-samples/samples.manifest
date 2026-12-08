@@ -563,7 +563,7 @@ ui/AndroidViewSample.kt/AndroidViewWithReleaseSample	android-only	unresolved ref
 ui/AndroidViewSample.kt/ReusableAndroidViewInLazyColumnSample	android-only	unresolved reference 'android'.
 ui/AutofillSamples.kt/AutofillableTextFieldWithAutofillModifier	compiles
 ui/AutofillSamples.kt/AutofillableTextFieldWithContentTypeSemantics	compiles
-ui/AutofillSamples.kt/AutofillableTextFieldWithFillableDataSemantics	nopr	semantics (MS4-45) [FillableData, createFromText]
+ui/AutofillSamples.kt/AutofillableTextFieldWithFillableDataSemantics	ms4	MS4-15 [replace]
 ui/BlurSample.kt/BlurSample	ms4	stub: `blur` (modifier in `androidx.compose.ui.draw`) is not in the generate [blur]; stub: `BlurredEdgeTreatment` (class in `androidx.compose.ui.draw`) is not in [BlurredEdgeTreatment]
 ui/BlurSample.kt/ImageBlurSample	android-only	unresolved reference 'R'.
 ui/ComposeViewContextSample.kt/ComposeViewContextPrewarmSample	android-only	unresolved reference 'android'.
