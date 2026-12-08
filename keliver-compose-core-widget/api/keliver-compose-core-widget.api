@@ -435,10 +435,42 @@ public abstract interface class dev/keliver/compose/core/widget/GenFlowRow1 : de
 	public abstract fun verticalArrangement (Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;)V
 }
 
+public abstract interface class dev/keliver/compose/core/widget/GenHorizontalCenteredHeroCarousel1 : dev/keliver/widget/Widget {
+	public abstract fun contentAfter (I)V
+	public abstract fun contentBefore (I)V
+	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun contentViewport (Lkotlin/jvm/functions/Function3;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun itemSpacing-Gh-9aM4 (F)V
+	public abstract fun maxItemWidth-Gh-9aM4 (F)V
+	public abstract fun maxSmallItemWidth-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun minSmallItemWidth-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun userScrollEnabled (Z)V
+}
+
 public abstract interface class dev/keliver/compose/core/widget/GenHorizontalDivider1 : dev/keliver/widget/Widget {
 	public abstract fun color-v9PK9Ao (Ldev/keliver/compose/ui/graphics/Color;)V
 	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun thickness-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenHorizontalMultiBrowseCarousel1 : dev/keliver/widget/Widget {
+	public abstract fun contentAfter (I)V
+	public abstract fun contentBefore (I)V
+	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun contentViewport (Lkotlin/jvm/functions/Function3;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun itemSpacing-Gh-9aM4 (F)V
+	public abstract fun maxSmallItemWidth-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun minSmallItemWidth-WSn74bM (Ldev/keliver/compose/ui/unit/Dp;)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun preferredItemWidth-Gh-9aM4 (F)V
+	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun userScrollEnabled (Z)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenHorizontalPager1 : dev/keliver/widget/Widget {
@@ -455,6 +487,20 @@ public abstract interface class dev/keliver/compose/core/widget/GenHorizontalPag
 	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
 	public abstract fun userScrollEnabled (Z)V
 	public abstract fun verticalAlignment (Ldev/keliver/compose/ui/Alignment$Vertical;)V
+}
+
+public abstract interface class dev/keliver/compose/core/widget/GenHorizontalUncontainedCarousel1 : dev/keliver/widget/Widget {
+	public abstract fun contentAfter (I)V
+	public abstract fun contentBefore (I)V
+	public abstract fun contentPadding (Ldev/keliver/compose/foundation/layout/PaddingValues;)V
+	public abstract fun contentViewport (Lkotlin/jvm/functions/Function3;)V
+	public abstract fun getContent ()Ldev/keliver/widget/Widget$Children;
+	public abstract fun itemSpacing-Gh-9aM4 (F)V
+	public abstract fun itemWidth-Gh-9aM4 (F)V
+	public abstract fun modifierEvent (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun state (Ldev/keliver/compose/remote/RemoteObjectWire;)V
+	public abstract fun stateReport (Lkotlin/jvm/functions/Function1;)V
+	public abstract fun userScrollEnabled (Z)V
 }
 
 public abstract interface class dev/keliver/compose/core/widget/GenIcon1 : dev/keliver/widget/Widget {
@@ -1401,9 +1447,12 @@ public abstract interface class dev/keliver/compose/core/widget/KeliverComposeCo
 	public abstract fun GenHeight1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenHeight1;)V
 	public abstract fun GenHeight2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenHeight2;)V
 	public abstract fun GenHeightIn1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenHeightIn1;)V
+	public abstract fun GenHorizontalCenteredHeroCarousel1 ()Ldev/keliver/compose/core/widget/GenHorizontalCenteredHeroCarousel1;
 	public abstract fun GenHorizontalDivider1 ()Ldev/keliver/compose/core/widget/GenHorizontalDivider1;
+	public abstract fun GenHorizontalMultiBrowseCarousel1 ()Ldev/keliver/compose/core/widget/GenHorizontalMultiBrowseCarousel1;
 	public abstract fun GenHorizontalPager1 ()Ldev/keliver/compose/core/widget/GenHorizontalPager1;
 	public abstract fun GenHorizontalScroll1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenHorizontalScroll1;)V
+	public abstract fun GenHorizontalUncontainedCarousel1 ()Ldev/keliver/compose/core/widget/GenHorizontalUncontainedCarousel1;
 	public abstract fun GenIcon1 ()Ldev/keliver/compose/core/widget/GenIcon1;
 	public abstract fun GenIcon2 ()Ldev/keliver/compose/core/widget/GenIcon2;
 	public abstract fun GenIconButton1 ()Ldev/keliver/compose/core/widget/GenIconButton1;

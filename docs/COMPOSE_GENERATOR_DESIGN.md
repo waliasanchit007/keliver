@@ -2075,7 +2075,7 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
 - **The plugin follows both IDs.** `withId("app.cash.zipline")` fires for the fork's `dev.keliver.zipline` too (the
   fork's jar declares both); `FixtureTest.theForksPluginIdWiresTheManifestToo` applies the adopters' ID.
 
-## 35. MS4-50: Material 3 1.4's additions (WideNavigationRail; carousels and loading indicators not yet)
+## 35. MS4-50, MS4-50b: Material 3 1.4's additions (WideNavigationRail and the carousels; loading indicators not yet)
 
 - **What the pinned Compose has.** The stack's Material 3 is the JetBrains `material3` 1.9.0 artifact (on CMP 1.12.2), which
   carries AndroidX material3 1.4.0's API. It has `WideNavigationRail`,
@@ -2099,14 +2099,39 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
   commands. Colours and the item's `iconPosition` follow the existing factory rules (`WideNavigationRailDefaults.colors`,
   `WideNavigationRailItemDefaults.colors` and `.iconPositionFor` are factories in the lock). `windowInsets`, `arrangement`
   and `interactionSource` stay host-side or error overloads, as for the other navigation widgets.
-- **The carousels are not in this slice.** `HorizontalMultiBrowseCarousel` and `HorizontalUncontainedCarousel` take
-  `content: @Composable CarouselItemScope.(itemIndex: Int) -> Unit`. The classifier calls that K5 (guest data), a slot
-  type with no producer. A carousel is a windowed collection like `HorizontalPager` (the host decides which items it
-  lays out): it needs a `CarouselItemScope` entry in `TypeMap.lazyScopes` with a hand-written guest window
-  (`rememberCarouselWindow`, as `PagerDsl.kt`'s), the item count read from `rememberCarouselState`'s sampled
-  `itemCount`, `CarouselState` (`initialItem=currentItem`) as a remote object, and the scope's member modifiers
-  (`maskClip`, `maskBorder`; `carouselItemInfo` is a synchronous read and stays excluded). A first generator run with
-  those config lines produced the state, the scope and its two modifiers and left the two widgets as error stubs naming
-  K5; the config was taken out again so no half-feature ships. Google's five carousel samples are `android-only` (they use
-  `R.drawable` and `stringResource`), so they cannot be the gate; the corpus sample must be generated. Costed at about
-  1.5 agent-days (window and host renderer 1, command tests and pixels 0.5).
+- **The carousels (MS4-50b).** `HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel` and
+  `HorizontalCenteredHeroCarousel` (as cheap as the other two: one more declaration line) take
+  `content: @Composable CarouselItemScope.(itemIndex: Int) -> Unit`. By its type alone that is K5 (guest data), a slot
+  kind with no producer; but the host, not the guest, decides which items a carousel lays out, as it does for a pager's
+  pages. So `CarouselItemScope` joins `HOST_CHOOSES` (K7) and `TypeMap.lazyScopes` (K9 windowed content), and the
+  carousel is built exactly as `HorizontalPager` is (§16, MS4-38): the generator's `LazyScope.pager` flag (now "pages or
+  items") picks the indexed form.
+  - **The guest's window.** `rememberCarouselWindow(state, content)` (`CarouselDsl.kt`, hand-written like
+    `PagerDsl.kt`) makes a `LazyWindow` that composes the items around the one the host reports laid out, each an
+    `ExtraLazyItem`; items outside it are placeholders. The item count is the one the screen gave
+    `rememberCarouselState(initialItem, itemCount)`: the generated proxy samples that lambda and sends it, and the
+    window reads it from the proxy's wire (`itemCount`), so both sides count the same items. The initial item is the
+    `currentItem` field, peeked. The wire's synthetic properties are the lazy ones (`content.before`, `.after`,
+    `.viewport`) and `state.report`.
+  - **The host's renderer.** The generated widget calls the real carousel with
+    `content = { item -> lazyPage(…) }`, where `CarouselItemScope.lazyPage` (in `LazyRuntime.kt`) renders the guest's item
+    in the carousel's **real** `CarouselItemScope`, so `maskClip` and `maskBorder` (the scope's two member modifiers,
+    generated as scoped modifiers whose host conversion runs `with(scope)`) are the real ones. The guest's scope
+    interface carries the same two members and forwards each as a recorded modifier; nothing about the mask is computed
+    in the guest. **The viewport.** `CarouselState` has no public layout info (its `pagerState` is internal), so
+    `CarouselSource` takes the viewport from the items the carousel composed (each item registers in a
+    `DisposableEffect`) widened to `currentItem`, and is `currentItem` alone before the first layout. There is no fling
+    prediction: the carousel's own fling snaps to the next item, and the window follows its reports.
+  - **`CarouselState` is a G2 remote object** (`initialItem=currentItem`, so the item survives save/restore). Observed
+    fields: `isScrollInProgress`, `currentItem`, `canScrollForward`, `canScrollBackward`, `lastScrolledForward`,
+    `lastScrolledBackward`; awaited commands: `scrollToItem`, `animateScrollToItem` (its `animationSpec` is left to
+    Compose's default). `dispatchRawDelta`/`scroll` (a lambda) and `scrollIndicatorState` are error stubs.
+  - **Excluded, with reasons.** `carouselItemDrawInfo` (the scope's synchronous read of the item's size and mask, a
+    K13 answer: error stub); `rememberMaskShape`; a custom `flingBehavior` (the pager's rule: the carousel's own fling
+    applies; the overload that takes one is an error naming it); `contentPadding` and the item widths cross as values.
+  - **Gate.** `CarouselTest`: each carousel draws the same pixels natively and as a guest at rest and after a tap whose
+    handler sends `scrollToItem(3)` (0 differing); over the real protocol a 500-item carousel composes a window of the
+    items, its two commands reach the real widget and `currentItem` / `canScrollBackward` come back, the window follows.
+    The corpus has the carousel samples. **Google's five carousel samples stay `android-only`**
+    (`R.drawable`, `stringResource`, an `activity` reference): they are not the gate, and each is listed in
+    `samples.manifest` with its first blocker.
