@@ -2195,13 +2195,11 @@ public object SegmentedButtonDefaults {
 
 /** The guest's `androidx.compose.material3.SliderDefaults`: the members the generated API names (design §5–§7). */
 public object SliderDefaults {
-  @Deprecated("Keliver: `SliderDefaults.TickSize`: its value could not be read (ExceptionInInitializerError) (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val TickSize: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `SliderDefaults.TickSize`: its value could not be read (ExceptionInInitializerError) (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val TickSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f)
 
-  @Deprecated("Keliver: `SliderDefaults.TrackStopIndicatorSize`: its value could not be read (LibraryLoadException) (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
-  public val TrackStopIndicatorSize: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `SliderDefaults.TrackStopIndicatorSize`: its value could not be read (LibraryLoadException) (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val TrackStopIndicatorSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f)
 
   /** Creates a [SliderColors] that represents the different colors used in parts of the [Slider] in different states. */
   @androidx.compose.runtime.Composable

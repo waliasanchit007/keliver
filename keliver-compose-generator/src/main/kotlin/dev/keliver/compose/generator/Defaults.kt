@@ -140,6 +140,9 @@ class DefaultsMirror(
             when (val found = property(ownerFq, name)) {
               is Member.Snapshot -> found.copy(deprecated = dep)
               is Member.Reference -> found.copy(deprecated = dep)
+              // rv-417 L1: the object cannot be loaded here (`SliderDefaults` needs Skiko for a `Path()` field), so the value is the
+              // design token its initialiser names (`SliderTokens.TickMarksContainerSize`), read as a snapshot is.
+              is Member.Unsupported -> tokenFallback(ownerFq, name, source, found) ?: found
               else -> found
             }
           }
@@ -151,6 +154,14 @@ class DefaultsMirror(
     } finally {
       sweeping = false
     }
+  }
+
+  private fun tokenFallback(ownerFq: String, name: String, source: SourceProperty, failed: Member.Unsupported): Member? {
+    if (!failed.reason.startsWith("its value could not be read")) return null
+    val type = api.property(ownerFq, name)?.takeIf { it.fq == "androidx.compose.ui.unit.Dp" && !it.nullable } ?: return null
+    val init = source.initializer?.trim()?.takeIf { Regex("""[A-Z]\w*Tokens\.\w+""").matches(it) } ?: return null
+    val literal = snapshotTokens(init, source.imports, packageOf(ownerFq), mirror = true)?.takeIf { it != init } ?: return null
+    return Member.Snapshot(ownerFq, name, type, literal)
   }
 
   /** The swept constants Compose deprecates at WARNING level (carried on the guest's constant), for the generator's report. */
