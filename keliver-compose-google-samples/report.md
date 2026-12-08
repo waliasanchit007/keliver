@@ -7,15 +7,15 @@ guest against the product groups). **Rendered**: compiling and callable with no 
 
 | module | samples | compile | rendered | match | ms4 | experimental | nopr | never | jvm-only | android-only | unmapped |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| material3 | 179 | 54 | 52 | 49 | 100 | 0 | 1 | 6 | 2 | 16 | 0 |
+| material3 | 179 | 63 | 61 | 58 | 91 | 0 | 1 | 6 | 2 | 16 | 0 |
 | foundation | 165 | 29 | 29 | 28 | 56 | 4 | 14 | 45 | 0 | 17 | 0 |
 | foundation-layout | 124 | 33 | 33 | 33 | 54 | 9 | 0 | 5 | 0 | 23 | 0 |
 | animation | 49 | 3 | 3 | 3 | 27 | 2 | 7 | 0 | 0 | 10 | 0 |
 | animation-core | 37 | 6 | 3 | 2 | 20 | 3 | 0 | 4 | 0 | 4 | 0 |
 | ui | 141 | 23 | 20 | 20 | 30 | 3 | 1 | 60 | 3 | 21 | 0 |
-| **all** | 695 | 148 | 140 | 135 | 287 | 21 | 23 | 120 | 5 | 91 | 0 |
+| **all** | 695 | 157 | 149 | 144 | 278 | 21 | 23 | 120 | 5 | 91 | 0 |
 
-**54 of 179 material3 samples compile; 49 match.**
+**63 of 179 material3 samples compile; 58 match.**
 
 ## Google's semantics samples (MS4-45's gate)
 
@@ -30,7 +30,7 @@ The samples that call a semantics modifier (`semantics`, `clearAndSetSemantics`,
 | `material3/NavigationRailSamples.kt/WideNavigationRailResponsiveSample` | ms4 | MS4-19 [FavoriteBorder, Home, MenuOpen, StarBorder] |
 | `material3/RadioButtonSamples.kt/RadioButtonSample` | compiles |  |
 | `material3/SwitchSamples.kt/SwitchSample` | compiles |  |
-| `material3/SwitchSamples.kt/SwitchWithThumbIconSample` | ms4 | overloads/parameters: unresolved reference 'IconSize'. |
+| `material3/SwitchSamples.kt/SwitchWithThumbIconSample` | compiles |  |
 | `material3/TextFieldSamples.kt/TextFieldWithErrorState` | compiles |  |
 | `ui/AutofillSamples.kt/AutofillableTextFieldWithContentTypeSemantics` | compiles |  |
 | `ui/AutofillSamples.kt/AutofillableTextFieldWithFillableDataSemantics` | ms4 | MS4-15 [replace] |
