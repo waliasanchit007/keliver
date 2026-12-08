@@ -192,7 +192,7 @@ class AnimatedContentSameSourceTest {
     val restarts = mutableStateOf(0)
     val first = start { GuestAnimatedContentSlidePanel(guestStep.value) }
     val current = mutableStateOf(first)
-    mount({ current.value },{ key(restarts.value) { NativeAnimatedContentSlidePanel(nativeStep.value) } })
+    mount({ current.value }, { key(restarts.value) { NativeAnimatedContentSlidePanel(nativeStep.value) } })
     nativeStep.value = 1
     guestStep.value = 1
     Snapshot.sendApplyNotifications()
