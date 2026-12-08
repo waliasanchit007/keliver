@@ -54,27 +54,28 @@ class SlotStubMessageTest {
     val (code, text) = compile(
       """
       import dev.keliver.compose.foundation.layout.offset
-      import dev.keliver.compose.foundation.pager.rememberPagerState
       import dev.keliver.compose.material3.LinearProgressIndicator
       import dev.keliver.compose.material3.TabRow
       import dev.keliver.compose.ui.Modifier
+      import dev.keliver.compose.ui.graphics.Color
+      import dev.keliver.compose.ui.graphics.takeOrElse
       import dev.keliver.compose.ui.unit.IntOffset
       @androidx.compose.runtime.Composable fun bad() {
         LinearProgressIndicator(progress = { 0.4f })
         Modifier.offset { IntOffset(8, 4) }
         TabRow(selectedTabIndex = 0, indicator = {}) {}
-        rememberPagerState(pageCount = { 3 })
+        Color.Red.takeOrElse { Color.Blue }
       }
       """.trimIndent(),
     )
     assertEquals(ExitCode.COMPILATION_ERROR, code, text)
     // MS4-51b binds these two K12 parameters: they compile (the guest probes the lambda at its first composition).
-    assertTrue(text.lines().none { "Snippet.kt:8:" in it || "Snippet.kt:9:" in it }, "progress = { } and offset { } compile: $text")
+    assertTrue(text.lines().none { "Snippet.kt:9:" in it || "Snippet.kt:10:" in it }, "progress = { } and offset { } compile: $text")
     // K7: a composable the host chooses, still a compile error (MS4-51b's gate).
-    assertTrue(Regex("""Snippet\.kt:10:.*If you pass 'indicator':.*\(K7\).*cannot choose a composable""").containsMatchIn(text), text)
-    // A K12 parameter MS4-51b does not bind keeps its message, with the alternative in its own type.
-    val pagerLine = text.lines().first { "Snippet.kt:11:" in it }
-    assertTrue("'pageCount'" in pagerLine && "(K12)" in pagerLine && "pageCount = …" in pagerLine, pagerLine)
+    assertTrue(Regex("""Snippet\.kt:11:.*If you pass 'indicator':.*\(K7\).*cannot choose a composable""").containsMatchIn(text), text)
+    // A K12 parameter this slice does not bind (a `() -> Color`) keeps its message, with the alternative in its own type.
+    val colorLine = text.lines().firstOrNull { "Snippet.kt:12:" in it }
+    assertTrue(colorLine != null && "'block'" in colorLine && "(K12)" in colorLine && "animateColorAsState" in colorLine && "0.4f" !in colorLine, text)
   }
 
   /** MS4-51b's gate: a K7 slot whose TYPE has a host-state parameter (a custom slider thumb) still fails to compile with its message. */
