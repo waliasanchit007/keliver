@@ -1,0 +1,245 @@
+{
+  "group": "legacyrecipes",
+  "level": 1,
+  "nextWidgetTag": 9,
+  "nextModifierTag": 1,
+  "widgets": {
+    "legacy.recipes/AnimatedBorder(modifier:androidx.compose.ui.Modifier,cornerRadiusDp:kotlin.Int,strokeWidthDp:kotlin.Int,baseColorArgb:kotlin.Int,cometColorArgb:kotlin.Int,durationMs:kotlin.Int,segmentLenDp:kotlin.Int,onClick:(()->kotlin.Unit)?,effect:kotlin.Int,colorsArgb:kotlin.String,children:@Composable ()->kotlin.Unit)": {
+      "tag": 1,
+      "name": "GenAnimatedBorder1",
+      "params": {
+        "modifier": 1,
+        "cornerRadiusDp": 2,
+        "strokeWidthDp": 3,
+        "baseColorArgb": 4,
+        "cometColorArgb": 5,
+        "durationMs": 6,
+        "segmentLenDp": 7,
+        "onClick": 8,
+        "effect": 9,
+        "colorsArgb": 10,
+        "children": 11
+      },
+      "since": 1,
+      "wire": {
+        "cornerRadiusDp": 1,
+        "strokeWidthDp": 1,
+        "baseColorArgb": 1,
+        "cometColorArgb": 1,
+        "durationMs": 1,
+        "segmentLenDp": 1,
+        "onClick": 1,
+        "effect": 1,
+        "colorsArgb": 1,
+        "children": 1
+      }
+    },
+    "legacy.recipes/BlurBox(radiusDp:kotlin.Int,modifier:androidx.compose.ui.Modifier,content:@Composable ()->kotlin.Unit)": {
+      "tag": 8,
+      "name": "GenBlurBox1",
+      "params": {
+        "radiusDp": 1,
+        "modifier": 2,
+        "content": 3
+      },
+      "since": 1,
+      "wire": {
+        "radiusDp": 1,
+        "content": 1
+      }
+    },
+    "legacy.recipes/GradientBackground(startArgb:kotlin.Int,endArgb:kotlin.Int,modifier:androidx.compose.ui.Modifier,cornerRadiusDp:kotlin.Int,content:@Composable ()->kotlin.Unit)": {
+      "tag": 7,
+      "name": "GenGradientBackground1",
+      "params": {
+        "startArgb": 1,
+        "endArgb": 2,
+        "modifier": 3,
+        "cornerRadiusDp": 4,
+        "content": 5
+      },
+      "since": 1,
+      "wire": {
+        "startArgb": 1,
+        "endArgb": 1,
+        "cornerRadiusDp": 1,
+        "content": 1
+      }
+    },
+    "legacy.recipes/RichText(spans:kotlin.String,modifier:androidx.compose.ui.Modifier,fontSize:kotlin.Int,bold:kotlin.Boolean,align:kotlin.Int,lineHeightSp:kotlin.Int,maxLines:kotlin.Int,colorArgb:kotlin.Int)": {
+      "tag": 2,
+      "name": "GenRichText1",
+      "params": {
+        "spans": 1,
+        "modifier": 2,
+        "fontSize": 3,
+        "bold": 4,
+        "align": 5,
+        "lineHeightSp": 6,
+        "maxLines": 7,
+        "colorArgb": 8
+      },
+      "since": 1,
+      "wire": {
+        "spans": 1,
+        "fontSize": 1,
+        "bold": 1,
+        "align": 1,
+        "lineHeightSp": 1,
+        "maxLines": 1,
+        "colorArgb": 1
+      }
+    },
+    "legacy.recipes/Shimmer(modifier:androidx.compose.ui.Modifier,widthDp:kotlin.Int,heightDp:kotlin.Int,cornerRadiusDp:kotlin.Int)": {
+      "tag": 5,
+      "name": "GenShimmer1",
+      "params": {
+        "modifier": 1,
+        "widthDp": 2,
+        "heightDp": 3,
+        "cornerRadiusDp": 4
+      },
+      "since": 1,
+      "wire": {
+        "widthDp": 1,
+        "heightDp": 1,
+        "cornerRadiusDp": 1
+      }
+    },
+    "legacy.recipes/StyledBox(modifier:androidx.compose.ui.Modifier,colorArgb:kotlin.Int,gradientStartArgb:kotlin.Int,gradientEndArgb:kotlin.Int,cornerRadiusDp:kotlin.Int,widthDp:kotlin.Int,heightDp:kotlin.Int,paddingDp:kotlin.Int,fillWidth:kotlin.Boolean,contentAlignment:kotlin.Int,offsetYDp:kotlin.Int,elevationDp:kotlin.Int,borderColorArgb:kotlin.Int,borderWidthDp:kotlin.Int,onClick:(()->kotlin.Unit)?,gradientVertical:kotlin.Boolean,gradientColorsArgb:kotlin.String,gradientStops:kotlin.String,gradientDirection:kotlin.Int,cornerTopStartDp:kotlin.Int,cornerTopEndDp:kotlin.Int,cornerBottomStartDp:kotlin.Int,cornerBottomEndDp:kotlin.Int,children:@Composable ()->kotlin.Unit)": {
+      "tag": 3,
+      "name": "GenStyledBox1",
+      "params": {
+        "modifier": 1,
+        "colorArgb": 2,
+        "gradientStartArgb": 3,
+        "gradientEndArgb": 4,
+        "cornerRadiusDp": 5,
+        "widthDp": 6,
+        "heightDp": 7,
+        "paddingDp": 8,
+        "fillWidth": 9,
+        "contentAlignment": 10,
+        "offsetYDp": 11,
+        "elevationDp": 12,
+        "borderColorArgb": 13,
+        "borderWidthDp": 14,
+        "onClick": 15,
+        "gradientVertical": 16,
+        "gradientColorsArgb": 17,
+        "gradientStops": 18,
+        "gradientDirection": 19,
+        "cornerTopStartDp": 20,
+        "cornerTopEndDp": 21,
+        "cornerBottomStartDp": 22,
+        "cornerBottomEndDp": 23,
+        "children": 24
+      },
+      "since": 1,
+      "wire": {
+        "colorArgb": 1,
+        "gradientStartArgb": 1,
+        "gradientEndArgb": 1,
+        "cornerRadiusDp": 1,
+        "widthDp": 1,
+        "heightDp": 1,
+        "paddingDp": 1,
+        "fillWidth": 1,
+        "contentAlignment": 1,
+        "offsetYDp": 1,
+        "elevationDp": 1,
+        "borderColorArgb": 1,
+        "borderWidthDp": 1,
+        "onClick": 1,
+        "gradientVertical": 1,
+        "gradientColorsArgb": 1,
+        "gradientStops": 1,
+        "gradientDirection": 1,
+        "cornerTopStartDp": 1,
+        "cornerTopEndDp": 1,
+        "cornerBottomStartDp": 1,
+        "cornerBottomEndDp": 1,
+        "children": 1
+      }
+    },
+    "legacy.recipes/StyledText(text:kotlin.String,modifier:androidx.compose.ui.Modifier,fontSize:kotlin.Int,bold:kotlin.Boolean,colorArgb:kotlin.Int,align:kotlin.Int,maxLines:kotlin.Int,overflow:kotlin.Int,lineHeightSp:kotlin.Int,letterSpacingX100:kotlin.Int,italic:kotlin.Boolean,underline:kotlin.Boolean,strikethrough:kotlin.Boolean,weight:kotlin.Int,colorRole:kotlin.Int)": {
+      "tag": 4,
+      "name": "GenStyledText1",
+      "params": {
+        "text": 1,
+        "modifier": 2,
+        "fontSize": 3,
+        "bold": 4,
+        "colorArgb": 5,
+        "align": 6,
+        "maxLines": 7,
+        "overflow": 8,
+        "lineHeightSp": 9,
+        "letterSpacingX100": 10,
+        "italic": 11,
+        "underline": 12,
+        "strikethrough": 13,
+        "weight": 14,
+        "colorRole": 15
+      },
+      "since": 1,
+      "wire": {
+        "text": 1,
+        "fontSize": 1,
+        "bold": 1,
+        "colorArgb": 1,
+        "align": 1,
+        "maxLines": 1,
+        "overflow": 1,
+        "lineHeightSp": 1,
+        "letterSpacingX100": 1,
+        "italic": 1,
+        "underline": 1,
+        "strikethrough": 1,
+        "weight": 1,
+        "colorRole": 1
+      }
+    },
+    "legacy.recipes/Theme(modifier:androidx.compose.ui.Modifier,dark:kotlin.Boolean,primaryArgb:kotlin.Int,onPrimaryArgb:kotlin.Int,secondaryArgb:kotlin.Int,onSecondaryArgb:kotlin.Int,surfaceArgb:kotlin.Int,onSurfaceArgb:kotlin.Int,surfaceVariantArgb:kotlin.Int,onSurfaceVariantArgb:kotlin.Int,backgroundArgb:kotlin.Int,onBackgroundArgb:kotlin.Int,errorArgb:kotlin.Int,outlineArgb:kotlin.Int,content:@Composable ()->kotlin.Unit)": {
+      "tag": 6,
+      "name": "GenTheme1",
+      "params": {
+        "modifier": 1,
+        "dark": 2,
+        "primaryArgb": 3,
+        "onPrimaryArgb": 4,
+        "secondaryArgb": 5,
+        "onSecondaryArgb": 6,
+        "surfaceArgb": 7,
+        "onSurfaceArgb": 8,
+        "surfaceVariantArgb": 9,
+        "onSurfaceVariantArgb": 10,
+        "backgroundArgb": 11,
+        "onBackgroundArgb": 12,
+        "errorArgb": 13,
+        "outlineArgb": 14,
+        "content": 15
+      },
+      "since": 1,
+      "wire": {
+        "dark": 1,
+        "primaryArgb": 1,
+        "onPrimaryArgb": 1,
+        "secondaryArgb": 1,
+        "onSecondaryArgb": 1,
+        "surfaceArgb": 1,
+        "onSurfaceArgb": 1,
+        "surfaceVariantArgb": 1,
+        "onSurfaceVariantArgb": 1,
+        "backgroundArgb": 1,
+        "onBackgroundArgb": 1,
+        "errorArgb": 1,
+        "outlineArgb": 1,
+        "content": 1
+      }
+    }
+  },
+  "modifiers": {},
+  "nextFactoryTag": 1,
+  "factories": {}
+}
