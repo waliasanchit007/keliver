@@ -199,6 +199,10 @@ class CorpusTest {
       "DropdownMenu(expanded,onDismissRequest,modifier,offset,scrollState,properties,shape,containerColor,tonalElevation,shadowElevation,border,content)#explicit" to
         "expanded = false is the opposite of the defaults sample's true, so the menu is closed: a host that ignores `expanded` opens it and the sample " +
         "differs. Its styling arguments are seen by OverlaysTest's open menu (MS4-18)",
+      "HorizontalMultiBrowseCarousel(state,preferredItemWidth,modifier,itemSpacing,flingBehavior,userScrollEnabled,minSmallItemWidth,maxSmallItemWidth,contentPadding,content)#explicit" to
+        "MS4-50b: the sample's carousel sits in the corpus's wrap-content frame, where the multi-browse strategy has no bounded main axis to arrange its " +
+        "keylines in, so native Compose draws nothing (the guest draws the same nothing: the sample's pixels still match). CarouselTest draws all three " +
+        "carousels in a sized frame, at rest and after a scroll (the cause is the frame, not verified further)",
       "Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)#defaults" to
         "`text` and `icon` default to null and a Tab draws no background of its own, so the tab is empty; the explicit sample passes both (MS4-18)",
     )

@@ -51,6 +51,8 @@ class GeneratedCorpusIngestTest {
     "NavigationPanel.kt" to listOf("NavigationPanel"),
     // MS4-50: a wide navigation rail on its state (expand command, railExpanded items).
     "WideRailPanel.kt" to listOf("WideRailPanel"),
+    // MS4-50b: the three carousels on their state (scope modifiers, a tap that scrolls).
+    "CarouselPanel.kt" to listOf("CarouselPanel"),
     // MS4-18 slice 2: core's containers, each driven through its state handle (drawer, snackbar, swipe, pull to refresh) and a complete Scaffold.
     // MS4-18 remainder: onDismiss, initialValue, the styled drawer items, the guest indicator (colours; a branching one).
     "ContainersPanel.kt" to listOf(
@@ -86,14 +88,15 @@ class GeneratedCorpusIngestTest {
       // MS4-50 on top: + WideNavigationRail, WideNavigationRailItem, their two factories, WideNavigationRailState (6 samples):
       // 14 widgets read (the factory samples now read their factories and stop at the next cause: 1 "not in the ED0 value
       // table" row, 3 "not an action" rows): 419/821.
-      functions = 419,
-      widgets = 821,
+      // MS4-50b on top: + the carousels' samples (8 functions, 8 widgets read; 8 more "not in the ED0 value table" rows): 427/829.
+      functions = 427,
+      widgets = 829,
       raws = mapOf(
         "has no value type" to 2,
         "is not a String literal, template or binding" to 3,
         "is not a derived local" to 3,
         "is not an action" to 145,
-        "is not in the ED0 value table" to 27,
+        "is not in the ED0 value table" to 35,
         "is outside the Compose ingest subset" to 1,
         "matches no generated overload" to 83,
         "takes no trailing lambda" to 7,
@@ -199,6 +202,9 @@ class GeneratedCorpusIngestTest {
         )
       }
     }
+    java.io.File("/Users/sanchit.walia/NonWork/keliver-wt/ms4-50b/build/raw-actual.json").writeText( // TEMP-DUMP
+      actual.joinToString(",\n", "[\n", "\n]\n") { r -> "[" + listOf(r.file, r.function, r.text, r.reason).joinToString(",") { kotlinx.serialization.json.JsonPrimitive(it).toString() } + "]" },
+    )
     val expected = javaClass.getResourceAsStream("/dev/keliver/portal/ingest/generated-compose-raw-expectations.json")!!
       .bufferedReader().use { Json.parseToJsonElement(it.readText()).jsonArray }
       .map { row -> row.jsonArray.map { it.jsonPrimitive.content }.let { RawExpectation(it[0], it[1], it[2], it[3]) } }
