@@ -79,7 +79,7 @@ public fun BasicText(
     softWrap = softWrap,
     maxLines = maxLines,
     minLines = minLines,
-    inlineContent = { dev.keliver.compose.internal.composeInlineContent(inlineContent) },
+    inlineContent = { dev.keliver.compose.internal.ComposeInlineContent(inlineContent) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )

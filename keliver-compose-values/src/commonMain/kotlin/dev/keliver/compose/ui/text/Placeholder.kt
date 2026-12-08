@@ -35,7 +35,9 @@ public class Placeholder(
     placeholderVerticalAlign: PlaceholderVerticalAlign = this.placeholderVerticalAlign,
   ): Placeholder = Placeholder(width, height, placeholderVerticalAlign)
 
-  override fun equals(other: Any?): Boolean = other is Placeholder && other.width == width && other.height == height &&
+  override fun equals(other: Any?): Boolean = other is Placeholder &&
+    other.width == width &&
+    other.height == height &&
     other.placeholderVerticalAlign == placeholderVerticalAlign
 
   override fun hashCode(): Int = 31 * (31 * width.hashCode() + height.hashCode()) + placeholderVerticalAlign.hashCode()

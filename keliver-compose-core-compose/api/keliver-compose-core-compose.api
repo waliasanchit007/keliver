@@ -1281,7 +1281,7 @@ public final class dev/keliver/compose/internal/HostWords {
 }
 
 public final class dev/keliver/compose/internal/InlineContentKt {
-	public static final fun composeInlineContent (Ljava/util/Map;Landroidx/compose/runtime/Composer;I)V
+	public static final fun ComposeInlineContent (Ljava/util/Map;Landroidx/compose/runtime/Composer;I)V
 }
 
 public final class dev/keliver/compose/internal/KeyboardActionBinding {

@@ -26,6 +26,12 @@ import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import dev.keliver.compose.ui.text.ParagraphStyle as K_ParagraphStyle
+import dev.keliver.compose.ui.text.ParagraphStyleCodec
+import dev.keliver.compose.ui.text.SpanStyle as K_SpanStyle
+import dev.keliver.compose.ui.text.SpanStyleCodec
+import dev.keliver.compose.ui.text.TextLinkStyles as K_TextLinkStyles
+import dev.keliver.compose.ui.text.TextLinkStylesCodec
 import dev.keliver.compose.wire.AnnotatedStringWire
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -33,12 +39,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
-import dev.keliver.compose.ui.text.ParagraphStyle as K_ParagraphStyle
-import dev.keliver.compose.ui.text.ParagraphStyleCodec
-import dev.keliver.compose.ui.text.SpanStyle as K_SpanStyle
-import dev.keliver.compose.ui.text.SpanStyleCodec
-import dev.keliver.compose.ui.text.TextLinkStyles as K_TextLinkStyles
-import dev.keliver.compose.ui.text.TextLinkStylesCodec
 
 /**
  * MS4-49 (docs/COMPOSE_GENERATOR_DESIGN.md §38): a `Text(AnnotatedString)`'s string on the host. Compose's own

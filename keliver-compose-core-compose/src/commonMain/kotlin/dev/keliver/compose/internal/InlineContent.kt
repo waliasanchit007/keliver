@@ -27,7 +27,7 @@ import dev.keliver.compose.foundation.text.InlineTextContent
  * The generated stubs call this.
  */
 @Composable
-public fun composeInlineContent(content: Map<String, InlineTextContent>) {
+public fun ComposeInlineContent(content: Map<String, InlineTextContent>) {
   for ((id, entry) in content) {
     key(id) {
       ExtraInlineContent(

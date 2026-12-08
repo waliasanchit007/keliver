@@ -567,7 +567,7 @@ class Emitter(
             SlotArg.CONSTRAINTS -> "$f(BoxWithConstraintsScopeInstance(m[0], m[1], m[2], m[3]))"
             SlotArg.PLACER -> "$f { dev.keliver.compose.extras.SlotPlaceholder(\"$n\") }"
             // MS4-49 (§38): the map's entries are composed as the children `ExtraInlineContent`.
-            SlotArg.INLINE -> "dev.keliver.compose.internal.composeInlineContent($f)"
+            SlotArg.INLINE -> "dev.keliver.compose.internal.ComposeInlineContent($f)"
           }
           val call = when {
             c.slotArg == SlotArg.NONE && !c.present -> "${inst?.let { "$it." } ?: ""}$n()"

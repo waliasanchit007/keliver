@@ -2147,7 +2147,7 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
   (the listeners are made once per distinct wire), so a recomposition does not relayout the text; the style colours resolve
   each composition, so a theme reference follows the theme.
 - **Inline content is a slot.** `inlineContent: Map<String, InlineTextContent>` is the generator's new `SlotArg.INLINE`: the
-  schema property is a `@Children` list, the guest stub composes `composeInlineContent(map)`, which emits one
+  schema property is a `@Children` list, the guest stub composes `ComposeInlineContent(map)`, which emits one
   `ExtraInlineContent` (tag 507; the id, the placeholder's `width`/`height` as `TextUnit`s and its vertical alignment as
   Compose's own number 1–7) per entry with the entry's composable as ITS children, and the host's renderer makes the map
   from those children (`rememberHostInlineContent`): `InlineTextContent(Placeholder(…)) { child.Render() }`, so Compose's
