@@ -149,6 +149,27 @@ object TypeMap {
   )
   const val ACTION_BINDING_WIRE = "dev.keliver.compose.wire.KeyboardActionsWire"
 
+  /**
+   * MS4-51b (design §37), its own emitter class: per-frame value lambdas (K12) the binding serves, by canonical shape. The
+   * guest's stub sends the lambda's probed form ([PER_FRAME_WIRE], from [PerFrameBinding.probe] in keliver-compose-values)
+   * and the host's renderer passes Compose a lambda that evaluates it each frame ([PerFrameBinding.host], core-composeui's
+   * PerFrame.kt). Only for a group that sets `perFrameBindings` ([perFrameEnabled], reset by every run); elsewhere the
+   * shapes stay K12 error stubs.
+   */
+  class PerFrameBinding(val probe: String, val host: String)
+
+  val perFrame: Map<String, PerFrameBinding> = mapOf(
+    "()->kotlin.Float" to PerFrameBinding("dev.keliver.compose.perframe.perFrameFloat", "rememberHostPerFrameFloat"),
+    "androidx.compose.ui.unit.Density.()->androidx.compose.ui.unit.IntOffset" to
+      PerFrameBinding("dev.keliver.compose.perframe.perFrameIntOffset", "rememberHostPerFrameIntOffset"),
+  )
+  const val PER_FRAME_WIRE = "dev.keliver.compose.wire.PerFrameForm"
+  var perFrameEnabled: Boolean = false
+
+  /** The binding of a per-frame lambda parameter of type [t], or null (not bound: the K12 error stub stays). */
+  fun perFrameOf(t: TypeRef): PerFrameBinding? =
+    if (perFrameEnabled && t.isFunction && !t.composable && !t.suspend && !t.nullable) perFrame[t.canonical()] else null
+
   fun isMapped(t: TypeRef): Boolean = !t.isFunction &&
     (
       (t.args.isEmpty() && (t.fq in mirrored || t.fq in primitives || t.fq == IMAGE_MODEL || t.fq in opaque || t.fq in callRecord || t.fq in actionBinding)) ||
@@ -239,7 +260,7 @@ object TypeMap {
   const val REMOTE_REPORT = "dev.keliver.compose.remote.RemoteReport"
 
   /** The type as the guest and the schema write it. */
-  fun wireType(t: TypeRef, nullable: Boolean): String = when (t.fq) {
+  fun wireType(t: TypeRef, nullable: Boolean): String = if (perFrameOf(t) != null) PER_FRAME_WIRE else when (t.fq) {
     IMAGE_MODEL -> "kotlin.String?"
     in remoteState -> REMOTE_WIRE + if (nullable) "?" else ""
     in callRecord -> CALL_RECORD_WIRE + if (nullable) "?" else ""
@@ -247,8 +268,11 @@ object TypeMap {
     else -> (wireValue[t.fq] ?: generic[t.fq] ?: mirrorFq(t.fq)) + if (nullable) "?" else ""
   }
 
-  /** Mirrors written by hand in keliver-compose-values that never travel alone: no placeholder for them. */
-  val handWritten: Set<String> = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset")
+  /**
+   * Mirrors written by hand in keliver-compose-values that never travel alone: no placeholder for them. `Density` (MS4-51b) is
+   * the receiver of a per-frame `offset { … }` lambda, an interface with no members yet (§37).
+   */
+  val handWritten: Set<String> = setOf("androidx.compose.ui.unit.IntSize", "androidx.compose.ui.unit.IntOffset", "androidx.compose.ui.unit.Density")
 
   /** Parameter types an animated reference can stand for (`animate*AsState`, Gate B-e). */
   val animatable: Set<String> = setOf("kotlin.Float", "androidx.compose.ui.unit.Dp", "androidx.compose.ui.graphics.Color")
@@ -385,6 +409,8 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
       // K11: a widget's event may carry a host value with a reverse decoder (its own property); a modifier's
       // event a primitive, or (MS4-46) a host value with a payload-word codec (`onSizeChanged`'s IntSize).
       t.functionParams.all { if (decl.kind == DeclKind.WIDGET) TypeMap.isEventArg(it) else TypeMap.isPrimitive(it) || TypeMap.isWordsArg(it) } -> ParamKind.EVENT
+    // MS4-51b (§37): a per-frame value lambda the binding serves crosses as its probed form (a widget's or a modifier's).
+    decl.kind != DeclKind.SCOPED_MODIFIER && TypeMap.perFrameOf(t) != null -> ParamKind.VALUE
     // A remote object's state (MS4-43): bound to the widget that takes it (RemoteObjectEmit.kt).
     decl.kind == DeclKind.WIDGET && t.fq in TypeMap.remoteState && t.args.isEmpty() && !t.nullable && !t.isFunction -> ParamKind.VALUE
     // MS4-17d: a call record crosses as a widget's own parameter only (design §30); a modifier's or a nullable
@@ -409,6 +435,7 @@ fun classify(decl: DeclInfo, unsupportedDefault: (String) -> String? = { null })
     kind != ParamKind.VALUE || !p.hasDefault -> DefaultCase.NONE
     t.fq in TypeMap.hostState || t.fq in TypeMap.remoteState -> DefaultCase.LITERAL // a handle: always sent
     t.fq in TypeMap.actionBinding -> DefaultCase.LITERAL // a binding: always sent
+    TypeMap.perFrameOf(t) != null -> DefaultCase.LITERAL // a form: always sent
     isLiteralDefault(p.defaultText ?: error("${decl.spec}: ${p.name} has a default but no source text")) -> DefaultCase.LITERAL
     else -> DefaultCase.EXPRESSION
   }

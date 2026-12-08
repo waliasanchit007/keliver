@@ -26,6 +26,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -141,6 +142,7 @@ import dev.keliver.compose.core.modifier.ExtraOnFocusEvent
 import dev.keliver.compose.core.modifier.ExtraPress
 import dev.keliver.compose.core.modifier.ExtraProgressSemantics
 import dev.keliver.compose.core.modifier.ExtraSemantics
+import dev.keliver.compose.core.modifier.GenAbsoluteOffset1
 import dev.keliver.compose.core.modifier.GenAlpha1
 import dev.keliver.compose.core.modifier.GenAnimateContentSize1
 import dev.keliver.compose.core.modifier.GenAnimateContentSize2
@@ -172,6 +174,7 @@ import dev.keliver.compose.core.modifier.GenLazyItemScopeFillParentMaxSize1
 import dev.keliver.compose.core.modifier.GenLazyItemScopeFillParentMaxWidth1
 import dev.keliver.compose.core.modifier.GenLazyStaggeredGridItemScopeAnimateItem1
 import dev.keliver.compose.core.modifier.GenOffset1
+import dev.keliver.compose.core.modifier.GenOffset2
 import dev.keliver.compose.core.modifier.GenOnFirstVisible1
 import dev.keliver.compose.core.modifier.GenOnGloballyPositioned1
 import dev.keliver.compose.core.modifier.GenOnPlaced1
@@ -232,6 +235,7 @@ import dev.keliver.compose.core.widget.GenCard2
 import dev.keliver.compose.core.widget.GenCenterAlignedTopAppBar1
 import dev.keliver.compose.core.widget.GenCheckbox1
 import dev.keliver.compose.core.widget.GenCircularProgressIndicator1
+import dev.keliver.compose.core.widget.GenCircularProgressIndicator2
 import dev.keliver.compose.core.widget.GenColumn1
 import dev.keliver.compose.core.widget.GenColumnScopeAnimatedVisibility1
 import dev.keliver.compose.core.widget.GenDismissibleDrawerSheet1
@@ -273,6 +277,7 @@ import dev.keliver.compose.core.widget.GenLazyVerticalGrid1
 import dev.keliver.compose.core.widget.GenLazyVerticalStaggeredGrid1
 import dev.keliver.compose.core.widget.GenLeadingIconTab1
 import dev.keliver.compose.core.widget.GenLinearProgressIndicator1
+import dev.keliver.compose.core.widget.GenLinearProgressIndicator2
 import dev.keliver.compose.core.widget.GenListItem1
 import dev.keliver.compose.core.widget.GenMediumTopAppBar1
 import dev.keliver.compose.core.widget.GenModalDrawerSheet1
@@ -2969,6 +2974,78 @@ internal class ComposeUiGenLinearProgressIndicator1 : GenLinearProgressIndicator
   }
 }
 
+/** Calls the real `androidx.compose.material3.CircularProgressIndicator`. */
+internal class ComposeUiGenCircularProgressIndicator2 : GenCircularProgressIndicator2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_progress: Any? = Unset
+  override fun progress(progress: dev.keliver.compose.wire.PerFrameForm) { if (p_progress != progress) { p_progress = progress; version++ } }
+  private var p_color: Any? = null
+  override fun color(color: dev.keliver.compose.ui.graphics.Color?) { if (p_color != color) { p_color = color; version++ } }
+  private var p_strokeWidth: Any? = null
+  override fun strokeWidth(strokeWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_strokeWidth != strokeWidth) { p_strokeWidth = strokeWidth; version++ } }
+  private var p_trackColor: Any? = null
+  override fun trackColor(trackColor: dev.keliver.compose.ui.graphics.Color?) { if (p_trackColor != trackColor) { p_trackColor = trackColor; version++ } }
+  private var p_gapSize: Any? = null
+  override fun gapSize(gapSize: dev.keliver.compose.ui.unit.Dp?) { if (p_gapSize != gapSize) { p_gapSize = gapSize; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_progress !== Unset) {
+      val progress = rememberHostPerFrameFloat(p_progress as dev.keliver.compose.wire.PerFrameForm?)
+      val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.circularColor
+      val strokeWidth = (p_strokeWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ProgressIndicatorDefaults.CircularStrokeWidth
+      val trackColor = (p_trackColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.circularDeterminateTrackColor
+      val gapSize = (p_gapSize as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ProgressIndicatorDefaults.CircularIndicatorTrackGapSize
+      androidx.compose.material3.CircularProgressIndicator(
+        progress = progress,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenCircularProgressIndicator2),
+        color = color,
+        strokeWidth = strokeWidth,
+        trackColor = trackColor,
+        gapSize = gapSize,
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.LinearProgressIndicator`. */
+internal class ComposeUiGenLinearProgressIndicator2 : GenLinearProgressIndicator2<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_progress: Any? = Unset
+  override fun progress(progress: dev.keliver.compose.wire.PerFrameForm) { if (p_progress != progress) { p_progress = progress; version++ } }
+  private var p_color: Any? = null
+  override fun color(color: dev.keliver.compose.ui.graphics.Color?) { if (p_color != color) { p_color = color; version++ } }
+  private var p_trackColor: Any? = null
+  override fun trackColor(trackColor: dev.keliver.compose.ui.graphics.Color?) { if (p_trackColor != trackColor) { p_trackColor = trackColor; version++ } }
+  private var p_gapSize: Any? = null
+  override fun gapSize(gapSize: dev.keliver.compose.ui.unit.Dp?) { if (p_gapSize != gapSize) { p_gapSize = gapSize; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_progress !== Unset) {
+      val progress = rememberHostPerFrameFloat(p_progress as dev.keliver.compose.wire.PerFrameForm?)
+      val color = (p_color as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.linearColor
+      val trackColor = (p_trackColor as dev.keliver.compose.ui.graphics.Color?)?.toCompose() ?: ProgressIndicatorDefaults.linearTrackColor
+      val gapSize = (p_gapSize as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: ProgressIndicatorDefaults.LinearIndicatorTrackGapSize
+      androidx.compose.material3.LinearProgressIndicator(
+        progress = progress,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenLinearProgressIndicator2),
+        color = color,
+        trackColor = trackColor,
+        gapSize = gapSize,
+      )
+    }
+  }
+}
+
 /** Calls the real `androidx.compose.material3.Checkbox`. */
 internal class ComposeUiGenCheckbox1 : GenCheckbox1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
@@ -5246,6 +5323,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenBadgedBox1(): GenBadgedBox1<@Composable (Modifier) -> Unit> = ComposeUiGenBadgedBox1()
   override fun GenCircularProgressIndicator1(): GenCircularProgressIndicator1<@Composable (Modifier) -> Unit> = ComposeUiGenCircularProgressIndicator1()
   override fun GenLinearProgressIndicator1(): GenLinearProgressIndicator1<@Composable (Modifier) -> Unit> = ComposeUiGenLinearProgressIndicator1()
+  override fun GenCircularProgressIndicator2(): GenCircularProgressIndicator2<@Composable (Modifier) -> Unit> = ComposeUiGenCircularProgressIndicator2()
+  override fun GenLinearProgressIndicator2(): GenLinearProgressIndicator2<@Composable (Modifier) -> Unit> = ComposeUiGenLinearProgressIndicator2()
   override fun GenCheckbox1(): GenCheckbox1<@Composable (Modifier) -> Unit> = ComposeUiGenCheckbox1()
   override fun GenTriStateCheckbox1(): GenTriStateCheckbox1<@Composable (Modifier) -> Unit> = ComposeUiGenTriStateCheckbox1()
   override fun GenSwitch1(): GenSwitch1<@Composable (Modifier) -> Unit> = ComposeUiGenSwitch1()
@@ -5347,6 +5426,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenAlpha1(value: @Composable (Modifier) -> Unit, modifier: GenAlpha1) {}
   override fun GenShadow1(value: @Composable (Modifier) -> Unit, modifier: GenShadow1) {}
   override fun GenOffset1(value: @Composable (Modifier) -> Unit, modifier: GenOffset1) {}
+  override fun GenOffset2(value: @Composable (Modifier) -> Unit, modifier: GenOffset2) {}
+  override fun GenAbsoluteOffset1(value: @Composable (Modifier) -> Unit, modifier: GenAbsoluteOffset1) {}
   override fun GenRotate1(value: @Composable (Modifier) -> Unit, modifier: GenRotate1) {}
   override fun GenScale1(value: @Composable (Modifier) -> Unit, modifier: GenScale1) {}
   override fun GenAnimateContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenAnimateContentSize1) {}
@@ -5438,6 +5519,8 @@ public fun Modifier.applyGenerated(chain: KeliverModifier, owner: GeneratedWidge
         is GenAlpha1 -> run { val alpha = e.alpha.animated(pending, "alpha"); m.alpha(alpha = alpha) }
         is GenShadow1 -> run { val elevation = e.elevation.toCompose(); val shape = e.shape.toCompose(); val clip = (if (e.clipIsDefault) elevation > 0.dp else e.clip); val ambientColor = (if (e.ambientColorIsDefault) DefaultShadowColor else e.ambientColor.toCompose()); val spotColor = (if (e.spotColorIsDefault) DefaultShadowColor else e.spotColor.toCompose()); m.shadow(elevation = elevation, shape = shape, clip = clip, ambientColor = ambientColor, spotColor = spotColor) }
         is GenOffset1 -> run { val x = e.x.toCompose().animated(pending, "x"); val y = e.y.toCompose().animated(pending, "y"); m.offset(x = x, y = y) }
+        is GenOffset2 -> run { val offset = rememberHostPerFrameIntOffset(e.offset); m.offset(offset) }
+        is GenAbsoluteOffset1 -> run { val offset = rememberHostPerFrameIntOffset(e.offset); m.absoluteOffset(offset) }
         is GenRotate1 -> run { val degrees = e.degrees.animated(pending, "degrees"); m.rotate(degrees = degrees) }
         is GenScale1 -> run { val scale = e.scale.animated(pending, "scale"); m.scale(scale = scale) }
         is GenAnimateContentSize1 -> run { val animationSpec = (if (e.animationSpecIsDefault) spring( stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold, ) else e.animationSpec.toCompose<androidx.compose.ui.unit.IntSize>()); m.animateContentSize(animationSpec = animationSpec) }
@@ -5789,6 +5872,7 @@ internal fun defaultsColor(name: String): androidx.compose.ui.graphics.Color? = 
   "ProgressIndicatorDefaults.circularIndeterminateTrackColor" -> androidx.compose.material3.ProgressIndicatorDefaults.circularIndeterminateTrackColor
   "ProgressIndicatorDefaults.linearColor" -> androidx.compose.material3.ProgressIndicatorDefaults.linearColor
   "ProgressIndicatorDefaults.linearTrackColor" -> androidx.compose.material3.ProgressIndicatorDefaults.linearTrackColor
+  "ProgressIndicatorDefaults.circularDeterminateTrackColor" -> androidx.compose.material3.ProgressIndicatorDefaults.circularDeterminateTrackColor
   "BottomAppBarDefaults.containerColor" -> androidx.compose.material3.BottomAppBarDefaults.containerColor
   "NavigationBarDefaults.containerColor" -> androidx.compose.material3.NavigationBarDefaults.containerColor
   "NavigationRailDefaults.ContainerColor" -> androidx.compose.material3.NavigationRailDefaults.ContainerColor

@@ -74,7 +74,8 @@ fun loadConfig(file: File): Config {
     eventEnums = strings("eventEnums"),
     reconcileStringValue = strings("reconcileStringValue"),
     callRecordTypes = strings("callRecordTypes"),
-    moved = o["moved"]?.jsonArray?.map {
+    perFrameBindings = o["perFrameBindings"]?.jsonPrimitive?.boolean ?: false,
+    moved =o["moved"]?.jsonArray?.map {
       val m = it.jsonObject
       val to = m.getValue("to").jsonPrimitive.content
       when {
@@ -135,6 +136,8 @@ fun loadConfig(file: File): Config {
     }
     // MS4-17d: the renderer's replay helper (`replayAs`) is the core runtime's, internal to it.
     require(c.base == null || c.callRecordTypes.isEmpty()) { "${c.group}: a group with a base has no callRecordTypes" }
+    // MS4-51b: the host's evaluator (rememberHostPerFrame*) is core's runtime, internal to it.
+    require(c.base == null || !c.perFrameBindings) { "${c.group}: a group with a base has no perFrameBindings" }
     require(c.base == null || c.handWrittenRemoteObjects.isEmpty()) {
       "${c.group}: a group with a base has widgets only; it may not have handWrittenRemoteObjects"
     }
@@ -280,6 +283,7 @@ fun generate(
   TypeMap.remoteState += config.remoteObjects.map { it.substringBefore('|').substringBefore('#') }
   TypeMap.eventEnums.clear()
   TypeMap.eventEnums += config.eventEnums
+  TypeMap.perFrameEnabled = config.perFrameBindings
   TypeMap.droppedParams.clear()
   TypeMap.droppedParams += config.dropParams
   TypeMap.reconciled.clear()

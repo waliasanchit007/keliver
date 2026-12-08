@@ -1880,6 +1880,10 @@ public object OutlinedTextFieldDefaults {
 
 /** The guest's `androidx.compose.material3.ProgressIndicatorDefaults`: the members the generated API names (design §5–§7). */
 public object ProgressIndicatorDefaults {
+  @Deprecated("Keliver: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  public val CircularDeterminateStrokeCap: Nothing
+    get() = throw UnsupportedOperationException("Keliver: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+
   @Deprecated("Keliver: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val CircularIndeterminateStrokeCap: Nothing
     get() = throw UnsupportedOperationException("Keliver: `ProgressIndicatorDefaults.CircularIndeterminateStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
@@ -1897,10 +1901,18 @@ public object ProgressIndicatorDefaults {
   public val LinearStrokeCap: Nothing
     get() = throw UnsupportedOperationException("Keliver: `ProgressIndicatorDefaults.LinearStrokeCap`: a androidx.compose.ui.graphics.StrokeCap has no mirror (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
+  /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  public val LinearTrackStopIndicatorSize: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(4f)
+
   /** A reference: the host reads `ProgressIndicatorDefaults.circularColor` where the widget renders. */
   public val circularColor: dev.keliver.compose.ui.graphics.Color
     @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.Color.reference("ProgressIndicatorDefaults.circularColor")
+
+  /** A reference: the host reads `ProgressIndicatorDefaults.circularDeterminateTrackColor` where the widget renders. */
+  public val circularDeterminateTrackColor: dev.keliver.compose.ui.graphics.Color
+    @androidx.compose.runtime.Composable
+    get() = dev.keliver.compose.ui.graphics.Color.reference("ProgressIndicatorDefaults.circularDeterminateTrackColor")
 
   /** A reference: the host reads `ProgressIndicatorDefaults.circularIndeterminateTrackColor` where the widget renders. */
   public val circularIndeterminateTrackColor: dev.keliver.compose.ui.graphics.Color
