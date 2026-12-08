@@ -126,6 +126,12 @@ class PerFrameProbeTest {
     assertEquals(3, c.slopes.size, "$c")
     assertEquals(1f, c.intercepts[0])
     assertEquals(0f, c.intercepts[2])
+    // The line itself is exact, not a ULP off: the bisection leaves its outermost probes one float inside the corners,
+    // where the fitted slope is -0.99999997 (PerFrameTest's ring differed by a pixel on 2 of 31 frames before the snap).
+    assertEquals(-1f, c.slopes[1], "$c")
+    assertEquals(1f, c.intercepts[1], "$c")
+    val m = measure(form, 0f..1f) { (1f - it).coerceIn(0f, 1f) }
+    assertEquals(0, m.notBitwise, "every input bitwise: $c")
     assertWithin(form, 0f..1f, "(1f - p).coerceIn(0f, 1f)") { (1f - it).coerceIn(0f, 1f) }
   }
 

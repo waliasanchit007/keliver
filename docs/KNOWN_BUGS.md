@@ -884,6 +884,28 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
+### U57. Per-frame value lambdas: what slice 1 of the binding leaves — OPEN, KNOWN DIFFERENCE (found 2026-12-09, MS4-51b slice 1)
+
+`LinearProgressIndicator(progress = { … })`, `CircularProgressIndicator(progress = { … })`, `Modifier.offset { … }` and
+`Modifier.absoluteOffset { … }` take the lambda; the guest probes it and the host evaluates its form each frame
+(COMPOSE_GENERATOR_DESIGN.md §37). What still differs from native Compose:
+- **Every unrecognised form throws `PerFrameLambdaException` at the stub's first composition, in release builds too.**
+  The note's release behaviour (send the value at rest, report once) and the debug-build sampled check are MS4-51b's
+  remainder. A lambda that branches between the probes (a jump no probe lands near) or reads a plain `var` that changes
+  after probing draws the probed form, silently, until then.
+- **A rounded component may be one pixel off** where the exact value is within 4 ULPs of a half (`roundToInt()` of a
+  fitted line: the probe test measured 9 of 6 002 inputs for `-120x + 24.4`). The gate's frames never land there.
+- **`Density` has no members in the guest**: `offset { IntOffset(8.dp.roundToPx(), 0) }` does not compile; write pixels.
+- **The probe runs at composition** (230–440 lambda calls), and again on every change of the animation's target or of
+  guest state the lambda reads; not after the first frame, and with no per-site budget. Its time on QuickJS and on a
+  device is not measured.
+- **Not bound yet** (they keep their error stubs and messages): `graphicsLayer {}`'s setters, remote-object fields as inputs
+  (`SwipeToDismissBoxState.progress`), `() -> Dp`/`() -> Color`/`() -> Int` parameters. A lambda that reads a remote
+  object's observed field (`{ state.progress }`) compiles today and is treated as guest state: a constant form, re-sent
+  at each host report of the field, so it lags the gesture as U51 does (one batch per report).
+
+Owner: MS4-51b's remainder (the MS4_PLAN row).
+
 ### U54. Semantics actions: the answer is dropped, and what has no guest form — OPEN, RECORDED (found 2026-12-07, MS4-45 slice 2; maintainer's rulings 2026-12-08)
 
 - **The Boolean a guest's action returns is dropped** (K13, design §34): the host answers `true` to the accessibility

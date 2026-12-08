@@ -2074,3 +2074,107 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
   can ask for it if its refusal needs the distinction.
 - **The plugin follows both IDs.** `withId("app.cash.zipline")` fires for the fork's `dev.keliver.zipline` too (the
   fork's jar declares both); `FixtureTest.theForksPluginIdWiresTheManifestToo` applies the adopters' ID.
+
+## 37. MS4-51b slice 1: per-frame value lambdas, the binding
+
+The mechanism of [`PER_FRAME_LAMBDAS.md`](PER_FRAME_LAMBDAS.md) (run-time probing, §3.1), in the product, with its first
+three bindings. A K12 value lambda (`progress = { … }`, `offset { … }`) no longer crosses as values the guest re-sends:
+the guest runs it against probe values of the ONE animated input it reads, recognises its form, and sends the form once;
+the host evaluates the form each frame against its own run of that animation. Nothing crosses while the input moves.
+
+**What landed.**
+- **The emitter class** (§2.2's one emitter per mechanism): a function type the generator maps to a per-frame binding
+  (`TypeMap.perFrame`: `() -> Float` and `Density.() -> IntOffset`) classifies as a value whose wire type is
+  `PerFrameForm`. The guest stub calls the probe (`perFrameFloat(site, lambda)`, `perFrameIntOffset(site, lambda)`) and
+  sends its result; the host renderer passes Compose `rememberHostPerFrameFloat(form)` /
+  `rememberHostPerFrameIntOffset(form)`, a lambda Compose reads in its own phase (draw for the indicators, placement
+  for `offset {}`), so a moving input invalidates that phase only, as natively. A group opts in with
+  `"perFrameBindings": true` in its config (core only; a dependency group with `base` may not); without it the K12
+  stubs of MS4-09 stay.
+- **Declarations bound:** `LinearProgressIndicator(progress: () -> Float, …, gapSize, drawStopIndicator)`,
+  `CircularProgressIndicator(progress: () -> Float, …, gapSize)`, `Modifier.offset(offset: Density.() -> IntOffset)`
+  and `Modifier.absoluteOffset(…)`. The overloads Material 3 deprecates stay error stubs naming these.
+- **The probe runtime** (`keliver-compose-values`, `dev.keliver.compose.perframe`): discovery at rest, the ladder to
+  ±2^24, the repeat, segmentation and bisection on the bits (at most 4 corners), rounded forms from their steps,
+  validation at two irrational fractions of every gap and 16 usual-range points; tolerance 4 ULPs of the largest term
+  (a rounded value may be one off within that tolerance of a half). The probe mode is a branch in the read log's
+  getter (Q3, §8 of the note): only the chosen input answers, with the probe value, and nothing is appended to the log;
+  any other hooked read aborts the call. The whole run is one `Snapshot.observe` with a write observer (a write is an
+  error); its reads merge into the composition's own observer, so **a change of guest state the lambda reads
+  recomposes the caller, which probes again** and sends one batch (MS4-51a's read observer).
+- **The host evaluator** (`keliver-compose-core-composeui`, `PerFrame.kt`): the form's input is the guest's animated
+  reference run here by the same code the animated references use (`animatedFloatState`/`animatedDpState`, split out of
+  `Float.animated`/`Dp.animated`). Per frame: one snapshot read, a segment lookup (at most 4 comparisons), one multiply
+  and one add in `Float`, an optional `roundToInt()`.
+
+**The wire** (`PerFrameForm`, version 1; a hand codec in `keliver-compose-values/…/wire/PerFrameForm.kt` with golden
+tests in `PerFrameFormTest`; the schema property's type is `dev.keliver.compose.wire.PerFrameForm`, so the lock
+records it by name):
+```
+{"v":1,
+ "in":{"anim":<AnimatedRef>,"t":"f"|"dp","to":<target>},      absent: a constant form
+ "out":[ {"k":c} | {"pass":true} | {"lines":[[b]|[s,b],…],"cuts":[x1,…],"r":true?} ],
+ "ctor":"IntOffset"?,                                           absent: one Float
+ "fb":[…]}                                                      the value at rest, per component
+```
+A `lines` component has one more piece than cuts; `[b]` is a constant piece (exact), `[s,b]` is `s*x+b` in `Float`;
+`"r"` rounds (`roundToInt()`, one line only in this version). The host's decoder is closed: an unknown key or kind, a
+version other than 1, cuts out of order, more than 5 pieces, a non-finite number (checked after rounding to `Float`, so
+`1e39` fails on Kotlin/JS too), a rounded form with a corner, or a component count that does not match `ctor` is a
+`PerFrameFormException`; the host then draws `fb` and reports once (`reportMismatchOnce`). A later grammar raises `v`.
+
+**The forms supported**: a pass-through, a straight line (`1f - p`, `lerp(a, b, p)`, `p * 120f + 8f`), up to 4 corners
+between straight or constant pieces (`coerceIn`, `abs`, a pager transform), constants, and `roundToInt()` of a straight
+line (each `IntOffset` component); a `Dp` input as well as a `Float` one; a lambda that reads no animated value is a
+constant form.
+
+**The messages** (thrown as `PerFrameLambdaException` at the stub's first composition, every one pinned in
+`PerFrameProbeTest`); each starts "Keliver: `<site>` reads the animated value '<label>' (<kind>), but …":
+- not piecewise-linear: "its result is not a form the host can evaluate each frame: it curves between the probes (…)",
+  then the forms the host evaluates and the alternatives (an easing spec; a plain value computed in composition);
+- more than 4 corners, and a rounded value with a clamp or a corner: the same, with that detail;
+- a jump: "it jumps from a to b at input ≈ x: a branch (`if`). … use `coerceAtLeast`/`coerceIn`, or branch on guest
+  state, which the host follows";
+- two inputs, at rest or only at some inputs (also when the second read's abort is caught by a `try` in the lambda):
+  "it reads two host values (…). A per-frame lambda may follow one host value; …";
+- an unobservable read: "it gave a and then b for the same input: it reads something the guest cannot observe (a plain
+  `var`, a clock, a random number). Keep it in `mutableStateOf`, or pass the value itself";
+- a write: "it writes guest state; a per-frame lambda only reads";
+- a throw at some input, a non-finite value, and a colour read (a colour that follows an animation is
+  `animateColorAsState`'s, passed to a colour parameter).
+
+A K7 slot whose type has a host-state parameter stays a compile error with MS4-09's message
+(`RemoteStubMessageTest`-style compile test in `SlotEmitTest`); the K12 parameters not bound here keep theirs.
+
+**Tests.** `PerFrameFormTest` (6: goldens, the host's reading, clamp bounds exact, the closed decoder, the fallback,
+equality) and `PerFrameProbeTest` (19: every form, every message, the read log untouched, guest state seen by the
+caller's observer), on the JVM, Kotlin/JS (Node) and the native targets the values module tests. Same-source,
+`PerFrameTest` (core-composeui, JVM and the iOS simulator): the progress bar and ring, the offset and absolute offset
+in both directions, and the offset that reads guest state with three changes mid-animation, frame by frame (every 16 ms)
+against native Compose; 0 change batches while the host animates, exactly one per change of the guest state; the curve
+fails with its message.
+
+**Cost, for MS4-20d.** A Float form costs 230–330 lambda calls to recognise, an `IntOffset` form about 440 (each
+component is fitted from its steps); the JVM runs them in well under a millisecond. A target change re-probes in full
+(the input's usual range moves with its target), and so does each change of guest state the lambda reads: a lambda that
+reads guest state written every frame (a drag offset kept in guest state) probes every frame. That is the per-site
+budget of the note's §9.3, not built. **Probe time on QuickJS and on the A12: not measured** (no device runs in this
+slice).
+
+**What remains (costed, MS4-51b's remainder, about 4.5 of the note's 8.5 days):**
+- **Release behaviour** (the note's §7, decision 1): in this slice every unrecognised form throws, in release too. A
+  release build should send the fallback and report once; the debug-build sampled check over
+  `keliver.animationAudit@1` with versioned samples is not built. 0.75 day.
+- **Probes after the first frame** (§6 and the probe gate): probes run at composition; the release path should draw the
+  value at rest first and probe after. With the per-site budget (a stub that re-probes more than N times a second falls
+  back to sending values). 0.5 day.
+- **Remote-object fields as inputs** (`SwipeToDismissBoxState.progress`, G2's per-field metadata, the registry): 1.5
+  days (the note's 0.5 + 1).
+- **`graphicsLayer {}`'s layer-phase setters**, by perturbation (G3's recorded scope): 0.75 day.
+- **`Density`'s members** inside `offset { }` (`8.dp.roundToPx()`): the guest's `Density` has none, so a lambda that
+  converts units does not compile; the probe density and the host's need the same scale, and the form gains the density
+  as a constant. 0.25 day.
+- **Kotlin/JS in QuickJS** (the note's day-0 gate on the guest's real engine) and the iOS simulator's bitwise no-FMA
+  table: the JS run here is Node's. 0.5 day.
+- **Int constants beyond 2^24** lose precision in a Float line (an offset of 16 777 217 px); refused or carried exact:
+  part of the above.

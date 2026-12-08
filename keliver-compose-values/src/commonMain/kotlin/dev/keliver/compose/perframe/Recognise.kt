@@ -199,6 +199,44 @@ private fun segment(at: (Float) -> Float, pts: List<Pt>): List<List<Pt>> {
   return runs
 }
 
+/**
+ * The `Float` slope and intercept within [SNAP_ULPS] of the fitted ([s], [b]) that reproduce the most of [run]'s probes
+ * bitwise, in the host's arithmetic (a `Float` multiply, then a `Float` add); ties go to the smaller largest error, then
+ * to the fit itself. Next to a corner the bisection leaves a segment's outermost probes one float inside it, so the
+ * fitted slope of `1f - p` is -0.99999997, which rounds to a neighbour of -1: the host's value is then a ULP off at
+ * some inputs, and a progress ring's arc end moves a pixel on those frames. An exact form comes out exact; a form that
+ * no candidate reproduces keeps the fit. No lambda calls.
+ */
+private fun snap(run: List<Pt>, s: Double, b: Double): Pair<Float, Float> {
+  fun around(v: Double): List<Float> {
+    val k = key(fr(v))
+    return listOf(fr(v)) + (1..SNAP_ULPS).flatMap { d -> listOf(fromKey(k - d), fromKey(k + d)) }
+  }
+  var best = fr(s) to fr(b)
+  var bestHits = -1
+  var bestError = Double.POSITIVE_INFINITY
+  for (cs in around(s)) {
+    for (cb in around(b)) {
+      var hits = 0
+      var error = 0.0
+      for (p in run) {
+        val host = fr(fr(cs * p.x) + cb)
+        val y = fr(p.y)
+        if (host.toRawBits() == y.toRawBits()) hits++
+        error = maxOf(error, abs(host.toDouble() - y))
+      }
+      if (hits > bestHits || (hits == bestHits && error < bestError)) {
+        best = cs to cb
+        bestHits = hits
+        bestError = error
+      }
+    }
+  }
+  return best
+}
+
+private const val SNAP_ULPS = 2
+
 /** Step 5's fit: the slope from each segment's outermost probes, the intercept from the probe at 0 (rule (4)). */
 private fun fit(runs: List<List<Pt>>, r: ProbeRange): List<Segment> {
   val middle = r.middle
@@ -211,7 +249,8 @@ private fun fit(runs: List<List<Pt>>, r: ProbeRange): List<Segment> {
       val b = run.last()
       val s = (b.y.toDouble() - a.y) / (b.x.toDouble() - a.x)
       val anchor = run.firstOrNull { it.x == 0f } ?: run.minBy { abs(it.x - middle) }
-      Segment(from, fr(s), fr(anchor.y - s * anchor.x), constant = false)
+      val (slope, intercept) = snap(run, s, anchor.y - s * anchor.x)
+      Segment(from, slope, intercept, constant = false)
     }
   }
   // A corner between two SLOPED segments is placed where the two fitted lines meet (the bisection is only as sharp as
