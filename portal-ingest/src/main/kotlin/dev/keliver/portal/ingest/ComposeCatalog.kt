@@ -149,7 +149,12 @@ class ComposeCatalog(
       for (text in texts) {
         val o = Json.parseToJsonElement(text).jsonObject
         val group = o["group"]?.jsonPrimitive?.content.orEmpty()
-        o["widgets"]?.jsonArray?.forEach { widgets += entry(it.jsonObject, group) }
+        // MS4-49 (design §38): `Text(AnnotatedString)` and `BasicText(AnnotatedString)` are built with `buildAnnotatedString`, which
+        // the editor does not read yet (MS4-29). Left out of the editor's candidates, so a `Text(…)` call still binds to the
+        // String overload (or stays RawCode) exactly as before, and the palette does not offer a widget it cannot edit.
+        o["widgets"]?.jsonArray?.filter { w ->
+          w.jsonObject["params"]?.jsonArray?.firstOrNull()?.jsonObject?.get("kind")?.jsonPrimitive?.content != "annotatedString"
+        }?.forEach { widgets += entry(it.jsonObject, group) }
         o["modifiers"]?.jsonArray?.forEach { modifiers += entry(it.jsonObject, group) }
         o["factories"]?.jsonArray?.forEach { factories += factory(it.jsonObject) }
       }

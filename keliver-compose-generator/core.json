@@ -407,6 +407,14 @@
   "corpus": {
     "exempt": [
       {
+        "spec": "androidx.compose.material3.Text(text:AnnotatedString,modifier,color,autoSize,fontSize,fontStyle,fontWeight,fontFamily,letterSpacing,textDecoration,textAlign,lineHeight,overflow,softWrap,maxLines,minLines,inlineContent,onTextLayout,style)",
+        "reason": "its AnnotatedString (links, spans) and inline content are built with the guest's builder, which the generated sample does not write; hand same-source samples RichTextPanel and InlineContentPanel (RichTextTest, design §38) are its pixel and event gate"
+      },
+      {
+        "spec": "androidx.compose.foundation.text.BasicText(text:AnnotatedString,modifier,style,onTextLayout,overflow,softWrap,maxLines,minLines,inlineContent,color,autoSize)",
+        "reason": "its AnnotatedString and inline content are built with the guest's builder, which the generated sample does not write; Google's InlineTextContentSample (the googlesamples gate) and RichTextTest cover it (design §38)"
+      },
+      {
         "spec": "androidx.compose.material3.TimePickerDefaults.colors",
         "reason": "its only consumer, TimeInput, moved to the optional group material3-pickers (SIZE_OPTIONS step 3), and is sampled there with these factories (corpus.material3-pickers.report.md, written into this module's sameSourceTest as GeneratedCorpusPickers.kt, whose test root installs the group's renderer); the factory stays core's (the values owner's lock and the shared call-record replay)"
       },

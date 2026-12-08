@@ -1739,6 +1739,104 @@ final class dev.keliver.compose.ui.text.style/TextDecoration { // dev.keliver.co
     }
 }
 
+final class dev.keliver.compose.ui.text/ParagraphStyle { // dev.keliver.compose.ui.text/ParagraphStyle|null[0]
+    constructor <init>(dev.keliver.compose.ui.text.style/TextAlign = ..., dev.keliver.compose.ui.unit/TextUnit = ...) // dev.keliver.compose.ui.text/ParagraphStyle.<init>|<init>(dev.keliver.compose.ui.text.style.TextAlign;dev.keliver.compose.ui.unit.TextUnit){}[0]
+
+    final val lineHeight // dev.keliver.compose.ui.text/ParagraphStyle.lineHeight|{}lineHeight[0]
+        final fun <get-lineHeight>(): dev.keliver.compose.ui.unit/TextUnit // dev.keliver.compose.ui.text/ParagraphStyle.lineHeight.<get-lineHeight>|<get-lineHeight>(){}[0]
+    final val textAlign // dev.keliver.compose.ui.text/ParagraphStyle.textAlign|{}textAlign[0]
+        final fun <get-textAlign>(): dev.keliver.compose.ui.text.style/TextAlign // dev.keliver.compose.ui.text/ParagraphStyle.textAlign.<get-textAlign>|<get-textAlign>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.text/ParagraphStyle.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.text/ParagraphStyle.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.ui.text/ParagraphStyle.toString|toString(){}[0]
+}
+
+final class dev.keliver.compose.ui.text/Placeholder { // dev.keliver.compose.ui.text/Placeholder|null[0]
+    constructor <init>(dev.keliver.compose.ui.unit/TextUnit, dev.keliver.compose.ui.unit/TextUnit, dev.keliver.compose.ui.text/PlaceholderVerticalAlign) // dev.keliver.compose.ui.text/Placeholder.<init>|<init>(dev.keliver.compose.ui.unit.TextUnit;dev.keliver.compose.ui.unit.TextUnit;dev.keliver.compose.ui.text.PlaceholderVerticalAlign){}[0]
+
+    final val height // dev.keliver.compose.ui.text/Placeholder.height|{}height[0]
+        final fun <get-height>(): dev.keliver.compose.ui.unit/TextUnit // dev.keliver.compose.ui.text/Placeholder.height.<get-height>|<get-height>(){}[0]
+    final val placeholderVerticalAlign // dev.keliver.compose.ui.text/Placeholder.placeholderVerticalAlign|{}placeholderVerticalAlign[0]
+        final fun <get-placeholderVerticalAlign>(): dev.keliver.compose.ui.text/PlaceholderVerticalAlign // dev.keliver.compose.ui.text/Placeholder.placeholderVerticalAlign.<get-placeholderVerticalAlign>|<get-placeholderVerticalAlign>(){}[0]
+    final val width // dev.keliver.compose.ui.text/Placeholder.width|{}width[0]
+        final fun <get-width>(): dev.keliver.compose.ui.unit/TextUnit // dev.keliver.compose.ui.text/Placeholder.width.<get-width>|<get-width>(){}[0]
+
+    final fun copy(dev.keliver.compose.ui.unit/TextUnit = ..., dev.keliver.compose.ui.unit/TextUnit = ..., dev.keliver.compose.ui.text/PlaceholderVerticalAlign = ...): dev.keliver.compose.ui.text/Placeholder // dev.keliver.compose.ui.text/Placeholder.copy|copy(dev.keliver.compose.ui.unit.TextUnit;dev.keliver.compose.ui.unit.TextUnit;dev.keliver.compose.ui.text.PlaceholderVerticalAlign){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.text/Placeholder.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.text/Placeholder.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.ui.text/Placeholder.toString|toString(){}[0]
+}
+
+final class dev.keliver.compose.ui.text/PlaceholderVerticalAlign { // dev.keliver.compose.ui.text/PlaceholderVerticalAlign|null[0]
+    final val value // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.value|{}value[0]
+        final fun <get-value>(): kotlin/Int // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.value.<get-value>|<get-value>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.toString|toString(){}[0]
+
+    final object Companion { // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.Companion|null[0]
+        final val AboveBaseline // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.Companion.AboveBaseline|{}AboveBaseline[0]
+            final fun <get-AboveBaseline>(): dev.keliver.compose.ui.text/PlaceholderVerticalAlign // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.Companion.AboveBaseline.<get-AboveBaseline>|<get-AboveBaseline>(){}[0]
+        final val Bottom // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.Companion.Bottom|{}Bottom[0]
+            final fun <get-Bottom>(): dev.keliver.compose.ui.text/PlaceholderVerticalAlign // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.Companion.Bottom.<get-Bottom>|<get-Bottom>(){}[0]
+        final val Center // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.Companion.Center|{}Center[0]
+            final fun <get-Center>(): dev.keliver.compose.ui.text/PlaceholderVerticalAlign // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.Companion.Center.<get-Center>|<get-Center>(){}[0]
+        final val TextBottom // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.Companion.TextBottom|{}TextBottom[0]
+            final fun <get-TextBottom>(): dev.keliver.compose.ui.text/PlaceholderVerticalAlign // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.Companion.TextBottom.<get-TextBottom>|<get-TextBottom>(){}[0]
+        final val TextCenter // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.Companion.TextCenter|{}TextCenter[0]
+            final fun <get-TextCenter>(): dev.keliver.compose.ui.text/PlaceholderVerticalAlign // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.Companion.TextCenter.<get-TextCenter>|<get-TextCenter>(){}[0]
+        final val TextTop // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.Companion.TextTop|{}TextTop[0]
+            final fun <get-TextTop>(): dev.keliver.compose.ui.text/PlaceholderVerticalAlign // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.Companion.TextTop.<get-TextTop>|<get-TextTop>(){}[0]
+        final val Top // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.Companion.Top|{}Top[0]
+            final fun <get-Top>(): dev.keliver.compose.ui.text/PlaceholderVerticalAlign // dev.keliver.compose.ui.text/PlaceholderVerticalAlign.Companion.Top.<get-Top>|<get-Top>(){}[0]
+    }
+}
+
+final class dev.keliver.compose.ui.text/SpanStyle { // dev.keliver.compose.ui.text/SpanStyle|null[0]
+    constructor <init>(dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.unit/TextUnit = ..., dev.keliver.compose.ui.text.font/FontWeight? = ..., dev.keliver.compose.ui.text.font/FontStyle? = ..., dev.keliver.compose.ui.text.font/FontFamily? = ..., dev.keliver.compose.ui.unit/TextUnit = ..., dev.keliver.compose.ui.text.style/TextDecoration? = ..., dev.keliver.compose.ui.graphics/Color = ...) // dev.keliver.compose.ui.text/SpanStyle.<init>|<init>(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.unit.TextUnit;dev.keliver.compose.ui.text.font.FontWeight?;dev.keliver.compose.ui.text.font.FontStyle?;dev.keliver.compose.ui.text.font.FontFamily?;dev.keliver.compose.ui.unit.TextUnit;dev.keliver.compose.ui.text.style.TextDecoration?;dev.keliver.compose.ui.graphics.Color){}[0]
+
+    final val background // dev.keliver.compose.ui.text/SpanStyle.background|{}background[0]
+        final fun <get-background>(): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.ui.text/SpanStyle.background.<get-background>|<get-background>(){}[0]
+    final val color // dev.keliver.compose.ui.text/SpanStyle.color|{}color[0]
+        final fun <get-color>(): dev.keliver.compose.ui.graphics/Color // dev.keliver.compose.ui.text/SpanStyle.color.<get-color>|<get-color>(){}[0]
+    final val fontFamily // dev.keliver.compose.ui.text/SpanStyle.fontFamily|{}fontFamily[0]
+        final fun <get-fontFamily>(): dev.keliver.compose.ui.text.font/FontFamily? // dev.keliver.compose.ui.text/SpanStyle.fontFamily.<get-fontFamily>|<get-fontFamily>(){}[0]
+    final val fontSize // dev.keliver.compose.ui.text/SpanStyle.fontSize|{}fontSize[0]
+        final fun <get-fontSize>(): dev.keliver.compose.ui.unit/TextUnit // dev.keliver.compose.ui.text/SpanStyle.fontSize.<get-fontSize>|<get-fontSize>(){}[0]
+    final val fontStyle // dev.keliver.compose.ui.text/SpanStyle.fontStyle|{}fontStyle[0]
+        final fun <get-fontStyle>(): dev.keliver.compose.ui.text.font/FontStyle? // dev.keliver.compose.ui.text/SpanStyle.fontStyle.<get-fontStyle>|<get-fontStyle>(){}[0]
+    final val fontWeight // dev.keliver.compose.ui.text/SpanStyle.fontWeight|{}fontWeight[0]
+        final fun <get-fontWeight>(): dev.keliver.compose.ui.text.font/FontWeight? // dev.keliver.compose.ui.text/SpanStyle.fontWeight.<get-fontWeight>|<get-fontWeight>(){}[0]
+    final val letterSpacing // dev.keliver.compose.ui.text/SpanStyle.letterSpacing|{}letterSpacing[0]
+        final fun <get-letterSpacing>(): dev.keliver.compose.ui.unit/TextUnit // dev.keliver.compose.ui.text/SpanStyle.letterSpacing.<get-letterSpacing>|<get-letterSpacing>(){}[0]
+    final val textDecoration // dev.keliver.compose.ui.text/SpanStyle.textDecoration|{}textDecoration[0]
+        final fun <get-textDecoration>(): dev.keliver.compose.ui.text.style/TextDecoration? // dev.keliver.compose.ui.text/SpanStyle.textDecoration.<get-textDecoration>|<get-textDecoration>(){}[0]
+
+    final fun copy(dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.unit/TextUnit = ..., dev.keliver.compose.ui.text.font/FontWeight? = ..., dev.keliver.compose.ui.text.font/FontStyle? = ..., dev.keliver.compose.ui.text.font/FontFamily? = ..., dev.keliver.compose.ui.unit/TextUnit = ..., dev.keliver.compose.ui.text.style/TextDecoration? = ..., dev.keliver.compose.ui.graphics/Color = ...): dev.keliver.compose.ui.text/SpanStyle // dev.keliver.compose.ui.text/SpanStyle.copy|copy(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.unit.TextUnit;dev.keliver.compose.ui.text.font.FontWeight?;dev.keliver.compose.ui.text.font.FontStyle?;dev.keliver.compose.ui.text.font.FontFamily?;dev.keliver.compose.ui.unit.TextUnit;dev.keliver.compose.ui.text.style.TextDecoration?;dev.keliver.compose.ui.graphics.Color){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.text/SpanStyle.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.text/SpanStyle.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.ui.text/SpanStyle.toString|toString(){}[0]
+}
+
+final class dev.keliver.compose.ui.text/TextLinkStyles { // dev.keliver.compose.ui.text/TextLinkStyles|null[0]
+    constructor <init>(dev.keliver.compose.ui.text/SpanStyle? = ..., dev.keliver.compose.ui.text/SpanStyle? = ..., dev.keliver.compose.ui.text/SpanStyle? = ..., dev.keliver.compose.ui.text/SpanStyle? = ...) // dev.keliver.compose.ui.text/TextLinkStyles.<init>|<init>(dev.keliver.compose.ui.text.SpanStyle?;dev.keliver.compose.ui.text.SpanStyle?;dev.keliver.compose.ui.text.SpanStyle?;dev.keliver.compose.ui.text.SpanStyle?){}[0]
+
+    final val focusedStyle // dev.keliver.compose.ui.text/TextLinkStyles.focusedStyle|{}focusedStyle[0]
+        final fun <get-focusedStyle>(): dev.keliver.compose.ui.text/SpanStyle? // dev.keliver.compose.ui.text/TextLinkStyles.focusedStyle.<get-focusedStyle>|<get-focusedStyle>(){}[0]
+    final val hoveredStyle // dev.keliver.compose.ui.text/TextLinkStyles.hoveredStyle|{}hoveredStyle[0]
+        final fun <get-hoveredStyle>(): dev.keliver.compose.ui.text/SpanStyle? // dev.keliver.compose.ui.text/TextLinkStyles.hoveredStyle.<get-hoveredStyle>|<get-hoveredStyle>(){}[0]
+    final val pressedStyle // dev.keliver.compose.ui.text/TextLinkStyles.pressedStyle|{}pressedStyle[0]
+        final fun <get-pressedStyle>(): dev.keliver.compose.ui.text/SpanStyle? // dev.keliver.compose.ui.text/TextLinkStyles.pressedStyle.<get-pressedStyle>|<get-pressedStyle>(){}[0]
+    final val style // dev.keliver.compose.ui.text/TextLinkStyles.style|{}style[0]
+        final fun <get-style>(): dev.keliver.compose.ui.text/SpanStyle? // dev.keliver.compose.ui.text/TextLinkStyles.style.<get-style>|<get-style>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui.text/TextLinkStyles.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.ui.text/TextLinkStyles.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.ui.text/TextLinkStyles.toString|toString(){}[0]
+}
+
 final class dev.keliver.compose.ui.text/TextStyle { // dev.keliver.compose.ui.text/TextStyle|null[0]
     constructor <init>(dev.keliver.compose.ui.graphics/Color = ..., dev.keliver.compose.ui.unit/TextUnit = ..., dev.keliver.compose.ui.text.font/FontWeight? = ..., dev.keliver.compose.ui.text.font/FontStyle? = ..., dev.keliver.compose.ui.text.font/FontFamily? = ..., dev.keliver.compose.ui.unit/TextUnit = ..., dev.keliver.compose.ui.text.style/TextDecoration? = ..., dev.keliver.compose.ui.text.style/TextAlign = ..., dev.keliver.compose.ui.unit/TextUnit = ...) // dev.keliver.compose.ui.text/TextStyle.<init>|<init>(dev.keliver.compose.ui.graphics.Color;dev.keliver.compose.ui.unit.TextUnit;dev.keliver.compose.ui.text.font.FontWeight?;dev.keliver.compose.ui.text.font.FontStyle?;dev.keliver.compose.ui.text.font.FontFamily?;dev.keliver.compose.ui.unit.TextUnit;dev.keliver.compose.ui.text.style.TextDecoration?;dev.keliver.compose.ui.text.style.TextAlign;dev.keliver.compose.ui.unit.TextUnit){}[0]
 
@@ -1877,6 +1975,41 @@ final class dev.keliver.compose.ui/BiasAlignment : dev.keliver.compose.ui/Alignm
         final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.ui/BiasAlignment.Vertical.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // dev.keliver.compose.ui/BiasAlignment.Vertical.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // dev.keliver.compose.ui/BiasAlignment.Vertical.toString|toString(){}[0]
+    }
+}
+
+final class dev.keliver.compose.wire/AnnotatedStringWire { // dev.keliver.compose.wire/AnnotatedStringWire|null[0]
+    constructor <init>(kotlinx.serialization.json/JsonElement) // dev.keliver.compose.wire/AnnotatedStringWire.<init>|<init>(kotlinx.serialization.json.JsonElement){}[0]
+
+    final val json // dev.keliver.compose.wire/AnnotatedStringWire.json|{}json[0]
+        final fun <get-json>(): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/AnnotatedStringWire.json.<get-json>|<get-json>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.keliver.compose.wire/AnnotatedStringWire.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.keliver.compose.wire/AnnotatedStringWire.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.keliver.compose.wire/AnnotatedStringWire.toString|toString(){}[0]
+
+    final object Codec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.wire/AnnotatedStringWire> { // dev.keliver.compose.wire/AnnotatedStringWire.Codec|null[0]
+        final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.wire/AnnotatedStringWire // dev.keliver.compose.wire/AnnotatedStringWire.Codec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+        final fun toJson(dev.keliver.compose.wire/AnnotatedStringWire): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/AnnotatedStringWire.Codec.toJson|toJson(dev.keliver.compose.wire.AnnotatedStringWire){}[0]
+    }
+
+    final object Companion { // dev.keliver.compose.wire/AnnotatedStringWire.Companion|null[0]
+        final const val CLICKABLE // dev.keliver.compose.wire/AnnotatedStringWire.Companion.CLICKABLE|{}CLICKABLE[0]
+            final fun <get-CLICKABLE>(): kotlin/String // dev.keliver.compose.wire/AnnotatedStringWire.Companion.CLICKABLE.<get-CLICKABLE>|<get-CLICKABLE>(){}[0]
+        final const val PARAGRAPH // dev.keliver.compose.wire/AnnotatedStringWire.Companion.PARAGRAPH|{}PARAGRAPH[0]
+            final fun <get-PARAGRAPH>(): kotlin/String // dev.keliver.compose.wire/AnnotatedStringWire.Companion.PARAGRAPH.<get-PARAGRAPH>|<get-PARAGRAPH>(){}[0]
+        final const val SPAN // dev.keliver.compose.wire/AnnotatedStringWire.Companion.SPAN|{}SPAN[0]
+            final fun <get-SPAN>(): kotlin/String // dev.keliver.compose.wire/AnnotatedStringWire.Companion.SPAN.<get-SPAN>|<get-SPAN>(){}[0]
+        final const val STRING // dev.keliver.compose.wire/AnnotatedStringWire.Companion.STRING|{}STRING[0]
+            final fun <get-STRING>(): kotlin/String // dev.keliver.compose.wire/AnnotatedStringWire.Companion.STRING.<get-STRING>|<get-STRING>(){}[0]
+        final const val URL // dev.keliver.compose.wire/AnnotatedStringWire.Companion.URL|{}URL[0]
+            final fun <get-URL>(): kotlin/String // dev.keliver.compose.wire/AnnotatedStringWire.Companion.URL.<get-URL>|<get-URL>(){}[0]
+
+        final fun link(kotlin/String, kotlin/Int, kotlin/Int, kotlin/String, kotlinx.serialization.json/JsonElement?, kotlin/Int): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/AnnotatedStringWire.Companion.link|link(kotlin.String;kotlin.Int;kotlin.Int;kotlin.String;kotlinx.serialization.json.JsonElement?;kotlin.Int){}[0]
+        final fun of(kotlin/String, kotlin.collections/List<kotlinx.serialization.json/JsonElement>): dev.keliver.compose.wire/AnnotatedStringWire // dev.keliver.compose.wire/AnnotatedStringWire.Companion.of|of(kotlin.String;kotlin.collections.List<kotlinx.serialization.json.JsonElement>){}[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<dev.keliver.compose.wire/AnnotatedStringWire> // dev.keliver.compose.wire/AnnotatedStringWire.Companion.serializer|serializer(){}[0]
+        final fun string(kotlin/Int, kotlin/Int, kotlin/String, kotlin/String): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/AnnotatedStringWire.Companion.string|string(kotlin.Int;kotlin.Int;kotlin.String;kotlin.String){}[0]
+        final fun styled(kotlin/String, kotlin/Int, kotlin/Int, kotlinx.serialization.json/JsonElement): kotlinx.serialization.json/JsonElement // dev.keliver.compose.wire/AnnotatedStringWire.Companion.styled|styled(kotlin.String;kotlin.Int;kotlin.Int;kotlinx.serialization.json.JsonElement){}[0]
     }
 }
 
@@ -3255,6 +3388,21 @@ final object dev.keliver.compose.ui.text.style/TextOverflowCodec : dev.keliver.c
     final fun toJson(dev.keliver.compose.ui.text.style/TextOverflow): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.text.style/TextOverflowCodec.toJson|toJson(dev.keliver.compose.ui.text.style.TextOverflow){}[0]
 }
 
+final object dev.keliver.compose.ui.text/ParagraphStyleCodec { // dev.keliver.compose.ui.text/ParagraphStyleCodec|null[0]
+    final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.text/ParagraphStyle // dev.keliver.compose.ui.text/ParagraphStyleCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+    final fun toJson(dev.keliver.compose.ui.text/ParagraphStyle): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.text/ParagraphStyleCodec.toJson|toJson(dev.keliver.compose.ui.text.ParagraphStyle){}[0]
+}
+
+final object dev.keliver.compose.ui.text/SpanStyleCodec { // dev.keliver.compose.ui.text/SpanStyleCodec|null[0]
+    final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.text/SpanStyle // dev.keliver.compose.ui.text/SpanStyleCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+    final fun toJson(dev.keliver.compose.ui.text/SpanStyle): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.text/SpanStyleCodec.toJson|toJson(dev.keliver.compose.ui.text.SpanStyle){}[0]
+}
+
+final object dev.keliver.compose.ui.text/TextLinkStylesCodec { // dev.keliver.compose.ui.text/TextLinkStylesCodec|null[0]
+    final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.text/TextLinkStyles // dev.keliver.compose.ui.text/TextLinkStylesCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
+    final fun toJson(dev.keliver.compose.ui.text/TextLinkStyles): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.text/TextLinkStylesCodec.toJson|toJson(dev.keliver.compose.ui.text.TextLinkStyles){}[0]
+}
+
 final object dev.keliver.compose.ui.text/TextStyleCodec : dev.keliver.compose.wire/JsonCodec<dev.keliver.compose.ui.text/TextStyle> { // dev.keliver.compose.ui.text/TextStyleCodec|null[0]
     final fun fromJson(kotlinx.serialization.json/JsonElement): dev.keliver.compose.ui.text/TextStyle // dev.keliver.compose.ui.text/TextStyleCodec.fromJson|fromJson(kotlinx.serialization.json.JsonElement){}[0]
     final fun toJson(dev.keliver.compose.ui.text/TextStyle): kotlinx.serialization.json/JsonElement // dev.keliver.compose.ui.text/TextStyleCodec.toJson|toJson(dev.keliver.compose.ui.text.TextStyle){}[0]
@@ -3589,6 +3737,14 @@ final val dev.keliver.compose.ui.text.style/dev_keliver_compose_ui_text_style_Te
 final val dev.keliver.compose.ui.text.style/dev_keliver_compose_ui_text_style_TextDecoration$stableprop // dev.keliver.compose.ui.text.style/dev_keliver_compose_ui_text_style_TextDecoration$stableprop|#static{}dev_keliver_compose_ui_text_style_TextDecoration$stableprop[0]
 final val dev.keliver.compose.ui.text.style/dev_keliver_compose_ui_text_style_TextDecorationCodec$stableprop // dev.keliver.compose.ui.text.style/dev_keliver_compose_ui_text_style_TextDecorationCodec$stableprop|#static{}dev_keliver_compose_ui_text_style_TextDecorationCodec$stableprop[0]
 final val dev.keliver.compose.ui.text.style/dev_keliver_compose_ui_text_style_TextOverflowCodec$stableprop // dev.keliver.compose.ui.text.style/dev_keliver_compose_ui_text_style_TextOverflowCodec$stableprop|#static{}dev_keliver_compose_ui_text_style_TextOverflowCodec$stableprop[0]
+final val dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_ParagraphStyle$stableprop // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_ParagraphStyle$stableprop|#static{}dev_keliver_compose_ui_text_ParagraphStyle$stableprop[0]
+final val dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_ParagraphStyleCodec$stableprop // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_ParagraphStyleCodec$stableprop|#static{}dev_keliver_compose_ui_text_ParagraphStyleCodec$stableprop[0]
+final val dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_Placeholder$stableprop // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_Placeholder$stableprop|#static{}dev_keliver_compose_ui_text_Placeholder$stableprop[0]
+final val dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_PlaceholderVerticalAlign$stableprop // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_PlaceholderVerticalAlign$stableprop|#static{}dev_keliver_compose_ui_text_PlaceholderVerticalAlign$stableprop[0]
+final val dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_SpanStyle$stableprop // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_SpanStyle$stableprop|#static{}dev_keliver_compose_ui_text_SpanStyle$stableprop[0]
+final val dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_SpanStyleCodec$stableprop // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_SpanStyleCodec$stableprop|#static{}dev_keliver_compose_ui_text_SpanStyleCodec$stableprop[0]
+final val dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextLinkStyles$stableprop // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextLinkStyles$stableprop|#static{}dev_keliver_compose_ui_text_TextLinkStyles$stableprop[0]
+final val dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextLinkStylesCodec$stableprop // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextLinkStylesCodec$stableprop|#static{}dev_keliver_compose_ui_text_TextLinkStylesCodec$stableprop[0]
 final val dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextStyle$stableprop // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextStyle$stableprop|#static{}dev_keliver_compose_ui_text_TextStyle$stableprop[0]
 final val dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextStyleCodec$stableprop // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextStyleCodec$stableprop|#static{}dev_keliver_compose_ui_text_TextStyleCodec$stableprop[0]
 final val dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpCodec$stableprop // dev.keliver.compose.ui.unit/dev_keliver_compose_ui_unit_DpCodec$stableprop|#static{}dev_keliver_compose_ui_unit_DpCodec$stableprop[0]
@@ -3633,6 +3789,8 @@ final val dev.keliver.compose.ui/dev_keliver_compose_ui_HorizontalAlignmentCodec
 final val dev.keliver.compose.ui/dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop // dev.keliver.compose.ui/dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop|#static{}dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop[0]
 final val dev.keliver.compose.wire/WireJson // dev.keliver.compose.wire/WireJson|{}WireJson[0]
     final fun <get-WireJson>(): kotlinx.serialization.json/Json // dev.keliver.compose.wire/WireJson.<get-WireJson>|<get-WireJson>(){}[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_AnnotatedStringWire$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_AnnotatedStringWire$stableprop|#static{}dev_keliver_compose_wire_AnnotatedStringWire$stableprop[0]
+final val dev.keliver.compose.wire/dev_keliver_compose_wire_AnnotatedStringWire_Codec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_AnnotatedStringWire_Codec$stableprop|#static{}dev_keliver_compose_wire_AnnotatedStringWire_Codec$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire$stableprop|#static{}dev_keliver_compose_wire_CallRecordWire$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire_Codec$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire_Codec$stableprop|#static{}dev_keliver_compose_wire_CallRecordWire_Codec$stableprop[0]
 final val dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsCall$stableprop // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsCall$stableprop|#static{}dev_keliver_compose_wire_DefaultsCall$stableprop[0]
@@ -3936,6 +4094,14 @@ final fun dev.keliver.compose.ui.text.style/dev_keliver_compose_ui_text_style_Te
 final fun dev.keliver.compose.ui.text.style/dev_keliver_compose_ui_text_style_TextDecoration$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text.style/dev_keliver_compose_ui_text_style_TextDecoration$stableprop_getter|dev_keliver_compose_ui_text_style_TextDecoration$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.text.style/dev_keliver_compose_ui_text_style_TextDecorationCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text.style/dev_keliver_compose_ui_text_style_TextDecorationCodec$stableprop_getter|dev_keliver_compose_ui_text_style_TextDecorationCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.text.style/dev_keliver_compose_ui_text_style_TextOverflowCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text.style/dev_keliver_compose_ui_text_style_TextOverflowCodec$stableprop_getter|dev_keliver_compose_ui_text_style_TextOverflowCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_ParagraphStyle$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_ParagraphStyle$stableprop_getter|dev_keliver_compose_ui_text_ParagraphStyle$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_ParagraphStyleCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_ParagraphStyleCodec$stableprop_getter|dev_keliver_compose_ui_text_ParagraphStyleCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_Placeholder$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_Placeholder$stableprop_getter|dev_keliver_compose_ui_text_Placeholder$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_PlaceholderVerticalAlign$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_PlaceholderVerticalAlign$stableprop_getter|dev_keliver_compose_ui_text_PlaceholderVerticalAlign$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_SpanStyle$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_SpanStyle$stableprop_getter|dev_keliver_compose_ui_text_SpanStyle$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_SpanStyleCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_SpanStyleCodec$stableprop_getter|dev_keliver_compose_ui_text_SpanStyleCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextLinkStyles$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextLinkStyles$stableprop_getter|dev_keliver_compose_ui_text_TextLinkStyles$stableprop_getter(){}[0]
+final fun dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextLinkStylesCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextLinkStylesCodec$stableprop_getter|dev_keliver_compose_ui_text_TextLinkStylesCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextStyle$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextStyle$stableprop_getter|dev_keliver_compose_ui_text_TextStyle$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextStyleCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui.text/dev_keliver_compose_ui_text_TextStyleCodec$stableprop_getter|dev_keliver_compose_ui_text_TextStyleCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui.unit/TextUnit(kotlin/Float, dev.keliver.compose.ui.unit/TextUnitType): dev.keliver.compose.ui.unit/TextUnit // dev.keliver.compose.ui.unit/TextUnit|TextUnit(kotlin.Float;dev.keliver.compose.ui.unit.TextUnitType){}[0]
@@ -3955,6 +4121,8 @@ final fun dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment_Horizontal
 final fun dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment_Vertical$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui/dev_keliver_compose_ui_BiasAlignment_Vertical$stableprop_getter|dev_keliver_compose_ui_BiasAlignment_Vertical$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui/dev_keliver_compose_ui_HorizontalAlignmentCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui/dev_keliver_compose_ui_HorizontalAlignmentCodec$stableprop_getter|dev_keliver_compose_ui_HorizontalAlignmentCodec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.ui/dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop_getter(): kotlin/Int // dev.keliver.compose.ui/dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop_getter|dev_keliver_compose_ui_VerticalAlignmentCodec$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_AnnotatedStringWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_AnnotatedStringWire$stableprop_getter|dev_keliver_compose_wire_AnnotatedStringWire$stableprop_getter(){}[0]
+final fun dev.keliver.compose.wire/dev_keliver_compose_wire_AnnotatedStringWire_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_AnnotatedStringWire_Codec$stableprop_getter|dev_keliver_compose_wire_AnnotatedStringWire_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire$stableprop_getter|dev_keliver_compose_wire_CallRecordWire$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire_Codec$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_CallRecordWire_Codec$stableprop_getter|dev_keliver_compose_wire_CallRecordWire_Codec$stableprop_getter(){}[0]
 final fun dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsCall$stableprop_getter(): kotlin/Int // dev.keliver.compose.wire/dev_keliver_compose_wire_DefaultsCall$stableprop_getter|dev_keliver_compose_wire_DefaultsCall$stableprop_getter(){}[0]

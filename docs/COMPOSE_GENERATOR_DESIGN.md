@@ -2074,3 +2074,63 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
   can ask for it if its refusal needs the distinction.
 - **The plugin follows both IDs.** `withId("app.cash.zipline")` fires for the fork's `dev.keliver.zipline` too (the
   fork's jar declares both); `FixtureTest.theForksPluginIdWiresTheManifestToo` applies the adopters' ID.
+
+## 38. MS4-49: `AnnotatedString`'s links and inline content
+
+(Placed last; §35 to §37 are the other parallel PRs'.)
+
+- **What a guest writes.** Compose's own names, rewritten only by the import: `buildAnnotatedString { append(…);
+  withStyle(SpanStyle(…)) { … }; withLink(LinkAnnotation.Url(url, TextLinkStyles(…))) { … }; appendInlineContent(id) }`,
+  `Text(annotated, inlineContent = mapOf(id to InlineTextContent(Placeholder(…)) { … }))` and `BasicText(annotated, …)`.
+  The guest's `AnnotatedString`, its `Builder`, `LinkAnnotation` (`Url`, `Clickable`), `LinkInteractionListener`,
+  `SpanStyle`, `ParagraphStyle`, `TextLinkStyles`, `Placeholder`, `PlaceholderVerticalAlign` and `InlineTextContent` are
+  hand-written mirrors (§6): keliver-compose-values (`SpanStyle.kt`, `Placeholder.kt`, `wire/AnnotatedStringWire.kt`) and
+  keliver-compose-core-compose (`ui/text/AnnotatedString.kt`, `foundation/text/InlineTextContent.kt`). They are not call
+  records: the lock's `AnnotatedString` producers (tags 495–500) carry the text only, and the G1 `SpanStyle` mirror takes the
+  calls module's own `FontWeight` and `TextAlign`, which would clash with the widget API's hand ones. `SpanStyle` carries
+  the fields `TextStyle` does plus `background`; `ParagraphStyle` carries `textAlign` and `lineHeight`.
+- **The wire is a widget parameter, bound to its widget.** `AnnotatedString` joined `TypeMap.actionBinding` (§30's IME
+  bindings): the parameter is `AnnotatedStringWire` (a hand JSON class, as `CallRecordWire`), the guest stub binds it
+  (`rememberAnnotatedStringBinding`) and the host's event comes back as the widget's own `text.event` (an Int: the link's
+  id). The generator needed only a per-binding wire class (`TypeMap.bindingWire`). Two declarations take it: core's
+  `Text(AnnotatedString, …)` (GenText2) and `BasicText(AnnotatedString, …)` (GenBasicText2). `AnnotatedString` as another
+  parameter's type (a text field's `value`, `Modifier.semantics { text = … }`) is not generated.
+- **`AnnotatedStringWire`, frozen at 0.5.0** (golden: `RichTextTest.theWireIsFrozen`): a JSON array `[text, [annotation…]]`;
+  an annotation is an array whose first element is its kind and whose offsets are UTF-16 units of `text`:
+  `["s",start,end,<SpanStyle>]`, `["p",start,end,<ParagraphStyle>]`, `["u",start,end,url,<TextLinkStyles>|null,linkId]`,
+  `["c",start,end,tag,<TextLinkStyles>|null,linkId]`, `["a",start,end,tag,annotation]` (a string annotation: Compose's
+  inline content is one, with `INLINE_CONTENT_TAG`). Styles are objects of the fields set (colours as the `Color` codec's
+  number). New kinds append; a reader ignores elements past those it knows.
+- **A link's listener stays in the guest; the link crosses as an id.** The guest numbers the links that HAVE a listener in
+  annotation order (`linkId`, -1 for none). The host builds Compose's `LinkAnnotation.Url`/`Clickable` with a listener
+  that sends the id (the widget's `text.event`), so Compose's own gesture handling (hit testing, focus, hover, the
+  semantics `Link` actions, Material's default link style) is what runs; the guest runs the listener of the link at that id
+  in the table of its LAST composition (the wire the host holds). A `Url` with no listener has id -1 and no listener on
+  the host, so Compose opens it with the platform's `UriHandler`, as natively; a `Url` WITH a listener runs it instead,
+  and a `Clickable` with none does nothing, both as in Compose. The listener runs a message after the tap, not inside
+  Compose's handler (the K13 rule: nothing it could return crosses). An unchanged wire is the same host `AnnotatedString`
+  (the listeners are made once per distinct wire), so a recomposition does not relayout the text; the style colours resolve
+  each composition, so a theme reference follows the theme.
+- **Inline content is a slot.** `inlineContent: Map<String, InlineTextContent>` is the generator's new `SlotArg.INLINE`: the
+  schema property is a `@Children` list, the guest stub composes `composeInlineContent(map)`, which emits one
+  `ExtraInlineContent` (tag 507; the id, the placeholder's `width`/`height` as `TextUnit`s and its vertical alignment as
+  Compose's own number 1–7) per entry with the entry's composable as ITS children, and the host's renderer makes the map
+  from those children (`rememberHostInlineContent`): `InlineTextContent(Placeholder(…)) { child.Render() }`, so Compose's
+  text layout reserves the room and places the real content in the line. The content is composed in the guest with the
+  guest's state (the sample's entry counts taps). Every entry is composed, whether or not the string uses its id (Compose
+  composes only the used ones): an unused entry costs a node.
+- **The lock (core level 22).** Two widgets with one text each: `Text(text:AnnotatedString, …)` (tag 114, `GenText2`) and
+  `BasicText(text:AnnotatedString, …)` (tag 115, `GenBasicText2`); their parameters, `text.event` the synthetic event, and
+  `inlineContent` as a children tag. `ExtraInlineContent` (507) is an extra: outside the lock like the other extras (§14, 502–504).
+  The values lock is unchanged (no widgetAliases, no producers). **Tags 114/115 and level 22 are what #411 also takes**:
+  the maintainer refolds this level at integration (regenerate; the lock is append-only).
+- **Old hosts.** A host from before this level does not know tag 114/115 or 507: MS4-23 refuses a bundle that names the
+  widgets on the core level (the level is the manifest's), and an unchecked host takes MS4-04's path (an unknown widget is
+  reported and skipped, so the text is missing). The wire itself is forward-compatible on a host that has it: a host skips
+  and reports once an annotation kind it does not know, or one whose range is outside the text
+  (`RichTextTest.aNewerGuestsWireDrawsWhatThisHostKnows`).
+- **Not built (KNOWN_BUGS U58).** `ParagraphStyle`'s other fields, `SpanStyle`'s brush, shadow, baseline shift, locale and
+  geometric transform; `Bullet`s and `withBulletList`; `AnnotatedString.mapAnnotations`, `toUpperCase`/`toLowerCase`,
+  `spanStyles`/`getStringAnnotations` reads; `Text`'s `onTextLayout`; the text-field and semantics uses of `AnnotatedString`.
+- **The editor.** A screen using `buildAnnotatedString`, `withLink` or `InlineTextContent` is RawCode in the editor today
+  (the ingest knows no recognizer for a builder block or an `AnnotatedString` value); recorded for MS4-29.

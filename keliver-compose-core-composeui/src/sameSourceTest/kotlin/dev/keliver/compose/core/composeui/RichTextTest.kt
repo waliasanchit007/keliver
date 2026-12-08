@@ -33,13 +33,16 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import dev.keliver.compose.core.composeui.samples.guest.InlineContentPanel as GuestInlineContentPanel
 import dev.keliver.compose.core.composeui.samples.guest.RichTextPanel as GuestRichTextPanel
+import dev.keliver.compose.core.composeui.samples.native.InlineContentPanel as NativeInlineContentPanel
 import dev.keliver.compose.core.composeui.samples.native.RichTextPanel as NativeRichTextPanel
 import dev.keliver.compose.ui.text.AnnotatedString as GuestAnnotatedString
 import dev.keliver.compose.ui.text.LinkAnnotation as GuestLink
@@ -136,6 +139,49 @@ class RichTextTest {
     return Outcome(listeners.toList(), uris.opened.toList()) to image
   }
 
+  /** The inline-content panel on native Compose or the guest: its picture, and the taps its second entry reported. */
+  private fun runInline(guest: Boolean, tap: Boolean): Pair<List<Int>, androidx.compose.ui.graphics.ImageBitmap> {
+    lateinit var image: androidx.compose.ui.graphics.ImageBitmap
+    val taps = mutableListOf<Int>()
+    runComposeUiTest {
+      val host = if (guest) guestOnHost { GuestInlineContentPanel(onTap = { taps += it }) }.also { hosts += it } else null
+      setContent {
+        Theme(FakeUriHandler()) {
+          Box(Modifier.size(360.dp, 120.dp).testTag("slot")) {
+            if (host != null) host.root.Render(null) else NativeInlineContentPanel(onTap = { taps += it })
+          }
+        }
+      }
+      if (host != null) pump(host) else waitForIdle()
+      image = onNodeWithTag("slot").captureToImage()
+      if (tap) {
+        repeat(2) {
+          onNodeWithText("x$it").performTouchInput { click(center) }
+          waitForIdle()
+          host?.let { pump(it) }
+        }
+      }
+    }
+    return taps.toList() to image
+  }
+
+  @Test fun samePixelsForInlineContent() {
+    val native = runInline(guest = false, tap = false).second
+    val guest = runInline(guest = true, tap = false).second
+    saveImage("ms4-49/inline-native.png", native)
+    saveImage("ms4-49/inline-guest.png", guest)
+    assertEquals(native.width to native.height, guest.width to guest.height, "sizes")
+    assertEquals(0, differingPixels(native, guest, "ms4-49/inline-diff.png"), "pixels that differ between native Compose and the generated guest")
+  }
+
+  /** The entry's content is composed in the guest, with its state: a tap on it counts, and the new count is drawn in the line. */
+  @Test fun anInlineEntryIsComposedWithTheGuestsState() {
+    val native = runInline(guest = false, tap = true).first
+    val guest = runInline(guest = true, tap = true).first
+    assertEquals(listOf(1, 2), native, "native Compose")
+    assertEquals(native, guest, "the guest's entry counts the same taps")
+  }
+
   @Test fun samePixelsForRichTextWithStyledLinks() {
     val native = runPanel(guest = false, tap = false).second!!
     val guest = runPanel(guest = true, tap = false).second!!
@@ -168,7 +214,7 @@ class RichTextTest {
     val wire = string.toWire(links)
     assertEquals(1, links.size)
     assertEquals(
-      """["Hi you here tap",[["s",3,6,{"color":"#FF112233"}],["u",7,11,"https://x.test",{"style":{"background":"#FF445566"}},-1],["c",12,15,"t",null,0],["a",0,2,"tag","value"]]]""",
+      """["Hi you here tap",[["s",3,6,{"color":4279312947}],["u",7,11,"https://x.test",{"style":{"background":4282668390}},-1],["c",12,15,"t",null,0],["a",0,2,"tag","value"]]]""",
       wire.json.toString(),
     )
     assertEquals(wire, AnnotatedStringWire(Json.parseToJsonElement(wire.json.toString())), "the codec's round trip")
@@ -181,7 +227,7 @@ class RichTextTest {
     GeneratedMismatches.sink = { reports += it }
     GeneratedMismatches.reset()
     try {
-      val wire = AnnotatedStringWire(Json.parseToJsonElement("""["abcdef",[["z",0,2,"future"],["s",0,99,{}],["a",1,3,"tag","v"],["s",0,3,{"color":"#FF0000FF"}]]]"""))
+      val wire = AnnotatedStringWire(Json.parseToJsonElement("""["abcdef",[["z",0,2,"future"],["s",0,99,{}],["a",1,3,"tag","v"],["s",0,3,{"color":4278190335}]]]"""))
       val shown = mutableListOf<androidx.compose.ui.text.AnnotatedString>()
       setContent {
         shown += rememberHostAnnotatedString(wire) { }
@@ -211,8 +257,8 @@ class RichTextTest {
       pushStyle(GuestSpanStyle(color = dev.keliver.compose.ui.graphics.Color(0xFF000000)))
       append("yz")
     }
-    assertEquals("""["xyz",[["s",1,3,{"color":"#FF000000"}]]]""", open.toWire(mutableListOf()).json.toString())
+    assertEquals("""["xyz",[["s",1,3,{"color":4278190080}]]]""", open.toWire(mutableListOf()).json.toString())
     // A subsequence clips the annotations that overlap it and moves them.
-    assertEquals("""["yz",[["s",0,2,{"color":"#FF000000"}]]]""", open.subSequence(1, 3).toWire(mutableListOf()).json.toString())
+    assertEquals("""["yz",[["s",0,2,{"color":4278190080}]]]""", open.subSequence(1, 3).toWire(mutableListOf()).json.toString())
   }
 }

@@ -884,6 +884,28 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
+### U58. `AnnotatedString`: what the guest's rich text does not carry yet — OPEN, RECORDED (found 2026-12-09, MS4-49)
+
+`Text(AnnotatedString)` and `BasicText(AnnotatedString)` with `buildAnnotatedString`, span styles, `LinkAnnotation.Url` and
+`Clickable` (with their listeners in the guest) and `InlineTextContent` are built (docs/COMPOSE_GENERATOR_DESIGN.md §38). What
+differs from Compose, each a compile error or a documented difference, not a silent one:
+
+- **Hand mirrors with fewer fields.** `SpanStyle` has `color`, `fontSize`, `fontWeight`, `fontStyle`, `fontFamily`,
+  `letterSpacing`, `textDecoration` and `background`; `ParagraphStyle` has `textAlign` and `lineHeight`; `TextLinkStyles` has
+  the four states. A brush, shadow, baseline shift, locale, geometric transform, text indent, line-height style or
+  hyphenation is a missing parameter (the guest does not compile). Cost to add: one field each in `SpanStyle.kt` and the host's
+  `toCompose` (about a quarter of an agent-day for the set).
+- **A listener runs a message after the tap.** The host sends the link's id; Compose's handler has returned by then
+  (K13: nothing the listener returns could cross). A `Url` link with a listener does not open its URL (as natively).
+- **The listener table is the last composition's.** A tap on a link of a string the guest has just replaced (before the
+  host applied the new wire) can run the listener now at that id; the host's next frame carries the new wire.
+- **Every inline entry is composed.** Compose composes only the entries a string's annotations name; the guest composes each
+  map entry (a node each in the host's tree, not drawn unless used).
+- **Other uses of `AnnotatedString` do not cross.** A text field's `value`, `Modifier.semantics { text = … }`, `drawText`,
+  `AnnotatedString.mapAnnotations`, `toUpperCase` and `toLowerCase` on one, `Bullet` and `withBulletList`, and `Text`'s
+  `onTextLayout`: error stubs (or missing) with the usual message.
+- **The editor reads none of it.** A screen that builds an `AnnotatedString` is RawCode in the editor (MS4-29's list).
+
 ### U54. Semantics actions: the answer is dropped, and what has no guest form — OPEN, RECORDED (found 2026-12-07, MS4-45 slice 2; maintainer's rulings 2026-12-08)
 
 - **The Boolean a guest's action returns is dropped** (K13, design §34): the host answers `true` to the accessibility
