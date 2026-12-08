@@ -884,15 +884,18 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
-### U60. A `*Defaults` constant is the value Compose had when the guest was generated; eight constants do not cross — OPEN, RECORDED (found 2026-12-09, MS4-45c)
+### U60. A `*Defaults` constant is the value Compose had when the guest was generated; six do not cross and one is deferred — OPEN, RECORDED (found 2026-12-09, MS4-45c)
 
 The guest's `ButtonDefaults.IconSize`, `SwitchDefaults.IconSize` and the rest of each mirrored object's public constants (design §39)
 are snapshots: the number Compose's jar held at generation. A host on a newer Compose renders its own value for a parameter left
 at its default (the host evaluates the default), but a guest that READS the constant (`Modifier.size(ButtonDefaults.IconSize)`)
 keeps the old one until the guest is regenerated against the new Compose (the same bound as every snapshot, design §5). Not mirrored,
 each with its ERROR stub: `ProgressIndicatorDefaults.CircularDeterminateStrokeCap` and `.ProgressAnimationSpec`,
-`WideNavigationRailDefaults.ModalExpandedProperties`, `DatePickerDefaults.YearRange` and `.AllDates`, `TooltipDefaults.caretSize`
-(`DpSize`), and `SliderDefaults.TickSize` / `.TrackStopIndicatorSize` (the value could not be read from the jar).
+`WideNavigationRailDefaults.ModalExpandedProperties`, `DatePickerDefaults.YearRange` and `.AllDates`, and `TooltipDefaults.caretSize`
+(`DpSize`); and `PagerDefaults.BeyondViewportPageCount`, deferred (reading it would make Pager's `beyondViewportPageCount` a wire
+property, a lock line of its own). `SliderDefaults.TickSize` / `.TrackStopIndicatorSize` are mirrored from their design tokens
+(the class cannot be loaded in the generator: it needs Skiko). The two constant-shape names (`PullToRefreshDefaults.shape` and
+`.indicatorShape`) cross the wire unversioned; a host without one draws `RectangleShape` (harmless before the 0.5.0 freeze).
 
 ### U52. The Material 3 carousels (`HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel`) are not generated — OPEN, NOT YET BUILT (found 2026-12-08, MS4-50)
 

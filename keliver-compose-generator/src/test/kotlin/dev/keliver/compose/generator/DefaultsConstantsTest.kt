@@ -36,11 +36,18 @@ class DefaultsConstantsTest {
 
   /** A mirror that has been asked, as a default would, for one member of each object the tests look at. */
   private val mirror = DefaultsMirror(ApiReader(classpath), SourceReader(sources), classpath).also { m ->
-    for (o in listOf("SwitchDefaults.colors(", "ButtonDefaults.shape", "InputChipDefaults.shape", "FloatingActionButtonDefaults.shape", "ProgressIndicatorDefaults.LinearTrackStopIndicatorSize")) {
+    for (o in listOf(
+      "SwitchDefaults.colors(", "ButtonDefaults.shape", "InputChipDefaults.shape", "FloatingActionButtonDefaults.shape", "ProgressIndicatorDefaults.LinearTrackStopIndicatorSize",
+      "TextFieldDefaults.colors(", "SearchBarDefaults.colors(", "SliderDefaults.colors(",
+    )) {
       m.resolve(o, emptyMap(), pkg)
     }
+    m.resolve("PullToRefreshDefaults.indicatorColor", emptyMap(), "$pkg.pulltorefresh")
+    m.resolve("PagerDefaults.BeyondViewportPageCount", emptyMap(), "androidx.compose.foundation.pager")
     m.mirrorConstants()
   }
+
+  private fun anyMember(ownerFq: String, name: String) = mirror.all.single { it.ownerFq == ownerFq && it.name == name }
 
   private fun member(owner: String, name: String) = mirror.all.single { it.ownerFq == "$pkg.$owner" && it.name == name }
 
@@ -67,8 +74,77 @@ class DefaultsConstantsTest {
   @Test fun `a PaddingValues constant is written edge by edge`() {
     val m = assertIs<DefaultsMirror.Member.Snapshot>(member("ButtonDefaults", "ButtonWithIconContentPadding"))
     val padding = compose("ButtonDefaults", "ButtonWithIconContentPadding")
-    val top = padding.javaClass.methods.first { it.name.startsWith("calculateTopPadding") }.invoke(padding) as Float
-    assertTrue("top = dev.keliver.compose.ui.unit.Dp(${top.toInt()}f)" in m.literal, m.literal)
+    val ltr = loader.loadClass("androidx.compose.ui.unit.LayoutDirection").getField("Ltr").get(null)
+    fun edge(prefix: String, vararg args: Any) = padding.javaClass.methods.first { it.name.startsWith(prefix) }.invoke(padding, *args) as Float
+    fun dp(f: Float) = "dev.keliver.compose.ui.unit.Dp(${if (f == f.toInt().toFloat()) f.toInt().toString() else f.toString()}f)"
+    // rv-417 L4: all four edges (the asymmetric start and end are what tell this padding from a symmetric one).
+    val expected = "start = ${dp(edge("calculateLeftPadding", ltr))}, top = ${dp(edge("calculateTopPadding"))}, end = ${dp(edge("calculateRightPadding", ltr))}, bottom = ${dp(edge("calculateBottomPadding"))}"
+    assertTrue(expected in m.literal, "$expected in ${m.literal}")
+  }
+
+  @Test fun `a constant shape keeps Compose's getter kind`() {
+    // rv-417 M1: `PullToRefreshDefaults.indicatorShape` is a plain val in Compose, so the reference is not composable; a colour's is.
+    val shape = assertIs<DefaultsMirror.Member.Reference>(anyMember("$pkg.pulltorefresh.PullToRefreshDefaults", "indicatorShape"))
+    assertEquals(false, shape.composable)
+    assertEquals(true, assertIs<DefaultsMirror.Member.Reference>(anyMember("$pkg.pulltorefresh.PullToRefreshDefaults", "indicatorColor")).composable)
+  }
+
+  @Test fun `Compose's deprecation WARNING is carried with its message and ReplaceWith`() {
+    val old = assertIs<DefaultsMirror.Member.Snapshot>(anyMember("$pkg.TextFieldDefaults", "FocusedBorderThickness"))
+    assertEquals("WARNING", old.deprecated?.level)
+    assertTrue(old.deprecated?.message.orEmpty().startsWith("Split into"), old.deprecated.toString())
+    val elevation = assertIs<DefaultsMirror.Member.Snapshot>(anyMember("$pkg.SearchBarDefaults", "Elevation"))
+    assertEquals("TonalElevation", elevation.deprecated?.replaceWith)
+    val shape = assertIs<DefaultsMirror.Member.Reference>(anyMember("$pkg.pulltorefresh.PullToRefreshDefaults", "shape"))
+    assertEquals("WARNING", shape.deprecated?.level)
+    assertNull(assertIs<DefaultsMirror.Member.Snapshot>(member("SwitchDefaults", "IconSize")).deprecated)
+  }
+
+  @Test fun `each deprecation level is followed as a function's is`() {
+    val found = DefaultsMirror.Member.Snapshot("o.D", "X", TypeRef("androidx.compose.ui.unit.Dp"), "dev.keliver.compose.ui.unit.Dp(1f)")
+    fun apply(level: String?) = DefaultsMirror.applyDeprecation(level?.let { PropertyDeprecation(it, "gone", "Y") }, "o.D", "X", found)
+    assertEquals(found, apply(null))
+    assertEquals(PropertyDeprecation("WARNING", "gone", "Y"), (apply("WARNING") as DefaultsMirror.Member.Snapshot).deprecated)
+    assertEquals("Compose: gone", (apply("ERROR") as DefaultsMirror.Member.Unsupported).reason)
+    assertNull(apply("HIDDEN"), "a hidden constant is not mirrored")
+  }
+
+  @Test fun `the source reader reads a property's deprecation at each level`() {
+    val jar = File.createTempFile("deprecated-props", ".jar").also { it.deleteOnExit() }
+    java.util.zip.ZipOutputStream(jar.outputStream()).use { z ->
+      z.putNextEntry(java.util.zip.ZipEntry("commonMain/test/pkg/Sample.kt"))
+      z.write(
+        """
+        package test.pkg
+        object SampleDefaults {
+          @Deprecated("w", ReplaceWith("B"))
+          val A: Int = 1
+          @Deprecated(message = "e", level = DeprecationLevel.ERROR)
+          val E: Int = 2
+          @Deprecated("h", level = DeprecationLevel.HIDDEN)
+          val H: Int = 3
+          val P: Int = 4
+        }
+        """.trimIndent().toByteArray(),
+      )
+      z.closeEntry()
+    }
+    val reader = SourceReader(listOf(jar))
+    assertEquals(PropertyDeprecation("WARNING", "w", "B"), reader.property("test.pkg.SampleDefaults", "A")!!.deprecated)
+    assertEquals(PropertyDeprecation("ERROR", "e", null), reader.property("test.pkg.SampleDefaults", "E")!!.deprecated)
+    assertEquals("HIDDEN", reader.property("test.pkg.SampleDefaults", "H")!!.deprecated?.level)
+    assertNull(reader.property("test.pkg.SampleDefaults", "P")!!.deprecated)
+  }
+
+  @Test fun `a constant an object cannot load is read from its design token`() {
+    // rv-417 L1: `SliderDefaults` needs Skiko for a field, so its class cannot be initialised here; the token's value stands.
+    assertTrue(Regex("""Dp\(\d+(\.\d+)?f\)""").containsMatchIn(assertIs<DefaultsMirror.Member.Snapshot>(member("SliderDefaults", "TickSize")).literal))
+    assertIs<DefaultsMirror.Member.Snapshot>(member("SliderDefaults", "TrackStopIndicatorSize"))
+  }
+
+  @Test fun `a const val a parameter's default names says why it is not read`() {
+    val m = assertIs<DefaultsMirror.Member.Unsupported>(anyMember("androidx.compose.foundation.pager.PagerDefaults", "BeyondViewportPageCount"))
+    assertEquals(DefaultsMirror.DEFERRED, m.reason)
   }
 
   @Test fun `a design-token constant resolves to its number`() {

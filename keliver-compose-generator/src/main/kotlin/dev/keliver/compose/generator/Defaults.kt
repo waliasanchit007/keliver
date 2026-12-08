@@ -130,21 +130,19 @@ class DefaultsMirror(
           // rv-417 M2: Compose's `@Deprecated`, as a function's is followed: HIDDEN is not mirrored (a guest cannot name it in Compose
           // either), ERROR is an error stub with Compose's message, WARNING is carried on the guest's constant.
           val dep = source.deprecated
-          if (dep?.level == "HIDDEN") {
-            excludedConstants += "$key: Compose hides it (@Deprecated, HIDDEN)"
-            continue
-          }
-          val m = if (dep?.level == "ERROR") {
-            Member.Unsupported(ownerFq, name, "Compose: ${dep.message ?: "deprecated"}")
+          val m = if (dep?.level == "ERROR" || dep?.level == "HIDDEN") {
+            null // not read: the member is no value
           } else {
             when (val found = property(ownerFq, name)) {
-              is Member.Snapshot -> found.copy(deprecated = dep)
-              is Member.Reference -> found.copy(deprecated = dep)
               // rv-417 L1: the object cannot be loaded here (`SliderDefaults` needs Skiko for a `Path()` field), so the value is the
               // design token its initialiser names (`SliderTokens.TickMarksContainerSize`), read as a snapshot is.
               is Member.Unsupported -> tokenFallback(ownerFq, name, source, found) ?: found
               else -> found
             }
+          }.let { applyDeprecation(dep, ownerFq, name, it) }
+          if (m == null) {
+            excludedConstants += "$key: Compose hides it (@Deprecated, HIDDEN)"
+            continue
           }
           members[key] = m
           if (m is Member.Unsupported) excludedConstants += "$key: ${m.reason}"
@@ -462,6 +460,22 @@ class DefaultsMirror(
   private fun fmt(f: Float): String = if (f == f.toInt().toFloat()) f.toInt().toString() else f.toString()
 
   companion object {
+    /**
+     * rv-417 M2: a swept constant [found] under Compose's `@Deprecated` [dep], as a function's is followed: HIDDEN is null (not
+     * mirrored: a guest cannot name it in Compose either), ERROR an error stub with Compose's message, WARNING carried on the
+     * guest's constant, none unchanged.
+     */
+    internal fun applyDeprecation(dep: PropertyDeprecation?, ownerFq: String, name: String, found: Member?): Member? = when (dep?.level) {
+      "HIDDEN" -> null
+      "ERROR" -> Member.Unsupported(ownerFq, name, "Compose: ${dep.message ?: "deprecated"}")
+      "WARNING" -> when (found) {
+        is Member.Snapshot -> found.copy(deprecated = dep)
+        is Member.Reference -> found.copy(deprecated = dep)
+        else -> found
+      }
+      else -> found
+    }
+
     /** rv-417 L2: why a `const val` a parameter's default names is not read (design §39). */
     const val DEFERRED = "deferred: a `const val` is read only by the constant sweep; as a parameter's default it would make that parameter travel (a wire property, a lock line of its own)"
 
