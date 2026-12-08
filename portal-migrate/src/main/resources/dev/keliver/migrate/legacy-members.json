@@ -62,7 +62,7 @@
       "imports": ["dev.keliver.compose.material3.Text", "dev.keliver.compose.material3.TextField", "dev.keliver.compose.ui.text.TextStyle", "dev.keliver.compose.ui.text.style.TextAlign"],
       "generated": ["TextField(value = \"a\", onValueChange = {}, placeholder = { Text(\"p\") }, singleLine = true)", "TextField(value = \"a\", onValueChange = {}, singleLine = true, textStyle = TextStyle(textAlign = TextAlign.Center))"],
       "convert": {"fn": "TextField", "special": "textField", "imports": ["dev.keliver.compose.material3.TextField"]},
-      "rule": "text -> value; onValueChange (nullable) -> onValueChange = {} when absent; placeholder -> placeholder slot (an empty literal: none); always singleLine = true (the legacy host's); align 1/2 -> textStyle = TextStyle(textAlign = TextAlign.Center/End) (0 start: none; a variable is reported; the font size is then TextStyle's default, not the theme's: noted for the screenshot check). Converted, compiled and ingested at 0 RawCode."
+      "rule": "text -> value; onValueChange (nullable) -> onValueChange = {} when absent; placeholder -> placeholder slot (an empty literal: none); always singleLine = true (the legacy host's); align 0 (start) adds nothing; any other align is REPORTED: the target needs LocalTextStyle.current.copy(textAlign = ..), which the editor's value table cannot express yet (MS4-29), and TextStyle(textAlign = ..) alone resets the font size to 14sp (the second snippet shows that compiling target). Converted, compiled and ingested at 0 RawCode."
     },
     {
       "schema": "KeliverMaterial", "member": "Divider", "kind": "widget", "route": "generated",
@@ -156,7 +156,7 @@
       "imports": ["dev.keliver.compose.foundation.shape.RoundedCornerShape", "dev.keliver.compose.material3.OutlinedTextField", "dev.keliver.compose.material3.OutlinedTextFieldDefaults", "dev.keliver.compose.material3.Text", "dev.keliver.compose.ui.graphics.Color", "dev.keliver.compose.ui.unit.dp"],
       "generated": ["OutlinedTextField(value = \"a\", onValueChange = {}, label = { Text(\"l\") }, placeholder = { Text(\"p\") }, supportingText = { Text(\"s\") }, leadingIcon = { Text(\"R\") }, isError = false, singleLine = true, maxLines = 1, shape = RoundedCornerShape(8.dp), colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Color(0xFFFF0000), focusedBorderColor = Color(0xFFFF0000)))"],
       "convert": {"fn": "OutlinedTextField", "special": "outlinedTextField", "imports": ["dev.keliver.compose.material3.OutlinedTextField"]},
-      "rule": "text -> value; label/placeholder/supportingText -> slots holding a Text (empty literal: none); leadingText -> a leadingIcon slot holding a Text (what the legacy host drew; Compose's `prefix` shows only while focused); singleLine (default true)/maxLines/isError as named; cornerRadiusDp > 0 -> shape = RoundedCornerShape(..); align as TextField. borderArgb (literal, non-zero) -> colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Color(0x..), focusedBorderColor = Color(0x..)). REPORTED: keyboardType other than 0 (KeyboardOptions(keyboardType = ..) compiles, but the portal reads a KeyboardOptions value as RawCode: MS4-29's generated value table; the legacy codes are 0 text, 1 number, 2 decimal, 3 email, 4 phone, 5 password), and a colour or radius that is a variable."
+      "rule": "text -> value; label/placeholder/supportingText -> slots holding a Text (empty literal: none); leadingText -> a leadingIcon slot holding a Text (what the legacy host drew; Compose's `prefix` shows only while focused); singleLine (default true)/maxLines/isError as named, and maxLines = 1 written when maxLines is absent and singleLine is not the literal true (the legacy schema's default); a label, placeholder, supportingText or leadingText that is not a literal carries a per-call note (the legacy host hid the slot when the string was empty at run time); cornerRadiusDp > 0 -> shape = RoundedCornerShape(..); align as TextField (reported unless 0). borderArgb (literal, non-zero) -> colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Color(0x..), focusedBorderColor = Color(0x..)). REPORTED: keyboardType other than 0 (KeyboardOptions(keyboardType = ..) compiles, but the portal reads a KeyboardOptions value as RawCode: MS4-29's generated value table; the legacy codes are 0 text, 1 number, 2 decimal, 3 email, 4 phone, 5 password), and a colour or radius that is a variable."
     },
     {
       "schema": "KeliverMaterial", "member": "Surface", "kind": "widget", "route": "generated",
@@ -221,15 +221,15 @@
       "schema": "KeliverMaterial", "member": "TabRow", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.material3.PrimaryTabRow", "dev.keliver.compose.material3.Tab", "dev.keliver.compose.material3.Text"],
       "generated": ["PrimaryTabRow(selectedTabIndex = 0) { Tab(selected = true, onClick = {}) { Text(\"a\") } }"],
-      "convert": {"fn": "PrimaryTabRow", "trailing": "children", "imports": ["dev.keliver.compose.material3.PrimaryTabRow"], "args": [{"to": "selectedTabIndex", "from": "selectedIndex", "default": "0"}]},
-      "rule": "selectedIndex -> selectedTabIndex; tabs -> content (Material 3's current TabRow is PrimaryTabRow)."
+      "convert": {"fn": "PrimaryTabRow", "trailing": "children", "imports": ["dev.keliver.compose.material3.PrimaryTabRow"], "args": [{"to": "selectedTabIndex", "from": "selectedIndex", "default": "0"}], "note": "PrimaryTabRow draws a content-width 3dp rounded underline where the legacy TabRow drew a full-tab-width 2dp one (same colours): check the screenshot"},
+      "rule": "selectedIndex -> selectedTabIndex; tabs -> content (Material 3's current TabRow is PrimaryTabRow; its indicator differs from the legacy TabRow's: content width, 3dp, rounded, against full tab width and 2dp)."
     },
     {
       "schema": "KeliverMaterial", "member": "Tab", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.material3.Tab", "dev.keliver.compose.material3.Text"],
-      "generated": ["Tab(selected = true, onClick = {}) { Text(\"a\") }"],
-      "convert": {"fn": "Tab", "label": "text", "imports": ["dev.keliver.compose.material3.Tab"], "args": [{"to": "selected", "from": "selected", "default": "false"}, {"to": "onClick", "from": "onClick", "default": "{}"}]},
-      "rule": "text -> a Text in the content slot; selected, onClick same."
+      "generated": ["Tab(selected = true, onClick = {}, text = { Text(\"a\") })"],
+      "convert": {"fn": "Tab", "label": "text", "labelSlot": "text", "imports": ["dev.keliver.compose.material3.Tab"], "args": [{"to": "selected", "from": "selected", "default": "false"}, {"to": "onClick", "from": "onClick", "default": "{}"}]},
+      "rule": "text -> the `text = { Text(..) }` slot overload (what the legacy host called: a 48dp tab with the tab text style; the content overload has neither); selected, onClick same."
     },
     {
       "schema": "KeliverMaterial", "member": "AlertDialog", "kind": "widget", "route": "generated",
@@ -242,8 +242,8 @@
       "schema": "KeliverMaterial", "member": "Dialog", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.material3.BasicAlertDialog", "dev.keliver.compose.material3.Text"],
       "generated": ["BasicAlertDialog(onDismissRequest = {}) { Text(\"x\") }"],
-      "convert": {"fn": "BasicAlertDialog", "trailing": "children", "imports": ["dev.keliver.compose.material3.BasicAlertDialog"], "args": [{"to": "onDismissRequest", "from": "onDismiss", "default": "{}"}]},
-      "rule": "children -> content of a BasicAlertDialog (Compose's Dialog window is not generated); onDismiss -> onDismissRequest."
+      "convert": {"fn": "BasicAlertDialog", "special": "dialog", "trailing": "children", "imports": ["dev.keliver.compose.material3.BasicAlertDialog"], "note": "BasicAlertDialog gives its content a 280dp minimum and 560dp maximum width, which the legacy Dialog (a bare window) did not: check small dialogs on the screenshot"},
+      "rule": "children -> content of a BasicAlertDialog (Compose's Dialog window is not generated); onDismiss -> onDismissRequest ({} when absent); a modifier is dropped with a note (the legacy host ignored it)."
     },
     {
       "schema": "KeliverMaterial", "member": "Snackbar", "kind": "widget", "route": "generated",
@@ -316,7 +316,7 @@
       "schema": "KeliverMaterial", "member": "DropdownMenu", "kind": "widget", "route": "generated",
       "imports": ["dev.keliver.compose.material3.DropdownMenu", "dev.keliver.compose.material3.DropdownMenuItem", "dev.keliver.compose.material3.Text"],
       "generated": ["DropdownMenu(expanded = true, onDismissRequest = {}) { DropdownMenuItem(text = { Text(\"a\") }, onClick = {}) }"],
-      "reported": "`options` is a List<String> property and `onSelect` takes the item's index: the tool would have to write that index into the author's handler, which it does not guess; write one DropdownMenuItem per option by hand with the table's rule",
+      "reported": "`options` is a List<String> property and `onSelect` takes the item's index: the tool would have to write that index into the author's handler, which it will not guess (a tool limit, no MS4 row owns it); write one DropdownMenuItem per option by hand with the table's rule",
       "rule": "options -> one DropdownMenuItem each (onSelect(i) -> onClick); expanded/onDismiss -> expanded/onDismissRequest. Optional group material3-overlays."
     },
     {

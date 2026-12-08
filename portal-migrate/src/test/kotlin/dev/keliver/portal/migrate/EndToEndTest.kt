@@ -223,13 +223,18 @@ class EndToEndTest {
    * API, but the portal cannot read it (the probe behind these entries ingested the generated form).
    */
   @Test fun whatTheToolStillReportsSaysWhyAndWhichRowUnblocksIt() {
-    val cases = mapOf(
+    val cases = listOf(
       "AsyncImage(url = \"u\")" to "MS4-29",
       "IconButton(imageUrl = \"u\")" to "MS4-29",
       "BottomSheet(visible = true) {}" to "MS4-29",
       "DropdownMenu(expanded = true, options = listOf(\"a\"))" to "index",
       "LazyVerticalGrid(columns = 2) {}" to "MS4-29",
+      "LazyHorizontalGrid(rows = 2) {}" to "MS4-29",
       "HorizontalPager {}" to "MS4-29",
+      "VerticalPager {}" to "MS4-29",
+      // the second clause of the BottomSheet reason, and the tool-limit reason's owner statement
+      "BottomSheet(visible = true) {}" to "keyboard",
+      "DropdownMenu(expanded = true, options = listOf(\"a\"))" to "no MS4 row",
     )
     for ((call, why) in cases) {
       val member = call.substringBefore('(').substringBefore(' ')

@@ -139,7 +139,7 @@ class MappingTest {
 
   /** A member the tool reports for a stated reason has no `convert`, and a `special` converter exists in the tool. */
   @Test fun reportedEntriesAndSpecialConvertersAreConsistent() {
-    val specials = setOf("textField", "outlinedTextField", "listItem", "icon", "chip", "alertDialog")
+    val specials = setOf("textField", "outlinedTextField", "listItem", "icon", "chip", "alertDialog", "dialog")
     for (e in table.entries) {
       if (e.reported != null) assertTrue(e.convert == null, "${e.key}: a member with a reported reason has no convert")
       e.convert?.special?.let { assertTrue(it in specials, "${e.key}: special '$it' is not implemented") }

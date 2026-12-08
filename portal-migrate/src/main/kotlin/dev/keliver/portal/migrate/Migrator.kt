@@ -205,6 +205,7 @@ private class Run(
       convert.imports.forEach(needed::add)
       converted += name
       done(call, name, "-> ${convert.fn}")
+      convert.note?.let { done(call, name, it) }
       // M6: said once per file, where the first legacy Text was.
       if (entry.key == "KeliverMaterial.Text" && !textNoted) {
         textNoted = true
@@ -286,7 +287,12 @@ private class Run(
       convert.label != null -> {
         if (labelText == null) throw Unconvertible("no `${convert.label}`: nothing to put in the content slot")
         needed += "dev.keliver.compose.material3.Text"
-        emit(call, convert.fn!!, parts, "{ Text($labelText) }")
+        // H1: Tab's `text = { Text(..) }` slot overload (48dp tab, tab text style), not the content overload.
+        if (convert.labelSlot != null) {
+          emit(call, convert.fn!!, parts + "${convert.labelSlot} = { Text($labelText) }", null)
+        } else {
+          emit(call, convert.fn!!, parts, "{ Text($labelText) }")
+        }
       }
       convert.trailing == "children" -> emit(call, convert.fn!!, parts, lambda ?: "{ }")
       else -> emit(call, convert.fn!!, parts, null)
@@ -335,17 +341,29 @@ private class Run(
     return out
   }
 
-  /** `align`: 0 start, 1 center, 2 end -> `textStyle = TextStyle(textAlign = ..)`. */
-  private fun alignStyle(e: KtExpression?): String? {
-    if (e == null) return null
-    val to = when (intLiteral(e, "align")) {
-      0 -> return null
-      1 -> "Center"
-      2 -> "End"
-      else -> throw Unconvertible("align = `${e.text.take(30)}` is not 0, 1 or 2")
+  /**
+   * M4: `align` other than the literal 0 is REPORTED. `TextStyle(textAlign = ..)` would reset the font size to the
+   * default 14sp (the legacy host wrote `LocalTextStyle.current.copy(textAlign = ..)`) and lose the placeholder's
+   * alignment; the editor's value table cannot express `.copy(..)` yet (MS4-29).
+   */
+  private fun rejectAlign(e: KtExpression?) {
+    if (e == null || render(e).trim() == "0") return
+    throw Unconvertible("`align` is `${e.text.take(30)}`: converting needs LocalTextStyle.current.copy(textAlign = ..), which the editor's value table cannot express yet (MS4-29); TextStyle(textAlign = ..) alone would reset the font size to 14sp and lose the placeholder's alignment; write it by hand")
+  }
+
+  /** A text slot of a legacy property whose empty string hid the slot: a non-literal may be empty at run time, so the call carries a note (M2). */
+  private fun optionalSlot(call: KtCallExpression, name: String, prop: String, e: KtExpression): String {
+    val t = e.text.trim()
+    if (!(t.startsWith("\"") && t.endsWith("\"") && !t.contains('$'))) {
+      done(call, name, "`$prop` is not a literal: the legacy host left the slot out when the string was empty at run time; the converted code always shows it (an empty string leaves an empty line, row or button)")
     }
-    needed += setOf("dev.keliver.compose.ui.text.TextStyle", "dev.keliver.compose.ui.text.style.TextAlign")
-    return "textStyle = TextStyle(textAlign = TextAlign.$to)"
+    return textSlot(e)
+  }
+
+  /** L2: a property the converter does not handle is reported, never silently dropped. */
+  private fun checkHandled(args: Map<String, KtExpression>, entry: Entry, handled: Set<String>) {
+    val unknown = args.keys.filter { it !in handled }
+    if (unknown.isNotEmpty()) throw Unconvertible("`${unknown.joinToString()}` has no conversion rule for ${entry.member} (its properties: ${entry.params.joinToString()})")
   }
 
   /** `Icons.Filled.X` (or `Icons.AutoMirrored.Filled.X`) for a legacy icon NAME literal the icons-core group has. */
@@ -376,14 +394,16 @@ private class Run(
     when (convert.special) {
       "textField", "outlinedTextField" -> {
         val outlined = convert.special == "outlinedTextField"
+        checkHandled(args, entry, entry.params.toSet() + "modifier")
+        rejectAlign(args["align"])
         parts += "value = ${render(need("text"))}"
         parts += "onValueChange = ${handler(args["onValueChange"])}"
         args["modifier"]?.let { parts += "modifier = ${render(it)}" }
-        if (outlined) args["label"]?.takeUnless(::isEmptyString)?.let { parts += "label = ${textSlot(it)}" }
-        args["placeholder"]?.takeUnless(::isEmptyString)?.let { parts += "placeholder = ${textSlot(it)}" }
+        if (outlined) args["label"]?.takeUnless(::isEmptyString)?.let { parts += "label = ${optionalSlot(call, name, "label", it)}" }
+        args["placeholder"]?.takeUnless(::isEmptyString)?.let { parts += "placeholder = ${if (outlined) optionalSlot(call, name, "placeholder", it) else textSlot(it)}" }
         if (outlined) {
-          args["leadingText"]?.takeUnless(::isEmptyString)?.let { parts += "leadingIcon = ${textSlot(it)}" }
-          args["supportingText"]?.takeUnless(::isEmptyString)?.let { parts += "supportingText = ${textSlot(it)}" }
+          args["leadingText"]?.takeUnless(::isEmptyString)?.let { parts += "leadingIcon = ${optionalSlot(call, name, "leadingText", it)}" }
+          args["supportingText"]?.takeUnless(::isEmptyString)?.let { parts += "supportingText = ${optionalSlot(call, name, "supportingText", it)}" }
           args["isError"]?.let { parts += "isError = ${render(it)}" }
           args["keyboardType"]?.let { if (intLiteral(it, "keyboardType") != 0) throw Unconvertible("`keyboardType`: KeyboardOptions(keyboardType = ..) compiles, but the portal reads it as RawCode (a KeyboardOptions value is not in the editor's value table; MS4-29's generated value table); write it by hand") }
           // The legacy host: the outline is this colour focused and unfocused (0 = the theme's).
@@ -404,20 +424,20 @@ private class Run(
             }
           }
           // Compose ignores maxLines while singleLine is true, as the legacy host did.
-          parts += "singleLine = ${args["singleLine"]?.let { render(it) } ?: "true"}"
-          args["maxLines"]?.let { parts += "maxLines = ${render(it)}" }
+          val single = args["singleLine"]?.let { render(it).trim() } ?: "true"
+          parts += "singleLine = $single"
+          // M1: the legacy schema's maxLines default is 1; Compose's is unbounded.
+          val max = args["maxLines"]?.let { render(it) } ?: if (single == "true") null else "1"
+          max?.let { parts += "maxLines = $it" }
         } else {
           parts += "singleLine = true"
         }
-        alignStyle(args["align"])?.let {
-          parts += it
-          done(call, name, "align: the generated TextStyle(textAlign = ..) replaces the ambient text style (the font size is TextStyle's default, not the theme's): check the screenshot")
-        }
       }
       "listItem" -> {
+        checkHandled(args, entry, entry.params.toSet() + "modifier")
         parts += "headlineContent = ${textSlot(need("headline"))}"
-        args["supporting"]?.takeUnless(::isEmptyString)?.let { parts += "supportingContent = ${textSlot(it)}" }
-        args["overline"]?.takeUnless(::isEmptyString)?.let { parts += "overlineContent = ${textSlot(it)}" }
+        args["supporting"]?.takeUnless(::isEmptyString)?.let { parts += "supportingContent = ${optionalSlot(call, name, "supporting", it)}" }
+        args["overline"]?.takeUnless(::isEmptyString)?.let { parts += "overlineContent = ${optionalSlot(call, name, "overline", it)}" }
         args["leadingIcon"]?.takeUnless(::isEmptyString)?.let { parts += "leadingContent = ${iconSlot(it)}" }
         args["trailingIcon"]?.takeUnless(::isEmptyString)?.let { parts += "trailingContent = ${iconSlot(it)}" }
         // The legacy host: the author's modifier, then the click, then fillMaxWidth (a list row spans its container).
@@ -435,6 +455,7 @@ private class Run(
         if (clickText != null) needed += "dev.keliver.compose.foundation.clickable"
       }
       "icon" -> {
+        checkHandled(args, entry, entry.params.toSet() + "modifier")
         val (vector, iconName) = iconVector(need("name"))
         parts += "imageVector = $vector"
         // The legacy host: an empty description is the icon's name.
@@ -457,20 +478,31 @@ private class Run(
         }
       }
       "chip" -> {
+        checkHandled(args, entry, entry.params.toSet() + "modifier")
         parts += "onClick = ${handler(args["onClick"])}"
         args["modifier"]?.let { parts += "modifier = ${render(it)}" }
         parts += "label = ${textSlot(need("label"))}"
       }
       "alertDialog" -> {
         // The legacy host: the dismiss request and the dismiss button both call onDismiss; the confirm button calls onConfirm.
+        checkHandled(args, entry, entry.params.toSet() + "modifier")
+        if ("modifier" in args) done(call, name, "`modifier` dropped: the legacy dialog host ignored it")
         parts += "onDismissRequest = ${handler(args["onDismiss"])}"
         val confirm = args["confirmText"]
         needed += "dev.keliver.compose.material3.Text"
         parts += "confirmButton = { TextButton(onClick = ${handler(args["onConfirm"])}) { Text(${confirm?.let { render(it) } ?: "\"OK\""}) } }"
-        args["dismissText"]?.takeUnless(::isEmptyString)?.let { parts += "dismissButton = { TextButton(onClick = ${handler(args["onDismiss"])}) { Text(${render(it)}) } }" }
+        args["dismissText"]?.takeUnless(::isEmptyString)?.let {
+          optionalSlot(call, name, "dismissText", it)
+          parts += "dismissButton = { TextButton(onClick = ${handler(args["onDismiss"])}) { Text(${render(it)}) } }"
+        }
         parts += "title = ${textSlot(need("title"))}"
         parts += "text = ${textSlot(need("text"))}"
         needed += "dev.keliver.compose.material3.TextButton"
+      }
+      "dialog" -> {
+        checkHandled(args, entry, entry.params.toSet() + "modifier")
+        if ("modifier" in args) done(call, name, "`modifier` dropped: the legacy dialog host ignored it (BasicAlertDialog would apply it)")
+        parts += "onDismissRequest = ${handler(args["onDismiss"])}"
       }
       else -> throw Unconvertible("the table names a converter this tool does not have: ${convert.special}")
     }

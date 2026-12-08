@@ -80,7 +80,7 @@ fun WidgetsScreen(b: WidgetsBindings) {
     Text("positional")
     Button(text = "Go", onClick = { b.go() })
     Button(text = "Coloured", onClick = { b.go() }, containerArgb = -9614271, contentArgb = -1, cornerRadiusDp = 12)
-    TextField(text = b.query, placeholder = "Search", onValueChange = { b.setQuery(it) }, align = 1)
+    TextField(text = b.query, placeholder = "Search", onValueChange = { b.setQuery(it) })
     OutlinedTextField(
       text = b.query,
       label = "Amount",

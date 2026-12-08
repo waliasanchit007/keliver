@@ -408,7 +408,7 @@ class MigratorTest {
     assertTrue(out.source.contains("import dev.keliver.compose.material3.Text"), out.source)
   }
 
-  @Test fun positionalArgumentsAreReportedNotGuessed() {
+  @Test fun aPositionalTextIsNamedByTheLegacyOrder() {
     val out = run(
       """
       import androidx.compose.runtime.Composable
@@ -675,7 +675,7 @@ class MigratorTest {
       @Composable
       fun Screen(b: Bindings) {
         TextField(text = b.query, placeholder = "Search", onValueChange = { b.search(it) })
-        TextField(text = b.query, align = 2)
+        TextField(text = b.query, align = 0)
         ListItem(headline = b.name, supporting = "", trailingIcon = "ArrowForward", onClick = { b.open() })
         ListItem(headline = "plain")
       }
@@ -684,7 +684,7 @@ class MigratorTest {
     assertEquals(emptyList(), out.reported.map { it.toString() })
     val src = out.source
     assertTrue("""TextField(value = b.query, onValueChange = { b.search(it) }, placeholder = { Text("Search") }, singleLine = true)""" in src, src)
-    assertTrue("""TextField(value = b.query, onValueChange = {}, singleLine = true, textStyle = TextStyle(textAlign = TextAlign.End))""" in src, src)
+    assertTrue("""TextField(value = b.query, onValueChange = {}, singleLine = true)""" in src, src)
     assertTrue(
       """ListItem(headlineContent = { Text(b.name) }, trailingContent = { Icon(imageVector = Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "ArrowForward") }, modifier = Modifier.clickable { b.open() }.fillMaxWidth())""" in src,
       src,
@@ -696,7 +696,6 @@ class MigratorTest {
       "dev.keliver.compose.foundation.clickable",
       "dev.keliver.compose.foundation.layout.fillMaxWidth",
       "dev.keliver.compose.material3.Icon",
-      "dev.keliver.compose.ui.text.style.TextAlign",
     )) {
       assertTrue("import $import\n" in src, "$import: $src")
     }
@@ -739,7 +738,10 @@ class MigratorTest {
     )
     assertTrue("""AssistChip(onClick = {}, label = { Text("tag") })""" in src, src)
     assertTrue("PrimaryTabRow(selectedTabIndex = 1) {" in src, src)
-    assertTrue("""Tab(selected = true, onClick = { b.go() }) { Text("One") }""" in src, src)
+    // H1: the `text` slot overload, not the content overload.
+    assertTrue("""Tab(selected = true, onClick = { b.go() }, text = { Text("One") })""" in src, src)
+    // L1: the indicator difference is a per-call note.
+    assertTrue(out.findings.any { it.converted && "underline" in it.message }, out.findings.toString())
     assertTrue(
       """AlertDialog(onDismissRequest = { b.no() }, confirmButton = { TextButton(onClick = { b.yes() }) { Text("OK") } }, dismissButton = { TextButton(onClick = { b.no() }) { Text("No") } }, title = { Text("Sure?") }, text = { Text("x") })""" in src,
       src,
@@ -760,7 +762,10 @@ class MigratorTest {
       Triple("ListItem(headline = \"h\", leadingIcon = \"Wallet\")", "ListItem", "icons-core"),
       Triple("OutlinedTextField(text = x, keyboardType = 1)", "OutlinedTextField", "RawCode"),
       Triple("OutlinedTextField(text = x, cornerRadiusDp = n)", "OutlinedTextField", "run time"),
-      Triple("TextField(text = x, align = n)", "TextField", "run time"),
+      // M4: a non-zero (or variable) align is reported with the owner row.
+      Triple("TextField(text = x, align = 1)", "TextField", "MS4-29"),
+      Triple("TextField(text = x, align = n)", "TextField", "MS4-29"),
+      Triple("OutlinedTextField(text = x, align = 2)", "OutlinedTextField", "MS4-29"),
     )) {
       val out = single(call, member)
       assertEquals(listOf(member), out.reported.map { it.subject }, call)
@@ -914,6 +919,63 @@ class MigratorTest {
     )
     assertEquals(listOf("Modifier"), size.reported.map { it.subject })
     assertTrue("0 at run time" in size.reported.single().message, size.reported.single().message)
+  }
+
+  @Test fun anOutlinedFieldThatIsNotSingleLineKeepsTheLegacyMaxLinesDefault() {
+    fun field(props: String) = run(
+      "import androidx.compose.runtime.Composable\nimport dev.keliver.material.compose.OutlinedTextField\n\n@Composable\nfun Screen(x: String, s: Boolean) {\n  OutlinedTextField(text = x$props)\n}",
+    )
+    assertTrue("singleLine = false, maxLines = 1)" in field(", singleLine = false").source, field(", singleLine = false").source)
+    assertTrue("singleLine = s, maxLines = 1)" in field(", singleLine = s").source)
+    assertTrue("singleLine = false, maxLines = 4)" in field(", singleLine = false, maxLines = 4").source)
+    assertTrue("singleLine = true)" in field("").source && "maxLines" !in field("").source)
+  }
+
+  @Test fun aVariableInAnOptionalTextSlotCarriesANoteAndALiteralDoesNot() {
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.material.compose.AlertDialog
+      import dev.keliver.material.compose.ListItem
+      import dev.keliver.material.compose.OutlinedTextField
+
+      @Composable
+      fun Screen(x: String) {
+        ListItem(headline = "h", supporting = x, overline = "fixed")
+        OutlinedTextField(text = x, label = x)
+        AlertDialog(title = "t", text = "b", dismissText = x)
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    val notes = out.findings.filter { it.converted && "not a literal" in it.message }
+    assertEquals(listOf("`supporting`", "`label`", "`dismissText`"), notes.map { it.message.substringBefore(" is not") }, out.findings.toString())
+  }
+
+  @Test fun aDialogNotesItsWidthBoxAndDropsTheModifierAndAnUnhandledPropertyIsReported() {
+    val out = run(
+      """
+      import androidx.compose.runtime.Composable
+      import dev.keliver.Modifier
+      import dev.keliver.material.compose.Dialog
+      import dev.keliver.material.compose.Text
+
+      @Composable
+      fun Screen() {
+        Dialog(onDismiss = { }, modifier = Modifier) { Text(text = "x") }
+      }
+      """,
+    )
+    assertEquals(emptyList(), out.reported.map { it.toString() })
+    assertTrue("BasicAlertDialog(onDismissRequest = { }) {" in out.source && "modifier" !in out.source.substringAfter("BasicAlertDialog"), out.source)
+    assertTrue(out.findings.any { it.converted && "280dp" in it.message }, out.findings.toString())
+    assertTrue(out.findings.any { it.converted && "`modifier` dropped" in it.message }, out.findings.toString())
+    // L2: the guard is the schema's parameter list; a property outside it is reported, not dropped.
+    val unknown = run(
+      "import androidx.compose.runtime.Composable\nimport dev.keliver.material.compose.Chip\n\n@Composable\nfun Screen() {\n  Chip(label = \"a\", surprise = 1)\n}",
+    )
+    assertEquals(listOf("Chip"), unknown.reported.map { it.subject })
+    assertTrue("surprise" in unknown.reported.single().message, unknown.reported.single().message)
   }
 
   @Test fun theRecipesPackageIsAnOption() {

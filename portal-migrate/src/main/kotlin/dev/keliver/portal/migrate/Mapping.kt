@@ -68,6 +68,12 @@ data class Convert(
   val layout: String? get() = raw.str("layout")
   val label: String? get() = raw.str("label")
 
+  /** The generated parameter a `label` property goes into as `{ Text(..) }` (instead of the trailing content slot). */
+  val labelSlot: String? get() = raw.str("labelSlot")
+
+  /** A difference from the legacy widget the converted call carries a note about (printed once per call). */
+  val note: String? get() = raw.str("note")
+
   /** A widget whose conversion needs code (several slots, a literal rule): the name of its converter in the tool. */
   val special: String? get() = raw.str("special")
   val trailing: String? get() = raw.str("trailing")
