@@ -250,6 +250,8 @@ public final class dev/keliver/compose/core/composeui/ComposeUiKeliverComposeCor
 	public fun GenVerticalPager1 ()Ldev/keliver/compose/core/widget/GenVerticalPager1;
 	public synthetic fun GenVerticalScroll1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenVerticalScroll1;)V
 	public fun GenVerticalScroll1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenVerticalScroll1;)V
+	public fun GenWideNavigationRail1 ()Ldev/keliver/compose/core/widget/GenWideNavigationRail1;
+	public fun GenWideNavigationRailItem1 ()Ldev/keliver/compose/core/widget/GenWideNavigationRailItem1;
 	public synthetic fun GenWidth1 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenWidth1;)V
 	public fun GenWidth1 (Lkotlin/jvm/functions/Function3;Ldev/keliver/compose/core/modifier/GenWidth1;)V
 	public synthetic fun GenWidth2 (Ljava/lang/Object;Ldev/keliver/compose/core/modifier/GenWidth2;)V

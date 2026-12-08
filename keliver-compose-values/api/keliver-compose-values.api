@@ -1759,6 +1759,22 @@ public final class dev/keliver/compose/material3/NavigationDrawerItemDefaults {
 	public final fun colors-_lY0cjM (JJJJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/NavigationDrawerItemColors;
 }
 
+public final class dev/keliver/compose/material3/NavigationItemColors : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/NavigationItemColors$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/material3/NavigationItemColors$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationItemColors$Codec;
+}
+
+public final class dev/keliver/compose/material3/NavigationItemColors$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/material3/NavigationItemColors;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public final class dev/keliver/compose/material3/NavigationRailDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationRailDefaults;
@@ -2176,6 +2192,40 @@ public final class dev/keliver/compose/material3/Typography {
 	public final fun getTitleLarge ()Ldev/keliver/compose/ui/text/TextStyle;
 	public final fun getTitleMedium ()Ldev/keliver/compose/ui/text/TextStyle;
 	public final fun getTitleSmall ()Ldev/keliver/compose/ui/text/TextStyle;
+}
+
+public final class dev/keliver/compose/material3/WideNavigationRailColors : dev/keliver/compose/wire/DefaultsValue {
+	public static final field $stable I
+	public static final field Companion Ldev/keliver/compose/material3/WideNavigationRailColors$Companion;
+	public fun <init> (Ldev/keliver/compose/wire/DefaultsCall;)V
+}
+
+public final class dev/keliver/compose/material3/WideNavigationRailColors$Codec : dev/keliver/compose/wire/DefaultsValueCodec {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/WideNavigationRailColors$Codec;
+}
+
+public final class dev/keliver/compose/material3/WideNavigationRailColors$Companion {
+	public final fun getExplicitNull ()Ldev/keliver/compose/material3/WideNavigationRailColors;
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class dev/keliver/compose/material3/WideNavigationRailDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/WideNavigationRailDefaults;
+	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/WideNavigationRailColors;
+	public final fun colors-04uKFH4 (Ljava/lang/Object;JJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/WideNavigationRailColors;
+	public final fun getArrangement ()Ljava/lang/Void;
+	public final fun getContainerColor ()Ljava/lang/Void;
+	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getWindowInsets ()Ljava/lang/Void;
+}
+
+public final class dev/keliver/compose/material3/WideNavigationRailItemDefaults {
+	public static final field $stable I
+	public static final field INSTANCE Ldev/keliver/compose/material3/WideNavigationRailItemDefaults;
+	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/NavigationItemColors;
+	public final fun colors-eYLPywQ (JJJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/NavigationItemColors;
 }
 
 public final class dev/keliver/compose/remote/CommandLedger {

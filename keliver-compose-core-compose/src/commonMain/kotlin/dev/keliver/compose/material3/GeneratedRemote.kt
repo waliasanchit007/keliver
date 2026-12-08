@@ -496,6 +496,90 @@ public fun rememberSnackbarHostState(): SnackbarHostState {
   return remember(remote) { SnackbarHostState(remote) }
 }
 
+/**
+ * The guest's proxy of the host's `androidx.compose.material3.WideNavigationRailState`: a field is read from the host's last report (and observed from its
+ * first read), a command is sent to the host. Created by the factory below. Class tag 16.
+ */
+@Stable
+public class WideNavigationRailState(public val remote: RemoteObject) {
+  @Deprecated("Keliver: `WideNavigationRailState()` cannot be constructed in a guest: the state lives on the host. Use `rememberWideNavigationRailState()` (a composable that creates it).", level = DeprecationLevel.ERROR)
+  public constructor() : this(error("not remote"))
+
+  /** The property the state's widget sends. */
+  public val wire: RemoteObjectWire get() = remote.wire
+
+  /** The widget's event: the host's report. */
+  public fun onHostReport(report: RemoteReport) {
+    remote.onHostReport(report)
+  }
+
+  /** The host's `isAnimating`, as last reported (observed from the first read; at most once a frame). */
+  public val isAnimating: kotlin.Boolean get() = remote.read(1)?.jsonPrimitive?.booleanOrNull ?: false
+
+  /** The host's `targetValue`, as last reported (observed from the first read; at most once a frame). */
+  public val targetValue: dev.keliver.compose.material3.WideNavigationRailValue get() = remote.read(2)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.WideNavigationRailValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.WideNavigationRailValue.Collapsed
+
+  /** The host's `currentValue`, as last reported (observed from the first read; at most once a frame). */
+  public val currentValue: dev.keliver.compose.material3.WideNavigationRailValue get() = remote.read(3)?.jsonPrimitive?.contentOrNull?.let { n -> dev.keliver.compose.material3.WideNavigationRailValue.entries.firstOrNull { it.name == n } } ?: dev.keliver.compose.material3.WideNavigationRailValue.Collapsed
+
+  /** `expand()` on the host's state; returns when the host's call returns. */
+  public suspend fun expand() {
+    remote.call(4, kotlinx.serialization.json.buildJsonObject {
+
+    })
+  }
+
+  /** `collapse()` on the host's state; returns when the host's call returns. */
+  public suspend fun collapse() {
+    remote.call(5, kotlinx.serialization.json.buildJsonObject {
+
+    })
+  }
+
+  /** `toggle()` on the host's state; returns when the host's call returns. */
+  public suspend fun toggle() {
+    remote.call(6, kotlinx.serialization.json.buildJsonObject {
+
+    })
+  }
+
+  /** `snapTo(targetValue:androidx.compose.material3.WideNavigationRailValue)` on the host's state; returns when the host's call returns. */
+  public suspend fun snapTo(targetValue: dev.keliver.compose.material3.WideNavigationRailValue) {
+    remote.call(7, kotlinx.serialization.json.buildJsonObject {
+      put("targetValue", kotlinx.serialization.json.JsonPrimitive(targetValue.name))
+    })
+  }
+}
+
+/**
+ * Creates the proxy of a host `WideNavigationRailState`, made on the host by `rememberWideNavigationRailState` with these arguments. A lambda is sampled: its value is sent
+ * whenever it changes.
+ * Process death: the host's state dies with the process, so this saves (as the guest's own saved state) the newest values the host
+ * reported of `initialValue`'s fields (once the state has been still: a scroll reports nothing per frame unless the
+ * screen reads the field), and passes them back as those arguments after a restore. The fields read those values before the host's first report.
+ */
+@Composable
+public fun rememberWideNavigationRailState(initialValue: dev.keliver.compose.material3.WideNavigationRailValue = WideNavigationRailValue.Collapsed): WideNavigationRailState {
+  val restore = rememberSaveable(saver = RemoteRestore.Saver) { RemoteRestore() }
+  val remote = remember {
+    RemoteObject(RemoteObject.nextId(), 16, "WideNavigationRailState", listOf(3)) {
+      kotlinx.serialization.json.buildJsonObject {
+        put("initialValue", peek(3) ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      }
+    }.also { r ->
+      r.seed(2, restore.saved?.get("initialValue") ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      r.seed(3, restore.saved?.get("initialValue") ?: kotlinx.serialization.json.JsonPrimitive(initialValue.name))
+      restore.saved = null
+      restore.live = {
+        kotlinx.serialization.json.buildJsonObject {
+          r.peek(3)?.let { put("initialValue", it) }
+        }
+      }
+    }
+  }
+  return remember(remote) { WideNavigationRailState(remote) }
+}
+
 /** The guest's copy of the host's `androidx.compose.material3.SwipeToDismissBoxValue`: it crosses as the entry's name. An entry a newer host adds is read as the first one. */
 public enum class SwipeToDismissBoxValue {
   StartToEnd,
@@ -513,5 +597,11 @@ public enum class DrawerValue {
 public enum class SnackbarResult {
   Dismissed,
   ActionPerformed,
+}
+
+/** The guest's copy of the host's `androidx.compose.material3.WideNavigationRailValue`: it crosses as the entry's name. An entry a newer host adds is read as the first one. */
+public enum class WideNavigationRailValue {
+  Collapsed,
+  Expanded,
 }
 

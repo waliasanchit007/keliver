@@ -49,6 +49,8 @@ class GeneratedCorpusIngestTest {
     "OverlaysPanel.kt" to listOf("M3OpenMenu", "M3SheetCommands"),
     // MS4-18: core's navigation family (app bar, tab row, rail) on one screen.
     "NavigationPanel.kt" to listOf("NavigationPanel"),
+    // MS4-50: a wide navigation rail on its state (expand command, railExpanded items).
+    "WideRailPanel.kt" to listOf("WideRailPanel"),
     // MS4-18 slice 2: core's containers, each driven through its state handle (drawer, snackbar, swipe, pull to refresh) and a complete Scaffold.
     // MS4-18 remainder: onDismiss, initialValue, the styled drawer items, the guest indicator (colours; a branching one).
     "ContainersPanel.kt" to listOf(
@@ -78,16 +80,22 @@ class GeneratedCorpusIngestTest {
       // Scaffold's explicit sample passes `floatingActionButtonPosition = FabPosition.Center` (a call record, not in the ED0 table).
       // Both slices together (MS4-17b's 15 samples and this slice's 21 on #401's 391/668, plus the containers' states and Scaffold sample).
       // MS4-18 remainder: + NavigationDrawerItemDefaults.colors' sample (a factory, a value outside the ED0 table): 413/735.
-      functions = 413,
-      widgets = 735,
+      // MS4-17i: + the `*Defaults` factory values (colours, position providers: 73 fewer "not in the ED0 value table" rows, whose
+      // next cause, an `onClick = {}` no-op, now shows: 64 more "not an action"), and the scope-receiving samples read in their
+      // parents (10 fewer "matches no generated overload"): 413/807.
+      // MS4-50 on top: + WideNavigationRail, WideNavigationRailItem, their two factories, WideNavigationRailState (6 samples):
+      // 14 widgets read (the factory samples now read their factories and stop at the next cause: 1 "not in the ED0 value
+      // table" row, 3 "not an action" rows): 419/821.
+      functions = 419,
+      widgets = 821,
       raws = mapOf(
         "has no value type" to 2,
         "is not a String literal, template or binding" to 3,
         "is not a derived local" to 3,
-        "is not an action" to 78,
-        "is not in the ED0 value table" to 99,
+        "is not an action" to 145,
+        "is not in the ED0 value table" to 27,
         "is outside the Compose ingest subset" to 1,
-        "matches no generated overload" to 93,
+        "matches no generated overload" to 83,
         "takes no trailing lambda" to 7,
       ),
     ),
@@ -109,8 +117,9 @@ class GeneratedCorpusIngestTest {
       functions = 29,
       widgets = 37,
       raws = mapOf(
-        "is not an action" to 14,
-        "is not in the ED0 value table" to 13,
+        // MS4-17i: two samples' `*Defaults` factory (a position provider, item colours) now reads; the next cause shows.
+        "is not an action" to 16,
+        "is not in the ED0 value table" to 11,
         "is outside the Compose ingest subset" to 2,
       ),
     ),

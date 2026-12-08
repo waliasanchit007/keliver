@@ -1588,6 +1588,36 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenVerticalP
     abstract fun userScrollEnabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenVerticalPager1.userScrollEnabled|userScrollEnabled(kotlin.Boolean){}[0]
 }
 
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenWideNavigationRail1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenWideNavigationRail1|null[0]
+    abstract val content // dev.keliver.compose.core.widget/GenWideNavigationRail1.content|{}content[0]
+        abstract fun <get-content>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenWideNavigationRail1.content.<get-content>|<get-content>(){}[0]
+    abstract val header // dev.keliver.compose.core.widget/GenWideNavigationRail1.header|{}header[0]
+        abstract fun <get-header>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenWideNavigationRail1.header.<get-header>|<get-header>(){}[0]
+
+    abstract fun colors(dev.keliver.compose.material3/WideNavigationRailColors?) // dev.keliver.compose.core.widget/GenWideNavigationRail1.colors|colors(dev.keliver.compose.material3.WideNavigationRailColors?){}[0]
+    abstract fun headerPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenWideNavigationRail1.headerPresent|headerPresent(kotlin.Boolean){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenWideNavigationRail1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun shape(dev.keliver.compose.ui.graphics/Shape?) // dev.keliver.compose.core.widget/GenWideNavigationRail1.shape|shape(dev.keliver.compose.ui.graphics.Shape?){}[0]
+    abstract fun state(dev.keliver.compose.remote/RemoteObjectWire) // dev.keliver.compose.core.widget/GenWideNavigationRail1.state|state(dev.keliver.compose.remote.RemoteObjectWire){}[0]
+    abstract fun stateReport(kotlin/Function1<dev.keliver.compose.remote/RemoteReport, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenWideNavigationRail1.stateReport|stateReport(kotlin.Function1<dev.keliver.compose.remote.RemoteReport,kotlin.Unit>?){}[0]
+}
+
+abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/GenWideNavigationRailItem1 : dev.keliver.widget/Widget<#A> { // dev.keliver.compose.core.widget/GenWideNavigationRailItem1|null[0]
+    abstract val icon // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.icon|{}icon[0]
+        abstract fun <get-icon>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.icon.<get-icon>|<get-icon>(){}[0]
+    abstract val label // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.label|{}label[0]
+        abstract fun <get-label>(): dev.keliver.widget/Widget.Children<#A> // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.label.<get-label>|<get-label>(){}[0]
+
+    abstract fun colors(dev.keliver.compose.material3/NavigationItemColors?) // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.colors|colors(dev.keliver.compose.material3.NavigationItemColors?){}[0]
+    abstract fun enabled(kotlin/Boolean) // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.enabled|enabled(kotlin.Boolean){}[0]
+    abstract fun iconPosition(dev.keliver.compose.wire/CallRecordWire?) // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.iconPosition|iconPosition(dev.keliver.compose.wire.CallRecordWire?){}[0]
+    abstract fun labelPresent(kotlin/Boolean) // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.labelPresent|labelPresent(kotlin.Boolean){}[0]
+    abstract fun modifierEvent(kotlin/Function1<kotlin/Int, kotlin/Unit>?) // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.modifierEvent|modifierEvent(kotlin.Function1<kotlin.Int,kotlin.Unit>?){}[0]
+    abstract fun onClick(kotlin/Function0<kotlin/Unit>?) // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.onClick|onClick(kotlin.Function0<kotlin.Unit>?){}[0]
+    abstract fun railExpanded(kotlin/Boolean) // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.railExpanded|railExpanded(kotlin.Boolean){}[0]
+    abstract fun selected(kotlin/Boolean) // dev.keliver.compose.core.widget/GenWideNavigationRailItem1.selected|selected(kotlin.Boolean){}[0]
+}
+
 abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory { // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory|null[0]
     abstract fun ExtraAnimated(#A, dev.keliver.compose.core.modifier/ExtraAnimated) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraAnimated|ExtraAnimated(1:0;dev.keliver.compose.core.modifier.ExtraAnimated){}[0]
     abstract fun ExtraAnimatedContent(): dev.keliver.compose.core.widget/ExtraAnimatedContent<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.ExtraAnimatedContent|ExtraAnimatedContent(){}[0]
@@ -1771,6 +1801,8 @@ abstract interface <#A: kotlin/Any> dev.keliver.compose.core.widget/KeliverCompo
     abstract fun GenVerticalDivider1(): dev.keliver.compose.core.widget/GenVerticalDivider1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenVerticalDivider1|GenVerticalDivider1(){}[0]
     abstract fun GenVerticalPager1(): dev.keliver.compose.core.widget/GenVerticalPager1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenVerticalPager1|GenVerticalPager1(){}[0]
     abstract fun GenVerticalScroll1(#A, dev.keliver.compose.core.modifier/GenVerticalScroll1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenVerticalScroll1|GenVerticalScroll1(1:0;dev.keliver.compose.core.modifier.GenVerticalScroll1){}[0]
+    abstract fun GenWideNavigationRail1(): dev.keliver.compose.core.widget/GenWideNavigationRail1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenWideNavigationRail1|GenWideNavigationRail1(){}[0]
+    abstract fun GenWideNavigationRailItem1(): dev.keliver.compose.core.widget/GenWideNavigationRailItem1<#A> // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenWideNavigationRailItem1|GenWideNavigationRailItem1(){}[0]
     abstract fun GenWidth1(#A, dev.keliver.compose.core.modifier/GenWidth1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenWidth1|GenWidth1(1:0;dev.keliver.compose.core.modifier.GenWidth1){}[0]
     abstract fun GenWidth2(#A, dev.keliver.compose.core.modifier/GenWidth2) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenWidth2|GenWidth2(1:0;dev.keliver.compose.core.modifier.GenWidth2){}[0]
     abstract fun GenWidthIn1(#A, dev.keliver.compose.core.modifier/GenWidthIn1) // dev.keliver.compose.core.widget/KeliverComposeCoreWidgetFactory.GenWidthIn1|GenWidthIn1(1:0;dev.keliver.compose.core.modifier.GenWidthIn1){}[0]

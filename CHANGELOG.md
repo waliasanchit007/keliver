@@ -486,6 +486,28 @@ Tools bundle (its own release line; in the next tools release, not in 0.5.0):
   and the compiling Google samples); coil's `AsyncImage` has a same-source set of its own (a fake image loader,
   0 differing pixels), and the generator's config gains `corpus.coveredBy` for samples that live in another
   module's tests (#397).
+- The generated API carries a compatibility level per group: generated `ComposeApi` constants (`KEY`, `LEVEL`)
+  for each group, the values lock and an app's components. The `dev.keliver.compose-manifest` Gradle plugin
+  writes `keliver.compose` into a guest's signed Zipline manifest from them, and fails the build when a known
+  generated-group klib is on the guest's JS classpath, or a key named in `keliverComposeManifest { requiredKeys }`
+  (or `100`, when `dev.keliver.app-components` is applied to the module), has no item. A guest that does not
+  apply the plugin is not covered yet (KNOWN_BUGS U50) (#404, #407).
+- `KeliverHostFeatures.compose(key, level)` and `isComposeLevel(name)`, the host-feature names a host declares
+  its generated groups' levels with (#404).
+- Tools: `keliver-publish` and the relay publish `constraints.compose`. The host templates skip and refuse a
+  bundle needing a generated group or level they lack, reported as `compose-missing`; a 0.4 host refuses every
+  such bundle (#404).
+- Guest `Modifier.semantics {}`, `clearAndSetSemantics {}`, `testTag`, `contentType` and `progressSemantics`
+  (`contentDescription`, `stateDescription`, `role`, `heading`, `traversalIndex`, …) (#405). Semantics actions
+  (`onClick`, `onLongClick`, `customActions`, the scroll, page, text and fill actions, `toggleableState`) are
+  answered `true` by the host and sent to the guest as events: the guest's Boolean is dropped, so leave an action
+  out when it cannot be performed; an event for an action that has gone is dropped. `FillableData` (text).
+  `ExtraSemantics` (tag 511) gains `actions` and `onAction` (#410).
+- Guest `PullToRefreshDefaults.Indicator` (with `color`/`containerColor`) in `PullToRefreshBox`'s `indicator`
+  slot; `NavigationDrawerItem(shape, colors)` and `NavigationDrawerItemDefaults.colors(...)`;
+  `SwipeToDismissBox(onDismiss)` and `rememberSwipeToDismissBoxState(initialValue)` (#408).
+- Known difference (U51): a custom slot that branches on a remote state's observed field lags a moving gesture
+  by one frame; use the host widget for a visual that must track it (#408).
 
 In the repository, not the bundle: `scripts/keliver-nf4-ios-sim.sh` measures NF4's cold start on an iOS
   simulator with a running guest (start at the first screen or in `init()`, each with and without a prefetch)

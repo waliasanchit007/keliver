@@ -131,6 +131,13 @@ class Config(
    */
   val themeTokenDefaults: List<String> = emptyList(),
   /**
+   * MS4-50 (design §35): `<widget spec>#<parameter>=<default text>` entries that replace a widget parameter's default by text a guest can
+   * write and the host reads the same way (`WideNavigationRailItem`'s `iconPosition = WideNavigationRailItemDefaults.iconPositionFor(railExpanded)`,
+   * a factory of a call-record type the guest cannot mirror, becomes `if (railExpanded) …Start else …Top`, Compose's own function body).
+   * The entry's text names its imports by simple name from the widget's file or `import:<fq>` suffixes (`;import:`-separated).
+   */
+  val defaultOverrides: List<String> = emptyList(),
+  /**
    * MS4-18 remainder (design §32): `remember*` factories (`<package>.<function>`) of the group's remote objects that also send an
    * enum argument whose default is one of its entries (`rememberSwipeToDismissBoxState(initialValue = Settled)`). Elsewhere such a
    * parameter is left to Compose's default, as it was before.

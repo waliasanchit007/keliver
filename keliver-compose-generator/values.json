@@ -60,6 +60,7 @@
   "widgetAliases": [
     "androidx.compose.foundation.text.KeyboardOptions",
     "androidx.compose.material3.FabPosition",
+    "androidx.compose.material3.NavigationItemIconPosition",
     "androidx.compose.ui.autofill.ContentType",
     "androidx.compose.ui.text.input.ImeAction",
     "androidx.compose.ui.text.input.KeyboardCapitalization",

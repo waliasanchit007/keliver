@@ -80,6 +80,7 @@ import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem as OnScopeNavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationDrawerItemDefaults
+import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -94,6 +95,8 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.WideNavigationRailItemDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.runtime.Composable
@@ -328,6 +331,8 @@ import dev.keliver.compose.core.widget.GenTopAppBar1
 import dev.keliver.compose.core.widget.GenTriStateCheckbox1
 import dev.keliver.compose.core.widget.GenVerticalDivider1
 import dev.keliver.compose.core.widget.GenVerticalPager1
+import dev.keliver.compose.core.widget.GenWideNavigationRail1
+import dev.keliver.compose.core.widget.GenWideNavigationRailItem1
 import dev.keliver.compose.core.widget.KeliverComposeCoreWidgetFactory
 import dev.keliver.compose.wire.arg
 
@@ -4270,6 +4275,92 @@ internal class ComposeUiGenNavigationRailItem1 : GenNavigationRailItem1<@Composa
   }
 }
 
+/** Calls the real `androidx.compose.material3.WideNavigationRail`. */
+internal class ComposeUiGenWideNavigationRail1 : GenWideNavigationRail1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = null
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_shape: Any? = null
+  override fun shape(shape: dev.keliver.compose.ui.graphics.Shape?) { if (p_shape != shape) { p_shape = shape; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.WideNavigationRailColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override val header: ScopedChildren = ScopedChildren()
+  private var p_headerPresent: Boolean? = null
+  override fun headerPresent(headerPresent: kotlin.Boolean) { if (p_headerPresent != headerPresent) { p_headerPresent = headerPresent; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    run {
+      val state = GeneratedRemoteObjects.hostWideNavigationRailState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.WideNavigationRailState
+      val shape = (p_shape as dev.keliver.compose.ui.graphics.Shape?)?.toCompose() ?: WideNavigationRailDefaults.shape
+      val colors = (p_colors as dev.keliver.compose.material3.WideNavigationRailColors?)?.toCompose() ?: WideNavigationRailDefaults.colors()
+      androidx.compose.material3.WideNavigationRail(
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenWideNavigationRail1),
+        state = state,
+        shape = shape,
+        colors = colors,
+        header = if (p_headerPresent == true) ({ this@ComposeUiGenWideNavigationRail1.header.Render(null) }) else null,
+        content = { this@ComposeUiGenWideNavigationRail1.content.Render(null) },
+      )
+    }
+  }
+}
+
+/** Calls the real `androidx.compose.material3.WideNavigationRailItem`. */
+internal class ComposeUiGenWideNavigationRailItem1 : GenWideNavigationRailItem1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_selected: Any? = Unset
+  override fun selected(selected: kotlin.Boolean) { if (p_selected != selected) { p_selected = selected; version++ } }
+  private var p_onClick: Any? = null
+  override fun onClick(onClick: (() -> Unit)?) { if (p_onClick != onClick) { p_onClick = onClick; version++ } }
+  override val icon: ScopedChildren = ScopedChildren()
+  override val label: ScopedChildren = ScopedChildren()
+  private var p_labelPresent: Boolean? = null
+  override fun labelPresent(labelPresent: kotlin.Boolean) { if (p_labelPresent != labelPresent) { p_labelPresent = labelPresent; version++ } }
+  private var p_railExpanded: Any? = Unset
+  override fun railExpanded(railExpanded: kotlin.Boolean) { if (p_railExpanded != railExpanded) { p_railExpanded = railExpanded; version++ } }
+  private var p_enabled: Any? = null
+  override fun enabled(enabled: kotlin.Boolean) { if (p_enabled != enabled) { p_enabled = enabled; version++ } }
+  private var p_iconPosition: Any? = null
+  override fun iconPosition(iconPosition: dev.keliver.compose.wire.CallRecordWire?) { if (p_iconPosition != iconPosition) { p_iconPosition = iconPosition; version++ } }
+  private var p_colors: Any? = null
+  override fun colors(colors: dev.keliver.compose.material3.NavigationItemColors?) { if (p_colors != colors) { p_colors = colors; version++ } }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_selected !== Unset && p_railExpanded !== Unset) {
+      val selected = (p_selected as kotlin.Boolean)
+      val onClick = (p_onClick as (() -> Unit)?) ?: {}
+      val railExpanded = (p_railExpanded as kotlin.Boolean)
+      val enabled = (p_enabled as kotlin.Boolean?) ?: true
+      val iconPosition = (p_iconPosition as dev.keliver.compose.wire.CallRecordWire?)?.replayAs<androidx.compose.material3.NavigationItemIconPosition>() ?: if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top
+      val colors = (p_colors as dev.keliver.compose.material3.NavigationItemColors?)?.toCompose() ?: WideNavigationRailItemDefaults.colors()
+      androidx.compose.material3.WideNavigationRailItem(
+        selected = selected,
+        onClick = onClick,
+        icon = { this@ComposeUiGenWideNavigationRailItem1.icon.Render(null) },
+        label = if (p_labelPresent == true) ({ this@ComposeUiGenWideNavigationRailItem1.label.Render(null) }) else null,
+        railExpanded = railExpanded,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenWideNavigationRailItem1),
+        enabled = enabled,
+        iconPosition = iconPosition,
+        colors = colors,
+      )
+    }
+  }
+}
+
 /** Calls the real `androidx.compose.material3.PrimaryTabRow`. */
 internal class ComposeUiGenPrimaryTabRow1 : GenPrimaryTabRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
@@ -5275,6 +5366,8 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenNavigationBar1(): GenNavigationBar1<@Composable (Modifier) -> Unit> = ComposeUiGenNavigationBar1()
   override fun GenNavigationRail1(): GenNavigationRail1<@Composable (Modifier) -> Unit> = ComposeUiGenNavigationRail1()
   override fun GenNavigationRailItem1(): GenNavigationRailItem1<@Composable (Modifier) -> Unit> = ComposeUiGenNavigationRailItem1()
+  override fun GenWideNavigationRail1(): GenWideNavigationRail1<@Composable (Modifier) -> Unit> = ComposeUiGenWideNavigationRail1()
+  override fun GenWideNavigationRailItem1(): GenWideNavigationRailItem1<@Composable (Modifier) -> Unit> = ComposeUiGenWideNavigationRailItem1()
   override fun GenPrimaryTabRow1(): GenPrimaryTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenPrimaryTabRow1()
   override fun GenSecondaryTabRow1(): GenSecondaryTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenSecondaryTabRow1()
   override fun GenTab1(): GenTab1<@Composable (Modifier) -> Unit> = ComposeUiGenTab1()
@@ -5660,6 +5753,13 @@ internal fun dev.keliver.compose.material3.NavigationDrawerItemColors.toCompose(
   else -> { reportMismatchOnce("NavigationDrawerItemColors: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
+/** Makes the guest's recorded `NavigationItemColors` by calling the real factory. */
+@Composable
+internal fun dev.keliver.compose.material3.NavigationItemColors.toCompose(): androidx.compose.material3.NavigationItemColors? = when (call.factory) {
+  100 -> androidx.compose.material3.WideNavigationRailItemDefaults.colors()
+  else -> { reportMismatchOnce("NavigationItemColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
 /** Makes the guest's recorded `NavigationRailItemColors` by calling the real factory. */
 @Composable
 internal fun dev.keliver.compose.material3.NavigationRailItemColors.toCompose(): androidx.compose.material3.NavigationRailItemColors? = when (call.factory) {
@@ -5763,6 +5863,13 @@ internal fun dev.keliver.compose.material3.TopAppBarColors.toCompose(): androidx
   else -> { reportMismatchOnce("TopAppBarColors: unknown factory ${call.factory}; Compose's default instead"); null }
 }
 
+/** Makes the guest's recorded `WideNavigationRailColors` by calling the real factory. */
+@Composable
+internal fun dev.keliver.compose.material3.WideNavigationRailColors.toCompose(): androidx.compose.material3.WideNavigationRailColors? = when (call.factory) {
+  99 -> androidx.compose.material3.WideNavigationRailDefaults.colors()
+  else -> { reportMismatchOnce("WideNavigationRailColors: unknown factory ${call.factory}; Compose's default instead"); null }
+}
+
 /** Makes the guest's recorded `PopupPositionProvider` by calling the real factory. */
 @Composable
 @dev.keliver.RedwoodCodegenApi
@@ -5846,6 +5953,7 @@ internal fun defaultsShape(name: String): androidx.compose.ui.graphics.Shape? = 
   "FloatingActionButtonDefaults.smallShape" -> androidx.compose.material3.FloatingActionButtonDefaults.smallShape
   "FloatingActionButtonDefaults.largeShape" -> androidx.compose.material3.FloatingActionButtonDefaults.largeShape
   "FloatingActionButtonDefaults.extendedFabShape" -> androidx.compose.material3.FloatingActionButtonDefaults.extendedFabShape
+  "WideNavigationRailDefaults.shape" -> androidx.compose.material3.WideNavigationRailDefaults.shape
   "DrawerDefaults.shape" -> androidx.compose.material3.DrawerDefaults.shape
   "SnackbarDefaults.shape" -> androidx.compose.material3.SnackbarDefaults.shape
   "DatePickerDefaults.shape" -> androidx.compose.material3.DatePickerDefaults.shape

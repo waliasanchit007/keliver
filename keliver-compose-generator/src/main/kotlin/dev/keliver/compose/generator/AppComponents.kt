@@ -370,7 +370,7 @@ fun runAppComponents(args: AppArgs): AppRun {
         val why = it.message.orEmpty()
         problems += "refused: ${c.fq} could not be read from the module's compiled JVM classes ($why): the generator reads an app " +
           "component's signature from them, as it reads Compose's desktop jars" +
-          if ("no classes in package" in why || "0 public declarations" in why) "; if the module has no jvm() target, add one (or use a small components module that has), and build it" else ""
+          if ("no classes in package" in why || "0 public declarations" in why || ApiReader.NO_NAMED_MATCH in why) "; if the module has no jvm() target, add one (or use a small components module that has), and build it" else ""
         null
       } ?: continue
       src.complete(d)
