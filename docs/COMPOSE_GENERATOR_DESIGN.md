@@ -2088,9 +2088,12 @@ host's real `AnimatedContent` keeps the outgoing one alive.
 - **The host** (`ComposeUiExtraAnimatedContent`, `ComposeUiExtraCrossfade`, `AnimatedContent.kt`) calls Compose's real
   `AnimatedContent(targetState = key)` / `Crossfade`. For each key it keeps the widgets the guest gave it
   (`ScopedChildren.snapshot`, taken on every pass for the current key, so later changes of the current key's children are
-  kept) and draws the live children for the current key and the kept copy for an outgoing one. A copy is dropped when
-  Compose disposes its content. Nothing crosses the bridge while the host animates; the guest's new target is one batch
-  (key, transition, children).
+  kept) and draws them from ONE call site: `if (key == current) liveWidgets else kept[key]`, through the same
+  `RenderChildren`, so `key(widget)` keeps each widget's host state (a scroll position, a running host animation) when
+  its content turns from the current one into a leaving one (the first version had two call sites, which Compose treats
+  as two groups: it rebuilt the leaving content as its exit began; review of #415, H1;
+  `leavingContentKeepsItsHostStateThroughTheExitLikeNative`). A copy is dropped when Compose disposes its content. Nothing
+  crosses the bridge while the host animates; the guest's new target is one batch (key, transition, children).
 - **`transitionSpec` runs in the guest**, once per change of key (`remember(wire)`), with `initialState` = the previous
   target and `targetState` = the new one, against `AnimatedContentTransitionScope` (values module): `slideIntoContainer` and
   `slideOutOfContainer` are recorded as parts (a direction code and a spec); the host rebuilds the real transition on its own
@@ -2098,11 +2101,34 @@ host's real `AnimatedContent` keeps the outgoing one alive.
   `targetContentZIndex`) and `SizeTransform` are hand-written mirrors. The `ContentTransform` travels as JSON
   `{"enter":[parts],"exit":[parts],"z":f,"size":null|{"clip":b,"spec":{…}}}`, the same parts `AnimatedVisibility`'s
   `enter`/`exit` send.
-- **Decision: a JSON mirror, not the MS4-42 call record.** The row asked for "a call record". `ContentTransform`,
-  `SizeTransform` and `EnterTransition` exist as MS4-42 call records, but only in `dev.keliver.calls.compose.animation`, a
-  package screens do not import; the `EnterTransition` that `fadeIn()` returns for `AnimatedVisibility` is the values
-  module's parts mirror, and using the call records would need a second `fadeIn`. So the transition is the data
-  `AnimatedVisibility` already sends. The owner may overrule (it changes no screen code).
+- **Decision: a JSON mirror, not the MS4-42 call record (maintainer's ruling 2026-12-09: accepted, the owner may
+  overturn).** The row asked for "a call record". `ContentTransform`, `SizeTransform` and `EnterTransition` exist as MS4-42
+  call records, but only in `dev.keliver.calls.compose.animation`, a package screens do not import; the `EnterTransition`
+  that `fadeIn()` returns for `AnimatedVisibility` is the values module's parts mirror, and using the call records would
+  need a second `fadeIn`. So the transition is the data `AnimatedVisibility` already sends. The unused call-record
+  producers for `ContentTransform` and `EnterTransition#plus` in `values.lock.json` (tags 1, 5 and 7) STAY: the lock is
+  append-only, so they freeze unused with 0.5.0.
+- **The format is frozen with 0.5.0, and pinned.** `ContentTransformWireTest` (values) holds the guest's JSON to goldens;
+  `ContentTransformDecodeTest` (core-composeui) decodes the same texts, and pins that a missing field, an unknown slide
+  direction or text that is not JSON is REPORTED once (the mismatch channel) and the change has no transition, never a
+  throw in the host's composition. What changing the format costs after the freeze: a new host feature
+  (`keliver.animatedContent@2`) and a host that decodes BOTH formats for as long as a bundle with the old one can run (the
+  guest would send the new one only to a host that declares `@2`); the values module's `ContentTransform` class changes
+  binary shape. A part added to the existing format (a new slide kind) needs no new feature, only a host that reports an
+  unknown part, which every host here does.
+- **Without the feature** the guest lays the content out in `Box(modifier, contentAlignment, propagateMinConstraints = true)`
+  (Crossfade: `Box(modifier, propagateMinConstraints = true)`): `AnimatedContent` hands its own incoming min constraints to
+  the content, which the same-source no-feature test caught (a 30 dp child was stretched to the container's 120 dp natively;
+  review of #415, M1).
+- **The guest's `SentKeys` is bounded** (review of #415, M4): it remembers the most recent 16 distinct content keys
+  (`SENT_KEYS_LIMIT`, most recently used last), for the collision check only. The host does not report finished exits to the
+  guest, so a bound by count needs no new event; a collision with a key older than the 16th most recent goes undetected (the
+  host shows at most the current key and the ones whose exit is running). `SentKeysTest` holds a counter changing 10,000
+  times to 16 entries.
+- **Known, not fixed (one line each; U53 has the detail):** a leaving copy is snapshotted when the host recomposes, so a
+  batch that changes A and is followed by one that switches to B before a recomposition leaves A's copy without it (L2);
+  nothing enforces that nodes under these widgets are never pooled for reuse, though the generated API has no
+  `Modifier.reuse` (L5); an exit longer than the host's leak-detector threshold would be reported as a leak (L6).
 - **`SizeTransform`'s spec lambda** takes the measured sizes, which the guest does not have: it is called with three probe
   sizes, and a spec that differs between them is an error with a message (U53).
 - **D2.** A host without tags 505/506 would throw on the unknown widget. The guest sends them only to a host that declares
