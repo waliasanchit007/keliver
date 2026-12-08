@@ -328,6 +328,52 @@ class ErrorStubsTest {
     assertEquals(signatures.size, signatures.toSet().size)
   }
 
+  /** MS4-20c: a function the config lists as hand-written has no stub, in any overload, while its neighbours keep theirs. */
+  @Test fun noStubIsWrittenForAFunctionTheConfigListsAsHandWritten() {
+    assertTrue(config.handWrittenFunctions.isNotEmpty(), "core.json lists the hand-written functions")
+    for (fq in config.handWrittenFunctions) {
+      val stubbed = core.errorStubs.filter { "${it.pkg}.${it.name}" == fq }
+      assertEquals(emptyList(), stubbed.map { it.text.lines().last() }, "$fq is hand-written, so it has no stub")
+    }
+    // The neighbours in the same package still do (`MutableContentTransform` is not hand-written).
+    assertTrue(core.errorStubs.any { it.name == "MutableContentTransform" }, "a stub of the same package is still written")
+  }
+
+  /** MS4-20c: the scan that finds the names the guest declares reads `infix` and `operator` declarations. */
+  @Test fun theDeclaredNamesScanReadsInfixAndOperatorFunctions() {
+    val into = mutableMapOf<String, MutableSet<String>>()
+    declaredNames(
+      """
+      package dev.keliver.x
+
+      public infix fun Foo.togetherWithIt(other: Foo): Foo = this
+      public operator fun Foo.plus(other: Foo): Foo = this
+      public infix fun <T> List<T>.and(other: T): List<T> = this
+      """.trimIndent(),
+      into,
+    )
+    assertEquals(setOf("togetherWithIt", "plus", "and"), into.getValue("dev.keliver.x"))
+  }
+
+  /** MS4-20c: #351's review low, re-homed on a synthetic function (AnimatedContent, its old subject, is no longer a stub). */
+  @Test fun aRequiredSlotParameterIsNamedBeforeAnOptionalOneListedEarlier() {
+    val generic = "Keliver: `f` is not in the generated API."
+    val message = firstKindMessage(
+      generic,
+      listOf(
+        KindCandidate("transitionSpec", optional = true, why = "must answer the host at once (K13)"),
+        KindCandidate("content", optional = false, why = "keeps old content (K5)"),
+      ),
+    )
+    assertEquals("Keliver: 'content': keeps old content (K5)", message)
+    // With no required parameter that has a kind, the optional one names itself after the generic text.
+    assertEquals(
+      "$generic If you pass 'transitionSpec': must answer the host at once (K13)",
+      firstKindMessage(generic, listOf(KindCandidate("transitionSpec", true, "must answer the host at once (K13)"), KindCandidate("targetState", false, null))),
+    )
+    assertEquals(null, firstKindMessage(generic, listOf(KindCandidate("a", false, null))))
+  }
+
   @Test fun globsMatchByNameAndAMessageNeedsAMatch() {
     val stubs = ErrorStubs(
       Config(

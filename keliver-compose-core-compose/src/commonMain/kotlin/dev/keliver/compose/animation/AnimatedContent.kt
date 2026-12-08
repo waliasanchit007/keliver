@@ -127,7 +127,8 @@ public fun <S> AnimatedContent(
   val contentKeyValue = contentKey(targetState)
   if (!hostAnimatesContent("AnimatedContent")) {
     // No transition, but the same layout: AnimatedContent lays its content out as a Box with the modifier and alignment.
-    Box(modifier, contentAlignment) { key(contentKeyValue) { AnimatedContentScopeInstance.content(targetState) } }
+    // (AnimatedContent hands its own incoming min constraints to the content, as `propagateMinConstraints` does.)
+    Box(modifier, contentAlignment, propagateMinConstraints = true) { key(contentKeyValue) { AnimatedContentScopeInstance.content(targetState) } }
     return
   }
   val wire = contentWireKey(contentKeyValue)
@@ -169,7 +170,7 @@ public fun <T> Crossfade(
 ) {
   val contentKeyValue = contentKey(targetState)
   if (!hostAnimatesContent("Crossfade")) {
-    Box(modifier) { key(contentKeyValue) { content(targetState) } }
+    Box(modifier, propagateMinConstraints = true) { key(contentKeyValue) { content(targetState) } }
     return
   }
   val wire = contentWireKey(contentKeyValue)

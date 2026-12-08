@@ -130,7 +130,8 @@ fun AnimatedContentHostStatePanel(step: Int) {
       val infinite = rememberInfiniteTransition(label = "pulse")
       val alpha by infinite.animateFloat(0.3f, 1f, infiniteRepeatable(tween(400, easing = LinearEasing), RepeatMode.Reverse), label = "alpha")
       val scroll = rememberScrollState()
-      LaunchedEffect(Unit) { scroll.scrollTo(60) }
+      // Only the first content scrolls (B must not send a command of its own, or a batch follows the change).
+      LaunchedEffect(Unit) { if (s == 0) scroll.scrollTo(60) }
       Column(Modifier.size(96.dp, 120.dp).verticalScroll(scroll).alpha(alpha)) {
         repeat(6) { Box(Modifier.size(96.dp, 40.dp).background(colorOf(s + it))) }
       }
