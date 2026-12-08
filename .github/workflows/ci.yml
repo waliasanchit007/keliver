@@ -679,7 +679,8 @@ jobs:
           "$chrome" --version
           echo "CHROME=$chrome" >> "$GITHUB_ENV"
       - name: Build the generic editor and the relay
-        run: ./gradlew --console=plain -Pkeliver.genericEditor=true :web-spike:wasmJsBrowserDistribution :portal-relay:installDist -DRELEASE_SIGNING_ENABLED=false
+        # One retry, only for a Plugin Portal resolution failure: this job hit it in five runs (47992989204, 47992878003, 47563923927, 46135346879, 45086463669).
+        run: bash scripts/ci-retry-on-resolution-flake.sh ./gradlew --console=plain -Pkeliver.genericEditor=true :web-spike:wasmJsBrowserDistribution :portal-relay:installDist -DRELEASE_SIGNING_ENABLED=false
       - name: Run the editor E2E suite
         run: editor-e2e/run.sh --no-build
         env:
