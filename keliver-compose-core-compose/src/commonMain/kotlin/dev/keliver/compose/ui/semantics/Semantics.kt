@@ -21,6 +21,7 @@ import dev.keliver.calls.compose.ui.semantics.RecordingSemanticsPropertyReceiver
 import dev.keliver.calls.compose.ui.semantics.SemanticsPropertyReceiver
 import dev.keliver.calls.runtime.InternalCallApi
 import dev.keliver.compose.core.compose.ExtraSemanticsImpl
+import dev.keliver.compose.internal.ModifierWordsEventElement
 import dev.keliver.compose.ui.Modifier
 
 /*
@@ -32,18 +33,42 @@ import dev.keliver.compose.ui.Modifier
  * the block reads is read where the modifier is written: the writer recomposes when it changes.
  */
 
-private fun record(properties: SemanticsPropertyReceiver.() -> Unit): String {
+/**
+ * Runs the block once and builds the modifier. A block that set no action is a plain wire element (as in slice 1: its
+ * `onAction` handle is -1). A block with actions (`onClick`, `customActions`, …: [SemanticsActions.kt]) is a words-event
+ * element: the host sends an action as its position and arguments, then the handle, and [SemanticsActionRecording.dispatch]
+ * calls the guest's lambda (K13: the host has already answered `true`).
+ */
+private fun semanticsModifier(mergeDescendants: Boolean, clear: Boolean, properties: SemanticsPropertyReceiver.() -> Unit): Modifier {
   val scope = RecordingSemanticsPropertyReceiver()
-  scope.properties()
-  return scope.recorded.toString()
+  val recording = SemanticsActionRecording(scope)
+  val outer = SemanticsActionRecording.current
+  SemanticsActionRecording.current = recording
+  try {
+    scope.properties()
+  } finally {
+    SemanticsActionRecording.current = outer
+  }
+  val block = scope.recorded.toString()
+  if (recording.entries.isEmpty()) {
+    return Modifier.then(ExtraSemanticsImpl(block = block, mergeDescendants = mergeDescendants, clear = clear, actions = "[]", onAction = -1))
+  }
+  val actions = recording.toJson()
+  return Modifier.then(
+    ModifierWordsEventElement(
+      feature = null,
+      what = "Modifier.semantics",
+      lambda = { words -> recording.dispatch(words) },
+    ) { handle -> ExtraSemanticsImpl(block = block, mergeDescendants = mergeDescendants, clear = clear, actions = actions, onAction = handle) },
+  )
 }
 
 /** `Modifier.semantics`: the properties the block sets (`contentDescription = "…"`) are the node's semantics. */
 public fun Modifier.semantics(
   mergeDescendants: Boolean = false,
   properties: SemanticsPropertyReceiver.() -> Unit,
-): Modifier = then(ExtraSemanticsImpl(block = record(properties), mergeDescendants = mergeDescendants, clear = false))
+): Modifier = then(semanticsModifier(mergeDescendants, clear = false, properties))
 
 /** `Modifier.clearAndSetSemantics`: drops the semantics of every descendant and sets the block's. */
 public fun Modifier.clearAndSetSemantics(properties: SemanticsPropertyReceiver.() -> Unit): Modifier =
-  then(ExtraSemanticsImpl(block = record(properties), mergeDescendants = false, clear = true))
+  then(semanticsModifier(mergeDescendants = false, clear = true, properties))

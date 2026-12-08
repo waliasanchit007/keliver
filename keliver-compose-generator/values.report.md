@@ -170,96 +170,39 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 - `androidx.compose.ui.graphics.drawscope.DrawScope#layoutDirection`
 - `androidx.compose.ui.graphics.drawscope.DrawTransform#center`
 
-### recorded scope, an extension property that does not cross, so an error stub: its type (FillableData) does not cross (1)
-
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#fillableData`
-
-### recorded scope, an extension property that does not cross, so an error stub: its type (List<CustomAccessibilityAction>) does not cross (1)
-
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#customActions`
-
 ### recorded scope, an extension property that does not cross, so an error stub: its type (ScrollAxisRange) does not cross (2)
 
 - `androidx.compose.ui.semantics.SemanticsPropertyReceiver#horizontalScrollAxisRange`
 - `androidx.compose.ui.semantics.SemanticsPropertyReceiver#verticalScrollAxisRange`
 
-### recorded scope, an extension property that does not cross, so an error stub: its type (ToggleableState) does not cross (1)
-
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#toggleableState`
-
 ### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Density, Canvas) (1)
 
 - `androidx.compose.ui.graphics.drawscope.DrawScope#draw(density:Density,layoutDirection:LayoutDirection,canvas:Canvas,size:Size,graphicsLayer:GraphicsLayer?,block:Function1<DrawScope,Unit>)`
 
-### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function0<Boolean>?) (16)
+### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function0<Boolean>?) (2)
 
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#clearTextSubstitution(label:String?,action:Function0<Boolean>?)`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#collapse(label:String?,action:Function0<Boolean>?)`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#copyText(label:String?,action:Function0<Boolean>?)`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#cutText(label:String?,action:Function0<Boolean>?)`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#dismiss(label:String?,action:Function0<Boolean>?)`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#expand(label:String?,action:Function0<Boolean>?)`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#onClick(label:String?,action:Function0<Boolean>?)`
 - `androidx.compose.ui.semantics.SemanticsPropertyReceiver#onImeAction(imeActionType:ImeAction,label:String?,action:Function0<Boolean>?)`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#onLongClick(label:String?,action:Function0<Boolean>?)`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#pageDown(label:String?,action:Function0<Boolean>?)`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#pageLeft(label:String?,action:Function0<Boolean>?)`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#pageRight(label:String?,action:Function0<Boolean>?)`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#pageUp(label:String?,action:Function0<Boolean>?)`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#pasteText(label:String?,action:Function0<Boolean>?)`
 - `androidx.compose.ui.semantics.SemanticsPropertyReceiver#performImeAction(label:String?,action:Function0<Boolean>?)`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#requestFocus(label:String?,action:Function0<Boolean>?)`
 
 ### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function0<Float?>) (1)
 
 - `androidx.compose.ui.semantics.SemanticsPropertyReceiver#getScrollViewportLength(label:String?,action:Function0<Float?>)`
 
-### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<AnnotatedString,Boolean>?) (4)
-
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#insertTextAtCursor(label:String?,action:Function1<AnnotatedString,Boolean>?)`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#onAutofillText(label:String?,action:Function1<AnnotatedString,Boolean>?)`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#setText(label:String?,action:Function1<AnnotatedString,Boolean>?)`
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#setTextSubstitution(label:String?,action:Function1<AnnotatedString,Boolean>?)`
-
 ### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<Any,Int>) (1)
 
 - `androidx.compose.ui.semantics.SemanticsPropertyReceiver#indexForKey(mapping:Function1<Any,Int>)`
-
-### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<Boolean,Boolean>?) (1)
-
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#showTextSubstitution(label:String?,action:Function1<Boolean,Boolean>?)`
 
 ### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<Canvas,Unit>) (1)
 
 - `androidx.compose.ui.graphics.drawscope.DrawScope#drawIntoCanvas(block:Function1<Canvas,Unit>)`
 
-### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<FillableData,Boolean>?) (1)
-
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#onFillData(label:String?,action:Function1<FillableData,Boolean>?)`
-
-### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<Float,Boolean>?) (1)
-
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#setProgress(label:String?,action:Function1<Float,Boolean>?)`
-
-### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<Int,Boolean>) (1)
-
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#scrollToIndex(label:String?,action:Function1<Int,Boolean>)`
-
 ### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function1<MutableList<TextLayoutResult>,Boolean>?) (1)
 
 - `androidx.compose.ui.semantics.SemanticsPropertyReceiver#getTextLayoutResult(label:String?,action:Function1<MutableList<TextLayoutResult>,Boolean>?)`
 
-### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function2<Float,Float,Boolean>?) (1)
-
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#scrollBy(label:String?,action:Function2<Float,Float,Boolean>?)`
-
 ### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function2<Offset,Continuation<Offset>,Any?>) (1)
 
 - `androidx.compose.ui.semantics.SemanticsPropertyReceiver#scrollByOffset(action:Function2<Offset,Continuation<Offset>,Any?>)`
-
-### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Function3<Int,Int,Boolean,Boolean>?) (1)
-
-- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#setSelection(label:String?,action:Function3<Int,Int,Boolean,Boolean>?)`
 
 ### recorded scope, does not cross, so an error stub: a parameter's type does not cross (Outline) (1)
 
@@ -301,6 +244,33 @@ Written by `:keliver-compose-generator:generateComposeApiValues` from `values.js
 
 - `androidx.compose.ui.graphics.drawscope.DrawScope#drawImage(image:ImageBitmap,srcOffset:IntOffset,srcSize:IntSize,dstOffset:IntOffset,dstSize:IntSize,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode,filterQuality:FilterQuality)`
 - `androidx.compose.ui.graphics.drawscope.DrawScope#drawImage(image:ImageBitmap,topLeft:Offset,alpha:Float,style:DrawStyle,colorFilter:ColorFilter?,blendMode:BlendMode)`
+
+### recorded scope, written by hand (the config's `excluded`), so neither a command nor a stub (24)
+
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#clearTextSubstitution(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#collapse(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#copyText(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#cutText(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#dismiss(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#expand(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#insertTextAtCursor(label:String?,action:Function1<AnnotatedString,Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#onAutofillText(label:String?,action:Function1<AnnotatedString,Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#onClick(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#onFillData(label:String?,action:Function1<FillableData,Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#onLongClick(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#pageDown(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#pageLeft(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#pageRight(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#pageUp(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#pasteText(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#requestFocus(label:String?,action:Function0<Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#scrollBy(label:String?,action:Function2<Float,Float,Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#scrollToIndex(label:String?,action:Function1<Int,Boolean>)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#setProgress(label:String?,action:Function1<Float,Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#setSelection(label:String?,action:Function3<Int,Int,Boolean,Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#setText(label:String?,action:Function1<AnnotatedString,Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#setTextSubstitution(label:String?,action:Function1<AnnotatedString,Boolean>?)`
+- `androidx.compose.ui.semantics.SemanticsPropertyReceiver#showTextSubstitution(label:String?,action:Function1<Boolean,Boolean>?)`
 
 ### the type is nested, hidden, excluded or a hand codec (336)
 
