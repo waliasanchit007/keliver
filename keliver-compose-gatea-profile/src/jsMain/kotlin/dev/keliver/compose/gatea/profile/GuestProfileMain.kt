@@ -168,6 +168,13 @@ internal class ProfileRun(
   /** NF5: the heavy detail, its structure depending on the item (`heavy=2`). */
   private val varied: Boolean = false,
   /**
+   * MS4-20d: "N animated values on the opening screen" (`animopen=N`, with `animkind=animated|bypass|plain`): N rows
+   * of [OpenValues] composed in the same pass as the detail the `open` step opens (beside it: ThreewayScreens.kt is
+   * shared with the native copies, so it is not edited), removed by `back`. -1: none (every other run).
+   */
+  private val animOpen: Int = -1,
+  private val animKind: String = "animated",
+  /**
    * Serialization share (docs/GUEST_PROFILE.md, "Serialization share"): `none` is the harness's
    * stand-in (a timed `JSON.stringify`); `real` sends every batch through Zipline's bridge to a
    * host-bound [ChangesSinkService] exactly as the production guest does (`asDynamicFunction`); `off`
@@ -335,6 +342,7 @@ internal class ProfileRun(
     composition.setContent {
       CompositionLocalProvider(LocalHostFeatures provides features, LocalKeliverNavPress provides signal) {
         ThreewayApp(api, if (varied) VariedHeavyMarks else if (heavy) HeavyMarks else NoMarks, stack)
+        if (animOpen > 0 && openValuesOn.value) OpenValues(animOpen, animKind)
       }
     }
     settle()
@@ -347,6 +355,9 @@ internal class ProfileRun(
     return result("first", start)
   }
 
+  /** MS4-20d: whether the opening screen's animated values are on screen (set by `open`, cleared by `back`). */
+  private val openValuesOn = androidx.compose.runtime.mutableStateOf(false)
+
   /** MS4-20b: the state the read-log rows follow; a flip changes every row's animated target. */
   private val rowsOn = androidx.compose.runtime.mutableStateOf(false)
 
@@ -355,12 +366,16 @@ internal class ProfileRun(
    * (`animateFloatAsState`, passed to `Modifier.alpha`), or, as the control, the same rows with a plain
    * value. The first composition of the rows, as a step.
    */
-  fun rowsFirst(n: Int, animated: Boolean): StepResult {
+  fun rowsFirst(n: Int, variant: String): StepResult {
     reset()
     val start = now()
     rowsOn.value = false
     composition.setContent {
-      if (animated) ReadLogRowsAnimated(n, rowsOn.value) else ReadLogRowsPlain(n, rowsOn.value)
+      when (variant) {
+        "animated" -> ReadLogRowsAnimated(n, rowsOn.value)
+        "bypass" -> ReadLogRowsBypass(n, rowsOn.value)
+        else -> ReadLogRowsPlain(n, rowsOn.value)
+      }
     }
     settle()
     return result("rowsFirst", start)
@@ -462,6 +477,7 @@ internal class ProfileRun(
     check(screen == "list")
     reset()
     val start = now()
+    openValuesOn.value = true
     if (press) {
       // Both before the frame: the host sends them from one up event.
       adapter.clickables.retainAll { adapter.isLive(it) }
@@ -484,6 +500,7 @@ internal class ProfileRun(
     check(screen == "detail")
     reset()
     val start = now()
+    openValuesOn.value = false
     // The heavy detail (NF5's `heavy=1`) records three more after Back: its Call, Email, Cancel.
     click(adapter.clickables.count { adapter.isLive(it) } - 1 - if (heavy) 3 else 0)
     settle()
@@ -616,6 +633,8 @@ private fun command(c: String): String {
         nf5 = a["nf5"]?.let { Nf5Stack.Variant.valueOf(it.uppercase()) },
         heavy = a["heavy"] == "1" || a["heavy"] == "2",
         varied = a["heavy"] == "2",
+        animOpen = (a["animopen"] ?: "-1").toInt(),
+        animKind = a["animkind"] ?: "animated",
         bridge = a["bridge"] ?: "none",
       )
       "{}"
@@ -629,7 +648,7 @@ private fun command(c: String): String {
     "nop" -> "0"
     "first" -> current!!.first().toJson()
     // MS4-20b: `rowsFirst:200,animated` or `rowsFirst:200,plain`, then `rowsFlip` per iteration.
-    "rowsFirst" -> current!!.rowsFirst(arg.substringBefore(',').toInt(), arg.substringAfter(',') == "animated").toJson()
+    "rowsFirst" -> current!!.rowsFirst(arg.substringBefore(',').toInt(), arg.substringAfter(',')).toJson()
     "rowsFlip" -> current!!.rowsFlip().toJson()
     // NF3: "{}" when there is nothing to report (no `viewport=`, or no new list).
     "viewport" -> current!!.viewport()?.toJson() ?: "{}"
