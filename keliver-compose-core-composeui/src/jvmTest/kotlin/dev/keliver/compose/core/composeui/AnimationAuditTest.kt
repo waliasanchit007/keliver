@@ -160,13 +160,11 @@ class AnimationAuditTest {
     val host = start { GuestAnimatedPanel(expanded.value) }
     flip(host, expanded, true, false, true)
     assertTrue(host.wire.any { "\"param\":\"alpha\"" in it }, "animated references travelled")
+    assertEquals(emptyList(), audits(), "nothing about an untracked value")
     // MS4-20d: the panel has three animated values, first composed in one pass: past the open audit's two, so that
-    // one advisory (once) and nothing about an untracked value.
-    val out = audits()
-    val open = out.filter { "first composed in one composition pass" in it }
-    assertEquals(1, open.size, out.toString())
-    assertEquals(emptyList(), out - open.toSet())
-    assertEquals(emptyList(), beforeTheHost)
+    // one advisory, once, on the guest's own sink (not the host's channel: it is about the guest's cost).
+    assertEquals(1, beforeTheHost.size, beforeTheHost.toString())
+    assertTrue("more than 2 animated values" in beforeTheHost[0] && "first composed in one composition pass" in beforeTheHost[0], beforeTheHost[0])
   }
 
   /** M1's crossfade: `alpha` reaches its parameter, `1f - alpha` does not. Reported once, to the host. */
