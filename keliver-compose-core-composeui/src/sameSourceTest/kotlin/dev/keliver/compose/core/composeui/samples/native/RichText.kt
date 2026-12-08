@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
  * listener (the platform's `UriHandler` opens it), a `Url` link whose listener replaces opening it, a link in Material's
  * own link style, and plain span styles. [onLink] reports a tapped listener's name.
  */
+@Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun RichTextPanel(onLink: (String) -> Unit) {
   val linkStyles = TextLinkStyles(SpanStyle(color = Color(0xFF1565C0), textDecoration = TextDecoration.Underline, fontWeight = FontWeight.Bold))

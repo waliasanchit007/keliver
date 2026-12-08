@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
  * second entry that holds text and is a button: it counts its taps in the guest's state, so the content is composed with
  * the guest's state like any other. [onTap] reports each tap's count.
  */
+@Suppress("ktlint:compose:modifier-missing-check")
 @Composable
 fun InlineContentPanel(onTap: (Int) -> Unit) {
   var taps by remember { mutableStateOf(0) }
