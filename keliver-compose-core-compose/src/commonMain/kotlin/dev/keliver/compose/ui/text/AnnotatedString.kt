@@ -57,8 +57,11 @@ public class AnnotatedString internal constructor(
   override fun hashCode(): Int = 31 * text.hashCode() + annotations.hashCode()
   override fun toString(): String = text
 
-  /** The wire, with each link that has a listener given an id (its position among those) in [links]. */
-  internal fun toWire(links: MutableList<LinkAnnotation>): AnnotatedStringWire =
+  /**
+   * The wire, with each link that has a listener given an id (its position among those) in [links]. For the generated
+   * stubs' binding (`rememberAnnotatedStringBinding`) and the wire's tests; a screen never calls it.
+   */
+  public fun toWire(links: MutableList<LinkAnnotation>): AnnotatedStringWire =
     AnnotatedStringWire.of(text, annotations.map { it.toWire(links) })
 
   /** One annotation over `start` until `end`. Internal: the guest names them by building them (`withStyle`, `withLink`, …). */

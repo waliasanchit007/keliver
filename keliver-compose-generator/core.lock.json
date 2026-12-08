@@ -507,6 +507,7 @@
         "softWrap": 22,
         "maxLines": 22,
         "minLines": 22,
+        "inlineContent": 22,
         "text.event": 22
       }
     },
@@ -2711,6 +2712,7 @@
         "softWrap": 22,
         "maxLines": 22,
         "minLines": 22,
+        "inlineContent": 22,
         "style": 22,
         "text.event": 22
       }

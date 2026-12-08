@@ -281,7 +281,17 @@ enum class ParamKind { MODIFIER, SLOT, EVENT, VALUE, LAZY, DROP, BLOCK }
  * - [PLACER]: a composable to place (`decorationBox`'s `innerTextField`, K8): the guest composes a
  *   placeholder child the host fills with the real one.
  */
-enum class SlotArg { NONE, PADDING, CONSTRAINTS, PLACER }
+enum class SlotArg { NONE, PADDING, CONSTRAINTS, PLACER, INLINE }
+
+/**
+ * MS4-49 (design §38): `inlineContent: Map<String, InlineTextContent>` of a text widget. Not a function, but a slot: the
+ * guest composes each entry's content as a child (an `ExtraInlineContent` carrying the id and the placeholder's metrics),
+ * and the host's renderer makes the map from those children.
+ */
+const val INLINE_TEXT_CONTENT = "androidx.compose.foundation.text.InlineTextContent"
+
+fun isInlineContentMap(t: TypeRef): Boolean = !t.isFunction && !t.nullable && t.fq == "kotlin.collections.Map" &&
+  t.args.size == 2 && t.args[0].fq == "kotlin.String" && t.args[1].fq == INLINE_TEXT_CONTENT
 
 /** The scope whose measured values come back to the guest as an event ([SlotArg.CONSTRAINTS]). */
 const val BOX_WITH_CONSTRAINTS_SCOPE = "androidx.compose.foundation.layout.BoxWithConstraintsScope"
@@ -292,6 +302,7 @@ const val PADDING_VALUES = "androidx.compose.foundation.layout.PaddingValues"
 
 /** What [t] (a function-typed parameter) is as a generated slot, or null when the generator does not build it. */
 fun slotArg(t: TypeRef): SlotArg? {
+  if (isInlineContentMap(t)) return SlotArg.INLINE
   if (!t.isFunction || !t.composable || t.suspend || t.functionReturn?.fq != "kotlin.Unit") return null
   val params = t.functionParams
   return when (slotKind(t)) {

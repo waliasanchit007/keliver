@@ -134,6 +134,7 @@ import dev.keliver.schema.Widget
     ExtraRetained::class,
     ExtraRetainedEntry::class,
     ExtraSlotPlaceholder::class,
+    ExtraInlineContent::class,
     GenWrapContentSize1::class,
     GenWrapContentWidth1::class,
     GenWrapContentHeight1::class,
@@ -374,6 +375,7 @@ public data class GenText2(
   @Property(14) val softWrap: kotlin.Boolean,
   @Property(15) val maxLines: kotlin.Int,
   @Property(16) val minLines: kotlin.Int,
+  @Children(17) val inlineContent: () -> Unit,
   @Property(19) val style: dev.keliver.compose.ui.text.TextStyle?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
@@ -388,6 +390,7 @@ public data class GenBasicText2(
   @Property(6) val softWrap: kotlin.Boolean,
   @Property(7) val maxLines: kotlin.Int,
   @Property(8) val minLines: kotlin.Int,
+  @Children(9) val inlineContent: () -> Unit,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

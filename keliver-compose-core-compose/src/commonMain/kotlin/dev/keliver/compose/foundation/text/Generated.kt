@@ -66,6 +66,7 @@ public fun BasicText(
   softWrap: kotlin.Boolean = true,
   maxLines: kotlin.Int = Int.MAX_VALUE,
   minLines: kotlin.Int = 1,
+  inlineContent: kotlin.collections.Map<kotlin.String, dev.keliver.compose.foundation.text.InlineTextContent> = mapOf(),
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
   val default_style = TextStyle.Default
@@ -78,12 +79,13 @@ public fun BasicText(
     softWrap = softWrap,
     maxLines = maxLines,
     minLines = minLines,
+    inlineContent = { dev.keliver.compose.internal.composeInlineContent(inlineContent) },
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow. Keliver: 'inlineContent': a kotlin.collections.Map<kotlin.String,androidx.compose.foundation.text.InlineTextContent> cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'color': a androidx.compose.ui.graphics.ColorProducer? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow. Keliver: 'color': a androidx.compose.ui.graphics.ColorProducer? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun BasicText(
   text: dev.keliver.compose.ui.text.AnnotatedString,
@@ -94,10 +96,10 @@ public fun BasicText(
   softWrap: kotlin.Boolean = true,
   maxLines: kotlin.Int = Int.MAX_VALUE,
   minLines: kotlin.Int = 1,
-  inlineContent: kotlin.collections.Map<kotlin.String, dev.keliver.compose.foundation.text.InlineTextContent> = TODO("unreachable"),
+  inlineContent: kotlin.collections.Map<kotlin.String, dev.keliver.compose.foundation.text.InlineTextContent> = mapOf(),
   color: dev.keliver.compose.ui.graphics.ColorProducer? = null,
   autoSize: dev.keliver.compose.foundation.text.TextAutoSize? = null,
-): Unit = throw UnsupportedOperationException("Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow. Keliver: 'inlineContent': a kotlin.collections.Map<kotlin.String,androidx.compose.foundation.text.InlineTextContent> cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'color': a androidx.compose.ui.graphics.ColorProducer? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow.")
+): Unit = throw UnsupportedOperationException("Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow. Keliver: 'color': a androidx.compose.ui.graphics.ColorProducer? cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow.")
 
 /** Basic text composable that provides an interactive box that accepts text input through software or hardware keyboard, but provides no decorations like hint or placeholder. */
 @androidx.compose.runtime.Composable
@@ -268,10 +270,6 @@ public val LocalAutofillHighlightColor: Any?
 @dev.keliver.compose.KeliverErrorStub
 public val LocalTextContextMenu: Any?
   get() = throw UnsupportedOperationException()
-
-@Deprecated("Keliver: `InlineTextContent` (class in `androidx.compose.foundation.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class InlineTextContent private constructor()
 
 @Deprecated("Keliver: `InternalFoundationTextApi` (class in `androidx.compose.foundation.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub

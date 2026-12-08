@@ -559,6 +559,8 @@ class Emitter(
             SlotArg.PADDING -> "$f(${n}Values)"
             SlotArg.CONSTRAINTS -> "$f(BoxWithConstraintsScopeInstance(m[0], m[1], m[2], m[3]))"
             SlotArg.PLACER -> "$f { dev.keliver.compose.extras.SlotPlaceholder(\"$n\") }"
+            // MS4-49 (§38): the map's entries are composed as the children `ExtraInlineContent`.
+            SlotArg.INLINE -> "dev.keliver.compose.internal.composeInlineContent($f)"
           }
           val call = when {
             c.slotArg == SlotArg.NONE && !c.present -> "${inst?.let { "$it." } ?: ""}$n()"
@@ -1177,6 +1179,8 @@ class Emitter(
 
   private fun hostSlot(cls: String, c: Classified, hostedStates: List<String> = emptyList()): String {
     val n = c.param.name
+    // MS4-49 (§38): not a lambda; Compose's parameter is the map of `InlineTextContent` the children make.
+    if (c.slotArg == SlotArg.INLINE) return "rememberHostInlineContent(this@$cls.$n)"
     val scope = if (c.param.type.receiver != null) "this" else "null"
     val plain = "this@$cls.$n.Render($scope)"
     val render = hostedStates.fold(plain) { inner, s -> "ProvideHostedState((p_$s as ${TypeMap.REMOTE_WIRE}).id, $s) { $inner }" }
@@ -1185,6 +1189,7 @@ class Emitter(
       SlotArg.PADDING -> "{ padding -> ReportHostPadding(padding, p_${n}PaddingReport != null) { s, t, e, b -> p_${n}PaddingReport?.invoke(s, t, e, b) }; ProvideHostPadding(p_${n}Padding, padding) { $render } }"
       SlotArg.CONSTRAINTS -> "{ ReportConstraints(this) { a, b, c, d -> p_${n}Constraints?.invoke(a, b, c, d) }; $render }"
       SlotArg.PLACER -> "{ inner -> ProvideSlotPlaceholder(\"$n\", inner) { $render } }"
+      SlotArg.INLINE -> error("returned above")
     }
     // Parenthesised: after `if (…)` a bare `{` would be a block, not the lambda.
     return if (c.present) "if (p_${n}Present == true) ($lambda) else null" else lambda

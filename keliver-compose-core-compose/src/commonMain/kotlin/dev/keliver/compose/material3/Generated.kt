@@ -192,6 +192,7 @@ public fun Text(
   softWrap: kotlin.Boolean = true,
   maxLines: kotlin.Int = Int.MAX_VALUE,
   minLines: kotlin.Int = 1,
+  inlineContent: kotlin.collections.Map<kotlin.String, dev.keliver.compose.foundation.text.InlineTextContent> = mapOf(),
   style: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
 ) {
   val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
@@ -213,13 +214,14 @@ public fun Text(
     softWrap = softWrap,
     maxLines = maxLines,
     minLines = minLines,
+    inlineContent = { dev.keliver.compose.internal.composeInlineContent(inlineContent) },
     style = if (style == default_style) null else style,
     modifierEvent = split.events,
     modifier = split.modifier,
   )
 }
 
-@Deprecated("Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow. Keliver: 'inlineContent': a kotlin.collections.Map<kotlin.String,androidx.compose.foundation.text.InlineTextContent> cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.", level = DeprecationLevel.ERROR)
+@Deprecated("Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow. Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.", level = DeprecationLevel.ERROR)
 @androidx.compose.runtime.Composable
 public fun Text(
   text: dev.keliver.compose.ui.text.AnnotatedString,
@@ -238,10 +240,10 @@ public fun Text(
   softWrap: kotlin.Boolean = true,
   maxLines: kotlin.Int = Int.MAX_VALUE,
   minLines: kotlin.Int = 1,
-  inlineContent: kotlin.collections.Map<kotlin.String, dev.keliver.compose.foundation.text.InlineTextContent> = TODO("unreachable"),
+  inlineContent: kotlin.collections.Map<kotlin.String, dev.keliver.compose.foundation.text.InlineTextContent> = mapOf(),
   onTextLayout: (dev.keliver.compose.ui.text.TextLayoutResult) -> kotlin.Unit = TODO("unreachable"),
   style: dev.keliver.compose.ui.text.TextStyle = LocalTextStyle.current,
-): Unit = throw UnsupportedOperationException("Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow. Keliver: 'inlineContent': a kotlin.collections.Map<kotlin.String,androidx.compose.foundation.text.InlineTextContent> cannot cross to the host in this version of the generated API (docs/COMPOSE_GENERATOR_DESIGN.md §11). Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.")
+): Unit = throw UnsupportedOperationException("Keliver: 'autoSize': auto-sized text is not in the generated API yet (Gate B, part b). Use fontSize with maxLines and overflow. Keliver: 'onTextLayout': a text layout result is measured on the host and cannot reach the guest. Use maxLines and overflow.")
 
 /** A Material Design icon component that draws [imageVector] using [tint], with a default value of [LocalContentColor]. */
 @androidx.compose.runtime.Composable

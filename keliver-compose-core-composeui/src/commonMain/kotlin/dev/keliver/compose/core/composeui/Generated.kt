@@ -209,6 +209,7 @@ import dev.keliver.compose.core.modifier.GenWidthIn1
 import dev.keliver.compose.core.modifier.GenWrapContentHeight1
 import dev.keliver.compose.core.modifier.GenWrapContentSize1
 import dev.keliver.compose.core.modifier.GenWrapContentWidth1
+import dev.keliver.compose.core.widget.ExtraInlineContent
 import dev.keliver.compose.core.widget.ExtraLazyItem
 import dev.keliver.compose.core.widget.ExtraRetained
 import dev.keliver.compose.core.widget.ExtraRetainedEntry
@@ -706,6 +707,7 @@ internal class ComposeUiGenText2 : GenText2<@Composable (Modifier) -> Unit>, Gen
   override fun maxLines(maxLines: kotlin.Int) { if (p_maxLines != maxLines) { p_maxLines = maxLines; version++ } }
   private var p_minLines: Any? = null
   override fun minLines(minLines: kotlin.Int) { if (p_minLines != minLines) { p_minLines = minLines; version++ } }
+  override val inlineContent: ScopedChildren = ScopedChildren()
   private var p_style: Any? = null
   override fun style(style: dev.keliver.compose.ui.text.TextStyle?) { if (p_style != style) { p_style = style; version++ } }
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
@@ -743,6 +745,7 @@ internal class ComposeUiGenText2 : GenText2<@Composable (Modifier) -> Unit>, Gen
         softWrap = softWrap,
         maxLines = maxLines,
         minLines = minLines,
+        inlineContent = rememberHostInlineContent(this@ComposeUiGenText2.inlineContent),
         style = style,
       )
     }
@@ -770,6 +773,7 @@ internal class ComposeUiGenBasicText2 : GenBasicText2<@Composable (Modifier) -> 
   override fun maxLines(maxLines: kotlin.Int) { if (p_maxLines != maxLines) { p_maxLines = maxLines; version++ } }
   private var p_minLines: Any? = null
   override fun minLines(minLines: kotlin.Int) { if (p_minLines != minLines) { p_minLines = minLines; version++ } }
+  override val inlineContent: ScopedChildren = ScopedChildren()
   override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
   override val value: @Composable (Modifier) -> Unit = { incoming ->
     version
@@ -788,6 +792,7 @@ internal class ComposeUiGenBasicText2 : GenBasicText2<@Composable (Modifier) -> 
         softWrap = softWrap,
         maxLines = maxLines,
         minLines = minLines,
+        inlineContent = rememberHostInlineContent(this@ComposeUiGenBasicText2.inlineContent),
       )
     }
   }
@@ -5430,6 +5435,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun ExtraRetained(): ExtraRetained<@Composable (Modifier) -> Unit> = ComposeUiExtraRetained()
   override fun ExtraRetainedEntry(): ExtraRetainedEntry<@Composable (Modifier) -> Unit> = ComposeUiExtraRetainedEntry()
   override fun ExtraSlotPlaceholder(): ExtraSlotPlaceholder<@Composable (Modifier) -> Unit> = ComposeUiExtraSlotPlaceholder()
+  override fun ExtraInlineContent(): ExtraInlineContent<@Composable (Modifier) -> Unit> = ComposeUiExtraInlineContent()
   override fun GenWrapContentSize1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentSize1) {}
   override fun GenWrapContentWidth1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentWidth1) {}
   override fun GenWrapContentHeight1(value: @Composable (Modifier) -> Unit, modifier: GenWrapContentHeight1) {}

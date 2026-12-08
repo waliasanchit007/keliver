@@ -124,14 +124,6 @@ public interface Paragraph
 @dev.keliver.compose.KeliverErrorStub
 public interface ParagraphIntrinsics
 
-@Deprecated("Keliver: `Placeholder` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class Placeholder private constructor()
-
-@Deprecated("Keliver: `PlaceholderVerticalAlign` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class PlaceholderVerticalAlign private constructor()
-
 @Deprecated("Keliver: `PlatformParagraphStyle` (class in `androidx.compose.ui.text`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class PlatformParagraphStyle private constructor()
