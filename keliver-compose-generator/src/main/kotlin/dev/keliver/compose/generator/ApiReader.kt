@@ -25,8 +25,8 @@ import kotlin.metadata.Visibility
 import kotlin.metadata.declaresDefaultValue
 import kotlin.metadata.isInline
 import kotlin.metadata.isNullable
-import kotlin.metadata.isVar
 import kotlin.metadata.isSuspend
+import kotlin.metadata.isVar
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 import kotlin.metadata.jvm.annotations

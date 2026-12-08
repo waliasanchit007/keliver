@@ -37,8 +37,14 @@ class DefaultsConstantsTest {
   /** A mirror that has been asked, as a default would, for one member of each object the tests look at. */
   private val mirror = DefaultsMirror(ApiReader(classpath), SourceReader(sources), classpath).also { m ->
     for (o in listOf(
-      "SwitchDefaults.colors(", "ButtonDefaults.shape", "InputChipDefaults.shape", "FloatingActionButtonDefaults.shape", "ProgressIndicatorDefaults.LinearTrackStopIndicatorSize",
-      "TextFieldDefaults.colors(", "SearchBarDefaults.colors(", "SliderDefaults.colors(",
+      "SwitchDefaults.colors(",
+      "ButtonDefaults.shape",
+      "InputChipDefaults.shape",
+      "FloatingActionButtonDefaults.shape",
+      "ProgressIndicatorDefaults.LinearTrackStopIndicatorSize",
+      "TextFieldDefaults.colors(",
+      "SearchBarDefaults.colors(",
+      "SliderDefaults.colors(",
     )) {
       m.resolve(o, emptyMap(), pkg)
     }
@@ -174,6 +180,7 @@ class DefaultsConstantsTest {
 
   @Test fun `a TextUnit is written as Compose packs it`() {
     val unitKt = loader.loadClass("androidx.compose.ui.unit.TextUnitKt")
+
     // (Not the synthetic `getSp$annotations`, which returns void.)
     fun read(prefix: String, v: Float) = unitKt.methods.first {
       it.name.startsWith(prefix) && it.returnType == java.lang.Long.TYPE && it.parameterTypes.singleOrNull() == java.lang.Float.TYPE
