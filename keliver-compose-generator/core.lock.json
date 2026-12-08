@@ -1,7 +1,7 @@
 {
   "group": "core",
-  "level": 22,
-  "nextWidgetTag": 116,
+  "level": 23,
+  "nextWidgetTag": 118,
   "nextModifierTag": 69,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -483,7 +483,7 @@
       }
     },
     "androidx.compose.foundation.text/BasicText(text:androidx.compose.ui.text.AnnotatedString,modifier:androidx.compose.ui.Modifier,style:androidx.compose.ui.text.TextStyle,onTextLayout:((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)?,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,inlineContent:kotlin.collections.Map<kotlin.String,androidx.compose.foundation.text.InlineTextContent>,color:androidx.compose.ui.graphics.ColorProducer?,autoSize:androidx.compose.foundation.text.TextAutoSize?)": {
-      "tag": 115,
+      "tag": 117,
       "name": "GenBasicText2",
       "params": {
         "text": 1,
@@ -499,16 +499,16 @@
         "autoSize": 11,
         "text.event": 12
       },
-      "since": 22,
+      "since": 23,
       "wire": {
-        "text": 22,
-        "style": 22,
-        "overflow": 22,
-        "softWrap": 22,
-        "maxLines": 22,
-        "minLines": 22,
-        "inlineContent": 22,
-        "text.event": 22
+        "text": 23,
+        "style": 23,
+        "overflow": 23,
+        "softWrap": 23,
+        "maxLines": 23,
+        "minLines": 23,
+        "inlineContent": 23,
+        "text.event": 23
       }
     },
     "androidx.compose.foundation.text/BasicText(text:kotlin.String,modifier:androidx.compose.ui.Modifier,style:androidx.compose.ui.text.TextStyle,onTextLayout:((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)?,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,color:androidx.compose.ui.graphics.ColorProducer?,autoSize:androidx.compose.foundation.text.TextAutoSize?)": {
@@ -2672,7 +2672,7 @@
       }
     },
     "androidx.compose.material3/Text(text:androidx.compose.ui.text.AnnotatedString,modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,autoSize:androidx.compose.foundation.text.TextAutoSize?,fontSize:androidx.compose.ui.unit.TextUnit,fontStyle:androidx.compose.ui.text.font.FontStyle?,fontWeight:androidx.compose.ui.text.font.FontWeight?,fontFamily:androidx.compose.ui.text.font.FontFamily?,letterSpacing:androidx.compose.ui.unit.TextUnit,textDecoration:androidx.compose.ui.text.style.TextDecoration?,textAlign:androidx.compose.ui.text.style.TextAlign?,lineHeight:androidx.compose.ui.unit.TextUnit,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,inlineContent:kotlin.collections.Map<kotlin.String,androidx.compose.foundation.text.InlineTextContent>,onTextLayout:(androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit,style:androidx.compose.ui.text.TextStyle)": {
-      "tag": 114,
+      "tag": 116,
       "name": "GenText2",
       "params": {
         "text": 1,
@@ -2696,25 +2696,25 @@
         "style": 19,
         "text.event": 20
       },
-      "since": 22,
+      "since": 23,
       "wire": {
-        "text": 22,
-        "color": 22,
-        "fontSize": 22,
-        "fontStyle": 22,
-        "fontWeight": 22,
-        "fontFamily": 22,
-        "letterSpacing": 22,
-        "textDecoration": 22,
-        "textAlign": 22,
-        "lineHeight": 22,
-        "overflow": 22,
-        "softWrap": 22,
-        "maxLines": 22,
-        "minLines": 22,
-        "inlineContent": 22,
-        "style": 22,
-        "text.event": 22
+        "text": 23,
+        "color": 23,
+        "fontSize": 23,
+        "fontStyle": 23,
+        "fontWeight": 23,
+        "fontFamily": 23,
+        "letterSpacing": 23,
+        "textDecoration": 23,
+        "textAlign": 23,
+        "lineHeight": 23,
+        "overflow": 23,
+        "softWrap": 23,
+        "maxLines": 23,
+        "minLines": 23,
+        "inlineContent": 23,
+        "style": 23,
+        "text.event": 23
       }
     },
     "androidx.compose.material3/Text(text:kotlin.String,modifier:androidx.compose.ui.Modifier,color:androidx.compose.ui.graphics.Color,autoSize:androidx.compose.foundation.text.TextAutoSize?,fontSize:androidx.compose.ui.unit.TextUnit,fontStyle:androidx.compose.ui.text.font.FontStyle?,fontWeight:androidx.compose.ui.text.font.FontWeight?,fontFamily:androidx.compose.ui.text.font.FontFamily?,letterSpacing:androidx.compose.ui.unit.TextUnit,textDecoration:androidx.compose.ui.text.style.TextDecoration?,textAlign:androidx.compose.ui.text.style.TextAlign?,lineHeight:androidx.compose.ui.unit.TextUnit,overflow:androidx.compose.ui.text.style.TextOverflow,softWrap:kotlin.Boolean,maxLines:kotlin.Int,minLines:kotlin.Int,onTextLayout:((androidx.compose.ui.text.TextLayoutResult)->kotlin.Unit)?,style:androidx.compose.ui.text.TextStyle)": {
@@ -2980,6 +2980,61 @@
       "wire": {
         "thickness": 10,
         "color": 10
+      }
+    },
+    "androidx.compose.material3/WideNavigationRail(modifier:androidx.compose.ui.Modifier,state:androidx.compose.material3.WideNavigationRailState,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.WideNavigationRailColors,header:(@Composable ()->kotlin.Unit)?,windowInsets:androidx.compose.foundation.layout.WindowInsets,arrangement:androidx.compose.foundation.layout.Arrangement.Vertical,content:@Composable ()->kotlin.Unit)": {
+      "tag": 114,
+      "name": "GenWideNavigationRail1",
+      "params": {
+        "modifier": 1,
+        "state": 2,
+        "shape": 3,
+        "colors": 4,
+        "header": 5,
+        "windowInsets": 6,
+        "arrangement": 7,
+        "content": 8,
+        "state.report": 9,
+        "header.present": 10
+      },
+      "since": 22,
+      "wire": {
+        "state": 22,
+        "shape": 22,
+        "colors": 22,
+        "header": 22,
+        "content": 22,
+        "state.report": 22,
+        "header.present": 22
+      }
+    },
+    "androidx.compose.material3/WideNavigationRailItem(selected:kotlin.Boolean,onClick:()->kotlin.Unit,icon:@Composable ()->kotlin.Unit,label:(@Composable ()->kotlin.Unit)?,railExpanded:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,iconPosition:androidx.compose.material3.NavigationItemIconPosition,colors:androidx.compose.material3.NavigationItemColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 115,
+      "name": "GenWideNavigationRailItem1",
+      "params": {
+        "selected": 1,
+        "onClick": 2,
+        "icon": 3,
+        "label": 4,
+        "railExpanded": 5,
+        "modifier": 6,
+        "enabled": 7,
+        "iconPosition": 8,
+        "colors": 9,
+        "interactionSource": 10,
+        "label.present": 11
+      },
+      "since": 22,
+      "wire": {
+        "selected": 22,
+        "onClick": 22,
+        "icon": 22,
+        "label": 22,
+        "railExpanded": 22,
+        "enabled": 22,
+        "iconPosition": 22,
+        "colors": 22,
+        "label.present": 22
       }
     }
   },
@@ -3839,7 +3894,7 @@
       }
     }
   },
-  "nextFactoryTag": 99,
+  "nextFactoryTag": 101,
   "factories": {
     "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
       "tag": 49,
@@ -5490,9 +5545,23 @@
         "actionIconContentColor": 1,
         "subtitleContentColor": 1
       }
+    },
+    "androidx.compose.material3/WideNavigationRailDefaults#colors()": {
+      "tag": 99,
+      "name": "WideNavigationRailDefaults.colors1",
+      "params": {},
+      "since": 22,
+      "wire": {}
+    },
+    "androidx.compose.material3/WideNavigationRailItemDefaults#colors()": {
+      "tag": 100,
+      "name": "WideNavigationRailItemDefaults.colors1",
+      "params": {},
+      "since": 22,
+      "wire": {}
     }
   },
-  "nextRemoteTag": 16,
+  "nextRemoteTag": 17,
   "remotes": {
     "androidx.compose.foundation.lazy.grid.LazyGridState": {
       "tag": 2,
@@ -5823,6 +5892,39 @@
         "overlappedFraction": "kotlin.Float",
         "@init.initialHeightOffset": "kotlin.Float",
         "@init.initialContentOffset": "kotlin.Float"
+      }
+    },
+    "androidx.compose.material3.WideNavigationRailState": {
+      "tag": 16,
+      "name": "WideNavigationRailState",
+      "params": {
+        "isAnimating": 1,
+        "targetValue": 2,
+        "currentValue": 3,
+        "expand()": 4,
+        "collapse()": 5,
+        "toggle()": 6,
+        "snapTo(targetValue:androidx.compose.material3.WideNavigationRailValue)": 7
+      },
+      "since": 22,
+      "wire": {
+        "isAnimating": 22,
+        "targetValue": 22,
+        "currentValue": 22,
+        "expand()": 22,
+        "collapse()": 22,
+        "toggle()": 22,
+        "snapTo(targetValue:androidx.compose.material3.WideNavigationRailValue)": 22
+      },
+      "types": {
+        "isAnimating": "kotlin.Boolean",
+        "targetValue": "androidx.compose.material3.WideNavigationRailValue",
+        "currentValue": "androidx.compose.material3.WideNavigationRailValue",
+        "expand()": "kotlin.Unit",
+        "collapse()": "kotlin.Unit",
+        "toggle()": "kotlin.Unit",
+        "snapTo(targetValue:androidx.compose.material3.WideNavigationRailValue)": "kotlin.Unit",
+        "@init.initialValue": "androidx.compose.material3.WideNavigationRailValue"
       }
     },
     "androidx.compose.material3.pulltorefresh.PullToRefreshState": {

@@ -105,6 +105,8 @@ import dev.keliver.schema.Widget
     GenNavigationBar1::class,
     GenNavigationRail1::class,
     GenNavigationRailItem1::class,
+    GenWideNavigationRail1::class,
+    GenWideNavigationRailItem1::class,
     GenPrimaryTabRow1::class,
     GenSecondaryTabRow1::class,
     GenTab1::class,
@@ -358,7 +360,7 @@ public data class GenText1(
 )
 
 /** `androidx.compose.material3.Text`: High level element that displays text and provides semantics / accessibility information. */
-@Widget(114)
+@Widget(116)
 public data class GenText2(
   @Property(1) val text: dev.keliver.compose.wire.AnnotatedStringWire?,
   @Property(20) val textEvent: ((kotlin.Int) -> Unit)?,
@@ -381,7 +383,7 @@ public data class GenText2(
 )
 
 /** `androidx.compose.foundation.text.BasicText`: Basic element that displays text and provides semantics / accessibility information. */
-@Widget(115)
+@Widget(117)
 public data class GenBasicText2(
   @Property(1) val text: dev.keliver.compose.wire.AnnotatedStringWire?,
   @Property(12) val textEvent: ((kotlin.Int) -> Unit)?,
@@ -1507,6 +1509,34 @@ public data class GenNavigationRailItem1(
   @Property(10) val labelPresent: kotlin.Boolean,
   @Property(7) val alwaysShowLabel: kotlin.Boolean,
   @Property(8) val colors: dev.keliver.compose.material3.NavigationRailItemColors?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.WideNavigationRail`: Material design wide navigation rail. */
+@Widget(114)
+public data class GenWideNavigationRail1(
+  @Property(2) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(9) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val shape: dev.keliver.compose.ui.graphics.Shape?,
+  @Property(4) val colors: dev.keliver.compose.material3.WideNavigationRailColors?,
+  @Children(5) val header: () -> Unit,
+  @Property(10) val headerPresent: kotlin.Boolean,
+  @Children(8) val content: () -> Unit,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.WideNavigationRailItem`: Material Design wide navigation rail item. */
+@Widget(115)
+public data class GenWideNavigationRailItem1(
+  @Property(1) val selected: kotlin.Boolean,
+  @Property(2) val onClick: (() -> Unit)?,
+  @Children(3) val icon: () -> Unit,
+  @Children(4) val label: () -> Unit,
+  @Property(11) val labelPresent: kotlin.Boolean,
+  @Property(5) val railExpanded: kotlin.Boolean,
+  @Property(7) val enabled: kotlin.Boolean,
+  @Property(8) val iconPosition: dev.keliver.compose.wire.CallRecordWire?,
+  @Property(9) val colors: dev.keliver.compose.material3.NavigationItemColors?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 
