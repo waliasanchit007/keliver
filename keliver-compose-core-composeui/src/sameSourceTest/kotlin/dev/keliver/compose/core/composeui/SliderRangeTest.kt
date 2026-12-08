@@ -133,7 +133,10 @@ class SliderRangeTest {
    * K13), so a slider that has not yet seen the guest's new value reports the same drag position once more; the
    * sequence of distinct values is the same.
    */
-  private fun List<String>.collapsed(): List<String> = fold(mutableListOf()) { acc, e -> if (acc.lastOrNull() != e) acc += e; acc }
+  private fun List<String>.collapsed(): List<String> = fold(mutableListOf()) { acc, e ->
+    if (acc.lastOrNull() != e) acc += e
+    acc
+  }
 
   private fun onStep(v: Float) = abs(v / 25f - (v / 25f).roundToInt()) < 0.01f
 
