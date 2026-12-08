@@ -5961,6 +5961,8 @@ internal fun defaultsShape(name: String): androidx.compose.ui.graphics.Shape? = 
   "SearchBarDefaults.dockedShape" -> androidx.compose.material3.SearchBarDefaults.dockedShape
   "TooltipDefaults.plainTooltipContainerShape" -> androidx.compose.material3.TooltipDefaults.plainTooltipContainerShape
   "TooltipDefaults.richTooltipContainerShape" -> androidx.compose.material3.TooltipDefaults.richTooltipContainerShape
+  "PullToRefreshDefaults.shape" -> androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.shape
+  "PullToRefreshDefaults.indicatorShape" -> androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.indicatorShape
   else -> null
 }
 

@@ -196,6 +196,8 @@ class Output(
   val remoteClasses: List<RemoteObjectEmitter.ClassReport> = emptyList(),
   /** MS4-05a: the same-source corpus (guest and native copies) and the coverage report, when the config asks for one. */
   val corpus: CorpusEmitter.Result? = null,
+  /** MS4-45c: the `*Defaults` constants left out because their type does not cross (`Owner.name: reason`). */
+  val excludedConstants: List<String> = emptyList(),
 )
 
 /** The corpus's file, in the guest and native sample folders (MS4-05a). */
@@ -338,6 +340,8 @@ fun generate(
       for (o in f.overloads) for (p in o.params) p.defaultText?.let { defaults.resolve(it, o.imports, o.pkg) }
     }
   }
+  // MS4-45c (design §39): the rest of each mirrored object's public constants (`SwitchDefaults.IconSize`).
+  defaults.mirrorConstants()
   // Their factory-made types are taken by the other group's renderers, so those types' converters are public.
   val madeTypes = defaults.all.filterIsInstance<DefaultsMirror.Member.Factory>().flatMap { f -> f.overloads.map { it.returns.fq } }.toSet()
   config.publicConverterTypes = othersWidgets.flatMap { d -> d.params.map { it.type.fq } }.filter { it in madeTypes }.toSet()
@@ -427,6 +431,7 @@ fun generate(
     mapOf(e.schema()), guest, mapOf(e.host()), values, e.editor(), built, mapOf(e.editorRender(EDITOR_RENDER_PACKAGE)),
     e.errorStubs, e.skippedStubs,
     remote?.guest.orEmpty(), remote?.host.orEmpty(), remote?.classes.orEmpty(), corpus,
+    excludedConstants = defaults.excludedConstants,
   )
 }
 
@@ -546,6 +551,7 @@ fun runGroup(args: List<String>): List<String> {
       file.writeText(text)
     }
     println("generated group ${config.group}: level ${out.lock.level}, ${out.lock.widgets.size} widgets, ${out.lock.modifiers.size} modifiers")
+    if (out.excludedConstants.isNotEmpty()) println("  *Defaults constants not mirrored (${out.excludedConstants.size}):\n    " + out.excludedConstants.joinToString("\n    "))
     if (out.errorStubs.isNotEmpty()) println("  error stubs: ${stubCounts(out.errorStubs)}; ${out.skippedStubs.size} skipped (no guest receiver type, or a standard-library name)")
   }
   return problems
