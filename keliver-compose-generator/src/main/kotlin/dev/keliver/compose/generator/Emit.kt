@@ -727,6 +727,13 @@ class Emitter(
     }
   }
 
+  /** A swept `*Defaults` constant's own WARNING (rv-417 M2): its message and `ReplaceWith`, so a guest sees what Compose says. */
+  private fun propertyDeprecation(d: PropertyDeprecation?): String {
+    if (d == null) return ""
+    val replace = d.replaceWith?.let { ", ReplaceWith(${kotlinString(it)})" } ?: ""
+    return "  @Deprecated(${kotlinString("Compose: " + (d.message ?: "deprecated"))}$replace)\n"
+  }
+
   /** Compose's own WARNING-level deprecation, copied so a guest sees the same warning. */
   private fun deprecatedWarning(d: DeclInfo): String =
     if (d.deprecation == "WARNING") "@Deprecated(${kotlinString("Compose: " + (d.deprecationMessage ?: "deprecated"))})\n" else ""
@@ -1406,10 +1413,14 @@ class Emitter(
               else -> "dev.keliver.compose.ui.graphics.Shape" to "dev.keliver.compose.ui.graphics.ShapeReference.of(\"$simple.${m.name}\")"
             }
             sb.append("  /** A reference: the host reads `$simple.${m.name}` where the widget renders. */\n")
-            sb.append("  public val ${m.name}: $type\n    @androidx.compose.runtime.Composable\n    get() = $value\n\n")
+            // rv-417 M1: `@Composable` only where Compose's getter is (a constant shape reads outside composition, as in Compose).
+            val composable = if (m.composable) "    @androidx.compose.runtime.Composable\n" else ""
+            sb.append(propertyDeprecation(m.deprecated))
+            sb.append("  public val ${m.name}: $type\n$composable    get() = $value\n\n")
           }
           is DefaultsMirror.Member.Snapshot -> {
             sb.append("  /** Compose's value when this was generated${config.input?.let { " ($it)" } ?: ""}. */\n")
+            sb.append(propertyDeprecation(m.deprecated))
             sb.append("  public val ${m.name}: ${guestType(m.type)} = ${m.literal}\n\n")
           }
           is DefaultsMirror.Member.Factory -> for (f in factories.filter { it.decl.owner == simple && it.decl.name == m.name && "${it.decl.pkg}.${it.decl.owner}" == ownerFq }) {

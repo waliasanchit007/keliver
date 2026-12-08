@@ -142,16 +142,17 @@ class ApiReader(jars: List<File>) {
     }
   }
 
-  /** The names of the properties of [ownerFq] of any visibility (an object's `indicatorColor`, §32). */
   /**
    * MS4-45c (design §39): the public read-only properties of an object with no receiver, in declaration order, with their types
-   * (what [property] answers for one name): the candidates for a `*Defaults` constant.
+   * (what [property] answers for one name): the candidates for a `*Defaults` constant. A HIDDEN `@Deprecated` is not in the class
+   * metadata (only the annotation, in the sources), so the sweep reads it from [SourceReader.property] and skips such a constant there.
    */
   fun publicProperties(ownerFq: String): List<Pair<String, TypeRef>> =
     classMetadata(ownerFq)?.properties.orEmpty()
       .filter { it.visibility == Visibility.PUBLIC && it.receiverParameterType == null && !it.isVar }
       .map { it.name to it.returnType.toRef() }
 
+  /** The names of the properties of [ownerFq] of any visibility (an object's `indicatorColor`, §32). */
   fun propertyNames(ownerFq: String): Set<String> = classMetadata(ownerFq)?.properties.orEmpty().map { it.name }.toSet()
 
   private fun classMetadata(classFq: String): kotlin.metadata.KmClass? {

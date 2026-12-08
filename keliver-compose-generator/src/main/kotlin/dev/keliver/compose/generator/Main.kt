@@ -198,6 +198,8 @@ class Output(
   val corpus: CorpusEmitter.Result? = null,
   /** MS4-45c: the `*Defaults` constants left out because their type does not cross (`Owner.name: reason`). */
   val excludedConstants: List<String> = emptyList(),
+  /** rv-417 M2: the swept constants whose Compose `@Deprecated` WARNING the guest carries (`Owner.name: message`). */
+  val carriedDeprecations: List<String> = emptyList(),
 )
 
 /** The corpus's file, in the guest and native sample folders (MS4-05a). */
@@ -432,6 +434,7 @@ fun generate(
     e.errorStubs, e.skippedStubs,
     remote?.guest.orEmpty(), remote?.host.orEmpty(), remote?.classes.orEmpty(), corpus,
     excludedConstants = defaults.excludedConstants,
+    carriedDeprecations = defaults.carriedDeprecations,
   )
 }
 
@@ -552,6 +555,7 @@ fun runGroup(args: List<String>): List<String> {
     }
     println("generated group ${config.group}: level ${out.lock.level}, ${out.lock.widgets.size} widgets, ${out.lock.modifiers.size} modifiers")
     if (out.excludedConstants.isNotEmpty()) println("  *Defaults constants not mirrored (${out.excludedConstants.size}):\n    " + out.excludedConstants.joinToString("\n    "))
+    if (out.carriedDeprecations.isNotEmpty()) println("  *Defaults constants Compose deprecates, carried as warnings (${out.carriedDeprecations.size}):\n    " + out.carriedDeprecations.joinToString("\n    "))
     if (out.errorStubs.isNotEmpty()) println("  error stubs: ${stubCounts(out.errorStubs)}; ${out.skippedStubs.size} skipped (no guest receiver type, or a standard-library name)")
   }
   return problems
