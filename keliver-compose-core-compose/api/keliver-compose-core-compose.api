@@ -1775,10 +1775,10 @@ public final class dev/keliver/compose/material3/pulltorefresh/PullToRefreshDefa
 	public final fun getIndicatorColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getIndicatorContainerColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getIndicatorMaxDistance-2cwfqtY ()F
-	public final fun getIndicatorShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getIndicatorShape ()Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getLoadingIndicatorElevation-2cwfqtY ()F
 	public final fun getPositionalThreshold-2cwfqtY ()F
-	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getShape ()Ldev/keliver/compose/ui/graphics/Shape;
 }
 
 public final class dev/keliver/compose/material3/pulltorefresh/PullToRefreshState {

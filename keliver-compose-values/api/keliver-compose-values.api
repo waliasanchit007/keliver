@@ -1967,8 +1967,8 @@ public final class dev/keliver/compose/material3/SliderDefaults {
 	public static final field INSTANCE Ldev/keliver/compose/material3/SliderDefaults;
 	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SliderColors;
 	public final fun colors-EZrg3h4 (JJJJJJJJJJLandroidx/compose/runtime/Composer;III)Ldev/keliver/compose/material3/SliderColors;
-	public final fun getTickSize ()Ljava/lang/Void;
-	public final fun getTrackStopIndicatorSize ()Ljava/lang/Void;
+	public final fun getTickSize-2cwfqtY ()F
+	public final fun getTrackStopIndicatorSize-2cwfqtY ()F
 }
 
 public final class dev/keliver/compose/material3/SnackbarDefaults {
