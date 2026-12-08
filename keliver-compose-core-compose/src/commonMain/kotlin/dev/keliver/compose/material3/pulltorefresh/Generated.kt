@@ -63,12 +63,11 @@ public object PullToRefreshDefaults {
 
   /** A reference: the host reads `PullToRefreshDefaults.indicatorShape` where the widget renders. */
   public val indicatorShape: dev.keliver.compose.ui.graphics.Shape
-    @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("PullToRefreshDefaults.indicatorShape")
 
   /** A reference: the host reads `PullToRefreshDefaults.shape` where the widget renders. */
+  @Deprecated("Compose: Use indicatorShape instead", ReplaceWith("indicatorShape"))
   public val shape: dev.keliver.compose.ui.graphics.Shape
-    @androidx.compose.runtime.Composable
     get() = dev.keliver.compose.ui.graphics.ShapeReference.of("PullToRefreshDefaults.shape")
 
   /** The default indicator for [PullToRefreshBox]. */

@@ -2067,6 +2067,7 @@ public object ScaffoldDefaults {
 /** The guest's `androidx.compose.material3.SearchBarDefaults`: the members the generated API names (design §5–§7). */
 public object SearchBarDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  @Deprecated("Compose: Renamed to TonalElevation. Not to be confused with ShadowElevation.", ReplaceWith("TonalElevation"))
   public val Elevation: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(0f)
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
@@ -2194,13 +2195,13 @@ public object SegmentedButtonDefaults {
 
 /** The guest's `androidx.compose.material3.SliderDefaults`: the members the generated API names (design §5–§7). */
 public object SliderDefaults {
-  @Deprecated("Keliver: `SliderDefaults.TickSize`: its value could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: `SliderDefaults.TickSize`: its value could not be read (ExceptionInInitializerError) (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val TickSize: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `SliderDefaults.TickSize`: its value could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+    get() = throw UnsupportedOperationException("Keliver: `SliderDefaults.TickSize`: its value could not be read (ExceptionInInitializerError) (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
-  @Deprecated("Keliver: `SliderDefaults.TrackStopIndicatorSize`: its value could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
+  @Deprecated("Keliver: `SliderDefaults.TrackStopIndicatorSize`: its value could not be read (LibraryLoadException) (docs/COMPOSE_GENERATOR_DESIGN.md §5).", level = DeprecationLevel.ERROR)
   public val TrackStopIndicatorSize: Nothing
-    get() = throw UnsupportedOperationException("Keliver: `SliderDefaults.TrackStopIndicatorSize`: its value could not be read (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
+    get() = throw UnsupportedOperationException("Keliver: `SliderDefaults.TrackStopIndicatorSize`: its value could not be read (LibraryLoadException) (docs/COMPOSE_GENERATOR_DESIGN.md §5).")
 
   /** Creates a [SliderColors] that represents the different colors used in parts of the [Slider] in different states. */
   @androidx.compose.runtime.Composable
@@ -2449,6 +2450,7 @@ public object TabRowDefaults {
 /** The guest's `androidx.compose.material3.TextFieldDefaults`: the members the generated API names (design §5–§7). */
 public object TextFieldDefaults {
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  @Deprecated("Compose: Split into `TextFieldDefaults.FocusedIndicatorThickness` and `OutlinedTextFieldDefaults.FocusedBorderThickness`. Please update as appropriate.", ReplaceWith("TextFieldDefaults.FocusedIndicatorThickness"))
   public val FocusedBorderThickness: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(2f)
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
@@ -2461,6 +2463,7 @@ public object TextFieldDefaults {
   public val MinWidth: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(280f)
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
+  @Deprecated("Compose: Split into `TextFieldDefaults.UnfocusedIndicatorThickness` and `OutlinedTextFieldDefaults.UnfocusedBorderThickness`. Please update as appropriate.", ReplaceWith("TextFieldDefaults.UnfocusedIndicatorThickness"))
   public val UnfocusedBorderThickness: dev.keliver.compose.ui.unit.Dp = dev.keliver.compose.ui.unit.Dp(1f)
 
   /** Compose's value when this was generated (Compose Multiplatform 1.12.2, material3 1.9.0, coil 3.6.3). */
