@@ -615,7 +615,6 @@ internal object RowScopeInstance : RowScope
 
 /** The guest's `androidx.compose.foundation.layout.LayoutScopeMarker`: Compose's DSL marker, so an outer receiver behind an inner scope of the same marker is refused as in Compose. */
 @DslMarker
-@Target(AnnotationTarget.CLASS, AnnotationTarget.TYPE)
 public annotation class LayoutScopeMarker
 
 /** Placeholder: Compose's `FlowColumnOverflow` cannot reach a guest yet (docs/COMPOSE_GENERATOR_DESIGN.md §11). */

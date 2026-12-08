@@ -142,7 +142,6 @@ internal object LazyStaggeredGridItemScopeInstance : LazyStaggeredGridItemScope
 
 /** The guest's `androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScopeMarker`: Compose's DSL marker, so an outer receiver behind an inner scope of the same marker is refused as in Compose. */
 @DslMarker
-@Target(AnnotationTarget.CLASS, AnnotationTarget.TYPE)
 public annotation class LazyStaggeredGridScopeMarker
 
 @Deprecated("Keliver: `LazyLayoutScrollScope` (function in `androidx.compose.foundation.lazy.staggeredgrid`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)

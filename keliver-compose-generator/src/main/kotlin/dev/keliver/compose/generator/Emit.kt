@@ -415,7 +415,8 @@ class Emitter(
     }
     for (marker in scopeMarkers.values.distinct().sorted()) {
       out(mirrorPackage(packageOf(marker))).append("/** The guest's `$marker`: Compose's DSL marker, so an outer receiver behind an inner scope of the same marker is refused as in Compose. */\n")
-        .append("@DslMarker\n@Target(AnnotationTarget.CLASS, AnnotationTarget.TYPE)\npublic annotation class ${marker.substringAfterLast('.')}\n\n")
+        // No `@Target`, as Compose's own declarations: Kotlin's defaults apply, so the guest accepts and refuses the same places.
+        .append("@DslMarker\npublic annotation class ${marker.substringAfterLast('.')}\n\n")
     }
     for ((pkg, group) in placeholders.groupBy { packageOf(it) }) {
       val sb = out(mirrorPackage(pkg))

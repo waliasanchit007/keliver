@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun SliderRangePanel(onEvent: (String) -> Unit) {
   var slider by remember { mutableStateOf(40f) }
-  var range by remember { mutableStateOf(20f..60f) }
+  var range by remember { mutableStateOf(25f..75f) }
   Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
     Slider(
       value = slider,
@@ -59,6 +59,7 @@ fun SliderRangePanel(onEvent: (String) -> Unit) {
       },
       modifier = Modifier.fillMaxWidth(),
       valueRange = 0f..100f,
+      steps = 3,
     )
   }
 }

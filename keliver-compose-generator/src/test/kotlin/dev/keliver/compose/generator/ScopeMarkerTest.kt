@@ -48,16 +48,38 @@ class ScopeMarkerTest {
   }.toList()
 
   @Test fun everyGeneratedScopeHasComposesOwnMarkerOrNone() {
-    val scopes = guestScopes().filter { it.fq.startsWith("dev.keliver.compose.foundation.layout.") || it.fq.startsWith("dev.keliver.compose.foundation.lazy") }
-    assertTrue(scopes.size >= 6, "found the layout and lazy scopes: $scopes")
+    // Every scope the generator writes, in every package (layout, lazy, animation, material3's rows, labels and tooltips, …).
+    val scopes = guestScopes()
+    assertTrue(scopes.size >= 12, "found the generated scopes: ${scopes.map { it.fq }}")
+    assertTrue(scopes.any { it.fq.startsWith("dev.keliver.compose.material3.") }, "the material3 scopes are checked too")
     for (s in scopes) {
       val composeFq = s.fq.removePrefix("dev.keliver.compose.").let { "androidx.compose.$it" }
       val expected = api.dslMarker(composeFq)?.let { "dev.keliver.compose." + it.removePrefix("androidx.compose.") }
       assertEquals(expected, s.marker, "${s.fq}: the guest's marker equals Compose's (${api.dslMarker(composeFq)})")
     }
-    // Compose's layout scopes carry the layout marker; its lazy item scope the lazy one, not the layout one.
-    assertEquals("dev.keliver.compose.foundation.layout.LayoutScopeMarker", scopes.first { it.fq.endsWith(".layout.RowScope") }.marker)
-    assertEquals("dev.keliver.compose.foundation.lazy.LazyScopeMarker", scopes.first { it.fq.endsWith(".lazy.LazyItemScope") }.marker)
+    // The expectations written out, so a marker jar that dropped off the classpath (both sides null) cannot pass: Compose's layout scopes
+    // carry the layout marker; each lazy item scope its own family's.
+    fun marker(suffix: String) = scopes.first { it.fq.endsWith(suffix) }.marker
+    assertEquals("dev.keliver.compose.foundation.layout.LayoutScopeMarker", marker(".layout.RowScope"))
+    assertEquals("dev.keliver.compose.foundation.layout.LayoutScopeMarker", marker(".layout.ColumnScope"))
+    assertEquals("dev.keliver.compose.foundation.layout.LayoutScopeMarker", marker(".layout.BoxScope"))
+    assertEquals("dev.keliver.compose.foundation.lazy.LazyScopeMarker", marker(".lazy.LazyItemScope"))
+    assertEquals("dev.keliver.compose.foundation.lazy.grid.LazyGridScopeMarker", marker(".grid.LazyGridItemScope"))
+    assertEquals("dev.keliver.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScopeMarker", marker(".staggeredgrid.LazyStaggeredGridItemScope"))
+  }
+
+  /** The hand-written `PagerScope` and `KeyboardActionScope` carry a marker exactly when Compose's do (neither does today). */
+  @Test fun theOtherHandWrittenScopesCarryAMarkerExactlyWhenComposesDo() {
+    val hand = mapOf(
+      "foundation/pager/PagerDsl.kt" to ("androidx.compose.foundation.pager.PagerScope" to "PagerScope"),
+      "foundation/text/KeyboardActions.kt" to ("androidx.compose.foundation.text.KeyboardActionScope" to "KeyboardActionScope"),
+    )
+    for ((path, scopeAndName) in hand) {
+      val (scope, name) = scopeAndName
+      val text = File(guestRoot, "dev/keliver/compose/$path").readText()
+      val annotated = Regex("""@\w*ScopeMarker[^\n]*\npublic interface $name\b""").containsMatchIn(text)
+      assertEquals(api.dslMarker(scope) != null, annotated, "$path: $name carries a marker exactly when Compose's does (${api.dslMarker(scope)})")
+    }
   }
 
   @Test fun aScopeComposeGivesNoMarkerIsGeneratedWithNone() {
@@ -87,7 +109,7 @@ class ScopeMarkerTest {
    */
   @Test fun anOuterReceiverBehindAnInnerScopeOfTheSameMarkerFailsAndAnExplicitOneCompiles() {
     val layout = File(guestRoot, "dev/keliver/compose/foundation/layout/Generated.kt").readText()
-    val markerDecl = Regex("""@DslMarker\n(?:@Target\([^\n]*\)\n)?public annotation class LayoutScopeMarker""").find(layout)?.value
+    val markerDecl = Regex("""@DslMarker\npublic annotation class LayoutScopeMarker""").find(layout)?.value
     assertTrue(markerDecl != null, "the generated guest declares LayoutScopeMarker as a @DslMarker")
     fun annotationOf(scope: String) = Regex("""@(dev\.keliver\.compose\.foundation\.layout\.LayoutScopeMarker)\npublic interface $scope\b""").find(layout)?.groupValues?.get(1)
       ?: error("the generated $scope has no marker")
@@ -122,6 +144,9 @@ class ScopeMarkerTest {
     assertEquals(emptyList(), compile("fun ok() { Column { colOnly(); Row { rowOnly(); this@Column.colOnly() } } }"), "allowed in Compose, so in the guest")
     // What Compose refuses: the outer ColumnScope's member from inside Row.
     val errors = compile("fun bad() { Column { Row { colOnly() } } }")
-    assertTrue(errors.any { "colOnly" in it || "DSL" in it || "implicit receiver" in it }, "the outer receiver is refused behind Row: $errors")
+    // The DSL-marker error is the one about the implicit receiver ("can't be called in this context by implicit receiver"): an
+    // unresolved reference to `colOnly` would also mention it, so the wording is what ties the failure to the marker.
+    assertTrue(errors.any { "can't be called in this context by implicit receiver" in it }, "the outer receiver is refused as a DSL violation behind Row: $errors")
+    assertTrue(errors.none { "Unresolved reference" in it }, "not an unresolved reference: $errors")
   }
 }

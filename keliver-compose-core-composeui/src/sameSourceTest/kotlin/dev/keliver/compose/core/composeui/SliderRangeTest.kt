@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
@@ -35,15 +36,18 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.keliver.compose.core.composeui.sliderrange.guest.SliderRangePanel as GuestSliderRangePanel
 import dev.keliver.compose.core.composeui.sliderrange.native.SliderRangePanel as NativeSliderRangePanel
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * MS4-17c (design §30.1): `Slider(valueRange = 0f..100f, steps = 3)` and `RangeSlider(value = 20f..60f)` draw the
- * same pixels as native Compose at rest, and a drag on the real host slider reaches the guest as a value inside the
- * range that lies on a step (0, 25, 50, 75, 100); the range slider's values are ranges inside `0f..100f`.
+ * MS4-17c (design §30.1): `Slider(valueRange = 0f..100f, steps = 3)` and `RangeSlider(value = 25f..75f, valueRange =
+ * 0f..100f, steps = 3)` draw the same pixels as native Compose at rest, and the same drag on the real host slider sends
+ * the guest the same events, in the same order, as native Compose's own callbacks (the bar of §30's text-field events):
+ * values inside the range that lie on a step (0, 25, 50, 75, 100).
  */
 @OptIn(ExperimentalTestApi::class)
 class SliderRangeTest {
@@ -53,6 +57,8 @@ class SliderRangeTest {
     hosts.forEach { it.close() }
     hosts.clear()
   }
+
+  private val progress = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
 
   private fun ComposeUiTest.samePixels(onEvent: (String) -> Unit): GuestOnHost {
     val host = guestOnHost { GuestSliderRangePanel(onEvent = onEvent) }.also { hosts += it }
@@ -84,53 +90,91 @@ class SliderRangeTest {
     waitForIdle()
   }
 
-  private val progress = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+  /** The same drag on the native panel (its callbacks record the events) and on the guest's, one test run each. */
+  private class Drag(val node: Int, val gesture: TouchInjectionScope.() -> Unit)
+
+  private fun nativeEvents(drag: Drag): List<String> {
+    val events = mutableListOf<String>()
+    runComposeUiTest {
+      setContent {
+        MaterialTheme { Box(Modifier.size(360.dp, 240.dp).testTag("slot")) { NativeSliderRangePanel(onEvent = { events += it }) } }
+      }
+      waitForIdle()
+      onAllNodes(progress)[drag.node].performTouchInput(drag.gesture)
+      waitForIdle()
+    }
+    return events
+  }
+
+  private fun guestEvents(drag: Drag): List<String> {
+    val events = mutableListOf<String>()
+    runComposeUiTest {
+      val host = samePixels { events += it }
+      events.clear()
+      onAllNodes(progress)[drag.node].performTouchInput(drag.gesture)
+      waitForIdle()
+      pump(host, 8)
+    }
+    return events
+  }
+
+  /** One decimal, so 24.999998 and 25.0 are one value (the platforms' pixel maths differ in the last bits). */
+  private fun normalized(event: String): String {
+    val (kind, rest) = event.split(":", limit = 2).let { it[0] to it.getOrNull(1) }
+    return when {
+      rest == null -> kind
+      ".." in rest -> kind + ":" + rest.split("..").joinToString("..") { (it.toFloat() * 10).roundToInt().toString() }
+      else -> kind + ":" + (rest.toFloat() * 10).roundToInt()
+    }
+  }
+
+  private fun onStep(v: Float) = abs(v / 25f - (v / 25f).roundToInt()) < 0.01f
 
   @Test fun samePixelsAtRestWithAValueRange() = runComposeUiTest {
     samePixels { }
     Unit
   }
 
-  @Test fun aSliderDragSendsValuesInTheRangeThatSnapToTheSteps() = runComposeUiTest {
-    val events = mutableListOf<String>()
-    val host = samePixels { events += it }
-    onAllNodes(progress)[0].performTouchInput {
+  @Test fun aSliderDragSendsTheSameEventsAsNativeAndTheValuesSnapToTheSteps() {
+    // The slider's thumb is the first progress node; the gesture is in absolute pixels, well above touch slop.
+    val drag = Drag(0) {
       down(Offset(width * 0.1f, centerY))
       moveTo(Offset(width * 0.4f, centerY))
       moveTo(Offset(width * 0.7f, centerY))
       moveTo(Offset(width * 0.9f, centerY))
       up()
     }
-    waitForIdle()
-    pump(host, 8)
-    val values = events.filter { it.startsWith("slider:") }.map { it.removePrefix("slider:").toFloat() }
-    assertTrue(values.isNotEmpty(), "the drag sent no value: $events")
+    val native = nativeEvents(drag).filter { it.startsWith("slider") }
+    val guest = guestEvents(drag).filter { it.startsWith("slider") }
+    assertTrue(native.isNotEmpty(), "native Compose sent no event")
+    assertEquals(native.map(::normalized), guest.map(::normalized), "the guest gets native Compose's events, in order")
+    val values = guest.filter { it.startsWith("slider:") }.map { it.removePrefix("slider:").toFloat() }
     for (v in values) {
-      assertTrue(v in 0f..100f, "$v is outside 0f..100f: $events")
-      assertTrue(v % 25f == 0f, "$v is not on a step of 25: $events")
+      assertTrue(v in 0f..100f, "$v is outside 0f..100f: $guest")
+      assertTrue(onStep(v), "$v is not on a step of 25: $guest")
     }
-    // The drag ends near the right end: the last value is in the upper half, which the old 0f..1f stub could not send.
-    assertTrue(values.last() >= 50f, "the last value was ${values.last()}: $events")
-    assertEquals("slider-finished", events.last { !it.startsWith("range:") }, events.toString())
+    assertTrue(values.last() >= 50f, "the last value was ${values.last()}: $guest")
+    assertEquals("slider-finished", guest.last(), guest.toString())
   }
 
-  @Test fun aRangeSliderDragSendsRangesInsideTheValueRange() = runComposeUiTest {
-    val events = mutableListOf<String>()
-    val host = samePixels { events += it }
-    // The first node is the slider; the range slider's thumbs follow.
-    onAllNodes(progress)[1].performTouchInput {
+  @Test fun aRangeSliderDragSendsTheSameEventsAsNativeAndMovesAnEndpointOntoAStep() {
+    // The start thumb (the second progress node): three moves of 100 px, which is above touch slop at any density.
+    val drag = Drag(1) {
       down(center)
-      moveBy(Offset(width * 0.1f, 0f))
-      moveBy(Offset(width * 0.1f, 0f))
+      moveBy(Offset(100f, 0f))
+      moveBy(Offset(100f, 0f))
+      moveBy(Offset(100f, 0f))
       up()
     }
-    waitForIdle()
-    pump(host, 8)
-    val ranges = events.filter { it.startsWith("range:") }.map { e ->
-      val (a, b) = e.removePrefix("range:").split("..")
-      a.toFloat()..b.toFloat()
+    val native = nativeEvents(drag).filter { it.startsWith("range:") }
+    val guest = guestEvents(drag).filter { it.startsWith("range:") }
+    assertTrue(native.isNotEmpty(), "native Compose sent no range")
+    assertEquals(native.map(::normalized), guest.map(::normalized), "the guest gets native Compose's ranges, in order")
+    val ranges = guest.map { e -> e.removePrefix("range:").split("..").let { it[0].toFloat()..it[1].toFloat() } }
+    for (r in ranges) {
+      assertTrue(r.start >= 0f && r.endInclusive <= 100f && r.start <= r.endInclusive, "$r is not inside 0f..100f: $guest")
+      assertTrue(onStep(r.start) && onStep(r.endInclusive), "$r is not on a step of 25: $guest")
     }
-    assertTrue(ranges.isNotEmpty(), "the drag sent no range: $events")
-    for (r in ranges) assertTrue(r.start >= 0f && r.endInclusive <= 100f && r.start <= r.endInclusive, "$r is not inside 0f..100f: $events")
+    assertTrue(ranges.any { abs(it.start - 25f) > 0.5f || abs(it.endInclusive - 75f) > 0.5f }, "an endpoint moved: $guest")
   }
 }

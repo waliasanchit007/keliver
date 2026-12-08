@@ -38,7 +38,8 @@ public class FloatRangeWire(public val start: Float, public val endInclusive: Fl
   /** The range this wire stands for (`start..endInclusive`). */
   public fun toRange(): ClosedFloatingPointRange<Float> = start..endInclusive
 
-  // Compared by the bounds, as Kotlin's own float ranges are (two empty ranges are equal).
+  // Compared by the bounds only (Kotlin's own float ranges also call two empty ranges equal, which this does not: the host only
+  // uses equality to see that a property changed).
   override fun equals(other: Any?): Boolean = other is FloatRangeWire && other.start == start && other.endInclusive == endInclusive
   override fun hashCode(): Int = 31 * start.hashCode() + endInclusive.hashCode()
   override fun toString(): String = "FloatRangeWire($start..$endInclusive)"
