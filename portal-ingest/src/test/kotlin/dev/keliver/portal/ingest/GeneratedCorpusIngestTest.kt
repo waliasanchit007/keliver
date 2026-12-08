@@ -80,15 +80,15 @@ class GeneratedCorpusIngestTest {
       // Scaffold's explicit sample passes `floatingActionButtonPosition = FabPosition.Center` (a call record, not in the ED0 table).
       // Both slices together (MS4-17b's 15 samples and this slice's 21 on #401's 391/668, plus the containers' states and Scaffold sample).
       // MS4-18 remainder: + NavigationDrawerItemDefaults.colors' sample (a factory, a value outside the ED0 table): 413/735.
-      // MS4-50: + WideNavigationRail, WideNavigationRailItem, their three factories, WideNavigationRailState (7 samples): 420/746.
-      functions = 420,
-      widgets = 746,
+      // MS4-50: + WideNavigationRail, WideNavigationRailItem, their two factories, WideNavigationRailState (6 samples): 419/745.
+      functions = 419,
+      widgets = 745,
       raws = mapOf(
         "has no value type" to 2,
         "is not a String literal, template or binding" to 3,
         "is not a derived local" to 3,
         "is not an action" to 80,
-        "is not in the ED0 value table" to 103,
+        "is not in the ED0 value table" to 102,
         "is outside the Compose ingest subset" to 1,
         "matches no generated overload" to 93,
         "takes no trailing lambda" to 7,

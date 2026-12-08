@@ -1271,7 +1271,7 @@ core dev.keliver.compose.material3.WideNavigationRailItem#115
   railExpanded: boolean (doc)
   modifier: modifier (doc)
   enabled: boolean = true (doc)
-  iconPosition: navigationItemIconPosition = WideNavigationRailItemDefaults.iconPositionFor(railExpanded) (doc)
+  iconPosition: navigationItemIconPosition = if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top (doc)
   colors: navigationItemColors = WideNavigationRailItemDefaults.colors() (doc)
   interactionSource: unsupported = null (doc)
 core dev.keliver.compose.material3.pulltorefresh.PullToRefreshBox#112
