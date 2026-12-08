@@ -45,7 +45,10 @@ fun WideRailPanel() {
     WideNavigationRail(state = state) {
       WideNavigationRailItem(selected = selected == 0, onClick = { selected = 0 }, icon = { Text("A") }, label = { Text("All") }, railExpanded = expanded)
       WideNavigationRailItem(selected = selected == 1, onClick = { selected = 1 }, icon = { Text("S") }, label = { Text("Starred") }, railExpanded = expanded)
-      WideNavigationRailItem(selected = selected == 2, onClick = { selected = 2; scope.launch { state.expand() } }, icon = { Text("M") }, label = { Text("More") }, railExpanded = expanded)
+      WideNavigationRailItem(selected = selected == 2, onClick = {
+        selected = 2
+        scope.launch { state.expand() }
+      }, icon = { Text("M") }, label = { Text("More") }, railExpanded = expanded)
     }
     Text("item $selected, expanded $expanded")
   }

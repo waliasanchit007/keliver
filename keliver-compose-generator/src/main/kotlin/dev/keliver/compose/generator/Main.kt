@@ -308,12 +308,14 @@ fun generate(
   for (d in decls) defaults.applyThemeTokens(d) { p -> "${d.spec}#${p.name}" }
   // MS4-50 (§35): a default replaced by text the guest can write (an entry that matched nothing is the config's mistake).
   val appliedOverrides = mutableSetOf<String>()
-  for (d in decls) for (p in d.params) {
-    val entry = config.defaultOverrides.firstOrNull { it.startsWith("${d.spec}#${p.name}=") } ?: continue
-    appliedOverrides += entry
-    val parts = entry.substringAfter('=').split(";import:")
-    p.defaultText = parts.first()
-    d.imports = d.imports + parts.drop(1).associate { it.substringAfterLast('.') to it }
+  for (d in decls) {
+    for (p in d.params) {
+      val entry = config.defaultOverrides.firstOrNull { it.startsWith("${d.spec}#${p.name}=") } ?: continue
+      appliedOverrides += entry
+      val parts = entry.substringAfter('=').split(";import:")
+      p.defaultText = parts.first()
+      d.imports = d.imports + parts.drop(1).associate { it.substringAfterLast('.') to it }
+    }
   }
   require(appliedOverrides.size == config.defaultOverrides.size) { "defaultOverrides: no parameter matches ${config.defaultOverrides - appliedOverrides}" }
   // Every *Defaults member a configured default names (this also registers the factory-made types),
