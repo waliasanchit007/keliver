@@ -169,6 +169,8 @@
     "androidx.compose.material3.NavigationBar(modifier,containerColor,contentColor,tonalElevation,windowInsets,content)",
     "androidx.compose.material3.NavigationRail(modifier,containerColor,contentColor,header,windowInsets,content)",
     "androidx.compose.material3.NavigationRailItem(selected,onClick,icon,modifier,enabled,label,alwaysShowLabel,colors,interactionSource)",
+    "androidx.compose.material3.WideNavigationRail(modifier,state,shape,colors,header,windowInsets,arrangement,content)",
+    "androidx.compose.material3.WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)",
     "androidx.compose.material3.PrimaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)",
     "androidx.compose.material3.SecondaryTabRow(selectedTabIndex,modifier,containerColor,contentColor,indicator,divider,tabs)",
     "androidx.compose.material3.Tab(selected,onClick,modifier,enabled,text,icon,selectedContentColor,unselectedContentColor,interactionSource)",
@@ -331,7 +333,8 @@
     "androidx.compose.material3.TopAppBarState|initialHeightOffset=heightOffset,initialContentOffset=contentOffset",
     "androidx.compose.material3.DrawerState|initialValue=currentValue",
     "androidx.compose.material3.SnackbarHostState#<init>",
-    "androidx.compose.material3.pulltorefresh.PullToRefreshState"
+    "androidx.compose.material3.pulltorefresh.PullToRefreshState",
+    "androidx.compose.material3.WideNavigationRailState|initialValue=currentValue"
   ],
   "dropParams": [
     "androidx.compose.material3.TextField(state,modifier,enabled,readOnly,textStyle,labelPosition,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,inputTransformation,outputTransformation,keyboardOptions,onKeyboardAction,lineLimits,onTextLayout,scrollState,shape,colors,contentPadding,interactionSource)#labelPosition",
@@ -344,7 +347,8 @@
     "androidx.compose.material3.OutlinedTextFieldDefaults.colors#selectionColors"
   ],
   "enumDefaultFactories": [
-    "androidx.compose.material3.rememberSwipeToDismissBoxState"
+    "androidx.compose.material3.rememberSwipeToDismissBoxState",
+    "androidx.compose.material3.rememberWideNavigationRailState"
   ],
   "eventEnums": [
     "androidx.compose.material3.SwipeToDismissBoxValue"
@@ -357,6 +361,9 @@
     "androidx.compose.material3.NavigationDrawerItemDefaults.colors#selectedTextColor",
     "androidx.compose.material3.NavigationDrawerItemDefaults.colors#unselectedTextColor"
   ],
+  "defaultOverrides": [
+    "androidx.compose.material3.WideNavigationRailItem(selected,onClick,icon,label,railExpanded,modifier,enabled,iconPosition,colors,interactionSource)#iconPosition=if (railExpanded) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top;import:androidx.compose.material3.NavigationItemIconPosition"
+  ],
   "reconcileStringValue": [
     "androidx.compose.material3.TextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",
     "androidx.compose.material3.OutlinedTextField(value:String,onValueChange,modifier,enabled,readOnly,textStyle,label,placeholder,leadingIcon,trailingIcon,prefix,suffix,supportingText,isError,visualTransformation,keyboardOptions,keyboardActions,singleLine,maxLines,minLines,interactionSource,shape,colors)",
@@ -368,7 +375,8 @@
   "callRecordTypes": [
     "androidx.compose.foundation.text.KeyboardOptions",
     "androidx.compose.ui.text.input.VisualTransformation",
-    "androidx.compose.material3.FabPosition"
+    "androidx.compose.material3.FabPosition",
+    "androidx.compose.material3.NavigationItemIconPosition"
   ],
   "publicConverters": ["androidx.compose.material3.TimePickerColors"],
   "guestComputedDefaults": ["androidx.compose.material3.SegmentedButtonDefaults.itemShape"],

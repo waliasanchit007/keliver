@@ -550,6 +550,14 @@ public final class dev/keliver/compose/core/compose/GenVerticalPager1Kt {
 	public static final fun GenVerticalPager1-96TOJ9E (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/foundation/layout/PaddingValues;Ldev/keliver/compose/foundation/pager/PageSize;FLdev/keliver/compose/ui/Alignment$Horizontal;ZZLkotlin/jvm/functions/Function2;IILkotlin/jvm/functions/Function3;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
 }
 
+public final class dev/keliver/compose/core/compose/GenWideNavigationRail1Kt {
+	public static final fun GenWideNavigationRail1 (Ldev/keliver/compose/remote/RemoteObjectWire;Lkotlin/jvm/functions/Function1;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/WideNavigationRailColors;Lkotlin/jvm/functions/Function2;ZLkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;II)V
+}
+
+public final class dev/keliver/compose/core/compose/GenWideNavigationRailItem1Kt {
+	public static final fun GenWideNavigationRailItem1 (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZZZLdev/keliver/compose/wire/CallRecordWire;Ldev/keliver/compose/material3/NavigationItemColors;Lkotlin/jvm/functions/Function1;Ldev/keliver/Modifier;Landroidx/compose/runtime/Composer;III)V
+}
+
 public final class dev/keliver/compose/core/compose/UnscopedKt {
 	public static final fun extraAnimated (Ldev/keliver/Modifier;Ljava/lang/String;Ldev/keliver/compose/animation/core/AnimatedRef;)Ldev/keliver/Modifier;
 	public static final fun extraDrawBehind (Ldev/keliver/Modifier;Ljava/lang/String;I)Ldev/keliver/Modifier;
@@ -1573,6 +1581,10 @@ public final class dev/keliver/compose/material3/GeneratedKt {
 	public static final fun TriStateCheckbox (Ldev/keliver/compose/ui/state/ToggleableState;Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;ZLdev/keliver/compose/material3/CheckboxColors;Landroidx/compose/runtime/Composer;II)V
 	public static final fun TriStateCheckbox (Ldev/keliver/compose/ui/state/ToggleableState;Lkotlin/jvm/functions/Function0;Ldev/keliver/Modifier;ZLdev/keliver/compose/material3/CheckboxColors;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 	public static final fun VerticalDivider-RVyi8y0 (Ldev/keliver/Modifier;FJLandroidx/compose/runtime/Composer;II)V
+	public static final fun WideNavigationRail (Ldev/keliver/Modifier;Ldev/keliver/compose/material3/WideNavigationRailState;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/WideNavigationRailColors;Lkotlin/jvm/functions/Function2;Ldev/keliver/compose/foundation/layout/WindowInsets;Ldev/keliver/compose/foundation/layout/Arrangement$Vertical;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WideNavigationRail (Ldev/keliver/Modifier;Ldev/keliver/compose/material3/WideNavigationRailState;Ldev/keliver/compose/ui/graphics/Shape;Ldev/keliver/compose/material3/WideNavigationRailColors;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WideNavigationRailItem (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/Modifier;ZLdev/keliver/calls/compose/material3/NavigationItemIconPosition;Ldev/keliver/compose/material3/NavigationItemColors;Landroidx/compose/runtime/Composer;II)V
+	public static final fun WideNavigationRailItem (ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZLdev/keliver/Modifier;ZLdev/keliver/calls/compose/material3/NavigationItemIconPosition;Ldev/keliver/compose/material3/NavigationItemColors;Ldev/keliver/compose/foundation/interaction/MutableInteractionSource;Landroidx/compose/runtime/Composer;II)V
 	public static synthetic fun darkColorScheme$default (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;IILjava/lang/Object;)Ljava/lang/Void;
 	public static synthetic fun lightColorScheme$default (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;IILjava/lang/Object;)Ljava/lang/Void;
 }
@@ -1584,6 +1596,7 @@ public final class dev/keliver/compose/material3/GeneratedRemoteKt {
 	public static final fun rememberSnackbarHostState (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SnackbarHostState;
 	public static final fun rememberSwipeToDismissBoxState (Ldev/keliver/compose/material3/SwipeToDismissBoxValue;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SwipeToDismissBoxState;
 	public static final fun rememberTopAppBarState (FFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/TopAppBarState;
+	public static final fun rememberWideNavigationRailState (Ldev/keliver/compose/material3/WideNavigationRailValue;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/WideNavigationRailState;
 }
 
 public abstract interface class dev/keliver/compose/material3/MultiChoiceSegmentedButtonRowScope : dev/keliver/compose/foundation/layout/RowScope {
@@ -1737,6 +1750,30 @@ public final class dev/keliver/compose/material3/TopAppBarState {
 	public final fun setContentOffset (F)V
 	public final fun setHeightOffset (F)V
 	public final fun setHeightOffsetLimit (F)V
+}
+
+public final class dev/keliver/compose/material3/WideNavigationRailState {
+	public static final field $stable I
+	public fun <init> ()V
+	public fun <init> (Ldev/keliver/compose/remote/RemoteObject;)V
+	public final fun collapse (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun expand (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getCurrentValue ()Ldev/keliver/compose/material3/WideNavigationRailValue;
+	public final fun getRemote ()Ldev/keliver/compose/remote/RemoteObject;
+	public final fun getTargetValue ()Ldev/keliver/compose/material3/WideNavigationRailValue;
+	public final fun getWire ()Ldev/keliver/compose/remote/RemoteObjectWire;
+	public final fun isAnimating ()Z
+	public final fun onHostReport (Ldev/keliver/compose/remote/RemoteReport;)V
+	public final fun snapTo (Ldev/keliver/compose/material3/WideNavigationRailValue;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun toggle (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/keliver/compose/material3/WideNavigationRailValue : java/lang/Enum {
+	public static final field Collapsed Ldev/keliver/compose/material3/WideNavigationRailValue;
+	public static final field Expanded Ldev/keliver/compose/material3/WideNavigationRailValue;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/keliver/compose/material3/WideNavigationRailValue;
+	public static fun values ()[Ldev/keliver/compose/material3/WideNavigationRailValue;
 }
 
 public final class dev/keliver/compose/material3/pulltorefresh/GeneratedKt {

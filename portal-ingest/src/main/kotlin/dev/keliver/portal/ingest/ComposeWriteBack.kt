@@ -363,7 +363,7 @@ internal object ComposeWriteBack {
         val v = args[p.name] ?: continue
         val text = value(p, v) ?: return null
         when {
-          p.kind == "event" && p == entry.params.last() -> trailing = text
+          (p.kind == "event" || p.kind == "block") && p == entry.params.last() -> trailing = text
           p.required && named.isEmpty() -> positional += text
           else -> named += "${p.name} = $text"
         }

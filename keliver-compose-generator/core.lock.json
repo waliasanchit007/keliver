@@ -1,7 +1,7 @@
 {
   "group": "core",
   "level": 22,
-  "nextWidgetTag": 115,
+  "nextWidgetTag": 116,
   "nextModifierTag": 69,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -2184,30 +2184,6 @@
         "colors": 12
       }
     },
-    "androidx.compose.material3/RangeSlider(value:kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>,onValueChange:(kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>)->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,valueRange:kotlin.ranges.ClosedFloatingPointRange<kotlin.Float>,steps:kotlin.Int,onValueChangeFinished:(()->kotlin.Unit)?,colors:androidx.compose.material3.SliderColors)": {
-      "tag": 114,
-      "name": "GenRangeSlider1",
-      "params": {
-        "value": 1,
-        "onValueChange": 2,
-        "modifier": 3,
-        "enabled": 4,
-        "valueRange": 5,
-        "steps": 6,
-        "onValueChangeFinished": 7,
-        "colors": 8
-      },
-      "since": 22,
-      "wire": {
-        "value": 22,
-        "onValueChange": 22,
-        "enabled": 22,
-        "valueRange": 22,
-        "steps": 22,
-        "onValueChangeFinished": 22,
-        "colors": 22
-      }
-    },
     "androidx.compose.material3/RowScope.NavigationBarItem(selected:kotlin.Boolean,onClick:()->kotlin.Unit,icon:@Composable ()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,label:(@Composable ()->kotlin.Unit)?,alwaysShowLabel:kotlin.Boolean,colors:androidx.compose.material3.NavigationBarItemColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
       "tag": 99,
       "name": "GenRowScopeNavigationBarItem1",
@@ -2349,8 +2325,7 @@
         "enabled": 12,
         "steps": 12,
         "onValueChangeFinished": 12,
-        "colors": 12,
-        "valueRange": 22
+        "colors": 12
       }
     },
     "androidx.compose.material3/SmallFloatingActionButton(onClick:()->kotlin.Unit,modifier:androidx.compose.ui.Modifier,shape:androidx.compose.ui.graphics.Shape,containerColor:androidx.compose.ui.graphics.Color,contentColor:androidx.compose.ui.graphics.Color,elevation:androidx.compose.material3.FloatingActionButtonElevation,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?,content:@Composable ()->kotlin.Unit)": {
@@ -2930,6 +2905,61 @@
       "wire": {
         "thickness": 10,
         "color": 10
+      }
+    },
+    "androidx.compose.material3/WideNavigationRail(modifier:androidx.compose.ui.Modifier,state:androidx.compose.material3.WideNavigationRailState,shape:androidx.compose.ui.graphics.Shape,colors:androidx.compose.material3.WideNavigationRailColors,header:(@Composable ()->kotlin.Unit)?,windowInsets:androidx.compose.foundation.layout.WindowInsets,arrangement:androidx.compose.foundation.layout.Arrangement.Vertical,content:@Composable ()->kotlin.Unit)": {
+      "tag": 114,
+      "name": "GenWideNavigationRail1",
+      "params": {
+        "modifier": 1,
+        "state": 2,
+        "shape": 3,
+        "colors": 4,
+        "header": 5,
+        "windowInsets": 6,
+        "arrangement": 7,
+        "content": 8,
+        "state.report": 9,
+        "header.present": 10
+      },
+      "since": 22,
+      "wire": {
+        "state": 22,
+        "shape": 22,
+        "colors": 22,
+        "header": 22,
+        "content": 22,
+        "state.report": 22,
+        "header.present": 22
+      }
+    },
+    "androidx.compose.material3/WideNavigationRailItem(selected:kotlin.Boolean,onClick:()->kotlin.Unit,icon:@Composable ()->kotlin.Unit,label:(@Composable ()->kotlin.Unit)?,railExpanded:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enabled:kotlin.Boolean,iconPosition:androidx.compose.material3.NavigationItemIconPosition,colors:androidx.compose.material3.NavigationItemColors,interactionSource:androidx.compose.foundation.interaction.MutableInteractionSource?)": {
+      "tag": 115,
+      "name": "GenWideNavigationRailItem1",
+      "params": {
+        "selected": 1,
+        "onClick": 2,
+        "icon": 3,
+        "label": 4,
+        "railExpanded": 5,
+        "modifier": 6,
+        "enabled": 7,
+        "iconPosition": 8,
+        "colors": 9,
+        "interactionSource": 10,
+        "label.present": 11
+      },
+      "since": 22,
+      "wire": {
+        "selected": 22,
+        "onClick": 22,
+        "icon": 22,
+        "label": 22,
+        "railExpanded": 22,
+        "enabled": 22,
+        "iconPosition": 22,
+        "colors": 22,
+        "label.present": 22
       }
     }
   },
@@ -3789,7 +3819,7 @@
       }
     }
   },
-  "nextFactoryTag": 99,
+  "nextFactoryTag": 101,
   "factories": {
     "androidx.compose.material3/AssistChipDefaults#assistChipColors()": {
       "tag": 49,
@@ -5440,9 +5470,23 @@
         "actionIconContentColor": 1,
         "subtitleContentColor": 1
       }
+    },
+    "androidx.compose.material3/WideNavigationRailDefaults#colors()": {
+      "tag": 99,
+      "name": "WideNavigationRailDefaults.colors1",
+      "params": {},
+      "since": 22,
+      "wire": {}
+    },
+    "androidx.compose.material3/WideNavigationRailItemDefaults#colors()": {
+      "tag": 100,
+      "name": "WideNavigationRailItemDefaults.colors1",
+      "params": {},
+      "since": 22,
+      "wire": {}
     }
   },
-  "nextRemoteTag": 16,
+  "nextRemoteTag": 17,
   "remotes": {
     "androidx.compose.foundation.lazy.grid.LazyGridState": {
       "tag": 2,
@@ -5773,6 +5817,39 @@
         "overlappedFraction": "kotlin.Float",
         "@init.initialHeightOffset": "kotlin.Float",
         "@init.initialContentOffset": "kotlin.Float"
+      }
+    },
+    "androidx.compose.material3.WideNavigationRailState": {
+      "tag": 16,
+      "name": "WideNavigationRailState",
+      "params": {
+        "isAnimating": 1,
+        "targetValue": 2,
+        "currentValue": 3,
+        "expand()": 4,
+        "collapse()": 5,
+        "toggle()": 6,
+        "snapTo(targetValue:androidx.compose.material3.WideNavigationRailValue)": 7
+      },
+      "since": 22,
+      "wire": {
+        "isAnimating": 22,
+        "targetValue": 22,
+        "currentValue": 22,
+        "expand()": 22,
+        "collapse()": 22,
+        "toggle()": 22,
+        "snapTo(targetValue:androidx.compose.material3.WideNavigationRailValue)": 22
+      },
+      "types": {
+        "isAnimating": "kotlin.Boolean",
+        "targetValue": "androidx.compose.material3.WideNavigationRailValue",
+        "currentValue": "androidx.compose.material3.WideNavigationRailValue",
+        "expand()": "kotlin.Unit",
+        "collapse()": "kotlin.Unit",
+        "toggle()": "kotlin.Unit",
+        "snapTo(targetValue:androidx.compose.material3.WideNavigationRailValue)": "kotlin.Unit",
+        "@init.initialValue": "androidx.compose.material3.WideNavigationRailValue"
       }
     },
     "androidx.compose.material3.pulltorefresh.PullToRefreshState": {

@@ -21,8 +21,11 @@ import dev.keliver.compose.foundation.layout.PaddingValues
 import dev.keliver.compose.foundation.layout.PaddingValuesCodec
 import dev.keliver.compose.foundation.layout.VerticalArrangementCodec
 import dev.keliver.compose.foundation.shape.CircleShape
+import dev.keliver.compose.foundation.shape.CornerBasedShape
+import dev.keliver.compose.foundation.shape.CornerSize
 import dev.keliver.compose.foundation.shape.CutCornerShape
 import dev.keliver.compose.foundation.shape.RoundedCornerShape
+import dev.keliver.compose.foundation.shape.ZeroCornerSize
 import dev.keliver.compose.ui.Alignment
 import dev.keliver.compose.ui.AlignmentCodec
 import dev.keliver.compose.ui.HorizontalAlignmentCodec
@@ -144,7 +147,58 @@ internal object ComposeValues {
         Read.No("`${x.text.oneLine()}`: ${e.message}")
       }
     }
+    val factories = ComposeIngest.catalog().factoriesMaking(type)
+    if (factories.isNotEmpty()) return readFactory(x, type, factories)
     return Read.No("a ${type.substringAfterLast('.')} value is not in the ED0 value table")
+  }
+
+  /**
+   * MS4-17i: `ButtonDefaults.buttonColors(containerColor = …)`, a value only a `*Defaults` factory makes, as the guest's
+   * recorded call `{"f":<factory tag>,"a":{"<parameter tag>":<value>}}` (DefaultsCall): the arguments the source writes, each in
+   * its type's wire form. The generator's editor metadata lists the factories (`factories`), so a new factory needs no change here.
+   */
+  private fun readFactory(x: KtExpression, type: String, factories: List<ComposeCatalog.Factory>): Read {
+    val simple = type.substringAfterLast('.')
+    val shown = "`${x.text.oneLine()}`"
+    val parsed = parsedCall(x)
+    val owner = parsed?.receiver?.let { path(it) }?.lastOrNull()
+    if (parsed == null || owner == null) return Read.No("$shown is not a $simple (a call of one of ${factories.map { it.owner.substringAfterLast('.') + "." + it.name }.distinct().joinToString()})")
+    val named = factories.filter { it.name == parsed.name && it.owner.substringAfterLast('.') == owner }
+    if (named.isEmpty()) return Read.No("$shown is not a $simple a generated `*Defaults` factory makes")
+    for (f in named) {
+      val params = f.params.map { GeneratedComposeValueTable.Parameter(it.name, it.type, it.optional, false) }
+      val values = sourceArgs(parsed, params) ?: continue
+      val args = linkedMapOf<String, JsonElement>()
+      var fits = true
+      for (p in f.params) {
+        val expression = values[p.name]?.singleOrNull()?.getArgumentExpression() ?: continue
+        val encoded = encodeArgument(expression, p.type + if (p.nullable) "?" else "")
+        if (encoded == null) {
+          fits = false
+          break
+        }
+        args[p.tag.toString()] = encoded
+      }
+      if (!fits) continue
+      val wire = buildJsonObject {
+        put("f", JsonPrimitive(f.tag))
+        if (args.isNotEmpty()) put("a", JsonObject(args))
+      }
+      return Read.Ok(Json.encodeToString(JsonElement.serializer(), wire))
+    }
+    return Read.No("$shown matches no overload of $owner.${parsed.name} with arguments the ED0 value table reads")
+  }
+
+  /** The Kotlin of the recorded factory call [wire] (`{"f":…}`), or null when [type] has no such factory. */
+  private fun spellFactory(type: String, wire: JsonObject): Spelled? {
+    val f = ComposeIngest.catalog().factoryByTag(wire["f"]?.jsonPrimitive?.int ?: return null)?.takeIf { it.returns == type.removeSuffix("?") } ?: return null
+    val args = wire["a"] as? JsonObject ?: JsonObject(emptyMap())
+    val imports = linkedSetOf(f.owner)
+    val parts = f.params.mapNotNull { p ->
+      val v = args[p.tag.toString()] ?: return@mapNotNull null
+      "${p.name} = " + if (v is JsonNull) "null" else SemanticsBlocks.value(p.type, v, imports)
+    }
+    return Spelled("${f.owner.substringAfterLast('.')}.${f.name}(${parts.joinToString(", ")})", imports)
   }
 
   /** A Float literal (`1f`, `0.5f`, `1.0F`), or null. */
@@ -160,9 +214,11 @@ internal object ComposeValues {
 
   /** The canonical spelling of the wire value [json] of the guest type [type]. */
   fun spell(type: String, json: String): Spelled {
+    if (type == SemanticsBlocks.BLOCK_TYPE) return SemanticsBlocks.spell(json)
     handValueAlias(type)?.let { return spell(it, json) }
     val j = Json.parseToJsonElement(json)
     if (j is JsonNull) return Spelled("null", emptySet())
+    if (j is JsonObject && "f" in j) spellFactory(type, j)?.let { return it }
     if (GeneratedComposeValueTable.supports(type) && type !in HAND_VALUE_TYPES) {
       return GeneratedComposeValueTable.spell(type, json) ?: error("no spelling for $type")
     }
@@ -439,7 +495,7 @@ internal object ComposeValues {
     return JsonArray(items.map { encodeArgument(it, type) ?: return null })
   }
 
-  private fun encodeArgument(e: KtExpression, declaredType: String): JsonElement? {
+  internal fun encodeArgument(e: KtExpression, declaredType: String): JsonElement? {
     val nullable = declaredType.endsWith("?")
     val type = declaredType.removeSuffix("?")
     if (unparen(e).text == "null") return if (nullable) JsonNull else null
@@ -793,11 +849,23 @@ internal object ComposeValues {
       }
     }
     val c = call(e) ?: return null
-    if (c.receiver != null) return null
+    if (c.receiver != null) {
+      // MS4-17i: `SegmentedButtonDefaults.itemShape(index = 0, count = 3)`, which the guest computes (design §31).
+      return if (c.name == "itemShape" && path(c.receiver)?.lastOrNull() == "SegmentedButtonDefaults") itemShape(c) else null
+    }
     val rounded = when (c.name) {
       "RoundedCornerShape" -> true
       "CutCornerShape" -> false
       else -> return null
+    }
+    // MS4-17i: four named `CornerSize(…)` corners (what `itemShape`'s start and end shapes spell as).
+    if (c.args.isNotEmpty() &&
+      c.args.all { it.getArgumentName() != null } &&
+      c.names.all { it in CORNERS } &&
+      c.args.any { cornerSize(it.getArgumentExpression()!!) != null }
+    ) {
+      val v = CORNERS.map { n -> c.named(n)?.let { cornerSize(it) ?: return null } ?: ZeroCornerSize }
+      return if (rounded) RoundedCornerShape(v[0], v[1], v[2], v[3]) else CutCornerShape(v[0], v[1], v[2], v[3])
     }
     if (c.args.size == 1 && c.args[0].getArgumentName() == null) {
       val a = c.args[0].getArgumentExpression()!!
@@ -812,6 +880,34 @@ internal object ComposeValues {
       return RoundedCornerShape(topStart = v[0], topEnd = v[1], bottomEnd = v[2], bottomStart = v[3])
     }
     return null
+  }
+
+  /** `CornerSize(50)` (a percent) or `CornerSize(8.dp)`. */
+  private fun cornerSize(e: KtExpression): CornerSize? {
+    val c = call(e)?.takeIf { it.receiver == null && it.name == "CornerSize" && it.args.size == 1 } ?: return null
+    val a = c.arg(0, "size") ?: c.arg(0, "percent") ?: return null
+    return dp(a)?.let { CornerSize(it) } ?: intLit(a)?.let { CornerSize(it) }
+  }
+
+  /**
+   * `SegmentedButtonDefaults.itemShape(index, count[, baseShape])` for Int literals: the guest's own arithmetic
+   * (`GuestComputedDefaults`): `baseShape` for one button, its start for the first, its end for the last, a rectangle
+   * between; the default `baseShape` is `CircleShape` (the full-corner token Compose draws as a circle).
+   */
+  private fun itemShape(c: Call): Shape? {
+    if (!c.names.all { it in setOf("index", "count", "baseShape") }) return null
+    val index = c.arg(0, "index")?.let(::intLit) ?: return null
+    val count = c.arg(1, "count")?.let(::intLit) ?: return null
+    val base = c.arg(2, "baseShape")?.let { shape(it) ?: return null } ?: CircleShape
+    if (base !is CornerBasedShape) return null
+    if (count == 1) return base
+    fun corners(ts: CornerSize, te: CornerSize, be: CornerSize, bs: CornerSize): Shape =
+      if (base is CutCornerShape) CutCornerShape(ts, te, be, bs) else RoundedCornerShape(ts, te, be, bs)
+    return when (index) {
+      0 -> corners(base.topStart, ZeroCornerSize, ZeroCornerSize, base.bottomStart)
+      count - 1 -> corners(ZeroCornerSize, base.topEnd, base.bottomEnd, ZeroCornerSize)
+      else -> RectangleShape
+    }
   }
 
   private fun textStyle(e: KtExpression): TextStyle? {
@@ -966,7 +1062,11 @@ internal object ComposeValues {
       val parts = CORNERS.zip(corners).filter { it.second.float != 0f }.joinToString(", ") { (n, v) -> "$n = ${num(v.float)}.dp" }
       return Spelled("$name($parts)", imports + "$UNIT.dp")
     }
-    error("no spelling for the shape $json")
+    // MS4-17i: corners that mix a percent and a dp (what `itemShape` gives the first and last button).
+    val parts = CORNERS.zip(corners).joinToString(", ") { (n, v) ->
+      "$n = " + if (v.isString) "CornerSize(${v.content.removeSuffix("%").toInt()})" else "CornerSize(${num(v.float)}.dp)"
+    }
+    return Spelled("$name($parts)", imports + "$SHAPE_PKG.CornerSize" + "$UNIT.dp")
   }
 
   private fun spellTextStyle(s: TextStyle): Spelled {

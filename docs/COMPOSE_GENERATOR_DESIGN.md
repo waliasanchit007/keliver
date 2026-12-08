@@ -1876,7 +1876,15 @@ passed a parent's scope only to the child's scoped modifiers (`applyScoped`, §9
   (`LazyListScope`, `LazyGridScope`, `LazyStaggeredGridScope`) are annotated by hand with the same names, and
   `ScopeMarkerTest` compares each with Compose's. The gate is a compile-fail fixture built from the generated marker text:
   an outer member behind an inner scope fails, its labelled form and the innermost scope's members compile.
-- **The editor.** Not at the D14 "0 raw code" bar for these families: every `TooltipBox` is raw code (`positionProvider`: a
+- **The editor (MS4-17i update).** The ingest now reads `itemShape` (Int literals), `*Defaults` factory calls (the generator's editor
+  metadata lists `factories` with the lock's tags; the document keeps the `DefaultsCall` wire), a scoped function's receiver, and
+  scope-receiving widgets nested under wrappers (the recognizer matches the nearest enclosing scope, as Kotlin does). Only the
+  canvas scope chain is open (below, as written at PR #401), deferred to MS4-30. Edit granularity of the new values (accepted
+  2026-12-08): editing a factory's argument re-spells the whole `colors = …` argument (named, in declaration order, comments
+  inside it lost); an edited semantics block is re-spelled on one line with `; ` separators; an edited `itemShape` becomes a
+  concrete `RoundedCornerShape(…)`. An unedited value is never touched (write-back is byte-for-byte for it). The paragraph that
+  follows is the state before that PR:
+- **The editor (before MS4-17i).** Not at the D14 "0 raw code" bar for these families: every `TooltipBox` is raw code (`positionProvider`: a
   PopupPositionProvider value is not in the ED0 value table); `SegmentedButtonDefaults.itemShape(…)` is not a shape form the
   editor's value table reads, so an idiomatic segmented row is raw code; a scoped widget at the top of a screen's own scoped
   function does not match an overload; and the canvas cannot pass a scope into `renderGenerated`, so it draws no
@@ -2099,3 +2107,39 @@ components' level beside it. A finer reading (only the levels a bundle uses) sta
   can ask for it if its refusal needs the distinction.
 - **The plugin follows both IDs.** `withId("app.cash.zipline")` fires for the fork's `dev.keliver.zipline` too (the
   fork's jar declares both); `FixtureTest.theForksPluginIdWiresTheManifestToo` applies the adopters' ID.
+
+## 35. MS4-50: Material 3 1.4's additions (WideNavigationRail; carousels and loading indicators not yet)
+
+- **What the pinned Compose has.** The stack's Material 3 is the JetBrains `material3` 1.9.0 artifact (on CMP 1.12.2), which
+  carries AndroidX material3 1.4.0's API. It has `WideNavigationRail`,
+  `WideNavigationRailItem`, `WideNavigationRailState` (an interface, with `rememberWideNavigationRailState`) and the
+  carousels (`androidx.compose.material3.carousel`). It does **not** have `LoadingIndicator` or
+  `ContainedLoadingIndicator` (no public function of that name exists in the jar; they came with a later material3), so
+  there is nothing to generate, no determinate overload to stub, and nothing for MS4-51b to bind. They enter with the
+  Compose bump that brings them (the generator reads the jar, so listing their spec then is all it takes).
+- **Placement: `WideNavigationRail` and its item go to core.** The row's rule is that navigation and containers are core
+  (like `NavigationRail`, `NavigationBar`, the drawers); the overlay-like `ModalWideNavigationRail` (a modal surface,
+  `ModalWideNavigationRailProperties`) belongs to `material3-overlays` and is **not** generated here (its three Google
+  samples stay listed). **Ruled by the maintainer (2026-12-08): the rail stays in core.** Core already reaches Material 3's
+  strings table (`getString`, the 1.25 MB `l10n` table) through `TextField` and `ModalNavigationDrawer` (#399), so the one
+  pre-0.5.0 size measurement cannot single out the rail, and moving it to an optional group would not remove the table
+  from core. (Whether the rail's own renderer calls `getString` was not checked; it does not change the placement.)
+  No size measurement was run (owner's rule).
+- **`WideNavigationRailState` is a G2 remote object** (`remoteObjects`, seeded from `initialValue`). Its enum
+  (`WideNavigationRailValue`) crosses by name, which needed `rememberWideNavigationRailState` in `enumDefaultFactories`
+  (§32: otherwise the factory's `initialValue` is left to the host and the field cannot be seeded). Fields
+  `currentValue`, `targetValue` and `isAnimating` are observed; `expand()`, `collapse()`, `toggle()` and `snapTo()` are
+  commands. Colours and the item's `iconPosition` follow the existing factory rules (`WideNavigationRailDefaults.colors`,
+  `WideNavigationRailItemDefaults.colors` and `.iconPositionFor` are factories in the lock). `windowInsets`, `arrangement`
+  and `interactionSource` stay host-side or error overloads, as for the other navigation widgets.
+- **The carousels are not in this slice.** `HorizontalMultiBrowseCarousel` and `HorizontalUncontainedCarousel` take
+  `content: @Composable CarouselItemScope.(itemIndex: Int) -> Unit`. The classifier calls that K5 (guest data), a slot
+  type with no producer. A carousel is a windowed collection like `HorizontalPager` (the host decides which items it
+  lays out): it needs a `CarouselItemScope` entry in `TypeMap.lazyScopes` with a hand-written guest window
+  (`rememberCarouselWindow`, as `PagerDsl.kt`'s), the item count read from `rememberCarouselState`'s sampled
+  `itemCount`, `CarouselState` (`initialItem=currentItem`) as a remote object, and the scope's member modifiers
+  (`maskClip`, `maskBorder`; `carouselItemInfo` is a synchronous read and stays excluded). A first generator run with
+  those config lines produced the state, the scope and its two modifiers and left the two widgets as error stubs naming
+  K5; the config was taken out again so no half-feature ships. Google's five carousel samples are `android-only` (they use
+  `R.drawable` and `stringResource`), so they cannot be the gate; the corpus sample must be generated. Costed at about
+  1.5 agent-days (window and host renderer 1, command tests and pixels 0.5).

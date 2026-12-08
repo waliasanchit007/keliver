@@ -732,7 +732,6 @@
   <widget tag="76" type="dev.keliver.compose.core.GenSlider1">
     <property tag="1" name="value" type="kotlin.Float" />
     <property tag="4" name="enabled" type="kotlin.Boolean" />
-    <property tag="5" name="valueRange" type="dev.keliver.compose.wire.FloatRangeWire?" />
     <property tag="6" name="steps" type="kotlin.Int" />
     <property tag="8" name="colors" type="dev.keliver.compose.material3.SliderColors?" />
     <event tag="2" name="onValueChange" params="kotlin.Float" nullable="true" />
@@ -1163,15 +1162,27 @@
     <event tag="7" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
   </widget>
-  <widget tag="114" type="dev.keliver.compose.core.GenRangeSlider1">
-    <property tag="1" name="value" type="dev.keliver.compose.wire.FloatRangeWire" />
-    <property tag="4" name="enabled" type="kotlin.Boolean" />
-    <property tag="5" name="valueRange" type="dev.keliver.compose.wire.FloatRangeWire?" />
-    <property tag="6" name="steps" type="kotlin.Int" />
-    <property tag="8" name="colors" type="dev.keliver.compose.material3.SliderColors?" />
-    <event tag="2" name="onValueChange" params="dev.keliver.compose.wire.FloatRangeWire" nullable="true" />
-    <event tag="7" name="onValueChangeFinished" nullable="true" />
+  <widget tag="114" type="dev.keliver.compose.core.GenWideNavigationRail1">
+    <property tag="2" name="state" type="dev.keliver.compose.remote.RemoteObjectWire" />
+    <property tag="3" name="shape" type="dev.keliver.compose.ui.graphics.Shape?" />
+    <property tag="4" name="colors" type="dev.keliver.compose.material3.WideNavigationRailColors?" />
+    <property tag="10" name="headerPresent" type="kotlin.Boolean" />
+    <event tag="9" name="stateReport" params="dev.keliver.compose.remote.RemoteReport" nullable="true" />
     <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="5" name="header" />
+    <children tag="8" name="content" />
+  </widget>
+  <widget tag="115" type="dev.keliver.compose.core.GenWideNavigationRailItem1">
+    <property tag="1" name="selected" type="kotlin.Boolean" />
+    <property tag="5" name="railExpanded" type="kotlin.Boolean" />
+    <property tag="7" name="enabled" type="kotlin.Boolean" />
+    <property tag="8" name="iconPosition" type="dev.keliver.compose.wire.CallRecordWire?" />
+    <property tag="9" name="colors" type="dev.keliver.compose.material3.NavigationItemColors?" />
+    <property tag="11" name="labelPresent" type="kotlin.Boolean" />
+    <event tag="2" name="onClick" nullable="true" />
+    <event tag="1000" name="modifierEvent" params="kotlin.Int" nullable="true" />
+    <children tag="3" name="icon" />
+    <children tag="4" name="label" />
   </widget>
   <widget tag="500" type="dev.keliver.compose.core.ExtraShimmer">
     <property tag="1" name="shape" type="dev.keliver.compose.ui.graphics.Shape" />

@@ -683,6 +683,7 @@ class CorpusEmitter(
 
     /** The member each created-only state sample draws (a read the guest's proxy and Compose's own class both have). */
     private val STATE_MEMBER = mapOf(
+      "WideNavigationRailState" to "currentValue",
       "DatePickerState" to "selectedDateMillis",
       "DateRangePickerState" to "selectedStartDateMillis",
       "DrawerState" to "currentValue",

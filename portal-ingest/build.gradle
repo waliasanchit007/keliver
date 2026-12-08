@@ -106,6 +106,9 @@ tasks.named('test').configure {
   // ED0 fixtures use the spike catalog explicitly; production uses the root's product groups by default.
   systemProperty('dev.keliver.portal.ed0.editorJson', rootProject.file('keliver-compose-gatea-schema/gatea.editor.json').absolutePath)
   systemProperty('dev.keliver.portal.valuesEditor', rootProject.file('keliver-compose-generator/values.editor.json').absolutePath)
+  // MS4-17i: SemanticsBlocks' table of recorded setters is checked against the values lock's tags.
+  systemProperty('dev.keliver.portal.valuesLock', rootProject.file('keliver-compose-generator/values.lock.json').absolutePath)
+  inputs.file(rootProject.file('keliver-compose-generator/values.lock.json'))
   systemProperty(
     'dev.keliver.portal.ed0.sample',
     rootProject.file('keliver-compose-gatea-composeui/src/sameSourceTest/kotlin/dev/keliver/compose/gatea/composeui/samples/guest/SampleCard.kt').absolutePath,
