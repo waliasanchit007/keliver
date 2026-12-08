@@ -1,6 +1,6 @@
 {
   "group": "core",
-  "level": 24,
+  "level": 23,
   "nextWidgetTag": 119,
   "nextModifierTag": 71,
   "widgets": {
@@ -647,20 +647,20 @@
         "content.viewport": 13,
         "state.report": 14
       },
-      "since": 24,
+      "since": 23,
       "wire": {
-        "state": 24,
-        "maxItemWidth": 24,
-        "itemSpacing": 24,
-        "userScrollEnabled": 24,
-        "minSmallItemWidth": 24,
-        "maxSmallItemWidth": 24,
-        "contentPadding": 24,
-        "content": 24,
-        "content.before": 24,
-        "content.after": 24,
-        "content.viewport": 24,
-        "state.report": 24
+        "state": 23,
+        "maxItemWidth": 23,
+        "itemSpacing": 23,
+        "userScrollEnabled": 23,
+        "minSmallItemWidth": 23,
+        "maxSmallItemWidth": 23,
+        "contentPadding": 23,
+        "content": 23,
+        "content.before": 23,
+        "content.after": 23,
+        "content.viewport": 23,
+        "state.report": 23
       }
     },
     "androidx.compose.material3.carousel/HorizontalMultiBrowseCarousel(state:androidx.compose.material3.carousel.CarouselState,preferredItemWidth:androidx.compose.ui.unit.Dp,modifier:androidx.compose.ui.Modifier,itemSpacing:androidx.compose.ui.unit.Dp,flingBehavior:androidx.compose.foundation.gestures.TargetedFlingBehavior,userScrollEnabled:kotlin.Boolean,minSmallItemWidth:androidx.compose.ui.unit.Dp,maxSmallItemWidth:androidx.compose.ui.unit.Dp,contentPadding:androidx.compose.foundation.layout.PaddingValues,content:@Composable androidx.compose.material3.carousel.CarouselItemScope.(kotlin.Int)->kotlin.Unit)": {

@@ -4,7 +4,7 @@ package dev.keliver.compose.core.api
 
 /**
  * What a bundle built against group core (core.lock.json) needs of its host (MS4-23, design §33). keliver-gradle-plugin's
- * `dev.keliver.compose-manifest` reads [MANIFEST_ITEM] from this module's klib and writes `10@24` into the
+ * `dev.keliver.compose-manifest` reads [MANIFEST_ITEM] from this module's klib and writes `10@23` into the
  * bundle's signed `keliver.compose`; a host whose declared level of [KEY] is below [LEVEL] refuses the bundle.
  * Do not reference [MANIFEST_ITEM] from other code: its value would be copied into that module's klib too
  * (harmless, since the highest level per key wins, but a copy that outlives an upgrade is noise).
@@ -14,8 +14,8 @@ public object ComposeApi {
   public const val KEY: String = "10"
 
   /** The level of the lock these stubs were generated at. */
-  public const val LEVEL: Int = 24
+  public const val LEVEL: Int = 23
 
   /** The item the manifest step reads. */
-  public const val MANIFEST_ITEM: String = "keliver.compose[10@24]"
+  public const val MANIFEST_ITEM: String = "keliver.compose[10@23]"
 }
