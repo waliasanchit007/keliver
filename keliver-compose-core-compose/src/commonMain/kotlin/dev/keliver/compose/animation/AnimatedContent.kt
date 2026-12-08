@@ -170,6 +170,7 @@ public fun <T> Crossfade(
   level = DeprecationLevel.ERROR,
 )
 @dev.keliver.compose.KeliverErrorStub
+@Suppress("ktlint:standard:function-naming")
 public fun <S> Transition<S>.AnimatedContent(
   modifier: Any? = null,
   transitionSpec: Any? = null,
@@ -184,6 +185,7 @@ public fun <S> Transition<S>.AnimatedContent(
   level = DeprecationLevel.ERROR,
 )
 @dev.keliver.compose.KeliverErrorStub
+@Suppress("ktlint:standard:function-naming")
 public fun <S> Transition<S>.Crossfade(
   modifier: Any? = null,
   animationSpec: Any? = null,
