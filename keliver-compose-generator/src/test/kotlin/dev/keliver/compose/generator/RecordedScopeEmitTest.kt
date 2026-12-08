@@ -168,9 +168,28 @@ class RecordedScopeEmitTest {
     // `awtRole` is desktop-only: not in the guest API, not even as a stub.
     assertFalse("awtRole" in api, "awtRole is excluded")
     assertFalse("$recv#awtRole=" in first.lock.scopes)
-    // A property whose type does not cross is a stub with the reason; so is a callback function (K13: its own PR).
-    assertTrue("`SemanticsPropertyReceiver.customActions` is not recorded: its type (List<CustomAccessibilityAction>) does not cross" in api)
-    assertTrue("`SemanticsPropertyReceiver.onClick` is not recorded: a parameter's type does not cross" in api)
+    // A callback function that needs a value back from the guest is a stub with the reason (K13).
+    assertTrue("`SemanticsPropertyReceiver.getTextLayoutResult` is not recorded: a parameter's type does not cross" in api)
+    assertTrue("`SemanticsPropertyReceiver.onImeAction` is not recorded: a parameter's type does not cross" in api)
+    // MS4-45 slice 2: the actions are written by hand (the config's `excluded`): no stub, no command, no lock entry.
+    for (name in listOf("onClick", "onLongClick", "customActions", "fillableData", "onFillData", "pageDown", "setText")) {
+      assertFalse(".SemanticsPropertyReceiver.$name(" in api || ".SemanticsPropertyReceiver.$name:" in api, "$name is left to the hand-written declarations")
+      assertFalse(first.lock.scopes.keys.any { it.startsWith("$recv#$name") }, "$name has no lock entry")
+    }
+  }
+
+  /**
+   * MS4-45 slice 2 (review L3): a name in the semantics scope's `excluded` list leaves the generated guest API (no stub),
+   * so it must be declared by hand; else a guest gets a bare "unresolved reference" and every overload vanishes silently.
+   * `awtRole` is the one exclusion that is deliberately not declared (desktop-only).
+   */
+  @Test fun everyExcludedSemanticsNameHasAHandDeclaration() {
+    val excluded = config.scopes.first { it.type == "androidx.compose.ui.semantics.SemanticsPropertyReceiver" }.excluded - "awtRole"
+    val hand = File("../keliver-compose-core-compose/src/commonMain/kotlin/dev/keliver/compose/ui/semantics/SemanticsActions.kt").readText()
+    for (name in excluded) {
+      val declared = Regex("""public (fun|var) SemanticsPropertyReceiver\.$name\b""").containsMatchIn(hand)
+      assertTrue(declared, "`$name` is excluded from the generated semantics API but SemanticsActions.kt does not declare it")
+    }
   }
 
   @Test fun theHostValueIsTheOnlyOneTheRecorderCarries() {

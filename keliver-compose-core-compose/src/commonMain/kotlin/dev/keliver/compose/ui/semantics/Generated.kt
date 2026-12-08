@@ -30,10 +30,6 @@ public class CollectionInfo private constructor()
 @dev.keliver.compose.KeliverErrorStub
 public class CollectionItemInfo private constructor()
 
-@Deprecated("Keliver: `CustomAccessibilityAction` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public class CustomAccessibilityAction private constructor()
-
 @Deprecated("Keliver: `InputTextSuggestionState` (class in `androidx.compose.ui.semantics`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
 public class InputTextSuggestionState private constructor()

@@ -1772,10 +1772,44 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
   `true`, so an action the guest cannot perform must be LEFT OUT of the block, not answered `false`. Example: Compose's
   `pageUp`/`pageDown` answer `false` at a list's edge; a guest that always offers them has TalkBack announce success at the edge.
   State-driven availability (`if (canPageDown) pageDown { … }`) is the rule.
-- **Slice 2's wire shape.** Actions route through the modifier-event path (an event handle per action), and `ExtraSemantics`
-  (511) has no event field. `redwoodApiGenerate` accepts a property added to an existing modifier (it refuses removals), so
-  slice 2 adds the field to 511 before the 0.5.0 freeze; after the freeze it must take a new tag (an old bundle would
-  not send the field). MS4_PLAN's MS4-45 row carries this as the remainder's freeze condition.
+- **Slice 2's wire shape (built).** Actions route through the modifier-event path, and `ExtraSemantics` (511) gained two
+  fields before the 0.5.0 freeze: `actions` (a JSON array) and `onAction` (the event handle), both with defaults (`"[]"`,
+  -1), so a bundle from before the fields simply does not send them. `redwoodApiGenerate` accepts a property added to an
+  existing modifier (it refuses removals); after the freeze the same change must take a new tag.
+  - **One handle for all of a block's actions.** The guest sends `actions`: `[{"k":kind,"l":label,"n":true,"t":text}]`,
+    one entry per action in the order set (`k` is Compose's member name, `l` the label, `n` when the lambda was null,
+    `t` is `fillableData`'s text); an entry's POSITION is its action number. A block with no action sends `onAction = -1`
+    and is a plain wire element as in slice 1. A block with actions is a `ModifierWordsEventElement` (no host feature).
+    A host from before slice 1 skips tag 511 altogether; a host from slice 1 (before the two fields) decodes the element
+    with Zipline's Json, which ignores the two unknown keys (pinned by `SemanticsWireJsonTest`), so it applies the
+    properties and silently drops the actions.
+  - **The event.** The host's handler for action `i` sends payload words (`-1 - word`, never a handle) then the handle:
+    word 0 is `i`, word 1 is the 16-bit hash of the action's kind and label (FNV-1a over `kind`, a NUL and `label`,
+    folded to 16 bits, computed identically on both sides), then the arguments. A number is two 16-bit words (so a word
+    is never negative), a Boolean one word, text a length then one UTF-16 unit per word (so `setText` of N characters
+    is N+3 events: acceptable for accessibility). The guest's table calls the lambda of the entry at `i` when its hash
+    matches; if the guest's list shifted before the host applied the new one, the first entry with that hash runs; if
+    none has it the event is DROPPED (said once). So a stale host node can never run another action. The host
+    answers `true` at once (K13), and the guest's Boolean is dropped.
+  - **Written by hand, not generated.** The generator's scope config `excluded` list (extended in slice 2 from
+    extension properties to functions) leaves out every action name: no stub, no command, no lock entry, so `core.lock.json`
+    and `values.lock.json` are unchanged by slice 2. The guest declarations are `SemanticsActions.kt` and
+    `FillableData.kt` in keliver-compose-core-compose, and the host's replay is `Semantics.kt` in core-composeui, which calls
+    Compose's own `onClick`, `scrollBy`, … on the real receiver. An action kind the host does not know is skipped and
+    reported once (a newer guest).
+  - **What is in:** `onClick`, `onLongClick`, `expand`, `collapse`, `dismiss`, `requestFocus`, `pageUp`/`Down`/`Left`/`Right`,
+    `copyText`, `cutText`, `pasteText`, `clearTextSubstitution`, `scrollBy(x, y)`, `scrollToIndex`,
+    `setProgress`, `setSelection(start, end, relative)`, `setText`, `insertTextAtCursor`, `onAutofillText`,
+    `setTextSubstitution`, `showTextSubstitution`, `onFillData`, `customActions = listOf(CustomAccessibilityAction(label) { … })`
+    `fillableData` (with a guest `FillableData`: `createFromText` and `textValue`) and `toggleableState` (an entry kind
+    whose text is the enum's name; no lock line). A text argument is the TEXT only: the guest's `AnnotatedString(text)`
+    has no spans.
+  - **What is out (KNOWN_BUGS U54), rulings of 2026-12-08:** permanent gaps for 0.5.0: `getTextLayoutResult`,
+    `scrollByOffset` (suspending), `getScrollViewportLength` and `indexForKey` (the host would ask the guest and need the
+    answer in the same call: K13 has no answer for a value), `onImeAction` (needs an `ImeAction` argument) and
+    `performImeAction` (deprecated in Compose). Scheduled (MS4-45's remainder): `horizontalScrollAxisRange` and
+    `verticalScrollAxisRange`. Backlog: the non-text kinds of `FillableData`. They stay error stubs, whose messages
+    say which. `excluded` is guarded: a generator test fails when an excluded name has no hand declaration.
 - **The editor.** A screen with `Modifier.semantics { … }` is RawCode today (`ComposeIngestTest.aScreenWithSemanticsIsRawCodeInTheEditorToday`:
   "`.semantics(…)` is not a generated modifier"): an editor gap owned by MS4-17i, not fixed here.
 - **`progressSemantics` is its own wire element** (`ExtraProgressSemantics`, tag 512): Compose sets `progressBarRangeInfo` from a
@@ -1783,11 +1817,10 @@ What PR #403 left (MS4_PLAN, "MS4-18's remainder"), in the order it was built.
   `progressSemantics`. The two overloads are the two Google samples' gate.
 - **No host-feature flag.** Unlike the draw modifiers (`keliver.recordedDraw@1`), an old host that does not know tag 511 or 512
   skips the modifier, reports it as any unknown modifier, and draws the rest: a missing semantics node is not a wrong picture.
-- **Not built (second slice, costed in the PR).** The callback members (`onClick`, `onLongClick`, `customActions`, `onFillData`,
-  `setText`, the scroll and page actions: every `(…) -> Boolean` the K13 rule above decides) and `FillableData`, which needs a
-  string-carrying event (the modifier-event words are ints). They stay error stubs with the reason; Google's
-  `AutofillableTextFieldWithFillableDataSemantics` waits for them. A semantics block is recorded where the modifier is
-  written, so a state it reads recomposes that writer (not the widget's stub, as `drawBehind`'s `RecordedBlock` does).
+- **The second slice** (above) built the callback members and `FillableData`; a string-carrying event is the length-prefixed
+  word list. A semantics block is recorded where the modifier is written, so a state it reads recomposes that writer (not
+  the widget's stub, as `drawBehind`'s `RecordedBlock` does); a block with actions is a new element each time it is
+  written (its lambdas are new), so the writer's stub recomposes, and the wire chain is resent only when a value changed.
 
 ## 31. MS4-17b: scope receivers for extension widgets
 
