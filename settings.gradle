@@ -284,6 +284,10 @@ include ':portal-presenter-spike' // V2 S4: live-presenter wasm loop spike
 include ':portal-document' // V2 M1: live semantic document + op engine model
 include ':portal-mcp' // V2 M2: agent-native MCP surface over the op engine
 include ':portal-ingest' // V2 M3: headless PSI recognizer + reconciler (.kt = source of truth)
+// MS4-31 (docs/MIGRATION_TOOL.md): the legacy-to-generated migration tool, its mapping of the 98 legacy
+// members, and the recipes (app components) that carry the Keliver-only ones. Not published.
+include ':portal-migrate'
+include ':migration-recipes'
 include ':portal-sql' // V2 M7: HostSqlDriver wire + SQLDelight guest driver (data layer)
 include ':portal-app-lib' // V2 M6/M9: shared app screens+logic (prod + overlay dev guests)
 include ':keliver-material-schema'

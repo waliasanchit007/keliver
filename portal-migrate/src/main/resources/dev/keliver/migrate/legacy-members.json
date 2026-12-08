@@ -1,0 +1,647 @@
+{
+  "format": 1,
+  "doc": "docs/MIGRATION_TOOL.md. One entry per member of KeliverMaterial (83), RedwoodLayout (13) and RedwoodLazyLayout (2). route: generated (the generated Compose API), extras (hand-written extras of the generated API) or recipe (a named app component, MS4-11, source in migration-recipes). `generated` is compiled against the guest API by :portal-migrate's tests (never for a recipe or a pending entry). `convert` is what the tool rewrites today; an entry without it is reported, never guessed.",
+  "recipesPackage": "legacy.recipes",
+  "entries": [
+    {
+      "schema": "KeliverMaterial", "member": "TextInput", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.text.input.rememberTextFieldState", "dev.keliver.compose.material3.Text", "dev.keliver.compose.material3.TextField"],
+      "generated": ["val state = rememberTextFieldState()", "TextField(state = state, placeholder = { Text(\"hint\") })"],
+      "rule": "hint -> placeholder slot; the guest owns a Compose TextFieldState, not the legacy TextFieldState value, so `state` and `onChange` are reported (a change is read from state.text)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Text", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.Text"],
+      "generated": ["Text(text = \"Hi\")"],
+      "convert": {"fn": "Text", "imports": ["dev.keliver.compose.material3.Text"], "args": [{"to": "text", "from": "text"}]},
+      "rule": "text -> text. KNOWN DIFFERENCE (slice 2): the legacy host drew Material 2's Text (onBackground colour, body1 style); the target is Material 3's (24sp line height, the surrounding content colour), so lines get taller and colours can differ inside a Surface or in dark mode. The screenshot comparison measures it."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Image", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.coil3.compose.AsyncImage", "dev.keliver.compose.foundation.clickable", "dev.keliver.compose.ui.Modifier"],
+      "generated": ["AsyncImage(model = \"https://example.com/a.png\", contentDescription = null, modifier = Modifier.clickable(onClick = {}))"],
+      "rule": "url -> AsyncImage(model); onClick -> Modifier.clickable (appended to the chain)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Button", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.shape.RoundedCornerShape", "dev.keliver.compose.material3.Button", "dev.keliver.compose.material3.ButtonDefaults", "dev.keliver.compose.material3.Text", "dev.keliver.compose.ui.graphics.Color", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Button(onClick = {}, enabled = true) { Text(\"Go\") }", "Button(onClick = {}, colors = ButtonDefaults.buttonColors(containerColor = Color(-1), contentColor = Color(-16777216)), shape = RoundedCornerShape(8.dp)) { Text(\"Go\") }"],
+      "convert": {"fn": "Button", "imports": ["dev.keliver.compose.material3.Button", "dev.keliver.compose.material3.Text"], "label": "text", "args": [{"to": "onClick", "from": "onClick", "default": "{}"}, {"to": "enabled", "from": "enabled"}], "unconverted": ["containerArgb", "contentArgb", "cornerRadiusDp"]},
+      "rule": "text -> a Text(...) in the trailing content slot; onClick (nullable in legacy) -> onClick = {} when absent. containerArgb/contentArgb (0 = the theme's) -> colors = ButtonDefaults.buttonColors(containerColor = Color(..), contentColor = Color(..)), each only when given; cornerRadiusDp -> shape = RoundedCornerShape(<n>.dp). Both COMPILE (second snippet) but the portal's recognizer reads the call as RawCode (`colors = ButtonDefaults.buttonColors(..)` is not in the editor's value table), which breaks D14's 0-RawCode bar: so the tool REPORTS these three properties until the ingest reads the factory (a follow-up of MS4-10, in the decisions of docs/MIGRATION_TOOL.md)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "StyledText", "kind": "widget", "route": "recipe", "recipe": "StyledText",
+      "imports": [],
+      "generated": ["StyledText(text = \"Hi\", fontSize = 22, bold = true, colorArgb = -1)"],
+      "convert": {"recipe": "StyledText"},
+      "rule": "Keliver-only (14 properties, ARGB ints, 0 = unset, colorRole): the recipe keeps the legacy name and parameters, so the call site is unchanged and only its import moves to the recipe's guest package."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Card", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.Card", "dev.keliver.compose.material3.Text"],
+      "generated": ["Card { Text(\"Hi\") }"],
+      "convert": {"fn": "Card", "imports": ["dev.keliver.compose.material3.Card"], "args": [], "trailing": "children"},
+      "rule": "children -> content."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Switch", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.Switch"],
+      "generated": ["Switch(checked = true, onCheckedChange = {}, enabled = true)"],
+      "convert": {"fn": "Switch", "imports": ["dev.keliver.compose.material3.Switch"], "args": [{"to": "checked", "from": "checked"}, {"to": "onCheckedChange", "from": "onCheckedChange", "default": "{}"}, {"to": "enabled", "from": "enabled"}]},
+      "rule": "same names; a null onCheckedChange -> {} (Compose's Switch takes a nullable handler; null renders it non-interactive, which a legacy null did not)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Checkbox", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.Checkbox"],
+      "generated": ["Checkbox(checked = true, onCheckedChange = {}, enabled = true)"],
+      "convert": {"fn": "Checkbox", "imports": ["dev.keliver.compose.material3.Checkbox"], "args": [{"to": "checked", "from": "checked"}, {"to": "onCheckedChange", "from": "onCheckedChange", "default": "{}"}, {"to": "enabled", "from": "enabled"}]},
+      "rule": "same names."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "TextField", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.Text", "dev.keliver.compose.material3.TextField"],
+      "generated": ["TextField(value = \"a\", onValueChange = {}, placeholder = { Text(\"p\") }, singleLine = true)"],
+      "rule": "text -> value; onValueChange (nullable) -> onValueChange = {} when absent; placeholder -> placeholder slot; always singleLine = true (the legacy host's); align -> textStyle = TextStyle(textAlign = ..) (0 start, 1 center, 2 end)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Divider", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.HorizontalDivider", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["HorizontalDivider(thickness = 1.dp)"],
+      "convert": {"fn": "HorizontalDivider", "imports": ["dev.keliver.compose.material3.HorizontalDivider", "dev.keliver.compose.ui.unit.dp"], "args": [{"to": "thickness", "from": "thickness", "rule": "dpInt"}]},
+      "rule": "thickness (Int dp) -> thickness = <n>.dp."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Chip", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.AssistChip", "dev.keliver.compose.material3.Text"],
+      "generated": ["AssistChip(onClick = {}, label = { Text(\"Chip\") })"],
+      "rule": "label -> label slot of an AssistChip (what the legacy host drew); onClick -> onClick."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "IconButton", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.coil3.compose.AsyncImage", "dev.keliver.compose.material3.IconButton"],
+      "generated": ["IconButton(onClick = {}) { AsyncImage(model = \"https://example.com/i.png\", contentDescription = null) }"],
+      "rule": "imageUrl -> an AsyncImage in the content slot."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "AsyncImage", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.coil3.compose.AsyncImage", "dev.keliver.compose.foundation.layout.fillMaxWidth", "dev.keliver.compose.foundation.layout.height", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.layout.ContentScale", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["AsyncImage(model = \"https://example.com/a.png\", contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(120.dp))"],
+      "rule": "url -> model; contentScale 0 Fit, 1 Crop, 2 FillBounds (fillWidth -> FillWidth); widthDp/heightDp (0 = unset) -> Modifier.width/height; blurDp -> Modifier.blur (recipe BlurBox: Modifier.blur has no generated counterpart yet); tintArgb -> colorFilter = ColorFilter.tint(Color(..)); onClick -> Modifier.clickable."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "ScrollableColumn", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Column", "dev.keliver.compose.foundation.rememberScrollState", "dev.keliver.compose.foundation.verticalScroll", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.material3.Text"],
+      "generated": ["Column(Modifier.verticalScroll(rememberScrollState())) { Text(\"a\") }"],
+      "rule": "children -> a Column with Modifier.verticalScroll(rememberScrollState()). The legacy host dropped the scroll inside an unbounded-height parent; Compose throws there, so a ScrollableColumn inside a scrolling parent is reported by review, not converted."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "BottomSheet", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.ModalBottomSheet", "dev.keliver.compose.material3.Text"],
+      "generated": ["ModalBottomSheet(onDismissRequest = {}) { Text(\"sheet\") }"],
+      "rule": "visible -> the call is emitted only while visible (`if (visible) ModalBottomSheet(..)`); onDismiss -> onDismissRequest; contentPaddingDp -> Modifier.padding on the content Column. Optional group material3-overlays."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "OutlinedButton", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.OutlinedButton", "dev.keliver.compose.material3.Text"],
+      "generated": ["OutlinedButton(onClick = {}, enabled = true) { Text(\"Go\") }"],
+      "convert": {"fn": "OutlinedButton", "imports": ["dev.keliver.compose.material3.OutlinedButton", "dev.keliver.compose.material3.Text"], "label": "text", "args": [{"to": "onClick", "from": "onClick", "default": "{}"}, {"to": "enabled", "from": "enabled"}], "unconverted": ["iconUrl", "iconSizeDp", "containerArgb", "contentArgb", "borderArgb", "cornerRadiusDp"]},
+      "rule": "as Button; iconUrl/iconSizeDp -> an AsyncImage before the label in the content Row; borderArgb -> border = BorderStroke(1.dp, Color(..)); reported by the tool."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "TextButton", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.Text", "dev.keliver.compose.material3.TextButton"],
+      "generated": ["TextButton(onClick = {}, enabled = true) { Text(\"Go\") }"],
+      "convert": {"fn": "TextButton", "imports": ["dev.keliver.compose.material3.Text", "dev.keliver.compose.material3.TextButton"], "label": "text", "args": [{"to": "onClick", "from": "onClick", "default": "{}"}, {"to": "enabled", "from": "enabled"}]},
+      "rule": "as Button."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "ElevatedButton", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.ElevatedButton", "dev.keliver.compose.material3.Text"],
+      "generated": ["ElevatedButton(onClick = {}, enabled = true) { Text(\"Go\") }"],
+      "convert": {"fn": "ElevatedButton", "imports": ["dev.keliver.compose.material3.ElevatedButton", "dev.keliver.compose.material3.Text"], "label": "text", "args": [{"to": "onClick", "from": "onClick", "default": "{}"}, {"to": "enabled", "from": "enabled"}]},
+      "rule": "as Button."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "FilledTonalButton", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.FilledTonalButton", "dev.keliver.compose.material3.Text"],
+      "generated": ["FilledTonalButton(onClick = {}, enabled = true) { Text(\"Go\") }"],
+      "convert": {"fn": "FilledTonalButton", "imports": ["dev.keliver.compose.material3.FilledTonalButton", "dev.keliver.compose.material3.Text"], "label": "text", "args": [{"to": "onClick", "from": "onClick", "default": "{}"}, {"to": "enabled", "from": "enabled"}]},
+      "rule": "as Button."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "FloatingActionButton", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.ExtendedFloatingActionButton", "dev.keliver.compose.material3.FloatingActionButton", "dev.keliver.compose.material3.Text"],
+      "generated": ["FloatingActionButton(onClick = {}) { Text(\"+\") }"],
+      "rule": "text -> a Text in the content slot (the legacy host drew the text, not an icon); an empty text -> an empty content slot."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "RadioButton", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.RadioButton"],
+      "generated": ["RadioButton(selected = true, onClick = {}, enabled = true)"],
+      "rule": "same names; a null onClick -> null (Compose's RadioButton takes a nullable one)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Slider", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.Slider"],
+      "generated": ["Slider(value = 0.5f, onValueChange = {}, enabled = true)"],
+      "rule": "position -> value (0..1 as before); onValueChange (nullable) -> {} when absent."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "OutlinedTextField", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.OutlinedTextField", "dev.keliver.compose.material3.Text"],
+      "generated": ["OutlinedTextField(value = \"a\", onValueChange = {}, label = { Text(\"l\") }, placeholder = { Text(\"p\") }, supportingText = { Text(\"s\") }, isError = false, singleLine = true)"],
+      "rule": "text -> value; label/placeholder/supportingText/leadingText -> slots holding a Text (leadingText -> prefix); keyboardType 0 Text, 1 Number, 2 Phone, 3 Email -> keyboardOptions = KeyboardOptions(keyboardType = ..); singleLine/maxLines/isError as named; borderArgb/cornerRadiusDp -> colors/shape; align -> textStyle."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Surface", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.Surface", "dev.keliver.compose.material3.Text"],
+      "generated": ["Surface { Text(\"Hi\") }"],
+      "convert": {"fn": "Surface", "imports": ["dev.keliver.compose.material3.Surface"], "args": [], "trailing": "children"},
+      "rule": "children -> content."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "ElevatedCard", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.ElevatedCard", "dev.keliver.compose.material3.Text"],
+      "generated": ["ElevatedCard { Text(\"Hi\") }"],
+      "convert": {"fn": "ElevatedCard", "imports": ["dev.keliver.compose.material3.ElevatedCard"], "args": [], "trailing": "children"},
+      "rule": "children -> content."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "OutlinedCard", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.OutlinedCard", "dev.keliver.compose.material3.Text"],
+      "generated": ["OutlinedCard { Text(\"Hi\") }"],
+      "convert": {"fn": "OutlinedCard", "imports": ["dev.keliver.compose.material3.OutlinedCard"], "args": [], "trailing": "children"},
+      "rule": "children -> content."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "FlowRow", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.FlowRow", "dev.keliver.compose.material3.Text"],
+      "generated": ["FlowRow { Text(\"a\") }"],
+      "convert": {"fn": "FlowRow", "imports": ["dev.keliver.compose.foundation.layout.FlowRow"], "args": [], "trailing": "children"},
+      "rule": "children -> content."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "FlowColumn", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.FlowColumn", "dev.keliver.compose.material3.Text"],
+      "generated": ["FlowColumn { Text(\"a\") }"],
+      "convert": {"fn": "FlowColumn", "imports": ["dev.keliver.compose.foundation.layout.FlowColumn"], "args": [], "trailing": "children"},
+      "rule": "children -> content."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Scaffold", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.padding", "dev.keliver.compose.material3.Scaffold", "dev.keliver.compose.material3.Text", "dev.keliver.compose.ui.Modifier"],
+      "generated": ["Scaffold(topBar = { Text(\"bar\") }) { inner -> Text(\"body\", Modifier.padding(inner)) }"],
+      "rule": "topBar slot -> topBar; content slot -> the trailing content lambda, whose PaddingValues parameter the converted body must apply (Modifier.padding(inner)): reported, since the body's root is the author's."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "TopAppBar", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.Text", "dev.keliver.compose.material3.TopAppBar"],
+      "generated": ["TopAppBar(title = { Text(\"Title\") })"],
+      "rule": "title (String) -> title = { Text(title) }."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "BottomAppBar", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.BottomAppBar", "dev.keliver.compose.material3.Text"],
+      "generated": ["BottomAppBar { Text(\"a\") }"],
+      "rule": "children -> content (a RowScope)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "NavigationBar", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.NavigationBar", "dev.keliver.compose.material3.Text"],
+      "generated": ["NavigationBar { Text(\"a\") }"],
+      "rule": "children -> content (a RowScope); items become NavigationBarItem by hand (the legacy children were arbitrary widgets): reported."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "TabRow", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.PrimaryTabRow", "dev.keliver.compose.material3.Tab", "dev.keliver.compose.material3.Text"],
+      "generated": ["PrimaryTabRow(selectedTabIndex = 0) { Tab(selected = true, onClick = {}) { Text(\"a\") } }"],
+      "rule": "selectedIndex -> selectedTabIndex; tabs -> content (Material 3's current TabRow is PrimaryTabRow)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Tab", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.Tab", "dev.keliver.compose.material3.Text"],
+      "generated": ["Tab(selected = true, onClick = {}) { Text(\"a\") }"],
+      "rule": "text -> a Text in the content slot; selected, onClick same."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "AlertDialog", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.AlertDialog", "dev.keliver.compose.material3.Text", "dev.keliver.compose.material3.TextButton"],
+      "generated": ["AlertDialog(onDismissRequest = {}, confirmButton = { TextButton(onClick = {}) { Text(\"OK\") } }, dismissButton = { TextButton(onClick = {}) { Text(\"No\") } }, title = { Text(\"t\") }, text = { Text(\"x\") })"],
+      "rule": "title/text -> slots; confirmText/onConfirm -> confirmButton = TextButton; dismissText (empty -> no dismissButton)/onDismiss -> dismissButton/onDismissRequest. Optional group material3-overlays."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Dialog", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.BasicAlertDialog", "dev.keliver.compose.material3.Text"],
+      "generated": ["BasicAlertDialog(onDismissRequest = {}) { Text(\"x\") }"],
+      "rule": "children -> content of a BasicAlertDialog (Compose's Dialog window is not generated); onDismiss -> onDismissRequest."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Snackbar", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.Snackbar", "dev.keliver.compose.material3.Text"],
+      "generated": ["Snackbar { Text(\"msg\") }"],
+      "rule": "message -> a Text in the content slot."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "CircularProgressIndicator", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.CircularProgressIndicator"],
+      "generated": ["CircularProgressIndicator()"],
+      "rule": "progress -1 (the default) -> the indeterminate CircularProgressIndicator(). A DETERMINATE progress (>= 0) has NO generated counterpart yet: the generated overload that takes a value is an error stub (K12: Compose re-reads the lambda every frame), so it comes with MS4-51b (a plain value) or MS4-20 (animateFloatAsState). The tool reports a determinate indicator."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "LinearProgressIndicator", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.LinearProgressIndicator"],
+      "generated": ["LinearProgressIndicator()"],
+      "rule": "as CircularProgressIndicator: indeterminate only (a determinate one waits for MS4-51b or MS4-20)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "FilterChip", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.FilterChip", "dev.keliver.compose.material3.Text"],
+      "generated": ["FilterChip(selected = true, onClick = {}, label = { Text(\"a\") })"],
+      "rule": "label -> label slot; selected, onClick same."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "InputChip", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.InputChip", "dev.keliver.compose.material3.Text"],
+      "generated": ["InputChip(selected = true, onClick = {}, label = { Text(\"a\") })"],
+      "rule": "as FilterChip."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "SuggestionChip", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.SuggestionChip", "dev.keliver.compose.material3.Text"],
+      "generated": ["SuggestionChip(onClick = {}, label = { Text(\"a\") })"],
+      "rule": "label -> label slot."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Badge", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.Badge", "dev.keliver.compose.material3.Text"],
+      "generated": ["Badge { Text(\"3\") }"],
+      "rule": "text (empty -> a dot) -> a Text in the content slot, or no content."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "NavigationRail", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.NavigationRail", "dev.keliver.compose.material3.Text"],
+      "generated": ["NavigationRail { Text(\"a\") }"],
+      "rule": "children -> content (a ColumnScope)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "VerticalDivider", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.VerticalDivider", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["VerticalDivider(thickness = 1.dp)"],
+      "convert": {"fn": "VerticalDivider", "imports": ["dev.keliver.compose.material3.VerticalDivider", "dev.keliver.compose.ui.unit.dp"], "args": [{"to": "thickness", "from": "thickness", "rule": "dpInt"}]},
+      "rule": "thickness (Int dp) -> thickness = <n>.dp."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "ExtendedFloatingActionButton", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.ExtendedFloatingActionButton", "dev.keliver.compose.material3.Text"],
+      "generated": ["ExtendedFloatingActionButton(onClick = {}) { Text(\"New\") }"],
+      "rule": "text -> a Text in the content slot; onClick same."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "SegmentedButtonRow", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.SegmentedButton", "dev.keliver.compose.material3.SegmentedButtonDefaults", "dev.keliver.compose.material3.SingleChoiceSegmentedButtonRow", "dev.keliver.compose.material3.Text"],
+      "generated": ["val options = listOf(\"a\", \"b\")", "SingleChoiceSegmentedButtonRow { options.forEachIndexed { i, o -> SegmentedButton(selected = i == 0, onClick = {}, shape = SegmentedButtonDefaults.itemShape(i, options.size)) { Text(o) } } }"],
+      "rule": "options + selectedIndex + onSelect -> one SegmentedButton per option inside a SingleChoiceSegmentedButtonRow (onSelect(i) -> onClick of button i)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "DropdownMenu", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.DropdownMenu", "dev.keliver.compose.material3.DropdownMenuItem", "dev.keliver.compose.material3.Text"],
+      "generated": ["DropdownMenu(expanded = true, onDismissRequest = {}) { DropdownMenuItem(text = { Text(\"a\") }, onClick = {}) }"],
+      "rule": "options -> one DropdownMenuItem each (onSelect(i) -> onClick); expanded/onDismiss -> expanded/onDismissRequest. Optional group material3-overlays."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "LazyVerticalGrid", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.lazy.grid.GridCells", "dev.keliver.compose.foundation.lazy.grid.LazyVerticalGrid", "dev.keliver.compose.material3.Text"],
+      "generated": ["LazyVerticalGrid(columns = GridCells.Fixed(2)) { item { Text(\"a\") } }"],
+      "rule": "columns -> GridCells.Fixed(columns); the legacy children (arbitrary widgets) become item { } blocks, one per child: reported (the grid needs its items named by the author)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "LazyHorizontalGrid", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.lazy.grid.GridCells", "dev.keliver.compose.foundation.lazy.grid.LazyHorizontalGrid", "dev.keliver.compose.material3.Text"],
+      "generated": ["LazyHorizontalGrid(rows = GridCells.Fixed(2)) { item { Text(\"a\") } }"],
+      "rule": "rows -> GridCells.Fixed(rows); children as LazyVerticalGrid."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "HorizontalPager", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.pager.HorizontalPager", "dev.keliver.compose.foundation.pager.rememberPagerState", "dev.keliver.compose.material3.Text"],
+      "generated": ["val pager = rememberPagerState { 2 }", "HorizontalPager(state = pager) { page -> Text(\"page $page\") }"],
+      "rule": "children -> pages: pageCount is the number of the children block's top-level calls (a `when (page)` body); a block with a loop or condition is reported. autoScrollMs, showIndicator and the two indicator colours have no generated counterpart: reported, and written by hand (an indicator row under the pager)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "VerticalPager", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.pager.VerticalPager", "dev.keliver.compose.foundation.pager.rememberPagerState", "dev.keliver.compose.material3.Text"],
+      "generated": ["val pager = rememberPagerState { 2 }", "VerticalPager(state = pager) { page -> Text(\"page $page\") }"],
+      "rule": "as HorizontalPager."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Tooltip", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.PlainTooltip", "dev.keliver.compose.material3.Text", "dev.keliver.compose.material3.TooltipBox", "dev.keliver.compose.material3.TooltipDefaults", "dev.keliver.compose.material3.rememberTooltipState"],
+      "generated": ["TooltipBox(positionProvider = TooltipDefaults.rememberTooltipPositionProvider(), tooltip = { PlainTooltip { Text(\"tip\") } }, state = rememberTooltipState()) { Text(\"anchor\") }"],
+      "rule": "text -> a PlainTooltip in the tooltip slot; children -> the anchor content. Optional group material3-overlays."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "StyledBox", "kind": "widget", "route": "recipe", "recipe": "StyledBox",
+      "imports": [],
+      "generated": ["StyledBox(colorArgb = -1, widthDp = 100, cornerRadiusDp = 8, paddingDp = 8) { }"],
+      "convert": {"recipe": "StyledBox"},
+      "rule": "Keliver-only (23 properties: colour, 2-stop and multi-stop gradients, per-corner radii, border, shadow, offset, click, alignment): the recipe keeps the legacy name and parameters. List-typed properties (gradientColorsArgb, gradientStops) cross as comma-separated Strings in the recipe (a List cannot cross an app component yet); the tool reports a StyledBox that uses them."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Shimmer", "kind": "widget", "route": "recipe", "recipe": "Shimmer",
+      "imports": [],
+      "generated": ["Shimmer(widthDp = 120, heightDp = 16, cornerRadiusDp = 8)"],
+      "convert": {"recipe": "Shimmer"},
+      "rule": "Keliver-only (a travelling-gradient placeholder): the recipe ports the legacy host's animation."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "AnimatedVisibility", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.animation.AnimatedVisibility", "dev.keliver.compose.animation.expandVertically", "dev.keliver.compose.animation.fadeIn", "dev.keliver.compose.animation.fadeOut", "dev.keliver.compose.animation.shrinkVertically", "dev.keliver.compose.material3.Text"],
+      "generated": ["AnimatedVisibility(visible = true, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) { Text(\"a\") }"],
+      "rule": "visible same; the enter/exit pair is the legacy host's (fade + vertical expand/shrink)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Theme", "kind": "widget", "route": "recipe", "recipe": "Theme",
+      "imports": [],
+      "generated": ["Theme(dark = false, primaryArgb = -16776961) { }"],
+      "convert": {"recipe": "Theme"},
+      "rule": "Keliver-only (13 colour overrides on the ambient scheme): the recipe builds the scheme override and wraps MaterialTheme; unset (0) roles keep the host's own."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Clickable", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.clickable", "dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.material3.Text", "dev.keliver.compose.ui.Modifier"],
+      "generated": ["Box(Modifier.clickable(onClick = {})) { Text(\"a\") }"],
+      "rule": "onClick -> Modifier.clickable on a wrapping Box (the legacy host's own shape); a null onClick -> a plain Box."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "RichText", "kind": "widget", "route": "recipe", "recipe": "RichText",
+      "imports": [],
+      "generated": ["RichText(spans = \"Hello|bold,world|italic\", fontSize = 14)"],
+      "convert": {"recipe": "RichText"},
+      "rule": "Keliver-only (a list of styled runs, with gradient fills): TextSpan is a legacy type and cannot cross, so the recipe takes the runs as one String (`text|flag,flag;text|flag`: b, i, u, s=N, c=ARGB, g=ARGB:ARGB); the tool reports a RichText whose spans it cannot read as literals."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "AnimatedBorder", "kind": "widget", "route": "recipe", "recipe": "AnimatedBorder",
+      "imports": [],
+      "generated": ["AnimatedBorder(cornerRadiusDp = 8, strokeWidthDp = 1, baseColorArgb = -3355444, cometColorArgb = -1) { }"],
+      "convert": {"recipe": "AnimatedBorder"},
+      "rule": "Keliver-only (a travelling comet around a rounded box): the recipe ports the legacy host's drawing; colorsArgb crosses as a comma-separated String."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Icon", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.Icon", "dev.keliver.compose.material.icons.Icons", "dev.keliver.compose.material.icons.filled.Add"],
+      "generated": ["Icon(imageVector = Icons.Filled.Add, contentDescription = null)"],
+      "rule": "name (a Material icon name) -> imageVector = Icons.Filled.<Name> (optional group icons-core, or icons-extended with the app allowlist; an unknown name is reported); sizeDp -> Modifier.size; tintArgb -> tint = Color(..); contentDescription -> contentDescription (empty -> null)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "ListItem", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.material3.ListItem", "dev.keliver.compose.material3.Text"],
+      "generated": ["ListItem(headlineContent = { Text(\"h\") }, supportingContent = { Text(\"s\") }, overlineContent = { Text(\"o\") })"],
+      "rule": "headline/supporting/overline (empty -> null) -> the three content slots; leadingIcon/trailingIcon (names) -> leadingContent/trailingContent = { Icon(..) }; onClick -> Modifier.clickable."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Reuse", "kind": "modifier", "route": "dropped",
+      "imports": [],
+      "generated": [],
+      "convert": {"modifier": "reuse", "dropped": true},
+      "rule": "DROPPED: a reserved reuse hint the legacy host ignored (`else -> m`). The tool removes the element and notes it (a lazy item's reuse in Compose is `key`/`contentType`)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "AnimateContentSize", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.animation.animateContentSize", "dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.ui.Modifier"],
+      "generated": ["Box(Modifier.animateContentSize())"],
+      "rule": "no arguments: animateContentSize(). It compiles, but the recognizer cannot pick an overload for it (`animateContentSize(…)` is ambiguous between two generated overloads), so a converted call would ingest as RawCode: the tool REPORTS it (no `convert`) until the ingest resolves the overload (slice 2)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "SelectionTag", "kind": "modifier", "route": "dropped",
+      "imports": [],
+      "generated": [],
+      "convert": {"modifier": "selectionTag", "dropped": true},
+      "rule": "DROPPED: an editor-injected geometry reporter (never in a checked-in production screen). The tool removes the element and notes it (MS4-10's generated canvas reports node geometry itself)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Background", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.background", "dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.shape.RoundedCornerShape", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.graphics.Color", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Box(Modifier.background(Color(-1)))", "Box(Modifier.background(Color(-1), RoundedCornerShape(8.dp)))"],
+      "convert": {"modifier": "background", "imports": ["dev.keliver.compose.foundation.background", "dev.keliver.compose.ui.graphics.Color"], "args": [{"from": "colorArgb", "rule": "color"}], "shape": true},
+      "rule": "colorArgb -> Color(argb) (a signed Int ARGB, as Color(Int)); the shape is the chain's CornerRadius when it has one (the legacy host shaped Background, Border and Shadow by the chain's CornerRadius wherever it stood)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "CornerRadius", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.shape.RoundedCornerShape", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.draw.clip", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Box(Modifier.clip(RoundedCornerShape(8.dp)))"],
+      "convert": {"modifier": "clip", "imports": ["dev.keliver.compose.foundation.shape.RoundedCornerShape", "dev.keliver.compose.ui.draw.clip", "dev.keliver.compose.ui.unit.dp"], "args": [{"from": "radiusDp", "rule": "roundedShape"}]},
+      "rule": "radiusDp -> clip(RoundedCornerShape(<n>.dp)), and the same shape is passed to the chain's Background, Border and Shadow."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Padding", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.padding", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Box(Modifier.padding(8.dp))"],
+      "convert": {"modifier": "padding", "imports": ["dev.keliver.compose.foundation.layout.padding", "dev.keliver.compose.ui.unit.dp"], "args": [{"from": "allDp", "rule": "dpInt"}]},
+      "rule": "allDp -> padding(<n>.dp)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Border", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.border", "dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.graphics.Color", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Box(Modifier.border(1.dp, Color(-1)))"],
+      "convert": {"modifier": "border", "imports": ["dev.keliver.compose.foundation.border", "dev.keliver.compose.ui.graphics.Color", "dev.keliver.compose.ui.unit.dp"], "args": [{"from": "widthDp", "rule": "dpInt"}, {"from": "colorArgb", "rule": "color"}], "shape": true},
+      "rule": "widthDp, colorArgb -> border(<w>.dp, Color(argb)), shaped by the chain's CornerRadius."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Shadow", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.draw.shadow", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Box(Modifier.shadow(4.dp))"],
+      "convert": {"modifier": "shadow", "imports": ["dev.keliver.compose.ui.draw.shadow", "dev.keliver.compose.ui.unit.dp"], "args": [{"from": "elevationDp", "rule": "dpInt"}], "shape": true},
+      "rule": "elevationDp -> shadow(<n>.dp, shape, clip = false) (the legacy host's); shape = the chain's CornerRadius."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Size", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.height", "dev.keliver.compose.foundation.layout.width", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Box(Modifier.width(10.dp).height(20.dp))"],
+      "convert": {"modifier": "size", "imports": ["dev.keliver.compose.foundation.layout.height", "dev.keliver.compose.foundation.layout.width", "dev.keliver.compose.ui.unit.dp"], "args": [{"from": "widthDp", "rule": "dpInt"}, {"from": "heightDp", "rule": "dpInt"}], "split": ["width", "height"], "zeroMeansUnset": true},
+      "rule": "widthDp, heightDp -> width(..).height(..); a 0 is omitted (the legacy host set a side only when > 0). Not Modifier.size(w, h): that would turn a 0 into a 0-dp side."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "FillWidth", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.fillMaxWidth", "dev.keliver.compose.ui.Modifier"],
+      "generated": ["Box(Modifier.fillMaxWidth())"],
+      "convert": {"modifier": "fillMaxWidth", "imports": ["dev.keliver.compose.foundation.layout.fillMaxWidth"], "args": []},
+      "rule": "no arguments."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "FillMaxHeight", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.fillMaxHeight", "dev.keliver.compose.ui.Modifier"],
+      "generated": ["Box(Modifier.fillMaxHeight())"],
+      "convert": {"modifier": "fillMaxHeight", "imports": ["dev.keliver.compose.foundation.layout.fillMaxHeight"], "args": []},
+      "rule": "no arguments."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "FillMaxSize", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.fillMaxSize", "dev.keliver.compose.ui.Modifier"],
+      "generated": ["Box(Modifier.fillMaxSize())"],
+      "convert": {"modifier": "fillMaxSize", "imports": ["dev.keliver.compose.foundation.layout.fillMaxSize"], "args": []},
+      "rule": "no arguments."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Offset", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.offset", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Box(Modifier.offset(1.dp, 2.dp))"],
+      "convert": {"modifier": "offset", "imports": ["dev.keliver.compose.foundation.layout.offset", "dev.keliver.compose.ui.unit.dp"], "args": [{"from": "xDp", "rule": "dpInt"}, {"from": "yDp", "rule": "dpInt"}]},
+      "rule": "xDp, yDp -> offset(<x>.dp, <y>.dp)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Blur", "kind": "modifier", "route": "recipe", "recipe": "BlurBox",
+      "imports": [],
+      "generated": ["BlurBox(radiusDp = 4) { }"],
+      "rule": "Modifier.blur is not in the generated API: the recipe BlurBox wraps its content in a Box with the real Modifier.blur. The tool reports it (a wrapper changes the tree)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Alpha", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.draw.alpha"],
+      "generated": ["Box(Modifier.alpha(0.5f))"],
+      "convert": {"modifier": "alpha", "imports": ["dev.keliver.compose.ui.draw.alpha"], "args": [{"from": "pct", "rule": "percentFloat"}]},
+      "rule": "pct (0..100 Int) -> alpha(pct / 100f)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "GradientBackground", "kind": "modifier", "route": "recipe", "recipe": "GradientBackground",
+      "imports": [],
+      "generated": ["GradientBackground(startArgb = -1, endArgb = -16777216, cornerRadiusDp = 8) { }"],
+      "rule": "Verified NOT generated: `Brush.verticalGradient(..)` returns the recorded-call Brush (dev.keliver.calls...), while the generated `Modifier.background(brush)` takes the value Brush, so a gradient background does not compile in a guest today. The recipe wraps its content in a Box drawn with the real vertical gradient (startArgb to endArgb, top to bottom, as the legacy host drew it); cornerRadiusDp carries the chain's CornerRadius (the legacy host shaped it). The tool reports it (a wrapper changes the tree)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "CornerRadiusEach", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.shape.RoundedCornerShape", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.draw.clip", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Box(Modifier.clip(RoundedCornerShape(topStart = 1.dp, topEnd = 2.dp, bottomEnd = 3.dp, bottomStart = 4.dp)))"],
+      "convert": {"modifier": "clip", "imports": ["dev.keliver.compose.foundation.shape.RoundedCornerShape", "dev.keliver.compose.ui.draw.clip", "dev.keliver.compose.ui.unit.dp"], "args": [{"from": "topStartDp", "rule": "dpInt"}, {"from": "topEndDp", "rule": "dpInt"}, {"from": "bottomEndDp", "rule": "dpInt"}, {"from": "bottomStartDp", "rule": "dpInt"}], "cornersEach": true},
+      "rule": "the four radii -> clip(RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)); RoundedCornerShape crosses as a generated value, so this needs no recipe."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "PaddingEach", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.padding", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Box(Modifier.padding(start = 1.dp, top = 2.dp, end = 3.dp, bottom = 4.dp))"],
+      "convert": {"modifier": "padding", "imports": ["dev.keliver.compose.foundation.layout.padding", "dev.keliver.compose.ui.unit.dp"], "args": [{"from": "startDp", "to": "start", "rule": "dpInt"}, {"from": "topDp", "to": "top", "rule": "dpInt"}, {"from": "endDp", "to": "end", "rule": "dpInt"}, {"from": "bottomDp", "to": "bottom", "rule": "dpInt"}], "named": true},
+      "rule": "startDp, topDp, endDp, bottomDp -> padding(start =, top =, end =, bottom =)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "AspectRatio", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.aspectRatio", "dev.keliver.compose.ui.Modifier"],
+      "generated": ["Box(Modifier.aspectRatio(1.5f))"],
+      "convert": {"modifier": "aspectRatio", "imports": ["dev.keliver.compose.foundation.layout.aspectRatio"], "args": [{"from": "ratio", "rule": "verbatim"}]},
+      "rule": "ratio (Float) -> aspectRatio(ratio)."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Rotate", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.draw.rotate"],
+      "generated": ["Box(Modifier.rotate(90f))"],
+      "convert": {"modifier": "rotate", "imports": ["dev.keliver.compose.ui.draw.rotate"], "args": [{"from": "degrees", "rule": "toFloat"}]},
+      "rule": "degrees (Int) -> rotate(degrees.toFloat())."
+    },
+    {
+      "schema": "KeliverMaterial", "member": "Scale", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.draw.scale"],
+      "generated": ["Box(Modifier.scale(1.5f))"],
+      "convert": {"modifier": "scale", "imports": ["dev.keliver.compose.ui.draw.scale"], "args": [{"from": "percent", "rule": "percentFloat"}]},
+      "rule": "percent (100 = 1x) -> scale(percent / 100f)."
+    },
+    {
+      "schema": "RedwoodLayout", "member": "Box", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.material3.Text"],
+      "generated": ["Box { Text(\"a\") }"],
+      "convert": {"fn": "Box", "imports": ["dev.keliver.compose.foundation.layout.Box"], "layout": "box", "trailing": "children"},
+      "rule": "width/height (Constraint) and margin -> the modifier chain (Constraint.Fill -> fillMaxWidth()/fillMaxHeight(), Wrap -> nothing; margin -> padding LAST in the chain: the container property's margin is inside the drawn area, so the order is the author's modifier, then fill, then scroll, then padding(margin)); horizontalAlignment + verticalAlignment (CrossAxisAlignment, Start/Center/End; Stretch has no counterpart in a Box) -> contentAlignment = Alignment.<TopStart..BottomEnd>; children -> content."
+    },
+    {
+      "schema": "RedwoodLayout", "member": "Column", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Column", "dev.keliver.compose.material3.Text"],
+      "generated": ["Column { Text(\"a\") }"],
+      "convert": {"fn": "Column", "imports": ["dev.keliver.compose.foundation.layout.Column"], "layout": "column", "trailing": "children"},
+      "rule": "width/height/margin -> the modifier chain (as Box); horizontalAlignment (CrossAxisAlignment) -> horizontalAlignment = Alignment.Start/CenterHorizontally/End (Stretch -> fillMaxWidth() on the chain: Compose has no stretch, so the children are not stretched, the Column fills: reported as a difference); verticalAlignment (MainAxisAlignment) -> verticalArrangement = Arrangement.Top/Center/Bottom/SpaceBetween/SpaceAround/SpaceEvenly; overflow Scroll -> Modifier.verticalScroll(rememberScrollState()) (Clip -> nothing); onScroll -> reported (Compose has no scroll callback on Column)."
+    },
+    {
+      "schema": "RedwoodLayout", "member": "Row", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Row", "dev.keliver.compose.material3.Text"],
+      "generated": ["Row { Text(\"a\") }"],
+      "convert": {"fn": "Row", "imports": ["dev.keliver.compose.foundation.layout.Row"], "layout": "row", "trailing": "children"},
+      "rule": "as Column with the axes swapped: horizontalAlignment (MainAxisAlignment) -> horizontalArrangement = Arrangement.Start/Center/End/SpaceBetween/SpaceAround/SpaceEvenly; verticalAlignment (CrossAxisAlignment) -> verticalAlignment = Alignment.Top/CenterVertically/Bottom; overflow Scroll -> Modifier.horizontalScroll(rememberScrollState())."
+    },
+    {
+      "schema": "RedwoodLayout", "member": "Spacer", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Spacer", "dev.keliver.compose.foundation.layout.height", "dev.keliver.compose.foundation.layout.width", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Spacer(Modifier.width(4.dp).height(8.dp))"],
+      "convert": {"fn": "Spacer", "imports": ["dev.keliver.compose.foundation.layout.Spacer"], "layout": "spacer"},
+      "rule": "width, height (legacy Dp(x) values) -> Spacer(Modifier.width(x.dp).height(y.dp)); an unset side is omitted."
+    },
+    {
+      "schema": "RedwoodLayout", "member": "Flex", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.Column", "dev.keliver.compose.ui.Modifier"],
+      "generated": ["Column { Box(Modifier.weight(1f)) }"],
+      "convert": {"layoutModifier": "flex", "imports": []},
+      "rule": "Flex(v) is flex-grow v, flex-shrink 1, basis 0 (flexboxHelpers.kt), which is what Compose's weight(v) does (fill = true): rule applied weight(v.toFloat()). Close to exact; the tool notes every Flex so a screen is checked on its screenshot (the next slice's tolerance). A value <= 0 is reported (weight requires > 0). Child modifiers (margin, width, height, size, flex, grow) are Yoga node properties in the legacy host, independent of their place in the chain: the tool moves them to the FRONT of the chain (margin as padding, then sizes, then weight)."
+    },
+    {
+      "schema": "RedwoodLayout", "member": "Grow", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.Column", "dev.keliver.compose.ui.Modifier"],
+      "generated": ["Column { Box(Modifier.weight(1f)) }"],
+      "convert": {"layoutModifier": "grow", "imports": []},
+      "rule": "Grow(v) is flex-grow v, no shrink, auto basis: its content size plus the free space. weight(v.toFloat()) (fill = true) is exact for a single grower, which is the push-apart idiom `Spacer(modifier = Modifier.grow(1.0))` (a `fill = false` weight would leave that Spacer 0 wide). With several growers of different content sizes the shares differ from legacy: the tool notes every Grow."
+    },
+    {
+      "schema": "RedwoodLayout", "member": "Height", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.height", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Box(Modifier.height(8.dp))"],
+      "convert": {"layoutModifier": "height", "imports": ["dev.keliver.compose.foundation.layout.height", "dev.keliver.compose.ui.unit.dp"]},
+      "rule": "Dp(x) -> height(x.dp)."
+    },
+    {
+      "schema": "RedwoodLayout", "member": "HorizontalAlignment", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Column", "dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.ui.Alignment", "dev.keliver.compose.ui.Modifier"],
+      "generated": ["Column { Box(Modifier.align(Alignment.CenterHorizontally)) }"],
+      "rule": "CrossAxisAlignment -> align(Alignment.Start/CenterHorizontally/End); Stretch -> fillMaxWidth() (Compose has no stretch: reported). The tool reports it today (an `align` is scope-bound in the generated API: ColumnScope.align / BoxScope.align)."
+    },
+    {
+      "schema": "RedwoodLayout", "member": "Margin", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.padding", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Box(Modifier.padding(horizontal = 4.dp, vertical = 8.dp))", "Box(Modifier.padding(start = 1.dp, end = 2.dp, top = 3.dp, bottom = 4.dp))", "Box(Modifier.padding(4.dp))"],
+      "convert": {"layoutModifier": "margin", "imports": ["dev.keliver.compose.foundation.layout.padding", "dev.keliver.compose.ui.unit.dp"]},
+      "rule": "Margin(all = Dp(a)) -> padding(a.dp); Margin(horizontal =, vertical =) -> padding(horizontal =, vertical =); Margin(start, end, top, bottom) -> padding(start =, end =, top =, bottom =). As a CHILD modifier it is a Yoga node property, independent of its place in the chain: the tool moves it to the front (padding, then width/height/size, then weight, then the material modifiers). A child Margin or Size inside a legacy Box parent was ignored by the host (ComposeUiBox, a TODO): slice 2 reports those instead of converting."
+    },
+    {
+      "schema": "RedwoodLayout", "member": "Shrink", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Column", "dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.ui.Modifier"],
+      "generated": ["Column { Box(Modifier) }"],
+      "rule": "NO COUNTERPART (Compose's weight does not shrink, and a Row/Column child already receives the remaining space as its maximum, so it cannot overflow the way a flexbox child can). Rule applied: Shrink(v) is DROPPED and reported with its value; v = 0 (a child that must not shrink) is reported as a likely overflow to check on the screenshot."
+    },
+    {
+      "schema": "RedwoodLayout", "member": "Size", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.size", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Box(Modifier.size(4.dp, 8.dp))"],
+      "convert": {"layoutModifier": "size", "imports": ["dev.keliver.compose.foundation.layout.size", "dev.keliver.compose.ui.unit.dp"]},
+      "rule": "Size(Dp(w), Dp(h)) -> size(w.dp, h.dp)."
+    },
+    {
+      "schema": "RedwoodLayout", "member": "VerticalAlignment", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Row", "dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.ui.Alignment", "dev.keliver.compose.ui.Modifier"],
+      "generated": ["Row { Box(Modifier.align(Alignment.CenterVertically)) }"],
+      "rule": "CrossAxisAlignment -> align(Alignment.Top/CenterVertically/Bottom); Stretch -> fillMaxHeight() (reported). Reported by the tool today, as HorizontalAlignment."
+    },
+    {
+      "schema": "RedwoodLayout", "member": "Width", "kind": "modifier", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.layout.Box", "dev.keliver.compose.foundation.layout.width", "dev.keliver.compose.ui.Modifier", "dev.keliver.compose.ui.unit.dp"],
+      "generated": ["Box(Modifier.width(8.dp))"],
+      "convert": {"layoutModifier": "width", "imports": ["dev.keliver.compose.foundation.layout.width", "dev.keliver.compose.ui.unit.dp"]},
+      "rule": "Dp(x) -> width(x.dp)."
+    },
+    {
+      "schema": "RedwoodLazyLayout", "member": "LazyList", "kind": "widget", "route": "generated",
+      "imports": ["dev.keliver.compose.foundation.lazy.LazyColumn", "dev.keliver.compose.foundation.lazy.LazyRow", "dev.keliver.compose.foundation.lazy.items", "dev.keliver.compose.material3.Text"],
+      "generated": ["LazyColumn { items(listOf(\"a\", \"b\")) { Text(it) } }", "LazyRow { items(listOf(\"a\", \"b\")) { Text(it) } }"],
+      "convert": {"fn": "LazyColumn", "imports": [], "layout": "lazy", "trailing": "children"},
+      "rule": "isVertical (the legacy LazyColumn/LazyRow function) -> LazyColumn / LazyRow; width/height/margin -> the modifier chain (as Column); crossAxisAlignment -> horizontalAlignment (column) / verticalAlignment (row); placeholder (the legacy windowing placeholder) is DROPPED (Compose's lazy lists measure on demand); itemsBefore/itemsAfter/onViewportChanged/scrollItemIndex belong to the legacy windowing and are reported (state = rememberLazyListState() + LaunchedEffect for a scroll request); items(..) { } stays."
+    },
+    {
+      "schema": "RedwoodLazyLayout", "member": "RefreshableLazyList", "kind": "widget", "route": "recipe", "recipe": "RefreshableLazyColumn",
+      "pending": "compiles when MS4-18's remainder lands the guest PullToRefreshDefaults.Indicator (branch feat/ms4-18-m3-remainder); the recipe's source is written (migration-recipes/pending/RefreshableLazyColumn.kt.txt) and not compiled",
+      "imports": [],
+      "generated": ["RefreshableLazyColumn(isRefreshing = false, onRefresh = {}, pullRefreshContentColor = -16777216) { items(listOf(\"a\")) { Text(it) } }"],
+      "rule": "RefreshableLazyColumn: PullToRefreshBox(isRefreshing, onRefresh, state = rememberPullToRefreshState(), indicator = { PullToRefreshDefaults.Indicator(state = state, isRefreshing = isRefreshing, color = Color(pullRefreshContentColor)) }) around a LazyColumn. refreshing -> isRefreshing; onRefresh (nullable) -> {} when absent; pullRefreshContentColor (an ARGB UInt) -> the indicator's colour. The other lazy-list properties as LazyList."
+    }
+  ]
+}
