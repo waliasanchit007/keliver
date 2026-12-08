@@ -107,6 +107,7 @@ import dev.keliver.schema.Widget
     GenWideNavigationRailItem1::class,
     GenHorizontalMultiBrowseCarousel1::class,
     GenHorizontalUncontainedCarousel1::class,
+    GenHorizontalCenteredHeroCarousel1::class,
     GenPrimaryTabRow1::class,
     GenSecondaryTabRow1::class,
     GenTab1::class,
@@ -1538,6 +1539,24 @@ public data class GenHorizontalUncontainedCarousel1(
   @Property(9) val contentBefore: kotlin.Int,
   @Property(10) val contentAfter: kotlin.Int,
   @Property(11) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
+  @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
+)
+
+/** `androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel`: [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that centers one large item between two small items. */
+@Widget(118)
+public data class GenHorizontalCenteredHeroCarousel1(
+  @Property(1) val state: dev.keliver.compose.remote.RemoteObjectWire,
+  @Property(14) val stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?,
+  @Property(3) val maxItemWidth: dev.keliver.compose.ui.unit.Dp,
+  @Property(4) val itemSpacing: dev.keliver.compose.ui.unit.Dp,
+  @Property(6) val userScrollEnabled: kotlin.Boolean,
+  @Property(7) val minSmallItemWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(8) val maxSmallItemWidth: dev.keliver.compose.ui.unit.Dp?,
+  @Property(9) val contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?,
+  @Children(10) val content: () -> Unit,
+  @Property(11) val contentBefore: kotlin.Int,
+  @Property(12) val contentAfter: kotlin.Int,
+  @Property(13) val contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?,
   @Property(1000) val modifierEvent: ((kotlin.Int) -> Unit)? = null,
 )
 

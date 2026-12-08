@@ -260,6 +260,7 @@ import dev.keliver.compose.core.widget.GenFilterChip1
 import dev.keliver.compose.core.widget.GenFloatingActionButton1
 import dev.keliver.compose.core.widget.GenFlowColumn1
 import dev.keliver.compose.core.widget.GenFlowRow1
+import dev.keliver.compose.core.widget.GenHorizontalCenteredHeroCarousel1
 import dev.keliver.compose.core.widget.GenHorizontalDivider1
 import dev.keliver.compose.core.widget.GenHorizontalMultiBrowseCarousel1
 import dev.keliver.compose.core.widget.GenHorizontalPager1
@@ -4478,6 +4479,67 @@ internal class ComposeUiGenHorizontalUncontainedCarousel1 : GenHorizontalUnconta
   }
 }
 
+/** Calls the real `androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel`. */
+internal class ComposeUiGenHorizontalCenteredHeroCarousel1 : GenHorizontalCenteredHeroCarousel1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
+  private var version by mutableIntStateOf(0)
+  override var modifier: KeliverModifier = KeliverModifier
+    set(value) { if (field != value) { field = value; version++ } }
+  override var modifierEventSink: ((Int) -> Unit)? = null
+  override var frameHooks: FrameHooks? = null
+  private var p_state: Any? = Unset
+  override fun state(state: dev.keliver.compose.remote.RemoteObjectWire) { if (p_state != state) { p_state = state; version++ } }
+  private var p_stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)? = null
+  override fun stateReport(stateReport: ((dev.keliver.compose.remote.RemoteReport) -> Unit)?) { p_stateReport = stateReport }
+  private var p_maxItemWidth: Any? = null
+  override fun maxItemWidth(maxItemWidth: dev.keliver.compose.ui.unit.Dp) { if (p_maxItemWidth != maxItemWidth) { p_maxItemWidth = maxItemWidth; version++ } }
+  private var p_itemSpacing: Any? = null
+  override fun itemSpacing(itemSpacing: dev.keliver.compose.ui.unit.Dp) { if (p_itemSpacing != itemSpacing) { p_itemSpacing = itemSpacing; version++ } }
+  private var p_userScrollEnabled: Any? = null
+  override fun userScrollEnabled(userScrollEnabled: kotlin.Boolean) { if (p_userScrollEnabled != userScrollEnabled) { p_userScrollEnabled = userScrollEnabled; version++ } }
+  private var p_minSmallItemWidth: Any? = null
+  override fun minSmallItemWidth(minSmallItemWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_minSmallItemWidth != minSmallItemWidth) { p_minSmallItemWidth = minSmallItemWidth; version++ } }
+  private var p_maxSmallItemWidth: Any? = null
+  override fun maxSmallItemWidth(maxSmallItemWidth: dev.keliver.compose.ui.unit.Dp?) { if (p_maxSmallItemWidth != maxSmallItemWidth) { p_maxSmallItemWidth = maxSmallItemWidth; version++ } }
+  private var p_contentPadding: Any? = null
+  override fun contentPadding(contentPadding: dev.keliver.compose.foundation.layout.PaddingValues?) { if (p_contentPadding != contentPadding) { p_contentPadding = contentPadding; version++ } }
+  override val content: ScopedChildren = ScopedChildren()
+  private var count_contentBefore by mutableIntStateOf(0)
+  override fun contentBefore(contentBefore: kotlin.Int) { count_contentBefore = contentBefore }
+  private var count_contentAfter by mutableIntStateOf(0)
+  override fun contentAfter(contentAfter: kotlin.Int) { count_contentAfter = contentAfter }
+  private fun laidOutRows_content(host: LazyHost): IntRange = host.laidOutPositions(count_contentBefore, content.widgets.size)
+  private var p_contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)? = null
+  override fun contentViewport(contentViewport: ((kotlin.Int, kotlin.Int, kotlin.Int) -> Unit)?) { p_contentViewport = contentViewport }
+  override fun modifierEvent(modifierEvent: ((Int) -> Unit)?) { modifierEventSink = modifierEvent }
+  override val value: @Composable (Modifier) -> Unit = { incoming ->
+    version
+    if (p_state !== Unset) {
+      val state = GeneratedRemoteObjects.hostCarouselState(p_state as dev.keliver.compose.remote.RemoteObjectWire) { r -> (p_stateReport as ((dev.keliver.compose.remote.RemoteReport) -> Unit)?)?.invoke(r) } as androidx.compose.material3.carousel.CarouselState
+      val maxItemWidth = (p_maxItemWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: Dp.Unspecified
+      val itemSpacing = (p_itemSpacing as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: 0.dp
+      val userScrollEnabled = (p_userScrollEnabled as kotlin.Boolean?) ?: true
+      val minSmallItemWidth = (p_minSmallItemWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: CarouselDefaults.MinSmallItemSize
+      val maxSmallItemWidth = (p_maxSmallItemWidth as dev.keliver.compose.ui.unit.Dp?)?.toCompose() ?: CarouselDefaults.MaxSmallItemSize
+      val contentPadding = (p_contentPadding as dev.keliver.compose.foundation.layout.PaddingValues?)?.toCompose() ?: PaddingValues(0.dp)
+      val frameListening = dev.keliver.widget.compose.LocalFrameListening.current
+      val lazyHost_content = rememberLazyHost(state, vertical = false)
+      if (frameListening != null) SideEffect { this@ComposeUiGenHorizontalCenteredHeroCarousel1.hooks().registerLazyRows(10) { laidOutRows_content(lazyHost_content) } }
+      androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel(
+        state = state,
+        modifier = incoming.applyGenerated(modifier, this@ComposeUiGenHorizontalCenteredHeroCarousel1).pressScrollContainer(state = state, enabled = userScrollEnabled, owner = this@ComposeUiGenHorizontalCenteredHeroCarousel1),
+        maxItemWidth = maxItemWidth,
+        itemSpacing = itemSpacing,
+        userScrollEnabled = userScrollEnabled,
+        minSmallItemWidth = minSmallItemWidth,
+        maxSmallItemWidth = maxSmallItemWidth,
+        contentPadding = contentPadding,
+        content = { page -> lazyPage(this@ComposeUiGenHorizontalCenteredHeroCarousel1.content, count_contentBefore, page, lazyHost_content) },
+      )
+      ReportLazyViewport(lazyHost_content) { first, last, offset -> p_contentViewport?.invoke(first, last, offset) }
+    }
+  }
+}
+
 /** Calls the real `androidx.compose.material3.PrimaryTabRow`. */
 internal class ComposeUiGenPrimaryTabRow1 : GenPrimaryTabRow1<@Composable (Modifier) -> Unit>, GeneratedWidget, FrameReporting {
   private var version by mutableIntStateOf(0)
@@ -5487,6 +5549,7 @@ public class ComposeUiKeliverComposeCoreWidgetFactory : KeliverComposeCoreWidget
   override fun GenWideNavigationRailItem1(): GenWideNavigationRailItem1<@Composable (Modifier) -> Unit> = ComposeUiGenWideNavigationRailItem1()
   override fun GenHorizontalMultiBrowseCarousel1(): GenHorizontalMultiBrowseCarousel1<@Composable (Modifier) -> Unit> = ComposeUiGenHorizontalMultiBrowseCarousel1()
   override fun GenHorizontalUncontainedCarousel1(): GenHorizontalUncontainedCarousel1<@Composable (Modifier) -> Unit> = ComposeUiGenHorizontalUncontainedCarousel1()
+  override fun GenHorizontalCenteredHeroCarousel1(): GenHorizontalCenteredHeroCarousel1<@Composable (Modifier) -> Unit> = ComposeUiGenHorizontalCenteredHeroCarousel1()
   override fun GenPrimaryTabRow1(): GenPrimaryTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenPrimaryTabRow1()
   override fun GenSecondaryTabRow1(): GenSecondaryTabRow1<@Composable (Modifier) -> Unit> = ComposeUiGenSecondaryTabRow1()
   override fun GenTab1(): GenTab1<@Composable (Modifier) -> Unit> = ComposeUiGenTab1()

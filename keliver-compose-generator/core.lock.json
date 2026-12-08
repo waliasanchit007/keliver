@@ -1,7 +1,7 @@
 {
   "group": "core",
-  "level": 23,
-  "nextWidgetTag": 118,
+  "level": 24,
+  "nextWidgetTag": 119,
   "nextModifierTag": 71,
   "widgets": {
     "androidx.compose.animation/AnimatedVisibility(visible:kotlin.Boolean,modifier:androidx.compose.ui.Modifier,enter:androidx.compose.animation.EnterTransition,exit:androidx.compose.animation.ExitTransition,label:kotlin.String,content:@Composable androidx.compose.animation.AnimatedVisibilityScope.()->kotlin.Unit)": {
@@ -626,6 +626,41 @@
         "contentScale": 1,
         "alpha": 1,
         "colorFilter": 1
+      }
+    },
+    "androidx.compose.material3.carousel/HorizontalCenteredHeroCarousel(state:androidx.compose.material3.carousel.CarouselState,modifier:androidx.compose.ui.Modifier,maxItemWidth:androidx.compose.ui.unit.Dp,itemSpacing:androidx.compose.ui.unit.Dp,flingBehavior:androidx.compose.foundation.gestures.TargetedFlingBehavior,userScrollEnabled:kotlin.Boolean,minSmallItemWidth:androidx.compose.ui.unit.Dp,maxSmallItemWidth:androidx.compose.ui.unit.Dp,contentPadding:androidx.compose.foundation.layout.PaddingValues,content:@Composable androidx.compose.material3.carousel.CarouselItemScope.(kotlin.Int)->kotlin.Unit)": {
+      "tag": 118,
+      "name": "GenHorizontalCenteredHeroCarousel1",
+      "params": {
+        "state": 1,
+        "modifier": 2,
+        "maxItemWidth": 3,
+        "itemSpacing": 4,
+        "flingBehavior": 5,
+        "userScrollEnabled": 6,
+        "minSmallItemWidth": 7,
+        "maxSmallItemWidth": 8,
+        "contentPadding": 9,
+        "content": 10,
+        "content.before": 11,
+        "content.after": 12,
+        "content.viewport": 13,
+        "state.report": 14
+      },
+      "since": 24,
+      "wire": {
+        "state": 24,
+        "maxItemWidth": 24,
+        "itemSpacing": 24,
+        "userScrollEnabled": 24,
+        "minSmallItemWidth": 24,
+        "maxSmallItemWidth": 24,
+        "contentPadding": 24,
+        "content": 24,
+        "content.before": 24,
+        "content.after": 24,
+        "content.viewport": 24,
+        "state.report": 24
       }
     },
     "androidx.compose.material3.carousel/HorizontalMultiBrowseCarousel(state:androidx.compose.material3.carousel.CarouselState,preferredItemWidth:androidx.compose.ui.unit.Dp,modifier:androidx.compose.ui.Modifier,itemSpacing:androidx.compose.ui.unit.Dp,flingBehavior:androidx.compose.foundation.gestures.TargetedFlingBehavior,userScrollEnabled:kotlin.Boolean,minSmallItemWidth:androidx.compose.ui.unit.Dp,maxSmallItemWidth:androidx.compose.ui.unit.Dp,contentPadding:androidx.compose.foundation.layout.PaddingValues,content:@Composable androidx.compose.material3.carousel.CarouselItemScope.(kotlin.Int)->kotlin.Unit)": {

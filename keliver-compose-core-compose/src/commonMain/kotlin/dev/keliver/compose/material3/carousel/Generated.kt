@@ -7,9 +7,11 @@ package dev.keliver.compose.material3.carousel
 
 import dev.keliver.compose.core.compose.GenCarouselItemScopeMaskBorder1Impl
 import dev.keliver.compose.core.compose.GenCarouselItemScopeMaskClip1Impl
+import dev.keliver.compose.core.compose.GenHorizontalCenteredHeroCarousel1
 import dev.keliver.compose.core.compose.GenHorizontalMultiBrowseCarousel1
 import dev.keliver.compose.core.compose.GenHorizontalUncontainedCarousel1
 import dev.keliver.compose.foundation.layout.PaddingValues
+import dev.keliver.compose.ui.unit.Dp
 import dev.keliver.compose.ui.unit.dp
 
 /** [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel meant to display many items at once for quick browsing of smaller content like album art or photo thumbnails. */
@@ -108,6 +110,58 @@ public fun HorizontalUncontainedCarousel(
   content: @androidx.compose.runtime.Composable dev.keliver.compose.material3.carousel.CarouselItemScope.(kotlin.Int) -> kotlin.Unit,
 ): Unit = throw UnsupportedOperationException("Keliver: 'flingBehavior': its default: `CarouselDefaults.noSnapFlingBehavior`: custom fling behaviour runs per frame on the host. The pager snaps with its own (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
 
+/** [Material Design Carousel](https://m3.material.io/components/carousel/overview) A horizontal carousel that centers one large item between two small items. */
+@androidx.compose.runtime.Composable
+public fun HorizontalCenteredHeroCarousel(
+  state: dev.keliver.compose.material3.carousel.CarouselState,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  maxItemWidth: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+  itemSpacing: dev.keliver.compose.ui.unit.Dp = 0.dp,
+  userScrollEnabled: kotlin.Boolean = true,
+  minSmallItemWidth: dev.keliver.compose.ui.unit.Dp = CarouselDefaults.MinSmallItemSize,
+  maxSmallItemWidth: dev.keliver.compose.ui.unit.Dp = CarouselDefaults.MaxSmallItemSize,
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = PaddingValues(0.dp),
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.material3.carousel.CarouselItemScope.(kotlin.Int) -> kotlin.Unit,
+) {
+  val split = dev.keliver.compose.internal.rememberModifierEvents(modifier)
+  val default_minSmallItemWidth = CarouselDefaults.MinSmallItemSize
+  val default_maxSmallItemWidth = CarouselDefaults.MaxSmallItemSize
+  val default_contentPadding = PaddingValues(0.dp)
+  val stateWire = state.remote.bind()
+  val window_content = dev.keliver.compose.material3.carousel.rememberCarouselWindow(state, content)
+  GenHorizontalCenteredHeroCarousel1(
+    state = stateWire,
+    stateReport = state::onHostReport,
+    maxItemWidth = maxItemWidth,
+    itemSpacing = itemSpacing,
+    userScrollEnabled = userScrollEnabled,
+    minSmallItemWidth = if (minSmallItemWidth == default_minSmallItemWidth) null else minSmallItemWidth,
+    maxSmallItemWidth = if (maxSmallItemWidth == default_maxSmallItemWidth) null else maxSmallItemWidth,
+    contentPadding = if (contentPadding == default_contentPadding) null else contentPadding,
+    content = window_content.items,
+    contentBefore = window_content.before,
+    contentAfter = window_content.after,
+    contentViewport = window_content::onViewport,
+    modifierEvent = split.events,
+    modifier = split.modifier,
+  )
+}
+
+@Deprecated("Keliver: 'flingBehavior': its default: `CarouselDefaults.singleAdvanceFlingBehavior`: custom fling behaviour runs per frame on the host. The pager snaps with its own (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.", level = DeprecationLevel.ERROR)
+@androidx.compose.runtime.Composable
+public fun HorizontalCenteredHeroCarousel(
+  state: dev.keliver.compose.material3.carousel.CarouselState,
+  modifier: dev.keliver.compose.ui.Modifier = dev.keliver.compose.ui.Modifier,
+  maxItemWidth: dev.keliver.compose.ui.unit.Dp = Dp.Unspecified,
+  itemSpacing: dev.keliver.compose.ui.unit.Dp = 0.dp,
+  flingBehavior: dev.keliver.compose.foundation.gestures.TargetedFlingBehavior = TODO("unreachable"),
+  userScrollEnabled: kotlin.Boolean = true,
+  minSmallItemWidth: dev.keliver.compose.ui.unit.Dp = CarouselDefaults.MinSmallItemSize,
+  maxSmallItemWidth: dev.keliver.compose.ui.unit.Dp = CarouselDefaults.MaxSmallItemSize,
+  contentPadding: dev.keliver.compose.foundation.layout.PaddingValues = PaddingValues(0.dp),
+  content: @androidx.compose.runtime.Composable dev.keliver.compose.material3.carousel.CarouselItemScope.(kotlin.Int) -> kotlin.Unit,
+): Unit = throw UnsupportedOperationException("Keliver: 'flingBehavior': its default: `CarouselDefaults.singleAdvanceFlingBehavior`: custom fling behaviour runs per frame on the host. The pager snaps with its own (docs/COMPOSE_GENERATOR_DESIGN.md §5). Leave it out.")
+
 /** The guest's `androidx.compose.material3.carousel.CarouselItemScope`. */
 @androidx.compose.runtime.Immutable
 public interface CarouselItemScope {
@@ -141,10 +195,6 @@ public interface CarouselItemScope {
 
 @PublishedApi
 internal object CarouselItemScopeInstance : CarouselItemScope
-
-@Deprecated("Keliver: 'content': `@Composable androidx.compose.material3.carousel.CarouselItemScope.(kotlin.Int)->kotlin.Unit` is a composable the host chooses from its own state (K7), and a binding cannot choose a composable. Leave it out for the widget's own, or compose the alternatives yourself from a state the guest holds (docs/COMPOSE_GENERATOR_DESIGN.md §9).", level = DeprecationLevel.ERROR)
-@dev.keliver.compose.KeliverErrorStub
-public fun HorizontalCenteredHeroCarousel(state: Any?, modifier: Any? = null, maxItemWidth: Any? = null, itemSpacing: Any? = null, flingBehavior: Any? = null, userScrollEnabled: Any? = null, minSmallItemWidth: Any? = null, maxSmallItemWidth: Any? = null, contentPadding: Any? = null, content: Any?): Unit = throw UnsupportedOperationException()
 
 @Deprecated("Keliver: `CarouselItemDrawInfo` (class in `androidx.compose.material3.carousel`) is not in the generated API. Use a generated alternative, an app component or a bridge (docs/COMPOSE_GENERATOR_DESIGN.md §11).", level = DeprecationLevel.ERROR)
 @dev.keliver.compose.KeliverErrorStub
