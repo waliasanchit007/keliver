@@ -1633,7 +1633,9 @@ onValueChange)` were error stubs: the type was unmapped, and a required one bloc
 - **Lock.** Core level 23 (RangeSlider is widget tag 116): `valueRange` joins `Slider`'s and `RangeSlider`'s wire maps
   (the parameters keep their position tags); nothing is removed or renumbered. The values lock is unchanged.
 - **One difference.** A slider's `value` reaches the host a message after a drag frame reaches the guest, as for every
-  controlled widget (K13).
+  controlled widget (K13): a slider that has not yet seen the guest's new value reports the same drag position once more,
+  so the guest can get a repeat of a value (`slider:75, slider:75`) where native Compose's own state stops it. The sequence
+  of distinct values and the steps are native's (`SliderRangeTest` compares them with consecutive repeats collapsed).
 
 ## 32. MS4-18 slice 2: containers (drawers, snackbar, swipe to dismiss, pull to refresh)
 

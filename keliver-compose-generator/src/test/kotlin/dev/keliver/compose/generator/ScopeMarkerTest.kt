@@ -144,9 +144,9 @@ class ScopeMarkerTest {
     assertEquals(emptyList(), compile("fun ok() { Column { colOnly(); Row { rowOnly(); this@Column.colOnly() } } }"), "allowed in Compose, so in the guest")
     // What Compose refuses: the outer ColumnScope's member from inside Row.
     val errors = compile("fun bad() { Column { Row { colOnly() } } }")
-    // The DSL-marker error is the one about the implicit receiver ("can't be called in this context by implicit receiver"): an
+    // The DSL-marker error is the one about the implicit receiver ("cannot be called in this context with an implicit receiver"): an
     // unresolved reference to `colOnly` would also mention it, so the wording is what ties the failure to the marker.
-    assertTrue(errors.any { "can't be called in this context by implicit receiver" in it }, "the outer receiver is refused as a DSL violation behind Row: $errors")
+    assertTrue(errors.any { "cannot be called in this context with an implicit receiver" in it }, "the outer receiver is refused as a DSL violation behind Row: $errors")
     assertTrue(errors.none { "Unresolved reference" in it }, "not an unresolved reference: $errors")
   }
 }

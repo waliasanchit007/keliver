@@ -128,6 +128,13 @@ class SliderRangeTest {
     }
   }
 
+  /**
+   * Consecutive repeats of one event collapse. The guest's value is a message behind native Compose's state (design §30,
+   * K13), so a slider that has not yet seen the guest's new value reports the same drag position once more; the
+   * sequence of distinct values is the same.
+   */
+  private fun List<String>.collapsed(): List<String> = fold(mutableListOf()) { acc, e -> if (acc.lastOrNull() != e) acc += e; acc }
+
   private fun onStep(v: Float) = abs(v / 25f - (v / 25f).roundToInt()) < 0.01f
 
   @Test fun samePixelsAtRestWithAValueRange() = runComposeUiTest {
@@ -147,7 +154,7 @@ class SliderRangeTest {
     val native = nativeEvents(drag).filter { it.startsWith("slider") }
     val guest = guestEvents(drag).filter { it.startsWith("slider") }
     assertTrue(native.isNotEmpty(), "native Compose sent no event")
-    assertEquals(native.map(::normalized), guest.map(::normalized), "the guest gets native Compose's events, in order")
+    assertEquals(native.map(::normalized).collapsed(), guest.map(::normalized).collapsed(), "the guest gets native Compose's events, in order: native $native, guest $guest")
     val values = guest.filter { it.startsWith("slider:") }.map { it.removePrefix("slider:").toFloat() }
     for (v in values) {
       assertTrue(v in 0f..100f, "$v is outside 0f..100f: $guest")
@@ -169,7 +176,7 @@ class SliderRangeTest {
     val native = nativeEvents(drag).filter { it.startsWith("range:") }
     val guest = guestEvents(drag).filter { it.startsWith("range:") }
     assertTrue(native.isNotEmpty(), "native Compose sent no range")
-    assertEquals(native.map(::normalized), guest.map(::normalized), "the guest gets native Compose's ranges, in order")
+    assertEquals(native.map(::normalized).collapsed(), guest.map(::normalized).collapsed(), "the guest gets native Compose's ranges, in order: native $native, guest $guest")
     val ranges = guest.map { e -> e.removePrefix("range:").split("..").let { it[0].toFloat()..it[1].toFloat() } }
     for (r in ranges) {
       assertTrue(r.start >= 0f && r.endInclusive <= 100f && r.start <= r.endInclusive, "$r is not inside 0f..100f: $guest")
