@@ -374,6 +374,8 @@ internal class ProfileRun(
       when (variant) {
         "animated" -> ReadLogRowsAnimated(n, rowsOn.value)
         "bypass" -> ReadLogRowsBypass(n, rowsOn.value)
+        "callonly" -> ReadLogRowsCallOnly(n, rowsOn.value)
+        "state" -> ReadLogRowsState(n, rowsOn.value)
         else -> ReadLogRowsPlain(n, rowsOn.value)
       }
     }

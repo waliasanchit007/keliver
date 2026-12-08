@@ -160,7 +160,12 @@ class AnimationAuditTest {
     val host = start { GuestAnimatedPanel(expanded.value) }
     flip(host, expanded, true, false, true)
     assertTrue(host.wire.any { "\"param\":\"alpha\"" in it }, "animated references travelled")
-    assertEquals(emptyList(), audits())
+    // MS4-20d: the panel has three animated values, first composed in one pass: past the open audit's two, so that
+    // one advisory (once) and nothing about an untracked value.
+    val out = audits()
+    val open = out.filter { "first composed in one composition pass" in it }
+    assertEquals(1, open.size, out.toString())
+    assertEquals(emptyList(), out - open.toSet())
     assertEquals(emptyList(), beforeTheHost)
   }
 

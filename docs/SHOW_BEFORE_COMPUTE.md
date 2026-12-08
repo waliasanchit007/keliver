@@ -1990,6 +1990,23 @@ review is done):
 | **B4** | the container's renderer, `keliver-treehouse-host`, `keliver-nav` | the production reveal: `keliver.nav.reveal@1`, `revealsPrepared`, `revealBack`, the inert states, the reveal's back, `REVEAL_LIMIT`, accessibility, telemetry (3.2, 3.5) | I12's and I13's host tests, Android and the iOS simulator | apiCheck |
 | **B5** | sample, benchmarks, the reference app | the arms in section 7 | — | **B-1 to B-10 on the A12** and the simulator |
 
+**B1's case list, addition (MS4-20d, 2026-12-09): N animated values on the opening screen.** The read log
+(MS4-20a/b) costs a first composition about 0.12 ms per animated value in QuickJS on the Mac, about
+1.5 ms on the A12 at ratio 12; G has 2.6 ms of headroom (25 − R0's 22.4), so the A12 shell
+measurements add an arm. The guest profile runs it as
+`nf5=fresh,heavy=0,animopen=0+2+4+8,animkind=plain+animated,rounds=5` (QuickJsProfile.kt `nf5Runs`; the
+guest's `OpenValues`, ReadLogRows.kt): the same open step with N rows, each reading one
+`animateFloatAsState` for `Modifier.alpha`, composed in the pass that composes the detail; `plain` is
+the control with the same widgets and a plain alpha. On the A12, B1 measures G (d_running) and the
+open's batch for each N in {0, 2, 4, 8} on both kinds, interleaved by round, and reports the
+difference animated − plain per N next to G ≤ 25: the Mac's values (open step wall, 5 interleaved
+rounds, simple detail, median and range) are +0.28 (0.26–0.30) ms at N = 2, +0.50 (0.38–0.66) at 4
+and +0.96 (0.75–1.18) at 8, over an open of about 7.7 ms, so about +3.4, +6.0 and +11.5 ms on the A12
+at ratio 12: two values already take the headroom. MS4-20d's reading is that the log is not the
+bulk: of a first composition's cost per value, Compose's own `mutableStateOf` write and read is
+about a third, the call site's State and reference about a fifth, the log's append and match about
+two fifths (KNOWN_BUGS U61). A debug-only audit warns past two (`AnimatedReadLog.openAuditThreshold`).
+
 ## 10. Proposed D1 clarification
 
 Revision 1 asked whether (A) needs a D1 amendment. The review's answer: no change in substance,

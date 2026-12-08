@@ -70,7 +70,7 @@ fun main(args: Array<String>) {
     // NF5's go/no-go (docs/SHOW_BEFORE_COMPUTE.md, appendix): `nf5=fresh+rebind+shown`, `heavy=0+1`.
     try {
       runBlocking(dispatcher) {
-        nf5Runs(bundle, manifest, dispatcher, nf5.split('+'), (a["heavy"] ?: "0").split('+'), warmup, iterations, items, File(out, "$label.jsonl"), (a["animopen"] ?: "-1").split('+'), a["animkind"] ?: "animated")
+        nf5Runs(bundle, manifest, dispatcher, nf5.split('+'), (a["heavy"] ?: "0").split('+'), warmup, iterations, items, File(out, "$label.jsonl"), (a["animopen"] ?: "-1").split('+'), (a["animkind"] ?: "animated").split('+'), (a["rounds"] ?: "1").toInt())
       }
     } finally {
       dispatcher.close()
@@ -78,11 +78,14 @@ fun main(args: Array<String>) {
     }
     return
   }
+  // `keep=<dir>`: keep a copy of this run's bundle there, to pass as `bundleB=` (or as the first argument) of a later
+  // run after the guest changed (MS4-20d's before/after).
+  a["keep"]?.let { bundle.copyRecursively(File(it), overwrite = true) }
   val readlog = a["readlog"]
   if (readlog != null) {
     // MS4-20b: the read log's cost, `readlog=<rows>` (docs/COMPOSE_GENERATOR_DESIGN.md §28).
     try {
-      runBlocking(dispatcher) { readLogRuns(bundle, dispatcher, readlog.toInt(), warmup, iterations, File(out, "$label.jsonl"), (a["rounds"] ?: "5").toInt(), a["bundleB"]?.let(::File)) }
+      runBlocking(dispatcher) { readLogRuns(bundle, dispatcher, readlog.toInt(), warmup, iterations, File(out, "$label.jsonl"), (a["rounds"] ?: "5").toInt(), a["bundleB"]?.let(::File), (a["variants"] ?: "plain+bypass+animated").split('+')) }
     } finally {
       dispatcher.close()
       executor.shutdown()
@@ -158,6 +161,8 @@ private fun readLogRuns(
   outFile: File,
   rounds: Int = 5,
   bundleB: File? = null,
+  // plain, bypass, animated; `callonly` (the call, its value unread) and `state` (a plain Compose state per row) attribute the rest.
+  variants: List<String> = listOf("plain", "bypass", "animated"),
 ) {
   val lines = ArrayList<String>()
   // MS4-20d: every round runs each bundle ("A" is the first argument, "B" the `bundleB=` one: before and after a
@@ -168,7 +173,7 @@ private fun readLogRuns(
   val warmByRun = LinkedHashMap<String, MutableList<Double>>()
   val flipByRun = LinkedHashMap<String, MutableList<Double>>()
   val firstByRun = LinkedHashMap<String, MutableList<Double>>()
-  for (round in 1..rounds) for ((tag, dir) in bundles) for (variant in listOf("plain", "bypass", "animated")) {
+  for (round in 1..rounds) for ((tag, dir) in bundles) for (variant in variants) {
     val manifest = manifests.getValue(tag)
     val zipline = Zipline.create(dispatcher)
     try {
@@ -494,13 +499,17 @@ private fun nf5Runs(
   items: Int,
   file: File,
   animOpens: List<String> = listOf("-1"),
-  animKind: String = "animated",
+  animKinds: List<String> = listOf("animated"),
+  rounds: Int = 1,
 ) {
   val lines = ArrayList<String>()
   var wireWritten = false
   // MS4-20d: `animopen=0+2+4+8` (with `animkind=animated|bypass|plain`) adds a run per N animated values on the
   // opening screen to each heavy x variant; absent, one run with none (the guest's -1).
-  for ((heavy, animOpen) in heavies.flatMap { h -> animOpens.map { n -> h to n } }) {
+  // `animkind=plain+animated` and `rounds=5` interleave the kinds, round by round (the machine's load hits them alike).
+  val cases = (1..rounds).flatMap { r -> heavies.flatMap { h -> animOpens.flatMap { n -> animKinds.map { k -> Triple(h, n, k) to r } } } }
+  for ((case, round) in cases) {
+    val (heavy, animOpen, animKind) = case
     for (variant in variants) {
       val zipline = Zipline.create(dispatcher)
       try {
@@ -558,7 +567,7 @@ private fun nf5Runs(
           """"$k":{"n":${wall[k]!!.size},"wallMedianMs":${median(wall[k]!!).r()},"wallP90Ms":${p90(wall[k]!!).r()},""" +
             """"guestMedianMs":${median(guest[k]!!).r()},"guestP90Ms":${p90(guest[k]!!).r()},"last":${last[k]}}"""
         }
-        val line = """{"nf5":"$variant","heavy":$heavy,"animopen":$animOpen,"animkind":"$animKind","engine":"${QuickJs.version}","warmup":$warmup,"iterations":$iterations,""" +
+        val line = """{"nf5":"$variant","heavy":$heavy,"round":$round,"animopen":$animOpen,"animkind":"$animKind","engine":"${QuickJs.version}","warmup":$warmup,"iterations":$iterations,""" +
           """"firstWallMs":${firstMs.r()},"first":$first,$summary}"""
         lines += line
         println("QUICKJS_NF5 $line")

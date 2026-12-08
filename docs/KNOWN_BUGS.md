@@ -884,6 +884,36 @@ threading bug rather than a wiring bug.
 
 ## Actionable here
 
+### U61. Each animated value costs about 0.12 ms of guest time on an opening screen (about 1.5 ms on the A12): two use up NF5's G headroom — OPEN, MEASURED, AUDITED (found 2026-12-05 in MS4-20b; measured and partly reduced in MS4-20d, 2026-12-09)
+
+**Symptom.** A first composition reading N animated values (`animate*AsState`, transitions) costs
+about 0.12 ms per value in QuickJS on the Mac (200 rows: 26 ms plain against 48.5 ms animated), about
+1.5 ms on the A12 at ratio 12; G ≤ 25 ms with R0's simple open at 22.4, so more than two values
+exceed the headroom. On the Mac's open step (simple detail, 5 interleaved rounds): +0.28 ms at N = 2,
++0.50 at 4, +0.96 at 8 (about +3.4, +6.0, +11.5 ms on the A12).
+
+**Where it goes** (200 rows, first composition, warm medians of 7 interleaved rounds, QuickJS on the
+Mac, 1 ms resolution; `readlog=200,variants=plain+state+callonly+bypass+animated`): plain 26; a plain
+Compose `remember { mutableStateOf }`, written and read in composition, 34 (+8: Compose's own floor
+for any state); the `animate*AsState` call with its value unread 34; with the value read and the log
+switched off (`bypass`) 39; with the log 48 (+9: the log's append and the stubs' match, about 0.045 ms
+per value). A retarget pass: plain 20, state 42, call only 31, bypass 49, logged 60.
+
+**What MS4-20d did.** The call site now keeps the `AnimatedRef` (and so the spec's JSON) it built and
+rebuilds only when the spec, label, threshold, end value, transition or segment differs; a
+`KeyframesSpec` keeps its wire form. Before and after, in one interleaved run: 50 → 48.5 ms on a first
+composition (1.5 of the 24 ms above plain, 6%) and 62 → 61 ms on a retarget pass: real but small,
+because the rebuild was not the bulk. Nothing on the wire changed. A debug-only audit (host feature `keliver.animationAudit@1`)
+reports once when more than two animated values are first composed in one pass.
+
+**Left.** The log's own 0.045 ms per value and the call site's State (0.07 per value beyond a plain
+state), and Compose's state floor, which no library change removes. Options, not built: a
+per-parameter static fast path for a value whose target never changes (the stub would skip the log
+when the call site's target was the same at every pass and no spec change is possible: needs the
+host to key on it); fewer snapshot writes (one `mutableStateOf` per call site is what `State` costs).
+Costed at about 1 day each with a frame-by-frame test; waits for the A12 measurement in B1's case
+list (SHOW_BEFORE_COMPUTE.md) to say whether the headroom is the binding limit.
+
 ### U52. The Material 3 carousels (`HorizontalMultiBrowseCarousel`, `HorizontalUncontainedCarousel`) are not generated — OPEN, NOT YET BUILT (found 2026-12-08, MS4-50)
 
 Their `content: @Composable CarouselItemScope.(Int) -> Unit` is classified K5 (no producer), and a carousel is a windowed collection

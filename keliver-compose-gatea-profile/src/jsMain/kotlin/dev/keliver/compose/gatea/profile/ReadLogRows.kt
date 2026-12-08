@@ -19,6 +19,8 @@ package dev.keliver.compose.gatea.profile
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import dev.keliver.compose.animation.core.AnimatedReadLog
 import dev.keliver.compose.animation.core.animateFloatAsState
 import dev.keliver.compose.foundation.background
@@ -61,6 +63,29 @@ internal fun ReadLogRowsBypass(n: Int, on: Boolean) {
         val alpha by animateFloatAsState(if (on) 1f else 0.4f, label = "row")
         Box(Modifier.size(24.dp).alpha(alpha).background(Color(0xFF6750A4 + i)))
       }
+    }
+  }
+}
+
+/** MS4-20d attribution: the `animateFloatAsState` call per row, its value never read (a plain alpha). */
+@Composable
+internal fun ReadLogRowsCallOnly(n: Int, on: Boolean) {
+  Column {
+    repeat(n) { i ->
+      animateFloatAsState(if (on) 1f else 0.4f, label = "row")
+      Box(Modifier.size(24.dp).alpha(if (on) 1f else 0.4f).background(Color(0xFF6750A4 + i)))
+    }
+  }
+}
+
+/** MS4-20d attribution: a plain Compose state per row, written in composition and read (what the call site's State is made of). */
+@Composable
+internal fun ReadLogRowsState(n: Int, on: Boolean) {
+  Column {
+    repeat(n) { i ->
+      val s = remember { mutableStateOf(0.4f) }
+      s.value = if (on) 1f else 0.4f
+      Box(Modifier.size(24.dp).alpha(s.value).background(Color(0xFF6750A4 + i)))
     }
   }
 }
