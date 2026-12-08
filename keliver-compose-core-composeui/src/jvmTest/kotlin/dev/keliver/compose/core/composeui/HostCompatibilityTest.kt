@@ -97,7 +97,7 @@ class HostCompatibilityTest {
       .getValue("dev.keliver.compose.core.KeliverComposeCore").jsonObject.getValue("tag").jsonPrimitive.int
     assertEquals(coreDependencyTag * 1_000_000, CORE_WIRE_OFFSET, "the offset the tests use is the root lock's")
 
-    assertEquals(listOf(CORE_WIRE_OFFSET + tagOf("widgets", "androidx.compose.material3/Text(")), created)
+    assertEquals(listOf(CORE_WIRE_OFFSET + tagOf("widgets", "androidx.compose.material3/Text(text:kotlin.String")), created)
     assertEquals(listOf(CORE_WIRE_OFFSET + tagOf("modifiers", "androidx.compose.foundation/clickable(")), modifiers)
   }
 
