@@ -1152,6 +1152,8 @@ public final class dev/keliver/compose/material3/AssistChipDefaults {
 	public final fun elevatedAssistChipColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/ChipColors;
 	public final fun elevatedAssistChipColors-_lY0cjM (JJJJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipColors;
 	public final fun elevatedAssistChipElevation-EVUnJrg (FFFFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipElevation;
+	public final fun getHeight-2cwfqtY ()F
+	public final fun getIconSize-2cwfqtY ()F
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 }
 
@@ -1211,12 +1213,18 @@ public final class dev/keliver/compose/material3/ButtonDefaults {
 	public final fun filledTonalButtonColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/ButtonColors;
 	public final fun filledTonalButtonColors-YakAjMo (JJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ButtonColors;
 	public final fun filledTonalButtonElevation-L_D0Oy4 (FFFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ButtonElevation;
+	public final fun getButtonWithIconContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
 	public final fun getContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
 	public final fun getElevatedShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getFilledTonalShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getIconSize-2cwfqtY ()F
+	public final fun getIconSpacing-2cwfqtY ()F
+	public final fun getMinHeight-2cwfqtY ()F
+	public final fun getMinWidth-2cwfqtY ()F
 	public final fun getOutlinedShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getTextButtonContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun getTextButtonWithIconContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
 	public final fun getTextShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun outlinedButtonBorder (ZLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/BorderStroke;
 	public final fun outlinedButtonColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/ButtonColors;
@@ -1312,6 +1320,7 @@ public final class dev/keliver/compose/material3/CheckboxDefaults {
 	public static final field INSTANCE Ldev/keliver/compose/material3/CheckboxDefaults;
 	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/CheckboxColors;
 	public final fun colors-gkGVqsI (JJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/CheckboxColors;
+	public final fun getStrokeWidth-2cwfqtY ()F
 }
 
 public final class dev/keliver/compose/material3/ChipColors : dev/keliver/compose/wire/DefaultsValue {
@@ -1412,8 +1421,13 @@ public final class dev/keliver/compose/material3/DatePickerDefaults {
 	public final fun colors-Tc-IRLo (JJJJJJJJJJJJJJJJJJJJJJJJLdev/keliver/compose/material3/TextFieldColors;Landroidx/compose/runtime/Composer;IIII)Ldev/keliver/compose/material3/DatePickerColors;
 	public final fun dateFormatter (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/keliver/compose/material3/DatePickerFormatter;
 	public static synthetic fun dateFormatter$default (Ldev/keliver/compose/material3/DatePickerDefaults;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/keliver/compose/material3/DatePickerFormatter;
+	public final fun getAllDates ()Ljava/lang/Void;
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getTonalElevation-2cwfqtY ()F
+	public final fun getYearAbbrMonthDaySkeleton ()Ljava/lang/String;
+	public final fun getYearMonthSkeleton ()Ljava/lang/String;
+	public final fun getYearMonthWeekdayDaySkeleton ()Ljava/lang/String;
+	public final fun getYearRange ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/material3/DatePickerFormatter : dev/keliver/compose/wire/DefaultsValue {
@@ -1450,6 +1464,7 @@ public final class dev/keliver/compose/material3/DrawerDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/DrawerDefaults;
 	public final fun getDismissibleDrawerElevation-2cwfqtY ()F
+	public final fun getMaximumDrawerWidth-2cwfqtY ()F
 	public final fun getModalContainerColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getModalDrawerElevation-2cwfqtY ()F
 	public final fun getPermanentDrawerElevation-2cwfqtY ()F
@@ -1472,6 +1487,8 @@ public final class dev/keliver/compose/material3/FilterChipDefaults {
 	public final fun filterChipColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SelectableChipColors;
 	public final fun filterChipColors-TwZBYaI (JJJJJJJJJJJJLandroidx/compose/runtime/Composer;III)Ldev/keliver/compose/material3/SelectableChipColors;
 	public final fun filterChipElevation-EVUnJrg (FFFFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SelectableChipElevation;
+	public final fun getHeight-2cwfqtY ()F
+	public final fun getIconSize-2cwfqtY ()F
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 }
 
@@ -1481,6 +1498,7 @@ public final class dev/keliver/compose/material3/FloatingActionButtonDefaults {
 	public final fun elevation-_wF0ftk (FFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/FloatingActionButtonElevation;
 	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getExtendedFabShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getLargeIconSize-2cwfqtY ()F
 	public final fun getLargeShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getSmallShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
@@ -1563,6 +1581,9 @@ public final class dev/keliver/compose/material3/IconToggleButtonColors$Companio
 public final class dev/keliver/compose/material3/InputChipDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/InputChipDefaults;
+	public final fun getAvatarSize-2cwfqtY ()F
+	public final fun getHeight-2cwfqtY ()F
+	public final fun getIconSize-2cwfqtY ()F
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun inputChipBorder-SR0rRP0 (ZZJJJJFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/BorderStroke;
 	public final fun inputChipColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SelectableChipColors;
@@ -1698,6 +1719,7 @@ public final class dev/keliver/compose/material3/NavigationDrawerItemDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/NavigationDrawerItemDefaults;
 	public final fun colors-_lY0cjM (JJJJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/NavigationDrawerItemColors;
+	public final fun getItemPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
 }
 
 public final class dev/keliver/compose/material3/NavigationItemColors : dev/keliver/compose/wire/DefaultsValue {
@@ -1753,13 +1775,18 @@ public final class dev/keliver/compose/material3/OutlinedTextFieldDefaults {
 	public final fun colors-q7J6Qy8 (JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJLandroidx/compose/runtime/Composer;IIIIIII)Ldev/keliver/compose/material3/TextFieldColors;
 	public final fun contentPadding-xzAeQ4s (FFFF)Ldev/keliver/compose/foundation/layout/PaddingValues;
 	public static synthetic fun contentPadding-xzAeQ4s$default (Ldev/keliver/compose/material3/OutlinedTextFieldDefaults;FFFFILjava/lang/Object;)Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun getFocusedBorderThickness-2cwfqtY ()F
+	public final fun getMinHeight-2cwfqtY ()F
+	public final fun getMinWidth-2cwfqtY ()F
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getUnfocusedBorderThickness-2cwfqtY ()F
 }
 
 public final class dev/keliver/compose/material3/ProgressIndicatorDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/ProgressIndicatorDefaults;
 	public final fun getCircularColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getCircularDeterminateStrokeCap ()Ljava/lang/Void;
 	public final fun getCircularIndeterminateStrokeCap ()Ljava/lang/Void;
 	public final fun getCircularIndeterminateTrackColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getCircularIndicatorTrackGapSize-2cwfqtY ()F
@@ -1768,6 +1795,8 @@ public final class dev/keliver/compose/material3/ProgressIndicatorDefaults {
 	public final fun getLinearIndicatorTrackGapSize-2cwfqtY ()F
 	public final fun getLinearStrokeCap ()Ljava/lang/Void;
 	public final fun getLinearTrackColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getLinearTrackStopIndicatorSize-2cwfqtY ()F
+	public final fun getProgressAnimationSpec ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/material3/RadioButtonColors : dev/keliver/compose/wire/DefaultsValue {
@@ -1836,6 +1865,8 @@ public final class dev/keliver/compose/material3/SearchBarDefaults {
 	public static final field INSTANCE Ldev/keliver/compose/material3/SearchBarDefaults;
 	public final fun colors-Ef9jbQI (JJLdev/keliver/compose/material3/TextFieldColors;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/SearchBarColors;
 	public final fun getDockedShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getElevation-2cwfqtY ()F
+	public final fun getInputFieldHeight-2cwfqtY ()F
 	public final fun getInputFieldShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getShadowElevation-2cwfqtY ()F
 	public final fun getTonalElevation-2cwfqtY ()F
@@ -1869,6 +1900,7 @@ public final class dev/keliver/compose/material3/SegmentedButtonDefaults {
 	public final fun getBaseShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/foundation/shape/CornerBasedShape;
 	public final fun getBorderWidth-2cwfqtY ()F
 	public final fun getContentPadding ()Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun getIconSize-2cwfqtY ()F
 	public final fun itemShape (IILdev/keliver/compose/foundation/shape/CornerBasedShape;Landroidx/compose/runtime/Composer;II)Ldev/keliver/compose/ui/graphics/Shape;
 }
 
@@ -1935,6 +1967,8 @@ public final class dev/keliver/compose/material3/SliderDefaults {
 	public static final field INSTANCE Ldev/keliver/compose/material3/SliderDefaults;
 	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SliderColors;
 	public final fun colors-EZrg3h4 (JJJJJJJJJJLandroidx/compose/runtime/Composer;III)Ldev/keliver/compose/material3/SliderColors;
+	public final fun getTickSize ()Ljava/lang/Void;
+	public final fun getTrackStopIndicatorSize ()Ljava/lang/Void;
 }
 
 public final class dev/keliver/compose/material3/SnackbarDefaults {
@@ -1953,6 +1987,8 @@ public final class dev/keliver/compose/material3/SuggestionChipDefaults {
 	public final fun elevatedSuggestionChipColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/ChipColors;
 	public final fun elevatedSuggestionChipColors-gkGVqsI (JJJJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipColors;
 	public final fun elevatedSuggestionChipElevation-EVUnJrg (FFFFFFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/ChipElevation;
+	public final fun getHeight-2cwfqtY ()F
+	public final fun getIconSize-2cwfqtY ()F
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun suggestionChipBorder-2trkw0I (ZJJFLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/foundation/BorderStroke;
 	public final fun suggestionChipColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/ChipColors;
@@ -1981,6 +2017,7 @@ public final class dev/keliver/compose/material3/SwitchDefaults {
 	public static final field INSTANCE Ldev/keliver/compose/material3/SwitchDefaults;
 	public final fun colors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/SwitchColors;
 	public final fun colors-AmImNEA (JJJJJJJJJJJJJJJJLandroidx/compose/runtime/Composer;III)Ldev/keliver/compose/material3/SwitchColors;
+	public final fun getIconSize-2cwfqtY ()F
 }
 
 public final class dev/keliver/compose/material3/TabRowDefaults {
@@ -1990,6 +2027,8 @@ public final class dev/keliver/compose/material3/TabRowDefaults {
 	public final fun SecondaryIndicator ([Ljava/lang/Object;)Ljava/lang/Void;
 	public final fun getPrimaryContainerColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getPrimaryContentColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getScrollableTabRowEdgeStartPadding-2cwfqtY ()F
+	public final fun getScrollableTabRowMinTabWidth-2cwfqtY ()F
 	public final fun getSecondaryContainerColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getSecondaryContentColor (Landroidx/compose/runtime/Composer;I)J
 }
@@ -2019,7 +2058,13 @@ public final class dev/keliver/compose/material3/TextFieldDefaults {
 	public static synthetic fun contentPaddingWithLabel-xzAeQ4s$default (Ldev/keliver/compose/material3/TextFieldDefaults;FFFFILjava/lang/Object;)Ldev/keliver/compose/foundation/layout/PaddingValues;
 	public final fun contentPaddingWithoutLabel-xzAeQ4s (FFFF)Ldev/keliver/compose/foundation/layout/PaddingValues;
 	public static synthetic fun contentPaddingWithoutLabel-xzAeQ4s$default (Ldev/keliver/compose/material3/TextFieldDefaults;FFFFILjava/lang/Object;)Ldev/keliver/compose/foundation/layout/PaddingValues;
+	public final fun getFocusedBorderThickness-2cwfqtY ()F
+	public final fun getFocusedIndicatorThickness-2cwfqtY ()F
+	public final fun getMinHeight-2cwfqtY ()F
+	public final fun getMinWidth-2cwfqtY ()F
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
+	public final fun getUnfocusedBorderThickness-2cwfqtY ()F
+	public final fun getUnfocusedIndicatorThickness-2cwfqtY ()F
 }
 
 public final class dev/keliver/compose/material3/TimePickerColors : dev/keliver/compose/wire/DefaultsValue {
@@ -2050,6 +2095,7 @@ public final class dev/keliver/compose/material3/TimePickerDialogDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/TimePickerDialogDefaults;
 	public final fun getContainerColor (Landroidx/compose/runtime/Composer;I)J
+	public final fun getMinHeightForTimePicker-2cwfqtY ()F
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 }
 
@@ -2072,6 +2118,7 @@ public final class dev/keliver/compose/material3/TimePickerLayoutType$Companion 
 public final class dev/keliver/compose/material3/TooltipDefaults {
 	public static final field $stable I
 	public static final field INSTANCE Ldev/keliver/compose/material3/TooltipDefaults;
+	public final fun getCaretSize ()Ljava/lang/Void;
 	public final fun getPlainTooltipContainerColor (Landroidx/compose/runtime/Composer;I)J
 	public final fun getPlainTooltipContainerShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getPlainTooltipContentColor (Landroidx/compose/runtime/Composer;I)J
@@ -2107,8 +2154,12 @@ public final class dev/keliver/compose/material3/TopAppBarDefaults {
 	public static final field INSTANCE Ldev/keliver/compose/material3/TopAppBarDefaults;
 	public final fun getLargeAppBarCollapsedHeight-2cwfqtY ()F
 	public final fun getLargeAppBarExpandedHeight-2cwfqtY ()F
+	public final fun getLargeFlexibleAppBarWithSubtitleExpandedHeight-2cwfqtY ()F
+	public final fun getLargeFlexibleAppBarWithoutSubtitleExpandedHeight-2cwfqtY ()F
 	public final fun getMediumAppBarCollapsedHeight-2cwfqtY ()F
 	public final fun getMediumAppBarExpandedHeight-2cwfqtY ()F
+	public final fun getMediumFlexibleAppBarWithSubtitleExpandedHeight-2cwfqtY ()F
+	public final fun getMediumFlexibleAppBarWithoutSubtitleExpandedHeight-2cwfqtY ()F
 	public final fun getTopAppBarExpandedHeight-2cwfqtY ()F
 	public final fun getWindowInsets ()Ljava/lang/Void;
 	public final fun topAppBarColors (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/material3/TopAppBarColors;
@@ -2158,6 +2209,7 @@ public final class dev/keliver/compose/material3/WideNavigationRailDefaults {
 	public final fun colors-04uKFH4 (Ljava/lang/Object;JJJJLandroidx/compose/runtime/Composer;II)Ldev/keliver/compose/material3/WideNavigationRailColors;
 	public final fun getArrangement ()Ljava/lang/Void;
 	public final fun getContainerColor ()Ljava/lang/Void;
+	public final fun getModalExpandedProperties ()Ljava/lang/Void;
 	public final fun getShape (Landroidx/compose/runtime/Composer;I)Ldev/keliver/compose/ui/graphics/Shape;
 	public final fun getWindowInsets ()Ljava/lang/Void;
 }
